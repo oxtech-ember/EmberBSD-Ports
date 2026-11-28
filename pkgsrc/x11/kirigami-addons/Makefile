@@ -8,6 +8,7 @@ HOMEPAGE=	https://invent.kde.org/libraries/kirigami-addons
 COMMENT=	Add-ons for the Kirigami framework
 LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v2.1
 
+KDE_USE_SDK_GENERATOR=	yes
 .include "../../meta-pkgs/kde/applications.mk"
 
 USE_TOOLS+=	gmake msgmerge

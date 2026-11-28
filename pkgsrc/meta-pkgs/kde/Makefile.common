@@ -4,6 +4,8 @@
 # used by meta-pkgs/kde/kf6.mk
 # used by meta-pkgs/kde/plasma6.mk
 
+.include "../../mk/bsd.fast.prefs.mk"
+
 MAINTAINER?=	markd@NetBSD.org
 
 .include "../../devel/extra-cmake-modules/buildlink3.mk"
@@ -11,9 +13,10 @@ BUILDLINK_API_DEPENDS.extra-cmake-modules+=	extra-cmake-modules>=5.19.0
 
 USE_LANGUAGES+=	c c++
 CMAKE_BUILD_DIR=	_KDE_build
-# Use the SDK generator for the supported Frameworks and Plasma recipes.
+# Use the SDK generator for the supported KDE recipes.
 .if !empty(EMBERBSD_SDK_SOURCE) && \
-    (!empty(_EMBERBSD_KF6VER_RECIPES:M${PKGPATH}) || !empty(_EMBERBSD_PLASMA6_RECIPES:M${PKGPATH}))
+    (${KDE_USE_SDK_GENERATOR:Uno:tl} == "yes" || !empty(_EMBERBSD_KF6VER_RECIPES:M${PKGPATH}) || \
+     !empty(_EMBERBSD_PLASMA6_RECIPES:M${PKGPATH}))
 # The generator reads the release source directory before bsd.pkg.mk.
 WRKSRC?=		${WRKDIR}/${DISTNAME}
 .include "../../mk/configure/ember-cmake-generator.mk"
@@ -32,7 +35,6 @@ CMAKE_CONFIGURE_ARGS+=	-DKDE_INSTALL_AUTOSTARTEXDIR=${PREFIX}/share/examples/kde
 KF6_BUILD_TESTING?= OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING:BOOL=${KF6_BUILD_TESTING}
 
-.include "../../mk/bsd.fast.prefs.mk"
 .if ${OPSYS} == "NetBSD"
 # Work-around bad use-warning check in GNU ld 2.26
 # /usr/lib/librpcsvc.so.1: warning: warning: this program uses xdr_peername(), which is deprecated and buggy.

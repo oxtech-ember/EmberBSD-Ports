@@ -7,6 +7,7 @@ HOMEPAGE=	https://kde.org/applications/internet/
 COMMENT=	Additional components to increase the functionality of KIO
 LICENSE=	gnu-gpl-v2
 
+KDE_USE_SDK_GENERATOR=	yes
 .include "../../meta-pkgs/kde/applications.mk"
 
 # Cross builds use the shared native KDocTools host tooling
