@@ -1,0 +1,20 @@
+$NetBSD$
+
+Origin: EmberBSD contributors (AI-assisted).
+Keep the Xwayland runtime path independent of the cross sysroot.
+
+--- xwayland/meson.build.orig
++++ xwayland/meson.build
+@@ -78,1 +78,11 @@
+-internal_config.set_quoted('XWAYLAND_PATH', xwayland.get_variable('xwayland'))
++# pkgconf can prepend the cross sysroot to absolute variable values.
++xwayland_path = xwayland.get_variable('xwayland')
++if meson.is_cross_build()
++	xwayland_sysroot = meson.get_external_property('sys_root', '')
++	xwayland_root_prefix = xwayland_sysroot.endswith('/') ? xwayland_sysroot : xwayland_sysroot + '/'
++	if xwayland_sysroot not in ['', '/'] and (xwayland_path == xwayland_sysroot or xwayland_path.startswith(xwayland_root_prefix))
++		xwayland_relative = import('fs').relative_to(xwayland_path, xwayland_sysroot)
++		xwayland_path = xwayland_relative == '.' ? '/' : '/' / xwayland_relative
++	endif
++endif
++internal_config.set_quoted('XWAYLAND_PATH', xwayland_path)

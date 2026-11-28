@@ -10,3 +10,4 @@ SHA1 (patch-render_vulkan_vulkan.c) = adf215c6cc885909a51c534b0102c89a84f8ab27
 SHA1 (patch-util_shm.c) = 4bc2f6eefbe94539d03e1ce2f1e001ae97ab4c60
 SHA1 (patch-xcursor_xcursor.c) = 43a0135fd953e79326b7bb0e0bfbdae6370f25df
 SHA1 (patch-software-primary-node) = 68ab0d83fb86ac5931e0acd476ebbcc0c7503aaa
+SHA1 (patch-xwayland_meson.build) = 6221b3ff8a2bb015998dcab51246457071a90bd5
