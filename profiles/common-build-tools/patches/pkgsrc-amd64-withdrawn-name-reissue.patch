@@ -48,6 +48,18 @@
 +PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
 +.endif
  .include "../../mk/bsd.pkg.mk"
+--- a/security/mozilla-rootcerts-openssl/Makefile
++++ b/security/mozilla-rootcerts-openssl/Makefile
+@@ -75,6 +75,9 @@
+ PKGREVISION=	1	# Rebuild with public host metadata.
+ .endif
+ 
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
++.endif
+ .include "../../mk/bsd.pkg.mk"
+ 
+ # This must be after bsd.pkg.mk is included to work.
 --- a/textproc/libxslt/Makefile
 +++ b/textproc/libxslt/Makefile
 @@ -43,4 +43,7 @@
