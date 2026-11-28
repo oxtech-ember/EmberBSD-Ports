@@ -1,7 +1,7 @@
 # Origin: EmberBSD (AI-assisted); upstream gyp-next, BSD-3-Clause.
 DISTNAME=	gyp-next-0.22.4
 PKGNAME=	${PYPKGPREFIX}-gyp-0.22.4
-PKGREVISION=	2
+PKGREVISION=	3
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=nodejs/}
 GITHUB_PROJECT=	gyp-next
@@ -23,6 +23,9 @@ do-install:
 	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/gyp
 	cd ${WRKSRC} && ${TAR} --exclude './pylib/packaging' --exclude '*.orig' --exclude '*.rej' -cf ${WRKDIR}/gyp-source.tar .
 	cd ${DESTDIR}${PREFIX}/share/gyp && ${TAR} -xf ${WRKDIR}/gyp-source.tar
+	# pkg_add creates directories with its own mode, and the receipt records modes.
+	# Use the SDK extraction modes: 0755 directories, 0755 or 0644 files.
+	${CHMOD} -R u=rwX,go=rX ${DESTDIR:Q}${PREFIX:Q}/share/gyp
 	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/bin ${DESTDIR}${PREFIX}/${PYSITELIB}
 	${TOOL_PYTHONBIN:Q} -B -I -S ${FILESDIR:Q}/portable-scripts.py ${DESTDIR:Q}${PREFIX:Q}/share/gyp ${PYTHONBIN:T:Q} ${DESTDIR:Q}${PREFIX:Q}/${PYSITELIB:Q}/gyp
 	${PRINTF} '%s\n' '#!/bin/sh' 'exec "${PYTHONBIN}" -B "${PREFIX}/share/gyp/gyp_main.py" "$$@"' > ${DESTDIR:Q}${PREFIX:Q}/bin/gyp
