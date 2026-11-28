@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "EmberBSD-03-retro-orbit",
+    "Name": "EmberBSD — Retro Orbit",
+    "Name[ru]": "EmberBSD — Орбиты",
+    "Authors": [
+      {
+        "Name": "EmberBSD; generated with OpenAI image_gen"
+      }
+    ]
+  }
+}

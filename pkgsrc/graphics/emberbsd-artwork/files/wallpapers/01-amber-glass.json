@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "EmberBSD-01-amber-glass",
+    "Name": "EmberBSD — Amber Glass",
+    "Name[ru]": "EmberBSD — Янтарное стекло",
+    "Authors": [
+      {
+        "Name": "EmberBSD; generated with OpenAI image_gen"
+      }
+    ]
+  }
+}

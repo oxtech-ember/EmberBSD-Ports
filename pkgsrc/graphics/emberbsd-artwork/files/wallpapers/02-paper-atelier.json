@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "EmberBSD-02-paper-atelier",
+    "Name": "EmberBSD — Paper Atelier",
+    "Name[ru]": "EmberBSD — Бумажная мастерская",
+    "Authors": [
+      {
+        "Name": "EmberBSD; generated with OpenAI image_gen"
+      }
+    ]
+  }
+}

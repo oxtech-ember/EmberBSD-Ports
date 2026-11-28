@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "EmberBSD-04-quiet-pattern",
+    "Name": "EmberBSD — Quiet Pattern",
+    "Name[ru]": "EmberBSD — Светлый узор",
+    "Authors": [
+      {
+        "Name": "EmberBSD; generated with OpenAI image_gen"
+      }
+    ]
+  }
+}

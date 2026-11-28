@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "EmberBSD-05-creators-desk",
+    "Name": "EmberBSD — Creators Desk",
+    "Name[ru]": "EmberBSD — Мастерская",
+    "Authors": [
+      {
+        "Name": "EmberBSD; generated with OpenAI image_gen"
+      }
+    ]
+  }
+}

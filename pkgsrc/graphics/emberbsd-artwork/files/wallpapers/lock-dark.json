@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "EmberBSD-lock-dark",
+    "Name": "EmberBSD — Amber Dusk",
+    "Name[ru]": "EmberBSD — Янтарные сумерки",
+    "Authors": [
+      {
+        "Name": "EmberBSD; generated with OpenAI image_gen"
+      }
+    ]
+  }
+}
