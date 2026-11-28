@@ -398,8 +398,9 @@ if [ "$#" = 2 ]; then
                 for prev in long short1; do echo "t/$prev t/$next" >> "$out/edges"; done
             done ;;
         --ninja-drain)
-            packages='long short late'; capacity=4 jobs=2
+            packages='long peer short late'; capacity=6 jobs=3
             echo 't/long t/late' >> "$out/edges"
+            echo 't/peer t/late' >> "$out/edges"
             echo 't/short t/late' >> "$out/edges" ;;
     esac
     for pkg in $packages; do
@@ -417,15 +418,15 @@ import time
 
 root = Path(os.environ['CROSS_BULK_TEST_OUT'])
 mode, package, jobs = sys.argv[1:]
-budget = Path(os.environ['EMBERBSD_BULK_NINJA_BUDGET'])
+budget = Path(os.environ['EMBERBSD_BULK_WORKER_BUDGET'])
 if mode != 'worker':
     raise SystemExit('unknown fixture action')
-if package == 'long':
-    os.mkfifo(budget.with_suffix('.ninja'))
+if package in ('long', 'peer'):
+    os.mkfifo(budget.with_suffix('.jobserver'))
 while not (root / 'release/all').exists() and not (root / 'release' / package).exists():
     time.sleep(0.025)
-if package == 'long':
-    budget.with_suffix('.ninja').unlink()
+if package in ('long', 'peer'):
+    budget.with_suffix('.jobserver').unlink()
 PY
         chmod +x "$drain_probe"
         mkdir -p "$out/release"
@@ -446,14 +447,16 @@ PY
         }
         trap 'drain_cleanup' EXIT HUP INT TERM
         n=0
-        while [ "$(grep -c '^start ' "$out/budget-events")" -lt 2 ] || [ ! -p "$out/state/run/t_long.ninja" ]; do
+        while [ "$(grep -c '^start ' "$out/budget-events")" -lt 3 ] ||
+            [ ! -p "$out/state/run/t_long.jobserver" ] || [ ! -p "$out/state/run/t_peer.jobserver" ]; do
             n=$((n + 1)); [ "$n" -lt 400 ] || fail "live Ninja workers did not start: $(cat "$out/drain.log")"
             sleep 0.05
         done
         [ "$(cat "$out/state/build.lock/pid")" = "$drain_pid" ] || fail 'drain signal target is not the scheduler PID'
-        [ "$(grep -c '^start ' "$out/budget-events")" = 2 ] || fail 'queued package started before the drain signal'
-        [ "$(cat "$out/state/run/t_long.jobs")" = 2 ] || fail 'long worker did not start with half the CPU budget'
-        [ "$(cat "$out/state/run/t_short.jobs")" = 2 ] || fail 'short worker did not start with half the CPU budget'
+        [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started before the drain signal'
+        [ "$(cat "$out/state/run/t_long.jobs")" = 2 ] || fail 'long worker did not start with one-third of the CPU budget'
+        [ "$(cat "$out/state/run/t_peer.jobs")" = 2 ] || fail 'peer worker did not start with one-third of the CPU budget'
+        [ "$(cat "$out/state/run/t_short.jobs")" = 2 ] || fail 'short worker did not start with one-third of the CPU budget'
         kill -TERM "$drain_pid"
         n=0
         while [ ! -f "$out/state/build.lock/stop" ]; do
@@ -462,23 +465,26 @@ PY
         done
         : > "$out/release/short"
         n=0
-        while [ "$(cat "$out/state/run/t_long.jobs" 2>/dev/null || echo 0)" != 4 ]; do
-            [ "$(grep -c '^start ' "$out/budget-events")" = 2 ] || fail 'queued package started after TERM'
-            n=$((n + 1)); [ "$n" -lt 200 ] || fail 'live worker did not receive the freed CPU budget'
+        while [ "$(cat "$out/state/run/t_long.jobs" 2>/dev/null || echo 0)" != 3 ] ||
+            [ "$(cat "$out/state/run/t_peer.jobs" 2>/dev/null || echo 0)" != 3 ]; do
+            [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started after TERM'
+            n=$((n + 1)); [ "$n" -lt 200 ] || fail 'remaining workers did not receive the freed CPU budget'
             sleep 0.05
         done
-        [ "$(cat "$out/state/run/t_long.jobs")" = "$capacity" ] || fail 'live worker allocation exceeds or misses CPU capacity'
+        [ "$(cat "$out/state/run/t_long.jobs")" = 3 ] || fail 'long worker did not receive its shared allocation'
+        [ "$(cat "$out/state/run/t_peer.jobs")" = 3 ] || fail 'peer worker did not receive its shared allocation'
         [ "$(grep -c '^finish short ' "$out/budget-events")" = 1 ] || fail 'short worker has not completed'
-        [ "$(grep -c '^start ' "$out/budget-events")" = 2 ] || fail 'queued package started while draining'
+        [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started while draining'
         : > "$out/release/long"
+        : > "$out/release/peer"
         rc=0
         wait "$drain_pid" || rc=$?
         drain_pid=
         [ "$rc" = 143 ] || fail "drained Ninja build exited $rc, expected 143"
-        [ "$(grep -c '^start ' "$out/budget-events")" = 2 ] || fail 'queued package started after TERM'
+        [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started after TERM'
         [ ! -e "$out/state/build.lock" ] || fail 'drained Ninja build left its lock'
         trap - EXIT HUP INT TERM
-        echo 'PASS: Ninja workers reclaim freed MAKE_JOBS slots after TERM without new package dispatch'
+        echo 'PASS: workers reclaimed MAKE_JOBS slots after TERM: long=3 peer=3, no new package dispatch'
         exit 0
     fi
     # The normal scheduler, package-install barrier and selected CPU resolver.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 EmberBSD contributors.
-"""Run a pkgsrc Ninja stage against its worker's CPU allocation."""
+"""Run a pkgsrc build tool within its worker's CPU allocation."""
 
 import argparse
 from contextlib import ExitStack
@@ -26,7 +26,7 @@ def allocation(state):
 
 
 def grant(budget, capacity):
-    """Increase a worker allocation, including a Ninja which already started."""
+    """Give additional slots to a worker and its active FIFO client."""
     with budget.open('r+') as state:
         fcntl.flock(state, fcntl.LOCK_EX)
         previous = allocation(state)
@@ -38,14 +38,14 @@ def grant(budget, capacity):
         state.truncate()
         state.flush()
         try:
-            writer = os.open(budget.with_suffix('.ninja'), os.O_NONBLOCK | os.O_WRONLY)
+            writer = os.open(budget.with_suffix('.jobserver'), os.O_NONBLOCK | os.O_WRONLY)
         except OSError as error:
             if error.errno in (errno.ENOENT, errno.ENXIO):
-                return  # No active Ninja. Its next invocation will read the new budget.
+                return  # The next invocation will read the new budget.
             raise
         try:
             if not stat.S_ISFIFO(os.fstat(writer).st_mode):
-                raise ValueError('active Ninja jobserver is not a FIFO')
+                raise ValueError('active worker jobserver is not a FIFO')
             tokens = b'+' * (capacity - previous)
             while tokens:
                 tokens = tokens[os.write(writer, tokens):]
@@ -65,9 +65,9 @@ def share(directory, capacity):
     free = capacity - reserved
     if free <= 0:
         return reserved
-    # A sole reader can start Ninja later. With peers, grow live jobservers only.
+    # A sole worker can use the slots later. With peers, grow live jobservers only.
     readers = [budget for budget in allocations
-               if len(allocations) == 1 or budget.with_suffix('.ninja').is_fifo()]
+               if len(allocations) == 1 or budget.with_suffix('.jobserver').is_fifo()]
     if not readers:
         return reserved
     step, remainder = divmod(free, len(readers))
@@ -78,21 +78,32 @@ def share(directory, capacity):
     return capacity
 
 
-def explicit_limit(command, limit):
-    # Ninja disables its jobserver on an explicit -j. Preserve a package's lower
-    # limit and other arguments, and keep it within the allocation of this worker.
+def explicit_limit(command, limit, engine):
+    # Both clients use an explicit -j in preference to their inherited jobserver.
     explicit = False
+    # GNU Make accepts -krj8. Only flags without an argument may precede -j.
+    short = r'(-[bBdehikLmnpqrRsStvw]*j)([0-9]*)' if engine == 'gmake' else r'(-j)([0-9]*)'
     for index, arg in enumerate(command[1:], start=1):
         if arg == '--':
             break
-        if arg == '-j' and index + 1 < len(command) and command[index + 1].isdigit():
+        match = re.fullmatch(short, arg)
+        if match:
+            option, number = match.groups()
+        elif engine == 'gmake' and (arg == '--jobs' or re.fullmatch(r'--jobs=[0-9]+', arg)):
+            option, _, number = arg.partition('=')
+            option += '='
+        else:
+            continue
+        if number:
+            command[index] = option + str(min(int(number) or limit, limit))
+        elif index + 1 < len(command) and command[index + 1].isdigit():
             value = int(command[index + 1])
             command[index + 1] = str(min(value or limit, limit))
-            explicit = True
-        elif arg.startswith('-j') and arg[2:].isdigit():
-            value = int(arg[2:])
-            command[index] = '-j' + str(min(value or limit, limit))
-            explicit = True
+        elif engine == 'gmake':
+            command[index] = option + str(limit)
+        else:
+            continue
+        explicit = True
     return explicit
 
 
@@ -146,36 +157,46 @@ def run_child(command, env):
     return result if result >= 0 else 128 - result
 
 
-def run(budget, fixed, command, sdk_source, safe, capped):
-    if os.environ.get('EMBERBSD_BULK_NINJA_ACTIVE') == str(budget):
+def supports_fifo(engine, program):
+    if engine == 'gmake':
+        version = subprocess.run([program, '--version'], capture_output=True, check=True,
+                                 text=True, env=dict(os.environ, LC_ALL='C'), timeout=60).stdout
+        match = re.match(r'GNU Make (\d+)\.(\d+)', version)
+        return bool(match and tuple(map(int, match.groups())) >= (4, 4))
+    from emberbsd_sdk import profile_build
+    return (hasattr(profile_build, 'NINJA_MINIMUM') and
+            profile_build.ninja_version(program) >= profile_build.NINJA_MINIMUM)
+
+
+def run(budget, fixed, command, sdk_source, safe, capped, engine):
+    if os.environ.get('EMBERBSD_BULK_WORKER_ACTIVE') == str(budget):
         # A build command can call pkgsrc recursively. It already occupies one
-        # outer Ninja slot and must not wait on its own worker lock.
-        if not explicit_limit(command, 1):
+        # outer slot and must not wait on its own worker lock.
+        if not explicit_limit(command, 1, engine):
             command[1:1] = ['-j', '1']
         os.execvp(command[0], command)
-    # All Ninja invocations in this worker share its single implicit slot,
+    # All invocations in this worker share its single implicit slot,
     # including fixed/serial and custom multidir recipes.
-    with budget.with_suffix('.ninja-lock').open('a') as client, ExitStack() as server:
+    with budget.with_suffix('.worker-lock').open('a') as client, ExitStack() as server:
         fcntl.flock(client, fcntl.LOCK_EX)
-        env = dict(os.environ, EMBERBSD_BULK_NINJA_ACTIVE=str(budget))
+        env = dict(os.environ, EMBERBSD_BULK_WORKER_ACTIVE=str(budget))
         with budget.open() as state:
             fcntl.flock(state, fcntl.LOCK_EX)
             available = allocation(state)
             limit = 1 if safe == 'no' else min(available, fixed)
-            if not explicit_limit(command, limit):
-                adaptive = safe != 'no' and capped != 'yes'
-                if adaptive:
-                    sys.path.insert(0, str(sdk_source / 'src'))
-                    from emberbsd_sdk import jobserver, profile_build
-                    adaptive = (hasattr(profile_build, 'NINJA_MINIMUM') and
-                                profile_build.ninja_version(command[0]) >= profile_build.NINJA_MINIMUM)
-                if adaptive:
-                    # GNU make and Ninja delimit the authentication word with whitespace.
-                    directory = '/tmp' if any(c.isspace() for c in str(budget.parent)) else budget.parent
-                    root = Path(server.enter_context(tempfile.TemporaryDirectory(dir=directory, prefix='.ninja-')))
+            if not explicit_limit(command, limit, engine):
+                sys.path.insert(0, str(sdk_source / 'src'))
+                # Both clients delimit the authentication word with whitespace.
+                directory = str(budget.parent)
+                if re.search(r'\s', directory):
+                    directory = tempfile.gettempdir()
+                adaptive = safe != 'no' and capped != 'yes' and not re.search(r'\s', directory)
+                if adaptive and supports_fifo(engine, command[0]):
+                    from emberbsd_sdk import jobserver
+                    root = Path(server.enter_context(tempfile.TemporaryDirectory(dir=directory, prefix='.jobserver-')))
                     fifo = root / 'jobs'
                     server.enter_context(jobserver.serve(fifo, available))
-                    active = budget.with_suffix('.ninja')
+                    active = budget.with_suffix('.jobserver')
                     active.unlink(missing_ok=True)
                     active.symlink_to(fifo)
                     server.callback(active.unlink, missing_ok=True)
@@ -198,6 +219,7 @@ def main():
             action.add_argument('safe')
             action.add_argument('capped', choices=('yes', 'no'))
             action.add_argument('sdk_source', type=Path)
+            action.add_argument('engine', choices=('ninja', 'gmake'))
             action.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.jobs < 1 or not args.budget.is_absolute():
@@ -210,10 +232,10 @@ def main():
             grant(args.budget, args.jobs)
             return 0
         if not args.command:
-            parser.error('select the Ninja command')
-        return run(args.budget, args.jobs, args.command, args.sdk_source, args.safe, args.capped)
-    except (OSError, ValueError, RuntimeError) as error:
-        parser.exit(1, f'cross-bulk-ninja: {error}\n')
+            parser.error('select the build command')
+        return run(args.budget, args.jobs, args.command, args.sdk_source, args.safe, args.capped, args.engine)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        parser.exit(1, f'cross-bulk-worker: {error}\n')
 
 
 if __name__ == '__main__':

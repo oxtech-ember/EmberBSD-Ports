@@ -15,7 +15,7 @@ import tempfile
 import time
 import unittest
 
-RUNNER = Path(__file__).resolve().parents[1] / 'cross-bulk-ninja.py'
+RUNNER = Path(__file__).resolve().parents[1] / 'cross-bulk-worker.py'
 SDK = os.environ.get('EMBERBSD_SDK_SOURCE')
 NINJA = shutil.which('ninja')
 
@@ -38,9 +38,9 @@ class WorkerTests(unittest.TestCase):
                              '        json.dump([sys.argv[1:], os.environ.get("MAKEFLAGS")], f)\n')
         self.fake.chmod(0o755)
 
-    def argv(self, command, *, fixed=2, safe='yes', capped='no'):
+    def argv(self, command, *, engine='ninja', fixed=2, safe='yes', capped='no'):
         return [sys.executable, '-B', str(RUNNER), 'run', str(self.budget), str(fixed),
-                safe, capped, SDK, *map(str, command)]
+                safe, capped, SDK, engine, *map(str, command)]
 
     def run_fake(self, *flags, version='1.13.2', inherited=None, **policy):
         env = dict(os.environ, TEST_VERSION=version, TEST_CALL=str(self.log))
@@ -65,9 +65,9 @@ class WorkerTests(unittest.TestCase):
         arguments, flags = self.run_fake('-v')
         self.assertEqual(arguments, ['-v'])
         self.assertIn('--jobserver-auth=fifo:', flags)
-        self.assertFalse(self.budget.with_suffix('.ninja').is_symlink())
+        self.assertFalse(self.budget.with_suffix('.jobserver').is_symlink())
 
-    def test_share_idle_slots_only_with_live_ninja_workers(self):
+    def test_share_idle_slots_only_with_live_worker_runners(self):
         second = self.root / 'second.jobs'
         fixed = self.root / 'make.jobs'
         parked = self.root / 'writer.parked'
@@ -75,7 +75,7 @@ class WorkerTests(unittest.TestCase):
             file.write_text('2\n')
         pipes = []
         for file in (self.budget, second, parked):
-            fifo = file.with_suffix('.ninja')
+            fifo = file.with_suffix('.jobserver')
             os.mkfifo(fifo)
             reader = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
             self.addCleanup(os.close, reader)
@@ -110,6 +110,19 @@ class WorkerTests(unittest.TestCase):
         _, flags = self.run_fake(inherited=f'kn {assignment} -j2')
         self.assertEqual(flags.split()[0], 'kn')
 
+    def test_spaced_work_path_uses_the_selected_temp_directory(self):
+        with tempfile.TemporaryDirectory(prefix='worker-tmp-') as selected:
+            if any(char.isspace() for char in selected):
+                self.skipTest('select a temporary directory without whitespace')
+            env = dict(os.environ, TMPDIR=selected, TEST_VERSION='1.13.2', TEST_CALL=str(self.log))
+            subprocess.run(self.argv([self.fake]), env=env, check=True)
+            _, flags = json.loads(self.log.read_text())
+            self.assertIn(f'--jobserver-auth=fifo:{selected}/', flags)
+        env.update(TMPDIR=str(self.root))
+        env.pop('MAKEFLAGS', None)
+        subprocess.run(self.argv([self.fake]), env=env, check=True)
+        self.assertEqual(json.loads(self.log.read_text()), [['-j', '2'], None])
+
     def test_nested_pkgsrc_invocation_runs_in_its_parent_slot(self):
         outer = self.root / 'outer'
         nested = self.argv([self.fake, '-j5'])
@@ -120,6 +133,50 @@ class WorkerTests(unittest.TestCase):
         env = dict(os.environ, TEST_VERSION='1.13.2', TEST_CALL=str(self.log))
         subprocess.run(self.argv([outer]), env=env, check=True, timeout=30)
         self.assertEqual(json.loads(self.log.read_text())[0], ['-j1'])
+
+    @unittest.skipUnless(shutil.which('gmake'), 'select GNU Make')
+    def test_gmake_arguments_keep_the_worker_limit(self):
+        (self.root / 'Makefile').write_text('all:\n\t@echo "$(MAKEFLAGS)"\n')
+        for options, jobs in [(['-kj8'], 2), (['-kj1'], 1), (['--jobs=9'], 2),
+                              (['--jobs', '1'], 1), (['-krj'], 2)]:
+            with self.subTest(options=options):
+                result = subprocess.run(self.argv([shutil.which('gmake'), *options], engine='gmake'),
+                                        cwd=self.root, check=True, capture_output=True, text=True,
+                                        env=dict(os.environ, GNUMAKEFLAGS='-j8'))
+                self.assertIn(f'-j{jobs}', result.stdout.split())
+                self.assertNotIn('resetting jobserver', result.stderr)
+
+    @unittest.skipUnless(shutil.which('gmake'), 'select GNU Make')
+    def test_recursive_gmake_can_take_new_slots_while_building(self):
+        make = shutil.which('gmake')
+        version = subprocess.check_output([make, '--version'], text=True).splitlines()[0]
+        if tuple(map(int, version.split()[-1].split('.')[:2])) < (4, 4):
+            self.skipTest('GNU Make 4.4 or newer provides the FIFO jobserver')
+        script = self.root / 'hold.py'
+        script.write_text('from pathlib import Path\nimport sys, time\n'
+                          'Path(sys.argv[1]).touch()\n'
+                          'while not Path("release").exists(): time.sleep(0.02)\n')
+        command = shlex.join([sys.executable, '-B', str(script)])
+        (self.root / 'Makefile').write_text(
+            'all:\n\t+$(MAKE) leaves\nleaves: task1 task2 task3 task4 task5\n'
+            f'task%:\n\t@{command} $@\n')
+        with subprocess.Popen(self.argv([make], engine='gmake'), cwd=self.root,
+                              stdout=subprocess.DEVNULL) as child:
+            def waiting(count):
+                deadline = time.monotonic() + 15
+                while len(list(self.root.glob('task*'))) < count:
+                    self.assertIsNone(child.poll(), 'GNU Make exited before the grant')
+                    self.assertLess(time.monotonic(), deadline, 'GNU Make did not start enough jobs')
+                    time.sleep(0.02)
+                self.assertEqual(len(list(self.root.glob('task*'))), count)
+            try:
+                waiting(2)
+                subprocess.run([sys.executable, str(RUNNER), 'grant', str(self.budget), '4'],
+                               check=True)
+                waiting(4)
+            finally:
+                (self.root / 'release').touch()
+            self.assertEqual(child.wait(timeout=15), 0)
 
     def test_fixed_and_adaptive_invocations_hold_the_same_slot_until_exit(self):
         self.fake.write_text(f'#!{sys.executable}\nimport pathlib, sys, time\n'
@@ -136,7 +193,7 @@ class WorkerTests(unittest.TestCase):
                             self.assertIsNone(proc.poll())
                             self.assertLess(time.monotonic(), deadline)
                             time.sleep(0.025)
-                        with self.budget.with_suffix('.ninja-lock').open('a') as peer:
+                        with self.budget.with_suffix('.worker-lock').open('a') as peer:
                             with self.assertRaises(BlockingIOError):
                                 fcntl.flock(peer, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     finally:
@@ -169,7 +226,7 @@ class WorkerTests(unittest.TestCase):
                 time.sleep(0.03)
             proc.send_signal(signal.SIGTERM)
             self.assertNotEqual(proc.wait(timeout=12), 0)
-            self.assertFalse(self.budget.with_suffix('.ninja').is_symlink())
+            self.assertFalse(self.budget.with_suffix('.jobserver').is_symlink())
             (self.root / 'hold').unlink()
             subprocess.run(self.argv([NINJA]), cwd=self.root, check=True, capture_output=True)
             self.assertTrue((self.root / 'result').is_file())

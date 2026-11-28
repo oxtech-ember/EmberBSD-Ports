@@ -193,7 +193,7 @@ environment_identity()
 # line and skip the per-parse verifier.
 # Parallel order queries run as child runs of this script (mode deps) and
 # get the verified selection in CROSS_BULK_NATIVE.
-unset EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_BULK_NINJA_BUDGET EMBERBSD_BULK_NINJA_RUNNER EMBERBSD_BULK_NINJA_ACTIVE
+unset EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_ACTIVE
 case "$mode" in
     order|fetch|selected-order|selected-build)
         unset CROSS_BULK_ENV_IDENTITY
@@ -2965,10 +2965,10 @@ build()
         # own allocation before it calls build_one.
         make_jobs=1
     fi
-    ninja_worker=
+    worker_runner=
     if [ -z "${CROSS_BULK_MAKE_JOBS:-}" ] && [ "$workers" -gt 1 ] &&
        [ -f "$sdk_source/src/emberbsd_sdk/jobserver.py" ] && [ -f "$sdk_source/src/emberbsd_sdk/profile_build.py" ]; then
-        ninja_worker=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-ninja.py
+        worker_runner=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-worker.py
     fi
     receipt_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-package-receipt.py
     run=$state/run
@@ -3120,7 +3120,7 @@ build()
             # exclusive() waits here after the package command has returned.
             # It can run again only after this scheduler grants its replace.
             worker=${req%.replace}
-            if [ -n "$ninja_worker" ] && [ -f "$worker.jobs" ]; then
+            if [ -n "$worker_runner" ] && [ -f "$worker.jobs" ]; then
                 held_jobs=$(cat "$worker.jobs")
                 mv "$worker.jobs" "$worker.parked"
                 jobs_in_use=$((jobs_in_use - held_jobs))
@@ -3211,10 +3211,10 @@ build()
                     state_lock_release_safe=no
                     (
                         set +e
-                        if [ -n "$ninja_worker" ]; then
-                            EMBERBSD_BULK_NINJA_BUDGET=$(cd "$run" && pwd -P)/$budget_key.jobs
-                            EMBERBSD_BULK_NINJA_RUNNER=$ninja_worker
-                            export EMBERBSD_BULK_NINJA_BUDGET EMBERBSD_BULK_NINJA_RUNNER
+                        if [ -n "$worker_runner" ]; then
+                            EMBERBSD_BULK_WORKER_BUDGET=$(cd "$run" && pwd -P)/$budget_key.jobs
+                            EMBERBSD_BULK_WORKER_RUNNER=$worker_runner
+                            export EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER
                         fi
                         make_jobs=$worker_make_jobs
                         node=$path
@@ -3244,15 +3244,15 @@ build()
         fi
         # Give idle slots to readers when no new worker can start. A requested
         # drain still finishes live compilations. Preserve failure recovery.
-        if [ -n "$ninja_worker" ] && [ "$stop_status" != 1 ] && [ "$replacing" = 0 ] &&
+        if [ -n "$worker_runner" ] && [ "$stop_status" != 1 ] && [ "$replacing" = 0 ] &&
            [ "$running" -gt "$waiting" ] && [ "$jobs_in_use" -lt "$cpus" ] &&
            { [ "$stop" = 1 ] || [ "$waiting" -gt 0 ] || ! grep -q '^R ' "$run/ready"; }; then
-            for fifo in "$run"/*.ninja; do
+            for fifo in "$run"/*.jobserver; do
                 [ "$running" -eq "$((waiting + 1))" ] || [ -p "$fifo" ] || continue
-                if allocated=$("$host_python" -B -E -S "$ninja_worker" share "$run" "$cpus"); then
+                if allocated=$("$host_python" -B -E -S "$worker_runner" share "$run" "$cpus"); then
                     jobs_in_use=$allocated
                 else
-                    echo 'Cannot grow the Ninja allocations; draining the running workers' >&2
+                    echo 'Cannot grow worker allocations; draining the running workers' >&2
                     stop=1 stop_status=1
                 fi
                 break

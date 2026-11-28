@@ -146,7 +146,7 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'replace':
         start = time.monotonic()
         pkg, jobs = sys.argv[2:]
-        budget = os.environ.get('EMBERBSD_BULK_NINJA_BUDGET')
+        budget = os.environ.get('EMBERBSD_BULK_WORKER_BUDGET')
         allocation = int(Path(budget).read_text()) if budget else int(jobs)
         replacement.replace(Path(os.environ['TAIL_WORK']), Path(os.environ['TAIL_PKG_INFO']).parents[1], pkg)
         log(dict(kind='replaced', start=start, end=time.monotonic(), pkg=pkg, allocation=allocation))

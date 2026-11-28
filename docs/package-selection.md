@@ -39,24 +39,26 @@ selection does not overwrite the persistent full-build root list.
 ### CPU allocation at the end of a build
 
 Cross-bulk divides the selected CPU budget among ready workers. If no new
-package can start, active Ninja workers share the available slots. When an
-operator signals the build to stop, finishing Ninja workers also share slots
-released by their peers. A sole
-worker can also receive slots before it starts Ninja. A worker waiting for
+package can start, active jobserver clients share the available slots.
+This also applies while running packages finish after a stop request.
+A sole worker can receive slots before it starts its build tool. A worker waiting for
 an exclusive replacement returns its allocation. The scheduler restores the
-allocation before the replacement starts. The pkgsrc CMake Ninja generator
-and the Meson build, test and install targets use those slots with Ninja 1.13
-or newer. A short file lock coordinates the grant with starting the worker's
-Ninja FIFO. Package completion and replacement requests trigger the grant.
+allocation before the replacement starts. The CMake Ninja generator and the
+Meson targets use the FIFO with Ninja 1.13 or newer. Standard pkgsrc
+`BUILD_MAKE_CMD` recipes that use GNU Make 4.4 or newer and `make-j` use
+the same FIFO. Recursive GNU Make processes inherit the allocation.
+Package completion and replacement requests trigger the grant.
 The package install and replacement locks still control access to shared files.
 Fresh KDE Frameworks, Plasma, KIO Extras and Kirigami Addons builds also use this budget.
 Existing CMake work directories keep their configured generator.
 
 An explicit `CROSS_BULK_MAKE_JOBS` keeps the fixed allocation.
-`MAKE_JOBS_SAFE=no` stays serial and `MAKE_JOBS.<PKGPATH>` or an explicit
-Ninja `-j` retains its package limit. Older Ninja versions and early SDKs
-use the numeric budget. Makefile generators keep their normal make jobs.
-Concurrent Ninja calls in one adaptive worker share the same lock.
+`MAKE_JOBS_SAFE=no` stays serial. A package limit in `MAKE_JOBS.<PKGPATH>`
+or a numeric `-j` argument stays within the worker allocation.
+Older tool versions, BSD make and custom build commands keep their numeric budgets.
+Concurrent jobserver clients in one worker share its lock.
+For work paths with whitespace, select a `TMPDIR` without whitespace for the FIFO.
+If both paths contain whitespace, the worker uses its numeric budget.
 
 The SDK selects Ninja for new LLVM, MLIR, Flang, Flang runtime, Protobuf and Assimp builds.
 These packages keep the generator of a configured work directory. Set

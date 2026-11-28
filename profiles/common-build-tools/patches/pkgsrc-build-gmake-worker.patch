@@ -1,0 +1,24 @@
+--- a/mk/build/build.mk
++++ b/mk/build/build.mk
+@@ -59,9 +59,20 @@
+ BUILD_TARGET?=		all
+ MAKE_JOBS_METHOD?=	make-j
+ 
++_BUILD_MAKE= ${MAKE_PROGRAM} ${_MAKE_JOBS}
++.if ${MAKE_JOBS_METHOD} == "make-j" && !empty(_USE_TOOLS:Mgmake) && \
++    !empty(GMAKE) && "${MAKE_PROGRAM:[1]}" == "${GMAKE:[1]}" && \
++    defined(EMBERBSD_BULK_WORKER_BUDGET) && defined(EMBERBSD_BULK_WORKER_RUNNER)
++_BUILD_MAKE= \
++	${EMBERBSD_HOST_PYTHON:Q} -B -E -S ${EMBERBSD_BULK_WORKER_RUNNER:Q} run \
++	${EMBERBSD_BULK_WORKER_BUDGET:Q} ${_MAKE_JOBS_N:U1} \
++	"${MAKE_JOBS_SAFE:Uyes:tl}" ${MAKE_JOBS.${PKGPATH}:Dyes:Uno} \
++	${EMBERBSD_SDK_SOURCE:Q} gmake ${MAKE_PROGRAM}
++.endif
++
+ BUILD_MAKE_CMD= \
+ 	${PKGSRC_SETENV} ${MAKE_ENV}					\
+-		${MAKE_PROGRAM} ${_MAKE_JOBS}				\
++		${_BUILD_MAKE}				\
+ 			${MAKE_FLAGS} ${BUILD_MAKE_FLAGS}		\
+ 			-f ${MAKE_FILE}
+ 
