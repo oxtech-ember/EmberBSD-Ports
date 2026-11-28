@@ -2758,6 +2758,10 @@ package_install_one()
                 echo "Packaged $requested from its current pkgsrc stage"
             else
                 state_path_row "$state/done" "$requested" "$requested $*"
+                # The same archive receipt as an ordinary build: a publisher
+                # that selects packaged rows also sees a recovered package.
+                state_path_row "$state/packaged" "$requested" "$requested $*"
+                state_path_row "$state/package-failed" "$requested"
                 state_path_row "$state/failed" "$requested"
                 state_path_row "$state/blocked" "$requested"
                 echo "Installed $requested from its current pkgsrc stage"

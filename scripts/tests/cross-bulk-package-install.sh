@@ -366,6 +366,8 @@ grep -q '^_EMBER_STAGE_LOCAL_PKGPATH=cat/demo$' "$out/calls" || fail 'controller
 grep -q "^_EMBER_STAGE_LOCAL_WRKDIR=$out/work/demo$" "$out/calls" || fail 'controller omitted exact WRKDIR scope'
 [ -f "$out/work/demo/keep-me" ] || fail 'recovery removed the retained WRKDIR'
 grep -q '^cat/demo demo-1.0 [0-9a-f][0-9a-f]*$' "$out/state/done" || fail 'success row/checksum missing'
+[ "$(awk '$1 == "cat/demo"' "$out/state/packaged")" = "$(awk '$1 == "cat/demo"' "$out/state/done")" ] ||
+    fail 'package-install did not write the packaged receipt'
 ! grep -q '^cat/demo ' "$out/state/failed" || fail 'success retained target failure'
 ! grep -q '^cat/demo ' "$out/state/blocked" || fail 'success retained target blocked row'
 grep -q '^cat/other other-1.0 sha256-old$' "$out/state/done" || fail 'unrelated success changed'
