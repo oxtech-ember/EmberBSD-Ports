@@ -8,6 +8,26 @@
 +PKGREVISION=	3	# Reissue: the earlier amd64 name is in a released record.
 +.endif
  .include "../../mk/bsd.pkg.mk"
+--- a/devel/flatbuffers/Makefile
++++ b/devel/flatbuffers/Makefile
+@@ -29,4 +29,7 @@
+ 
+ BUILDLINK_TRANSFORM+=	rm:-Werror
+ 
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/googletest/Makefile
++++ b/devel/googletest/Makefile
+@@ -25,4 +25,7 @@
+ .include "../../mk/emberbsd-native-cxx-runtime.mk"
+ 
+ .include "../../devel/cmake/build.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
++.endif
+ .include "../../mk/bsd.pkg.mk"
 --- a/multimedia/libass/Makefile
 +++ b/multimedia/libass/Makefile
 @@ -31,4 +31,7 @@
