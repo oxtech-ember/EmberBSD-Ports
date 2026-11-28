@@ -1,0 +1,24 @@
+$NetBSD$
+
+Use target paths in the compiler and linker flags in configure.xml.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- a/graphics/ImageMagick/Makefile
++++ b/graphics/ImageMagick/Makefile
+@@ -80,6 +80,16 @@
+ 
+ CHECK_PORTABILITY_SKIP+=	app-image/AppRun.in
+ 
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++# The installed XML describes compiler and linker flags for the target.
++SUBST_CLASSES+=				cross-configure-xml
++SUBST_STAGE.cross-configure-xml=	post-configure
++SUBST_FILES.cross-configure-xml=	config/configure.xml
++SUBST_FILTER_CMD.cross-configure-xml=	IMAGEMAGICK_CROSS_SYSROOT=${_CROSS_DESTDIR:Q} \
++					${AWK} -f ${FILESDIR:Q}/target-paths.awk
++SUBST_NOOP_OK.cross-configure-xml=	yes
++.endif
++
+ post-install:
+ 	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/doc/ImageMagick-${IM_MAJOR_LIB_VER}
+ 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${DESTDIR}${PREFIX}/share/doc/ImageMagick-${IM_MAJOR_LIB_VER}/LICENSE
