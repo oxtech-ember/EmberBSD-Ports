@@ -2,10 +2,12 @@
 # Upstream release commit: 6479ed3a314e4fd6219b8de1598bacffa78b4d7c.
 # Shared pkgsrc owners are www/blanc and devel/electron44.
 # This recipe and its local portability patches were prepared with AI assistance.
+# files/ember-browser.{png,svg}: the EmberBSD flame mascot from
+# oxtech-ember/EmberBSD ember/branding/emberbsd-logo.png (256x256).
 
 DISTNAME=	blanc-1.46.0
 PKGNAME=	ember-browser-1.46.0
-PKGREVISION=	11
+PKGREVISION=	12
 CATEGORIES=	www
 BLANC_SOURCE=	v1.46.0${EXTRACT_SUFX}
 MASTER_SITES=	https://github.com/bnfy/blanc/archive/refs/tags/
