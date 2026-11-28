@@ -32,4 +32,9 @@ post-extract:
 .include "../../devel/zlib/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../mk/pthread.buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

@@ -68,4 +68,9 @@ post-install:
 .include "../../textproc/libxml2/buildlink3.mk"
 BUILDLINK_API_DEPENDS.wlroots+=	wlroots>=0.20.2nb4
 .include "../../wayland/wlroots/buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

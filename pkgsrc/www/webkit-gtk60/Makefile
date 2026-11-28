@@ -17,4 +17,9 @@ NOT_PAX_MPROTECT_SAFE+=		libexec/webkitgtk-6.0/WebKitWebProcess
 NOT_PAX_MPROTECT_SAFE+=		libexec/webkitgtk-6.0/jsc
 
 .include "../../x11/gtk4/buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

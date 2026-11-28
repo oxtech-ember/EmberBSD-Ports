@@ -87,4 +87,9 @@ DEPENDS+=	libxkbcommon-[0-9]*:../../x11/libxkbcommon
 .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
 .include "../../databases/shared-mime-info/mimedb.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

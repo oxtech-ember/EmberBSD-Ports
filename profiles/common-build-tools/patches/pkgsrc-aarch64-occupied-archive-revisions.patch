@@ -1,0 +1,132 @@
+--- a/devel/libdbusmenu-lxqt/Makefile
++++ b/devel/libdbusmenu-lxqt/Makefile
+@@ -20,4 +20,9 @@
+ 
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/ImageMagick/Makefile
++++ b/graphics/ImageMagick/Makefile
+@@ -95,4 +95,9 @@
+ .include "../../graphics/png/buildlink3.mk"
+ .include "../../math/fftw/buildlink3.mk"
+ .include "../../textproc/libxml2/buildlink3.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/libjxl/Makefile
++++ b/graphics/libjxl/Makefile
+@@ -38,4 +38,9 @@
+ .include "../../graphics/png/buildlink3.mk"
+ .include "../../mk/atomic64.mk"
+ .include "../../mk/jpeg.buildlink3.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/ruby-mini-magick/Makefile
++++ b/graphics/ruby-mini-magick/Makefile
+@@ -15,4 +15,9 @@
+ USE_LANGUAGES=	# none
+ 
+ .include "../../lang/ruby/gem.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/chrony/Makefile
++++ b/net/chrony/Makefile
+@@ -47,4 +47,9 @@
+ CONFIGURE_ARGS+=	--host-machine=${MACHINE_ARCH}
+ .endif
+ .include "../../devel/editline/buildlink3.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/print/ghostscript/Makefile
++++ b/print/ghostscript/Makefile
+@@ -25,4 +25,9 @@
+ DEPENDS+=	ghostscript-gpl-[0-9]*:../../print/ghostscript-gpl
+ .endif
+ 
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	50	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/print/ghostscript-agpl/Makefile
++++ b/print/ghostscript-agpl/Makefile
+@@ -140,4 +140,9 @@
+ .include "../../print/ijs/buildlink3.mk"
+ .include "../../print/libpaper/buildlink3.mk"
+ .include "../../mk/jpeg.buildlink3.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	3	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libfm-qt/Makefile
++++ b/x11/libfm-qt/Makefile
+@@ -36,4 +36,9 @@
+ .include "../../sysutils/lxqt-menu-data/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../x11/xcb-util-cursor/buildlink3.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libqtxdg/Makefile
++++ b/x11/libqtxdg/Makefile
+@@ -55,4 +55,9 @@
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../graphics/qt6-qtsvg/buildlink3.mk"
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/qtermwidget/Makefile
++++ b/x11/qtermwidget/Makefile
+@@ -30,4 +30,9 @@
+ 
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/xterm/Makefile
++++ b/x11/xterm/Makefile
+@@ -65,4 +65,9 @@
+ .include "../../mk/termcap.buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
+ .include "../../mk/xaw.buildlink3.mk"
++.include "../../mk/bsd.fast.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++PKGREVISION=	1	# Reissue the occupied AArch64 name.
++.endif
++
+ .include "../../mk/bsd.pkg.mk"

@@ -46,4 +46,9 @@ PKGCONFIG_OVERRIDE+=		output/meson-private/aravis-0.8.pc
 .include "../../devel/libusb1/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
 .include "../../textproc/libxml2/buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	2	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

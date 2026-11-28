@@ -72,7 +72,11 @@ BUILDLINK_API_DEPENDS.cairo+=	cairo>=1.18.2
 .include "../../textproc/iso-codes/buildlink3.mk"
 .include "../../lang/python/tool.mk"
 .if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	5
+.  else
 PKGREVISION=	4
+.  endif
 .endif
 
 .include "../../mk/bsd.pkg.mk"

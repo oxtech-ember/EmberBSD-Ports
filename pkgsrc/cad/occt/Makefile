@@ -27,7 +27,11 @@ REPLACE_BASH+=	adm/templates/env.install.sh.in
 
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	2
+.  else
 PKGREVISION=	1
+.  endif
 .endif
 .include "options.mk"
 CMAKE_CONFIGURE_ARGS+=	-DINSTALL_DIR=${PREFIX}

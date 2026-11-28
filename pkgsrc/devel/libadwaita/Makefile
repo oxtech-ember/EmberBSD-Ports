@@ -29,4 +29,9 @@ BUILDLINK_API_DEPENDS.glib2+=	glib2>=2.89.3
 .include "../../devel/meson/build.mk"
 BUILDLINK_API_DEPENDS.gtk4+=	gtk4>=4.23.1
 .include "../../x11/gtk4/buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

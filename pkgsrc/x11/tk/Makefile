@@ -70,7 +70,11 @@ post-install:
 .include "../../lang/tcl/buildlink3.mk"
 .if ${OPSYS} == "NetBSD" && (!empty(PKGSRC_COMPILER:Mclang) || \
     (${MACHINE_ARCH} == "aarch64" && !empty(PKG_OPTIONS:Mbidi)))
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	2	# Reissue the occupied AArch64 name.
+.  else
 PKGREVISION=	1
+.  endif
 .endif
 
 .include "../../mk/bsd.pkg.mk"

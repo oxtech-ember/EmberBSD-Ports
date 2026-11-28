@@ -198,7 +198,11 @@ PLIST_SRC+=	PLIST.gtk4
 .include "../../www/curl/buildlink3.mk"
 .include "../../mk/dlopen.buildlink3.mk"
 .if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	22
+.  else
 PKGREVISION=	21
+.  endif
 .endif
 
 .include "../../mk/bsd.pkg.mk"

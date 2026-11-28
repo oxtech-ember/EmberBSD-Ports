@@ -66,4 +66,9 @@ BUILDLINK_API_DEPENDS.libxkbcommon+= libxkbcommon>=1.13.2nb1
 .include "../../x11/libxkbcommon/buildlink3.mk"
 BUILDLINK_API_DEPENDS.pixman+= pixman>=0.46.4
 .include "../../x11/pixman/buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	6	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

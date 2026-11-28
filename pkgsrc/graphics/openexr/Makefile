@@ -45,4 +45,9 @@ BUILDLINK_API_DEPENDS.OpenJPH+= OpenJPH>=0.33.0
 .include "../../graphics/OpenJPH/buildlink3.mk"
 BUILDLINK_API_DEPENDS.imath+= imath>=3.2.3
 .include "../../math/imath/buildlink3.mk"
+.include "../../mk/bsd.fast.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the occupied AArch64 name.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

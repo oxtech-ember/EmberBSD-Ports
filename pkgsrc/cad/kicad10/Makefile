@@ -140,7 +140,11 @@ BUILDLINK_API_DEPENDS.wxGTK32+=	wxGTK32>=3.2.12nb20
 # needs 64-bit CAS for std::atomic<size_t>
 .include "../../mk/atomic64.mk"
 .if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	7
+.  else
 PKGREVISION=	6
+.  endif
 .endif
 
 .include "../../mk/bsd.pkg.mk"
