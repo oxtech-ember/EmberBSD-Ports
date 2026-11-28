@@ -46,8 +46,12 @@ CONFIGURE_ENV+=		EMBERBSD_TCL_SYSTEM_RELEASE=${OS_VERSION:Q}
 SUBST_CLASSES+=		tk-config
 SUBST_STAGE.tk-config=	post-build
 SUBST_FILES.tk-config=	unix/tkConfig.sh
-SUBST_SED.tk-config+=	-e "s|${WRKSRC}/unix|${PREFIX}/lib|"
-SUBST_SED.tk-config+=	-e "s|${WRKSRC}|${PREFIX}/include/tk|"
+# Installed consumers use target-prefix paths; the cross sysroot stays build-only.
+SUBST_FILTER_CMD.tk-config= \
+	TK_CONFIG_SOURCE_DIR=${WRKSRC:Q} \
+	TK_CONFIG_PREFIX=${PREFIX:Q} \
+	TK_CONFIG_CROSS_DESTDIR=${CROSS_DESTDIR:U:Q} \
+	LC_ALL=C ${AWK:Q} -f ${FILESDIR:Q}/tkConfig.awk
 
 PLIST_SUBST+=		SONUM=${TK_SONUM}
 PLIST_SUBST+=		BASEVER=${TK_BASEVER}
