@@ -2,7 +2,7 @@
 V8_VERSION= 15.6.75.57
 V8_REVISION= 5e51e9c6079c7fa65ca75e7919c81ea50734302e
 DISTNAME= v8-${V8_VERSION}
-PKGREVISION= 1
+PKGREVISION= 2
 PKGNAME= v8-source-${V8_VERSION}
 CATEGORIES= lang
 MASTER_SITES= ${MASTER_SITE_GITHUB:=v8/}
@@ -37,6 +37,9 @@ post-extract:
 do-install:
 	${TAR} --exclude '*.orig' --exclude '*.rej' -cf ${WRKDIR:Q}/v8-source-copy.tar -C ${WRKSRC:Q} .
 	${TAR} -xf ${WRKDIR:Q}/v8-source-copy.tar -C ${DESTDIR:Q}${PREFIX:Q}/share/v8-source
+	# pkg_add creates directories with its own mode, and the receipt records modes.
+	# Use the SDK extraction modes: 0755 directories, 0755 or 0644 files.
+	${CHMOD} -R u=rwX,go=rX ${DESTDIR:Q}${PREFIX:Q}/share/v8-source
 	${V8_STAMP_PYTHON:Q} ${FILESDIR:Q}/stamp-source.py --sdk-source ${EMBERBSD_SDK_SOURCE:Q} \
 	    --source ${DESTDIR:Q}${PREFIX:Q}/share/v8-source --pkgsrc-root ${PKGSRCDIR:Q}
 
