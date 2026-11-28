@@ -47,6 +47,9 @@ post-install:
 	    lib/plugins lib/qml/org/kde lib/qml/org lib/qml; do \
 		rmdir ${DESTDIR:Q}${PREFIX:Q}/$$d 2>/dev/null || ${TRUE}; \
 	done
+	# The ufw firewall profile is for Linux; EmberBSD has no ufw.
+	${RM} -rf ${DESTDIR:Q}${PREFIX:Q}/etc/ufw
+	rmdir ${DESTDIR:Q}${PREFIX:Q}/etc 2>/dev/null || ${TRUE}
 	${MKDIR} ${DESTDIR}${PREFIX}/share/examples/kdeconnect-kde
 	for f in \
 		${DESTDIR}${PREFIX}/share/autostart/org.kde.kdeconnect.daemon.desktop \
