@@ -2,18 +2,20 @@
 # Origin: EmberBSD (AI-assisted), use the selected native generator for cross installs.
 --- a/security/mozilla-rootcerts-openssl/Makefile
 +++ b/security/mozilla-rootcerts-openssl/Makefile
-@@ -19,3 +19,10 @@
+@@ -19,3 +19,12 @@
  
 +.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-+    ${UNPRIVILEGED:Uno:tl} == "yes"
-+# Install application trust under the package prefix in an unprivileged sysroot.
-+PREFER.openssl?=	pkgsrc
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++# Cross packages link the pkgsrc OpenSSL, whose configuration directory is
++# under the package prefix. Install its trust store there, also as root.
++# bsd.prefs.mk already selected the OpenSSL tool, so set the result too.
++PREFER.openssl=	pkgsrc
++USE_BUILTIN.openssl=	no
 +.endif
 +
  CHECK_BUILTIN.openssl=	yes
  .include "../../security/openssl/builtin.mk"
-@@ -45,9 +52,17 @@
+@@ -45,9 +54,17 @@
  
  OPENSSLDIR=		${PLACE}/openssl/certs
  
