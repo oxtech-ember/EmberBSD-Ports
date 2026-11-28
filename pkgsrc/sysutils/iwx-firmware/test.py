@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify pinned Intel BE200 firmware inputs and private package lifecycle."""
+"""Verify pinned Intel BE200 and AX211 firmware inputs and package lifecycle."""
 # SPDX-License-Identifier: BSD-2-Clause
 import argparse
 import hashlib
@@ -16,6 +16,12 @@ SOURCES = {
     'iwlwifi-gl-c0-fm-c0.pnvm': (
         'intel/iwlwifi/iwlwifi-gl-c0-fm-c0.pnvm', 295036,
         'f481e3b0403ca43a0a444b01c04fa4d1582868afcb026b1e697905f0039ccfa3'),
+    'iwlwifi-so-a0-gf-a0-77.ucode': (
+        'intel/iwlwifi/iwlwifi-so-a0-gf-a0-77.ucode', 1641260,
+        '87590ea9535a8939fddb296bc7622f3a900f28f47b45cb4e435a2a1d5f496ccd'),
+    'iwlwifi-so-a0-gf-a0.pnvm': (
+        'intel/iwlwifi/iwlwifi-so-a0-gf-a0.pnvm', 55152,
+        '1597d11ad821a8e0c313c8bcac6201522407b10f60c78740bc057fac7f148d62'),
     'WHENCE': ('WHENCE', 532286,
                '3632c15fcdf114586d53fd782f4e8cbe8e526d52b0dff48b1e83c17e34fc3b38'),
     'LICENCE.iwlwifi_firmware': (
@@ -26,6 +32,8 @@ SOURCES = {
 PAYLOADS = {
     'iwlwifi-gl-c0-fm-c0-100.ucode': 'libdata/firmware/if_iwx/iwx-gl-c0-fm-c0-100',
     'iwlwifi-gl-c0-fm-c0.pnvm': 'libdata/firmware/if_iwx/iwx-gl-c0-fm-c0.pnvm',
+    'iwlwifi-so-a0-gf-a0-77.ucode': 'libdata/firmware/if_iwx/iwx-so-a0-gf-a0-77',
+    'iwlwifi-so-a0-gf-a0.pnvm': 'libdata/firmware/if_iwx/iwx-so-a0-gf-a0.pnvm',
     'WHENCE': 'share/doc/iwx-firmware/WHENCE',
     'LICENCE.iwlwifi_firmware':
         'share/licenses/iwx-firmware/LICENCE.iwlwifi_firmware',

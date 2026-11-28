@@ -19,3 +19,13 @@ SHA256 (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-gl-c0-fm-c
 BLAKE2s (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-gl-c0-fm-c0.pnvm) = 51069818f2e2a21fdd64019d5c65127afc14717e9c8beef209ffadbb63cd7fbe
 SHA512 (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-gl-c0-fm-c0.pnvm) = 909ab02a66f5261bf691ce9e6720c7f409601eeba1c568a0ae5aff7fa42ea18ae2fed540189106823f854395cb579df0e054ba60081d87c54491f25adc287899
 Size (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-gl-c0-fm-c0.pnvm) = 295036 bytes
+
+SHA256 (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0-77.ucode) = 87590ea9535a8939fddb296bc7622f3a900f28f47b45cb4e435a2a1d5f496ccd
+BLAKE2s (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0-77.ucode) = dc86d785a4df07bd709c2e9d8b801c296abd9ff1d128f1df3ca7cab949145425
+SHA512 (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0-77.ucode) = 65045654042c24de94aab4d4e9919e1f3da83524d7ac75a7d8d5c109cddf0c0e8cf588c10e71a4a6c2ef12f6efbf3285fcc37d6d715679f6295dd708a26e66a2
+Size (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0-77.ucode) = 1641260 bytes
+
+SHA256 (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0.pnvm) = 1597d11ad821a8e0c313c8bcac6201522407b10f60c78740bc057fac7f148d62
+BLAKE2s (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0.pnvm) = a968fc33cce8839db7c569219f65afbfd97caddb85f069529fb10e839a719d43
+SHA512 (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0.pnvm) = 735657a181a6bd853d0998fbcbc52768bf2b50f848415f9dedda8283f1434a7d6bc0bd1b8e5f496ca662e5fe01ffed3230b918bf45d1397a051775b5d3d7ad8e
+Size (iwx-firmware/69e51bb26f3fa3e118dd770f1962a93bed690dc1/iwlwifi-so-a0-gf-a0.pnvm) = 55152 bytes

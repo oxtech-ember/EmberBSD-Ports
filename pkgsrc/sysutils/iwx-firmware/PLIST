@@ -1,5 +1,7 @@
 @comment $NetBSD$
 libdata/firmware/if_iwx/iwx-gl-c0-fm-c0-100
 libdata/firmware/if_iwx/iwx-gl-c0-fm-c0.pnvm
+libdata/firmware/if_iwx/iwx-so-a0-gf-a0-77
+libdata/firmware/if_iwx/iwx-so-a0-gf-a0.pnvm
 share/doc/iwx-firmware/WHENCE
 share/licenses/iwx-firmware/LICENCE.iwlwifi_firmware
