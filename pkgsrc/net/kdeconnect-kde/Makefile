@@ -1,8 +1,8 @@
 # $NetBSD$
 
-DISTNAME=	kdeconnect-kde-25.08.3
+DISTNAME=	kdeconnect-kde-26.08.3
 CATEGORIES=	net
-MASTER_SITES=	https://download.kde.org/stable/release-service/25.08.3/src/
+MASTER_SITES=	https://download.kde.org/stable/release-service/26.08.3/src/
 EXTRACT_SUFX=	.tar.xz
 
 HOMEPAGE=	https://kdeconnect.kde.org/
@@ -41,7 +41,7 @@ post-install:
 	# Remove these copies, so that the package is the same on all hosts.
 	${RM} -rf ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kdeconnect \
 	    ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kf6/kfileitemaction/kdeconnectfileitemaction.so \
-	    ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kf6/kio/kdeconnect.so \
+	    ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kf6/kio/*kdeconnect.so \
 	    ${DESTDIR:Q}${PREFIX:Q}/lib/qml/org/kde/kdeconnect
 	for d in lib/plugins/kf6/kfileitemaction lib/plugins/kf6/kio lib/plugins/kf6 \
 	    lib/plugins lib/qml/org/kde lib/qml/org lib/qml; do \
@@ -58,6 +58,11 @@ post-install:
 	done
 
 .include "../../x11/kf6-qqc2-desktop-style/buildlink3.mk"
+
+# The mousepad plugin includes linux/input.h; input-headers provides it.
+BUILDLINK_DEPMETHOD.input-headers=	build
+.include "../../devel/input-headers/buildlink3.mk"
+.include "../../x11/libei/buildlink3.mk"
 
 .include "../../devel/kf6-kcolorscheme/buildlink3.mk"
 .include "../../devel/kf6-kcoreaddons/buildlink3.mk"
@@ -88,12 +93,4 @@ post-install:
 .include "../../x11/libxkbcommon/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../devel/qt6-qtwayland/buildlink3.mk"
-.include "../../mk/bsd.prefs.mk"
-# Cross packages no longer hold the lib/plugins and lib/qml copies.
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2	# nb1 records the base libc SONAME.
-.elif ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-PKGREVISION=	1
-.endif
-
 .include "../../mk/bsd.pkg.mk"

@@ -5,7 +5,7 @@ bin/kdeconnect-handler
 bin/kdeconnect-indicator
 bin/kdeconnect-sms
 bin/kdeconnectd
-lib/libkdeconnectcore.so.25
+lib/libkdeconnectcore.so.26
 lib/libkdeconnectcore.so.${PKGVERSION}
 lib/libkdeconnectinterfaces.a
 qt6/plugins/kdeconnect/kdeconnect_battery.so

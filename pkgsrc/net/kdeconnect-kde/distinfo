@@ -1,8 +1,5 @@
 $NetBSD$
 
-BLAKE2s (kdeconnect-kde-25.08.3.tar.xz) = 5defc36f5620dafbb5b0ecf0ee9725451c5e07e8984869039a404023a820aaa8
-SHA512 (kdeconnect-kde-25.08.3.tar.xz) = 7c83a68d03e45eb60d10d5d38017029130807c1e6f3943bf593c1709679973c9173a46c3e639da51c44fa6f067043d3a578dbbbc21455b424b1cf3583dd061d5
-Size (kdeconnect-kde-25.08.3.tar.xz) = 635720 bytes
-SHA1 (patch-core_sslhelper.cpp) = 9200c55bd3facd2c8e36d17ecc794410889a1922
-SHA1 (patch-interfaces_conversationmessage.h) = 2fffc0865c5d89546c458f2bed354634cc90b3da
-SHA1 (patch-plugins_mousepad_waylandremoteinput.cpp) = c9528ac9231c09b9ccb6c431a2acaa863dc07e17
+BLAKE2s (kdeconnect-kde-26.08.3.tar.xz) = d9ef13f71ac435c812e9c653e0e2d986ec1f975cfcf8374cb147d56a518f2478
+SHA512 (kdeconnect-kde-26.08.3.tar.xz) = aba49be2c2378598982995fb79ce54437dd91eb9e4ce01eda4daee3e4d0b0fa0a2d61015c52eeb66d20bcfe248dab3c614c416c3407d4e7f43b7bbc341f2ce60
+Size (kdeconnect-kde-26.08.3.tar.xz) = 708672 bytes
