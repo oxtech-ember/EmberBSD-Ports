@@ -160,4 +160,7 @@ LDFLAGS+=	${DL_LDFLAGS} ${DL_LIBS} ${BUILDLINK_LDADD.dl}
 .include "../../graphics/tiff/buildlink3.mk"
 .include "../../textproc/libxml2/buildlink3.mk"
 .include "../../mk/jpeg.buildlink3.mk"
+.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1	# Reissue the withdrawn AArch64 name.
+.endif
 .include "../../mk/bsd.pkg.mk"

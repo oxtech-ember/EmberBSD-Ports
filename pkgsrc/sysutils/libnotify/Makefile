@@ -53,9 +53,12 @@ BUILDLINK_DEPMETHOD.gobject-introspection=	build
 .include "../../devel/gobject-introspection/buildlink3.mk"
 .endif
 .include "../../devel/meson/build.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+.  if ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	2	# Record the base libc SONAME and reissue the withdrawn AArch64 name.
+.  elif ${MACHINE_ARCH} == "x86_64"
 PKGREVISION=	1	# Record the base libc SONAME.
+.  endif
 .endif
 
 .include "../../mk/bsd.pkg.mk"

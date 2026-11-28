@@ -25,7 +25,7 @@ BUILDLINK_API_DEPENDS.nlohmann-json+=	nlohmann-json>=3.12.0
 .include "../../devel/cmake/build.mk"
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Require the libc SONAME on AArch64.
+PKGREVISION=	2	# Require the libc SONAME and reissue the withdrawn AArch64 name.
 .endif
 
 .include "../../mk/bsd.pkg.mk"
