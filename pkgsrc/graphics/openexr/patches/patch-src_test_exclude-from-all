@@ -1,0 +1,14 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Keep test compilation explicit.
+Configure the upstream tests once, but exclude their targets from the normal
+ALL build. pkgsrc pre-test builds this directory before invoking CTest.
+Upstream BSD-3-Clause license and copyright remain unchanged.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -123,3 +123,3 @@
+ if(BUILD_TESTING AND OPENEXR_BUILD_LIBS AND NOT OPENEXR_IS_SUBPROJECT)
+-  add_subdirectory(src/test)
++  add_subdirectory(src/test EXCLUDE_FROM_ALL)
+ endif()

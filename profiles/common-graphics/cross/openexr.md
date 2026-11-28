@@ -59,6 +59,10 @@ correct NetBSD `sys/types.h` and `machine/bswap.h`. An actual AArch64 GCC16
 compile of that header with warnings as errors passes. The recipe no longer
 disables the test suite for this repaired issue.
 
+The default build skips the test programs. Run `bmake test` to build the
+programs in `src/test` with the selected CMake generator. The command then
+runs CTest in the same build directory.
+
 ## Release-build test assertions
 
 Four upstream test units did not clear `NDEBUG` before including assertion

@@ -23,7 +23,7 @@ PKGCONFIG_OVERRIDE=	cmake/OpenEXR.pc.in
 
 PTHREAD_OPTS=	require
 
-# Issue 1594 is fixed upstream. Retain library and command-line tests.
+# Configure the tests for upstream issue 1594. Build them in pre-test.
 CMAKE_CONFIGURE_ARGS+= -DBUILD_TESTING=ON -DBUILD_SHARED_LIBS=ON
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 CMAKE_CONFIGURE_ARGS+= -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DOPENEXR_REQUIRE_SYSTEM_LIBS=ON
@@ -37,6 +37,17 @@ CHECK_PORTABILITY_SKIP+=	share/util/reformat.sh
 
 .include "../../lang/python/tool.mk"
 .include "../../devel/cmake/build.mk"
+
+.if ${_CMAKE_BUILD_SYSTEM:M*Ninja*}
+pre-test:
+	${RUN}${_ULIMIT_CMD} cd ${WRKSRC}/${CONFIGURE_DIR}/${CMAKE_BUILD_DIR} && \
+		${SETENV} ${MAKE_ENV} ${_CMAKE_BUILD_TOOL} ${CMAKE_BUILD_ARGS} src/test/all
+.else
+pre-test:
+	${RUN}${_ULIMIT_CMD} cd ${WRKSRC}/${CONFIGURE_DIR}/${CMAKE_BUILD_DIR}/src/test && \
+		${SETENV} ${MAKE_ENV} ${_CMAKE_BUILD_TOOL} ${CMAKE_BUILD_ARGS} all
+.endif
+
 .include "../../archivers/zstd/buildlink3.mk"
 .include "../../mk/pthread.buildlink3.mk"
 BUILDLINK_API_DEPENDS.libdeflate+= libdeflate>=1.26

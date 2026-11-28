@@ -6,3 +6,4 @@ Size (openexr-3.5.4.tar.gz) = 26480907 bytes
 SHA1 (patch-cmake_OpenEXRSetup.cmake) = 8c61ec00bc56374cd34c30b404e411a83524d21a
 SHA1 (patch-test-assertions) = 25209319a279b1ca32b8c58fe53e1569137dffca
 SHA1 (patch-test-tmpdir) = 50dd094627e3f0ff33a3e9e0436885dcd7fd2d78
+SHA1 (patch-src_test_exclude-from-all) = bc3c539d3c2b7d36fdb32506d68f596a9849baa1
