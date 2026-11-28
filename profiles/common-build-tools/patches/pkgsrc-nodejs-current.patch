@@ -3,7 +3,7 @@
 
 --- a/lang/nodejs/Makefile
 +++ b/lang/nodejs/Makefile
-@@ -1,23 +1,236 @@
+@@ -1,23 +1,238 @@
  # $NetBSD: Makefile,v 1.360.2.1 2026/10/25 09:16:50 bsiegert Exp $
  
 -DISTNAME=	node-v26.12.1
@@ -26,6 +26,8 @@
 +LLVM_LIBC_SOURCE?= ${TOOLBASE}/share/llvm-libc-source
 +ZLIB_SOURCE?= ${TOOLBASE}/share/zlib-source
 +NODE_COMMON_INCLUDES= ${WRKDIR}/ember-common-includes
++# A builtin zlib (EmberBSD base) has no buildlink copy of its header.
++NODE_ZLIB_HEADER= ${"${USE_BUILTIN.zlib:Uno:tl}" == "yes":?${_CROSS_DESTDIR:U}${H_ZLIB}:${BUILDLINK_DIR}/include/zlib.h}
 +NODE_LLVM_LIBC_NAMESPACE= __llvm_libc_cr
 +CPPFLAGS+= -I${NODE_COMMON_INCLUDES:Q} -I${NODE_COMMON_INCLUDES:Q}/third_party/fp16/src/include -I${NODE_COMMON_INCLUDES:Q}/third_party/llvm-libc/src -DLIBC_NAMESPACE=${NODE_LLVM_LIBC_NAMESPACE}
 +BUILDLINK_PASSTHRU_DIRS+= ${INSPECTOR_PROTOCOL_SOURCE}
@@ -241,7 +243,7 @@
  CHECK_PORTABILITY_SKIP+=	deps/v8/tools/cppgc/export_to_github.sh
  CHECK_PORTABILITY_SKIP+=	deps/v8/tools/cppgc/test_cmake.sh
  CHECK_PORTABILITY_SKIP+=	tools/macos-installer/pkgbuild/npm/scripts/preinstall
-@@ -36,8 +237,77 @@
+@@ -36,8 +239,77 @@
  .include "../../devel/libatomic/buildlink3.mk"
  .endif
  
@@ -268,7 +270,7 @@
 +	${LN} -s ${BUILDLINK_DIR:Q}/include/fast_float ${NODE_COMMON_INCLUDES:Q}/fast_float
 +	${LN} -s ${BUILDLINK_DIR:Q}/include ${NODE_COMMON_INCLUDES:Q}/third_party/fp16/src/include
 +	${MKDIR} ${NODE_COMMON_INCLUDES:Q}/third_party/zlib
-+	${LN} -s ${BUILDLINK_DIR:Q}/include/zlib.h ${NODE_COMMON_INCLUDES:Q}/third_party/zlib/zlib.h
++	${LN} -s ${NODE_ZLIB_HEADER:Q} ${NODE_COMMON_INCLUDES:Q}/third_party/zlib/zlib.h
 +	${LN} -s ${ZLIB_SOURCE:Q}/google ${NODE_COMMON_INCLUDES:Q}/third_party/zlib/google
 +	${LN} -s ${LLVM_LIBC_SOURCE:Q} ${NODE_COMMON_INCLUDES:Q}/third_party/llvm-libc/src
 +	${LN} -s ${BUILDLINK_DIR:Q}/include/gtest ${NODE_COMMON_INCLUDES:Q}/third_party/googletest/src/googletest/include/gtest
