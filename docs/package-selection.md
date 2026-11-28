@@ -60,7 +60,8 @@ Concurrent jobserver clients in one worker share its lock.
 For work paths with whitespace, select a `TMPDIR` without whitespace for the FIFO.
 If both paths contain whitespace, the worker uses its numeric budget.
 
-The SDK selects Ninja for new LLVM, MLIR, Flang, Flang runtime, Protobuf and Assimp builds.
+The SDK selects Ninja for new LLVM, MLIR, Flang, Flang runtime, Protobuf,
+Assimp, KiCad, Open CASCADE Technology and libjxl builds.
 These packages keep the generator of a configured work directory. Set
 `CMAKE_GENERATOR` to select a different tool for a new build.
 

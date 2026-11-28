@@ -76,7 +76,9 @@ SUBST_STAGE.custom-prefix= post-install
 SUBST_FILES.custom-prefix= ${DESTDIR}${PREFIX}/bin/${OCCT_CUSTOM_COMPILER_DRIVER}
 SUBST_SED.custom-prefix= -e 's,${BUILDLINK_DIR:C|[.[\\*^]|\\\\&|gW},${PREFIX},g'
 
-
+.if !empty(EMBERBSD_SDK_SOURCE)
+.include "../../mk/configure/ember-cmake-generator.mk"
+.endif
 .include "../../devel/cmake/build.mk"
 .include "../../fonts/fontconfig/buildlink3.mk"
 .include "../../graphics/freetype2/buildlink3.mk"

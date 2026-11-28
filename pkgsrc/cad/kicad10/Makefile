@@ -85,6 +85,11 @@ NOT_FOR_PLATFORM+=	Darwin-*-*
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../devel/compoundfilereader/buildlink3.mk"
 .include "../../devel/dynamic_bitset/buildlink3.mk"
+.if !empty(EMBERBSD_SDK_SOURCE)
+.include "../../mk/bsd.fast.prefs.mk"
+WRKSRC?=	${WRKDIR}/${DISTNAME}
+.include "../../mk/configure/ember-cmake-generator.mk"
+.endif
 .include "../../devel/cmake/build.mk"
 .include "../../devel/gettext-tools/msgfmt-desktop.mk"
 .include "../../devel/libgit2/buildlink3.mk"

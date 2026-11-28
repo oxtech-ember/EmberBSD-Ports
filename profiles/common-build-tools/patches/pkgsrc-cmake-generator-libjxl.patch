@@ -1,0 +1,13 @@
+--- a/graphics/libjxl/Makefile.common
++++ b/graphics/libjxl/Makefile.common
+@@ -14,4 +14,10 @@
+ PATCHDIR?=	${.CURDIR}/../../graphics/libjxl/patches
+ DISTINFO_FILE?=	${.CURDIR}/../../graphics/libjxl/distinfo
+ 
++.include "../../mk/bsd.fast.prefs.mk"
++.if !empty(EMBERBSD_SDK_SOURCE) && ${PKGPATH:U} == "graphics/libjxl"
++WRKSRC?=	${WRKDIR}/${DISTNAME}
++.include "../../mk/configure/ember-cmake-generator.mk"
++.endif
++
+ .include "../../devel/cmake/build.mk"
