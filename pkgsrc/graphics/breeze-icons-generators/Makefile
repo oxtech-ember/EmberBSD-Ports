@@ -2,6 +2,8 @@
 # Origin: EmberBSD (AI-assisted). Native Breeze Icons generators for cross builds.
 
 PKGNAME=	breeze-icons-generators-${KF6VER}
+# The package no longer conflicts with graphics/breeze-icons.
+PKGREVISION=	1
 
 COMMENT=	Native Breeze Icons generators for cross-built icon themes
 
