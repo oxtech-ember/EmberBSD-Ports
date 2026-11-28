@@ -2,7 +2,7 @@
 
 PKG_OPTIONS_VAR=	PKG_OPTIONS.ibus
 PKG_SUPPORTED_OPTIONS=	gtk2 gtk3 gtk4 introspection xim
-PKG_SUGGESTED_OPTIONS=	gtk2 gtk3 introspection xim
+PKG_SUGGESTED_OPTIONS=	gtk3 gtk4 introspection xim
 .include "../../mk/bsd.options.mk"
 
 PLIST_VARS+=	gtk2 gtk3 gtk4 introspection setup xim gtk3wayland
