@@ -1,0 +1,17 @@
+$NetBSD$
+
+Read data paths from their target providers. Remove the cross sysroot
+from paths used at runtime. Keep each provider's installation prefix.
+Origin: EmberBSD (AI-assisted), under the upstream LGPL-2.1-or-later licence.
+
+--- gtk/meson.build.orig
++++ gtk/meson.build
+@@ -937,7 +937,7 @@
+ ]
+ 
+ if x11_enabled
+-  x11_data_prefix = dependency('x11').get_variable(pkgconfig: 'prefix')
++  x11_data_prefix = runtime_prefixes['x11']
+ 
+   gtk_cargs += [ '-DX11_DATA_PREFIX="@0@"'.format(x11_data_prefix), ]
+   gtk_sources += gtk_x11_sources
