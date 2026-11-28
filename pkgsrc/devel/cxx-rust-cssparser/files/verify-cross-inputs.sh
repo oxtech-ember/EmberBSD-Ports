@@ -22,7 +22,8 @@ printf '%s\n' "$version" | grep -qx 'commit-hash: 0ef1bc386059596dada8fb65b50425
 "$cargo" -V | grep -q '^cargo 1[.]100[.]0 ' || fail 'The matching shared Cargo 1.100.0 is required.'
 native=$(printf '%s\n' "$version" | sed -n 's/^host: //p')
 case "$native" in ''|*[!a-zA-Z0-9_-]*) fail 'Invalid Rust build-host triple.';; esac
-[ "$native" != "$target" ] || fail 'This recipe requires a build-host compiler distinct from the target.'
+# An EmberBSD host builds for its own Rust triple; the host rust-bin std is
+# then the target std, which the checks below verify like any other.
 [ -x "$cc" ] && [ -x "$cxx" ] && [ -f "$driver_check" ] && [ -x "$shell" ] || fail 'Missing selected driver or validator.'
 "$shell" "$driver_check" "$cc" "$cxx" "$triplet" "$target" || fail 'Target C/C++ driver mismatch.'
 component=$("$rustc" --target "$target" --print target-libdir)
