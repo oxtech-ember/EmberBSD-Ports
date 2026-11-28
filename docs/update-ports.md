@@ -45,8 +45,13 @@ toolchain and base inputs. Clang/LLVM is the default SDK toolchain; select GCC
 explicitly when the platform profile requires it. Keep source files and
 configuration stable during inspection.
 `--revision` is caller-declared provenance, not proof of a clean checkout.
-The compiler and base arguments hash the supplied files. They do not verify
-that the installed toolchain or sysroot matches those files.
+For a sysroot installed by the SDK, pass its `.ember-sdk-artifact.json` to
+`--base-input`. This receipt identifies the target and the installed archive.
+For a locally imported sysroot, use its `.prebuild-sdk-import.json` receipt.
+Select packages with `--root`. A change to the base input marks every package
+in the candidate graph as affected.
+The exporter hashes the supplied files. The caller verifies that they identify
+the selected toolchain and base.
 
 ```sh
 python3 scripts/export-build-graph.py \
@@ -57,7 +62,7 @@ python3 scripts/export-build-graph.py \
   --pkg-admin /absolute/host/sbin/pkg_admin \
   --target aarch64 --triplet aarch64--netbsd \
   --toolchain-input /absolute/selected-toolchain-input.json \
-  --base-input /absolute/selected-base-input.json \
+  --base-input /absolute/sysroot/.ember-sdk-artifact.json \
   --revision ports-commit-id \
   --root security/openssl --root www/curl \
   --output candidate-graph.json
