@@ -36,7 +36,8 @@ def main():
         query("Unix Makefiles", "MAKECONF=/dev/null", "USE_CROSS_COMPILE=no",
               "EMBERBSD_SDK_SOURCE=", package="x11/kf6-kwidgetsaddons")
         for package in ("lang/mlir", "lang/flang", "lang/flang-rt", "devel/protobuf", "devel/protobuf-devel",
-                        "multimedia/assimp", "x11/kf6-kwidgetsaddons",
+                        "multimedia/assimp", "x11/kf6-kwidgetsaddons", "graphics/plasma6-breeze",
+                        "x11/plasma6-kwin-qtwaylandscanner",
                         "textproc/kf6-sonnet-parsetrigrams", "textproc/kf6-syntax-highlighting-indexer"):
             previous, _ = query("Ninja", package=package)
             previous.mkdir(parents=True, exist_ok=True)
