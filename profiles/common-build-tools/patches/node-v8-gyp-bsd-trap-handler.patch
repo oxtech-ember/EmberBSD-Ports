@@ -1,0 +1,24 @@
+# Origin: EmberBSD (AI-assisted). The common V8 source enables the x64 trap
+# handler on NetBSD and OpenBSD (src/trap-handler/trap-handler.h). Build its
+# POSIX sources there too; otherwise mksnapshot has undefined symbols.
+
+--- tools/v8_gypfiles/v8.gyp.orig
++++ tools/v8_gypfiles/v8.gyp
+@@ -791,7 +791,7 @@
+               }],
+               ['v8_enable_webassembly==1', {
+                 'conditions': [
+-                  ['OS in "linux mac ios freebsd openharmony"', {
++                  ['OS in "linux mac ios freebsd openbsd netbsd openharmony"', {
+                     'sources': [
+                       '<(V8_ROOT)/src/trap-handler/handler-inside-posix.h',
+                     ],
+@@ -1324,7 +1324,7 @@
+             }],
+             ['v8_enable_webassembly==1', {
+               'conditions': [
+-                ['OS in "linux mac ios freebsd openharmony"', {
++                ['OS in "linux mac ios freebsd openbsd netbsd openharmony"', {
+                   'sources': [
+                     '<(V8_ROOT)/src/trap-handler/handler-inside-posix.cc',
+                     '<(V8_ROOT)/src/trap-handler/handler-outside-posix.cc',
