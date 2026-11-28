@@ -27,12 +27,7 @@ CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DKDE_INSTALL_QMLDIR=qt6/qml
 CMAKE_CONFIGURE_ARGS+=	-DKDE_INSTALL_QTPLUGINDIR=qt6/plugins
 
-PLIST_VARS+=	cross_copy
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-# The cross build also installs the plugins below lib/plugins and the
-# declarative plugin below lib/qml. A native build installs them only below
-# KDE_INSTALL_QTPLUGINDIR and KDE_INSTALL_QMLDIR.
-PLIST.cross_copy=	yes
 CMAKE_CONFIGURE_ARGS+=	-DWayland_Client_LIBRARY=${CROSS_DESTDIR}/usr/pkg/lib/libwayland-client.so
 CMAKE_CONFIGURE_ARGS+=	-DWayland_Client_INCLUDE_DIR=${CROSS_DESTDIR}/usr/pkg/include
 CMAKE_CONFIGURE_ARGS+=	-DWayland_Cursor_LIBRARY=${CROSS_DESTDIR}/usr/pkg/lib/libwayland-cursor.so
@@ -41,6 +36,17 @@ CMAKE_CONFIGURE_ARGS+=	-DWaylandProtocols_DATADIR=${CROSS_DESTDIR}/usr/pkg/share
 .endif
 
 post-install:
+	# Some hosts also install the plugins below lib/plugins and the declarative
+	# plugin below lib/qml. Qt loads them only below qt6/plugins and qt6/qml.
+	# Remove these copies, so that the package is the same on all hosts.
+	${RM} -rf ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kdeconnect \
+	    ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kf6/kfileitemaction/kdeconnectfileitemaction.so \
+	    ${DESTDIR:Q}${PREFIX:Q}/lib/plugins/kf6/kio/kdeconnect.so \
+	    ${DESTDIR:Q}${PREFIX:Q}/lib/qml/org/kde/kdeconnect
+	for d in lib/plugins/kf6/kfileitemaction lib/plugins/kf6/kio lib/plugins/kf6 \
+	    lib/plugins lib/qml/org/kde lib/qml/org lib/qml; do \
+		rmdir ${DESTDIR:Q}${PREFIX:Q}/$$d 2>/dev/null || ${TRUE}; \
+	done
 	${MKDIR} ${DESTDIR}${PREFIX}/share/examples/kdeconnect-kde
 	for f in \
 		${DESTDIR}${PREFIX}/share/autostart/org.kde.kdeconnect.daemon.desktop \
@@ -83,8 +89,11 @@ post-install:
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../devel/qt6-qtwayland/buildlink3.mk"
 .include "../../mk/bsd.prefs.mk"
+# Cross packages no longer hold the lib/plugins and lib/qml copies.
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Record the base libc SONAME.
+PKGREVISION=	2	# nb1 records the base libc SONAME.
+.elif ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	1
 .endif
 
 .include "../../mk/bsd.pkg.mk"
