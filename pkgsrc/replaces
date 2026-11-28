@@ -303,6 +303,7 @@ x11/kf6-kwindowsystem
 x11/kf6-kxmlgui
 x11/kf6-qqc2-desktop-style
 x11/libei
+x11/libfakekey
 x11/plasma6-kactivitymanagerd
 x11/plasma6-kdecoration
 x11/plasma6-kglobalacceld

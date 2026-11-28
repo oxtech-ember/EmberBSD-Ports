@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (libfakekey_0.3+git20170516.orig.tar.xz) = 4ca18dc06acf32242fe906acdd69205e07e3d8b71db786ebd8da016192547e9f
+SHA512 (libfakekey_0.3+git20170516.orig.tar.xz) = c53fe10290ad80f72f6c212835aedf125d2c2bfc1f536b25bf4ae914106f261bdcddc55fd52fe688258182a51ecd5eb9dedf828bb3d1cb230e69921d74f04fef
+Size (libfakekey_0.3+git20170516.orig.tar.xz) = 9256 bytes
+SHA1 (patch-tests_Makefile.am) = 18c954738afd19c1d42af78114cc4cb130e32a6e
