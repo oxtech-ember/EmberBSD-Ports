@@ -13,15 +13,17 @@ import time
 
 def drain_or_hold(group, ownership_error, *, delay=.25):
     """Never return while the SDK cannot prove the owned session drained."""
-    reported = False
+    reported = None
     while True:
         try:
             group.stop()
             return
-        except ownership_error:
-            if not reported:
-                print('Cannot prove stage session drained; retaining stage locks and retrying.', file=sys.stderr, flush=True)
-                reported = True
+        except ownership_error as exc:
+            # Report each new reason once; the SDK names the remaining members.
+            if str(exc) != reported:
+                print(f'Cannot prove stage session drained ({exc}); retaining stage locks and retrying.',
+                      file=sys.stderr, flush=True)
+                reported = str(exc)
             time.sleep(delay)
 
 
