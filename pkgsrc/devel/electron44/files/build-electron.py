@@ -440,6 +440,11 @@ def arguments(options, native, tools, rust_version, launcher, providers=None):
         # WebRTC X11 desktop capture needs libXfixes/Xdamage/Xtst/Xcomposite,
         # which clang-final does not provide yet.
         rtc_use_x11_extensions=False,
+        # Audio: the BSD overlay (chromium-nb media/audio/audioio) plays and
+        # records through NetBSD audio(4) /dev/audio, as www/chromium does
+        # with its default sunaudio option. Without it, no audio backend is
+        # built and media plays without sound.
+        use_audioio=True,
         # VA-API (media/gpu/chromeos, vaapi) needs libva headers/libs, which
         # clang-final does not provide yet; Chromium defaults it on for x64.
         use_vaapi=False,

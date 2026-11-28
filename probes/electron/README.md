@@ -193,6 +193,13 @@ The application package requires the matching Electron runtime package.
 
 ## GN and C++ target inputs
 
+The NetBSD target sets `use_audioio=true`. Media then plays through
+audio(4) `/dev/audio` with the `media/audio/audioio` backend of the pinned
+chromium-nb overlay, as `www/chromium` does with its default NetBSD
+`sunaudio` option. Without it, no audio backend is built and media plays
+without sound. `probes/electron/tests/electron-audio-backend.py` checks the
+selected GN value.
+
 The GN and parser patches retain the exact Chromium pin above. Their only full
 application order is [source-series.json](../../pkgsrc/devel/electron44/files/source-series.json),
 consumed by `prepare-build-sources.py` after Electron's upstream series. Use the
