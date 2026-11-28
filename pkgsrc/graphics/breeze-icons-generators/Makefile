@@ -22,8 +22,8 @@ CMAKE_CONFIGURE_ARGS+=	-DSKIP_INSTALL_ICONS=ON
 CMAKE_CONFIGURE_ARGS+=	-DWITH_ICONS_LIBRARY=OFF
 CMAKE_CONFIGURE_ARGS+=	-DWITH_ICON_GENERATION=OFF
 
-# Both install the same native generators.
-CONFLICTS+=	breeze-icons-[0-9]*
+# graphics/breeze-icons installs neither generator, so both packages can
+# stay installed together, for example on a build host with a desktop.
 
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
