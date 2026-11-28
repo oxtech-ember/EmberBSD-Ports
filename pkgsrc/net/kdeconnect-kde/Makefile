@@ -11,6 +11,8 @@ LICENSE=	gnu-gpl-v2 AND gnu-gpl-v3
 
 .include "../../devel/cmake/build.mk"
 
+PREFER.openssl=	pkgsrc
+
 USE_LANGUAGES=	c c++
 USE_CXX_FEATURES+=	c++20
 USE_TOOLS+=	msgmerge pkg-config
@@ -21,8 +23,10 @@ DEPENDS+=	qt6-qtdeclarative>=6.12.0:../../lang/qt6-qtdeclarative
 # so the Bluetooth backend is not built. The daemon autostart and D-Bus
 # activation file are moved aside so installing the package does not
 # start pairing or open a listener.
+CMAKE_CONFIGURE_ARGS+=	-DOPENSSL_ROOT_DIR:PATH=${BUILDLINK_DIR}
 CMAKE_CONFIGURE_ARGS+=	-DWITH_PULSEAUDIO:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBLUETOOTH_ENABLED:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DINSTALL_UFW_APPLICATION_RULE:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DKDE_INSTALL_QMLDIR=qt6/qml
 CMAKE_CONFIGURE_ARGS+=	-DKDE_INSTALL_QTPLUGINDIR=qt6/plugins
@@ -47,8 +51,6 @@ post-install:
 	    lib/plugins lib/qml/org/kde lib/qml/org lib/qml; do \
 		rmdir ${DESTDIR:Q}${PREFIX:Q}/$$d 2>/dev/null || ${TRUE}; \
 	done
-	# The ufw firewall profile is for Linux; EmberBSD has no ufw.
-	${RM} -rf ${DESTDIR:Q}${PREFIX:Q}/etc/ufw
 	rmdir ${DESTDIR:Q}${PREFIX:Q}/etc 2>/dev/null || ${TRUE}
 	${MKDIR} ${DESTDIR}${PREFIX}/share/examples/kdeconnect-kde
 	for f in \
@@ -85,6 +87,10 @@ BUILDLINK_DEPMETHOD.input-headers=	build
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../misc/kf6-kstatusnotifieritem/buildlink3.mk"
 .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
+.include "../../security/openssl/buildlink3.mk"
+.if ${OPSYS} != "Darwin"
+.include "../../sysutils/dbus/buildlink3.mk"
+.endif
 .include "../../sysutils/kf6-solid/buildlink3.mk"
 .include "../../x11/kf6-kguiaddons/buildlink3.mk"
 .include "../../x11/kf6-kirigami/buildlink3.mk"
