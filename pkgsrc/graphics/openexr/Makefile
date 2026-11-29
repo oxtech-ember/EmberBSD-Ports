@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.89 2026/08/23 07:48:26 wiz Exp $
 
 # Origin: pkgsrc; EmberBSD common-provider update (AI-assisted).
-DISTNAME=	openexr-3.5.4
+DISTNAME=	openexr-3.5.5
 CATEGORIES=	graphics
 MASTER_SITES=	${MASTER_SITE_GITHUB:=AcademySoftwareFoundation/}
 GITHUB_PROJECT=	openexr
@@ -58,7 +58,7 @@ BUILDLINK_API_DEPENDS.imath+= imath>=3.2.3
 .include "../../math/imath/buildlink3.mk"
 .include "../../mk/bsd.fast.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Reissue the occupied AArch64 name.
+PKGREVISION=	1
 .endif
 
 .include "../../mk/bsd.pkg.mk"

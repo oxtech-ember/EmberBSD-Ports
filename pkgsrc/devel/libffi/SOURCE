@@ -1,5 +1,5 @@
-Source: https://github.com/libffi/libffi/releases/download/v3.8.1/libffi-3.8.1.tar.gz
-SHA256: 81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40
+Source: https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz
+SHA256: a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92
 Recipe origin: pinned NetBSD pkgsrc devel/libffi, commit fff4deb639a1a640476203c80f752fb77b6cb14b
 Retain pkgsrc patch ownership and libffi license notices.
 The PowerPC header patch is rebased for 3.8.0; its two ILP32 guards are unchanged.

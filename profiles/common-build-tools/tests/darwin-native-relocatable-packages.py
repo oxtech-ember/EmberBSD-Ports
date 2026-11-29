@@ -60,7 +60,7 @@ assert 'prefix=/usr/pkg' not in gettext_target[4].split(), gettext_target
 
 expected = {
     'databases/sqlite3': ('sqlite3-3.54.1nb3', 'sqlite3-3.54.1nb3'),
-    'devel/libffi': ('libffi-3.8.1nb1', 'libffi-3.8.1'),
+    'devel/libffi': ('libffi-3.8.2nb1', 'libffi-3.8.2'),
     'textproc/expat': ('expat-2.10.0nb2', 'expat-2.10.0nb2'),
 }
 for pkgpath, (native_name, target_name) in expected.items():

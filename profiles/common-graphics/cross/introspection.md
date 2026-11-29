@@ -408,7 +408,7 @@ loading and invocation, not the complete GLib or installed scanner test suites.
 The same bounded load/invoke contract also has separate CM5 acceptance.
 
 ```sh
-ruby tests/glib-introspection-cross.rb /path/to/built/glib-2.90.1 \
+ruby tests/glib-introspection-cross.rb /path/to/built/glib-2.90.2 \
   /path/to/native-host-prefix /path/to/cross-tools/bin/aarch64--netbsd-gcc \
   /path/to/new-selection-check
 ruby tests/prepare-glib-typelib.rb /path/to/cross-tools /path/to/sysroot \

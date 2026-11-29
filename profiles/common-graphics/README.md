@@ -509,7 +509,7 @@ The [common media profile](../common-media/README.md) prepares FFmpeg9 for
 Qt Multimedia/KFileMetadata; native packages and playback remain unaccepted.
 Physical GPU acceleration and the complete Mobile workflow remain unverified.
 
-The common graphics profile selects libffi 3.8.0nb2 and libdrm 2.4.134nb8
+The common graphics profile selects libffi 3.8.2 and libdrm 2.4.134nb8
 in its provider checks and dependency floors. Older selections reject the
 current shared recipes before compilation. Query the real contract with:
 

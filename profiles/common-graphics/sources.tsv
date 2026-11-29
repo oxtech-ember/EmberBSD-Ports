@@ -19,7 +19,7 @@ sysutils/seatd	seatd-0.9.3.tar.gz	302564d54d8e28191fadfd734f2675ecb0c9e0615a5801
 x11/libdisplay-info	libdisplay-info-0.4.0.tar.xz	43b180baa143e2035654759d84e2b2f5ee77d5fe817c423838c7fe59c0d68459	https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/0.4.0/downloads/libdisplay-info-0.4.0.tar.xz
 graphics/libliftoff	libliftoff-0.5.0.tar.gz	3309218c3137a70faada653690802b514e4e46d9b38e7d9d5948ffcc4831f3b1	https://gitlab.freedesktop.org/emersion/libliftoff/-/archive/v0.5.0/libliftoff-v0.5.0.tar.gz
 devel/libopeninput	libopeninput-1.31.3-10995219206280da0f1a3ba124abe4c8ef89e021.tar.gz	fbba09ed60a9a411b9ae7ee5c92daf069a3b4926ad052ac8cbcfb7c3ff82abbf	https://github.com/sizeofvoid/libopeninput/archive/10995219206280da0f1a3ba124abe4c8ef89e021.tar.gz
-devel/glib2	glib-2.90.1.tar.xz	93c941aa17d5eb1d53fe838365f29a8b4e539c222a256d974ec8f30fc413e396	https://download.gnome.org/sources/glib/2.90/glib-2.90.1.tar.xz
+devel/glib2	glib-2.90.2.tar.xz	edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd	https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz
 devel/pcre2	pcre2-10.49.tar.gz	929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae	https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz
 textproc/fmtlib	fmt-12.2.1.tar.gz	449374d74f31b67796dece454d59b93e6f1538efcce0e9ac78000c98142c139e	https://github.com/fmtlib/fmt/archive/refs/tags/12.2.1.tar.gz
 textproc/json-c	json-c-0.19.tar.gz	37ad0249902e301bd9052bf712e511fcc6acff4ecaad4b5900aad9ce564e26de	https://s3.amazonaws.com/json-c_releases/releases/json-c-0.19.tar.gz
@@ -44,7 +44,7 @@ wayland/sway	sway-1.12.tar.gz	29ca7caac960d13e02d8213418d91a5422c7c23102a283ceab
 wayland/swaylock	swaylock-1.8.6.tar.gz	904376fd012bfff888d042606539c677d90e11f8beeeccc50a9fe387fc41a686	https://github.com/swaywm/swaylock/archive/refs/tags/v1.8.6.tar.gz
 x11/gtk3	gtk-3.24.52.tar.xz	80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f	https://download.gnome.org/sources/gtk/3.24/gtk-3.24.52.tar.xz
 devel/at-spi2-core	at-spi2-core-2.62.2.tar.xz	7ce81820ddf873b8d930177e0790f730f60d22d8e0acee9ba8f75d8202598de3	https://download.gnome.org/sources/at-spi2-core/2.62/at-spi2-core-2.62.2.tar.xz
-devel/libffi	libffi-3.8.1.tar.gz	81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40	https://github.com/libffi/libffi/releases/download/v3.8.1/libffi-3.8.1.tar.gz
+devel/libffi	libffi-3.8.2.tar.gz	a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92	https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz
 graphics/freeimage	FreeImage-3.19.33-linux-source.tar.gz	afbd73964e1105719be3c01740a76f6f09bb87cca5078f16455d7c56f905984a	https://github.com/danoli3/FreeImage/releases/download/3.19.33/FreeImage-3.19.33-linux-source.tar.gz
 graphics/freeimageplus	FreeImage-3.19.33-linux-source.tar.gz	afbd73964e1105719be3c01740a76f6f09bb87cca5078f16455d7c56f905984a	https://github.com/danoli3/FreeImage/releases/download/3.19.33/FreeImage-3.19.33-linux-source.tar.gz
 graphics/libraw	LibRaw-0.22.3.tar.gz	789f3c33466210a1a0907f747a97c715d21bbf4af712f257fcbbd90111b227e4	https://www.libraw.org/data/LibRaw-0.22.3.tar.gz
@@ -53,7 +53,7 @@ x11/wxGTK32	wxWidgets-3.2.12.tar.bz2	a62719bb5e1dcc41c1a6fc1eecd499c7ee8521f7040
 graphics/jbigkit	jbigkit-2.2.tar.gz	3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c	https://www.cl.cam.ac.uk/~mgk25/jbigkit/download/jbigkit-2.2.tar.gz
 www/webkit-gtk41	webkitgtk-2.54.3.tar.xz	2779c1b46f88762e8400650271ba14452dc4e30b37059981552d8b562b7d0862	https://webkitgtk.org/releases/webkitgtk-2.54.3.tar.xz
 www/webkit-gtk60	webkitgtk-2.54.3.tar.xz	2779c1b46f88762e8400650271ba14452dc4e30b37059981552d8b562b7d0862	https://webkitgtk.org/releases/webkitgtk-2.54.3.tar.xz
-graphics/openexr	openexr-3.5.4.tar.gz	cedafe3171176d20baea4e887ceacc74cbe3a5a06fbb30d9f0a394a4416e5f7b	https://github.com/AcademySoftwareFoundation/openexr/archive/refs/tags/v3.5.4.tar.gz
+graphics/openexr	openexr-3.5.5.tar.gz	c31d62f76cec06f738d4521f4062b51977e3cf6fb2644a1d505de3d291d78e2d	https://github.com/AcademySoftwareFoundation/openexr/archive/refs/tags/v3.5.5.tar.gz
 graphics/OpenJPH	OpenJPH-0.33.0.tar.gz	3437f296ff8531b35558650b0ed7fde45cad39394329eef4064a3d4900cf101f	https://github.com/aous72/OpenJPH/archive/refs/tags/0.33.0.tar.gz
 textproc/rapidjson	rapidjson-1.1.0.20250205-24b5e7a8b27f42fa16b96fc70aade9106cf7102f.tar.gz	2d2601a82d2d3b7e143a3c8d43ef616671391034bc46891a9816b79cf2d3e7a8	https://github.com/Tencent/rapidjson/archive/24b5e7a8b27f42fa16b96fc70aade9106cf7102f.tar.gz
 x11/pixman	pixman-0.46.4.tar.xz	a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239	https://xorg.freedesktop.org/archive/individual/lib/pixman-0.46.4.tar.xz
