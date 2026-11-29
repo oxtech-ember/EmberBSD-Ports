@@ -1,13 +1,13 @@
 # RTAB-Map source provenance
 
-Official release metadata was checked on 2026-10-15.
+Official release metadata was checked on 2026-11-29.
 
 | Item | Pinned source |
 |---|---|
-| Generic stable release | [RTAB-Map 0.23.8](https://github.com/introlab/rtabmap/releases/tag/0.23.8), published 2026-07-05 |
-| Commit | [`d069becc724905d6465a8758c40dae88e13bb9e8`](https://github.com/introlab/rtabmap/commit/d069becc724905d6465a8758c40dae88e13bb9e8) |
-| Archive | [Original commit archive](https://codeload.github.com/introlab/rtabmap/tar.gz/d069becc724905d6465a8758c40dae88e13bb9e8) |
-| SHA256 | `587d8936b8d8669b196d500df80e373417e0c4c033309a2e4a0b84a627117284` |
+| Generic stable release | [RTAB-Map 0.24.2](https://github.com/introlab/rtabmap/releases/tag/0.24.2), published 2026-10-25 |
+| Commit | [`8cd2f81a735722402d1e220147c4e83a1a746eaf`](https://github.com/introlab/rtabmap/commit/8cd2f81a735722402d1e220147c4e83a1a746eaf) |
+| Archive | [Original commit archive](https://codeload.github.com/introlab/rtabmap/tar.gz/8cd2f81a735722402d1e220147c4e83a1a746eaf) |
+| SHA256 | `9e81f80ccd7fc1b5dddbfbc754f9c1445707b6e4ed45136beea3d5e9cf4dd92a` |
 | Size | 22,276,030 bytes |
 
 Newer `0.23.13-*` tags identify ROS distribution releases. This ROS-free core
@@ -57,14 +57,7 @@ Builders apply the [package patch directory](../../pkgsrc/local-robotics/rtabmap
 Older files under this probe's `patches/` directory remain historical source
 material. They do not override the canonical package patches.
 
-- [OpenCV 5 backport](../../pkgsrc/local-robotics/rtabmap/patches/patch-opencv5-upstream)
-  selects core, top-level CMake and installed-config changes from accepted
-  [PR 1732](https://github.com/introlab/rtabmap/pull/1732), merge commit
-  [`d9f3337f978fffd9cf4b04bee15636bf00a2b870`](https://github.com/introlab/rtabmap/commit/d9f3337f978fffd9cf4b04bee15636bf00a2b870),
-  by Mathieu Labbe, merged 2026-07-30. GUI/CI changes and the 0.23.9 version
-  bump are omitted. The original complete patch has SHA256
-  `a5aae59ec0684eef289a0ef514267ca99c5ddd6d7b9fc2a1c62de2504f3d6e22`.
-  Upstream acceptance applies to the original change, not this local selection.
+- The upstream release includes the OpenCV 5 support from [PR 1732](https://github.com/introlab/rtabmap/pull/1732).
 - [Shared dependencies](../../pkgsrc/local-robotics/rtabmap/patches/patch-shared-dependencies)
   requires the current common providers. Headless includes use imgcodecs and
   videoio while retaining real photo and stitching algorithms. The stable

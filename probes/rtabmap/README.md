@@ -1,6 +1,6 @@
 # RTAB-Map recorded-data mapping
 
-The shared, headless **RTAB-Map 0.23.8** profile uses Clang 23.1.4 with libc++ and the common
+The shared, headless **RTAB-Map 0.24.2** profile uses Clang 23.1.4 with libc++ and the common
 Eigen 5.0.1, Boost 1.92.0, OpenCV 5.0.0, PCL 1.15.1nb1, GTSAM 4.3.0,
 SQLite 3.54.1, PNG 1.6.59 and libjpeg-turbo 3.2.0nb2 providers.
 The [canonical package](../../pkgsrc/local-robotics/rtabmap) installs the core
@@ -33,7 +33,7 @@ executable cannot perform that step on the Linux host, so install the native
 
 ```sh
 CROSS_JOBS=2 sh probes/rtabmap/cross-build.sh /absolute/cross-tools /absolute/sysroot \
-  /absolute/rtabmap-0.23.8.tar.gz /absolute/native-prefix/bin/rtabmap-res_tool \
+  /absolute/rtabmap-0.24.2.tar.gz /absolute/native-prefix/bin/rtabmap-res_tool \
   /absolute/new-cross-work
 ```
 

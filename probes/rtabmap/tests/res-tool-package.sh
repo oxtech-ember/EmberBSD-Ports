@@ -12,7 +12,7 @@ query() { # PKGPATH ARGS...
     path=$1; shift
     MAKECONF="$cross" "$BMAKE" -C "$pkgsrc/$path" _MAKEVARS_MK=defined _PKGSRC_BARRIER=yes "$@"
 }
-tool='rtabmap-res-tool-0.23.8{,nb[0-9]*}:../../local-robotics/rtabmap-res-tool'
+tool='rtabmap-res-tool-0.24.2{,nb[0-9]*}:../../local-robotics/rtabmap-res-tool'
 query local-robotics/rtabmap -V '${USE_CROSS_COMPILE:tl}' -V '${PKG_FAIL_REASON}' \
     -V '${TOOL_DEPENDS}' -V '${CMAKE_CONFIGURE_ARGS}' -V '${TOOLBASE}' > "$work/target.txt"
 [ "$(sed -n 1p "$work/target.txt")" = yes ]
@@ -41,7 +41,7 @@ query local-robotics/rtabmap USE_CROSS_COMPILE=no -V '${PKG_FAIL_REASON}' -V '${
 [ "$(sed -n 1p "$work/native.txt")" = no ]
 [ "$(sed -n 2p "$work/native.txt")" = "$(sed -n 1p "$work/native-library.txt")" ] ||
     { echo "The native resource tool cannot be built: $(sed -n 2p "$work/native.txt")" >&2; exit 1; }
-[ "$(sed -n 3p "$work/native.txt")" = rtabmap-res-tool-0.23.8 ]
+[ "$(sed -n 3p "$work/native.txt")" = rtabmap-res-tool-0.24.2 ]
 [ "$(sed -n 4p "$work/native.txt")" = "$(sed -n 2p "$work/native-library.txt")" ]
 sed -n 5p "$work/native.txt" | tr -s ' ' '\n' | grep -Fqx -- -DANDROID_PREBUILD=ON
 [ "$(sed -n 6p "$work/native.txt")" = "$(sed -n 3p "$work/native-library.txt")" ]

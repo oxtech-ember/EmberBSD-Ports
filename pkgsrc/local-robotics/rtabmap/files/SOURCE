@@ -1,13 +1,12 @@
-Upstream: RTAB-Map 0.23.8, https://github.com/introlab/rtabmap/releases/tag/0.23.8
-Generic stable release: 2026-07-05; verified 2026-10-15.
-Commit: d069becc724905d6465a8758c40dae88e13bb9e8
-Archive: https://codeload.github.com/introlab/rtabmap/tar.gz/d069becc724905d6465a8758c40dae88e13bb9e8
-SHA256: 587d8936b8d8669b196d500df80e373417e0c4c033309a2e4a0b84a627117284
+Upstream: RTAB-Map 0.24.2, https://github.com/introlab/rtabmap/releases/tag/0.24.2
+Generic stable release: 2026-10-25; verified 2026-11-29.
+Commit: 8cd2f81a735722402d1e220147c4e83a1a746eaf
+Archive: https://codeload.github.com/introlab/rtabmap/tar.gz/8cd2f81a735722402d1e220147c4e83a1a746eaf
+SHA256: 9e81f80ccd7fc1b5dddbfbc754f9c1445707b6e4ed45136beea3d5e9cf4dd92a
 Copyright: Mathieu Labbe, IntRoLab/Universite de Sherbrooke and contributors.
 Main license: BSD-3-Clause. Bundled utilite: LGPL-3.0-or-later.
 Private rtflann: BSD FLANN/LZ4-derived code; no second public provider.
-OpenCV 5 patch: selected from accepted upstream PR1732 by Mathieu Labbe,
-merge d9f3337f978fffd9cf4b04bee15636bf00a2b870; selection is local.
+This release includes the OpenCV 5 changes from upstream PR 1732.
 Other adaptations: EmberBSD, AI-assisted; not submitted or accepted upstream.
 Dependency pins and headless includes preserve actual shared current APIs.
 Stable GTSAM 4.3.0 uses AttitudeFactor<Pose3> and std::optional::has_value().

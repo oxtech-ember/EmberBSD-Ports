@@ -90,7 +90,7 @@ run() {
     printf '%s\n' "$status" > "$work/logs/$stage.status"
     [ "$status" = 0 ] || { tail -60 "$work/logs/$stage.log" >&2; exit "$status"; }
 }
-run extract tar -xf "$work/archives/rtabmap-0.23.8.tar.gz" --strip-components=1 -C "$work/source"
+run extract tar -xf "$work/archives/rtabmap-0.24.2.tar.gz" --strip-components=1 -C "$work/source"
 for delta in "$recipe/patches/"patch-*; do
     [ -f "$delta" ] || continue
     printf '%s %s\n' "$(basename "$delta")" "$(hash "$delta")" >> "$work/logs/patch-inputs.txt"

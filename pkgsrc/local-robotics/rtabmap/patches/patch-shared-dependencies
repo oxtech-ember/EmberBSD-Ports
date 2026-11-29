@@ -1,6 +1,6 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -244,7 +244,10 @@
+@@ -311,7 +311,10 @@
  # OpenCV components. calib3d was split into "calib" + "geometry" in OpenCV 5.
  # These lists are reused below to generate RTABMapConfig.cmake so downstream
  # find_package(RTABMap) requests the same components this build used.
@@ -12,7 +12,7 @@
  SET(RTABMAP_OpenCV_COMPONENTS_4 core imgproc highgui stitching photo video videoio calib3d)
  SET(RTABMAP_OpenCV_OPTIONAL_COMPONENTS_5 objdetect xfeatures2d nonfree gpu cudafeatures2d cudaoptflow cudaimgproc)
  SET(RTABMAP_OpenCV_OPTIONAL_COMPONENTS_4 aruco objdetect xfeatures2d nonfree gpu cudafeatures2d cudaoptflow cudaimgproc)
-@@ -254,7 +257,7 @@
+@@ -321,7 +324,7 @@
  # match (e.g. asking for 5 when only 4 is present) resets OpenCV_DIR to NOTFOUND,
  # which breaks toolchain builds that rely on a -DOpenCV_DIR hint (e.g. Android,
  # where CMAKE_FIND_ROOT_PATH restricts the search).
@@ -21,19 +21,20 @@
  IF(OpenCV_VERSION_MAJOR GREATER 4)
    FIND_PACKAGE(OpenCV REQUIRED QUIET COMPONENTS ${RTABMAP_OpenCV_COMPONENTS_5} OPTIONAL_COMPONENTS ${RTABMAP_OpenCV_OPTIONAL_COMPONENTS_5})
  ELSE()
-@@ -262,9 +265,9 @@
+@@ -329,9 +332,9 @@
  ENDIF()
  
  IF(WITH_QT)
 -FIND_PACKAGE(PCL 1.7 REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation visualization)
-+FIND_PACKAGE(PCL 1.15.1 EXACT REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation visualization)
- ELSE()
+-ELSE()
 -FIND_PACKAGE(PCL 1.7 REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation )
++FIND_PACKAGE(PCL 1.15.1 EXACT REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation visualization)
++ELSE()
 +FIND_PACKAGE(PCL 1.15.1 EXACT REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation )
  ENDIF()
  if(PCL_COMPILE_OPTIONS)
    if("${PCL_COMPILE_OPTIONS}" MATCHES "-march=native")
-@@ -282,7 +285,7 @@
+@@ -349,7 +352,7 @@
  
  FIND_PACKAGE(ZLIB REQUIRED QUIET)
  
@@ -42,15 +43,15 @@
  IF(SQLite3_FOUND)
     MESSAGE(STATUS "Found SQLite3: ${SQLite3_INCLUDE_DIRS} ${SQLite3_LIBRARIES}")
  ENDIF(SQLite3_FOUND)
-@@ -555,7 +558,7 @@
+@@ -622,7 +625,7 @@
  
  IF(WITH_GTSAM)
      # Force config mode to ignore PCL's findGTSAM.cmake file
 -    FIND_PACKAGE(GTSAM CONFIG QUIET)
 +    FIND_PACKAGE(GTSAM 4.3.0 EXACT CONFIG REQUIRED)
      IF(GTSAM_FOUND)
-       # For issue https://github.com/introlab/rtabmap/pull/1626
-       FIND_FILE(GTSAM_NOISE_MODEL_FACTOR_N_FILE gtsam/nonlinear/NoiseModelFactorN.h
+       INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/cmake_modules/CheckGTSAMFeatures.cmake)
+     ENDIF(GTSAM_FOUND)
 --- a/corelib/include/rtabmap/core/camera/CameraVideo.h
 +++ b/corelib/include/rtabmap/core/camera/CameraVideo.h
 @@ -27,7 +27,7 @@
@@ -128,19 +129,6 @@
  #include <map>
  #include <Eigen/Core>
  
---- a/corelib/src/optimizer/OptimizerGTSAM.cpp
-+++ b/corelib/src/optimizer/OptimizerGTSAM.cpp
-@@ -482,9 +482,7 @@
- 					gtsam::Unit3 nZ(0,0,1);
- 					gtsam::Unit3 bGMeas = nRbMeas.unrotate(nZ);
- 					gtsam::SharedNoiseModel model = gtsam::noiseModel::Isotropic::Sigma(2, gravitySigma());
--#if GTSAM_VERSION_NUMERIC <= 40300
--					// Note: till 40301 is officially released, version 40300 with "4.3a1" would fail here.
--					//       Just replace "<=" above by "<" to use AttitudeFactor<Pose3> below.
-+#if GTSAM_VERSION_NUMERIC < 40300
- 					graph.add(gtsam::Pose3AttitudeFactor(iter->first, nZ, model, bGMeas));
- #else
- 					graph.add(gtsam::AttitudeFactor<gtsam::Pose3>(iter->first, nZ, model, bGMeas));
 --- a/corelib/src/Signature.cpp
 +++ b/corelib/src/Signature.cpp
 @@ -29,7 +29,7 @@

@@ -230,23 +230,22 @@ depth-image decoder by the actual byte buffer. Preserve the legacy API.
  }  // namespace rtabmap
 --- a/corelib/src/Compression.cpp
 +++ b/corelib/src/Compression.cpp
-@@ -31,6 +31,8 @@
- #include <opencv2/opencv.hpp>
- 
+@@ -34,6 +34,7 @@
  #include <zlib.h>
-+#include <cstring>
+ #include <cmath>
+ #include <cstring>
 +#include <limits>
  
  namespace rtabmap {
  
-@@ -141,6 +143,23 @@
+@@ -302,13 +303,31 @@
  	return cv::Mat();
  }
  
 +namespace {
 +cv::Mat uncompressRvl(const unsigned char *bytes, size_t size)
 +{
-+	if(size < 20 || (size - 16) % sizeof(uint32_t)) return cv::Mat();
++	if(size < kCompressedDepthRvlHeaderSize + sizeof(uint32_t) || (size - kCompressedDepthRvlHeaderSize) % sizeof(uint32_t)) return cv::Mat();
 +	uint32_t cols, rows;
 +	std::memcpy(&cols, bytes + 8, sizeof(cols));
 +	std::memcpy(&rows, bytes + 12, sizeof(rows));
@@ -254,7 +253,7 @@ depth-image decoder by the actual byte buffer. Preserve the legacy API.
 +	if(!cols || !rows || cols > maxPixels || rows > maxPixels / cols) return cv::Mat();
 +	cv::Mat image(static_cast<int>(rows), static_cast<int>(cols), CV_16UC1);
 +	RvlCodec rvl;
-+	if(!rvl.DecompressRVL(bytes + 16, size - 16, image.ptr<uint16_t>(),
++	if(!rvl.DecompressRVL(bytes + kCompressedDepthRvlHeaderSize, size - kCompressedDepthRvlHeaderSize, image.ptr<uint16_t>(),
 +			static_cast<int>(cols * rows))) return cv::Mat();
 +	return image;
 +}
@@ -262,72 +261,71 @@ depth-image decoder by the actual byte buffer. Preserve the legacy API.
 +
  cv::Mat uncompressImage(const cv::Mat & bytes)
  {
- 	cv::Mat image;
-@@ -148,12 +167,8 @@
+ 	if(bytes.empty())
  	{
- 		if (compressedDepthFormat(bytes) == ".rvl")
- 		{
--			uint32_t cols, rows;
--        	memcpy(&cols, &bytes.data[8], 4);
--        	memcpy(&rows, &bytes.data[12], 4);
--			image = cv::Mat(rows, cols, CV_16UC1);
--			RvlCodec rvl;
--        	rvl.DecompressRVL(&bytes.data[16], image.ptr<uint16_t>(), cols * rows);
-+			const cv::Mat packed = bytes.isContinuous() ? bytes : bytes.clone();
-+			image = uncompressRvl(packed.data, packed.total() * packed.elemSize());
+ 		return cv::Mat();
+ 	}
+-	return uncompressImage(bytes.data, bytes.total()*bytes.elemSize());
++	const cv::Mat packed = bytes.isContinuous() ? bytes : bytes.clone();
++	return uncompressImage(packed.data, packed.total()*packed.elemSize());
+ }
+ 
+ cv::Mat uncompressImage(const std::vector<unsigned char> & bytes)
+@@ -343,17 +362,7 @@
  		}
- 		else
+ 		else if(hasSignature(bytes, size, kCompressedDepthRvlSignature))
  		{
-@@ -182,12 +197,7 @@
- 	{
- 		if (compressedDepthFormat(bytes) == ".rvl")
- 		{
+-			if(size < kCompressedDepthRvlHeaderSize)
+-			{
+-				UERROR("RVL depth image is truncated (%d bytes).", (int)size);
+-				return image;
+-			}
 -			uint32_t cols, rows;
 -        	memcpy(&cols, &bytes[8], 4);
 -        	memcpy(&rows, &bytes[12], 4);
 -			image = cv::Mat(rows, cols, CV_16UC1);
 -			RvlCodec rvl;
--        	rvl.DecompressRVL(&bytes[16], image.ptr<uint16_t>(), cols * rows);
-+			image = uncompressRvl(bytes.data(), bytes.size());
+-        	rvl.DecompressRVL(&bytes[kCompressedDepthRvlHeaderSize], image.ptr<uint16_t>(), cols * rows);
++			image = uncompressRvl(bytes, size);
  		}
  		else
  		{
-@@ -220,9 +230,8 @@
+@@ -391,9 +400,8 @@
  						sourceLen);
  
  		bytes.resize(destLen+3*sizeof(int));
 -		*((int*)&bytes[destLen]) = data.rows;
 -		*((int*)&bytes[destLen+sizeof(int)]) = data.cols;
--		*((int*)&bytes[destLen+2*sizeof(int)]) = data.type();
-+		const int metadata[3] = {data.rows, data.cols, data.type()};
+-		*((int*)&bytes[destLen+2*sizeof(int)]) = serializeMatType(data.type());
++		const int metadata[3] = {data.rows, data.cols, serializeMatType(data.type())};
 +		std::memcpy(bytes.data() + destLen, metadata, sizeof(metadata));
  
  		if(errCode == Z_MEM_ERROR)
  		{
-@@ -250,9 +259,8 @@
+@@ -421,9 +429,8 @@
  						(const Bytef *)data.data,
  						sourceLen);
  		bytes = cv::Mat(bytes, cv::Rect(0,0, destLen+3*sizeof(int), 1));
 -		*((int*)&bytes.data[destLen]) = data.rows;
 -		*((int*)&bytes.data[destLen+sizeof(int)]) = data.cols;
--		*((int*)&bytes.data[destLen+2*sizeof(int)]) = data.type();
-+		const int metadata[3] = {data.rows, data.cols, data.type()};
+-		*((int*)&bytes.data[destLen+2*sizeof(int)]) = serializeMatType(data.type());
++		const int metadata[3] = {data.rows, data.cols, serializeMatType(data.type())};
 +		std::memcpy(bytes.data + destLen, metadata, sizeof(metadata));
  
  		if(errCode == Z_MEM_ERROR)
  		{
-@@ -283,9 +291,11 @@
+@@ -454,9 +461,11 @@
  	if(bytes && size>=3*sizeof(int))
  	{
  		//last 3 int elements are matrix size and type
 -		int height = *((int*)&bytes[size-3*sizeof(int)]);
 -		int width = *((int*)&bytes[size-2*sizeof(int)]);
--		int type = *((int*)&bytes[size-1*sizeof(int)]);
+-		int type = deserializeMatType(*((int*)&bytes[size-1*sizeof(int)]));
 +		int metadata[3];
 +		std::memcpy(metadata, bytes + size - sizeof(metadata), sizeof(metadata));
 +		int height = metadata[0];
 +		int width = metadata[1];
-+		int type = metadata[2];
++		int type = deserializeMatType(metadata[2]);
  
  		data = cv::Mat(height, width, type);
  		uLongf totalUncompressed = uLongf(data.total())*uLongf(data.elemSize());

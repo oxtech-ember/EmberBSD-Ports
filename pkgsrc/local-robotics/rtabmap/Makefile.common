@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official RTAB-Map release.
 # Shared source of local-robotics/rtabmap and local-robotics/rtabmap-res-tool.
-DISTNAME=	rtabmap-0.23.8
+DISTNAME=	rtabmap-0.24.2
 CATEGORIES=	geography
 MASTER_SITES=	${MASTER_SITE_GITHUB:=introlab/}
 GITHUB_PROJECT=	rtabmap
-GITHUB_TAG=	d069becc724905d6465a8758c40dae88e13bb9e8
+GITHUB_TAG=	8cd2f81a735722402d1e220147c4e83a1a746eaf
 WRKSRC=		${WRKDIR}/rtabmap-${GITHUB_TAG}
 
 HOMEPAGE=	https://introlab.github.io/rtabmap/

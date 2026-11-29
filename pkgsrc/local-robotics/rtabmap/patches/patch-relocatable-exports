@@ -8,16 +8,16 @@ Origin: EmberBSD (AI-assisted), not submitted upstream.
 
 --- a/corelib/src/CMakeLists.txt
 +++ b/corelib/src/CMakeLists.txt
-@@ -891,8 +891,7 @@
+@@ -930,8 +930,7 @@
    "$<INSTALL_INTERFACE:${INSTALL_INCLUDE_DIR}>")
  
- target_include_directories(rtabmap_core SYSTEM PUBLIC 
+ target_include_directories(rtabmap_core SYSTEM PUBLIC
 -  "$<BUILD_INTERFACE:${PUBLIC_INCLUDE_DIRS};${INCLUDE_DIRS}>"
 -  "$<INSTALL_INTERFACE:${PUBLIC_INCLUDE_DIRS}>")
 +  "$<BUILD_INTERFACE:${PUBLIC_INCLUDE_DIRS};${INCLUDE_DIRS}>")
-   
- TARGET_LINK_LIBRARIES(rtabmap_core 
-   PUBLIC 
+ 
+ # Definitions that change how a dependency's headers compile, so consumers of
+ # rtabmap_core's headers have to see them too (see grid_map_core above).
 --- a/utilite/src/CMakeLists.txt
 +++ b/utilite/src/CMakeLists.txt
 @@ -21,7 +21,7 @@

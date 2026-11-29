@@ -18,7 +18,7 @@ recipe=$ports/pkgsrc/local-robotics/rtabmap
 [ "$("$tools/bin/aarch64--netbsd-clang++" -dumpversion)" = 23.1.4 ]
 case "$("$tools/bin/aarch64--netbsd-clang++" -dumpmachine)" in aarch64-unknown-netbsd*|aarch64--netbsd*) ;; *) exit 2;; esac
 [ -x "$resource" ] || { echo 'Build the genuine native resource tool first.' >&2; exit 2; }
-printf '%s  %s\n' 587d8936b8d8669b196d500df80e373417e0c4c033309a2e4a0b84a627117284 "$archive" | sha256sum -c -
+printf '%s  %s\n' 9e81f80ccd7fc1b5dddbfbc754f9c1445707b6e4ed45136beea3d5e9cf4dd92a "$archive" | sha256sum -c -
 [ -f "$sysroot/usr/pkg/llvm/lib/libc++.so.1" ] || { echo 'Missing target libc++ runtime.' >&2; exit 2; }
 for config in lib/cmake/opencv5/OpenCVConfig.cmake share/pcl-1.15/PCLConfig.cmake lib/cmake/GTSAM/GTSAMConfig.cmake; do
     [ -f "$sysroot/usr/pkg/$config" ] || { echo "Missing dependency: $config" >&2; exit 2; }
@@ -30,7 +30,7 @@ export PKG_CONFIG_SYSROOT_DIR PKG_CONFIG_LIBDIR PKG_CONFIG_PATH
 mkdir -p "$out/source" "$out/logs"
 sha256sum "$archive" "$recipe/features.cmake" "$0" > "$out/inputs.sha256"
 tar -xf "$archive" --strip-components=1 -C "$out/source"
-for name in patch-opencv5-upstream patch-shared-dependencies patch-gtsam-optional patch-relocatable-exports patch-private-lz4-symbols; do
+for name in patch-shared-dependencies patch-gtsam-optional patch-relocatable-exports patch-private-lz4-symbols; do
     [ -f "$recipe/patches/$name" ] || { echo "Missing canonical patch: $name" >&2; exit 1; }
 done
 for delta in "$recipe/patches/"patch-*; do
@@ -70,7 +70,7 @@ find "$out/stage/usr/pkg/lib" -type f -name '*.so*' -exec "$tools/bin/aarch64--n
 [ "$(grep -c 'Machine:.*AArch64' "$out/elf.txt")" = 2 ]
 for path in "$tools" "$sysroot" "$out"; do
     if grep -E 'RPATH|RUNPATH|NEEDED' "$out/elf.txt" | grep -F "$path"; then exit 1; fi
-    if grep -R -F "$path" "$out/stage/usr/pkg/lib/rtabmap-0.23"; then
+    if grep -R -F "$path" "$out/stage/usr/pkg/lib/rtabmap-0.24"; then
         echo 'Build-host path leaked into installed CMake exports.' >&2; exit 1
     fi
 done

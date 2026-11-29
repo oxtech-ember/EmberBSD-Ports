@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official RTAB-Map release.
-PKGREVISION=	2
 
 .include "Makefile.common"
 
@@ -15,13 +14,13 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH=${PREFIX}/lib
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # The build runs rtabmap-res_tool on the build host to generate resources.
 # A native Ports package of the same release provides it in TOOLBASE.
-TOOL_DEPENDS+=	rtabmap-res-tool-0.23.8{,nb[0-9]*}:../../local-robotics/rtabmap-res-tool
+TOOL_DEPENDS+=	rtabmap-res-tool-0.24.2{,nb[0-9]*}:../../local-robotics/rtabmap-res-tool
 CMAKE_CONFIGURE_ARGS+=	-DRTABMAP_RES_TOOL=${TOOLBASE:Q}/bin/rtabmap-res_tool
 pre-configure: emberbsd-native-rtabmap-res-tool-check
 .PHONY: emberbsd-native-rtabmap-res-tool-check
 emberbsd-native-rtabmap-res-tool-check:
 	${RUN}${TEST} -x ${TOOLBASE:Q}/bin/rtabmap-res_tool || { \
-	    echo 'The native rtabmap-res_tool 0.23.8 is required' >&2; exit 1; \
+	    echo 'The native rtabmap-res_tool 0.24.2 is required' >&2; exit 1; \
 	}
 .endif
 
