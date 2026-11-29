@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.76 2026/09/02 19:05:09 wiz Exp $
 
-DISTNAME=	gtk-4.24.1
+DISTNAME=	gtk-4.24.2
 PKGREVISION=	3
 PKGNAME=	${DISTNAME:S/gtk/gtk4/}
 CATEGORIES=	x11
