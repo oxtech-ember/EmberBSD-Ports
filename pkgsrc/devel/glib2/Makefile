@@ -5,8 +5,8 @@ PKGREVISION=	6
 
 # Match upstream Meson's current and interface_age formula. Stable even-minor
 # releases have current = minor * 100 and interface_age = micro.
-GLIB_VERSION_MINOR= ${PKGVERSION_NOREV:C/^[^.]*\.([^.]*).*/\1/}
-GLIB_VERSION_MICRO= ${PKGVERSION_NOREV:E}
+GLIB_VERSION_MINOR= ${DISTNAME:R:E}
+GLIB_VERSION_MICRO= ${DISTNAME:E}
 .if !empty(GLIB_VERSION_MINOR:M*[02468])
 GLIB_CURRENT=       ${GLIB_VERSION_MINOR}00
 GLIB_INTERFACE_AGE= ${GLIB_VERSION_MICRO}
