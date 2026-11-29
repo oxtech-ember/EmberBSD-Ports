@@ -7,4 +7,4 @@ SHA1 (patch-build-vapigen) = ff9aa7bae0608bcacdfdcbd3187b29126d2cc902
 SHA1 (patch-client_gtk2_ibusimcontext.c) = 5784c3747342a16cde2bad5b14d273fea935b09b
 SHA1 (patch-client_gtk3_ibusimcontext.c) = 017549da4c550ab113fa6bc371208202cffb4725
 SHA1 (patch-cross-generators) = 16aea0c6be9d01744bed3247e60258534412c82c
-SHA1 (patch-target-x11-prefix) = 8c6c97b66ee42486c8a2f493b141d79e80ac42cf
+SHA1 (patch-target-runtime-prefixes) = 16da2715ad6c4f62f46d1bcd7acc1119f4387c40

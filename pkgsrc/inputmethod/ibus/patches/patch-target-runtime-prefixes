@@ -1,0 +1,45 @@
+$NetBSD$
+
+Origin: EmberBSD contributors (AI-assisted).
+Use target paths for the installed X11 and ISO code data.
+
+--- configure.orig
++++ configure
+@@ -22171,7 +22171,7 @@
+ fi
+ 
+ if $PKG_CONFIG --exists x11; then
+-    X11_PREFIX="`$PKG_CONFIG --variable=prefix x11`"
++    X11_PREFIX="`PKG_CONFIG_FDO_SYSROOT_RULES=1 $PKG_CONFIG --variable=prefix x11`"
+ elif test x"$prefix" != xNONE; then
+     X11_PREFIX="$prefix"
+ else
+@@ -25896,7 +25896,7 @@
+ printf '%s\n' "yes" >&6; }
+ 
+ fi
+-ISOCODES_PREFIX=`$PKG_CONFIG iso-codes --variable=prefix`
++ISOCODES_PREFIX=`PKG_CONFIG_FDO_SYSROOT_RULES=1 $PKG_CONFIG iso-codes --variable=prefix`
+ 
+ 
+ 
+--- configure.ac.orig
++++ configure.ac
+@@ -385,7 +385,7 @@
+ fi
+ 
+ if $PKG_CONFIG --exists x11; then
+-    X11_PREFIX="`$PKG_CONFIG --variable=prefix x11`"
++    X11_PREFIX="`PKG_CONFIG_FDO_SYSROOT_RULES=1 $PKG_CONFIG --variable=prefix x11`"
+ elif test x"$prefix" != xNONE; then
+     X11_PREFIX="$prefix"
+ else
+@@ -871,7 +871,7 @@
+ PKG_CHECK_MODULES(ISOCODES, [
+     iso-codes
+ ])
+-ISOCODES_PREFIX=`$PKG_CONFIG iso-codes --variable=prefix`
++ISOCODES_PREFIX=`PKG_CONFIG_FDO_SYSROOT_RULES=1 $PKG_CONFIG iso-codes --variable=prefix`
+ AC_SUBST(ISOCODES_PREFIX)
+ 
+ PKG_CHECK_MODULES(XKBCONFIG,

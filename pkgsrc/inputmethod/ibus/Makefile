@@ -2,7 +2,7 @@
 
 DISTNAME=	ibus-1.5.35
 PKGNAME=	${DISTNAME:S/-rc/rc/:S/-beta/beta/}
-PKGREVISION=	2
+PKGREVISION=	3
 CATEGORIES=	inputmethod
 MASTER_SITES=	${MASTER_SITE_GITHUB:=ibus/}
 GITHUB_PROJECT=	${PKGBASE}
@@ -68,7 +68,6 @@ MAKE_ENV+=	LIBTOOL_FOR_BUILD=${TOOLBASE:Q}/bin/libtool
 MAKE_FLAGS+=	${generator}=${TOOLBASE:Q}/bin/${generator:tl:S/_/-/g}
 .endfor
 # The runtime records the target path. Only the host generator prepends the sysroot.
-CONFIGURE_ENV+=	IBUS_BUILD_SYSROOT=${CROSS_DESTDIR:Q}
 MAKE_ENV+=	IBUS_BUILD_SYSROOT=${CROSS_DESTDIR:Q}
 CONFIGURE_ARGS+=	--with-python=${TOOL_PYTHONBIN}
 CONFIGURE_ARGS+=	--disable-tests
