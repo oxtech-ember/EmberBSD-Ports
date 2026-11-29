@@ -1,11 +1,11 @@
 $NetBSD: distinfo,v 1.44 2026/09/07 05:16:32 adam Exp $
 
-BLAKE2s (libpcap-1.10.7.tar.gz) = 47c053aedb993eb89d2db0071b093a1dd606262dd22c46d1419df906dd53858b
-SHA512 (libpcap-1.10.7.tar.gz) = 905ad8bacb4aa820f55bc88017130f7bf2dc15ff4917f20fe603fc6e4f637f21d56909fe921065ccc615448af0537726a4df6d7fade82083603c94239ea947bc
-Size (libpcap-1.10.7.tar.gz) = 994575 bytes
-SHA1 (patch-Makefile.in) = 07b01c30a67b90ffc38aab5aa26fd3a895b3af8d
+BLAKE2s (libpcap-1.11.1.tar.gz) = d292039d0cb5e856caf8ceb3d10da09e2e70356a7a9a4284024296cd528a9a77
+SHA512 (libpcap-1.11.1.tar.gz) = f12706aba6eb3262bdb1d53e94230a58e1ffaf7af6313e7210ea8732ae9fea49f601dbc7aed370e573c5bd1ccf7a6a7db1df3dba58b5c8566125b195720c872a
+Size (libpcap-1.11.1.tar.gz) = 1074483 bytes
+SHA1 (patch-Makefile.in) = f681fc28976584dd5107c3b3b74619fbff9a68a8
 SHA1 (patch-configure) = 04e2918dda48d0c37df08a12ca25dcf9dc5302ee
-SHA1 (patch-fad-getad.c) = 5f2f137f4249d2d4be36efabc5e9456f943f86e2
+SHA1 (patch-fad-getad.c) = aa5b2ab3e6af7b3974583fcb33754f5ab7ee7997
 SHA1 (patch-pcap-rpcap.c) = daba1d7246fe8147ec601017834d7843b82954cc
 SHA1 (patch-pcap-usb-linux.c) = f08eb3b10ed5f24e76f158fbecc8390cca3b58ba
 SHA1 (patch-pcap_pcap.h) = 6ed59a94988a959bf405da768311da396a87a553
