@@ -18,7 +18,7 @@ CMAKE_CONFIGURE_ARGS+=	-DMAGIC_ENUM_OPT_INSTALL_PACKAGE_XML:BOOL=OFF
 
 INSTALLATION_DIRS+=	share/licenses/magic_enum
 post-install:
-	${INSTALL_DATA} ${WRKSRC}/LICENSE \
+	${MV} ${DESTDIR}${PREFIX}/share/magic_enum/LICENSE \
 		${DESTDIR}${PREFIX}/share/licenses/magic_enum/LICENSE
 
 .include "../../devel/cmake/build.mk"

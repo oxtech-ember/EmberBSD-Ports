@@ -1,6 +1,7 @@
 @comment $NetBSD$
 include/magic_enum/magic_enum.hpp
 include/magic_enum/magic_enum_all.hpp
+include/magic_enum/magic_enum_bitwise.hpp
 include/magic_enum/magic_enum_containers.hpp
 include/magic_enum/magic_enum_flags.hpp
 include/magic_enum/magic_enum_format.hpp
@@ -10,5 +11,6 @@ include/magic_enum/magic_enum_switch.hpp
 include/magic_enum/magic_enum_utility.hpp
 share/cmake/magic_enum/magic_enumConfig.cmake
 share/cmake/magic_enum/magic_enumConfigVersion.cmake
-share/pkgconfig/magic_enum.pc
+share/cmake/magic_enum/magic_enumTargets.cmake
 share/licenses/magic_enum/LICENSE
+share/pkgconfig/magic_enum.pc
