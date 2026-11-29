@@ -12,6 +12,7 @@ mkspecs/modules/qt_Qt6Keychain.pri
 share/qt6keychain/translations/qtkeychain_de.qm
 share/qt6keychain/translations/qtkeychain_fr.qm
 share/qt6keychain/translations/qtkeychain_ka.qm
+share/qt6keychain/translations/qtkeychain_nl.qm
 share/qt6keychain/translations/qtkeychain_ro.qm
 share/qt6keychain/translations/qtkeychain_ru.qm
 share/qt6keychain/translations/qtkeychain_sv.qm

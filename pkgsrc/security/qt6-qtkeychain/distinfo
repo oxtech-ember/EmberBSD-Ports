@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.1 2025/03/31 06:17:52 plunky Exp $
 
-BLAKE2s (qtkeychain-0.16.0.tar.gz) = 4d4153abc0fbfd1a0bfb36814fc6f52e7f38e79a85ac5f5945020e806588a427
-SHA512 (qtkeychain-0.16.0.tar.gz) = 5e59db872fb044c41b452a288944d53d516f2bd97ca18e28e0f795e05dc4561684a1f18b46615b883aca1846086a27c41f1952e5580ce52a0db963fbaa07dbb6
-Size (qtkeychain-0.16.0.tar.gz) = 63901 bytes
+BLAKE2s (qtkeychain-0.18.0.tar.gz) = c90e5d560cac74a8d1efdc635eb0b7f0ea7066fb13d68af830d1bc147e711d1e
+SHA512 (qtkeychain-0.18.0.tar.gz) = a6372738e857d5f352b2dfca7737789c129b2e5be9dd5636cd913f1a0bee998cdadd6df319697ac0d307182fa17fe0415825e522babb7ef17b141bf047a3c57c
+Size (qtkeychain-0.18.0.tar.gz) = 71170 bytes
