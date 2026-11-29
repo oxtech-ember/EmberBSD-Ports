@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.76 2026/09/02 19:05:09 wiz Exp $
 
 DISTNAME=	gtk-4.24.2
-PKGREVISION=	3
 PKGNAME=	${DISTNAME:S/gtk/gtk4/}
 CATEGORIES=	x11
 MASTER_SITES=	${MASTER_SITE_GNOME:=sources/gtk/${PKGVERSION_NOREV:R}/}
@@ -71,12 +70,4 @@ BUILDLINK_API_DEPENDS.cairo+=	cairo>=1.18.2
 .include "../../multimedia/gst-plugins1-bad/buildlink3.mk"
 .include "../../textproc/iso-codes/buildlink3.mk"
 .include "../../lang/python/tool.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-PKGREVISION=	5
-.  else
-PKGREVISION=	4
-.  endif
-.endif
-
 .include "../../mk/bsd.pkg.mk"

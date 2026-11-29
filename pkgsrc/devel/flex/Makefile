@@ -28,7 +28,6 @@ LIBS.SunOS+=		-lm
 .include "../../mk/bsd.prefs.mk"
 
 .if ${OPSYS} == "Darwin"
-PKGREVISION=		1
 # The build scanner uses the selected build tool. Installed flex finds the
 # runtime tool and message catalogs relative to its own executable.
 MAKE_ENV+=		M4=${TOOLS_PATH.gm4:Q}
@@ -39,7 +38,6 @@ CPPFLAGS+=		-DFLEX_DARWIN_LOCALEDIR=\"${PKGLOCALEDIR}/locale\"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     !empty(OS_VERSION:M11.*)
 # The build scanner uses host gm4. The installed scanner uses base m4.
-PKGREVISION=		1
 USE_TOOLS:=		${USE_TOOLS:Ngm4\:run} gm4
 MAKE_ENV+=		M4=${TOOLS_PATH.gm4:Q}
 CPPFLAGS+=		-DFLEX_TARGET_M4=\"/usr/bin/m4\"
