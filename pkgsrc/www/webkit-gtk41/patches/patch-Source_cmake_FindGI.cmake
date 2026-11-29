@@ -29,7 +29,7 @@ Origin: EmberBSD (AI-assisted); not submitted upstream.
  
  if (PKG_CONFIG_FOUND)
      if (PACKAGE_FIND_VERSION_COUNT GREATER 0)
-@@ -249,6 +264,12 @@
+@@ -249,6 +264,19 @@
      set(typ_path "${CMAKE_BINARY_DIR}/${gir_name}.typelib")
  
      set(scanner_flags)
@@ -38,11 +38,18 @@ Origin: EmberBSD (AI-assisted); not submitted upstream.
 +        list(APPEND scanner_flags "--use-ldd-wrapper=${GI_LDD_WRAPPER}"
 +            "--add-include-path=${GI_TARGET_GIR_DIR}")
 +        list(APPEND compiler_flags "--includedir=${GI_TARGET_GIR_DIR}")
++        if ("$ENV{EMBERBSD_GI_DUMP_MODE}" STREQUAL "replay" AND IS_ABSOLUTE "$ENV{EMBERBSD_GI_DUMP_DIR}")
++            set(replay_dump "$ENV{EMBERBSD_GI_DUMP_DIR}/${gir_name}.xml")
++            if (NOT EXISTS "${replay_dump}")
++                message(STATUS "Capture ${gir_name} with EMBERBSD_GI_DUMP_MODE=capture to provide ${replay_dump}")
++            endif ()
++            list(APPEND gir_deps "${replay_dump}")
++        endif ()
 +    endif ()
      if (GI_HAVE_SOURCES_TOP_DIRS)
          list(APPEND scanner_flags "--sources-top-dirs=${CMAKE_SOURCE_DIR}")
      endif ()
-@@ -380,6 +401,7 @@
+@@ -380,6 +408,7 @@
          VERBATIM
          COMMAND "${GI_COMPILER_EXE}"
              "--includedir=${CMAKE_BINARY_DIR}"

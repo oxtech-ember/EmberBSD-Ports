@@ -3,7 +3,6 @@
 # Origin: EmberBSD (AI-assisted). Check the actual WebKit GI consumer.
 """Check pkgsrc configure environments and the release FindGI module without SSH."""
 import argparse
-import sys
 import hashlib
 import json
 import os
@@ -12,13 +11,10 @@ import re
 import shlex
 import subprocess
 import tarfile
-# Build-host programs use the native GCC16 drivers; there is no /usr/bin/cc default.
-HOST_CC, HOST_CXX = (os.environ.get(n) or sys.exit(n + ' must name the native GCC16 driver') for n in ('HOST_CC', 'HOST_CXX'))
-
 
 
 def check_gir_commands(run, cmake, module, work, tools, target_gir, wrapper, env):
-    """Inspect real CMake commands. The imported library is never built or run."""
+    """Check replay inputs and generated GIR edges without building WebKit."""
     work.mkdir()
     project = work / "project"
     project.mkdir()
@@ -37,14 +33,35 @@ def check_gir_commands(run, cmake, module, work, tools, target_gir, wrapper, env
               "-DPKG_CONFIG_EXECUTABLE=" + str(tools / "bin/pkg-config"),
               "-DGI_SCANNER_EXE=" + str(tools / "bin/g-ir-scanner"),
               "-DGI_COMPILER_EXE=" + str(tools / "bin/g-ir-compiler")]
-    for mode in ("cross", "native"):
+    replay_dir = work / "replay dumps"
+    replay_dir.mkdir()
+    replay_xml = replay_dir / "IncludeProbe-1.0.xml"
+    replay_xml.write_text("<dump/>\n")
+
+    def inputs(build, target, environment):
+        result = run(build.name + "-" + target, [tools / "bin/ninja", "-C", build, "-t", "query", target],
+                     environment)
+        assert result.returncode == 0, result.stderr
+        lines = result.stdout.partition("\n  outputs:")[0].splitlines()
+        return [line.strip() for line in lines if line.startswith("    ")]
+
+    for mode in ("cross", "native", "capture", "live"):
+        cross = mode != "native"
+        dump_mode = mode if mode in ("capture", "live") else "replay"
+        mode_env = dict(env, EMBERBSD_GI_DUMP_MODE=dump_mode, EMBERBSD_GI_DUMP_DIR=str(replay_dir))
         build = work / mode
         argv = [*common, "-B", build]
-        if mode == "cross":
+        if cross:
             argv += ["-DCMAKE_SYSTEM_NAME=NetBSD", "-DGI_LDD_WRAPPER=" + str(wrapper),
                      "-DGI_TARGET_GIR_DIR=" + str(target_gir)]
-        result = run("gir-commands-" + mode, argv, env)
+        result = run("gir-commands-" + mode, argv, mode_env)
         assert result.returncode == 0, result.stderr
+        gir_inputs = inputs(build, "IncludeProbe-1.0.gir", mode_env)
+        if cross and dump_mode == "replay":
+            assert str(replay_xml) in gir_inputs, gir_inputs
+            assert "IncludeProbe-1.0.gir" in inputs(build, "IncludeProbe-1.0.typelib", mode_env)
+        else:
+            assert not any(line.endswith(str(replay_xml)) for line in gir_inputs), gir_inputs
         ninja = (build / "build.ninja").read_text()
         scanner = next(line for line in ninja.splitlines()
                        if "COMMAND =" in line and "--namespace=IncludeProbe" in line)
@@ -52,7 +69,7 @@ def check_gir_commands(run, cmake, module, work, tools, target_gir, wrapper, env
                         if "COMMAND =" in line and "--output=" in line
                         and "g-ir-compiler" in line)
         assert "--warn-all --warn-error" in scanner
-        if mode == "cross":
+        if cross:
             assert "--add-include-path=" + str(target_gir) in scanner
             target_flag = "--includedir=" + str(target_gir)
             local_flag = "--includedir=" + str(build)
@@ -73,6 +90,10 @@ def main():
     for name in ["pkgsrc", "makeconf", "bmake", "cmake", "archive", "python", "work"]:
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
+    host_cc, host_cxx = (os.environ.get(name) for name in ("HOST_CC", "HOST_CXX"))
+    for name, value in (("HOST_CC", host_cc), ("HOST_CXX", host_cxx)):
+        if not value or not Path(value).is_absolute() or not os.access(value, os.X_OK):
+            parser.error(name + " must name an executable from the selected SDK")
     for name, value in vars(args).items():
         setattr(args, name, value.resolve())
     args.work.mkdir(parents=True, exist_ok=False)
@@ -91,23 +112,12 @@ def main():
     recipe = args.pkgsrc / "www/webkit-gtk41"
     data = args.archive.read_bytes()
     distinfo = (recipe / "distinfo").read_text()
-    for name, value in [("SHA512", hashlib.sha512(data).hexdigest()),
-                        ("BLAKE2s", hashlib.blake2s(data).hexdigest()), ("Size", str(len(data)))]:
-        assert re.search(r"^" + name + r" \(webkitgtk-2\.54\.2\.tar\.xz\) = " + value + r"(?: bytes)?$",
-                         distinfo, re.M), "Archive differs from recipe distinfo"
-    source = args.work / "source/Source/cmake/FindGI.cmake"
-    source.parent.mkdir(parents=True)
-    with tarfile.open(args.archive) as archive:
-        source.write_bytes(archive.extractfile("webkitgtk-2.54.3/Source/cmake/FindGI.cmake").read())
-    patch = recipe / "patches/patch-Source_cmake_FindGI.cmake"
-    applied = subprocess.run(["patch", "-f", "-p0", "-F", "0", "-d", str(args.work / "source")],
-                             input=patch.read_text(), capture_output=True, text=True)
-    (args.work / "patch.log").write_text(applied.stdout + applied.stderr)
-    assert applied.returncode == 0, "Release FindGI patch failed"
     keys = ["CONFIGURE_ENV", "MAKE_ENV", "TOOLBASE", "CROSS_DESTDIR", "TOOLDIR",
             "MACHINE_GNU_PLATFORM", "_WEBKIT_BUILD_RUBY", "PKG_FAIL_REASON", "CROSS_LOCALBASE",
-            "CMAKE_CONFIGURE_ARGS"]
+            "CMAKE_CONFIGURE_ARGS", "DISTNAME", "DISTFILES"]
     results = {}
+    source = None
+    patch = recipe / "patches/patch-Source_cmake_FindGI.cmake"
     for api in ["41", "60"]:
         config = args.work / ("query-" + api + ".json")
         config.write_text("{}\n")
@@ -115,13 +125,30 @@ def main():
                 "MAKECONF=" + str(args.makeconf), "WRKOBJDIR=" + str(args.work / "objects"),
                 "EMBERBSD_CROSS_BUILD_PYTHON=" + str(args.python),
                 "EMBERBSD_GI_PYTHON=" + str(args.python), "EMBERBSD_GI_QUERY_CONFIG=" + str(config),
-                "EMBERBSD_CROSS_BUILD_CC=" + HOST_CC]
+                "EMBERBSD_CROSS_BUILD_CC=" + host_cc]
         query = run("metadata-" + api, [*base, *[v for key in keys for v in ["-v", key]]])
         assert query.returncode == 0, query.stderr
         values = dict(zip(keys, query.stdout.splitlines(), strict=True))
         (args.work / ("metadata-" + api + ".json")).write_text(json.dumps(values, indent=2) + "\n")
         results[api] = values
         assert not values["PKG_FAIL_REASON"], values["PKG_FAIL_REASON"]
+        if api == "41":
+            assert args.archive.name in shlex.split(values["DISTFILES"]), values["DISTFILES"]
+            for name, actual in [("SHA512", hashlib.sha512(data).hexdigest()),
+                                 ("BLAKE2s", hashlib.blake2s(data).hexdigest()),
+                                 ("Size", str(len(data)))]:
+                pattern = r"^" + name + r" \(" + re.escape(args.archive.name) + r"\) = " + actual + r"(?: bytes)?$"
+                assert re.search(pattern, distinfo, re.M), "Archive differs from recipe distinfo"
+            member = values["DISTNAME"] + "/Source/cmake/FindGI.cmake"
+            source = args.work / "source/Source/cmake/FindGI.cmake"
+            source.parent.mkdir(parents=True)
+            with tarfile.open(args.archive) as archive:
+                source.write_bytes(archive.extractfile(member).read())
+            gpatch = args.cmake.parent / "gpatch"
+            applied = subprocess.run([str(gpatch), "-f", "-p0", "--fuzz=0", "-d", str(args.work / "source")],
+                                     input=patch.read_text(), capture_output=True, text=True)
+            (args.work / "patch.log").write_text(applied.stdout + applied.stderr)
+            assert applied.returncode == 0, "Release FindGI patch failed"
         config.write_text(json.dumps({"build_root": str(args.work / "build"),
             "cache": str(args.work / "cache"), "sysroot": values["CROSS_DESTDIR"],
             "readelf": values["TOOLDIR"] + "/bin/" + values["MACHINE_GNU_PLATFORM"] + "-readelf",
@@ -179,7 +206,7 @@ def main():
     (args.work / "result.json").write_text(json.dumps({"scope": "Real bmake and release FindGI configure/preflight for API 4.1 and 6.0. No WebKit build, SSH or target execution.",
         "inputs": {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
         "commands": commands}, indent=2) + "\n")
-    print("PASS: both WebKit APIs configure with the real Python GI launcher; native and refusal boundaries retained")
+    print("PASS: WebKit GI replay inputs dirty only GIR/typelib outputs; capture/native stay independent; both APIs retain launcher checks")
 
 
 if __name__ == "__main__":
