@@ -1047,3 +1047,4 @@ Size (zmij-1.0.23.crate) = 28612 bytes
 BLAKE2s (zmij_ecma-1.0.23.crate) = 7db42e076bced7d1f6030f7bb04f0ef75fd576448956c1c4428ef508cbe6e365
 SHA512 (zmij_ecma-1.0.23.crate) = 1fab4d5ce8b9cc8950b8387a2728faab57c0ba9828839043fe9bfaed863949c5a60a13cb778c4b1586074f238689dbbdcdab9b02745fcbcdf969b0d49edbb955
 Size (zmij_ecma-1.0.23.crate) = 31154 bytes
+SHA1 (patch-npm_package_dist_shared_binding-XhiChhlU.mjs) = 1b89b3fde62b201694c684ff19bbcb6d24834930
