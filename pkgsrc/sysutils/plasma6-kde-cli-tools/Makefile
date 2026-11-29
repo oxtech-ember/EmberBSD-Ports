@@ -15,7 +15,7 @@ LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v2.1
 
 USE_TOOLS+=	msgmerge pkg-config
 
-DEPENDS+=	qt6-qtdeclarative>=6.12.0:../../lang/qt6-qtdeclarative
+DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 
 SUBST_CLASSES+=		fix-moc
 SUBST_STAGE.fix-moc=	post-configure

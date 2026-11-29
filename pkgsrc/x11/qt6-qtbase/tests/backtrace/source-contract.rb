@@ -12,7 +12,7 @@ abort 'Usage: source-contract.rb UNPATCHED_QTBASE_SOURCE TARGET_COMPILE_COMMANDS
   ARGV.length == 4 && ARGV.all? { |path| path.start_with?('/') }
 abort 'Output already exists' if File.exist?(output) || File.symlink?(output)
 original = source + '/src/corelib/global/qlogging.cpp'
-abort 'Expected unpatched Qt 6.12.0 qlogging.cpp' unless Digest::SHA256.file(original).hexdigest ==
+abort 'Expected unpatched Qt 6.12.1 qlogging.cpp' unless Digest::SHA256.file(original).hexdigest ==
   '5533623ec288e27180c90ad394ac6849e0c66d87dcb3518d51482395948c62fd'
 record = JSON.parse(File.read(database)).find { |entry| entry.fetch('file').end_with?('/qlogging.cpp') }
 abort 'Actual qlogging.cpp compile command missing' unless record
@@ -127,7 +127,7 @@ suffix = <<~'CPP'
   }
 CPP
 cxx = ENV.fetch('CXX', 'c++')
-includes = [native_qt + '/include', native_qt + '/include/QtCore', native_qt + '/include/QtCore/6.12.0', native_qt + '/include/QtCore/6.12.0/QtCore']
+includes = [native_qt + '/include', native_qt + '/include/QtCore', native_qt + '/include/QtCore/6.12.1', native_qt + '/include/QtCore/6.12.1/QtCore']
 functions.each do |variant, function|
   cpp = output + '/focused-' + variant + '.cpp'
   binary = output + '/focused-' + variant

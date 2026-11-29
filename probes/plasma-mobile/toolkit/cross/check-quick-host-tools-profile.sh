@@ -66,7 +66,7 @@ done
 
 # Confirm the exact four real Qt archives from sources.tsv; do not fabricate full-profile inputs.
 for module in qtbase qtsvg qtshadertools qtdeclarative; do
-    archive=$module-everywhere-src-6.12.0.tar.xz
+    archive=$module-everywhere-src-6.12.1.tar.xz
     expected=$(awk -F '\t' -v a="$archive" '$2 == a { print $3 }' "$manifest")
     [ -n "$expected" ] && [ "$(shasum -a 256 "$distfiles/$archive" | awk '{ print $1 }')" = "$expected" ] || {
         echo "Qt quick-profile archive missing or hash mismatch: $archive" >&2; exit 2;
@@ -120,7 +120,7 @@ full_status=0
 ) > "$scratch/full.log" 2>&1 || full_status=$?
 missing_module=
 for module in qttools qtquicktimeline qtquick3d; do
-    if [ ! -f "$distfiles/$module-everywhere-src-6.12.0.tar.xz" ]; then
+    if [ ! -f "$distfiles/$module-everywhere-src-6.12.1.tar.xz" ]; then
         missing_module=$module
         break
     fi

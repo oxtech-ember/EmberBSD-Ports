@@ -3,7 +3,7 @@
 
 # When bumping the minor version (e.g., from 6.11 to 6.12), please
 # always run a recursive revbump.
-QTVERSION=	6.12.0
+QTVERSION=	6.12.1
 
 .include "../../mk/bsd.prefs.mk"
 
@@ -47,8 +47,8 @@ _EMBERBSD_QTVERSION_RECIPES= \
 .if empty(_EMBERBSD_QTVERSION_RECIPES:M${PKGPATH})
 PKG_FAIL_REASON+= "Qt 6 recipe ${PKGPATH} is not prepared in the Plasma toolkit"
 .endif
-.if ${QTVERSION} != "6.12.0"
-PKG_FAIL_REASON+= "The common toolkit requires QTVERSION=6.12.0"
+.if ${QTVERSION} != "6.12.1"
+PKG_FAIL_REASON+= "The common toolkit requires QTVERSION=6.12.1"
 .endif
 
 # download.qt.io stalls; list official Qt mirrors so fetch fails over.

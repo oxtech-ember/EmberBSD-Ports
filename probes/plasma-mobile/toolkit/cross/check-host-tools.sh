@@ -12,7 +12,7 @@ qt=$1 work=$2
 profile=${QT_HOST_TOOLS_PROFILE:-full}
 case "$profile" in full|quick) ;; *) echo 'Invalid Qt host profile' >&2; exit 2;; esac
 case "$qt:$work" in /*:/*) ;; *) echo 'Absolute paths required' >&2; exit 2;; esac
-[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 mkdir "$work"
 cd "$work"
 cat > probe.h <<'SRC'

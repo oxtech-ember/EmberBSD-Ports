@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='kconfig-compiler-rule-') as tmp:
     (src / 'example.kcfgc').write_text('File=example.kcfg\nClassName=ExampleSettings\n')
     (src / 'CMakeLists.txt').write_text('''cmake_minimum_required(VERSION 3.29)
 project(kconfig_rule CXX)
-find_package(Qt6 6.12.0 EXACT REQUIRED COMPONENTS Core)
+find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core)
 include("${TEST_TARGETS}")
 include("${TEST_MACROS}")
 kconfig_add_kcfg_files(generated example.kcfgc)

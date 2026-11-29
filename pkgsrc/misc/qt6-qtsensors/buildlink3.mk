@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtsensors
 .if !defined(QT6_QTSENSORS_BUILDLINK3_MK)
 QT6_QTSENSORS_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtsensors+=	qt6-qtsensors>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtsensors+=	qt6-qtsensors>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtsensors+=	qt6-qtsensors>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtsensors+=	qt6-qtsensors>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtsensors?=	../../misc/qt6-qtsensors
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"

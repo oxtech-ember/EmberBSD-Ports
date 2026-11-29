@@ -20,7 +20,7 @@ for log in normal restart; do
     grep -q '^loaded=/usr/pkg/qt6/plugins/imageformats/libqsvg.so' "$output/$log.log"
 done
 /usr/pkg/qt6/bin/qmake -query QT_VERSION > "$output/qmake-version.txt"
-[ "$(cat "$output/qmake-version.txt")" = 6.12.0 ]
+[ "$(cat "$output/qmake-version.txt")" = 6.12.1 ]
 sed -n 's/^loaded=//p' "$output/normal.log" | sort -u | while IFS= read -r library; do
     [ -f "$library" ] || { echo "Missing loaded library: $library" >&2; exit 1; }
     sha256 "$library"

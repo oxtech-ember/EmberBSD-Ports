@@ -26,8 +26,8 @@ digest = re.search(r'^SHA512 \(' + re.escape(a.archive.name) + r'\) = ([a-f0-9]+
 if not digest or hashlib.sha512(a.archive.read_bytes()).hexdigest() != digest.group(1):
     raise SystemExit('wrong Qt Declarative distfile')
 with tarfile.open(a.archive) as tar:
-    cmake = tar.extractfile('qtdeclarative-everywhere-src-6.12.0/CMakeLists.txt').read().decode()
-    src = tar.extractfile('qtdeclarative-everywhere-src-6.12.0/src/CMakeLists.txt').read().decode()
+    cmake = tar.extractfile('qtdeclarative-everywhere-src-6.12.1/CMakeLists.txt').read().decode()
+    src = tar.extractfile('qtdeclarative-everywhere-src-6.12.1/src/CMakeLists.txt').read().decode()
 if 'OPTIONAL_COMPONENTS Gui Network Widgets OpenGL OpenGLWidgets Sql Concurrent Test TestInternalsPrivate LanguageServerPrivate Svg' not in cmake:
     raise SystemExit('upstream optional component contract changed')
 if 'AND TARGET Qt::LanguageServerPrivate' not in src or 'add_subdirectory(qmlls)' not in src:

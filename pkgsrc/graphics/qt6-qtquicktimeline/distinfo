@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:04 adam Exp $
 
-BLAKE2s (qtquicktimeline-everywhere-src-6.12.0.tar.xz) = d1c943cf4c9cae648196d37fe91c51d14edc3545bf371f905389b9d78e5c5bd8
-SHA512 (qtquicktimeline-everywhere-src-6.12.0.tar.xz) = 7787bc9a11b2b63ce6bff5cabb260c08fe8359978eb0748473797362520e33e540c618ec69fe325dbe15008ffe42aac2b2308c7c0957a5e6ceb2f0b7cff42f73
-Size (qtquicktimeline-everywhere-src-6.12.0.tar.xz) = 97484 bytes
+BLAKE2s (qtquicktimeline-everywhere-src-6.12.1.tar.xz) = c377f76ccdfc8fa35713650687da2cb0d4f62d8c2e01204e3a4a99839abe3933
+SHA512 (qtquicktimeline-everywhere-src-6.12.1.tar.xz) = 7d9c2c915195ee322d4cd41b7edecb12b3d3547ecfe6e7caa83421fa4dec5ae8d1ec3193bcfcc5ff4569026f5c45d45fac98e06b52d9bb7422ad2e6fe3c7109f
+Size (qtquicktimeline-everywhere-src-6.12.1.tar.xz) = 97500 bytes

@@ -1,7 +1,7 @@
 {
   "status": "source candidates; ordinary GCC16 packages and runtime acceptance pending",
   "pkgsrc_revision": "fff4deb639a1a640476203c80f752fb77b6cb14b",
-  "qt_abi": "6.12.0",
+  "qt_abi": "6.12.1",
   "sources": [
     {
       "recipe": "www/qt6-qtwebengine",
@@ -43,14 +43,14 @@
     },
     {
       "recipe": "www/qt6-qtwebchannel",
-      "version": "6.12.0",
-      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtwebchannel-everywhere-src-6.12.0.tar.xz",
-      "sha256": "9afdfb64855b33c1cc16a4fdce69a556876f0d5b9df79d88de7306ffa2dca327",
-      "blake2s": "1067f26a84ffa544b1a0a4de01558b201a1fd75d330bf13c11129153ae02fa71",
-      "sha512": "e3e749c9aa3c1e8cb09e636e011e98a4a3e012315c002ddb31a62216f99c9ddcd6c7a0447a34d63c8d41f9eccbf76479c1ff5ddbad896a3feed4fe91434f757b",
-      "size": 194940,
-      "provenance": "Archive SHA256 matches the installed Homebrew core qtwebchannel6.12.0_1 source formula. The archive comes from a Qt-listed mirror.",
-      "hash_source": "https://github.com/Homebrew/homebrew-core/blob/master/Formula/q/qtwebchannel.rb",
+      "version": "6.12.1",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtwebchannel-everywhere-src-6.12.1.tar.xz",
+      "sha256": "1bbaf9a23f807f3d1dd749b85bd9c145e8ee9ca9361e00b2321897904209d09e",
+      "blake2s": "21cfc09c78643fa0adf34ea72e520a7095c11601777f0f5041afbb519b52ac56",
+      "sha512": "f68e601f69a26776230501f9b1bf9b19275fdaabd3589e85b7ba5510cdf81184d37e90ddb0cc06831537285b3ab058ed65e776d47b42a4708221e9dd4f0408d9",
+      "size": 197356,
+      "provenance": "Archive digests and size match the official Qt mirror metadata.",
+      "hash_source": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtwebchannel-everywhere-src-6.12.1.tar.xz.mirrorlist",
       "status": "Target package and upstream test execution pending."
     },
     {

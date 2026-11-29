@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.26 2026/08/18 18:26:03 adam Exp $
 
-BLAKE2s (qtdeclarative-everywhere-src-6.12.0.tar.xz) = 192d9d7ba5fd5020347f78bd5680d2c62745cb97b879de7ce3e56ab4e8a5d6b2
-SHA512 (qtdeclarative-everywhere-src-6.12.0.tar.xz) = 7de1bc7484e734c34b4f745d9557536b410e56c02fc5e002bc3dd6265b7442f65856f1d47e1cd59ccb240e2190770da9d5fbbdd0df42257629dbd7c5640bd7e1
-Size (qtdeclarative-everywhere-src-6.12.0.tar.xz) = 39221652 bytes
+BLAKE2s (qtdeclarative-everywhere-src-6.12.1.tar.xz) = 0d5dd1054bf87d75efcb4e2325c3f8c78850a01f838380bcd52a62d78b7c568b
+SHA512 (qtdeclarative-everywhere-src-6.12.1.tar.xz) = 6b821b935ff58d132f6a3a9fed6dfe0c6035b326c18bdf009e66806fad9cc7a522b51f0c4bcaeb2cfd7383d52669edc0ebbe7ec3f2f918ac16400a9fa1c17d2f
+Size (qtdeclarative-everywhere-src-6.12.1.tar.xz) = 39178196 bytes
 SHA1 (patch-src_3rdparty_masm_assembler_ARMv7Assembler.h) = 08689530423b3502f27e532737c1cfc9d9aeac09
 SHA1 (patch-src_3rdparty_masm_wtf_Compiler.h) = 8d7e318e0148eea0f262ec13463bc15bd03478dc
 SHA1 (patch-src_CMakeLists.txt) = ac5f72ca4bc2fa1d427dcbe1fdee10b975cdbcf9

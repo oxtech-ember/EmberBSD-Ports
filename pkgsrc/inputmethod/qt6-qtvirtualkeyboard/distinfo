@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.23 2026/08/18 18:26:06 adam Exp $
 
-BLAKE2s (qtvirtualkeyboard-everywhere-src-6.12.0.tar.xz) = 1112ec604961692a432330b7223e564071d632134aa98bcf6b8c8b50567999b6
-SHA512 (qtvirtualkeyboard-everywhere-src-6.12.0.tar.xz) = 94d5219b22ff043a49f66dfc897854a2556b8b3077ffef685e9cbf64721f54334207e5b476d5a3cbec4a2341876d111ed675c5aa4f63dce0067b2ead6695c06f
-Size (qtvirtualkeyboard-everywhere-src-6.12.0.tar.xz) = 3281984 bytes
+BLAKE2s (qtvirtualkeyboard-everywhere-src-6.12.1.tar.xz) = 89a735535c829cc6bc562bee7352a756cf65bfb4c869d28d6bd807626291222f
+SHA512 (qtvirtualkeyboard-everywhere-src-6.12.1.tar.xz) = 561b78eddc38741172d3dd7fdbd331fe6f029b72ac2e112550acad22ec2950ec5cce4f2b8f492d396a2507148c918bc560747f0b58f84a849c78b1af0f08ac4b
+Size (qtvirtualkeyboard-everywhere-src-6.12.1.tar.xz) = 3285184 bytes

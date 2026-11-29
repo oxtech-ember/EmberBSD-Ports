@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:03 adam Exp $
 
-BLAKE2s (qtimageformats-everywhere-src-6.12.0.tar.xz) = 3cf8f8bfe9b2cf22bee3ae3dcdb2c73cde307b36969937b439661ce65918f4b5
-SHA512 (qtimageformats-everywhere-src-6.12.0.tar.xz) = cb1710ccfc8b5bf3b3a8ece408eb5f15f374a160a2bd318446b961c546c5c3cbe35833bd1c482c133f6e91a0034df134f895e194ea8548cfcf7a3cc2d0d7f3da
-Size (qtimageformats-everywhere-src-6.12.0.tar.xz) = 1848620 bytes
+BLAKE2s (qtimageformats-everywhere-src-6.12.1.tar.xz) = de08df43da1aa0f1b3e69f4534e9b1551ec50f52f076548b1b6801e0d723603f
+SHA512 (qtimageformats-everywhere-src-6.12.1.tar.xz) = 33ee0b8706e487f8dc91778bee0b61c126daaf1a3fca39a701842936f4f56923f590d7439669013ee6462ffc1c266d0a67b941256af7dbcbbe98be72d40b944e
+Size (qtimageformats-everywhere-src-6.12.1.tar.xz) = 1847108 bytes

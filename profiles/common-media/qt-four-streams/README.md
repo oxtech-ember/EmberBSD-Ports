@@ -1,6 +1,6 @@
 # Qt Multimedia CPU cross build
 
-This profile builds Qt 6.12.0 for the EmberBSD amd64 ABI with GCC 16.2.
+This profile builds Qt 6.12.1 for the EmberBSD amd64 ABI with GCC 16.2.
 It uses the common FFmpeg 9 provider. The display backend is the Qt VNC
 platform plugin. The application renders decoded video with QWidget and
 QPainter. It does not require a GPU, X server, or a low-level audio backend.

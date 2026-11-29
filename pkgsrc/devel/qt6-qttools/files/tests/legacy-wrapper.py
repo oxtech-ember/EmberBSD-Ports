@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='qt-legacy-translation-') as tmp:
     (src / 'test.ts').write_text('''<?xml version="1.0"?><TS version="2.1" language="fr"><context><name>Test</name><message><source>Hello</source><translation>Bonjour</translation></message></context></TS>''')
     (src / 'CMakeLists.txt').write_text('''cmake_minimum_required(VERSION 3.29)
 project(legacy_translation CXX)
-find_package(Qt6 6.12.0 EXACT REQUIRED COMPONENTS Core LinguistTools)
+find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core LinguistTools)
 include("${TEST_MACROS}")
 qt6_add_translation(qm test.ts)
 add_custom_target(translation ALL DEPENDS ${qm})

@@ -9,7 +9,7 @@ catalog, to choose versions. KDE 4/Qt 4 have been removed from the test VM
 and their old installation example has been retired. Existing Qt 6.11.1
 and KF6 6.26.0 meet the Plasma 6.7 minimums. They describe the initial
 portability probe, not the final system baseline. The coordinated rebuild
-targets GCC 16.2, Qt 6.12.0 LTS and KDE Frameworks 6.31.0 with one C++ runtime.
+targets GCC 16.2, Qt 6.12.1 LTS and KDE Frameworks 6.31.0 with one C++ runtime.
 Qt 6.12 was [released on September 30, 2026](https://www.qt.io/blog/qt-6.12-released).
 
 The [common toolkit source candidate](toolkit/README.md) now exports Qt 6.12

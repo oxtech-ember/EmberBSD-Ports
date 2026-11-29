@@ -120,16 +120,16 @@ if [ "$(uname -s)" = Darwin ]; then
     }
 fi
 # Interrupted extraction must not make an unpatched tree resumable.
-if [ "$RESUME" = 1 ] && [ -d "$work/source/qtbase-everywhere-src-6.12.0" ]; then
+if [ "$RESUME" = 1 ] && [ -d "$work/source/qtbase-everywhere-src-6.12.1" ]; then
     [ -f "$work/qtbase-scanner-source.sha256" ] || {
         echo 'Missing patched Qt scanner proof; use a new work directory.' >&2; exit 2;
     }
 fi
-if [ "$RESUME" = 1 ] && [ -d "$work/source/qtshadertools-everywhere-src-6.12.0" ]; then
+if [ "$RESUME" = 1 ] && [ -d "$work/source/qtshadertools-everywhere-src-6.12.1" ]; then
     [ -f "$work/qtshadertools-source.sha256" ] || {
         echo 'Missing patched Qt ShaderTools proof; use a new work directory.' >&2; exit 2;
     }
-    (cd "$work/source/qtshadertools-everywhere-src-6.12.0" && shasum -a 256 -c "$work/qtshadertools-source.sha256") || {
+    (cd "$work/source/qtshadertools-everywhere-src-6.12.1" && shasum -a 256 -c "$work/qtshadertools-source.sha256") || {
         echo 'Patched Qt ShaderTools source proof failed; use a new work directory.' >&2; exit 2;
     }
 fi
@@ -220,12 +220,12 @@ else
     [ "$RESUME" = 0 ] || { echo 'Cannot resume missing work' >&2; exit 2; }
 fi
 for module in $modules; do
-    archive=$module-everywhere-src-6.12.0.tar.xz
+    archive=$module-everywhere-src-6.12.1.tar.xz
     expected=$(awk -F '\t' -v a="$archive" '$2 == a { print $3 }' "$toolkit/sources.tsv")
     [ -n "$expected" ] && [ "$(shasum -a 256 "$distfiles/$archive" | awk '{print $1}')" = "$expected" ] || {
         echo "Archive verification failed: $archive" >&2; exit 2;
     }
-    if [ "$RESUME" = 1 ] && [ -d "$work/source/$module-everywhere-src-6.12.0" ]; then
+    if [ "$RESUME" = 1 ] && [ -d "$work/source/$module-everywhere-src-6.12.1" ]; then
         grep -F -x "$expected  $distfiles/$archive" "$work/inputs.txt" >/dev/null || {
             echo "Previous archive input changed: $archive" >&2; exit 2;
         }
@@ -261,7 +261,7 @@ if [ "$QT_HOST_RESUME_FROM" = qttools ]; then
         [ -s "$work/qtbase/lib/cmake/Qt6$module/Qt6${module}Config.cmake" ] || { echo "Missing previous Qt CMake package: $module" >&2; exit 2; }
     done
 fi
-if [ -d "$work/source/qtbase-everywhere-src-6.12.0" ] &&
+if [ -d "$work/source/qtbase-everywhere-src-6.12.1" ] &&
     { [ -z "$QT_HOST_RESUME_FROM" ] || [ "$QT_HOST_RESUME_FROM" = qtbase-network ]; }; then
     if [ ! -f "$work/qtbase-network-source.sha256" ] && [ "$HOST_INCREMENTAL_RECONFIGURE" != 1 ]; then
         echo "Qtbase network owner patches require explicit incremental reconfigure" >&2; exit 2
@@ -269,11 +269,11 @@ if [ -d "$work/source/qtbase-everywhere-src-6.12.0" ] &&
     qtbase_action=apply
     [ "$plan_only" != 1 ] || qtbase_action=plan
     "$HOST_PYTHON" -I "$quick3d_transition" "$qtbase_action" \
-        "$work/source/qtbase-everywhere-src-6.12.0" \
-        "$distfiles/qtbase-everywhere-src-6.12.0.tar.xz" \
+        "$work/source/qtbase-everywhere-src-6.12.1" \
+        "$distfiles/qtbase-everywhere-src-6.12.1.tar.xz" \
         "$work/qtbase-network-source.sha256" "$PATCH" $qtbase_network_patches
 fi
-if [ "$profile" = full ] && [ -d "$work/source/qttools-everywhere-src-6.12.0" ] &&
+if [ "$profile" = full ] && [ -d "$work/source/qttools-everywhere-src-6.12.1" ] &&
     { [ -z "$QT_HOST_RESUME_FROM" ] || [ "$QT_HOST_RESUME_FROM" = qttools ]; }; then
     if [ ! -f "$work/qttools-source.sha256" ] && [ "$HOST_INCREMENTAL_RECONFIGURE" != 1 ]; then
         echo "QtTools owner patch requires explicit incremental reconfigure" >&2; exit 2
@@ -281,11 +281,11 @@ if [ "$profile" = full ] && [ -d "$work/source/qttools-everywhere-src-6.12.0" ] 
     qttools_action=apply
     [ "$plan_only" != 1 ] || qttools_action=plan
     "$HOST_PYTHON" -I "$quick3d_transition" "$qttools_action" \
-        "$work/source/qttools-everywhere-src-6.12.0" \
-        "$distfiles/qttools-everywhere-src-6.12.0.tar.xz" \
+        "$work/source/qttools-everywhere-src-6.12.1" \
+        "$distfiles/qttools-everywhere-src-6.12.1.tar.xz" \
         "$work/qttools-source.sha256" "$PATCH" "$qttools_patch"
 fi
-if [ "$profile" = full ] && [ -d "$work/source/qtquick3d-everywhere-src-6.12.0" ] &&
+if [ "$profile" = full ] && [ -d "$work/source/qtquick3d-everywhere-src-6.12.1" ] &&
     { [ -z "$QT_HOST_RESUME_FROM" ] || [ "$QT_HOST_RESUME_FROM" = qtquick3d ]; }; then
     if [ ! -f "$work/qtquick3d-source.sha256" ] && [ "$HOST_INCREMENTAL_RECONFIGURE" != 1 ]; then
         echo 'Quick3D owner patches require explicit incremental reconfigure' >&2; exit 2
@@ -293,8 +293,8 @@ if [ "$profile" = full ] && [ -d "$work/source/qtquick3d-everywhere-src-6.12.0" 
     quick3d_action=apply
     [ "$plan_only" != 1 ] || quick3d_action=plan
     "$HOST_PYTHON" -I "$quick3d_transition" "$quick3d_action" \
-        "$work/source/qtquick3d-everywhere-src-6.12.0" \
-        "$distfiles/qtquick3d-everywhere-src-6.12.0.tar.xz" \
+        "$work/source/qtquick3d-everywhere-src-6.12.1" \
+        "$distfiles/qtquick3d-everywhere-src-6.12.1.tar.xz" \
         "$work/qtquick3d-source.sha256" "$PATCH" $quick3d_patches
 fi
 if [ "$plan_only" = 1 ]; then
@@ -329,7 +329,7 @@ export PATH
     "$HOST_CC" --version
 } >> "$work/inputs.txt"
 for module in $modules; do
-    archive=$module-everywhere-src-6.12.0.tar.xz
+    archive=$module-everywhere-src-6.12.1.tar.xz
     module_work=$work/$module
     [ "$module" != qtquick3d ] || module_work=$HOST_QT_QUICK3D_BUILD_DIR
     shasum -a 256 "$distfiles/$archive" >> "$work/inputs.txt"
@@ -337,32 +337,32 @@ for module in $modules; do
         ! { { [ "$QT_HOST_RESUME_FROM" = qtbase-network ] || [ "$QT_HOST_RESUME_FROM" = qtbase-xml ]; } && [ "$module" = qtbase ]; }; then
         continue
     fi
-    if [ ! -d "$work/source/$module-everywhere-src-6.12.0" ]; then
+    if [ ! -d "$work/source/$module-everywhere-src-6.12.1" ]; then
         "$TAR" -xf "$distfiles/$archive" -C "$work/source"
         if [ "$module" = qtbase ]; then
-            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.0" -p0 -F0 -i "$scanner_patch"
-            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.0" -p0 -F0 -i "$syncqt_patch"
-            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.0" -p0 -F0 -i "$zlib_patch"
-            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.0" -p0 -F0 -i "$widgets_patch"
-            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.0" -p0 -F0 -i "$markdown_patch"
+            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.1" -p0 -F0 -i "$scanner_patch"
+            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.1" -p0 -F0 -i "$syncqt_patch"
+            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.1" -p0 -F0 -i "$zlib_patch"
+            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.1" -p0 -F0 -i "$widgets_patch"
+            "$PATCH" -d "$work/source/$module-everywhere-src-6.12.1" -p0 -F0 -i "$markdown_patch"
             "$HOST_PYTHON" -I "$quick3d_transition" apply \
-                "$work/source/$module-everywhere-src-6.12.0" "$distfiles/$archive" \
+                "$work/source/$module-everywhere-src-6.12.1" "$distfiles/$archive" \
                 "$work/qtbase-network-source.sha256" "$PATCH" $qtbase_network_patches
-            (cd "$work/source/$module-everywhere-src-6.12.0" &&
+            (cd "$work/source/$module-everywhere-src-6.12.1" &&
                 shasum -a 256 src/tools/qtwaylandscanner/qtwaylandscanner.cpp src/tools/syncqt/CMakeLists.txt cmake/FindWrapSystemZLIB.cmake src/widgets/CMakeLists.txt src/gui/text/qtextmarkdownimporter.cpp > "$work/qtbase-scanner-source.sha256")
         elif [ "$module" = qtshadertools ]; then
             for patch in $shader_patches; do
-                "$PATCH" -d "$work/source/$module-everywhere-src-6.12.0" -p0 -F0 -i "$patch"
+                "$PATCH" -d "$work/source/$module-everywhere-src-6.12.1" -p0 -F0 -i "$patch"
             done
-            (cd "$work/source/$module-everywhere-src-6.12.0" &&
+            (cd "$work/source/$module-everywhere-src-6.12.1" &&
                 shasum -a 256 src/CMakeLists.txt src/shadertools/CMakeLists.txt src/shadertools/qspirvcompiler.cpp src/shadertools/qspirvshaderremap.cpp src/shadertools/qspirvshaderremap_p.h > "$work/qtshadertools-source.sha256")
         elif [ "$module" = qttools ]; then
             "$HOST_PYTHON" -I "$quick3d_transition" apply \
-                "$work/source/$module-everywhere-src-6.12.0" "$distfiles/$archive" \
+                "$work/source/$module-everywhere-src-6.12.1" "$distfiles/$archive" \
                 "$work/qttools-source.sha256" "$PATCH" "$qttools_patch"
         elif [ "$module" = qtquick3d ]; then
             "$HOST_PYTHON" -I "$quick3d_transition" apply \
-                "$work/source/$module-everywhere-src-6.12.0" "$distfiles/$archive" \
+                "$work/source/$module-everywhere-src-6.12.1" "$distfiles/$archive" \
                 "$work/qtquick3d-source.sha256" "$PATCH" $quick3d_patches
         fi
     fi
@@ -374,7 +374,7 @@ for module in $modules; do
     done
     if [ "$module" = qtbase ]; then
         [ -f "$work/qtbase-scanner-source.sha256" ] &&
-            (cd "$work/source/$module-everywhere-src-6.12.0" &&
+            (cd "$work/source/$module-everywhere-src-6.12.1" &&
                 shasum -a 256 -c "$work/qtbase-scanner-source.sha256") || {
             echo 'Patched Qt scanner source proof failed; use a new work directory.' >&2; exit 2;
         }
@@ -395,7 +395,7 @@ for module in $modules; do
         [ -z "$HOST_RUNTIME_VIEW" ] || set -- "$@" "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES:FILEPATH=$runtime_cmake"
         (cd "$module_work" && CC="$HOST_CC" CXX="$HOST_CXX" \
             PKG_CONFIG="$HOST_PKG_CONFIG" PKG_CONFIG_LIBDIR="$HOST_PACKAGE_PREFIX/lib/pkgconfig:$HOST_PACKAGE_PREFIX/share/pkgconfig" PKG_CONFIG_PATH= \
-            "$HOST_SH" "$work/source/$module-everywhere-src-6.12.0/configure" \
+            "$HOST_SH" "$work/source/$module-everywhere-src-6.12.1/configure" \
             -developer-build -opensource -confirm-license -release \
             -nomake tests -nomake examples -- \
             -DCMAKE_MAKE_PROGRAM="$NINJA" -DPython3_EXECUTABLE:FILEPATH="$HOST_PYTHON" -DQT_FIND_ALL_PACKAGES_ALWAYS=ON \
@@ -478,7 +478,7 @@ for module in $modules; do
         # Qt runs project-signature try_compile in a separate CMake process.
         # Its package search must retain the selected native prefix as well.
         (cd "$module_work" && CMAKE_PREFIX_PATH="$HOST_PACKAGE_PREFIX" "$HOST_SH" "$work/qtbase/bin/qt-configure-module" \
-            "$work/source/$module-everywhere-src-6.12.0" \
+            "$work/source/$module-everywhere-src-6.12.1" \
             -- -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF -DPython3_EXECUTABLE:FILEPATH="$HOST_PYTHON" "$@") > "$module_work/configure.log" 2>&1
         grep -F -x "ZLIB_ROOT:PATH=$HOST_PACKAGE_PREFIX" "$module_work/CMakeCache.txt" >/dev/null || {
             echo 'Qt module did not retain the selected zlib root' >&2; exit 1;
@@ -510,7 +510,7 @@ if [ -n "$HOST_RUNTIME_VIEW" ]; then
 else
     qt_version=$("$work/qtbase/bin/qmake" -query QT_VERSION)
 fi
-[ "$qt_version" = 6.12.0 ]
+[ "$qt_version" = 6.12.1 ]
 for tool in moc rcc uic qtwaylandscanner qmlcachegen qmltyperegistrar; do
     [ -x "$work/qtbase/libexec/$tool" ] || { echo "Missing host tool: $tool" >&2; exit 1; }
 done

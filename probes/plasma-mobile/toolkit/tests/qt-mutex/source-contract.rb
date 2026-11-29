@@ -17,7 +17,7 @@ patches.each do |name|
   abort "Patch hash mismatch: #{name}" unless expected && Digest::SHA1.hexdigest(canonical) == expected
 end
 expected = distinfo[/^SHA512 \(qtbase-everywhere-src-6\.12\.0\.tar\.xz\) = (\h+)$/, 1]
-abort 'Wrong Qt 6.12.0 archive' unless expected && Digest::SHA512.file(archive).hexdigest == expected
+abort 'Wrong Qt 6.12.1 archive' unless expected && Digest::SHA512.file(archive).hexdigest == expected
 Dir.mkdir(output)
 def run(command)
   out, err, status = Open3.capture3(*command)
@@ -46,7 +46,7 @@ end
 pkgconfig = Shellwords.split(ENV.fetch('PKG_CONFIG', 'pkg-config'))
 cxx = Shellwords.split(ENV.fetch('CXX', 'c++'))
 version = run(pkgconfig + %w[--modversion Qt6Core]).strip
-abort "Host Qt #{version} must match 6.12.0" unless version == '6.12.0'
+abort "Host Qt #{version} must match 6.12.1" unless version == '6.12.1'
 includes = run(pkgconfig + %w[--variable=includedir Qt6Core]).strip
 libdir = run(pkgconfig + %w[--variable=libdir Qt6Core]).strip
 private_headers = [File.join(includes, 'QtCore', version), File.join(libdir, 'QtCore.framework/Headers', version)].find do |candidate|
@@ -63,7 +63,7 @@ commands = []
   source = File.join(root, 'src/corelib/thread')
   FileUtils.mkdir_p(source)
   %w[qmutex.cpp qmutex_unix.cpp qmutex_p.h].each do |file|
-    content = run(['tar', '-xOf', archive, "qtbase-everywhere-src-6.12.0/src/corelib/thread/#{file}"])
+    content = run(['tar', '-xOf', archive, "qtbase-everywhere-src-6.12.1/src/corelib/thread/#{file}"])
     File.write(File.join(source, file), content)
   end
   if variant != 'baseline'

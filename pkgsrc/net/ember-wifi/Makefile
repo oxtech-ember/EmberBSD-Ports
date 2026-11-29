@@ -21,7 +21,7 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_SKIP_INSTALL_RPATH:BOOL=ON
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_SKIP_RPATH:BOOL=FALSE
 
 BUILDLINK_API_DEPENDS.kf6-kdbusaddons+= kf6-kdbusaddons>=6.31.0
-BUILDLINK_API_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.1
 
 .include "../../sysutils/kf6-kdbusaddons/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"

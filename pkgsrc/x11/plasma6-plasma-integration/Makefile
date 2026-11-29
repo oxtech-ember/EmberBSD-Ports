@@ -16,7 +16,7 @@ LICENSE=	gnu-lgpl-v2 AND gnu-lgpl-v2.1
 
 DEPENDS+=	plasma6-xdg-desktop-portal-kde>=6.8.2:../../misc/plasma6-xdg-desktop-portal-kde
 DEPENDS+=	kf6-qqc2-desktop-style>=6.31.0:../../x11/kf6-qqc2-desktop-style
-DEPENDS+=	qt6-qtdeclarative>=6.12.0:../../lang/qt6-qtdeclarative
+DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 
 USE_TOOLS+=	msgmerge pkg-config
 

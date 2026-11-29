@@ -32,9 +32,9 @@ reject changed env RESUME=1 sh "$recipe" "$distfiles" "$work/existing"
 grep -q 'Host input changed' "$work/changed.log"
 mkdir "$work/archives"
 for module in qtbase qtsvg qtshadertools qtdeclarative; do
-    ln -s "$distfiles/$module-everywhere-src-6.12.0.tar.xz" "$work/archives/"
+    ln -s "$distfiles/$module-everywhere-src-6.12.1.tar.xz" "$work/archives/"
 done
-printf 'corrupt archive\n' > "$work/archives/qttools-everywhere-src-6.12.0.tar.xz"
+printf 'corrupt archive\n' > "$work/archives/qttools-everywhere-src-6.12.1.tar.xz"
 reject checksum sh "$recipe" "$work/archives" "$work/new"
 grep -q 'Archive verification failed: qttools' "$work/checksum.log"
 [ ! -e "$work/new" ] && [ ! -e "$work/missing" ]

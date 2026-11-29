@@ -1,6 +1,6 @@
 # Common Qt and Frameworks source candidate
 
-This layer prepares **Qt 6.12.0 LTS** and **KDE Frameworks 6.32.0** for the
+This layer prepares **Qt 6.12.1 LTS** and **KDE Frameworks 6.32.0** for the
 common GCC 16 / LLVM 23 userspace migration. It extends the existing
 [common build-tools profile](../../../profiles/common-build-tools/README.md).
 It does not install another Qt prefix for Plasma. Final package paths remain
@@ -8,7 +8,8 @@ It does not install another Qt prefix for Plasma. Final package paths remain
 
 **Qtbase, SVG, ShaderTools, ImageFormats, LanguageServer and Declarative 6.12.0 cross packages pass normal package
 checks and installation into the build sysroot.** Their [package receipt](cross/qt-packages.md)
-also links the accepted CM5 Core/Gui/SVG runtime consumer.
+also links the accepted CM5 Core/Gui/SVG runtime consumer. These receipts predate the
+6.12.1 source update; package rebuild and target acceptance remain pending.
 The [Wayland/EGL consumer](tests/qt-wayland-gl/README.md) also passes on V3D
 with an isolated labwc output. The [Qt Quick consumer](tests/qt-quick-gpu/README.md)
 also passes compiled QML scene/layer pixels on V3D. Each linked receipt defines its package and runtime

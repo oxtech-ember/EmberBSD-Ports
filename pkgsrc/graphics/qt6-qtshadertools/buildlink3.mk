@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtshadertools
 .if !defined(QT6_QTSHADERTOOLS_BUILDLINK3_MK)
 QT6_QTSHADERTOOLS_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtshadertools+=	qt6-qtshadertools>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtshadertools+=	qt6-qtshadertools>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtshadertools+=	qt6-qtshadertools>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtshadertools+=	qt6-qtshadertools>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtshadertools?=		../../graphics/qt6-qtshadertools
 
 BUILDLINK_FILES.qt6-qtshadertools+=	bin/qsb

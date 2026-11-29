@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix='qt-cache-test-') as tmp:
         'CMAKE_SHARED_LINKER_FLAGS':'', 'CMAKE_MODULE_LINKER_FLAGS':'',
         'CMAKE_OSX_ARCHITECTURES':'', 'CMAKE_OSX_SYSROOT':'macosx',
         'CMAKE_OSX_DEPLOYMENT_TARGET':'26.0'}
-    values = dict(common, CMAKE_HOME_DIRECTORY=str(work/'source/qtquick3d-everywhere-src-6.12.0'),
+    values = dict(common, CMAKE_HOME_DIRECTORY=str(work/'source/qtquick3d-everywhere-src-6.12.1'),
         CMAKE_C_COMPILER='/cc', CMAKE_CXX_COMPILER='/cxx', CMAKE_PREFIX_PATH=str(prefix),
         Qt6_DIR=str(work/'qtbase/lib/cmake/Qt6'),
         Qt6BuildInternals_DIR=str(work/'qtbase/lib/cmake/Qt6BuildInternals'),

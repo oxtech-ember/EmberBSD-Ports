@@ -11,7 +11,7 @@ case "$source:$out" in /*:/*) ;; *) echo 'Absolute paths required' >&2; exit 2 ;
 tests=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 recipe=${tests%/tests}
 : "${CMAKE:=cmake}" "${PATCH:=patch}"
-grep -Fq 'set(QT_REPO_MODULE_VERSION "6.12.0")' "$source/.cmake.conf"
+grep -Fq 'set(QT_REPO_MODULE_VERSION "6.12.1")' "$source/.cmake.conf"
 mkdir "$out"
 mkdir -p "$out/baseline/src/multimedia" "$out/patched/src/multimedia"
 cp "$source/src/multimedia/configure.cmake" "$out/baseline/src/multimedia/configure.cmake"

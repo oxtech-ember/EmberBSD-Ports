@@ -7,13 +7,13 @@ QT6_QTBASE_BUILDLINK3_MK:=
 
 .include "../../mk/bsd.fast.prefs.mk"
 
-BUILDLINK_API_DEPENDS.qt6-qtbase+=	qt6-qtbase>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtbase+=	qt6-qtbase>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtbase+=	qt6-qtbase>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtbase+=	qt6-qtbase>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtbase?=	../../x11/qt6-qtbase
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-BUILDLINK_API_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.0nb9
-BUILDLINK_ABI_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.0nb9
+BUILDLINK_API_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.1nb9
+BUILDLINK_ABI_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.1nb9
 # The installed image needs the runtime; CMake consumers also need the SDK
 # in the build-host sysroot. BUILD_DEPENDS remains a target cross dependency.
 .include "../../x11/qt6-qtbase-devel/buildlink3.mk"
@@ -24,8 +24,8 @@ LDFLAGS+=	-Wl,-rpath-link,${CROSS_DESTDIR}/usr/pkg/qt6/lib
 # Consumers run moc and rcc from the native package selected there.
 .include "../../x11/qt6-qtbase/host-tools.mk"
 .else
-BUILDLINK_API_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.0nb15
-BUILDLINK_ABI_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.0nb15
+BUILDLINK_API_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.1nb15
+BUILDLINK_ABI_DEPENDS.qt6-qtbase+= qt6-qtbase>=6.12.1nb15
 .endif
 
 BUILDLINK_INCDIRS.qt6-qtbase+=	qt6/include

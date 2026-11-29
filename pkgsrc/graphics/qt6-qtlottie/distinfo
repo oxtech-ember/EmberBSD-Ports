@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:04 adam Exp $
 
-BLAKE2s (qtlottie-everywhere-src-6.12.0.tar.xz) = 1cd2443cae7d58a0a1d71d9e570eda7f2158bd1bdbc71ee71e73bb5e71fe156a
-SHA512 (qtlottie-everywhere-src-6.12.0.tar.xz) = 99451bbdca339b0c274ef1648c1a42c43da218d3748f4293b0da0d608d1407c90e7cfebaf35a8b9ebf9464019bd721cc90ed1b488a051f2caf820ad2cebab041
-Size (qtlottie-everywhere-src-6.12.0.tar.xz) = 831800 bytes
+BLAKE2s (qtlottie-everywhere-src-6.12.1.tar.xz) = a0e54585c54171524690d3535c9bd95aaf31ead64e90ffaa73a739731d64113d
+SHA512 (qtlottie-everywhere-src-6.12.1.tar.xz) = f506fbc5013a402d321280a9ed6a22221dca9f77efeefe12c82d9291220e2ea42860a23a5463a2ab9b4f83160ad8586962aa3f81e79b36df8bf423e01149ab5a
+Size (qtlottie-everywhere-src-6.12.1.tar.xz) = 832240 bytes

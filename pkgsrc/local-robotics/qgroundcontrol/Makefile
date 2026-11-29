@@ -195,7 +195,7 @@ do-install:
 .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
 .if ${OPSYS} == "NetBSD"
 # nb1 lists the NetBSD dty* serial and USB modem devices for QGC.
-BUILDLINK_API_DEPENDS.qt6-qtserialport+=	qt6-qtserialport>=6.12.0nb1
+BUILDLINK_API_DEPENDS.qt6-qtserialport+=	qt6-qtserialport>=6.12.1nb1
 .endif
 .include "../../x11/qt6-qtserialport/buildlink3.mk"
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"

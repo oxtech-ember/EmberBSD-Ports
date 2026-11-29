@@ -4,7 +4,7 @@
 set -eu
 [ "$#" = 2 ] || { echo 'Usage: check-quick3d-host.sh HOST_QT NEW_WORK' >&2; exit 2; }
 qt=$1
-[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 mkdir "$2"
 work=$(CDPATH= cd -- "$2" && pwd)
 cat > "$work/triangle.obj" <<'OBJ'

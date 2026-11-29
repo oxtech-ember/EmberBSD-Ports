@@ -20,7 +20,7 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_SKIP_RPATH:BOOL=FALSE
 
 DEPENDS+=	wireguard-tools-[0-9]*:../../net/wireguard-tools
 DEPENDS+=	wireguard-go>=0.0.20250522nb19:../../net/wireguard-go
-DEPENDS+=	qt6-qttranslations>=6.12.0nb1:../../x11/qt6-qttranslations
+DEPENDS+=	qt6-qttranslations>=6.12.1nb1:../../x11/qt6-qttranslations
 
 PKG_GROUPS+=	wireguard
 OWN_DIRS+=	${PKG_SYSCONFDIR}/wireguard
@@ -28,7 +28,7 @@ OWN_DIRS+=	${PKG_SYSCONFDIR}/wireguard
 SPECIAL_PERMS+=	libexec/ember-wireguard-ctl ${SETUID_ROOT_PERMS}
 
 BUILDLINK_API_DEPENDS.kf6-kdbusaddons+=	kf6-kdbusaddons>=6.31.0
-BUILDLINK_API_DEPENDS.qt6-qtbase+=	qt6-qtbase>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtbase+=	qt6-qtbase>=6.12.1
 
 .include "../../sysutils/kf6-kdbusaddons/buildlink3.mk"
 .include "../../devel/qt6-qttools/host-tools.mk"

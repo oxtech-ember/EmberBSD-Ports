@@ -192,7 +192,7 @@ in one process as an accepted configuration.
 
 Build a coherent new C++ closure using GCC16: shared-runtime dependencies
 (including ICU and double-conversion), Qt, KF, LLVM and desktop consumers.
-The coordinated consumer targets are Qt 6.12.0, KF 6.30.0, and LLVM 23.1.2;
+The coordinated consumer targets are Qt 6.12.1, KF 6.30.0, and LLVM 23.1.2;
 these are rebuild targets, not the currently installed versions above.
 Inventory every transitive DSO before adopting it; C interfaces alone do not
 prove that a dependency has no hidden C++ runtime. Fix source incompatibilities

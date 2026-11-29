@@ -13,7 +13,7 @@ for path in "$distfiles" "$qt" "$ecm" "$work" "$CMAKE" "$NINJA" "$HOST_CC" "$HOS
     case "$path" in /*) ;; *) echo 'Absolute paths required' >&2; exit 2;; esac
     case "$path" in *[!a-zA-Z0-9_./+-]*) echo 'Use paths without shell/CMake metacharacters' >&2; exit 2;; esac
 done
-[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 toolkit=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 archive=kcmutils-6.32.0.tar.xz
 expected=$(awk -F '\t' '$1 == "devel/kf6-kcmutils" { print $3 }' "$toolkit/sources.tsv")

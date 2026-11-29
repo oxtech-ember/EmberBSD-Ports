@@ -46,7 +46,7 @@ int main(int argc, char **argv)
         QCoreApplication::setLibraryPaths({});
     qInfo().noquote() << "Qt" << qVersion() << "plugins"
                      << QLibraryInfo::path(QLibraryInfo::PluginsPath);
-    if (QString::fromLatin1(qVersion()) != QStringLiteral("6.12.0"))
+    if (QString::fromLatin1(qVersion()) != QStringLiteral("6.12.1"))
         return 1;
     QFile resource(QStringLiteral(":/ember-check/fixture.svg"));
     if (!resource.open(QIODevice::ReadOnly))

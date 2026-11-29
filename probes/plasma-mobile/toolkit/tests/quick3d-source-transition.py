@@ -14,7 +14,7 @@ if len(sys.argv) != 2 or not Path(sys.argv[1]).is_absolute():
     raise SystemExit('usage: quick3d-source-transition.py ABSOLUTE_PATCH')
 patch = sys.argv[1]
 with tempfile.TemporaryDirectory(prefix='qt-source-transition-') as tmp:
-    p = Path(tmp); source = p/'qtquick3d-everywhere-src-6.12.0'; (source/'src').mkdir(parents=True)
+    p = Path(tmp); source = p/'qtquick3d-everywhere-src-6.12.1'; (source/'src').mkdir(parents=True)
     f = source/'src/test.txt'; f.write_text('one\ntwo\n')
     archive = p/'qt.tar.xz'
     with tarfile.open(archive, 'w:xz') as tar: tar.add(source, arcname=source.name)

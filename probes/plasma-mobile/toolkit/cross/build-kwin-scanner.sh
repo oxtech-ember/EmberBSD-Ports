@@ -43,7 +43,7 @@ if [ -n "$runtime_cmake" ]; then
 else
     qt_version=$("$qt/bin/qmake" -query QT_VERSION)
 fi
-[ "$qt_version" = 6.12.0 ]
+[ "$qt_version" = 6.12.1 ]
 mkdir "$work"
 mkdir "$work/source" "$work/bin"
 tar -xf "$dist/$archive" --strip-components=1 -C "$work/source"

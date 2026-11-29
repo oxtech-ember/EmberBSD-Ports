@@ -21,9 +21,9 @@ names = {
   'png' => 'libpng-1.6.59.tar.xz', 'freetype' => 'freetype-2.14.3.tar.xz',
   'harfbuzz' => 'harfbuzz-14.6.0.tar.xz', 'pulse' => 'pulseaudio-17.0.tar.xz',
   'sndfile' => 'libsndfile-1.2.2.tar.xz',
-  'qtbase' => 'qtbase-everywhere-src-6.12.0.tar.xz',
-  'qtshadertools' => 'qtshadertools-everywhere-src-6.12.0.tar.xz',
-  'qtmultimedia' => 'qtmultimedia-everywhere-src-6.12.0.tar.xz'
+  'qtbase' => 'qtbase-everywhere-src-6.12.1.tar.xz',
+  'qtshadertools' => 'qtshadertools-everywhere-src-6.12.1.tar.xz',
+  'qtmultimedia' => 'qtmultimedia-everywhere-src-6.12.1.tar.xz'
 }
 abort 'Unknown/duplicate component' unless selected.uniq == selected && selected.all? { |n| names.key?(n) }
 abort 'Pulse component is a native Linux control prerequisite' if mode != 'native' && selected.include?('pulse')

@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtspeech
 .if !defined(QT6_QTSPEECH_BUILDLINK3_MK)
 QT6_QTSPEECH_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtspeech+=	qt6-qtspeech>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtspeech+=	qt6-qtspeech>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtspeech+=	qt6-qtspeech>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtspeech+=	qt6-qtspeech>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtspeech?=	../../audio/qt6-qtspeech
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"

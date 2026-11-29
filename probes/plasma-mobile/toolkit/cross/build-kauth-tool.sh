@@ -14,7 +14,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 archive=kauth-6.32.0.tar.xz
 expected=$(awk -F '\t' -v name="$archive" '$2 == name {print $3}' "$root/sources.tsv")
 [ -n "$expected" ] && [ "$(shasum -a 256 "$dist/$archive" | awk '{print $1}')" = "$expected" ]
-[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 mkdir "$work"
 mkdir "$work/source" "$work/tooling" "$work/tooling/KF6Auth"
 tar -xf "$dist/$archive" --strip-components=1 -C "$work/source"

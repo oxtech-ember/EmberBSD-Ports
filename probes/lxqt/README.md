@@ -71,7 +71,7 @@ tools only in cross mode; native builds retain the pkgsrc tool dependencies.
 Its manifest includes the three historical color-schema files. The ordinary
 GCC16 build passes all 93 steps and pkgsrc checks. The archive SHA256 is
 `40a4d1dfd556b5c54ed84248a26f363c3a4129fa7a291e69a6effe04f0e753f7`. Its
-runtime dependencies are `gcc16>=16.2.0nb1` and `qt6-qtbase>=6.12.0nb3`. No
+runtime dependencies are `gcc16>=16.2.0nb1` and `qt6-qtbase>=6.12.1nb3`. No
 GTK dependency is present.
 
 The qterminal 2.4.0nb4 overlay selects matching host Qt LinguistTools in

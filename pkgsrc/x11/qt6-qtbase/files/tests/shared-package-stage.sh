@@ -118,25 +118,25 @@ printf 'OFF\n' > "$marker"
 # only exists when Qt's generated feature is ON. OFF removes that one row from
 # all package partitions; ON requires the real staged header.
 mkdir -p "$testroot/portal-off-stage/qt6/lib" "$testroot/portal-on-stage/qt6/lib" \
-    "$testroot/portal-on-stage/qt6/include/QtGui/6.12.0/QtGui/private"
+    "$testroot/portal-on-stage/qt6/include/QtGui/6.12.1/QtGui/private"
 printf 'runtime\n' > "$testroot/portal-off-stage/qt6/lib/libQtCore.so.6.12"
 printf 'runtime\n' > "$testroot/portal-on-stage/qt6/lib/libQtCore.so.6.12"
-printf 'portal header\n' > "$testroot/portal-on-stage/qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
-printf 'qt6/lib/libQtCore.so.6.12\nqt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h\n' > "$testroot/portal-full"
+printf 'portal header\n' > "$testroot/portal-on-stage/qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
+printf 'qt6/lib/libQtCore.so.6.12\nqt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h\n' > "$testroot/portal-full"
 printf 'qt6/lib/libQtCore.so.6.12\n' > "$testroot/portal-runtime"
-printf 'qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h\n' > "$testroot/portal-devel"
+printf 'qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h\n' > "$testroot/portal-devel"
 cp "$testroot/portal-devel" "$testroot/portal-selected"
 perl "$selector" devel "$testroot/portal-off-stage" "$testroot/portal-full" \
     "$testroot/portal-runtime" "$testroot/portal-devel" "$testroot/portal-selected" "$testroot/cache-off"
-[ ! -e "$testroot/portal-off-stage/qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h" ] || exit 1
+[ ! -e "$testroot/portal-off-stage/qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h" ] || exit 1
 if grep -q 'qxdgdesktopportalfiletransfer_p.h' "$testroot/portal-selected"; then
     echo 'FAIL: disabled Qt portal feature remained in selected PLIST' >&2
     exit 1
 fi
 mkdir -p "$testroot/portal-off-bad-stage/qt6/lib" \
-    "$testroot/portal-off-bad-stage/qt6/include/QtGui/6.12.0/QtGui/private"
+    "$testroot/portal-off-bad-stage/qt6/include/QtGui/6.12.1/QtGui/private"
 printf 'runtime\n' > "$testroot/portal-off-bad-stage/qt6/lib/libQtCore.so.6.12"
-printf 'unexpected portal header\n' > "$testroot/portal-off-bad-stage/qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
+printf 'unexpected portal header\n' > "$testroot/portal-off-bad-stage/qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
 cp "$testroot/portal-devel" "$testroot/portal-selected-bad"
 cp "$testroot/portal-selected-bad" "$testroot/portal-selected-before"
 if perl "$selector" devel "$testroot/portal-off-bad-stage" "$testroot/portal-full" \
@@ -145,16 +145,16 @@ if perl "$selector" devel "$testroot/portal-off-bad-stage" "$testroot/portal-ful
     echo 'FAIL: disabled Qt portal feature accepted an unexpected staged header' >&2
     exit 1
 fi
-grep -q 'unlisted staged file: qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h' \
+grep -q 'unlisted staged file: qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h' \
     "$testroot/portal-disabled-unexpected" || exit 1
 cmp "$testroot/portal-selected-before" "$testroot/portal-selected-bad"
 printf 'QT_FEATURE_xdg_desktop_portal_file_transfer:INTERNAL=ON\n' > "$testroot/cache-on"
 cp "$testroot/portal-devel" "$testroot/portal-selected-on"
 perl "$selector" devel "$testroot/portal-on-stage" "$testroot/portal-full" \
     "$testroot/portal-runtime" "$testroot/portal-devel" "$testroot/portal-selected-on" "$testroot/cache-on"
-[ -f "$testroot/portal-on-stage/qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h" ] || exit 1
+[ -f "$testroot/portal-on-stage/qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h" ] || exit 1
 grep -q 'qxdgdesktopportalfiletransfer_p.h' "$testroot/portal-selected-on" || exit 1
-rm "$testroot/portal-on-stage/qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
+rm "$testroot/portal-on-stage/qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
 mkdir -p "$testroot/portal-on-stage/qt6/lib"
 printf 'runtime\n' > "$testroot/portal-on-stage/qt6/lib/libQtCore.so.6.12"
 if perl "$selector" devel "$testroot/portal-on-stage" "$testroot/portal-full" \
@@ -163,6 +163,6 @@ if perl "$selector" devel "$testroot/portal-on-stage" "$testroot/portal-full" \
     echo 'FAIL: enabled Qt portal feature accepted a missing header' >&2
     exit 1
 fi
-grep -q 'missing complete-stage file: qt6/include/QtGui/6.12.0/QtGui/private/qxdgdesktopportalfiletransfer_p.h' \
+grep -q 'missing complete-stage file: qt6/include/QtGui/6.12.1/QtGui/private/qxdgdesktopportalfiletransfer_p.h' \
     "$testroot/portal-enabled-missing" || exit 1
 echo 'PASS: Qtbase complete stage retained, runtime/devel partitions copied independently, modes and symlinks preserved'

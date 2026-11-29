@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:04 adam Exp $
 
-BLAKE2s (qtnetworkauth-everywhere-src-6.12.0.tar.xz) = 35d53a6ef8b9252ec35eface1b9ad2938d62d51e8ae844bf194d2c22e1ca2c82
-SHA512 (qtnetworkauth-everywhere-src-6.12.0.tar.xz) = a145b499ba894f548e2b54e72fe7b3842cd11ece3371c76613106faac7fc48ed787fa0add7483e47d16af7ae91acb5c754c7d473e45bf405bf4d5fded16a162f
-Size (qtnetworkauth-everywhere-src-6.12.0.tar.xz) = 436732 bytes
+BLAKE2s (qtnetworkauth-everywhere-src-6.12.1.tar.xz) = b2c7aab0cb8035b13961d95b85eb36c7009d18af0aefe0f88b039de6037ed586
+SHA512 (qtnetworkauth-everywhere-src-6.12.1.tar.xz) = 9f80a0b9568a7b281399fe2502c2b2cfeb446e9c7a47b430ae592dcb80bd03af8a9ef170162677cc32b191e5892d82fee7c0f0e1bf5c00b20d344eca6484b4b2
+Size (qtnetworkauth-everywhere-src-6.12.1.tar.xz) = 436644 bytes

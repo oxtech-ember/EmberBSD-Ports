@@ -25,7 +25,7 @@ def main():
     prefix = Path(run([args.qtpaths, '--query', 'QT_INSTALL_PREFIX']))
     libexec = Path(run([args.qtpaths, '--query', 'QT_INSTALL_LIBEXECS']))
     version = run([args.qtpaths, '--qt-version'])
-    assert version == '6.12.0', version
+    assert version == '6.12.1', version
     case = args.work / 'query.mk'
     case.write_text(f'.include "{fragment}"\n')
 
@@ -35,14 +35,14 @@ def main():
                     '-V', '${' + variable + '}'])
 
     assert query('QT_HOST_PATH') == str(prefix.parent / 'qt6')
-    assert 'qt6-qtbase>=6.12.0nb12:../../x11/qt6-qtbase' in query('TOOL_DEPENDS')
+    assert 'qt6-qtbase>=6.12.1nb18:../../x11/qt6-qtbase' in query('TOOL_DEPENDS')
     assert '-DQT_HOST_PATH:PATH=' + str(prefix.parent / 'qt6') in query('CMAKE_CONFIGURE_ARGS')
     assert query('PKG_FAIL_REASON') == ''
     cmake_source = args.work / 'source'
     cmake_source.mkdir()
     (cmake_source / 'CMakeLists.txt').write_text('''cmake_minimum_required(VERSION 3.25)
 project(NativeQtTools C)
-find_package(Qt6 6.12.0 EXACT CONFIG REQUIRED COMPONENTS CoreTools
+find_package(Qt6 6.12.1 EXACT CONFIG REQUIRED COMPONENTS CoreTools
     PATHS "${HOST_PREFIX}/lib/cmake/Qt6" NO_DEFAULT_PATH)
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/moc-path.txt" CONTENT "$<TARGET_FILE:Qt6::moc>")
 ''')
@@ -52,7 +52,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/moc-path.txt" CONTENT "$<TARGET_FILE:Q
     (args.work / 'configure.log').write_text(output + '\n')
     moc = Path((build / 'moc-path.txt').read_text())
     assert moc.resolve() == (libexec / 'moc').resolve()
-    assert run([moc, '--version']) == 'moc 6.12.0'
+    assert run([moc, '--version']) == 'moc 6.12.1'
     result = {'checks': 6, 'version': version, 'prefix': str(prefix),
               'libexec': str(libexec), 'cmake_moc': str(moc),
               'configure': [str(x) for x in configure],

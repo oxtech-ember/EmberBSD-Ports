@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:04 adam Exp $
 
-BLAKE2s (qtpositioning-everywhere-src-6.12.0.tar.xz) = eca1a240e5e320a35d57ec23be5bab96540d9016565cba441e1932da977a2e95
-SHA512 (qtpositioning-everywhere-src-6.12.0.tar.xz) = 185af6e086825455b59c93904a2e1b617986c7157bfa2fce81012408eff4d2caf71b6902ab4b70bf286f78e30019ed65948709a27af3a6f04edaa3220d99b3ae
-Size (qtpositioning-everywhere-src-6.12.0.tar.xz) = 662600 bytes
+BLAKE2s (qtpositioning-everywhere-src-6.12.1.tar.xz) = 627a328f78bcaad087fe6cc98a68deb08eacd2f913aa8c9e18c6cb067e4ac201
+SHA512 (qtpositioning-everywhere-src-6.12.1.tar.xz) = 7f2031292f00fbe90483771f5ff9a2e638422ecbc70ff961366e1e3530ef436f2511aa44e6567594daefd7e9df1f239b2e962e0566968d1c19965db97486590a
+Size (qtpositioning-everywhere-src-6.12.1.tar.xz) = 662572 bytes
 SHA1 (patch-src_plugins_position_CMakeLists.txt) = 12c07c437811f31d675c5e0898984e0928bea990

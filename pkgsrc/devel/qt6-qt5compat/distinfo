@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:02 adam Exp $
 
-BLAKE2s (qt5compat-everywhere-src-6.12.0.tar.xz) = 79d67ab805906b11ce5ded2e50bc6f2aa0439c690ef61eca8cc8c222027a5822
-SHA512 (qt5compat-everywhere-src-6.12.0.tar.xz) = 72e0d7897aca060df61ba041eee495cc617206ed66b2e5286710455d78783733f798821d98b7f595cede1bd7ac6119460f720e6b2da711d63e4aef5656e421f4
-Size (qt5compat-everywhere-src-6.12.0.tar.xz) = 14634696 bytes
+BLAKE2s (qt5compat-everywhere-src-6.12.1.tar.xz) = 33b74c41ad99c54d3072ad42c34f6f5e4efc5200753e65b6c0dd473dae2c4f3e
+SHA512 (qt5compat-everywhere-src-6.12.1.tar.xz) = 6b1903669e321714f2bb41232ed81c0cba10aa5df9ad47b00943407efb10e08a246fde1e5a157967f5ed2d8b21ceda1804166dec6cbd6994d8914c98c39c9df6
+Size (qt5compat-everywhere-src-6.12.1.tar.xz) = 14639700 bytes

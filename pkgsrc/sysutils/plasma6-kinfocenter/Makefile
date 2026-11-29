@@ -13,7 +13,7 @@ LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v2.1 AND gnu-fdl-v1.2
 # glxinfo, vulkaninfo, lscpu and xdpyinfo are not available in this package set.
 # The OpenGL, Vulkan and X11 information pages cannot run those commands.
 DEPENDS+=	plasma6-systemsettings>=${PLASMAVER}:../../sysutils/plasma6-systemsettings
-DEPENDS+=	qt6-qtdeclarative>=6.12.0:../../lang/qt6-qtdeclarative
+DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 
 USE_TOOLS+=	msgmerge pkg-config
 

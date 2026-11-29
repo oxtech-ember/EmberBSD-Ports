@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.30 2026/08/18 18:26:04 adam Exp $
 
-BLAKE2s (qtquick3d-everywhere-src-6.12.0.tar.xz) = b00b3b7f3bf60eaada1228d177aa44903c5ae501e9b8d05d1d4ffb2a84f17f9e
-SHA512 (qtquick3d-everywhere-src-6.12.0.tar.xz) = 4b81fb3a6bb5c78e01f3900533deb81fe4ddb79fe0a999ce27f5b6c971e4cc6e340979860eb5358a2156162f710d11af490462aefb4054a9ccc0b8dd3fdd1a77
-Size (qtquick3d-everywhere-src-6.12.0.tar.xz) = 70489844 bytes
+BLAKE2s (qtquick3d-everywhere-src-6.12.1.tar.xz) = 10ba10a44803f191db527bcb49667fe796b7996cc91603c98c89161bd4c4cff4
+SHA512 (qtquick3d-everywhere-src-6.12.1.tar.xz) = e2944e9f1b2af51db84aa91e7623c482b651fb7fbea59da8c26a4ebd558d96092e9201c34f725e087f464c36211f51412e14e4b1fc0c2a8045a32dfe1740c311
+Size (qtquick3d-everywhere-src-6.12.1.tar.xz) = 70679156 bytes
 SHA1 (patch-src_3rdparty_CMakeLists.txt) = ad1ce31c75f593cc6b3f9a1237a9d8dae9373829
 SHA1 (patch-src_helpers_proceduralskytexturedata.cpp) = 82b23567218170b016385135d0854bd6c6a544c8
 SHA1 (patch-src_runtimerender_CMakeLists.txt) = 46ef350e3f8813d248574568c8fd9e9b075f5185

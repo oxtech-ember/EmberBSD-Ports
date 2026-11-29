@@ -26,13 +26,13 @@ cc=$(command -v "${HOST_CC:-cc}")
 cxx=$(command -v "${HOST_CXX:-c++}")
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 scanner_patch=$root/../../../pkgsrc/x11/qt6-qtbase/patches/patch-src_tools_qtwaylandscanner_qtwaylandscanner.cpp
-archive=qtbase-everywhere-src-6.12.0.tar.xz
+archive=qtbase-everywhere-src-6.12.1.tar.xz
 expected=$(awk -F '\t' -v name="$archive" '$2 == name { print $3 }' "$root/sources.tsv")
 [ -n "$expected" ] || { echo "Missing Qt archive hash in sources.tsv." >&2; exit 2; }
 [ "$(shasum -a 256 "$dist/$archive" | awk '{print $1}')" = "$expected" ] || {
     echo "Qt archive checksum mismatch." >&2; exit 2;
 }
-[ "$("$host/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$("$host/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 [ "$("$WAYLAND_SCANNER" --version 2>&1)" = 'wayland-scanner 1.26.0' ]
 for module in Core BuildInternals; do
     [ -f "$host/lib/cmake/Qt6$module/Qt6${module}Config.cmake" ]
@@ -51,18 +51,18 @@ else
     mkdir -p "$source"
     printf '%s\n' "$inputs" > "$source/inputs.txt"
     tar -xf "$dist/$archive" -C "$source" --strip-components=1 \
-        qtbase-everywhere-src-6.12.0/src/tools/qtwaylandscanner
+        qtbase-everywhere-src-6.12.1/src/tools/qtwaylandscanner
     tar -xf "$dist/$archive" -C "$source" --strip-components=1 \
-        qtbase-everywhere-src-6.12.0/LICENSES
+        qtbase-everywhere-src-6.12.1/LICENSES
     patch -d "$source" -p0 -F0 -i "$scanner_patch"
     cat > "$source/.cmake.conf" <<'CMAKE'
-set(QT_REPO_MODULE_VERSION "6.12.0")
+set(QT_REPO_MODULE_VERSION "6.12.1")
 CMAKE
     cat > "$source/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.25)
 include(.cmake.conf)
 project(QtWaylandScannerBootstrap VERSION ${QT_REPO_MODULE_VERSION} LANGUAGES C CXX)
-find_package(Qt6 6.12.0 EXACT REQUIRED COMPONENTS BuildInternals Core)
+find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS BuildInternals Core)
 qt_internal_project_setup()
 qt_build_repo()
 file(WRITE "${CMAKE_BINARY_DIR}/installed-scanner-path.txt"

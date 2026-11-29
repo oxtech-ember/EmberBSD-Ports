@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtgrpc
 .if !defined(QT6_QTGRPC_BUILDLINK3_MK)
 QT6_QTGRPC_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtgrpc+=	qt6-qtgrpc>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtgrpc+=	qt6-qtgrpc>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtgrpc+=	qt6-qtgrpc>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtgrpc+=	qt6-qtgrpc>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtgrpc?=	../../net/qt6-qtgrpc
 
 BUILDLINK_FILES.qt6-qtgrpc+=	libexec/qtgrpcgen

@@ -5,7 +5,7 @@
 .if !defined(QT6_QTTOOLS_HOST_TOOLS_MK)
 QT6_QTTOOLS_HOST_TOOLS_MK:=
 .include "../../x11/qt6-qtbase/host-tools.mk"
-TOOL_DEPENDS+=	qt6-qttools>=6.12.0nb6:../../devel/qt6-qttools
+TOOL_DEPENDS+=	qt6-qttools>=6.12.1nb6:../../devel/qt6-qttools
 CMAKE_CONFIGURE_ARGS+=	-DQt6LinguistTools_DIR:PATH=${TOOLBASE}/qt6/lib/cmake/Qt6LinguistTools
 CMAKE_CONFIGURE_ARGS+=	-DQt6ToolsTools_DIR:PATH=${TOOLBASE}/qt6/lib/cmake/Qt6ToolsTools
 .endif

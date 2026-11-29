@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 # Origin: EmberBSD contributors (AI-assisted).
-set(QT_REPO_MODULE_VERSION 6.12.0)
+set(QT_REPO_MODULE_VERSION 6.12.1)
 project(EmberVncPluginControl VERSION ${QT_REPO_MODULE_VERSION} LANGUAGES C CXX)
 
 if(NOT IS_ABSOLUTE "${QTBASE_SOURCE_DIR}" OR

@@ -1,6 +1,6 @@
 # Cross-building the common Qt toolkit
 
-The target is the shared Qt 6.12.0 package set for EmberBSD/AArch64, using
+The target is the shared Qt 6.12.1 package set for EmberBSD/AArch64, using
 the selected common Clang/LLVM toolchain and current Mesa providers.
 The native generator host may be Linux or macOS. A host generator is a build prerequisite, not a second target Qt.
 The final target prefix remains `/usr/pkg/qt6`.
@@ -139,7 +139,7 @@ rendering result or a working Plasma session.
 
 ## Reuse an installed native Qt
 
-An installed Qt 6.12.0 can supply Core, BuildInternals and the usual host tools.
+An installed Qt 6.12.1 can supply Core, BuildInternals and the usual host tools.
 Set `EMBERBSD_QT_HOST_PATH` to its CMake package prefix. Set
 `EMBERBSD_QT_HOST_LIBEXECS` to the directory reported by that Qt's
 `qtpaths --query QT_INSTALL_LIBEXECS`. The default remains `libexec` below the

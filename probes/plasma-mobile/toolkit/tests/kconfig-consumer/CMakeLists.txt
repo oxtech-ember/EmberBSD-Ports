@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 cmake_minimum_required(VERSION 3.30)
 project(EmberKConfigConsumer LANGUAGES CXX)
-find_package(Qt6 6.12.0 EXACT REQUIRED COMPONENTS Core)
+find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core)
 find_package(KF6Config 6.32.0 EXACT REQUIRED)
 # Independent Frameworks dependencies can import the same generator twice.
 find_package(KF6Config 6.32.0 EXACT REQUIRED)

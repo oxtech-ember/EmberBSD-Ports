@@ -49,7 +49,7 @@ hooks = %w[+INSTALL +DEINSTALL].to_h do |file|
 end
 minimum = {
   'plasma6-plasma-desktop'=>'6.8.2', 'plasma6-plasma-workspace'=>'6.8.2nb3',
-  'plasma6-kwin'=>'6.8.2nb2', 'qt6-qtbase'=>'6.12.0nb3', 'perl'=>'5.44.0',
+  'plasma6-kwin'=>'6.8.2nb2', 'qt6-qtbase'=>'6.12.1nb3', 'perl'=>'5.44.0',
   'dbus'=>'1.16.2', 'consolekit'=>'2.0.0nb8', 'xwayland'=>'24.1.14nb3'
 }
 dependencies = {}
@@ -77,7 +77,7 @@ remove = [tools['pkg_delete'], '-D', '-K', database]
 reject = run.call('reject-no-providers', install + [archive], expect:false)
 raise 'Wrong failure cause for missing providers' unless reject.include?('plasma6-plasma-desktop') && !File.exist?(prefix + '/' + files.first)
 archives = {}
-(dependencies.to_a + [['qt6-qtbase','6.12.0nb2']]).each do |base, rev|
+(dependencies.to_a + [['qt6-qtbase','6.12.1nb2']]).each do |base, rev|
   pkg = base + '-' + rev
   source = work + '/provider-' + pkg
   FileUtils.mkdir_p(source + '/share/ember-service-fixture')
@@ -87,13 +87,13 @@ archives = {}
 end
 dependencies.each do |base, rev|
   next if base == 'consolekit'
-  selected = base == 'qt6-qtbase' ? '6.12.0nb2' : rev
+  selected = base == 'qt6-qtbase' ? '6.12.1nb2' : rev
   pkg = base + '-' + selected
   run.call('seed-' + pkg, install + [archives.fetch(pkg)])
 end
 reject = run.call('reject-old-qt', install + [archive], expect:false)
-raise 'Old Qt did not cause rejection' unless reject.include?('qt6-qtbase>=6.12.0nb3') && !File.exist?(prefix + '/' + files.first)
-run.call('upgrade-provider-qt', install + ['-u', archives.fetch('qt6-qtbase-6.12.0nb3')])
+raise 'Old Qt did not cause rejection' unless reject.include?('qt6-qtbase>=6.12.1nb3') && !File.exist?(prefix + '/' + files.first)
+run.call('upgrade-provider-qt', install + ['-u', archives.fetch('qt6-qtbase-6.12.1nb3')])
 ck_archive = archives.fetch('consolekit-2.0.0nb8')
 hidden_ck = ck_archive + '.hidden'
 File.rename(ck_archive, hidden_ck)
@@ -115,7 +115,7 @@ run.call('seed-consolekit', install + [archives.fetch('consolekit-2.0.0nb8')])
   text = File.read(database + '/' + name + '/+CONTENTS')
   raise 'Prefix relocation missing' unless text.include?("@cwd #{prefix}\n")
   dependencies.each { |base, rev| raise 'Dependency missing' unless text.include?("@pkgdep #{base}>=#{rev}\n") }
-  run.call("refuse-needed-qt-#{cycle}", remove + ['qt6-qtbase-6.12.0nb3'], expect:false)
+  run.call("refuse-needed-qt-#{cycle}", remove + ['qt6-qtbase-6.12.1nb3'], expect:false)
   run.call("delete-session-#{cycle}", remove + [name])
   raise 'Service payload survived removal' if files.any? { |file| File.exist?(prefix + '/' + file) }
 end

@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.13 2026/08/18 18:26:06 adam Exp $
 
-BLAKE2s (qttranslations-everywhere-src-6.12.0.tar.xz) = a47454fb73de1759a127caff62bec4b3be8a592905114ec904d2ad97ebeaf439
-SHA512 (qttranslations-everywhere-src-6.12.0.tar.xz) = 98bb0d9579b213a777c0ed5d7032305c794e8832c791fe0e726a1f32520ef306636acefbb11107a677ca330c2df2854ba924caacdd62c9cca7addd6835cfe4e9
-Size (qttranslations-everywhere-src-6.12.0.tar.xz) = 1745884 bytes
+BLAKE2s (qttranslations-everywhere-src-6.12.1.tar.xz) = 36784958904466f536e107f65cfa2e5b5ca8d4b1e669995a906a69d085151fc6
+SHA512 (qttranslations-everywhere-src-6.12.1.tar.xz) = e2e9761c02da67a722d577b947c1b5a09f923b4493e4c58d5a6a230ea0df39d556d3af3bcf84512a2b529ff4b7aaead181cadf98172296430647ccdd86a42c42
+Size (qttranslations-everywhere-src-6.12.1.tar.xz) = 1770004 bytes

@@ -26,7 +26,7 @@ def check(directory, work, prefix, cc, cxx, deployment, runtime_cmake):
     current = read_cache(directory/'CMakeCache.txt')
     base = read_cache(work/'qtbase/CMakeCache.txt')
     expected = {
-        'CMAKE_HOME_DIRECTORY': str(work/'source/qtquick3d-everywhere-src-6.12.0'),
+        'CMAKE_HOME_DIRECTORY': str(work/'source/qtquick3d-everywhere-src-6.12.1'),
         'CMAKE_C_COMPILER': cc, 'CMAKE_CXX_COMPILER': cxx,
         'CMAKE_PREFIX_PATH': str(prefix),
         'Qt6_DIR': str(work/'qtbase/lib/cmake/Qt6'),

@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtvirtualkeyboard
 .if !defined(QT6_QTVIRTUALKEYBOARD_BUILDLINK3_MK)
 QT6_QTVIRTUALKEYBOARD_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtvirtualkeyboard+=	qt6-qtvirtualkeyboard>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtvirtualkeyboard+=	qt6-qtvirtualkeyboard>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtvirtualkeyboard+=	qt6-qtvirtualkeyboard>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtvirtualkeyboard+=	qt6-qtvirtualkeyboard>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtvirtualkeyboard?=	../../inputmethod/qt6-qtvirtualkeyboard
 
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"

@@ -1,7 +1,7 @@
 # Bigscreen dependency source candidates
 
 These recipes are source candidates. No new dependency package or GCC16 build
-is accepted by this source preparation. Qt stays at the common 6.12.0 ABI.
+is accepted by this source preparation. Qt stays at the common 6.12.1 ABI.
 The source pins and their verification limits are in `dependency-sources.json`.
 
 ## Qt WebEngine
@@ -49,7 +49,7 @@ architecture. This input does not change native builds or the default
 pkgsrc Node 26 dependency. Keep the upstream checks enabled. The selected
 Python 3.15 must also provide the required `html5lib` module.
 
-Qt WebChannel 6.12.0 has a separate target recipe in this
+Qt WebChannel 6.12.1 has a separate target recipe in this
 source layer. It keeps the common Qt ABI and builds upstream tests. Its
 archive matches the installed Homebrew source formula SHA256. Package and
 target test acceptance remain separate from this source verification.

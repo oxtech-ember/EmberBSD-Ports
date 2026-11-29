@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qttools
 .if !defined(QT6_QTTOOLS_BUILDLINK3_MK)
 QT6_QTTOOLS_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qttools?=	../../devel/qt6-qttools
 
 BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lconvert

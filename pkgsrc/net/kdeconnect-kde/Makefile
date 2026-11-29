@@ -17,7 +17,7 @@ USE_LANGUAGES=	c c++
 USE_CXX_FEATURES+=	c++20
 USE_TOOLS+=	msgmerge pkg-config
 
-DEPENDS+=	qt6-qtdeclarative>=6.12.0:../../lang/qt6-qtdeclarative
+DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 
 # PulseAudio plugins are not built. Qt Bluetooth is not in this sysroot,
 # so the Bluetooth backend is not built. The daemon autostart and D-Bus

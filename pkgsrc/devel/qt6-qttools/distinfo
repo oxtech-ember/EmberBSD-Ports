@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.27 2026/08/18 18:26:06 adam Exp $
 
-BLAKE2s (qttools-everywhere-src-6.12.0.tar.xz) = 83e37f01926fd626c92a96a5f9169d68d1c3e234a8b5129a9e6732bb69987241
-SHA512 (qttools-everywhere-src-6.12.0.tar.xz) = 0f29196c1fbec2156676df11ea095a295e71de750b4be01897b58d23701df29269e612475dee85a5770590c57cef934e83ded91c0222e6d42c06b702306b5646
-Size (qttools-everywhere-src-6.12.0.tar.xz) = 10819720 bytes
+BLAKE2s (qttools-everywhere-src-6.12.1.tar.xz) = bb52e4410ddaa5f47963cac96cab987afd9d1867a337ce695b92e11db74cafd5
+SHA512 (qttools-everywhere-src-6.12.1.tar.xz) = 9eebc066a27f7c2eb6141df58ad289482617bc3a3ef27c47a4f9828fbf4e3ff603c24115a80f964862507401cdda4fc3e63124313c2ff94182354c298f75fab5
+Size (qttools-everywhere-src-6.12.1.tar.xz) = 10937792 bytes
 SHA1 (patch-src_assistant_assistant_CMakeLists.txt) = f1296d84f7337297ab9007fadd98f568463cd4f3
 SHA1 (patch-src_assistant_qlitehtml_src_CMakeLists.txt) = 00cbcd3dd47544c1b09327d76952bad639eee1ad
 SHA1 (patch-src_assistant_qlitehtml_src_provider_policy_test.cpp) = 5d1d766f928742f4e7ecae7613730ccb91cb277f

@@ -17,7 +17,7 @@ USE_TOOLS+=	msgmerge pkg-config
 
 # The cross qtdeclarative buildlink is a tool dependency. check-shlibs
 # still requires the target package on the runtime dependency list.
-DEPENDS+=	qt6-qtdeclarative>=6.12.0:../../lang/qt6-qtdeclarative
+DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING:BOOL=OFF
 

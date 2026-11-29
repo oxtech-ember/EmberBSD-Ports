@@ -154,7 +154,7 @@ def main() -> int:
     recipe = makefile.read_text()
     if any(line.startswith("REPLACE_SH=") for line in recipe.splitlines()):
         raise SystemExit("POSIX target shell must not be replaced with a host interpreter")
-    if "DEPENDS+=\tqt6-qttools>=6.12.0:../../devel/qt6-qttools" not in recipe:
+    if "DEPENDS+=\tqt6-qttools>=6.12.1:../../devel/qt6-qttools" not in recipe:
         raise SystemExit("the qdbus runtime provider is not a package dependency")
     print("LXQt qdbus run shortcuts, menu path, POSIX shell, and runtime provider checks passed")
     return 0

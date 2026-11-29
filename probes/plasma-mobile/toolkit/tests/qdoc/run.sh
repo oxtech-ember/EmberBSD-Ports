@@ -9,7 +9,7 @@ source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 mkdir "$2"
 work=$(CDPATH= cd -- "$2" && pwd)
 "$qdoc" --version > "$work/version.txt"
-grep -Fxq 'qdoc 6.12.0' "$work/version.txt"
+grep -Fxq 'qdoc 6.12.1' "$work/version.txt"
 cp "$source/probe.h" "$source/probe.cpp" "$source/probe.qdocconf" "$work/"
 (cd "$work" && "$qdoc" --outputdir "$work/html" probe.qdocconf) > "$work/qdoc.log" 2>&1
 grep -q 'Provides a documented C++ answer' "$work/html/probe.html"

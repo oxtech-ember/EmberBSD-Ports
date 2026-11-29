@@ -37,7 +37,7 @@ def main():
     qt_version = args.qt_prefix / "lib/cmake/Qt6Core/Qt6CoreConfigVersionImpl.cmake"
     if not qt_version.is_file() or not re.search(
             r'set\(PACKAGE_VERSION "6\.12\.0"\)', qt_version.read_text()):
-        parser.error("select the matching native Qt 6.12.0 prefix")
+        parser.error("select the matching native Qt 6.12.1 prefix")
     args.work.mkdir(parents=True)
     temporary = args.work / "tmp"
     temporary.mkdir()

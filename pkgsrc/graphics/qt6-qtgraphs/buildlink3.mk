@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtgraphs
 .if !defined(QT6_QTGRAPHS_BUILDLINK3_MK)
 QT6_QTGRAPHS_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtgraphs+=	qt6-qtgraphs>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtgraphs+=	qt6-qtgraphs>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtgraphs+=	qt6-qtgraphs>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtgraphs+=	qt6-qtgraphs>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtgraphs?=	../../graphics/qt6-qtgraphs
 
 .include "../../graphics/qt6-qtquick3d/buildlink3.mk"

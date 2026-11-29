@@ -19,7 +19,7 @@ export QT_MEDIA_BACKEND=ffmpeg QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,
 sysctl kern.boottime > "$result/boot.before"
 for attempt in first restart; do
     timeout -k 3 25 "$binary" "$movie" "$yuv" normal > "$result/$attempt.log" 2>&1
-    grep -F 'PASS: end of media and exact decoded pixels; frames=4 Qt=6.12.0' "$result/$attempt.log" >/dev/null
+    grep -F 'PASS: end of media and exact decoded pixels; frames=4 Qt=6.12.1' "$result/$attempt.log" >/dev/null
 done
 code=0
 timeout -k 3 25 "$binary" "$movie" "$yuv" wrong-pixel > "$result/wrong-pixel.log" 2>&1 || code=$?

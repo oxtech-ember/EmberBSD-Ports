@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.25 2026/08/18 18:26:05 adam Exp $
 
-BLAKE2s (qtspeech-everywhere-src-6.12.0.tar.xz) = f172d5fdc2f07c53324cc87a2a0f766d42518ed844f8010fe679bef11f03050f
-SHA512 (qtspeech-everywhere-src-6.12.0.tar.xz) = 339d5379a3bfcc9bbe4c5521e63b45e459137e779eb256f0719c13440911604cfc4fbbc4bc5be03adda93ec3fa4732ed8bfad82089c95472b158ceae462bf9b3
-Size (qtspeech-everywhere-src-6.12.0.tar.xz) = 254884 bytes
+BLAKE2s (qtspeech-everywhere-src-6.12.1.tar.xz) = 768c8ef877d6b62820534ba7007f3ee2b5e65c580d9e5b1b00bb20eb916fe01d
+SHA512 (qtspeech-everywhere-src-6.12.1.tar.xz) = 9106e9ab0414fc687df3da8eb9b65ac165a3dc037ac44ec9b8818ae872b909f1dcc59b0070d9e8c5e03702f76b113ca2cd1c59701fee4ea3b05a5eb5c70e2cde
+Size (qtspeech-everywhere-src-6.12.1.tar.xz) = 255724 bytes
 SHA1 (patch-cmake_FindFlite.cmake) = 871495c2082dcbd020a80bc30ebe12a41afd6350
 SHA1 (patch-src_plugins_tts_flite_qtexttospeech__flite__processor.cpp) = 7e57adf4ff9c00f09da8c26eb89b97748935ed75

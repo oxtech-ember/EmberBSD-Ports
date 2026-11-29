@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix='qt-package-revisions-', dir=args.work_p
 
     def evaluate(*, devel=False, cross=True, arch='aarch64', override=None):
         command = [str(args.bmake), '-r', '-m', '/', '-f', str(work / 'devel.mk' if devel else recipe),
-                   'QTVERSION=6.12.0', 'OPSYS=NetBSD' if cross else 'OPSYS=Darwin',
+                   'QTVERSION=6.12.1', 'OPSYS=NetBSD' if cross else 'OPSYS=Darwin',
                    'USE_CROSS_COMPILE=yes' if cross else 'USE_CROSS_COMPILE=no',
                    'MACHINE_ARCH=' + arch, 'PKGPATH=x11/qt6-qtbase' + ('-devel' if devel else ''),
                    'WRKDIR=' + str(work / 'objects'), 'QTPREFIX=/usr/pkg/qt6',

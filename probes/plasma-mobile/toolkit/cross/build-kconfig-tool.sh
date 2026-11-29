@@ -29,7 +29,7 @@ run_native() {
         "$@"
     fi
 }
-[ "$(run_native "$qt/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$(run_native "$qt/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 for module in Core Xml LinguistTools; do
     [ -f "$qt/lib/cmake/Qt6$module/Qt6${module}Config.cmake" ] || {
         echo "Missing native Qt module: $module" >&2; exit 2;

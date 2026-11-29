@@ -85,14 +85,14 @@ for mode in no yes; do
             require "$log" -DENABLE_QT5=OFF
             require "$log" -DENABLE_QT6=ON
             require "$log" -DENABLE_QT6_WAYLAND_WORKAROUND=ON
-            require "$log" qt6-qtbase\>=6.12.0
+            require "$log" qt6-qtbase\>=6.12.1
             ;;
         fcitx5-configtool)
             require "$log" name=fcitx5-configtool-5.1.16
             require "$log" -DKDE_INSTALL_QTPLUGINDIR=qt6/plugins
             require "$log" -DENABLE_KCM=ON
             require "$log" -DENABLE_CONFIG_QT=ON
-            require "$log" qt6-qtbase\>=6.12.0
+            require "$log" qt6-qtbase\>=6.12.1
             require "$log" kf6-kcmutils\>=6.31.0
             ;;
         esac

@@ -9,7 +9,7 @@ for path in "$dist" "$qt" "$work" "$CMAKE" "$NINJA" "$HOST_CXX"; do
     case "$path" in /*) ;; *) exit 2;; esac
     case "$path" in *[!a-zA-Z0-9_./+-]*) exit 2;; esac
 done
-[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.0 ]
+[ "$("$qt/bin/qmake" -query QT_VERSION)" = 6.12.1 ]
 mkdir "$work"
 mkdir "$work/source" "$work/bin"
 tar -xf "$dist/$archive" --strip-components=1 -C "$work/source"

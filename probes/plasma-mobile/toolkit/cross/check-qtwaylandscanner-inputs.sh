@@ -39,11 +39,11 @@ mkdir "$work/foreign"
 printf 'foreign input\n' > "$work/foreign/inputs.txt"
 reject changed 'Bootstrap inputs changed' env RESUME=1 sh "$recipe" "$dist" "$host" "$work/foreign" "$work/obj" "$work/prefix"
 mkdir "$work/dist"
-printf 'corrupt archive\n' > "$work/dist/qtbase-everywhere-src-6.12.0.tar.xz"
+printf 'corrupt archive\n' > "$work/dist/qtbase-everywhere-src-6.12.1.tar.xz"
 reject checksum 'checksum mismatch' sh "$recipe" "$work/dist" "$host" "$work/source" "$work/obj" "$work/prefix"
 [ ! -e "$work/source" ] && [ ! -e "$work/new" ] && [ ! -e "$work/obj" ] && [ ! -e "$work/prefix" ]
 # The complete host builder must reject an interrupted Qtbase extraction too.
-mkdir -p "$work/full/source/qtbase-everywhere-src-6.12.0"
+mkdir -p "$work/full/source/qtbase-everywhere-src-6.12.1"
 : > "$work/full/inputs.txt"
 full_recipe=$(dirname "$recipe")/build-host-tools.sh
 reject full-proof 'Missing patched Qt scanner proof' env RESUME=1 \

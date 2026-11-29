@@ -16,8 +16,8 @@ FileUtils.cp(File.join(qt, 'include/QtCore/qglobal.h'), File.join(output, 'inclu
 flags = ["--sysroot=#{sysroot}", '-std=c++20', '-fPIC', '-O2', '-g', '-Wall', '-Wextra', '-Werror',
          '-DQT_BUILD_CORE_LIB', '-DQT_BUILDING_QT', '-DNDEBUG', '-fvisibility=hidden', '-fvisibility-inlines-hidden']
 flags += [File.join(output, 'include'), File.join(qt, 'include'), File.join(qt, 'include/QtCore'),
-          File.join(qt, 'include/QtCore/6.12.0'), File.join(qt, 'include/QtCore/6.12.0/QtCore'),
-          File.join(qt, 'include/QtCore/6.12.0/QtCore/private'), File.join(qt, 'mkspecs/netbsd-g++')].map { |p| "-I#{p}" }
+          File.join(qt, 'include/QtCore/6.12.1'), File.join(qt, 'include/QtCore/6.12.1/QtCore'),
+          File.join(qt, 'include/QtCore/6.12.1/QtCore/private'), File.join(qt, 'mkspecs/netbsd-g++')].map { |p| "-I#{p}" }
 commands = []
 def run(command, log)
   stdout, stderr, status = Open3.capture3(*command)

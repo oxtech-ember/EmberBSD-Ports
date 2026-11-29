@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	qt6-qtsvg
 .if !defined(QT6_QTSVG_BUILDLINK3_MK)
 QT6_QTSVG_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.qt6-qtsvg+=	qt6-qtsvg>=6.12.0
-BUILDLINK_ABI_DEPENDS.qt6-qtsvg+=	qt6-qtsvg>=6.12.0
+BUILDLINK_API_DEPENDS.qt6-qtsvg+=	qt6-qtsvg>=6.12.1
+BUILDLINK_ABI_DEPENDS.qt6-qtsvg+=	qt6-qtsvg>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtsvg?=		../../graphics/qt6-qtsvg
 
 BUILDLINK_INCDIRS.qt6-qtsvg+=	qt6/include

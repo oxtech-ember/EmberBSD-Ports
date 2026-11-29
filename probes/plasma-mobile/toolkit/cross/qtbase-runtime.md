@@ -1,11 +1,13 @@
 # Qtbase runtime and development packages
 
-NetBSD cross builds for AArch64 and amd64 produce two ordinary source packages:
+NetBSD cross builds for AArch64 and amd64 produce two ordinary source packages.
+The selected 6.12.1 package identities are below; split acceptance for this version
+remains pending. The detailed revision notes record the 6.12.0 package history.
 
 | Package | Payload and dependency role |
 | --- | --- |
-| `qt6-qtbase-6.12.0nb2` | Shared libraries, plugins, `qtpaths`, `qtpaths6`, runtime configuration, SBOM and upstream license notices. |
-| `qt6-qtbase-devel-6.12.0nb3` | Headers, target generators, static libraries, CMake, pkg-config and other SDK metadata. Requires the exact runtime version. |
+| `qt6-qtbase-6.12.1nb22` | Shared libraries, plugins, `qtpaths`, `qtpaths6`, runtime configuration, SBOM and upstream license notices. |
+| `qt6-qtbase-devel-6.12.1nb26` | Headers, target generators, static libraries, CMake, pkg-config and other SDK metadata. Requires the exact runtime version. |
 
 The runtime keeps its original package name for normal dependency, update and
 vulnerability matching. Revision `nb2` includes the detached-process correction

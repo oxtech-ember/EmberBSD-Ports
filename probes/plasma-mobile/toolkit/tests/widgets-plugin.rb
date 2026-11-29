@@ -29,8 +29,8 @@ out, status = Open3.capture2e(make, '-C', "#{tree}/#{category}/kf6-#{component}"
 File.write("#{work}/dependencies.txt", out)
 abort 'dependency query failed' unless status.success? && out.lines.length == 2
 runtime, build = out.lines
-abort 'QtTools should be a build dependency only' unless build.include?('qt6-qttools>=6.12.0') && !runtime.include?('qt6-qttools')
-abort 'Qtbase runtime dependency missing' unless runtime.include?('qt6-qtbase>=6.12.0')
+abort 'QtTools should be a build dependency only' unless build.include?('qt6-qttools>=6.12.1') && !runtime.include?('qt6-qttools')
+abort 'Qtbase runtime dependency missing' unless runtime.include?('qt6-qtbase>=6.12.1')
 plugin = "#{sysroot}/usr/pkg/qt6/plugins/designer/#{component}6widgets.so"
 out, status = Open3.capture2e(readelf, '-h', '-d', plugin)
 File.write("#{work}/plugin.elf", out)

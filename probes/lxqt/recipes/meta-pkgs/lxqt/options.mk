@@ -22,5 +22,5 @@ DEPENDS+=	lxqt-wayland-session>=0.5.0:../../wayland/lxqt-wayland-session
 DEPENDS+=	labwc>=0.20.2nb2:../../wayland/labwc
 DEPENDS+=	swaylock>=1.8.6:../../wayland/swaylock
 DEPENDS+=	swayidle>=1.9.0:../../wayland/swayidle
-DEPENDS+=	qt6-qtwayland>=6.12.0:../../devel/qt6-qtwayland
+DEPENDS+=	qt6-qtwayland>=6.12.1:../../devel/qt6-qtwayland
 .endif
