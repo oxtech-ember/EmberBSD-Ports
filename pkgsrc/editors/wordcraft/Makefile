@@ -1,7 +1,7 @@
 # $NetBSD$
 # Origin: ArtCraft Team and contributors; EmberBSD packaging (AI-assisted).
 
-DISTNAME=	wordcraft-0.18.1
+DISTNAME=	wordcraft-0.19.1
 CATEGORIES=	editors
 MASTER_SITES=	${MASTER_SITE_GITHUB:=storytold/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -18,18 +18,13 @@ USE_TOOLS+=	pkg-config
 DISTFILES=	${DEFAULT_DISTFILES}
 
 # The upstream workspace pins individual Git crates and translation catalogs.
-CRAFT_I18N_REV=	1e515422afdda2f317af430c1f9d68a5f83935b4
+CRAFT_I18N_REV=	e56d26244bbac099bfd42e23fb12f78a4be418a7
 .for project revision in \
-	craft-libs 01315d9c92b5b0e69082d35ca56099461a1efd45 \
-	craft-libs 6e03f65bf45181db77ba6229716e6624db9eb25b \
-	craft-libs 762a06a4c6b48b522b7d4de84a87917ef90265e6 \
-	craft-libs 92d392cff132eaf53e13afff77f38b5c11b73aa0 \
-	craft-libs a3e0b5a9440d18f19422a9dca13516747b7d3181 \
-	craft-libs fd5e2feff6ea25bed371a99cc732b3968d621505 \
+	craft-libs 93dac78c93a7f1fd66e2022edeb089233b1dc45a \
 	egui 6d518fc799681571963842f95b55a6b68431b15a \
 	winit a517b3846ee8457d84ee4975110bfda6797c44dc \
-	winprint.rs 417ac3c4d14d3da5485a99c7d5ce8f05664ec312 \
-	winprint.rs 5f80b9baf6b58937c401656634e42d33f00ddf49 \
+	winprint.rs 64e7afd4d1483512385012c340ecaaaf0f3beb7f \
+	winprint.rs 8ae097ef941b432b0e7671b1ec3a506800e65e57 \
 	craft-i18n ${CRAFT_I18N_REV}
 DISTFILES+=	${project}-${revision}.tar.gz
 SITES.${project}-${revision}.tar.gz= -https://codeload.github.com/storytold/${project}/tar.gz/${revision}
@@ -61,7 +56,7 @@ do-install:
 		    ${EMBER_CARGO_OUTPUT}/$$target/release/wordcraft-cli ${DESTDIR}${PREFIX}/bin
 	${INSTALL_DATA} ${WRKSRC}/packaging/linux/${APP_ID}.desktop ${DESTDIR}${PREFIX}/share/applications
 	${INSTALL_DATA} ${WRKSRC}/packaging/linux/${APP_ID}.mime.xml ${DESTDIR}${PREFIX}/share/mime/packages/${APP_ID}.xml
-	${SED} -e 's/@VERSION@/${PKGVERSION_NOREV}/g' -e 's/@DATE@/2026-11-12/g' \
+	${SED} -e 's/@VERSION@/${PKGVERSION_NOREV}/g' -e 's/@DATE@/2026-11-25/g' \
 	    ${WRKSRC}/packaging/linux/${APP_ID}.metainfo.xml.in > ${DESTDIR}${PREFIX}/share/metainfo/${APP_ID}.metainfo.xml
 .for size in ${ICON_SIZES}
 	${INSTALL_DATA} ${WRKSRC}/assets/app-icon/hicolor/${size}x${size}/apps/${APP_ID}.png \
@@ -88,8 +83,5 @@ DEPENDS+=	libxkbcommon-[0-9]*:../../x11/libxkbcommon
 .include "../../databases/shared-mime-info/mimedb.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"
 .include "../../mk/bsd.fast.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Reissue the occupied AArch64 name.
-.endif
 
 .include "../../mk/bsd.pkg.mk"
