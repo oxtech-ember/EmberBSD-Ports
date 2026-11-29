@@ -1,6 +1,6 @@
 # Shared Rust build-host provider
 
-The common profiles export `lang/rust-bin` 1.100.0 for the build-host compiler
+The common profiles export `lang/rust-bin` 1.100.1 for the build-host compiler
 needed by current cargo-c and librsvg. The archive is the official Rust release;
 this step does not compile another rustc or LLVM. Native and target components
 remain distinct: a macOS compiler needs a compatible NetBSD target std before
@@ -19,7 +19,7 @@ import has no active archive selection and matching checksum.
 Revision nb2 gives the two bundled Darwin LLVM providers the private basename
 `librustLLVM.dylib`. It changes their install IDs and every actual import from
 `@rpath/libLLVM.dylib` to `@rpath/librustLLVM.dylib`. The bundled Darwin rust-lld selects the adjacent private LLVM dylib with
-`@loader_path/../lib`. Rust 1.100.0 also ships universal sanitizer dylibs.
+`@loader_path/../lib`. Rust 1.100.1 also ships universal sanitizer dylibs.
 The Darwin package selects the signed slice matching its architecture.
 The helper checks all Mach-O slices in `bin`, `lib` and `libexec`. It refuses
 unexpected provider layouts, differing provider bytes, existing private names
@@ -255,7 +255,7 @@ It retains pkgsrc source fetching and the shared Rust tool dependency.
 
 ## NetBSD target boundary
 
-Rust 1.100.0 ships its own LLVM 23.1.5 backend. Mesa links the shared
+Rust 1.100.1 ships its own LLVM 23.1.5 backend. Mesa links the shared
 LLVM library from the Ports LLVM family.
 
 The [target std package](rust-target-std.md) now installs the same-compiler

@@ -17,9 +17,9 @@ host=$(CDPATH= cd -- "$host" && pwd -P)
 rustc=$host/bin/rustc cargo=$host/bin/cargo
 [ -x "$rustc" ] && [ -x "$cargo" ] || fail 'The shared native rust-bin provider is missing.'
 version=$("$rustc" -vV)
-printf '%s\n' "$version" | grep -qx 'rustc 1.100.0 (0ef1bc386 2026-11-09)' || fail 'The shared official Rust 1.100.0 compiler is required.'
-printf '%s\n' "$version" | grep -qx 'commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a' || fail 'Rust compiler producer mismatch.'
-"$cargo" -V | grep -q '^cargo 1[.]100[.]0 ' || fail 'The matching shared Cargo 1.100.0 is required.'
+printf '%s\n' "$version" | grep -qx 'rustc 1.100.1 (20ddd0171 2026-11-25)' || fail 'The shared official Rust 1.100.1 compiler is required.'
+printf '%s\n' "$version" | grep -qx 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf' || fail 'Rust compiler producer mismatch.'
+"$cargo" -V | grep -q '^cargo 1[.]100[.]1 ' || fail 'The matching shared Cargo 1.100.1 is required.'
 native=$(printf '%s\n' "$version" | sed -n 's/^host: //p')
 case "$native" in ''|*[!a-zA-Z0-9_-]*) fail 'Invalid Rust build-host triple.';; esac
 # An EmberBSD host builds for its own Rust triple; the host rust-bin std is

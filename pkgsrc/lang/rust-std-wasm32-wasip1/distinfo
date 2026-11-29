@@ -1,9 +1,11 @@
 $NetBSD$
 
-BLAKE2s (rustc-1.100.0-src.tar.xz) = fe24afcf5804116fad1c119ff68dc7dea516d1c7de2beb1caf47d11b961fed4a
-SHA512 (rustc-1.100.0-src.tar.xz) = 35b8ad7f6449d5c68de483d989043e8297fa29b37e6a448ef710d1b4e8f92bc0dd21704a1c924344cf721f1b2f8010fff2b64368d507cffc7cd2b11f2f56c12b
-Size (rustc-1.100.0-src.tar.xz) = 263313328 bytes
+BLAKE2s (rustc-1.100.1-src.tar.xz) = 84bbf7b03c3dafe7f851fe2ce4ec12bd3852401fcb96b11204897fdbebde56d2
+SHA512 (rustc-1.100.1-src.tar.xz) = 5d9655dca74f5aac56221bfaf3510b23568b734b7e619114af2adaaeecec904066aa9bb11a1ccbd292cdb736a1c50e6c70761373b47e35311a25196341c86183
+Size (rustc-1.100.1-src.tar.xz) = 263344852 bytes
 SHA1 (patch-stage0-cross-std) = e8a3c60740f33fb12faee3914b90df96df2f4d8c
 SHA1 (patch-netbsd-llvm-unwind) = a1279cbc4e88a6823fbb159d69f7c4531feb6eb8
 SHA1 (patch-bootstrap-darwin-loader) = d16df1dfa05138e03f54d151a82ba307be126cde
 SHA1 (patch-stage0-cargo-sysroot-lints) = ba33b810d2cefee6f86af40a394ca87f2ee7e998
+
+SHA1 (patch-rustc-unused-crate-dependencies) = 828ca0ae3c4734fb2f7fa52ebfb7662b1f8000b3

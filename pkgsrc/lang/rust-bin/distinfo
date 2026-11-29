@@ -1,34 +1,49 @@
 $NetBSD: distinfo,v 1.52 2026/07/03 20:58:49 he Exp $
 
-SHA256 (rust-bin-1.100.0/rust-1.100.0-aarch64-apple-darwin.tar.gz) = bff12b7c3f257e2b0ed6f3f22b6345ef8462762680b26b5ae0cd8e1ed4c1c135
-Size (rust-bin-1.100.0/rust-1.100.0-aarch64-apple-darwin.tar.gz) = 309254910 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-x86_64-apple-darwin.tar.gz) = 9ff5711ddd7df2e535094406c12e4244cb2aa90c65ddc260467d1d3c51b36e80
-Size (rust-bin-1.100.0/rust-1.100.0-x86_64-apple-darwin.tar.gz) = 235737149 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-aarch64-unknown-linux-gnu.tar.gz) = 95dabd6b3a6c7114646e067a36f512cbbf03eb09bec8b0dbef454aa2c721c364
-Size (rust-bin-1.100.0/rust-1.100.0-aarch64-unknown-linux-gnu.tar.gz) = 348310107 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-linux-gnu.tar.gz) = 5fb0a7fff979867975f375e23687d265254ffc4129325351bb611c209519cd0b
-Size (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-linux-gnu.tar.gz) = 400386479 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-aarch64-unknown-linux-musl.tar.gz) = 62d8efe59297d0620a585035630525e985015b0d14eb8ec71f567abd2d0b0da8
-Size (rust-bin-1.100.0/rust-1.100.0-aarch64-unknown-linux-musl.tar.gz) = 475322774 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-linux-musl.tar.gz) = 4c047fb70e394d0bac1fc7c009dc55261e5add6bf5928434ee64cd096f7a951e
-Size (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-linux-musl.tar.gz) = 572016171 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-i686-unknown-linux-gnu.tar.gz) = 87450cc8bcf2ff0943c8b4193439900b117793f1c59a5a341e576845bb7ecb2d
-Size (rust-bin-1.100.0/rust-1.100.0-i686-unknown-linux-gnu.tar.gz) = 536256430 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-freebsd.tar.gz) = 496d5cbace80e2f9f72568950aa908045d4d9fd9349c570ac2e5352f891012d9
-Size (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-freebsd.tar.gz) = 407181802 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-netbsd.tar.gz) = e9323b5f05b8aa28bed963c22c2f97cd67850a14d138ea56e0765a9904cd1f8c
-Size (rust-bin-1.100.0/rust-1.100.0-x86_64-unknown-netbsd.tar.gz) = 427063794 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-aarch64-unknown-netbsd.tar.xz) = 4926e9e8ccab299813774662df475048ab55d22fad6df924f7ff43aa97fca79e
-Size (rust-bin-1.100.0/rust-1.100.0-aarch64-unknown-netbsd.tar.xz) = 216514152 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-aarch64_be-unknown-netbsd.tar.xz) = 6a9db75f6a33fe533734eea514278351ab98206d0249ae5422f5ab9631b49bd4
-Size (rust-bin-1.100.0/rust-1.100.0-aarch64_be-unknown-netbsd.tar.xz) = 211817244 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-armv6-unknown-netbsd-eabihf.tar.xz) = d6ec353c2b43980f0fe649340a8abfa1dc259e8e3a8dedbdcf50221a15c760d6
-Size (rust-bin-1.100.0/rust-1.100.0-armv6-unknown-netbsd-eabihf.tar.xz) = 172676064 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-armv7-unknown-netbsd-eabihf.tar.xz) = b86a09737a244dab7072234d6cfefaae3f1a6245c9543335357a411062704f8d
-Size (rust-bin-1.100.0/rust-1.100.0-armv7-unknown-netbsd-eabihf.tar.xz) = 172238552 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-powerpc-unknown-netbsd.tar.xz) = 2d8a61504580e92ccdd1eaed7fcee9785f8e7bb2db5f3333e7eb91f862eb61b9
-Size (rust-bin-1.100.0/rust-1.100.0-powerpc-unknown-netbsd.tar.xz) = 119551964 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-sparc64-unknown-netbsd.tar.xz) = fa7e8ded49db37b6c6bf6602bf0b46c70b27a579fa8bed77750c2f7a3b7df9a8
-Size (rust-bin-1.100.0/rust-1.100.0-sparc64-unknown-netbsd.tar.xz) = 211708556 bytes
-SHA256 (rust-bin-1.100.0/rust-1.100.0-riscv64gc-unknown-netbsd.tar.xz) = f01cfb21c422b608c6cfe0db0f4638cdfd9cede3757ea1a2bcf229cbe36c2849
-Size (rust-bin-1.100.0/rust-1.100.0-riscv64gc-unknown-netbsd.tar.xz) = 232451876 bytes
+SHA256 (rust-bin/rust-1.100.1-aarch64-apple-darwin.tar.gz) = 260b1c6e421cfb932227fad97cf3a0556c8ab85517aa1ac574e7489487c238f9
+Size (rust-bin/rust-1.100.1-aarch64-apple-darwin.tar.gz) = 309224650 bytes
+
+SHA256 (rust-bin/rust-1.100.1-aarch64-unknown-linux-gnu.tar.gz) = f86f656ac30e656a306e3af48b8333fe9e9616454301714358c05a91dfd2754e
+Size (rust-bin/rust-1.100.1-aarch64-unknown-linux-gnu.tar.gz) = 348284952 bytes
+
+SHA256 (rust-bin/rust-1.100.1-aarch64-unknown-linux-musl.tar.gz) = 7eb70befcbc1d16043f2739980fd11e7f374283f3040e151bbfdb7d8e3ce1091
+Size (rust-bin/rust-1.100.1-aarch64-unknown-linux-musl.tar.gz) = 475283050 bytes
+
+SHA256 (rust-bin/rust-1.100.1-i686-unknown-linux-gnu.tar.gz) = 1b27023e907f08ffb6730f2628141afd433322dd53c52f2f2fddfc5681f04e4f
+Size (rust-bin/rust-1.100.1-i686-unknown-linux-gnu.tar.gz) = 536261169 bytes
+
+SHA256 (rust-bin/rust-1.100.1-x86_64-apple-darwin.tar.gz) = ff43997697fd874b04bdf0fc07eeaeb849da8f311a09801a5e40a97080b1585b
+Size (rust-bin/rust-1.100.1-x86_64-apple-darwin.tar.gz) = 235724987 bytes
+
+SHA256 (rust-bin/rust-1.100.1-x86_64-unknown-freebsd.tar.gz) = 64b4de8f44117ec23a15bb1760d4e50d6cb26dbe4d99d61d3315a268e8da8718
+Size (rust-bin/rust-1.100.1-x86_64-unknown-freebsd.tar.gz) = 407203415 bytes
+
+SHA256 (rust-bin/rust-1.100.1-x86_64-unknown-linux-gnu.tar.gz) = 0b9af2dbe8d25733adcaac2da452fbe3e43cf4300255102d20d4d1c2e386935d
+Size (rust-bin/rust-1.100.1-x86_64-unknown-linux-gnu.tar.gz) = 400381102 bytes
+
+SHA256 (rust-bin/rust-1.100.1-x86_64-unknown-linux-musl.tar.gz) = 6eaa7d05e600627ee1e8aadb219cd5ce05340a20ad2b94ebf0b2a8f6a92e6090
+Size (rust-bin/rust-1.100.1-x86_64-unknown-linux-musl.tar.gz) = 571991595 bytes
+
+SHA256 (rust-bin/rust-1.100.1-x86_64-unknown-netbsd.tar.gz) = d4a2e4a07688f7673bf344e2dcaa24ff1f4539c0bfcbd8d654c2c300ac7b2fb7
+Size (rust-bin/rust-1.100.1-x86_64-unknown-netbsd.tar.gz) = 426932363 bytes
+
+SHA256 (rust-bin/rust-1.100.0-aarch64-unknown-netbsd.tar.xz) = 4926e9e8ccab299813774662df475048ab55d22fad6df924f7ff43aa97fca79e
+Size (rust-bin/rust-1.100.0-aarch64-unknown-netbsd.tar.xz) = 216514152 bytes
+
+SHA256 (rust-bin/rust-1.100.0-aarch64_be-unknown-netbsd.tar.xz) = 6a9db75f6a33fe533734eea514278351ab98206d0249ae5422f5ab9631b49bd4
+Size (rust-bin/rust-1.100.0-aarch64_be-unknown-netbsd.tar.xz) = 211817244 bytes
+
+SHA256 (rust-bin/rust-1.100.0-armv6-unknown-netbsd-eabihf.tar.xz) = d6ec353c2b43980f0fe649340a8abfa1dc259e8e3a8dedbdcf50221a15c760d6
+Size (rust-bin/rust-1.100.0-armv6-unknown-netbsd-eabihf.tar.xz) = 172676064 bytes
+
+SHA256 (rust-bin/rust-1.100.0-armv7-unknown-netbsd-eabihf.tar.xz) = b86a09737a244dab7072234d6cfefaae3f1a6245c9543335357a411062704f8d
+Size (rust-bin/rust-1.100.0-armv7-unknown-netbsd-eabihf.tar.xz) = 172238552 bytes
+
+SHA256 (rust-bin/rust-1.100.0-powerpc-unknown-netbsd.tar.xz) = 2d8a61504580e92ccdd1eaed7fcee9785f8e7bb2db5f3333e7eb91f862eb61b9
+Size (rust-bin/rust-1.100.0-powerpc-unknown-netbsd.tar.xz) = 119551964 bytes
+
+SHA256 (rust-bin/rust-1.100.0-riscv64gc-unknown-netbsd.tar.xz) = f01cfb21c422b608c6cfe0db0f4638cdfd9cede3757ea1a2bcf229cbe36c2849
+Size (rust-bin/rust-1.100.0-riscv64gc-unknown-netbsd.tar.xz) = 232451876 bytes
+
+SHA256 (rust-bin/rust-1.100.0-sparc64-unknown-netbsd.tar.xz) = fa7e8ded49db37b6c6bf6602bf0b46c70b27a579fa8bed77750c2f7a3b7df9a8
+Size (rust-bin/rust-1.100.0-sparc64-unknown-netbsd.tar.xz) = 211708556 bytes

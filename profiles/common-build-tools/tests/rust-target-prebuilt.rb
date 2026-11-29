@@ -7,10 +7,10 @@ require 'open3'
 abort 'Usage: rust-target-prebuilt.rb READ_ELF STD_ARCHIVE NEW_WORK' unless ARGV.length == 3
 readelf, archive, work = ARGV.map { |path| File.expand_path(path) }
 abort 'Archive SHA256 differs from the release manifest' unless
-  Digest::SHA256.file(archive).hexdigest == 'f274668780745dac102794b90aaa787ce6ea0e65909b27324280245ca6cd365e'
+  Digest::SHA256.file(archive).hexdigest == '1f8c8078a053c6e7d76607a1ca9d5010a6873dbb7ab2de96f0f40ce531de8f05'
 Dir.mkdir(work)
 work = File.realpath(work)
-source = File.join(work, 'rust-std-1.100.0-x86_64-unknown-netbsd')
+source = File.join(work, 'rust-std-1.100.1-x86_64-unknown-netbsd')
 output, error, status = Open3.capture3('tar', '-xf', archive, '-C', work)
 abort output + error unless status.success?
 host = File.join(work, 'host')
@@ -21,8 +21,8 @@ File.write(File.join(host, 'bin/rustc'), <<~SH)
   #!/bin/sh
   set -eu
   if [ "$1" = -vV ]; then
-      echo "rustc ${FIXTURE_VERSION:-1.100.0} (0ef1bc386 2026-11-09)"
-      echo 'commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a'
+      echo "rustc ${FIXTURE_VERSION:-1.100.1} (20ddd0171 2026-11-25)"
+      echo 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf'
       echo 'host: aarch64-apple-darwin'
       exit
   fi
@@ -54,7 +54,7 @@ check = lambda do |name, expected = nil, extra = {}|
   puts "PASS: #{name}"
 end
 check.call('official-elf-and-component')
-check.call('foreign-compiler', 'official Rust 1.100.0 required', { 'FIXTURE_VERSION' => '1.98.0' })
+check.call('foreign-compiler', 'official Rust 1.100.1 required', { 'FIXTURE_VERSION' => '1.98.0' })
 check.call('incompatible-metadata', 'E0514', { 'FIXTURE_REJECT_METADATA' => '1' })
 component = File.join(stage, 'lib/rustlib/x86_64-unknown-netbsd/lib')
 core = Dir[File.join(component, 'libcore-*.rmeta')].fetch(0)

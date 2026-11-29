@@ -166,7 +166,7 @@ def main():
     spec.loader.exec_module(helper)
     tools = tool_selection(helper)
     version = run("version", [str(staged / "bin/rustc"), "-vV"]).stdout.decode()
-    assert version.startswith("rustc 1.100.0 ") and "host: aarch64-apple-darwin\n" in version
+    assert version.startswith("rustc 1.100.1 ") and "host: aarch64-apple-darwin\n" in version
     before, after = helper.inventory(original, tools), helper.inventory(staged, tools)
     providers = {name for name, arches in before.items() if any(image["identity"] == helper.OLD for image in arches.values())}
     consumers = {name for name, arches in before.items() if any(any(lib == helper.OLD for _, lib in image["imports"]) for image in arches.values())}

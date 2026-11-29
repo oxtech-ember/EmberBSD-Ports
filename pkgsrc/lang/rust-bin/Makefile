@@ -1,10 +1,12 @@
 # $NetBSD: Makefile,v 1.84 2026/07/03 20:58:49 he Exp $
 
-DISTNAME=	rust-1.100.0
+DISTNAME=	rust-1.100.1
 PKGNAME=	${DISTNAME:S/rust/rust-bin/1}
 CATEGORIES=	lang
 MASTER_SITES=	https://static.rust-lang.org/dist/
-DIST_SUBDIR=	${PKGNAME_NOREV}
+# Keep the cache path stable while official host archives and legacy NetBSD
+# bootstrap archives use different release versions.
+DIST_SUBDIR=	rust-bin
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://rust-lang.org/
@@ -55,6 +57,15 @@ INSTALLATION_DIRS=	bin ${PKGMANDIR} share/doc/cargo/bash_completion.d
 
 .include "../../mk/bsd.prefs.mk"
 .include "options.mk"
+
+# EmberBSD does not update the NetBSD bootstrap archives without a checked 1.100.1 replacement here.
+# Keep their package identity and archive version at the last verified release.
+.if ${OPSYS} == "NetBSD" && (${MACHINE_ARCH} == "aarch64" || \
+	${MACHINE_ARCH} == "aarch64eb" || ${MACHINE_ARCH} == "earmv6hf" || \
+	${MACHINE_ARCH} == "earmv7hf" || ${MACHINE_ARCH} == "powerpc" || \
+	${MACHINE_ARCH} == "sparc64" || ${MACHINE_ARCH} == "riscv64")
+PKGNAME=	rust-bin-1.100.0
+.endif
 
 # This is the build-host compiler. Cross builds use it as a tool dependency
 # with a target std package; the target gets no prebuilt Rust compiler.
@@ -115,7 +126,7 @@ NBSUF=
 
 .if ${MACHINE_PLATFORM:MNetBSD-*-aarch64} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	aarch64-unknown-netbsd
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}
@@ -123,7 +134,7 @@ SITES.${DF}=	${NETBSD_REPO}
 .endif
 .if ${MACHINE_PLATFORM:MNetBSD-*-aarch64eb} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	aarch64_be-unknown-netbsd
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}
@@ -131,7 +142,7 @@ SITES.${DF}=	${NETBSD_REPO}
 .endif
 .if ${MACHINE_PLATFORM:MNetBSD-*-earmv6hf} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	armv6-unknown-netbsd-eabihf
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}
@@ -139,7 +150,7 @@ SITES.${DF}=	${NETBSD_REPO}
 .endif
 .if ${MACHINE_PLATFORM:MNetBSD-*-earmv7hf} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	armv7-unknown-netbsd-eabihf
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}
@@ -147,7 +158,7 @@ SITES.${DF}=	${NETBSD_REPO}
 .endif
 #.if ${MACHINE_PLATFORM:MNetBSD-*-i386}
 #RUST_ARCH:=	i586-unknown-netbsd
-#DN:=		${DISTNAME}${NBSUF}
+#DN:=		rust-1.100.0${NBSUF}
 #EXTRACT_SUFX=	.tar.xz
 #DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 #DISTFILES:=	${DISTFILES} ${DF}
@@ -155,7 +166,7 @@ SITES.${DF}=	${NETBSD_REPO}
 #.endif
 .if ${MACHINE_PLATFORM:MNetBSD-*-powerpc} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	powerpc-unknown-netbsd
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}
@@ -163,7 +174,7 @@ SITES.${DF}=	${NETBSD_REPO}
 .endif
 .if ${MACHINE_PLATFORM:MNetBSD-*-sparc64} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	sparc64-unknown-netbsd
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}
@@ -171,7 +182,7 @@ SITES.${DF}=	${NETBSD_REPO}
 .endif
 #.if ${MACHINE_PLATFORM:MNetBSD-*-mipsel}
 #RUST_ARCH:=	mipsel-unknown-netbsd
-#DN:=		${DISTNAME}${NBSUF}
+#DN:=		rust-1.100.0${NBSUF}
 #EXTRACT_SUFX=	.tar.xz
 #DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 #DISTFILES:=	${DISTFILES} ${DF}
@@ -179,7 +190,7 @@ SITES.${DF}=	${NETBSD_REPO}
 #.endif
 .if ${MACHINE_PLATFORM:MNetBSD-*-riscv64} || make(distinfo) || make(makesum) || make(mdi)
 RUST_ARCH:=	riscv64gc-unknown-netbsd
-DN:=		${DISTNAME}${NBSUF}
+DN:=		rust-1.100.0${NBSUF}
 EXTRACT_SUFX=	.tar.xz
 DF:=		${DN}-${RUST_ARCH}${EXTRACT_SUFX}
 DISTFILES:=	${DISTFILES} ${DF}

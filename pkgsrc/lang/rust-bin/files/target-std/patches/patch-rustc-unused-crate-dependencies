@@ -1,0 +1,15 @@
+$NetBSD$
+
+The compiler wrapper carries dependencies in its sysroot without importing them.
+Allow Cargo to keep those scoped dependencies under the stage-zero lint checks.
+Origin: EmberBSD (AI-assisted).
+
+--- a/compiler/rustc/src/main.rs
++++ b/compiler/rustc/src/main.rs
+@@ -1,5 +1,5 @@
+ #![feature(rustc_private)]
+ // Several crates are depended upon but unused so that they are present in the sysroot
+-#![expect(unused_crate_dependencies)]
++#![allow(unused_crate_dependencies)]
+ 
+ use std::process::ExitCode;

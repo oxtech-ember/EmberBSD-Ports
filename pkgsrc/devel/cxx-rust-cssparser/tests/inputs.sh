@@ -15,8 +15,8 @@ cat > "$work/host/bin/rustc" <<'SH'
 #!/bin/sh
 case "$1" in
   -vV)
-    echo 'rustc 1.100.0 (0ef1bc386 2026-11-09)'
-    echo 'commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a'
+    echo 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+    echo 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf'
     echo "host: ${FIXTURE_HOST_TRIPLE:-aarch64-apple-darwin}";;
   --target)
     [ "$3" = --print ] && [ "$4" = target-libdir ] || exit 99
@@ -34,7 +34,7 @@ SH
 cat > "$work/host/bin/cargo" <<'SH'
 #!/bin/sh
 [ "$1" = -V ] || { echo 'FAIL: cargo must not build during preflight' >&2; exit 99; }
-echo 'cargo 1.100.0 (fixture)'
+echo 'cargo 1.100.1 (fixture)'
 SH
 for triplet in aarch64--netbsd x86_64--netbsd; do
   for driver in gcc g++; do

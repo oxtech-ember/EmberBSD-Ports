@@ -85,8 +85,8 @@ for name in ('RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','CARGO_BUILD_TARGET','RUSTC_B
 def capture(args):
     return subprocess.run([str(x) for x in args], env=env, text=True, capture_output=True, check=True).stdout
 version = capture([native.tool('rustc'), '-vV'])
-if 'commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\n' not in version:
-    raise ValueError('selected Rust compiler is not the pinned 1.100.0 commit')
+if 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\n' not in version:
+    raise ValueError('selected Rust compiler is not the pinned 1.100.1 commit')
 host = next(line[6:] for line in version.splitlines() if line.startswith('host: '))
 if host != expected_host: raise ValueError('Rust compiler host differs from the selected native OS and CPU')
 triplet = {'amd64':'x86_64-unknown-netbsd','aarch64':'aarch64-unknown-netbsd', 'wasm32-wasip1':'wasm32-wasip1'}[a.target]

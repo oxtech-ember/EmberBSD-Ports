@@ -186,8 +186,8 @@ gcc = args.cross_tools / "bin/aarch64--netbsd-gcc"
 assert subprocess.check_output([gcc, "-dumpfullversion"], text=True).strip() == "16.2.0"
 assert subprocess.check_output([gcc, "-dumpmachine"], text=True).strip() == "aarch64--netbsd"
 version = subprocess.check_output([rustc, "-vV"], text=True)
-assert "rustc 1.100.0 (0ef1bc386 2026-11-09)\n" in version
-assert "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\n" in version
+assert "rustc 1.100.1 (20ddd0171 2026-11-25)\n" in version
+assert "commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\n" in version
 args.work.mkdir(parents=True)
 source_root = args.work / "source"
 with tarfile.open(args.archive) as archive:

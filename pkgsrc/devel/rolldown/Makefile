@@ -23,7 +23,7 @@ DEPENDS+=	nodejs>=26.12.1<27:../../lang/nodejs
 
 USE_LANGUAGES=	c c++
 USE_TOOLS+=	pax pkg-config
-RUST_REQ=	1.100.0
+RUST_REQ=	1.100.1
 CARGO_WRKSRC=	${WRKSRC}
 CARGO_ARGS=	build --release --locked --package rolldown_binding ${DEFAULT_CARGO_ARGS}
 MACHO_USE_LOAD_COMMANDS=	yes

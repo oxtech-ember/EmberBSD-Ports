@@ -2,7 +2,7 @@
 # Origin: EmberBSD (AI-assisted), native Rust tools and real target GType queries.
 # Included only for cross builds. Rust's target ABI name remains unchanged.
 RUST_TYPE= native
-TOOL_DEPENDS+= rust-bin-1.100.0{,nb[0-9]*}:../../lang/rust-bin
+TOOL_DEPENDS+= rust-bin-1.100.1{,nb[0-9]*}:../../lang/rust-bin
 BUILD_DEPENDS+= glib2-introspection>=2.90.1nb1:../../devel/glib2-introspection
 
 EMBERBSD_GI_MESON_OPTIONS= no
@@ -25,7 +25,7 @@ PKG_FAIL_REASON+= "librsvg Rust target must match the selected GI/GNU target"
 .undef _EMBER_RSVG_STD_PACKAGE
 .endif
 .if defined(_EMBER_RSVG_STD_PACKAGE)
-TOOL_DEPENDS+= ${_EMBER_RSVG_STD_PACKAGE}-1.100.0{,nb[0-9]*}:../../lang/${_EMBER_RSVG_STD_PACKAGE}
+TOOL_DEPENDS+= ${_EMBER_RSVG_STD_PACKAGE}-1.100.1{,nb[0-9]*}:../../lang/${_EMBER_RSVG_STD_PACKAGE}
 .endif
 _EMBER_RSVG_RUST_KEY= ${RUST_TARGET:tu:S/-/_/g}
 _EMBER_RSVG_CC_KEY= ${RUST_TARGET:S/-/_/g}
@@ -65,9 +65,9 @@ MAKE_ENV+= CARGO_TARGET_${_EMBER_RSVG_RUST_KEY}_LINKER=${WRAPPER_BINDIR}/cc
 _EMBER_RSVG_AWK= ${EMBERBSD_NATIVE_AWK:U${TOOLBASE}/bin/nawk}
 _EMBER_RSVG_RUST_HOST!= ${TOOLBASE:Q}/bin/rustc -vV | ${_EMBER_RSVG_AWK:Q} \
     '/^release: / {release=$$2} /^commit-hash: / {commit=$$2} /^host: / {host=$$2} \
-    END {if (release == "1.100.0" && commit == "0ef1bc386059596dada8fb65b50425aab2ea637a") print host; else exit 1}'
+    END {if (release == "1.100.1" && commit == "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf") print host; else exit 1}'
 .if empty(_EMBER_RSVG_RUST_HOST) || !empty(_EMBER_RSVG_RUST_HOST:C/[A-Za-z0-9_-]//g)
-PKG_FAIL_REASON+= "librsvg requires the shared official native Rust 1.100.0 provider"
+PKG_FAIL_REASON+= "librsvg requires the shared official native Rust 1.100.1 provider"
 .else
 _EMBER_RSVG_HOST_KEY= ${_EMBER_RSVG_RUST_HOST:tu:S/-/_/g}
 # With one Rust triple for host and target, Cargo has one linker key; the
@@ -96,8 +96,8 @@ emberbsd-librsvg-rust:
 	rustc=${TOOLBASE:Q}/bin/rustc; cargo=${TOOLBASE:Q}/bin/cargo; \
 	"$$rustc" -vV | ${_EMBER_RSVG_AWK:Q} -v expected=${_EMBER_RSVG_RUST_HOST:Q} \
 	    '/^release: / {release=$$2} /^commit-hash: / {commit=$$2} /^host: / {host=$$2} \
-	     END {if (release != "1.100.0" || commit != "0ef1bc386059596dada8fb65b50425aab2ea637a" || host != expected) exit 1}'; \
-	"$$cargo" -V | ${GREP} -q '^cargo 1[.]100[.]0 '; \
+	     END {if (release != "1.100.1" || commit != "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf" || host != expected) exit 1}'; \
+	"$$cargo" -V | ${GREP} -q '^cargo 1[.]100[.]1 '; \
 	${SH:Q} ${_PKGSRCDIR:Q}/mk/emberbsd-verify-target-drivers.sh ${WRAPPER_BINDIR:Q}/cc ${WRAPPER_BINDIR:Q}/c++ \
 	    ${_EMBER_GI_TRIPLET:Q} ${RUST_TARGET:Q}; \
 	host=$$(CDPATH= cd ${TOOLBASE:Q} && pwd -P); \
