@@ -7,13 +7,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 parser = argparse.ArgumentParser()
-for name in ('bmake', 'makeconf', 'pkgsrc', 'make-module-dir'):
+for name in ('bmake', 'makeconf', 'pkgsrc', 'make-module-dir', 'temp-root'):
     parser.add_argument('--' + name, type=Path, required=True)
 a = parser.parse_args()
 paths = {name: getattr(a, name).resolve(strict=True) for name in
-         ('bmake', 'makeconf', 'pkgsrc', 'make_module_dir')}
+         ('bmake', 'makeconf', 'pkgsrc', 'make_module_dir', 'temp_root')}
 env = dict(os.environ, MAKECONF=str(paths['makeconf']))
 cmd = [str(paths['bmake']), '-m', str(paths['make_module_dir']),
        '-C', str(paths['pkgsrc'] / 'lang/nodejs')]
@@ -29,4 +30,21 @@ assert provider and icu == provider, values
 assert re.fullmatch(r'[0-9a-f]{64}', digest), values
 assert re.search(r'-[0-9A-Fa-f]+$', work), values
 assert marker.endswith('/' + work + '/.node-host-selection'), values
+
+# Run the real pkgsrc tool override and phase-cache target in an isolated
+# object tree. This catches a stale, unkeyed .tools_makevars.mk path.
+with tempfile.TemporaryDirectory(prefix='node26-override-tools-',
+                                 dir=paths['temp_root']) as scratch:
+    obj = Path(scratch) / 'obj'
+    obj.mkdir()
+    stage = [str(paths['bmake']), '-m', str(paths['make_module_dir']),
+             '-C', str(paths['pkgsrc'] / 'lang/nodejs'),
+             f'WRKOBJDIR={obj}', 'override-tools', 'tools-vars']
+    p = subprocess.run(stage, env=env, text=True, capture_output=True)
+    if p.returncode:
+        raise SystemExit(p.stdout + p.stderr)
+    workdir = obj / 'lang/nodejs' / work
+    assert (workdir / '.tools_makevars.mk').is_file(), workdir
+    unkeyed = re.sub(r'-[0-9A-Fa-f]+$', '', work)
+    assert not (obj / 'lang/nodejs' / unkeyed / '.tools_makevars.mk').exists()
 print('Node cross default host prefixes, keyed work and full marker: PASS')

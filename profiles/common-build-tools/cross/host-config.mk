@@ -24,7 +24,11 @@ _EMBER_HOST_CONFIG_${_ember_host_flag}_DEFINED=no
 
 .include "${EMBERBSD_HOST_MAKECONF}"
 
+# Node keys its pkgsrc work directory by its selected host providers. Set the
+# defaults before the package makefile snapshots phase-cache paths in bsd.prefs.mk.
 .if ${USE_CROSS_COMPILE:tl} == "yes"
+NODE_HOST_PROVIDER_PREFIX?=${EMBERBSD_HOST_PREFIX}
+NODE_HOST_ICU_PREFIX?=${NODE_HOST_PROVIDER_PREFIX}
 .for _ember_host_flag in CPPFLAGS CFLAGS CXXFLAGS LDFLAGS PKG_OPTIONS.dbus
 .if ${_EMBER_HOST_CONFIG_${_ember_host_flag}_DEFINED} == "yes"
 ${_ember_host_flag}:=${_EMBER_HOST_CONFIG_${_ember_host_flag}}
