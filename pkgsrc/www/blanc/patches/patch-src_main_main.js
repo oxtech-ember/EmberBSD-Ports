@@ -1,6 +1,7 @@
 $NetBSD$
 
 Ember Browser package identity, updater and isolated web application mode.
+Keep the saved session when the recovery window closes without a choice.
 Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main/main.js
@@ -248,7 +249,19 @@ Origin: EmberBSD contributors (AI-assisted).
    }));
    // The strip's own 68px band. Its document IS the window, so no offset.
    watchCursorFor(newWindow.webContents, { x: 0, y: 0 },
-@@ -13456,6 +13519,10 @@
+@@ -13331,6 +13394,11 @@
+     // window from a newer Blanc version on screen.
+     beforeWindowClose: (effect) => {
+       if (sessionReadOnly || effect === 'dock' || effect === 'mini') return { ok: true };
++      // Before a recovery choice the open windows are not the session. Saving
++      // them here would replace the saved tabs with the disposable recovery tab.
++      if (runtime.id === RECOVERY_WINDOW_ID
++        || (!webAppMode && sessionPersistenceSuspended
++          && diagnostics.sessionRecoveryPending())) return { ok: true };
+       if (effect === 'quit') {
+         const result = checkpointWorkspaceSession(runtime);
+         if (result.ok) sessionHeldForQuit = true;
+@@ -13456,6 +13524,10 @@
      runtime,
      () => {
        runtime.chromeReady = true;
@@ -259,7 +272,7 @@ Origin: EmberBSD contributors (AI-assisted).
        dockReopenLifecycle.onChromeReady();
        syncStripHidden(runtime);
      }
-@@ -15608,7 +15675,7 @@
+@@ -15608,7 +15680,7 @@
        // re-inks when the layout is changed from Settings or another window.
        layout: current.newtabLayout,
        privacy: {
@@ -268,7 +281,7 @@ Origin: EmberBSD contributors (AI-assisted).
          searchSuggestions: current.searchSuggestions,
          usagePing: current.usagePing,
        },
-@@ -16895,12 +16962,13 @@
+@@ -16895,12 +16967,13 @@
    // broadcasts are temporarily prevented from overwriting this snapshot.
    await resumePendingProfileDeletions();
    recaseSavedGroupNamesOnce();
@@ -284,7 +297,7 @@ Origin: EmberBSD contributors (AI-assisted).
    const savedWindows = windows
      .filter((saved) => !pendingProfileIds.has(saved.profileId))
      .map((saved) => {
-@@ -16994,7 +17062,7 @@
+@@ -16994,7 +17067,7 @@
        runtime.groups = savedWorkspace ? saved.groups : [];
        runtime.closedSlot = savedWorkspace ? clampClosedSlot(saved.closedSlot, saved.groups.length) : 0;
        runtime.closedSlotIds = runtime.groups.map((group) => group.id);
@@ -293,7 +306,7 @@ Origin: EmberBSD contributors (AI-assisted).
      });
      startupRuntimes.push(runtime);
      if (savedWorkspace) {
-@@ -17039,7 +17107,7 @@
+@@ -17039,7 +17112,7 @@
    if (recoveryRequired) {
      createStartupRuntime(recoveryHostWindow(), { savedWorkspace: false });
    } else {
@@ -302,7 +315,7 @@ Origin: EmberBSD contributors (AI-assisted).
    }
    focusedRuntime = recoveryRequired
      ? startupRuntimes[0]
-@@ -17255,15 +17323,27 @@
+@@ -17255,15 +17328,27 @@
  
      // Cold-start URL handoff waits until the blocker decision and session
      // restore are both complete.

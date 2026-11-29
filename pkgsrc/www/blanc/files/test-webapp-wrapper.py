@@ -64,4 +64,61 @@ with tempfile.TemporaryDirectory(prefix='webapp-wrapper-') as temporary:
     assert not cache.exists()
     assert json.loads(state.read_text()) == {'other': 'retained'}
     assert json.loads((config / 'Local State.bak-ozone-x11').read_text()) == original
-print('PASS: WebApp preserves ordinary profile; ordinary recovery and launcher flags retained')
+    # Closing the recovery window could save it over the session.
+    session = config / 'session.json'
+    backup = config / 'session.json.bak-recovery'
+    newtab = ['blanc://newtab/']
+    page = ['https://example.com/']
+    mirror = {'activeIndex': 0, 'groups': [], 'groupIds': [None], 'pinned': [False]}
+    def window(name, urls):
+        return dict(mirror, id=name, urls=urls)
+    def saved(windows, active, version=2):
+        focused = next(w for w in windows if w['id'] == active)
+        return dict(mirror, version=version, windows=windows, activeWindowId=active,
+                    urls=focused['urls'], future='retained')
+    def repair(content, arguments=()):
+        backup.unlink(missing_ok=True)
+        text = content if isinstance(content, str) else json.dumps(content)
+        session.write_text(text)
+        run(list(arguments))
+        return text
+    for version in (1, 2):
+        text = repair(saved([window('recovery', newtab)], 'recovery', version))
+        assert not session.exists() and backup.read_text() == text
+    repair(saved([window('recovery', newtab), window('primary', page)], 'recovery'))
+    result = json.loads(session.read_text())
+    assert [w['id'] for w in result['windows']] == ['primary']
+    assert result['activeWindowId'] == 'primary' and result['future'] == 'retained'
+    assert result['windows'][0]['urls'] == page and 'urls' not in result
+    repair(saved([window('recovery', page)], 'recovery'))
+    result = json.loads(session.read_text())
+    assert [(w['id'], w['urls']) for w in result['windows']] == [('primary', page)]
+    assert result['activeWindowId'] == 'primary'
+    assert session.stat().st_mode & 0o777 == 0o600
+    repair(saved([window('primary', page), window('recovery', page)], 'recovery'))
+    result = json.loads(session.read_text())
+    assert [w['id'] for w in result['windows']] == ['primary', 'recovered-2']
+    repair(dict(saved([window('recovery', page)], 'recovery'), activeWindowId=[]))
+    assert json.loads(session.read_text())['activeWindowId'] == 'primary'
+    odd = window('recovery', newtab), dict(window('primary', page), id=['x'])
+    repair(saved(list(odd), 'recovery'))
+    assert [w['id'] for w in json.loads(session.read_text())['windows']] == [['x']]
+    backup.write_text('pages')
+    session.write_text(json.dumps(saved([window('recovery', newtab)], 'recovery')))
+    run([])
+    assert not session.exists() and backup.read_text() == 'pages'
+    backup.unlink()
+    older = saved([window('primary', page), window('recovery', newtab)], 'primary')
+    older['urls'] = ['https://example.org/']
+    diverged = saved([window('recovery', newtab)], 'recovery')
+    diverged['urls'] = page
+    untouched = [saved([window('primary', page)], 'primary'),
+                 saved([window('recovery', newtab)], 'recovery', 3),
+                 diverged, older, '', '{', '[]', 'null', '{"version": 2, "windows": [1]}',
+                 '{"version": 2, "windows": "recovery"}']
+    for content in untouched:
+        text = repair(content)
+        assert session.read_text() == text and not backup.exists(), content
+    text = repair(saved([window('recovery', newtab)], 'recovery'), valid)
+    assert session.read_text() == text and not backup.exists()
+print('PASS: WebApp preserves ordinary profile; ordinary recovery, session repair and launcher flags retained')
