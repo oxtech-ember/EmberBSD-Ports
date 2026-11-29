@@ -1,6 +1,6 @@
 # Origin: EmberBSD contributors (AI-assisted); shared LiteRT source owner.
-DISTNAME= LiteRT-2.3.2
-PKGNAME= litert-source-2.3.2
+DISTNAME= LiteRT-2.4.1
+PKGNAME= litert-source-2.4.1
 PKGREVISION= 4
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=google-ai-edge/}

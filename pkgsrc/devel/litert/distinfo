@@ -1,10 +1,10 @@
 $NetBSD$
 
-BLAKE2s (LiteRT-2.3.2.tar.gz) = 254fcdb622350eab54a71cc6aa1e6e12bbdbdbf4f285f424f1c66267ae8e2aa4
-SHA512 (LiteRT-2.3.2.tar.gz) = 8ee04eda60a3d195d099fef5e98ad543a3835fa581b96a3aa69958f9a26a4e3203f57b3d530672e5d0de5d16a63751690021642b494a087780e67815a1f816a8
-Size (LiteRT-2.3.2.tar.gz) = 196987367 bytes
+BLAKE2s (LiteRT-2.4.1.tar.gz) = 40144e406eab01246a1e7636c77ce79bc2d32134755b71439d73a76181140289
+SHA512 (LiteRT-2.4.1.tar.gz) = 04678b718771d97cc25954644338d42b025f4c59b711f74d3e7bf83880c2e807c6c35acdd5df1f6455c26e0a569ba30472554a04d85d43fb227c7c9f4b09bedc
+Size (LiteRT-2.4.1.tar.gz) = 206050687 bytes
 SHA1 (patch-tflite_arithmetic) = e6b1135cbc567eb314f221898d1def977aed9d12
-SHA1 (patch-tflite_svdf) = d8e96d138146e7b1f4dbca00ba6d91c1229d0951
-SHA1 (patch-tflite_profiling_tsl) = fef7d0a76e52f86793b6ae620bc05747ccf710ac
-SHA1 (patch-tflite_op_shim_compat) = 16d45740e51c365caf5f3370ea7cb4cb25685f5f
 SHA1 (patch-tflite_cpuinfo_public_header) = 76d86cbb79bae0824f714b32f195de139013b41a
+SHA1 (patch-tflite_op_shim_compat) = 16d45740e51c365caf5f3370ea7cb4cb25685f5f
+SHA1 (patch-tflite_profiling_tsl) = ba78fe80802ce6c11295a5f16c186e33ae66a37f
+SHA1 (patch-tflite_svdf) = d8e96d138146e7b1f4dbca00ba6d91c1229d0951

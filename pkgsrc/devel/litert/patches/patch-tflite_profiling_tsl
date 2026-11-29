@@ -1,7 +1,7 @@
 $NetBSD$
 
 # EmberBSD contributors (AI-assisted): use the shared OpenXLA TSL statistics API.
---- tflite/profiling/BUILD
+--- tflite/profiling/BUILD.orig
 +++ tflite/profiling/BUILD
 @@ -230,7 +230,7 @@
      deps = [
@@ -30,7 +30,7 @@ $NetBSD$
      ],
  )
  
---- tflite/profiling/profile_summary_formatter.h
+--- tflite/profiling/profile_summary_formatter.h.orig
 +++ tflite/profiling/profile_summary_formatter.h
 @@ -26,8 +26,8 @@
  #include <utility>
@@ -40,10 +40,10 @@ $NetBSD$
 -#include "tensorflow/core/util/stats_calculator.h"
 +#include "xla/tsl/util/stat_summarizer_options.h"
 +#include "xla/tsl/util/stats_calculator.h"
+ #ifndef TFLITE_WITHOUT_PROTO
  #include "tflite/profiling/proto/profiling_info.pb.h"
- 
- namespace tflite {
-@@ -41,18 +41,18 @@
+ #endif  // TFLITE_WITHOUT_PROTO
+@@ -43,18 +43,18 @@
    // Returns a string detailing the accumulated runtime stats in StatsCalculator
    // of ProfileSummarizer.
    virtual std::string GetOutputString(
@@ -67,7 +67,7 @@ $NetBSD$
        const = 0;
    virtual void HandleOutput(const std::string& init_output,
                              const std::string& run_output,
-@@ -64,16 +64,16 @@
+@@ -66,16 +66,16 @@
    ProfileSummaryDefaultFormatter() = default;
    ~ProfileSummaryDefaultFormatter() override {}
    std::string GetOutputString(
@@ -89,7 +89,7 @@ $NetBSD$
    void HandleOutput(const std::string& init_output,
                      const std::string& run_output,
                      std::string output_file_path) const override;
-@@ -81,9 +81,9 @@
+@@ -83,9 +83,9 @@
   private:
    std::string GenerateReport(
        const std::string& tag, bool include_output_string,
@@ -101,7 +101,7 @@ $NetBSD$
        const std::map<uint32_t, std::string>& subgraph_name_map) const;
    void WriteOutput(const std::string& header, const std::string& data,
                     std::ostream* stream) const {
-@@ -95,22 +95,22 @@
+@@ -97,23 +97,23 @@
  class ProfileSummaryCSVFormatter : public ProfileSummaryDefaultFormatter {
   public:
    ProfileSummaryCSVFormatter() = default;
@@ -109,6 +109,7 @@ $NetBSD$
 +  tsl::StatSummarizerOptions GetStatSummarizerOptions() const override;
  };
  
+ #ifndef TFLITE_WITHOUT_PROTO
  class ProfileSummaryProtoFormatter : public ProfileSummaryFormatter {
   public:
    std::string GetOutputString(
@@ -130,7 +131,7 @@ $NetBSD$
    void HandleOutput(const std::string& init_output,
                      const std::string& run_output,
                      std::string output_file_path) const override;
-@@ -118,26 +118,26 @@
+@@ -121,26 +121,26 @@
   private:
    std::string GenerateReport(
        const std::string& tag, bool include_output_string,
@@ -163,9 +164,9 @@ $NetBSD$
 +  std::vector<tsl::StatsCalculator::Detail> GetDetailsSortedByRunOrder(
 +      const tsl::StatsCalculator* stats_calculator) const;
  };
+ #endif  // TFLITE_WITHOUT_PROTO
  
- }  // namespace profiling
---- tflite/profiling/profile_summary_formatter.cc
+--- tflite/profiling/profile_summary_formatter.cc.orig
 +++ tflite/profiling/profile_summary_formatter.cc
 @@ -27,8 +27,8 @@
  #include <utility>
@@ -175,10 +176,10 @@ $NetBSD$
 -#include "tensorflow/core/util/stats_calculator.h"
 +#include "xla/tsl/util/stat_summarizer_options.h"
 +#include "xla/tsl/util/stats_calculator.h"
+ #ifndef TFLITE_WITHOUT_PROTO
  #include "tflite/profiling/proto/profiling_info.pb.h"
- #include "tflite/tools/logging.h"
- 
-@@ -36,9 +36,9 @@
+ #endif  // TFLITE_WITHOUT_PROTO
+@@ -38,9 +38,9 @@
  namespace profiling {
  
  std::string ProfileSummaryDefaultFormatter::GetOutputString(
@@ -191,7 +192,7 @@ $NetBSD$
      const std::map<uint32_t, std::string>& subgraph_name_map) const {
    return GenerateReport("profile", /*include_output_string*/ true,
                          stats_calculator_map, delegate_stats_calculator,
-@@ -46,9 +46,9 @@
+@@ -48,9 +48,9 @@
  }
  
  std::string ProfileSummaryDefaultFormatter::GetShortSummary(
@@ -204,7 +205,7 @@ $NetBSD$
      const std::map<uint32_t, std::string>& subgraph_name_map) const {
    return GenerateReport("summary", /*include_output_string*/ false,
                          stats_calculator_map, delegate_stats_calculator,
-@@ -57,9 +57,9 @@
+@@ -59,9 +59,9 @@
  
  std::string ProfileSummaryDefaultFormatter::GenerateReport(
      const std::string& tag, bool include_output_string,
@@ -217,7 +218,7 @@ $NetBSD$
      const std::map<uint32_t, std::string>& subgraph_name_map) const {
    std::stringstream stream;
    bool has_non_primary_graph =
-@@ -122,9 +122,9 @@
+@@ -124,9 +124,9 @@
    }
  }
  
@@ -229,7 +230,7 @@ $NetBSD$
    // Summary will be manually handled per subgraphs in order to keep the
    // compatibility.
    options.show_summary = false;
-@@ -132,26 +132,26 @@
+@@ -134,7 +134,7 @@
    return options;
  }
  
@@ -238,9 +239,10 @@ $NetBSD$
  ProfileSummaryCSVFormatter::GetStatSummarizerOptions() const {
    auto options = ProfileSummaryDefaultFormatter::GetStatSummarizerOptions();
    options.format_as_csv = true;
-   return options;
+@@ -142,19 +142,19 @@
  }
  
+ #ifndef TFLITE_WITHOUT_PROTO
 -std::vector<tensorflow::StatsCalculator::Detail>
 +std::vector<tsl::StatsCalculator::Detail>
  ProfileSummaryProtoFormatter::GetDetailsSortedByRunOrder(
@@ -263,7 +265,7 @@ $NetBSD$
      std::stringstream stream_for_sort;
      stream_for_sort << std::setw(20) << std::right << std::setprecision(10)
                      << std::fixed;
-@@ -168,8 +168,8 @@
+@@ -171,8 +171,8 @@
  }
  
  void ProfileSummaryProtoFormatter::GenerateOpProfileDataFromDetail(
@@ -274,7 +276,7 @@ $NetBSD$
      OpProfileData* const op_profile_data) const {
    if (detail == nullptr) {
      return;
-@@ -206,7 +206,7 @@
+@@ -209,7 +209,7 @@
  }
  
  void ProfileSummaryProtoFormatter::GenerateSubGraphProfilingData(
@@ -283,7 +285,7 @@ $NetBSD$
      const std::map<uint32_t, std::string>& subgraph_name_map,
      SubGraphProfilingData* const sub_graph_profiling_data) const {
    sub_graph_profiling_data->set_subgraph_index(subgraph_index);
-@@ -217,7 +217,7 @@
+@@ -220,7 +220,7 @@
    }
    sub_graph_profiling_data->set_subgraph_name(subgraph_name);
  
@@ -292,7 +294,7 @@ $NetBSD$
         GetDetailsSortedByRunOrder(stats_calculator)) {
      OpProfileData* const op_profile_data =
          sub_graph_profiling_data->add_per_op_profiles();
-@@ -226,9 +226,9 @@
+@@ -229,9 +229,9 @@
  }
  
  void ProfileSummaryProtoFormatter::GenerateDelegateProfilingData(
@@ -304,7 +306,7 @@ $NetBSD$
         GetDetailsSortedByRunOrder(stats_calculator)) {
      OpProfileData* const op_profile_data =
          delegate_profiling_data->add_per_op_profiles();
-@@ -237,23 +237,23 @@
+@@ -240,23 +240,23 @@
  }
  
  std::string ProfileSummaryProtoFormatter::GetShortSummary(
@@ -335,7 +337,7 @@ $NetBSD$
      SubGraphProfilingData* const sub_graph_profiling_data =
          model_profiling_data.add_subgraph_profiles();
      GenerateSubGraphProfilingData(subgraph_stats, subgraph_index,
-@@ -270,9 +270,9 @@
+@@ -273,9 +273,9 @@
    return model_profiling_data.SerializeAsString();
  }
  
@@ -347,7 +349,7 @@ $NetBSD$
    // Summary will be manually handled per subgraphs in order to keep the
    // compatibility.
    options.show_summary = false;
---- tflite/profiling/profile_summarizer.h
+--- tflite/profiling/profile_summarizer.h.orig
 +++ tflite/profiling/profile_summarizer.h
 @@ -22,7 +22,7 @@
  #include <string>
@@ -380,7 +382,7 @@ $NetBSD$
  
    // Summary formatter for customized output formats.
    std::shared_ptr<ProfileSummaryFormatter> summary_formatter_;
---- tflite/profiling/profile_summarizer.cc
+--- tflite/profiling/profile_summarizer.cc.orig
 +++ tflite/profiling/profile_summarizer.cc
 @@ -19,7 +19,7 @@
  #include <sstream>
@@ -420,7 +422,7 @@ $NetBSD$
  
              summary_formatter_->GetStatSummarizerOptions());
    }
---- tflite/profiling/profile_summary_formatter_test.cc
+--- tflite/profiling/profile_summary_formatter_test.cc.orig
 +++ tflite/profiling/profile_summary_formatter_test.cc
 @@ -24,8 +24,8 @@
  
