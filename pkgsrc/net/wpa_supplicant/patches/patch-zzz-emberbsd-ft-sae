@@ -1,11 +1,13 @@
 $NetBSD$
 
-FT-SAE over the air for drivers that pass FT authentication frames through
-the BSD external SAE channel (IEEE80211_SAE_CAP_FT). The driver sends the
-FT authentication request, reports the response as EVENT_FT_RESPONSE and
-hands the reassociation elements to the kernel. In driver-SME mode, set the
-target mobility domain before building the association elements, so a join
-after a disconnect still carries the MDE.
+FT-SAE and FT-PSK over the air for drivers that pass FT authentication
+frames through the BSD external SAE channel (IEEE80211_SAE_CAP_FT). The
+driver sends the FT authentication request, reports the response as
+EVENT_FT_RESPONSE and hands the reassociation elements to the kernel. An
+FT-PSK join otherwise uses the WPA2 path; the channel is configured in its
+FT-PSK mode only for the FT frames. In driver-SME mode, set the target
+mobility domain before building the association elements, so a join after a
+disconnect still carries the MDE.
 
 --- src/drivers/driver_bsd.c.orig
 +++ src/drivers/driver_bsd.c
@@ -47,7 +49,22 @@ after a disconnect still carries the MDE.
  	if (!drv->sae_configured)
  		return 0;
  	drv->sae_blocked = 1;
-@@ -410,6 +427,122 @@
+@@ -380,11 +397,12 @@
+ 	return 0;
+ }
+ 
++/* mode: 1 for SAE, IEEE80211_SAE_MODE_FT_PSK for FT-PSK transitions. */
+ static int
+-bsd_sae_enable(struct bsd_driver_data *drv, const u8 *bssid)
++bsd_sae_enable(struct bsd_driver_data *drv, const u8 *bssid, u8 mode)
+ {
+ 	u32 generation;
+-	u8 enabled = 1;
++	u8 enabled = mode;
+ 	unsigned int i;
+ 
+ 	/* The equality token must not restart deterministically at one. A 32-bit
+@@ -410,6 +428,123 @@
  	return 0;
  }
  
@@ -91,7 +108,8 @@ after a disconnect still carries the MDE.
 +	size_t len = drv->ft_ies_len;
 +
 +	drv->ft_ies_len = 0;
-+	if (!drv->sae_ft || params->key_mgmt_suite != WPA_KEY_MGMT_FT_SAE ||
++	if (!drv->sae_ft || (params->key_mgmt_suite != WPA_KEY_MGMT_FT_SAE &&
++			     params->key_mgmt_suite != WPA_KEY_MGMT_FT_PSK) ||
 +	    !len || !mdie || mdie[1] < MOBILITY_DOMAIN_ID_LEN ||
 +	    os_memcmp(mdie + 2, drv->ft_md, MOBILITY_DOMAIN_ID_LEN) != 0)
 +		return;
@@ -170,17 +188,18 @@ after a disconnect still carries the MDE.
  static int
  bsd_sae_send_mlme(void *priv, const u8 *data, size_t len, int noack,
  		  unsigned int freq, const u16 *csa_offs, size_t csa_offs_len,
-@@ -1423,7 +1556,8 @@
+@@ -1423,7 +1558,9 @@
  	    params->pairwise_suite == WPA_CIPHER_CCMP &&
  	    params->group_suite == WPA_CIPHER_CCMP &&
  	    (params->key_mgmt_suite == WPA_KEY_MGMT_PSK ||
 -	     (params->key_mgmt_suite == WPA_KEY_MGMT_SAE &&
++	     params->key_mgmt_suite == WPA_KEY_MGMT_FT_PSK ||
 +	     ((params->key_mgmt_suite == WPA_KEY_MGMT_SAE ||
 +	       params->key_mgmt_suite == WPA_KEY_MGMT_FT_SAE) &&
  	      params->mgmt_frame_protection == MGMT_FRAME_PROTECTION_REQUIRED));
  	bsd_sta_tx_status(drv, 0, 0, 0, 0);
  	bsd_sta_scan_clear(drv);
-@@ -1583,13 +1717,45 @@
+@@ -1583,13 +1720,45 @@
  			    req->len > IEEE80211_SAE_DATA_MAX || req->len > n - hdr ||
  			    os_memcmp(req->bssid, drv->sae_bssid, ETH_ALEN) != 0)
  				break;
@@ -227,7 +246,7 @@ after a disconnect still carries the MDE.
  			} else if (req->op == IEEE80211_SAE_RX_FRAME && req->len >= 30) {
  				event.rx_mgmt.frame = req->data;
  				event.rx_mgmt.frame_len = req->len;
-@@ -1623,6 +1789,10 @@
+@@ -1623,6 +1792,10 @@
  		case RTM_IEEE80211_REASSOC:
  			if (drv->is_ap)
  				break;
@@ -238,7 +257,7 @@ after a disconnect still carries the MDE.
  #if defined(__NetBSD__) && defined(IEEE80211_MLME_VERSION) && \
      defined(IEEE80211_ASSOC_EVENT_VERSION)
  			if (drv->opmode == IEEE80211_M_STA &&
-@@ -1660,6 +1830,10 @@
+@@ -1660,6 +1833,10 @@
  		case RTM_IEEE80211_DISASSOC:
  			if (drv->is_ap)
  				break;
@@ -249,7 +268,26 @@ after a disconnect still carries the MDE.
  #if defined(__NetBSD__) && defined(IEEE80211_MLME_VERSION) && \
      defined(IEEE80211_ASSOC_EVENT_VERSION)
  			if (drv->opmode == IEEE80211_M_STA) {
-@@ -2225,7 +2399,10 @@
+@@ -2218,14 +2395,29 @@
+ 	int privacy;
+ 	int ret = 0;
+ 	int sae = wpa_key_mgmt_sae(params->key_mgmt_suite);
++	int ft_psk = 0;
+ 
+ #if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE)
+ 	if (bsd_sae_disable(drv) < 0)
+ 		return -1;
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++	/* FT-PSK joins use the WPA2 path; the kernel needs the target only for
++	 * the FT frames of a transition. */
++	ft_psk = params->key_mgmt_suite == WPA_KEY_MGMT_FT_PSK;
++	if (ft_psk && (!drv->sae_ft || !params->bssid ||
++		       params->mode != IEEE80211_MODE_INFRA ||
++		       is_multicast_ether_addr(params->bssid) ||
++		       is_zero_ether_addr(params->bssid)))
++		return -1;
++#endif
  	if (sae) {
  		drv->sae_blocked = 1;
  		if (!(drv->capa.key_mgmt & WPA_DRIVER_CAPA_KEY_MGMT_SAE) ||
@@ -261,20 +299,28 @@ after a disconnect still carries the MDE.
  		    params->mode != IEEE80211_MODE_INFRA ||
  		    params->mgmt_frame_protection != MGMT_FRAME_PROTECTION_REQUIRED ||
  		    params->pairwise_suite != WPA_CIPHER_CCMP ||
-@@ -2313,6 +2490,12 @@
- #endif
- 	if (sae && bsd_sae_enable(drv, params->bssid) < 0)
+@@ -2311,9 +2503,19 @@
+ 	if (sae && drv->sae_key_epoch && bsd_sae_prepare_iface(drv) < 0)
  		goto fail;
+ #endif
+-	if (sae && bsd_sae_enable(drv, params->bssid) < 0)
++	if (sae && bsd_sae_enable(drv, params->bssid, 1) < 0)
++		goto fail;
 +	drv->sae_ft_akm = sae && params->key_mgmt_suite == WPA_KEY_MGMT_FT_SAE;
 +#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
 +    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
-+	if (sae)
++	if (ft_psk && bsd_sae_enable(drv, params->bssid,
++				     IEEE80211_SAE_MODE_FT_PSK) < 0)
+ 		goto fail;
++	if (sae || ft_psk)
 +		bsd_ft_offer(drv, params);
-+#endif
  #endif
++#endif
++	(void) ft_psk;
  #if defined(__NetBSD__) && defined(IEEE80211_IOC_STA_MGMT)
  	if (bsd_sta_associate(drv, params) < 0)
-@@ -2684,6 +2867,16 @@
+ 		goto fail;
+@@ -2684,6 +2886,17 @@
  #ifdef IEEE80211_SAE_CAP_KEY_EPOCH
  			drv->sae_key_epoch = !!(req.i_val & IEEE80211_SAE_CAP_KEY_EPOCH);
  #endif
@@ -283,7 +329,8 @@ after a disconnect still carries the MDE.
 +			drv->sae_ft = !!(req.i_val & IEEE80211_SAE_CAP_FT);
 +			if (drv->sae_ft) {
 +				drv->capa.key_mgmt |=
-+					WPA_DRIVER_CAPA_KEY_MGMT_FT_SAE;
++					WPA_DRIVER_CAPA_KEY_MGMT_FT_SAE |
++					WPA_DRIVER_CAPA_KEY_MGMT_FT_PSK;
 +				drv->capa.flags |=
 +					WPA_DRIVER_FLAGS_UPDATE_FT_IES;
 +			}
@@ -291,7 +338,7 @@ after a disconnect still carries the MDE.
  		}
  	}
  #endif
-@@ -2961,6 +3154,10 @@
+@@ -2961,6 +3174,10 @@
  #endif
  #endif
  	.send_external_auth_status = bsd_sae_auth_status,
