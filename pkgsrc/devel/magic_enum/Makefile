@@ -1,6 +1,6 @@
 # $NetBSD$
 
-DISTNAME=	magic_enum-0.9.8
+DISTNAME=	magic_enum-0.10.0
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=Neargye/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
