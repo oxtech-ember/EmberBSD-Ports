@@ -16,6 +16,7 @@ parser.add_argument('--source', type=Path, required=True,
                     help='prepared wx source containing generated configure')
 parser.add_argument('--shell', required=True)
 parser.add_argument('--pkg-config', required=True)
+parser.add_argument('--awk', required=True)
 parser.add_argument('--work-parent', type=Path, required=True)
 args = parser.parse_args()
 
@@ -105,11 +106,21 @@ def check_installed_config(work, provider_result, cross):
     })
     template = (args.source / 'wx-config.in').read_text()
     relocated = work / 'relocated-provider'
+    build_libdir = work / 'cross[1].sysroot/usr/pkg/lib'
+    if cross:
+        values['WXCONFIG_LIBS'] = f'-L{build_libdir} -lbaseprovider -L{build_libdir}'
     for shared in (0, 1):
         for monolithic in (0, 1):
             values.update(SHARED=str(shared), MONOLITHIC=str(monolithic))
             configured = re.sub(r'@([A-Za-z0-9_]+)@',
                                 lambda match: values.get(match[1], ''), template)
+            if cross:
+                lib_filter = Path(__file__).resolve().parents[1] / 'files/wx-config-libs.awk'
+                configured = subprocess.run(
+                    [args.awk, '-f', str(lib_filter)], input=configured,
+                    env={**os.environ, 'WX_BUILD_LIBDIR': str(build_libdir)},
+                    text=True, capture_output=True, check=True).stdout
+                assert str(build_libdir) not in configured
             script = work / f'wx-config-{cross}-{shared}-{monolithic}'
             script.write_text(configured)
             result = subprocess.run([args.shell, str(script), f'--prefix={relocated}',
@@ -120,6 +131,11 @@ def check_installed_config(work, provider_result, cross):
             assert '-L' not in result.stdout.replace(f'-L{relocated}/lib', ''), result.stdout
             for provider in ('scintilla-core', 'lexilla-access', 'lexilla'):
                 assert (f'-l{provider}' in result.stdout) == (not shared), result.stdout
+            if cross and not shared:
+                base = subprocess.check_output(
+                    [args.shell, str(script), f'--exec-prefix={relocated}', '--libs', 'base'],
+                    text=True)
+                assert '-lbaseprovider' in base and f'-L{relocated}/lib' in base, base
     print(f"{'cross' if cross else 'native'} installed static/shared wx-config relocation PASS")
 
 

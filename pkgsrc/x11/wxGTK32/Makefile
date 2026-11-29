@@ -161,6 +161,13 @@ post-install:
 	${INSTALL_DATA} ${WRKSRC}/docs/readme.txt ${DESTDIR}${PREFIX}/${DOCDIR}
 	${LN} -sf ../libexec/wx-3.2/wxrc ${DESTDIR}${PREFIX}/bin/wxrc-3.2
 	${LN} -sf ../libexec/wx-3.2/wx-config ${DESTDIR}${PREFIX}/bin/wx-config-3.2
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+	${RUN} for config in ${DESTDIR:Q}${PREFIX:Q}/lib/wx/config/*; do \
+	  ${SETENV} WX_BUILD_LIBDIR=${CROSS_DESTDIR:Q}${PREFIX:Q}/lib \
+	    ${AWK} -f ${FILESDIR:Q}/wx-config-libs.awk "$$config" > ${WRKDIR:Q}/wx-config.target; \
+	  ${INSTALL_SCRIPT} ${WRKDIR:Q}/wx-config.target "$$config"; \
+	done
+.endif
 
 .if ${OPSYS} != "Darwin"
 .include "../../graphics/MesaLib/buildlink3.mk"

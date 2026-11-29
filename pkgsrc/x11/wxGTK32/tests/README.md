@@ -1029,7 +1029,7 @@ is disabled because it would remove existing wx public APIs.
 
 ```sh
 python3 tests/scintilla-selection.py --source /prepared/wxWidgets \
-  --shell /native/bin/mksh --pkg-config /native/bin/pkg-config \
+  --shell /native/bin/mksh --pkg-config /native/bin/pkg-config --awk /native/bin/nawk \
   --work-parent /work/tmp
 ```
 
@@ -1041,6 +1041,9 @@ paths remain in build-only `EXTRALIBS_STC`. Installed `wx-config --prefix`
 resolves the common providers in the selected prefix. Static/shared and
 monolithic variants are covered. Base-only consumers do not gain editor link
 dependencies. A shared wx consumer links the wx STC DSO.
+The cross installation maps the SDK library directory in `wx-config`
+to the consumer's library directory. The fixture checks a relocated
+`--exec-prefix` and the static provider flags.
 
 The optional CMake static export discovers ScintillaCore and Lexilla with
 `find_dependency`; shared and STC-disabled exports do not require their
