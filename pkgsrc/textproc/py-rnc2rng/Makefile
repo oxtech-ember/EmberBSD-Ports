@@ -1,7 +1,7 @@
 # $NetBSD$
 # Origin: EmberBSD contributors (AI-assisted). Shared upstream Python dependency.
 
-DISTNAME=	rnc2rng-2.8.0
+DISTNAME=	rnc2rng-2.9.0
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	textproc python
 MASTER_SITES=	${MASTER_SITE_PYPI:=r/rnc2rng/}

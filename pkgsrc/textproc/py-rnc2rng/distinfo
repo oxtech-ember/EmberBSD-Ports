@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (rnc2rng-2.8.0.tar.gz) = db9a4052a18b088cce36a7739df37dabfbaf701e4ef706f5bea119e0ce2f3b29
-SHA512 (rnc2rng-2.8.0.tar.gz) = 2236fd21a533a7064c2ff7e5ea30b836990c5eb6a4de1d367bdd4a9a044b4fb3d24a7f2b954659a6d3e0bf15de897dfc73faebe049c1ac75aec03c0a019a8a5d
-Size (rnc2rng-2.8.0.tar.gz) = 24596 bytes
+BLAKE2s (rnc2rng-2.9.0.tar.gz) = 0812319cca4da84f56ba3336bb54c4d7d83918e3c2b97c18c7566017569b9b69
+SHA512 (rnc2rng-2.9.0.tar.gz) = 5003926916e656f8b6b72ae0eb8914f7c35b49d9cd9bea5af75518626ffa8e7bf29541c8ab7ace17c47d6771c3d8144e7ff6217e8465d271383a2b746a1ffcdb
+Size (rnc2rng-2.9.0.tar.gz) = 31713 bytes

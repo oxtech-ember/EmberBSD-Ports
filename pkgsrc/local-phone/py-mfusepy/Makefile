@@ -1,5 +1,5 @@
 # EmberBSD: FUSE ctypes bindings for libfuse 2 and 3 (mtkclient dep).
-DISTNAME=	mfusepy-3.1.1
+DISTNAME=	mfusepy-3.2.0
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	filesystems python
 MASTER_SITES=	${MASTER_SITE_PYPI:=m/mfusepy/}

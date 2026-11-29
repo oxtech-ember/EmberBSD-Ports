@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.74 2026/09/13 13:32:26 wiz Exp $
 
-DISTNAME=	urwid-5.1.3
+DISTNAME=	urwid-5.2.1
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	devel python
 MASTER_SITES=	${MASTER_SITE_PYPI:=u/urwid/}

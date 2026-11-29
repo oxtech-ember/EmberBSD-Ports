@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (mfusepy-3.1.1.tar.gz) = a72506eb624ee8750863452c0c8c493f9ce40ddb0c27f2a196270d6f7953eece
-SHA512 (mfusepy-3.1.1.tar.gz) = 3d2b2d7531998bccd2b218e31983efd0b1d0854c9f4af3a88922fb89a55cd5c4e6972fa50031cae29f553b599686ad9dd1cb84134989fb876a9fa3b34f64547f
-Size (mfusepy-3.1.1.tar.gz) = 34549 bytes
+BLAKE2s (mfusepy-3.2.0.tar.gz) = deb25473d45eec7fec26e3acbaeec2a578cffd65a7f12cf1798b97f92d891b87
+SHA512 (mfusepy-3.2.0.tar.gz) = d9e789ac8c46e36531dfb7b21df0160ead806fe89ea63bb9e636c84cafdc31520508b8ecddc33bef838064f9d9bf7ecbb66aa46a01eb4b3b33d6b8bd20b96f0d
+Size (mfusepy-3.2.0.tar.gz) = 78172 bytes

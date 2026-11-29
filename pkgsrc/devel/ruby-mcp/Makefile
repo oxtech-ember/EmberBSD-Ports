@@ -1,6 +1,6 @@
 # $NetBSD$
 
-DISTNAME=	mcp-1.11.0
+DISTNAME=	mcp-1.12.0
 CATEGORIES=	devel
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
