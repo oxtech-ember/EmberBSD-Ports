@@ -1,7 +1,9 @@
 $NetBSD$
 
-Adapt Chromium PFFFT patches 01-rmv_printf, 02-decl_validate_simd, and
-03-malloca from chromium/src revision 40c5dfa29b9818dbd7acf7f083e03c5334e02160:
+Retain Chromium PFFFT patches 01-rmv_printf and 02-decl_validate_simd from
+chromium/src revision 40c5dfa29b9818dbd7acf7f083e03c5334e02160. Upstream
+1.3.2 now provides aligned MSVC stack allocation, so the 03-malloca patch is
+no longer required:
 https://chromium.googlesource.com/chromium/src/+/40c5dfa29b9818dbd7acf7f083e03c5334e02160/third_party/pffft/patches/
 Keep the common diagnostic API and upstream license notices.
 
@@ -19,89 +21,8 @@ Keep the common diagnostic API and upstream license notices.
    /* opaque struct holding internal stuff (precomputed twiddle factors)
       this struct can be shared by many threads as it contains only
       read-only data.
---- src/pffft.c.orig
-+++ src/pffft.c
-@@ -67,6 +67,10 @@
- #  define COMPILER_GCC
- #endif
- 
-+#ifdef COMPILER_MSVC
-+#  include <malloc.h>
-+#endif
-+
- #include <stdlib.h>
- #include <stdint.h>
- #include <stdio.h>
-@@ -78,11 +82,13 @@
- #  define NEVER_INLINE(return_type) return_type __attribute__ ((noinline))
- #  define RESTRICT __restrict
- #  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ varname__[size__];
-+#  define VLA_ARRAY_ON_STACK_FREE(varname__) ((void)0)
- #elif defined(COMPILER_MSVC)
- #  define ALWAYS_INLINE(return_type) __forceinline return_type
- #  define NEVER_INLINE(return_type) __declspec(noinline) return_type
- #  define RESTRICT __restrict
--#  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ *varname__ = (type__*)_alloca(size__ * sizeof(type__))
-+#  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ *varname__ = (type__*)_malloca(size__ * sizeof(type__))
-+#  define VLA_ARRAY_ON_STACK_FREE(varname__) do { if ((varname__) != NULL) _freea(varname__); } while (0)
- #endif
- 
- 
---- src/pffft_double.c.orig
-+++ src/pffft_double.c
-@@ -88,11 +88,13 @@
- #  define NEVER_INLINE(return_type) return_type __attribute__ ((noinline))
- #  define RESTRICT __restrict
- #  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ varname__[size__];
-+#  define VLA_ARRAY_ON_STACK_FREE(varname__) ((void)0)
- #elif defined(COMPILER_MSVC)
- #  define ALWAYS_INLINE(return_type) __forceinline return_type
- #  define NEVER_INLINE(return_type) __declspec(noinline) return_type
- #  define RESTRICT __restrict
--#  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ *varname__ = (type__*)_alloca(size__ * sizeof(type__))
-+#  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ *varname__ = (type__*)_malloca(size__ * sizeof(type__))
-+#  define VLA_ARRAY_ON_STACK_FREE(varname__) do { if ((varname__) != NULL) _freea(varname__); } while (0)
- #endif
- 
- 
 --- src/pffft_priv_impl.h.orig
 +++ src/pffft_priv_impl.h
-@@ -1708,6 +1708,9 @@
-   /* temporary buffer is allocated on the stack if the scratch pointer is NULL */
-   int stack_allocate = (scratch == 0 ? Ncvec*2 : 1);
-   VLA_ARRAY_ON_STACK(v4sf, scratch_on_stack, stack_allocate);
-+#ifdef COMPILER_MSVC
-+  if (scratch == NULL && scratch_on_stack == NULL) abort();
-+#endif
- 
-   const v4sf *vinput = (const v4sf*)finput;
-   v4sf *voutput      = (v4sf*)foutput;
-@@ -1767,6 +1770,7 @@
-     ib = !ib;
-   }
-   assert(buff[ib] == voutput);
-+  VLA_ARRAY_ON_STACK_FREE(scratch_on_stack);
- }
- 
- void FUNC_ZCONVOLVE_ACCUMULATE(const SETUP_STRUCT *s, const float *a, const float *b, float *ab, float scaling) {
-@@ -2029,6 +2033,9 @@
-   /* temporary buffer is allocated on the stack if the scratch pointer is NULL */
-   int stack_allocate = (scratch == 0 ? Ncvec*2 : 1);
-   VLA_ARRAY_ON_STACK(v4sf, scratch_on_stack, stack_allocate);
-+#ifdef COMPILER_MSVC
-+  if (scratch == NULL && scratch_on_stack == NULL) abort();
-+#endif
-   float *buff[2];
-   int ib;
-   if (scratch == 0) scratch = scratch_on_stack;
-@@ -2075,6 +2082,7 @@
-     ib = !ib;
-   }
-   assert(buff[ib] == output);
-+  VLA_ARRAY_ON_STACK_FREE(scratch_on_stack);
- }
- 
- #define pffft_zconvolve_accumulate_nosimd FUNC_ZCONVOLVE_ACCUMULATE
 @@ -2199,31 +2207,24 @@
    memcpy(a3.f, f+12, 4*sizeof(float));
  

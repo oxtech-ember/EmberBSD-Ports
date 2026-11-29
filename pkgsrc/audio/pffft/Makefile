@@ -1,6 +1,6 @@
 # $NetBSD$
 # Origin: EmberBSD contributors (AI-assisted).
-DISTNAME= pffft-1.3.1
+DISTNAME= pffft-1.3.2
 CATEGORIES= audio
 MASTER_SITES= ${MASTER_SITE_GITHUB:=marton78/}
 GITHUB_TAG= v${PKGVERSION_NOREV}
