@@ -1,6 +1,6 @@
 # $NetBSD$
 
-DISTNAME=	aravis-0.8.36
+DISTNAME=	aravis-0.8.37
 PKGREVISION=	1
 CATEGORIES=	multimedia
 MASTER_SITES=	${MASTER_SITE_GITHUB:=AravisProject/}
@@ -48,7 +48,7 @@ PKGCONFIG_OVERRIDE+=		output/meson-private/aravis-0.8.pc
 .include "../../textproc/libxml2/buildlink3.mk"
 .include "../../mk/bsd.fast.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	2	# Reissue the occupied AArch64 name.
+PKGREVISION=	2
 .endif
 
 .include "../../mk/bsd.pkg.mk"
