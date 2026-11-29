@@ -10,8 +10,9 @@ import subprocess
 import tempfile
 
 parser = argparse.ArgumentParser()
-for name in ('bmake', 'makeconf', 'pkgsrc', 'make-module-dir', 'temp-root'):
+for name in ('bmake', 'makeconf', 'pkgsrc', 'make-module-dir'):
     parser.add_argument('--' + name, type=Path, required=True)
+parser.add_argument('--temp-root', type=Path, default=Path(tempfile.gettempdir()))
 a = parser.parse_args()
 paths = {name: getattr(a, name).resolve(strict=True) for name in
          ('bmake', 'makeconf', 'pkgsrc', 'make_module_dir', 'temp_root')}
