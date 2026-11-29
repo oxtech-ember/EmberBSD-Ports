@@ -95,7 +95,7 @@ x11/kf6-qqc2-desktop-style	qqc2-desktop-style-6.32.0.tar.xz	57269c662c25d0ccea96
 x11/qt6-qtbase	qtbase-everywhere-src-6.12.0.tar.xz	a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307	https://download.qt.io/archive/qt/6.12/6.12.0/submodules/qtbase-everywhere-src-6.12.0.tar.xz
 x11/qt6-qtserialport	qtserialport-everywhere-src-6.12.0.tar.xz	ba8886a54eee466e57c9fa1341255cc09c462c84baab3ee7b19d67cdbcbd71c3	https://download.qt.io/archive/qt/6.12/6.12.0/submodules/qtserialport-everywhere-src-6.12.0.tar.xz
 x11/qt6-qttranslations	qttranslations-everywhere-src-6.12.0.tar.xz	85929c0c30d6f273f23bd879bb69803ea17b010ab73cab2f8abf95357f6f6bbb	https://download.qt.io/archive/qt/6.12/6.12.0/submodules/qttranslations-everywhere-src-6.12.0.tar.xz
-www/litehtml	litehtml-0.10.tar.gz	7700eced92847d34ad9846b138cf195a9c974b519be70de58797880ae9da649e	https://github.com/litehtml/litehtml/archive/refs/tags/v0.10.tar.gz
+www/litehtml	twidget-866f0971e7cc5cdeaa07571d9095a94a68b31c96.tar.gz	d490487b711e02374f2332e1f08f548feed29bf1f6985a7de7b17f6c37715feb	https://github.com/TelegramMessenger/twidget/archive/866f0971e7cc5cdeaa07571d9095a94a68b31c96.tar.gz
 www/gumbo-parser	gumbo-parser-0.14.1.tar.gz	ba5d13b9b508ec693613b3b61518163aced38f8e885f7e28dc047348a4e61365	https://codeberg.org/grisha/gumbo-parser/archive/0.14.1.tar.gz
 x11/plasma6-kdecoration	kdecoration-6.8.3.tar.xz	77435cc9dda43ff14e6b99cfb08498ace7730f995fc4ab4c21d6be2d1a6c73a1	https://download.kde.org/stable/plasma/6.8.3/kdecoration-6.8.3.tar.xz
 devel/plasma6-kwayland	kwayland-6.8.3.tar.xz	00090254b86f1774e296b4dc7d69d073ee08efb75419c9b5d0955eeae0378a56	https://download.kde.org/stable/plasma/6.8.3/kwayland-6.8.3.tar.xz
