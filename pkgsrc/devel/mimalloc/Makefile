@@ -31,6 +31,8 @@ post-extract:
 
 INSTALLATION_DIRS+=	lib/cmake/mimalloc
 
+.include "../../mk/bsd.prefs.mk"
+
 PLIST_VARS+=	darwin-embed
 .if ${OPSYS} == "Darwin"
 PLIST.darwin-embed=	yes
