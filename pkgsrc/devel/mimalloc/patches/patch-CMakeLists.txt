@@ -5,17 +5,17 @@ Origin: EmberBSD (AI-assisted).
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -1408,7 +1408,11 @@
+@@ -1408,7 +1408,9 @@
    endif()
  
-   # Rust crate tests (only if `cargo` is available)
+-  # Rust crate tests (only if `cargo` is available)
 -  find_program(MI_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin")
+-  if(MI_CARGO AND NOT (CMAKE_CROSSCOMPILING OR MI_DEBUG_TSAN OR MI_DEBUG_UBSAN OR (MI_TRACK STREQUAL "ASAN")))
++  # Rust crate tests are enabled only by the package's explicit test option.
 +  if(MI_CARGO_COMMAND)
 +    separate_arguments(MI_CARGO NATIVE_COMMAND "${MI_CARGO_COMMAND}")
-+  else()
-+    find_program(MI_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin")
 +  endif()
-   if(MI_CARGO AND NOT (CMAKE_CROSSCOMPILING OR MI_DEBUG_TSAN OR MI_DEBUG_UBSAN OR (MI_TRACK STREQUAL "ASAN")))
++  if(MI_CARGO_COMMAND AND NOT (CMAKE_CROSSCOMPILING OR MI_DEBUG_TSAN OR MI_DEBUG_UBSAN OR (MI_TRACK STREQUAL "ASAN")))
      message(STATUS "Add Rust crate tests (using ${MI_CARGO})")
      set(mi_cargo_args test --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/contrib/rust/Cargo.toml"
 @@ -1438,7 +1442,7 @@

@@ -1,7 +1,7 @@
 # $NetBSD$
 
 PKG_OPTIONS_VAR=		PKG_OPTIONS.mimalloc
-PKG_SUPPORTED_OPTIONS=	malloc-override dynamic-tls generic-arch
+PKG_SUPPORTED_OPTIONS=	malloc-override dynamic-tls generic-arch rust-tests
 # Preserve the existing package behavior, including pinned mold's allocator.
 PKG_SUGGESTED_OPTIONS=	malloc-override
 # NetBSD packages must run on the baseline CPU for their target ABI.

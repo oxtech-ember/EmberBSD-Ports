@@ -1,8 +1,8 @@
 # Shared mimalloc allocator
 
-This recipe updates the pinned pkgsrc mimalloc provider to upstream 3.7.0.
+This recipe updates the pinned pkgsrc mimalloc provider to upstream 3.7.1.
 It keeps the C API, shared library major version 3 and upstream tests. The
-source is the official [v3.7.0 release](https://github.com/microsoft/mimalloc/releases/tag/v3.7.0),
+source is the official [v3.7.1 release](https://github.com/microsoft/mimalloc/releases/tag/v3.7.1),
 with the archive checksums in `distinfo`.
 
 `PKG_OPTIONS.mimalloc` supports `malloc-override`, enabled by default to preserve
@@ -65,7 +65,8 @@ preservation of the source policy boundary:
 python3 -B -I -S pkgsrc/devel/mimalloc/tests/pkgsrc-options.py \
   --pkgsrc /absolute/completed-pkgsrc --bmake /absolute/native/bin/bmake \
   --makeconf /absolute/native-mk.conf --shell /absolute/native/bin/mksh \
-  --patch /absolute/declared/patch --distdir /absolute/distfiles
+  --patch /absolute/declared/patch --distdir /absolute/distfiles \
+  --work /absolute/SDK-local/test-work
 ```
 
 For an installed native SDK, pass `--installed-sdk` with its host makeconf.
@@ -74,7 +75,9 @@ No CMake configure, allocator compilation or consumer execution is implied by
 that check. Normal package, upstream tests, allocator/thread/TLS and selected
 Node addon checks follow with the native compiler and shared provider.
 
-The Rust binding tests use `lang/rust/emberbsd-cargo.mk`, with the recipe's
+The ordinary C library build does not require Rust. Select
+`PKG_OPTIONS.mimalloc+=rust-tests` to include the Rust binding test in CTest.
+That option uses `lang/rust/emberbsd-cargo.mk`, with the recipe's
 `Cargo.lock` and four checksum-verified crates. CMake receives the selected
 Cargo command and `--offline --locked` arguments. It retains its normal CMake
 build/install targets; Cargo only compiles the upstream binding test when CTest

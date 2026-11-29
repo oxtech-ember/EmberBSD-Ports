@@ -21,14 +21,6 @@ TEST_TARGET=		test
 LDFLAGS.NetBSD+=	-lpthread
 
 CMAKE_CONFIGURE_ARGS+=	-DMI_INSTALL_TOPLEVEL=ON
-# Rust tests use the same recipe sources and the common explicit Cargo owner.
-CARGO_WRKSRC=		${WRKSRC}/contrib/rust
-CMAKE_CONFIGURE_ARGS+=	-DMI_CARGO_COMMAND:STRING=${CARGO:Q}
-CMAKE_CONFIGURE_ARGS+=	-DMI_CARGO_OPTIONS:STRING=--offline\;--locked\;-j${_MAKE_JOBS_N}
-
-post-extract:
-	${CP} ${FILESDIR}/Cargo.lock ${CARGO_WRKSRC}/Cargo.lock
-
 INSTALLATION_DIRS+=	lib/cmake/mimalloc
 
 .include "../../mk/bsd.prefs.mk"
@@ -60,16 +52,28 @@ post-install:
 
 .include "options.mk"
 
+# Cargo is required only when the upstream Rust binding test is selected.
+.if !empty(PKG_OPTIONS:Mrust-tests)
+CARGO_WRKSRC=		${WRKSRC}/contrib/rust
+CMAKE_CONFIGURE_ARGS+=	-DMI_CARGO_COMMAND:STRING=${CARGO:Q}
+CMAKE_CONFIGURE_ARGS+=	-DMI_CARGO_OPTIONS:STRING=--offline\;--locked\;-j${_MAKE_JOBS_N}
+
+post-extract:
+	${CP} ${FILESDIR}/Cargo.lock ${CARGO_WRKSRC}/Cargo.lock
+.endif
+
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 do-test:
 	${FAIL_MSG} "Run mimalloc C/Rust tests on the selected target; do not execute target binaries on the build host"
 .endif
 
 .include "../../devel/cmake/build.mk"
+.if !empty(PKG_OPTIONS:Mrust-tests)
 .include "cargo-depends.mk"
 # Cargo uses libunwind only while building the optional Rust tests. The
 # installed mimalloc libraries do not require the target runtime.
 BUILDLINK_DEPMETHOD.libunwind= build
 .include "../../lang/rust/emberbsd-cargo.mk"
+.endif
 .include "../../mk/atomic64.mk"
 .include "../../mk/bsd.pkg.mk"

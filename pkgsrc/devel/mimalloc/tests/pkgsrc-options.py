@@ -15,12 +15,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('pkgsrc','bmake','makeconf','shell','patch','distdir'):
         parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--work',type=Path,required=True,
+                        help='parent directory for temporary test files')
     parser.add_argument('--installed-sdk', action='store_true',
                         help='use the configured native SDK instead of its bootstrap makeconf')
     args=parser.parse_args()
     recipe=Path(__file__).resolve().parents[1]
     ports=recipe.parents[2]
-    with tempfile.TemporaryDirectory(prefix='mimalloc-options-') as temporary:
+    args.work.mkdir(parents=True,exist_ok=True)
+    os.environ['TMPDIR']=str(args.work)
+    with tempfile.TemporaryDirectory(prefix='mimalloc-options-',dir=args.work) as temporary:
         root=Path(temporary).resolve();view=root/'pkgsrc';view.mkdir()
         for entry in args.pkgsrc.iterdir():
             if entry.name not in ('devel','mk'):
@@ -46,7 +50,17 @@ def main():
         applied = subprocess.run([*patch_args, '-C', '-R'], cwd=view, text=True, capture_output=True)
         if applied.returncode:
             result = subprocess.run([*patch_args, '-N'], cwd=view, text=True, capture_output=True)
-            assert result.returncode == 0, (result.stdout, result.stderr)
+            # A shared export may already contain earlier hunks. Verify every
+            # required result after applying the remaining patch hunks.
+            mold = (view/'devel/mold/Makefile').read_text()
+            descriptions = (view/'mk/defaults/options.description').read_text()
+            for marker in ('PKGREVISION=\t1', 'MIMALLOC_REQUIRE_OVERRIDE=\tyes'):
+                assert marker in mold, (result.stdout, result.stderr, marker)
+            for marker in ('dynamic-tls\t\tUse dlopen-compatible',
+                           'generic-arch\t\tDisable allocator',
+                           'malloc-override\t\tReplace ordinary',
+                           'rust-tests\t\tRun mimalloc'):
+                assert marker in descriptions, (result.stdout, result.stderr, marker)
         base=[str(args.bmake),'-m',str(args.bmake.parent.parent/'share/mk'),'SHELL='+str(args.shell),
               'MAKECONF='+str(args.makeconf),'DISTDIR='+str(args.distdir),
               'WRKOBJDIR='+str(root/'objects')]
@@ -70,8 +84,20 @@ def main():
             for key,value in zip(('OVERRIDE','TLS_MODEL','OPT_ARCH'),expected):
                 assert '-DMI_'+key+'='+value in flags,flags
             run('mimalloc',*extra,'EMBER_CARGO_PREFIX=/unconfigured-rust','EMBER_CARGO_HOST_CC=/unconfigured-cc','fetch','checksum')
+        # Release builds are C-only. Rust tools are selected only for the
+        # explicit Rust binding test option, including a normal `bmake test`.
+        release_tools=run('mimalloc','-V','${TOOL_DEPENDS}')
+        release_cmake=run('mimalloc','-V','${CMAKE_CONFIGURE_ARGS}')
+        release_test=run('mimalloc','-V','${TEST_TARGET}')
+        assert 'rust-bin' not in release_tools,release_tools
+        assert 'MI_CARGO_COMMAND' not in release_cmake,release_cmake
+        assert release_test.strip()=='test',release_test
+        rust_tools=run('mimalloc','PKG_OPTIONS.mimalloc=rust-tests','-V','${TOOL_DEPENDS}')
+        rust_cmake=run('mimalloc','PKG_OPTIONS.mimalloc=rust-tests','-V','${CMAKE_CONFIGURE_ARGS}')
+        assert 'rust-bin' in rust_tools,rust_tools
+        assert 'MI_CARGO_COMMAND' in rust_cmake,rust_cmake
         vendor=root/'vendor';vendor.mkdir()
-        output=run('mimalloc','EMBER_CARGO_PREFIX=/unconfigured-rust',
+        output=run('mimalloc','PKG_OPTIONS.mimalloc=rust-tests','EMBER_CARGO_PREFIX=/unconfigured-rust',
                    'CARGO_VENDOR_DIR='+str(vendor),'TOOL_PYTHONBIN='+sys.executable,
                    'ember-cargo-configure',success=False)
         assert 'selected rustc must be an absolute executable' in output,output

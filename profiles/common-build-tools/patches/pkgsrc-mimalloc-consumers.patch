@@ -46,3 +46,8 @@
  manual			Include manual.
  marble			Enable marble (virtual globe) support.
  mariadb			Enable MariaDB support.
+@@ -860,3 +860,4 @@
+ rust			Enable Rust support.
+ rust-cargo-static	Build cargo semi-statically with built-in curl+openssl
++rust-tests		Run mimalloc's upstream Rust binding tests.
+ rust-internal-llvm	Use Rust internal LLVM in builds.
