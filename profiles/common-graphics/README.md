@@ -429,11 +429,15 @@ compositor and all installed/dynamically loaded graphics consumers.
 ## Provenance and verification
 
 The recipe base is pkgsrc `fff4deb639a1a640476203c80f752fb77b6cb14b`.
-The shared libffi 3.8.0nb2 recipe rebases its inherited PowerPC header patch.
+The previous shared libffi 3.8.0nb2 recipe rebased its inherited PowerPC header patch.
 It preserves both original ILP32 guards. The [source regression](tests/libffi-rebase.rb)
 reproduces the stale hunk failure and applies all thirteen canonical patches.
 It checks the exact rejected hunk, independent of host diagnostic wording.
-This source check does not test PowerPC execution.
+Run `ruby tests/libffi-rebase.rb DISTFILES NEW_WORK` from this directory. The
+test uses its immutable fixture of the patch from pinned pkgsrc commit
+`e2c81ca38b63d2ed47daa302149ccafe52579157`. Pass a pkgsrc checkout as the
+third argument to test against another pinned source tree. This source check
+does not test PowerPC execution.
 [sources.tsv](sources.tsv) records original URLs and SHA256; distinfo also
 records BLAKE2s, SHA512, size and filtered patch SHA1. Original RCS identifiers,
 ownership and licences are retained. Local work is AI-assisted and has not

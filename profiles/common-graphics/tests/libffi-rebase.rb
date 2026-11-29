@@ -8,9 +8,8 @@ require 'open3'
 
 abort 'Usage: libffi-rebase.rb DISTFILES NEW_WORK [PINNED_PKGSRC]' unless (2..3).cover?(ARGV.size)
 profile = File.expand_path('..', __dir__)
-ports = File.expand_path('../..', profile)
 archives, work = ARGV.take(2).map { |path| File.expand_path(path) }
-pkgsrc = File.expand_path(ARGV[2] || ports + '/upstream/pkgsrc')
+pkgsrc = File.expand_path(ARGV[2] || __dir__ + '/fixtures/libffi/pkgsrc')
 recipe = profile + '/../../pkgsrc/devel/libffi'
 original_recipe = pkgsrc + '/devel/libffi'
 archive = archives + '/libffi-3.8.2.tar.gz'
