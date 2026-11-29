@@ -5,3 +5,5 @@ CONFIG_SAE=y
 NEED_SME=y
 # Client WNM enables BSS Transition management; RRM remains enabled by default.
 CONFIG_WNM=y
+# FT-SAE (802.11r) for drivers that advertise IEEE80211_SAE_CAP_FT.
+CONFIG_IEEE80211R=y

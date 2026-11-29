@@ -1,0 +1,324 @@
+$NetBSD$
+
+FT-SAE over the air for drivers that pass FT authentication frames through
+the BSD external SAE channel (IEEE80211_SAE_CAP_FT). The driver sends the
+FT authentication request, reports the response as EVENT_FT_RESPONSE and
+hands the reassociation elements to the kernel. In driver-SME mode, set the
+target mobility domain before building the association elements, so a join
+after a disconnect still carries the MDE.
+
+--- src/drivers/driver_bsd.c.orig
++++ src/drivers/driver_bsd.c
+@@ -15,6 +15,7 @@
+ #include "eloop.h"
+ #include "common/ieee802_11_defs.h"
+ #include "common/wpa_common.h"
++#include "common/ieee802_11_common.h"
+ 
+ #include <ifaddrs.h>
+ #include <net/if.h>
+@@ -84,6 +85,17 @@
+ #ifdef IEEE80211_SAE_CAP_SA_QUERY
+ 	int sae_query;
+ #endif
++	int sae_ft_akm;		/* the configured join uses FT-SAE */
++#endif
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++	/* Firmware FT over the air: request elements for the next transition. */
++	int sae_ft;
++	int ft_pending;		/* the firmware waits for reassociation elements */
++	int ft_offered;		/* the kernel accepted the FT request for this join */
++	u8 ft_md[MOBILITY_DOMAIN_ID_LEN];
++	u8 ft_ies[256];
++	size_t ft_ies_len;
+ #endif
+ #if defined(__NetBSD__) && defined(IEEE80211_MLME_VERSION) && \
+     defined(IEEE80211_ASSOC_EVENT_VERSION)
+@@ -369,6 +381,11 @@
+ 	u8 disabled = 0;
+ 
+ 	drv->sae_active = 0;
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++	drv->ft_pending = 0;
++	drv->ft_offered = 0;
++#endif
+ 	if (!drv->sae_configured)
+ 		return 0;
+ 	drv->sae_blocked = 1;
+@@ -410,6 +427,122 @@
+ 	return 0;
+ }
+ 
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++/*
++ * The supplicant calls this with the FT authentication request before each
++ * association in a mobility domain, and with the reassociation elements
++ * after it processed the target's FT authentication response.
++ */
++static int
++bsd_update_ft_ies(void *priv, const u8 *md, const u8 *ies, size_t ies_len)
++{
++	struct bsd_driver_data *drv = priv;
++
++	if (!drv->sae_ft || !ies || !ies_len || ies_len > sizeof(drv->ft_ies)) {
++		drv->ft_ies_len = 0;
++		return -1;
++	}
++	if (drv->ft_pending) {
++		drv->ft_pending = 0;
++		return bsd_sae_request(drv, IEEE80211_SAE_FT_IES, ies, ies_len);
++	}
++	if (!md) {
++		drv->ft_ies_len = 0;
++		return -1;
++	}
++	os_memcpy(drv->ft_md, md, MOBILITY_DOMAIN_ID_LEN);
++	os_memcpy(drv->ft_ies, ies, ies_len);
++	drv->ft_ies_len = ies_len;
++	return 0;
++}
++
++/* Offer the cached FT request when the target shares the current domain. */
++static void
++bsd_ft_offer(struct bsd_driver_data *drv,
++	     struct wpa_driver_associate_params *params)
++{
++	const u8 *mdie = get_ie(params->wpa_ie, params->wpa_ie_len,
++				WLAN_EID_MOBILITY_DOMAIN);
++	size_t len = drv->ft_ies_len;
++
++	drv->ft_ies_len = 0;
++	if (!drv->sae_ft || params->key_mgmt_suite != WPA_KEY_MGMT_FT_SAE ||
++	    !len || !mdie || mdie[1] < MOBILITY_DOMAIN_ID_LEN ||
++	    os_memcmp(mdie + 2, drv->ft_md, MOBILITY_DOMAIN_ID_LEN) != 0)
++		return;
++#if defined(__NetBSD__) && defined(IEEE80211_MLME_VERSION) && \
++    defined(IEEE80211_ASSOC_EVENT_VERSION)
++	if (!drv->sta_assoc_epoch ||
++	    os_memcmp(drv->sta_assoc_bssid, params->bssid, ETH_ALEN) == 0)
++		return;
++#endif
++	/* The kernel refuses it unless the station is still associated. */
++	if (bsd_sae_request(drv, IEEE80211_SAE_FT_IES, drv->ft_ies, len) == 0) {
++		wpa_printf(MSG_DEBUG, "BSD: FT over the air to " MACSTR,
++			   MAC2STR(params->bssid));
++		drv->ft_ies_len = len;
++		drv->ft_offered = 1;
++	} else
++		wpa_printf(MSG_DEBUG, "BSD: FT not offered; SAE authentication");
++}
++
++static int
++bsd_own_addr(struct bsd_driver_data *drv, u8 *addr)
++{
++	struct ifaddrs *ifaddrs, *ifa;
++	int ret = -1;
++
++	if (getifaddrs(&ifaddrs) == -1)
++		return -1;
++	for (ifa = ifaddrs; ifa; ifa = ifa->ifa_next) {
++		struct sockaddr_dl *sdl = (void *) ifa->ifa_addr;
++
++		if (sdl && sdl->sdl_family == AF_LINK && sdl->sdl_alen == ETH_ALEN &&
++		    os_strcmp(ifa->ifa_name, drv->ifname) == 0 &&
++		    !is_zero_ether_addr((const u8 *) LLADDR(sdl))) {
++			os_memcpy(addr, LLADDR(sdl), ETH_ALEN);
++			ret = 0;
++			break;
++		}
++	}
++	freeifaddrs(ifaddrs);
++	return ret;
++}
++
++/* When the firmware asks for external authentication of an FT join, send
++ * the FT authentication request; the response arrives as RX_FRAME. */
++static int
++bsd_ft_auth_request(struct bsd_driver_data *drv)
++{
++	u8 frame[30 + sizeof(drv->ft_ies)];
++
++	os_memset(frame, 0, 30);
++	if (!drv->ft_ies_len || bsd_own_addr(drv, frame + 10) < 0)
++		return -1;
++	frame[0] = 0xb0;
++	os_memcpy(frame + 4, drv->sae_bssid, ETH_ALEN);
++	os_memcpy(frame + 16, drv->sae_bssid, ETH_ALEN);
++	WPA_PUT_LE16(frame + 24, WLAN_AUTH_FT);
++	WPA_PUT_LE16(frame + 26, 1);
++	os_memcpy(frame + 30, drv->ft_ies, drv->ft_ies_len);
++	wpa_printf(MSG_DEBUG, "BSD: FT authentication request to " MACSTR,
++		   MAC2STR(drv->sae_bssid));
++	return bsd_sae_request(drv, IEEE80211_SAE_TX_FRAME, frame,
++			       30 + drv->ft_ies_len);
++}
++
++static void
++bsd_ft_auth_failed(struct bsd_driver_data *drv, u16 status)
++{
++	u8 st[2];
++
++	WPA_PUT_LE16(st, status ? status : WLAN_STATUS_UNSPECIFIED_FAILURE);
++	drv->ft_offered = drv->ft_pending = 0;
++	(void) bsd_sae_request(drv, IEEE80211_SAE_AUTH_STATUS, st, sizeof(st));
++}
++#endif
++
+ static int
+ bsd_sae_send_mlme(void *priv, const u8 *data, size_t len, int noack,
+ 		  unsigned int freq, const u16 *csa_offs, size_t csa_offs_len,
+@@ -1423,7 +1556,8 @@
+ 	    params->pairwise_suite == WPA_CIPHER_CCMP &&
+ 	    params->group_suite == WPA_CIPHER_CCMP &&
+ 	    (params->key_mgmt_suite == WPA_KEY_MGMT_PSK ||
+-	     (params->key_mgmt_suite == WPA_KEY_MGMT_SAE &&
++	     ((params->key_mgmt_suite == WPA_KEY_MGMT_SAE ||
++	       params->key_mgmt_suite == WPA_KEY_MGMT_FT_SAE) &&
+ 	      params->mgmt_frame_protection == MGMT_FRAME_PROTECTION_REQUIRED));
+ 	bsd_sta_tx_status(drv, 0, 0, 0, 0);
+ 	bsd_sta_scan_clear(drv);
+@@ -1583,13 +1717,45 @@
+ 			    req->len > IEEE80211_SAE_DATA_MAX || req->len > n - hdr ||
+ 			    os_memcmp(req->bssid, drv->sae_bssid, ETH_ALEN) != 0)
+ 				break;
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++			if (req->op == IEEE80211_SAE_START && drv->ft_offered) {
++				if (bsd_ft_auth_request(drv) < 0)
++					bsd_ft_auth_failed(drv, 0);
++				break;
++			}
++			if (req->op == IEEE80211_SAE_RX_FRAME && drv->ft_offered &&
++			    req->len >= 30 && req->data[0] == 0xb0 &&
++			    WPA_GET_LE16(req->data + 24) == WLAN_AUTH_FT &&
++			    WPA_GET_LE16(req->data + 26) == 2) {
++				u16 status = WPA_GET_LE16(req->data + 28);
++
++				wpa_printf(MSG_DEBUG, "BSD: FT authentication status %u",
++					   status);
++				if (status != WLAN_STATUS_SUCCESS) {
++					bsd_ft_auth_failed(drv, status);
++					break;
++				}
++				drv->ft_pending = 1;
++				event.ft_ies.ies = req->data + 30;
++				event.ft_ies.ies_len = req->len - 30;
++				event.ft_ies.ft_action = 0;
++				os_memcpy(event.ft_ies.target_ap, req->bssid, ETH_ALEN);
++				wpa_supplicant_event(drv->ctx, EVENT_FT_RESPONSE, &event);
++				if (drv->ft_pending)
++					bsd_ft_auth_failed(drv, 0);
++				break;
++			}
++#endif
+ 			if (req->op == IEEE80211_SAE_START && req->len <= 32) {
+ 				event.external_auth.action = EXT_AUTH_START;
+ 				event.external_auth.bssid = req->bssid;
+ 				event.external_auth.ssid = req->data;
+ 				event.external_auth.ssid_len = req->len;
+-				event.external_auth.key_mgmt_suite = RSN_AUTH_KEY_MGMT_SAE;
++				event.external_auth.key_mgmt_suite = drv->sae_ft_akm ?
++					RSN_AUTH_KEY_MGMT_FT_SAE : RSN_AUTH_KEY_MGMT_SAE;
+ 				wpa_supplicant_event(drv->ctx, EVENT_EXTERNAL_AUTH, &event);
++
+ 			} else if (req->op == IEEE80211_SAE_RX_FRAME && req->len >= 30) {
+ 				event.rx_mgmt.frame = req->data;
+ 				event.rx_mgmt.frame_len = req->len;
+@@ -1623,6 +1789,10 @@
+ 		case RTM_IEEE80211_REASSOC:
+ 			if (drv->is_ap)
+ 				break;
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++			drv->ft_pending = drv->ft_offered = 0;
++#endif
+ #if defined(__NetBSD__) && defined(IEEE80211_MLME_VERSION) && \
+     defined(IEEE80211_ASSOC_EVENT_VERSION)
+ 			if (drv->opmode == IEEE80211_M_STA &&
+@@ -1660,6 +1830,10 @@
+ 		case RTM_IEEE80211_DISASSOC:
+ 			if (drv->is_ap)
+ 				break;
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++			drv->ft_pending = drv->ft_offered = 0;
++#endif
+ #if defined(__NetBSD__) && defined(IEEE80211_MLME_VERSION) && \
+     defined(IEEE80211_ASSOC_EVENT_VERSION)
+ 			if (drv->opmode == IEEE80211_M_STA) {
+@@ -2225,7 +2399,10 @@
+ 	if (sae) {
+ 		drv->sae_blocked = 1;
+ 		if (!(drv->capa.key_mgmt & WPA_DRIVER_CAPA_KEY_MGMT_SAE) ||
+-		    params->key_mgmt_suite != WPA_KEY_MGMT_SAE ||
++		    (params->key_mgmt_suite != WPA_KEY_MGMT_SAE &&
++		     !(params->key_mgmt_suite == WPA_KEY_MGMT_FT_SAE &&
++		       (drv->capa.key_mgmt &
++			WPA_DRIVER_CAPA_KEY_MGMT_FT_SAE))) ||
+ 		    params->mode != IEEE80211_MODE_INFRA ||
+ 		    params->mgmt_frame_protection != MGMT_FRAME_PROTECTION_REQUIRED ||
+ 		    params->pairwise_suite != WPA_CIPHER_CCMP ||
+@@ -2313,6 +2490,12 @@
+ #endif
+ 	if (sae && bsd_sae_enable(drv, params->bssid) < 0)
+ 		goto fail;
++	drv->sae_ft_akm = sae && params->key_mgmt_suite == WPA_KEY_MGMT_FT_SAE;
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++	if (sae)
++		bsd_ft_offer(drv, params);
++#endif
+ #endif
+ #if defined(__NetBSD__) && defined(IEEE80211_IOC_STA_MGMT)
+ 	if (bsd_sta_associate(drv, params) < 0)
+@@ -2684,6 +2867,16 @@
+ #ifdef IEEE80211_SAE_CAP_KEY_EPOCH
+ 			drv->sae_key_epoch = !!(req.i_val & IEEE80211_SAE_CAP_KEY_EPOCH);
+ #endif
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++			drv->sae_ft = !!(req.i_val & IEEE80211_SAE_CAP_FT);
++			if (drv->sae_ft) {
++				drv->capa.key_mgmt |=
++					WPA_DRIVER_CAPA_KEY_MGMT_FT_SAE;
++				drv->capa.flags |=
++					WPA_DRIVER_FLAGS_UPDATE_FT_IES;
++			}
++#endif
+ 		}
+ 	}
+ #endif
+@@ -2961,6 +3154,10 @@
+ #endif
+ #endif
+ 	.send_external_auth_status = bsd_sae_auth_status,
++#if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE) && \
++    defined(IEEE80211_SAE_CAP_FT) && defined(CONFIG_IEEE80211R)
++	.update_ft_ies = bsd_update_ft_ies,
++#endif
+ #endif
+ #endif /* HOSTAPD */
+ 	.set_freq		= bsd_set_freq,
+--- wpa_supplicant/wpa_supplicant.c.orig
++++ wpa_supplicant/wpa_supplicant.c
+@@ -4807,6 +4807,17 @@
+ 	wpa_s->mscs_setup_done = false;
+ #endif /* CONFIG_NO_ROBUST_AV */
+ 
++#ifdef CONFIG_IEEE80211R
++	/* The association elements include the MDE only for the stored
++	 * mobility domain. A disconnection clears it, so take it from the
++	 * selected BSS before building them. */
++	if (bss && !(wpa_s->drv_flags & WPA_DRIVER_FLAGS_SME)) {
++		const u8 *mdie = wpa_bss_get_ie(bss, WLAN_EID_MOBILITY_DOMAIN);
++
++		if (mdie && mdie[1] >= MOBILITY_DOMAIN_ID_LEN)
++			wpa_sm_set_ft_params(wpa_s->wpa, mdie, 2 + mdie[1]);
++	}
++#endif /* CONFIG_IEEE80211R */
+ 	wpa_ie = wpas_populate_assoc_ies(wpa_s, bss, ssid, &params, NULL);
+ 	if (!wpa_ie) {
+ 		wpas_connect_work_done(wpa_s);
