@@ -163,12 +163,16 @@ for dependency lists and API reference generation. Generated build-tree GIR
 files keep their explicit first search path. Native documentation is unchanged.
 This AI-assisted recipe binding changes no target code or ABI.
 The configure and build environments select the common Python query launcher.
-`tests/webkit-gi-launcher.py` checks actual pkgsrc metadata for both APIs, the
-release FindGI module, the launcher configuration check, native behavior and
-the missing-launcher refusal. This check does not use SSH or run target code.
-A complete configure still requires the native prerequisite packages and a
-real target query configuration. No GType values, target offsets or configure
-answers are invented.
+In replay mode, WebKit reads the recipe's stored GObject data for the selected
+source version and target ABI. Each namespace XML file is an input to its GIR.
+When an XML file changes in a configured build, Ninja updates the affected GIR
+and its dependent typelibs. The cross-bulk builder checks the recorded inputs before it
+reuses a work directory. Replay requires the native tools and target GIR directory. To collect missing data on an EmberBSD target, configure capture mode.
+See [GObject introspection dumps](gi-dumps.md).
+
+`tests/webkit-gi-launcher.py` checks the release FindGI module and pkgsrc
+configuration for both APIs. It verifies the replay input edges and the native,
+live and capture configurations using CMake and Ninja.
 
 The recipe removes the separate older `devel/libatomic` runtime dependency.
 Its cross preflight verifies the actual GCC16 driver, literal target triplet,
