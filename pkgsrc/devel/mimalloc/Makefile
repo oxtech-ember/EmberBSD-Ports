@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.18 2026/08/06 19:20:58 adam Exp $
 
-DISTNAME=	mimalloc-3.7.0
+DISTNAME=	mimalloc-3.7.1
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Darwin"
 PKGREVISION=	1
