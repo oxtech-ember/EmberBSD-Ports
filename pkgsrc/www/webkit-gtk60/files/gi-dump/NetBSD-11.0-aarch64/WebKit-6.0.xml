@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: www/webkit-gtk60
-package: webkit-gtk60-2.54.2
+package: webkit-gtk60-2.54.3
 program: WebKit-6.0
 types-sha256: 4da88792e5e26e3677143db3bbbe66b6b3c6fb70773e565a265006aaaca7de02
 dump-sha256: d76a0b165b9d61c23db4f0212afad73696fbb4da7359901fc98fdb42839a18a2
