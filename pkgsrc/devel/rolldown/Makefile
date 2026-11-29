@@ -86,6 +86,7 @@ do-test:
 
 do-install:
 	cd ${WRKSRC}/npm/package && ${PAX} -rw . ${DESTDIR}${PREFIX}/lib/node_modules/rolldown
+	${RM} -f ${DESTDIR}${PREFIX}/lib/node_modules/rolldown/dist/shared/binding-XhiChhlU.mjs.orig
 	${INSTALL_LIB} ${EMBER_CARGO_OUTPUT}/${EMBER_CARGO_TARGET}/release/librolldown_binding.${ROLLDOWN_DYLIB_SUFFIX} \
 	    ${DESTDIR:Q}${PREFIX:Q}/${EMBER_CARGO_INSTALLED_CDYLIB:Q}
 .if ${OPSYS} == "Darwin"
