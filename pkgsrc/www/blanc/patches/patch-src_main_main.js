@@ -2,6 +2,7 @@ $NetBSD$
 
 Ember Browser package identity, updater and isolated web application mode.
 Keep the saved session when the recovery window closes without a choice.
+Give a page in HTML fullscreen the whole window.
 Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main/main.js
@@ -75,7 +76,80 @@ Origin: EmberBSD contributors (AI-assisted).
      const runtime = resolveExternalRuntime();
      withWindowRuntime(runtime, () => {
        openExternalUrls(urlsFromArgv(commandLine));
-@@ -3316,7 +3326,7 @@
+@@ -2074,6 +2084,72 @@
+   wc.once('destroyed', () => linkActivations.delete(id));
+ });
+ 
++// Electron makes the window fullscreen for a page in HTML fullscreen. Resize
++// the page view too. Without this, it stays below the strip.
++const htmlFullscreenContents = new WeakSet();
++function pageIsFullscreen(runtime = rt()) {
++  const tab = tabs.get(runtime.activeTabId);
++  const wc = tab ? presentationContents(tab) : null;
++  return !!wc && htmlFullscreenContents.has(wc);
++}
++function endPageFullscreen(wc) {
++  wc.executeJavaScript('document.exitFullscreen().catch(() => {})', true).catch(() => {});
++}
++// On X11 the desktop can end native fullscreen, and Chromium does not notice:
++// the page stays in HTML fullscreen and isFullScreen() stays true. The window
++// size shows this. Bring the strip back in that case. The window covers the
++// display only some time after the page enters, so wait until it did.
++function noteNativeFullscreen(runtime) {
++  if (!pageIsFullscreen(runtime)) {
++    runtime.coveredDisplay = false;
++    return;
++  }
++  const bounds = runtime.window.getBounds();
++  const display = screen.getDisplayMatching(bounds).bounds;
++  if (bounds.width >= display.width - 2 && bounds.height >= display.height - 2) {
++    runtime.coveredDisplay = true;
++    return;
++  }
++  if (!runtime.coveredDisplay) return;
++  runtime.coveredDisplay = false;
++  const wc = presentationContents(tabs.get(runtime.activeTabId));
++  htmlFullscreenContents.delete(wc);
++  endPageFullscreen(wc);
++  if (runtime.window.isFullScreen()) runtime.window.setFullScreen(false);
++}
++app.on('web-contents-created', (_event, wc) => {
++  let owner = null;
++  const relayout = () => {
++    owner = windowRuntimes.runtimeForTab(tabIdByWebContentsId.get(wc.id)) ?? owner;
++    const runtime = owner;
++    if (!runtime?.window || runtime.window.isDestroyed()) return;
++    withWindowRuntime(runtime, () => {
++      restackAboveTabViews();
++      noteNativeFullscreen(runtime);
++      resizeActiveView();
++    });
++  };
++  wc.on('enter-html-full-screen', () => {
++    htmlFullscreenContents.add(wc);
++    relayout();
++  });
++  wc.on('leave-html-full-screen', () => {
++    htmlFullscreenContents.delete(wc);
++    relayout();
++  });
++  // A page that closes in fullscreen would leave the window fullscreen, and
++  // no command of the browser ends that.
++  wc.once('destroyed', () => {
++    if (!htmlFullscreenContents.delete(wc)) return;
++    // Not inside the native destructor.
++    setImmediate(() => {
++      const window = owner?.window;
++      if (isQuitting || owner?.closing || !window || window.isDestroyed()) return;
++      if (!pageIsFullscreen(owner) && window.isFullScreen()) window.setFullScreen(false);
++    });
++  });
++});
++
+ function flushExternalUrls() {
+   externalUrlHandoff.flush();
+ }
+@@ -3316,7 +3392,7 @@
   *  for a fresh profile while the test profile has completed first run. */
  let firstRunPendingForTest = false;
  function firstRunPending() {
@@ -84,7 +158,7 @@ Origin: EmberBSD contributors (AI-assisted).
  }
  
  /** Nothing is archived before this wall-clock time: launch, resume and a
-@@ -3629,7 +3639,7 @@
+@@ -3629,7 +3705,7 @@
  
  function currentChromeLayout(content = rt().window.getContentBounds()) {
    const { width, height } = content;
@@ -93,15 +167,33 @@ Origin: EmberBSD contributors (AI-assisted).
      width,
      height,
      chromeHeight: stripCovered() ? islandAutoHideModule.coveredStripHeight(process.platform) : rt().chromeHeight,
-@@ -3637,6 +3647,7 @@
+@@ -3637,6 +3713,7 @@
      tabLayout,
      verticalTabsWidth: verticalTabsPreferredWidth,
    });
-+  return webAppMode ? fullPageLayout(layout, width, height) : layout;
++  return webAppMode || pageIsFullscreen() ? fullPageLayout(layout, width, height) : layout;
  }
  
  /* ---- Island proximity ---------------------------------------------------
-@@ -4435,6 +4446,7 @@
+@@ -3714,7 +3791,7 @@
+ }
+ 
+ function islandHoverEligible(runtime) {
+-  if (!islandHoverOpen) return false;
++  if (!islandHoverOpen || pageIsFullscreen(runtime)) return false;
+   return runtime.islandHoverCapable === true && !islandStripHidden(runtime) &&
+     runtime.window && !runtime.window.isDestroyed() && runtime.window.isFocused() &&
+     !runtime.overlayMode && !runtime.utilitySheetUrl && !runtime.glanceTabId &&
+@@ -4085,7 +4162,7 @@
+  * there, so the strip drops it while hidden. */
+ function syncStripHidden(runtime = rt()) {
+   if (!runtime.chromeReady || !runtime.window || runtime.window.isDestroyed()) return;
+-  const hidden = stripCovered(runtime);
++  const hidden = stripCovered(runtime) || pageIsFullscreen(runtime);
+   if (runtime.stripHiddenSent === hidden) return;
+   runtime.stripHiddenSent = hidden;
+   runtime.window.webContents.send('chrome:strip-hidden', hidden);
+@@ -4435,6 +4512,7 @@
   * floating Island: restack when one does. Cheap when the order is right.
   */
  function keepIslandFloatOnTop(runtime = rt()) {
@@ -109,7 +201,15 @@ Origin: EmberBSD contributors (AI-assisted).
    const window = runtime.window;
    if (!runtime.islandFloat || !window || window.isDestroyed()) return;
    const children = window.contentView.children;
-@@ -5133,7 +5145,7 @@
+@@ -4667,6 +4745,7 @@
+ 
+ /** The drawn geometry of the visible split, or null. */
+ function splitGeometry(layout = currentChromeLayout()) {
++  if (pageIsFullscreen()) return null;
+   const split = visibleSplitOf();
+   if (!split) return null;
+   const focusedIndex = Math.max(0, split.tabIds.indexOf(rt().activeTabId));
+@@ -5133,7 +5212,7 @@
  
  function currentTabBounds(tab) {
    const layout = currentChromeLayout();
@@ -118,7 +218,7 @@ Origin: EmberBSD contributors (AI-assisted).
    if (split) {
      const index = split.split.tabIds.indexOf(tab?.id);
      return index >= 0 ? split.panes[index].content : layout.pageBounds;
-@@ -7224,6 +7236,7 @@
+@@ -7224,6 +7303,7 @@
  }
  
  function broadcastTabs() {
@@ -126,12 +226,12 @@ Origin: EmberBSD contributors (AI-assisted).
    blockingProviders?.refresh();
    for (const [id, popup] of ublockPopups) {
      if (popup.runtime.activeTabId !== popup.tabId || popup.runtime.window?.isDestroyed()) closeUblockPopup(id);
-@@ -7272,11 +7285,11 @@
+@@ -7272,11 +7352,11 @@
    const card = glanceTab ? glanceCardGeometry(layout) : null;
    const cardView = liveGlanceCardView();
    // Mid-slide (auto-hide), page panes move toward their final bounds.
 -  const slide = rt().islandSlide;
-+  const slide = webAppMode ? null : rt().islandSlide;
++  const slide = webAppMode || pageIsFullscreen() ? null : rt().islandSlide;
    const place = (bounds) => slide
      ? islandAutoHideModule.slidingBounds(bounds, { stripTop: layout.pageBounds.y, animatedTop: slide.top })
      : bounds;
@@ -140,7 +240,7 @@ Origin: EmberBSD contributors (AI-assisted).
    if (split) {
      split.split.tabIds.forEach((id, index) => {
        const pane = tabs.get(id);
-@@ -9413,6 +9426,7 @@
+@@ -9413,6 +9493,7 @@
  });
  
  function createTab(url = newTabUrl(), { private: isPrivate = false, groupId = null, view = null, pinned = false, muted = false, restoreHistory = null, openerTabId = null, openedInBackground = false, asleep = false, title = null, favicon = null, customTitle = null, pinnedHomeUrl = null, lastViewedAt = null, adoptView = null, allowLocalFile = false, inheritsDocumentPolicy = false, httpReferrer = null, managedExtension = false } = {}) {
@@ -148,7 +248,27 @@ Origin: EmberBSD contributors (AI-assisted).
    if (/^chrome-extension:/i.test(url) && (isPrivate || !managedExtension)) return null;
    // Official builds load a granted local HTML file; a DRM build keeps a
    // granted local-file record as an inert placeholder (src/main/inert-local-file.js).
-@@ -11570,7 +11584,8 @@
+@@ -9673,6 +9754,8 @@
+  * overlay and the permission prompt.
+  */
+ function restackAboveTabViews() {
++  // Split View attaches the other panes after the active one.
++  if (pageIsFullscreen()) attachTabViewToWindow(tabs.get(rt().activeTabId));
+   restackGlanceCard();
+   const sheet = rt().utilitySheetUrl ? liveUtilitySheet() : null;
+   if (sheet) rt().window.contentView.addChildView(sheet.view);
+@@ -9724,6 +9807,10 @@
+   const wc = liveContents(tab);
+   if (!wc || tabs.get(tab.id) !== tab || windowRuntimes.runtimeForTab(tab.id) !== rt() ||
+       !hasLiveWindow()) return false;
++  // A page that leaves the screen ends its fullscreen, also when it is kept
++  // for "reopen closed tab".
++  const onScreen = presentationContents(tab);
++  if (onScreen && htmlFullscreenContents.has(onScreen)) endPageFullscreen(onScreen);
+   if (wc.isFocused()) rt().window.webContents.focus();
+   setTabViewVisible(tab, false);
+   if (retainManagedRoot && rootManagedExtensionView(tab)) return true;
+@@ -11570,7 +11657,8 @@
      // killed the main process. closeTab (see its own `if (wc && ...)` guard)
      // already treats this as nullable; this path did not.
      const wc = liveContents(tab);
@@ -158,7 +278,7 @@ Origin: EmberBSD contributors (AI-assisted).
    });
  }
  
-@@ -12536,7 +12551,43 @@
+@@ -12536,7 +12624,43 @@
    return withWindowRuntime(runtime, () => buildMenuForRuntime(runtime));
  }
  
@@ -202,7 +322,7 @@ Origin: EmberBSD contributors (AI-assisted).
    const isMac = process.platform === 'darwin';
    // On Windows/Linux native menus a lone "&" marks the next char as an Alt
    // mnemonic and is swallowed; a literal ampersand must be doubled. macOS
-@@ -13181,10 +13232,22 @@
+@@ -13181,10 +13305,22 @@
    return withWindowRuntime(runtime, () => createMainWindowForRuntime(runtime, options));
  }
  
@@ -227,7 +347,7 @@ Origin: EmberBSD contributors (AI-assisted).
  }
  
  // `inactive`: shown without taking focus (a background routed link, #1199).
-@@ -13214,10 +13277,10 @@
+@@ -13214,10 +13350,10 @@
      // A mini window (#1138) isn't saved, so it keeps no placement either: it
      // opens small on the display under the pointer.
      ...(runtime.mini ? miniWindowPlacement() : windowStatePersistenceOptions(runtime.id)),
@@ -240,7 +360,7 @@ Origin: EmberBSD contributors (AI-assisted).
      titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
      ...(windowIcon ? { icon: windowIcon } : {}),
      webPreferences: {
-@@ -13236,7 +13299,7 @@
+@@ -13236,7 +13372,7 @@
    // native window title bound to profile identity across loads and reloads.
    newWindow.on('page-title-updated', bindWindowRuntime(runtime, (event) => {
      event.preventDefault();
@@ -249,7 +369,15 @@ Origin: EmberBSD contributors (AI-assisted).
    }));
    // The strip's own 68px band. Its document IS the window, so no offset.
    watchCursorFor(newWindow.webContents, { x: 0, y: 0 },
-@@ -13331,6 +13394,11 @@
+@@ -13265,6 +13401,7 @@
+   createOverlay();
+   rt().window.on('resize', bindWindowRuntime(runtime, () => {
+     hidePillTooltip(runtime);
++    noteNativeFullscreen(runtime);
+     resizeActiveView();
+     scheduleSampleTint(tabs.get(runtime.activeTabId));
+   }));
+@@ -13331,6 +13468,11 @@
      // window from a newer Blanc version on screen.
      beforeWindowClose: (effect) => {
        if (sessionReadOnly || effect === 'dock' || effect === 'mini') return { ok: true };
@@ -261,7 +389,7 @@ Origin: EmberBSD contributors (AI-assisted).
        if (effect === 'quit') {
          const result = checkpointWorkspaceSession(runtime);
          if (result.ok) sessionHeldForQuit = true;
-@@ -13456,6 +13524,10 @@
+@@ -13456,6 +13598,10 @@
      runtime,
      () => {
        runtime.chromeReady = true;
@@ -272,7 +400,7 @@ Origin: EmberBSD contributors (AI-assisted).
        dockReopenLifecycle.onChromeReady();
        syncStripHidden(runtime);
      }
-@@ -15608,7 +15680,7 @@
+@@ -15608,7 +15754,7 @@
        // re-inks when the layout is changed from Settings or another window.
        layout: current.newtabLayout,
        privacy: {
@@ -281,7 +409,7 @@ Origin: EmberBSD contributors (AI-assisted).
          searchSuggestions: current.searchSuggestions,
          usagePing: current.usagePing,
        },
-@@ -16895,12 +16967,13 @@
+@@ -16895,12 +17041,13 @@
    // broadcasts are temporarily prevented from overwriting this snapshot.
    await resumePendingProfileDeletions();
    recaseSavedGroupNamesOnce();
@@ -297,7 +425,7 @@ Origin: EmberBSD contributors (AI-assisted).
    const savedWindows = windows
      .filter((saved) => !pendingProfileIds.has(saved.profileId))
      .map((saved) => {
-@@ -16994,7 +17067,7 @@
+@@ -16994,7 +17141,7 @@
        runtime.groups = savedWorkspace ? saved.groups : [];
        runtime.closedSlot = savedWorkspace ? clampClosedSlot(saved.closedSlot, saved.groups.length) : 0;
        runtime.closedSlotIds = runtime.groups.map((group) => group.id);
@@ -306,7 +434,7 @@ Origin: EmberBSD contributors (AI-assisted).
      });
      startupRuntimes.push(runtime);
      if (savedWorkspace) {
-@@ -17039,7 +17112,7 @@
+@@ -17039,7 +17186,7 @@
    if (recoveryRequired) {
      createStartupRuntime(recoveryHostWindow(), { savedWorkspace: false });
    } else {
@@ -315,7 +443,7 @@ Origin: EmberBSD contributors (AI-assisted).
    }
    focusedRuntime = recoveryRequired
      ? startupRuntimes[0]
-@@ -17255,15 +17328,27 @@
+@@ -17255,15 +17402,27 @@
  
      // Cold-start URL handoff waits until the blocker decision and session
      // restore are both complete.
