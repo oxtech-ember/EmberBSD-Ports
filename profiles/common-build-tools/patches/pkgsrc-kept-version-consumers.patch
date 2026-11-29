@@ -2157,15 +2157,6 @@ py-Willow takes cv2 from opencv-contrib, the one cv2, which has CascadeClassifie
  PLIST.tls=		yes
 --- a/security/zoneminder/Makefile
 +++ b/security/zoneminder/Makefile
-@@ -8,7 +8,7 @@
- NAME_DIST=	ZoneMinder
- NAME_LOWER=	zoneminder
- PKGNAME=	${DISTNAME:S/${NAME_DIST}-/${NAME_LOWER}-/}
--PKGREVISION=	3
-+PKGREVISION=	4
- DISTNAME=	${NAME_DIST}-${VERSION}
- WRKSRC=		${WRKDIR}/${NAME_LOWER}-${GITHUB_TAG}
- CATEGORIES=	security
 @@ -149,11 +149,10 @@
  PTHREAD_AUTO_VARS=	yes
  .include "../../mk/pthread.buildlink3.mk"
