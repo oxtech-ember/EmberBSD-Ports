@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main.c.orig
 +++ src/main.c
-@@ -40,6 +40,32 @@
+@@ -41,6 +41,32 @@
  #include "options.h"
  #include "tables.h"
  #include "parse.h"
@@ -38,7 +38,7 @@ Origin: EmberBSD contributors (AI-assisted).
  
  static char flex_version[] = FLEX_VERSION;
  
-@@ -293,7 +319,14 @@
+@@ -292,7 +318,14 @@
  	setlocale (LC_MESSAGES, "");
          setlocale (LC_CTYPE, "");
  	textdomain (PACKAGE);
@@ -53,9 +53,9 @@ Origin: EmberBSD contributors (AI-assisted).
  #endif
  #endif
  
-@@ -320,7 +353,16 @@
- 
- 	output_chain = filter_create_int(NULL, filter_tee_header, env.headerfilename);
+@@ -350,7 +383,16 @@
+ 	output_chain = filter_create_int(NULL, filter_tee_header,
+ 					 cxx_header_file () ? NULL : env.headerfilename);
  	if ( !(m4 = getenv("M4"))) {
 +#ifdef FLEX_DARWIN_M4
 +		static char installed_m4[PATH_MAX];

@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.66 2024/04/30 12:06:15 cheusov Exp $
 
-DISTNAME=	flex-2.7.3
+DISTNAME=	flex-2.7.12
 CATEGORIES=	devel lang
 MASTER_SITES=	${MASTER_SITE_GITHUB:=westes/}
 GITHUB_RELEASE=	v${PKGVERSION_NOREV}
