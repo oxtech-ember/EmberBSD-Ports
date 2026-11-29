@@ -9,7 +9,7 @@ Export the release version and an ABI-major shared-library name.
  add_library(PFFFT ${FLOAT_SOURCES} ${DOUBLE_SOURCES} src/pffft_common.c src/pffft_priv_impl.h include/pffft/pffft.hpp )
  add_library(PFFFT::PFFFT ALIAS PFFFT)
 -set_target_properties(PFFFT PROPERTIES OUTPUT_NAME "pffft")
-+set_target_properties(PFFFT PROPERTIES OUTPUT_NAME "pffft" VERSION 1.3.1 SOVERSION 1)
++set_target_properties(PFFFT PROPERTIES OUTPUT_NAME "pffft" VERSION ${PFFFT_RELEASE_VERSION} SOVERSION 1)
  target_compile_definitions(PFFFT PRIVATE _USE_MATH_DEFINES)
  target_activate_c_compiler_warnings(PFFFT)
  if (PFFFT_USE_SCALAR_VECT)

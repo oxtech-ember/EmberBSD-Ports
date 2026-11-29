@@ -3,6 +3,6 @@ $NetBSD$
 BLAKE2s (pffft-1.3.2.tar.gz) = f9f6d45f0e6c36309f9141f340de45ff5772ed82604c35bfe55898b6cc589cdf
 SHA512 (pffft-1.3.2.tar.gz) = c06dd3a8b5843eee15353f0d717948b6baaa203ecf7d01d43c89e82ad74b4716bb118d9ae754d25e8b02309c2831e03bcf2e0dc089d7227d14b60473cceb2b24
 Size (pffft-1.3.2.tar.gz) = 1873745 bytes
-SHA1 (patch-cmake-version) = 0d3977610bba5df5babea2f2da716af2ec505e54
+SHA1 (patch-cmake-version) = 989107e2638d1548bf10fc39c31eba8d9ce82f1b
 SHA1 (patch-neon-alignment) = e1ce2166d5c84668d548222514c6562ada391cb0
 SHA1 (patch-zz-chromium-compat) = 406ae64bac629412afe7663e15d1ea73ccb2571c
