@@ -1,5 +1,9 @@
 # Qt 6.12 target package acceptance
 
+This page records tested Qt 6.12.0 packages and their hashes. It is historical
+evidence; it does not establish package or target acceptance for Qt 6.12.1.
+The current 6.12.1 source pins belong to the [toolkit manifest](../sources.tsv).
+
 The AArch64 Qtbase runtime and SDK pass independent full GCC 16.2 builds,
 complete upstream staging, manifest partition checks and ordinary pkgsrc QA.
 The runtime installs on EmberBSD and the SDK installs in the cross sysroot.
@@ -17,10 +21,12 @@ This metadata check is separate from the consumer package build.
 
 ## Packages and provenance
 
-The [toolkit manifest](../sources.tsv) pins the original Qt 6.12 archives and
-SHA256. The base pkgsrc revision is
+The table below records SHA256 values for the tested 6.12.0 packages. The
+manifest now pins Qt 6.12.1 source archives; those packages still need builds
+and target acceptance. The base pkgsrc revision for the table is
 `fff4deb639a1a640476203c80f752fb77b6cb14b`. Target objects use the common
-GCC 16.2 toolchain and EmberBSD sysroot. Host generators use Qt 6.12.0.
+GCC 16.2 toolchain and EmberBSD sysroot. Host generators for these tested
+packages used Qt 6.12.0.
 Prefixes remain `/usr/pkg` and `/usr/pkg/qt6`.
 
 | Package | SHA256 |

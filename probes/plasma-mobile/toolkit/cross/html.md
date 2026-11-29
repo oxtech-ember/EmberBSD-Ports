@@ -1,18 +1,19 @@
 # HTML dependencies for QtTools
 
-Qt Assistant uses the shared litehtml renderer. The toolkit selects
-[litehtml 0.10](https://github.com/litehtml/litehtml/releases/tag/v0.10) and
-[gumbo-parser 0.14.1](https://codeberg.org/grisha/gumbo-parser/src/tag/0.14.1).
-Original archives, SHA256 and recipe checksums are in
-[the toolkit manifest](../sources.tsv). Original pkgsrc recipe ownership and
-upstream licences are retained. These packages belong to EmberBSD-Ports.
+Qt Assistant uses the shared litehtml renderer. The recipe keeps the
+compatibility package name `litehtml-0.10`; its current source candidate is
+[TelegramMessenger/twidget commit 866f0971e7cc5cdeaa07571d9095a94a68b31c96](https://github.com/TelegramMessenger/twidget/commit/866f0971e7cc5cdeaa07571d9095a94a68b31c96).
+The toolkit manifest records the source archive URL and SHA256. The related
+[gumbo-parser 0.14.1](https://codeberg.org/grisha/gumbo-parser/src/tag/0.14.1)
+remains a shared dependency. The old litehtml artifact below does not verify
+this new source candidate; rebuild and target acceptance remain pending.
 
 The litehtml recipe retains the shared-library and private gumbo-link patches.
 Its full PLIST includes the new parser, encoding, gradient and font headers;
 the removed `tstring_view.h` is no longer listed. Consumers use one external
 gumbo library. Both the shared and static gumbo libraries remain packaged.
 
-## Confirmed on CM5
+## Historical 2026-10-12 evidence for the previous litehtml source
 
 On 2026-10-12, GCC16 cross builds passed ordinary package checks for files,
 ELF dependencies, interpreters, permissions, PIE, RELRO, RPATH and work paths.
@@ -38,7 +39,7 @@ The tests ran in the same boot. Installed library hashes are:
 - `libgumbo.so.4.0.1`: `39d5a41bfd50c30d318342254ce4a686e7f39d6a0ef2809bef92919374af4223`.
 - `liblitehtml.so.0.0.0`: `dcdc617173f089983c6b24fe631b2450bdd86b4e1f1732d3f06fe4e729f29695`.
 
-## Source analysis and correction
+## Historical source analysis and correction for litehtml 0.10
 
 Cppcheck 2.22 checked the actual 12-file gumbo and 59-file litehtml compile
 configurations. It found two negative shifts in litehtml's CSS keyword parser.
