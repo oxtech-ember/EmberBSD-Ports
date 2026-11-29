@@ -128,6 +128,21 @@ class ScopedUpdateTests(unittest.TestCase):
         after = untouched.stat()
         self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
 
+    def test_patch_failure_reports_source_output_and_gpatch_hunk(self):
+        self.newer_inputs()
+        write(self.ports, 'patches/fixture.patch',
+              '--- a/cat/pkg/Makefile\n+++ b/cat/pkg/Makefile\n'
+              '@@ -1 +1 @@\n-PKGNAME=wrong-1\n+PKGNAME=fixture-2\n')
+        commit(self.ports, 'change patch preimage')
+
+        result = self.update()
+
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('patches/fixture.patch', result.stderr)
+        self.assertIn('cat/pkg', result.stderr)
+        self.assertIn('Hunk #1 FAILED', result.stderr)
+        self.assert_refused_unchanged(result)
+
     def test_initial_dirty_input_is_replayed_for_scoped_update(self):
         write(self.ports, 'resources/owner.txt', 'dirty-before\n')
         second = self.work / 'dirty-shared'

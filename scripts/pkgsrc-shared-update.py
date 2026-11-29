@@ -562,9 +562,18 @@ def _locked(directory, ports, git, sdk, patch, packages, selected_files, ident, 
                                 raise ValueError('patch section crosses selected package')
                             matching.append(part)
                     if matching:
-                        subprocess.run([patch, '-f', '-E', '-d', str(stage), '-p1', '-F', '0', '-V', 'none', *patch_options],
-                                       input=b''.join(matching), check=True, stdout=subprocess.DEVNULL,
-                                       env=dict(os.environ, PATCH_VERSION_CONTROL='none'))
+                        result = subprocess.run(
+                            [patch, '-f', '-E', '-d', str(stage), '-p1', '-F', '0', '-V', 'none', *patch_options],
+                            input=b''.join(matching), stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE,
+                            env=dict(os.environ, PATCH_VERSION_CONTROL='none'))
+                        if result.returncode:
+                            details = '\n'.join(part.decode('utf-8', 'replace').strip()
+                                                for part in (result.stdout, result.stderr) if part).strip()
+                            output_kind = 'file' if global_file else 'package'
+                            raise ValueError(
+                                f"patch failed for {output_kind} {package} from {row[1]} "
+                                f"(exit {result.returncode}): {details or 'no patch diagnostic'}")
             for name, source in file_map(rows).items():
                 if global_file or not name.startswith(package + '/'):
                     continue
