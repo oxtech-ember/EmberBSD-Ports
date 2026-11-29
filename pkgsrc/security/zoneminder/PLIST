@@ -6495,6 +6495,7 @@ share/zoneminder/db/zm_update-1.37.80.sql
 share/zoneminder/db/zm_update-1.37.9.sql
 share/zoneminder/db/zm_update-1.38.1.sql
 share/zoneminder/db/zm_update-1.38.4.sql
+share/zoneminder/db/zm_update-1.38.5.sql
 share/zoneminder/fonts/default.zmfnt
 ${ZM_HTTPD_ROOT}/ajax/add_monitors.php
 ${ZM_HTTPD_ROOT}/ajax/alarm.php

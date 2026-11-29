@@ -24,14 +24,14 @@ Use the -m parameter to su, as ZM_WEB_USER shouldn't require a login shell.
 
 \todo Assess and report upstream.
 
---- scripts/ZoneMinder/lib/ZoneMinder/General.pm.orig	2023-02-23 21:44:01.000000000 +0000
+--- scripts/ZoneMinder/lib/ZoneMinder/General.pm.orig
 +++ scripts/ZoneMinder/lib/ZoneMinder/General.pm
-@@ -92,7 +92,7 @@ sub getCmdFormat {
+@@ -198,7 +198,7 @@
      chomp( $output );
      Debug("Test failed, '$output'");
  
--    $prefix = 'su '.$Config{ZM_WEB_USER}.q` --shell=/bin/sh --command='`;
-+    $prefix = 'su -m'.$Config{ZM_WEB_USER}.q` --shell=/bin/sh --command='`;
+-    $prefix = 'su -s /bin/sh '.$Config{ZM_WEB_USER}.q` -c '`;
++    $prefix = 'su -m '.$Config{ZM_WEB_USER}.q` -c '`;
      $suffix = q`'`;
      $command = $prefix.$null_command.$suffix;
      Debug("Testing \"$command\"");
