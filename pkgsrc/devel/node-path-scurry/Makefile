@@ -1,5 +1,5 @@
 # Origin: EmberBSD (AI-assisted); common upstream JavaScript module.
-DISTNAME= path-scurry-3.0.0
+DISTNAME= path-scurry-3.0.3
 PKGNAME= node-${DISTNAME}
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/path-scurry/-/
