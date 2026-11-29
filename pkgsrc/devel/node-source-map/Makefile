@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream source-map module.
-DISTNAME= source-map-0.6.1
-PKGNAME= node-source-map-0.6.1
+DISTNAME= source-map-0.8.0
+PKGNAME= node-source-map-0.8.0
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/source-map/-/
 EXTRACT_SUFX= .tgz

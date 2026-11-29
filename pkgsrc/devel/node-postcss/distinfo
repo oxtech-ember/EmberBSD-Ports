@@ -1,6 +1,6 @@
 $NetBSD$
 
-BLAKE2s (postcss-8.5.33.tgz) = 09387eecf8438c21bccc812ad802cf0993a2f758875671333c5829aa81118db0
-SHA512 (postcss-8.5.33.tgz) = 4551c453dfcfa751678ebfcca4026c668003ba408a85f222d793ae9c46221a4b489182e43d5bc2d6c8a85a89460d2ed7072313c7d9bf2066eba3426cd77ce19d
-Size (postcss-8.5.33.tgz) = 53183 bytes
-SHA1 (patch-package.json) = b61c944b3ee9d03e51f30f9092708e2ec6bf735d
+BLAKE2s (postcss-8.5.34.tgz) = c29cd8f355130d3ba3064cb8ecf82b2d6687ad6fba4c6f0b5529bfa8317d98ff
+SHA512 (postcss-8.5.34.tgz) = 3f54338f45d766331d6bbe02eea8959c11bdd1428d6f235400e7904415bc5fadd1b08315e7b81ebd1aa39e410b770b59fd2dbfb90164b09866c2e37cc5284b3f
+Size (postcss-8.5.34.tgz) = 53240 bytes
+SHA1 (patch-package.json) = e1ffa87d37a59521d41bdcc810e85d8a7b05f8a2

@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (node-caniuse-lite/caniuse-lite-1.0.30001826.tgz) = 234a65c55f8718631c3d220ee95773d63b916c78a76cae3f563b1e7739e68e5d
-SHA512 (node-caniuse-lite/caniuse-lite-1.0.30001826.tgz) = c1307ef6d21b2eba3f0425f02ee355d667871382fd752e9d02b303c2061f3413cc61272a0a51f21ae9e1902483b4785effaf57974b0794a801559f9f36c62d58
-Size (node-caniuse-lite/caniuse-lite-1.0.30001826.tgz) = 362480 bytes
+BLAKE2s (node-caniuse-lite/caniuse-lite-1.0.30001829.tgz) = d17a95539710227e671a2d84bef63450f1847d67fd5bd3fca00170da33e9b47c
+SHA512 (node-caniuse-lite/caniuse-lite-1.0.30001829.tgz) = 15e56f95a56bdebf9c7472185f2661b5592aae84988d86a837122dc50363bacbab504f88a8e0dac03b1bce4d361c9822d9174a89a186166f8429b5e4bbec884e
+Size (node-caniuse-lite/caniuse-lite-1.0.30001829.tgz) = 121482 bytes

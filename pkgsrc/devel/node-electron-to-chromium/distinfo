@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (node-electron-to-chromium/electron-to-chromium-1.5.492.tgz) = 0871fae958316f3ae57253e219070bb0401901c99927bfdb2a1e0d5f2ea68ee9
-SHA512 (node-electron-to-chromium/electron-to-chromium-1.5.492.tgz) = e2e32cee89a16a32a2b9dd06a802cb4dacd2ff3caf1cb4cb9835954d1f9ee819f2268e5b48dae987f268456105249998ef972df610a2486b1b145f5f2dee600f
-Size (node-electron-to-chromium/electron-to-chromium-1.5.492.tgz) = 36759 bytes
+BLAKE2s (node-electron-to-chromium/electron-to-chromium-1.5.495.tgz) = 1864a4f191c6891ee0fe377d573ea9cbd409deb8e9524879e0b5cb65c31b043e
+SHA512 (node-electron-to-chromium/electron-to-chromium-1.5.495.tgz) = 759726b4d6c3239a1e4fdb8ff59f83ee1fc7e42d66bc17b00d32e0660a3d5a0c8f9aa3974add9c9a808af7d7af3f28143a7f65c97678c3411bf003eb9018ea04
+Size (node-electron-to-chromium/electron-to-chromium-1.5.495.tgz) = 36819 bytes

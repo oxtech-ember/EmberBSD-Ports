@@ -1,6 +1,6 @@
 $NetBSD$
 
-BLAKE2s (brace-expansion-5.0.13.tgz) = 976ebc694d0fce62c77c03a96cb7a020645f5afd7a53b9b8d82698833ac59831
-SHA512 (brace-expansion-5.0.13.tgz) = 561ddd9856dce3065ea31eccf48ff42fd19f15df374aee3ec82724fce17d1a2fcffdd0079f4453ed7e0af51ee030d3210dc9370ef851e905ec9d07638e0c0dbd
-Size (brace-expansion-5.0.13.tgz) = 32333 bytes
+BLAKE2s (brace-expansion-5.1.0.tgz) = dfbdef44d169093e49ec1f4b13c099575882e738aca648f6b63b334782ceed27
+SHA512 (brace-expansion-5.1.0.tgz) = 69ad750efe3dd462a762ac5aba5dda449d2ccdec3bc8c24c7d93e7a83e383631ab657a23eb6978d4e1030e97690b8784d8ff3cbc115f2ee4b2461a46f75354be
+Size (brace-expansion-5.1.0.tgz) = 32474 bytes
 SHA1 (patch-package.json) = 08f08ea610901216a06f2395e062966232c7b874

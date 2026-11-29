@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream @colordx/core module.
-DISTNAME= core-7.3.0
-PKGNAME= node-colordx-core-7.3.0
+DISTNAME= core-7.5.0
+PKGNAME= node-colordx-core-7.5.0
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/@colordx/core/-/
 DIST_SUBDIR= node-colordx-core

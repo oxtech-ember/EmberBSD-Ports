@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (undici-types-8.13.1.tgz) = 2a35d3400955a303cfbf948a4ad99649ed5893b29364113fc39dfa4101c59abe
-SHA512 (undici-types-8.13.1.tgz) = c04b5faae3d57357bdba6661ef75d5c273dab95b86429db433fbbfe0436e58c46467c359c74badeaadc72cb74c51bf5ac0d971c4772c68656169ead9bbfd924b
-Size (undici-types-8.13.1.tgz) = 30890 bytes
+BLAKE2s (undici-types-8.14.0.tgz) = edc21c30f0d657c9cb46c2aab1bf7eb5e1bbf05631ff901371258a924453c11e
+SHA512 (undici-types-8.14.0.tgz) = 69d693a68c0e2e349e2a1c00d7e80437f17c070ff098a1fb0acc3ed35ce60c1d5301827e08e127fc27dbf515d251db2c6d939d3c146f23ac0eb9b5f2cdb8a8b5
+Size (undici-types-8.14.0.tgz) = 31044 bytes

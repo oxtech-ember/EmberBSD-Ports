@@ -1,5 +1,5 @@
 # Origin: EmberBSD (AI-assisted); common upstream JavaScript module.
-DISTNAME= lru-cache-11.5.3
+DISTNAME= lru-cache-11.5.4
 PKGNAME= node-${DISTNAME}
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/lru-cache/-/

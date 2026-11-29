@@ -1,7 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream ts-poet module.
-DISTNAME= ts-poet-6.12.0
-PKGNAME= node-ts-poet-6.12.0
-PKGREVISION= 1
+DISTNAME= ts-poet-6.12.1
+PKGNAME= node-ts-poet-6.12.1
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/ts-poet/-/
 EXTRACT_SUFX= .tgz

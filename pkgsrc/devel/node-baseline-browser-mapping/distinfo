@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (node-baseline-browser-mapping/baseline-browser-mapping-2.11.39.tgz) = 735d18bc3345bcd11e55b9af4bc9509f327fc9402f56694fce881fd4ec934e12
-SHA512 (node-baseline-browser-mapping/baseline-browser-mapping-2.11.39.tgz) = 43d6ee39886bda082b119a4898809e7194c91c209df325e4454a2416550443cba20faa0ff361785b88d69e138765857ec25beb0b9d55ed6cb450bc968e29795a
-Size (node-baseline-browser-mapping/baseline-browser-mapping-2.11.39.tgz) = 42121 bytes
+BLAKE2s (node-baseline-browser-mapping/baseline-browser-mapping-2.11.40.tgz) = 9108e26ceb389885d04fc695709d2b0b7e437cf6d0b260e0af8e57119c360d67
+SHA512 (node-baseline-browser-mapping/baseline-browser-mapping-2.11.40.tgz) = 58985a437916e7ee41a4e76e23ae1ec2fca4842c8afc81c71b98c22338af996da79183d1a30523b340db057638080af52cbacded01336462fdef6eda5c7f6c24
+Size (node-baseline-browser-mapping/baseline-browser-mapping-2.11.40.tgz) = 42173 bytes

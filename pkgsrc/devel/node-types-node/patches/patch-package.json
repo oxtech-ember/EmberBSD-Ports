@@ -9,7 +9,7 @@ Use the undici-types package from Ports.
      "scripts": {},
      "dependencies": {
 -        "undici-types": "~8.9.0"
-+        "undici-types": "~8.13.1"
++        "undici-types": "~8.14.0"
      },
      "peerDependencies": {},
-     "typesPublisherContentHash": "2a076da122503d39fe16ca3fa4236b6a47fe9b8829007bb1286ba5d287578531",
+     "typesPublisherContentHash": "ae5bd19278a6588dac6eadc769d888f78e71e8f057d6568fca42469ffce0d070",

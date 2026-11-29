@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream @primer/octicons module.
-DISTNAME= octicons-19.42.0
-PKGNAME= node-primer-octicons-19.42.0
+DISTNAME= octicons-19.43.0
+PKGNAME= node-primer-octicons-19.43.0
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/@primer/octicons/-/
 EXTRACT_SUFX= .tgz

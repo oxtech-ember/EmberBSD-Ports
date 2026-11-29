@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (lru-cache-11.5.3.tgz) = 17fddcdffa2a371ceda5d5393ef288febcb22a116519b59c979fd48b5e363bdd
-SHA512 (lru-cache-11.5.3.tgz) = 53837c160ce65b173c935547f0aafa950835f14ec58ef6f2eb05c75515ff659ec8c166d1320ad16cfd16adbe6ae4d5629ebca9e1241a9a91ca76fb5e708b7152
-Size (lru-cache-11.5.3.tgz) = 697866 bytes
+BLAKE2s (lru-cache-11.5.4.tgz) = 4d28f137e5c4f4fbeea0a67fa1af906a45a6f0ea1829d6e37a2b45402a9fa5aa
+SHA512 (lru-cache-11.5.4.tgz) = 07c9c90938bc26e49a0c1834b4176722657a8f93b60976aa29f763db86530856f28af37c299d99f912f76878f02407cbbad0fd70d9ce6c6e122205b880cb9f8b
+Size (lru-cache-11.5.4.tgz) = 802047 bytes

@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (node-node-releases/node-releases-2.0.65.tgz) = d13d270078d2d75611f283989993a85073eff31ecd90fc2f057a0b48fced0006
-SHA512 (node-node-releases/node-releases-2.0.65.tgz) = 3dfbe87ec190f8c88e4083e45fd7d4f042d45a6cb9ccbef809d41aa61fe2b262accdf1647f05dac347068b06f0ca6da14fd939fa677297c3b9590d4c0fc10798
-Size (node-node-releases/node-releases-2.0.65.tgz) = 6164 bytes
+BLAKE2s (node-node-releases/node-releases-2.0.66.tgz) = 703a63e6566ce08925bf8e89e6c7570898e5a8d673374e364ef303310a4ec3e4
+SHA512 (node-node-releases/node-releases-2.0.66.tgz) = b9231637dfd7b56cf1684d1df593477b4d0775aeb4dbc0171f75918d3b0aef59de88f09278be671920fd3174d05ffe90c7493b3a9d40cb28a7988530f5f073ae
+Size (node-node-releases/node-releases-2.0.66.tgz) = 6175 bytes

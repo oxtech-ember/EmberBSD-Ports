@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream JavaScript module.
-DISTNAME= asar-4.3.2
-PKGNAME= node-electron-asar-4.3.2
+DISTNAME= asar-4.3.4
+PKGNAME= node-electron-asar-4.3.4
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/@electron/asar/-/
 EXTRACT_SUFX= .tgz

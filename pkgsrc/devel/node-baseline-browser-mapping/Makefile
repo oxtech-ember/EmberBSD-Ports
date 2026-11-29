@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream baseline-browser-mapping module.
-DISTNAME= baseline-browser-mapping-2.11.39
-PKGNAME= node-baseline-browser-mapping-2.11.39
+DISTNAME= baseline-browser-mapping-2.11.40
+PKGNAME= node-baseline-browser-mapping-2.11.40
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/baseline-browser-mapping/-/
 DIST_SUBDIR= node-baseline-browser-mapping
