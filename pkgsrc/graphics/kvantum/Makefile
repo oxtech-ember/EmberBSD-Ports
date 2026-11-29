@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.59 2026/09/02 19:02:45 wiz Exp $
 
-DISTNAME=	Kvantum-1.1.8
+DISTNAME=	Kvantum-1.1.9
 PKGNAME=	${DISTNAME:tl}
 PKGREVISION=	1
 CATEGORIES=	graphics
