@@ -9,4 +9,4 @@ SHA1 (patch-netbsd-llvm-unwind) = a1279cbc4e88a6823fbb159d69f7c4531feb6eb8
 SHA1 (patch-bootstrap-darwin-loader) = d16df1dfa05138e03f54d151a82ba307be126cde
 SHA1 (patch-stage0-cargo-sysroot-lints) = ba33b810d2cefee6f86af40a394ca87f2ee7e998
 
-SHA1 (patch-rustc-unused-crate-dependencies) = 828ca0ae3c4734fb2f7fa52ebfb7662b1f8000b3
+SHA1 (patch-rustc-unused-crate-dependencies) = 0701f907fc5c3443f10f5b4b87bb3d6cbd1da78d
