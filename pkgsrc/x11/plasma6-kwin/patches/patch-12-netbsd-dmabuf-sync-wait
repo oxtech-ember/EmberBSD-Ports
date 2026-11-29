@@ -1,0 +1,39 @@
+$NetBSD$
+
+Wait for client DMA-BUF fences on EmberBSD before KWin uses a buffer.
+
+The kernel provides DMA_BUF_IOCTL_EXPORT_SYNC_FILE with the Linux ABI.
+Without the wait, KWin samples a client buffer that the GPU still renders.
+Implicit sync then delays the composited frame by one or more vblanks.
+
+--- src/wayland/transaction.cpp.orig
++++ src/wayland/transaction.cpp
+@@ -14,6 +14,10 @@
+ #if defined(Q_OS_LINUX)
+ #include <linux/dma-buf.h>
+ #include <xf86drm.h>
++#elif defined(Q_OS_NETBSD)
++// EmberBSD provides the DMA-BUF sync-file ioctls with the Linux ABI.
++#include <sys/dmabuf.h>
++#include <xf86drm.h>
+ #endif
+ 
+ namespace KWin
+@@ -252,7 +256,7 @@
+     entry->fences.emplace_back(std::make_unique<TransactionFence>(this, std::move(eventFd)));
+ }
+ 
+-#if defined(Q_OS_LINUX)
++#if defined(Q_OS_LINUX) || defined(Q_OS_NETBSD)
+ static FileDescriptor exportWaitSyncFile(const FileDescriptor &fileDescriptor)
+ {
+     dma_buf_export_sync_file request{
+@@ -269,7 +273,7 @@
+ 
+ void Transaction::watchDmaBuf(TransactionEntry *entry)
+ {
+-#if defined(Q_OS_LINUX)
++#if defined(Q_OS_LINUX) || defined(Q_OS_NETBSD)
+     const DmaBufAttributes *attributes = entry->buffer->dmabufAttributes();
+     if (!attributes) {
+         return;
