@@ -1,0 +1,28 @@
+$NetBSD$
+
+Query the DRI runtime directory with the freedesktop pkg-config sysroot
+rules. pkgconf otherwise adds the staging directory to this variable.
+Origin: EmberBSD contributors (AI-assisted), under the upstream MIT license.
+
+--- configure.ac.orig
++++ configure.ac
+@@ -1442,7 +1442,7 @@
+ AC_DEFINE_DIR(COMPILEDDEFAULTFONTPATH, FONTPATH, [Default font path])
+ AC_DEFINE_DIR(SERVER_MISC_CONFIG_PATH, SERVERCONFIG, [Server miscellaneous config path])
+ AC_DEFINE_DIR(BASE_FONT_PATH, FONTROOTDIR, [Default base font path])
+-dridriverdir=`$PKG_CONFIG --variable=dridriverdir dri`
++dridriverdir=`PKG_CONFIG_FDO_SYSROOT_RULES=1 $PKG_CONFIG --variable=dridriverdir dri`
+ AC_DEFINE_DIR(DRI_DRIVER_PATH, dridriverdir, [Default DRI driver path])
+ AC_DEFINE_UNQUOTED(XVENDORNAME, ["$VENDOR_NAME"], [Vendor name])
+ AC_DEFINE_UNQUOTED(XVENDORNAMESHORT, ["$VENDOR_NAME_SHORT"], [Short vendor name])
+--- configure.orig
++++ configure
+@@ -31026,7 +31026,7 @@
+   test "$prefix_NONE" && prefix=NONE
+   test "$exec_prefix_NONE" && exec_prefix=NONE
+ 
+-dridriverdir=`$PKG_CONFIG --variable=dridriverdir dri`
++dridriverdir=`PKG_CONFIG_FDO_SYSROOT_RULES=1 $PKG_CONFIG --variable=dridriverdir dri`
+ 
+   prefix_NONE=
+   exec_prefix_NONE=
