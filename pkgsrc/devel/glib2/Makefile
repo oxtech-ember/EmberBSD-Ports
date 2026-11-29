@@ -3,6 +3,21 @@
 PKGREVISION=	6
 .include "Makefile.common"
 
+# Match upstream Meson's current and interface_age formula. Stable even-minor
+# releases have current = minor * 100 and interface_age = micro.
+GLIB_VERSION_MINOR= ${PKGVERSION_NOREV:C/^[^.]*\.([^.]*).*/\1/}
+GLIB_VERSION_MICRO= ${PKGVERSION_NOREV:E}
+.if !empty(GLIB_VERSION_MINOR:M*[02468])
+GLIB_CURRENT=       ${GLIB_VERSION_MINOR}00
+GLIB_INTERFACE_AGE= ${GLIB_VERSION_MICRO}
+.else
+GLIB_VERSION_MICRO_PADDED= ${GLIB_VERSION_MICRO:C/^([0-9])$/0\1/}
+GLIB_CURRENT=       ${GLIB_VERSION_MINOR}${GLIB_VERSION_MICRO_PADDED}
+GLIB_INTERFACE_AGE= 0
+.endif
+GLIB_LIBVERSION=    0.${GLIB_CURRENT}.${GLIB_INTERFACE_AGE}
+PLIST_SUBST+=       GLIB_LIBVERSION=${GLIB_LIBVERSION}
+
 CATEGORIES=	devel gnome
 COMMENT=	Some useful routines for C programming (glib2)
 
