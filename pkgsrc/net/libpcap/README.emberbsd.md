@@ -1,15 +1,12 @@
 # Common libpcap
 
-This recipe selects the upstream stable libpcap 1.10.7 release and retains the
-pkgsrc patch inventory from pinned revision `fff4deb639a1a640476203c80f752fb77b6cb14b`.
-EmberBSD adaptations are shared by the
-package and the native OS integration. The OS owns its BPF headers and ABI.
+The shared Ports recipe selects stable libpcap 1.11.1. Upstream released it
+on 2026-11-24 and maintains the 1.11 series. [Upstream release index](https://www.tcpdump.org/#latest-releases).
 
-The [upstream release index](https://www.tcpdump.org/) listed 1.10.7 as stable
-and 1.11.0 as testing when checked on 2026-10-29.
+The package and native OS integration share the portability patches.
+EmberBSD supplies the BPF headers and ABI. The libtool build retains ELF
+SONAME 1 from the stable 1.10.7 package.
 
-A previous EmberBSD testing package used 1.11.0 and SONAME 0. Stable 1.10.7
-uses SONAME 1 because that testing package exposed APIs absent from the stable
-remote-disabled package. Explicitly replace any installed testing package and
-rebuild its binary consumers; a lower version does not update it automatically.
-The buildlink constraint selects this stable package and excludes 1.11 testing.
+The earlier EmberBSD 1.11.0 testing package used SONAME 0. Replace that
+package and rebuild its binary consumers. The buildlink minimum selects the
+stable 1.11.1 API and ABI for subsequent builds.

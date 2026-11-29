@@ -32,7 +32,8 @@ recorder.
 
 ## Packages
 
-Built from the prepared pkgsrc export through the common cross profile:
+This table records a previous build of the common cross profile. The shared
+Ports recipes select the versions for new builds.
 
 | Package | Version | Purpose |
 |---|---|---|
