@@ -33,4 +33,4 @@ for input in CMakeLists.txt qa/CMakeLists.txt demos/CMakeLists.txt api/CMakeList
     test -f "$source/$input"
 done
 printf '%s %s %s\n' "$name" "$expected" "$url" > "$source/.ember-source-pin"
-printf 'Prepared complete KiCad 10.0.7 source: %s\n' "$source"
+printf 'Prepared complete KiCad 10.0.8 source: %s\n' "$source"

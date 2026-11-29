@@ -2,7 +2,7 @@
 
 For the current KiCad 10.0.8 and NNG 2.1.0 package check, see the [NNG IPC tests](../../../nng/README.md).
 
-This check compiles the actual KiCad 10.0.7 `KINNG_REQUEST_SERVER` source and
+This check compiles the actual KiCad 10.0.8 `KINNG_REQUEST_SERVER` source and
 its unchanged header. It compares pinned upstream with
 [`kinng-lifecycle.patch`](../../patches/kinng-lifecycle.patch).
 The normal recipe's p0 patch and the source checkpoint's p1 patch must produce
@@ -27,7 +27,7 @@ Pass absolute paths and a new work directory outside the inputs:
 ```sh
 python3.15 -E -S probes/kicad/application/tests/kinng/lifecycle.py \
     --sdk-source /absolute/EmberBSD-SDK \
-    /absolute/kicad-10.0.7.tar.bz2 \
+    /absolute/kicad-10.0.8.tar.bz2 \
     /absolute/toolchain/bin/aarch64--netbsd-g++ \
     /absolute/sysroot /absolute/new-kinng-work
 ```

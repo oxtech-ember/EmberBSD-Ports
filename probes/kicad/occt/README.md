@@ -115,9 +115,9 @@ The standalone module also passes all six cases under strict native Memcheck.
 See [analysis.md](analysis.md) for the exact validation boundary.
 
 The application [source preparation](../application/README.md) applies
-`../application/patches/occt8-api.patch` to KiCad 10.0.7.
+`../application/patches/occt8-api.patch` to KiCad 10.0.8.
 It replaces 12 deprecated `GetMessageString()` calls with `what()`.
-KiCad 10.0.7 contains no `Standard_Failure::Raise` call to replace.
+KiCad 10.0.8 contains no `Standard_Failure::Raise` call to replace.
 The core consumer uses OCCT8's ordinary C++ `throw` and `what()` API.
 
 KiCad target compilation and its interface remain acceptance work.

@@ -19,7 +19,7 @@ profile=${KICAD_PROFILE:-upstream}
 case "$profile" in
     pkgsrc) wxpython=OFF ;;
     upstream)
-        echo 'The upstream profile keeps wxPython ON. KiCad 10.0.7 queries host wxPython during cross configuration.' >&2
+        echo 'The upstream profile keeps wxPython ON. KiCad 10.0.8 queries host wxPython during cross configuration.' >&2
         echo 'Target wxPython discovery must be ported before using this profile. No feature was disabled.' >&2
         exit 2 ;;
     *) echo 'KICAD_PROFILE must be upstream or pkgsrc.' >&2; exit 2 ;;

@@ -1,6 +1,6 @@
 # Actual KiCad API contract
 
-This harness builds the actual KiCad 10.0.7 `api/CMakeLists.txt` and all
+This harness builds the actual KiCad 10.0.8 `api/CMakeLists.txt` and all
 15 schemas. It links a separate consumer through the public `kiapi` target.
 It checks `major()`, `minor()` and `patch()` accessors, exact protobuf bytes
 `08 0a 18 07`, and the unchanged descriptor and JSON field names. It does

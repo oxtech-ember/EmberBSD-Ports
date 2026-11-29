@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 
-ARCHIVE_SHA256 = '2fd6e4a0f6212fe0d26582be01e85c4d6fd59ce664018c0ffb94b2f1b074be51'
+ARCHIVE_SHA256 = 'e349755a725b5dd2ae43c5bac20b2c5504fd4f788d3bc84e84712b01349e5828'
 CPP_SHA256 = '02db25775b65a29db2d6c2c82649b0ce29f180fadb77d331f07b8450fe1a326e'
 HEADER_SHA256 = 'b2f7bc21da91f0ff7df5c55ecce83aaad51fc5c922fe22536b6414077352668b'
 CANDIDATE_SHA256 = '4f720dbea658ba1588a0ba79161567213f757284d0f8c4c7adbba0565c494387'
@@ -114,7 +114,7 @@ def main():
         found = set()
         with tarfile.open(archive, 'r|bz2') as stream:
             for member in stream:
-                relative = member.name.removeprefix('kicad-10.0.7/')
+                relative = member.name.removeprefix('kicad-10.0.8/')
                 if relative not in wanted:
                     continue
                 require(relative not in found and member.isfile() and member.size < 1024 * 1024,

@@ -125,13 +125,11 @@ versionless roots and do not define another recipe, resolver, cache, or prefix.
   example. A causal CCache repair preserves compiler fallback with closed
   stderr. Strict memory findings, target packaging and KiCad bindings remain
   separate acceptance work.
-- [KiCad application source](probes/kicad/application/README.md): the complete
-  10.0.7 source keeps QA and IPC. GCC16 causal checks repair NetBSD context,
-  loader and DXF platform selection. The bundled context implementation passes
-  3,003 exchanges in the AArch64 VM and strict native Memcheck. The actual
-  API library and version-message consumer pass native memory checks and
-  AArch64 execution. Full KiCad configuration, package and CAD workflows
-  remain pending.
+- [KiCad application source](probes/kicad/application/README.md): the 10.0.8
+  source archive matches pkgsrc distinfo; all five portability patches apply
+  with zero fuzz and retain QA, IPC, demos and API sources. GCC16 compile and
+  runtime receipts below use 10.0.7 and remain historical. Full 10.0.8
+  configuration, package and CAD workflows remain pending.
 - [Common ncurses 6.6nb3](profiles/common-build-tools/cross/ncurses-native-headers.md):
   native generators retain native headers and produce the target terminfo
   layout. Full GCC16 AArch64 packaging, installed readback and `infocmp`
@@ -158,7 +156,7 @@ versionless roots and do not define another recipe, resolver, cache, or prefix.
   document output, and GLM numerical transforms through its installed CMake
   target. The EmberBSD VM checks exact results and canonical runtime providers.
   GLEW's separate EGL diagnostic retains its missing-GLX-display failure;
-  KiCad 10.0.7 uses GLAD. Complete CAD and display sessions remain pending.
+  KiCad 10.0.8 uses GLAD. Complete CAD and display sessions remain pending.
 - [JBIG-KIT 2.2nb1](profiles/common-graphics/cross/jbigkit.md): the common provider
   keeps both libraries and all four image tools. Ordinary GCC16 native and
   AArch64 packages pass package checks; native upstream tests and installed

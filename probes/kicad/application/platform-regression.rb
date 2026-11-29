@@ -19,7 +19,7 @@ inputs = {
   'common/import_gfx/dxf_import_plugin.cpp' => '834b018b0f97b1e1c3db3a1afc9b7ced221089f7f296874e9467b9912281b3ee'
 }.freeze
 inputs.each do |name, hash|
-  abort "Not the pinned pristine KiCad 10.0.7 input: #{name}" unless Digest::SHA256.file(File.join(source, name)).hexdigest == hash
+  abort "Not the pinned pristine KiCad 10.0.8 input: #{name}" unless Digest::SHA256.file(File.join(source, name)).hexdigest == hash
 end
 FileUtils.mkdir_p(work)
 
