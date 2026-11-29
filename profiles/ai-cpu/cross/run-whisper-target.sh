@@ -15,7 +15,7 @@ if pkg_info -e whisper-cpp; then echo 'An existing Whisper installation must be 
 mkdir "$out"
 uname -a > "$out/platform.txt"
 pkg_add "$package"
-pkg_info -e whisper-cpp-1.9.5
+pkg_info -e whisper-cpp-1.9.6
 pkg_admin check whisper-cpp > "$out/integrity.txt"
 for name in whisper-cli whisper-bench whisper-quantize; do
     ldd "/usr/pkg/bin/$name"
@@ -24,9 +24,9 @@ grep -q '/usr/pkg/gcc16/lib/libstdc++.so.7' "$out/linkage.txt"
 grep -q '/usr/pkg/gcc16/lib/libgcc_s.so.1' "$out/linkage.txt"
 if grep -E 'not found|/workspace/' "$out/linkage.txt"; then exit 1; fi
 sh "$recipe/../tests/whisper-runtime.sh" /usr/pkg/bin/whisper-cli "$model" "$wav" "$font" "$out/runtime" > "$out/runtime.log" 2>&1
-pkg_delete whisper-cpp-1.9.5
+pkg_delete whisper-cpp-1.9.6
 for name in whisper-cli whisper-bench whisper-quantize; do [ ! -e "/usr/pkg/bin/$name" ] || exit 1; done
-if pkg_info -e whisper-cpp-1.9.5; then exit 1; fi
+if pkg_info -e whisper-cpp-1.9.6; then exit 1; fi
 pkg_add "$package"
 pkg_admin check whisper-cpp > "$out/reinstalled-integrity.txt"
 /usr/pkg/bin/whisper-cli -m "$model" -f "$wav" -l en -t 2 -p 1 -bo 1 -bs 1 -nf -ng \

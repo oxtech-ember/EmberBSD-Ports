@@ -1,8 +1,8 @@
 Project: whisper.cpp
-Release: v1.9.5
-Revision: d1be6fde11ac6e0407606b4e42fe72d34add8037
+Release: v1.9.6
+Revision: 96ec4d9823e9d0211944172da35f9f29134af990
 Repository: https://github.com/ggml-org/whisper.cpp
-Archive SHA256: 645445da884df6dbd52b30f82d7be7c01d1767c938714e477e786b88d529e9f4
+Archive SHA256: 4d46e659151f31535b3947e322a58b0c604d3cbe93dfb284294e989a19d25ad7
 License: MIT; bundled notices are preserved with the package.
 Profile: CPU, armv8-a on AArch64, no GPU, no OpenMP, no microphone capture.
 Packaging: EmberBSD, AI-assisted. No upstream acceptance is claimed.

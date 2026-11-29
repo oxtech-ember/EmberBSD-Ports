@@ -1,17 +1,17 @@
 # GCC16 cross build of whisper.cpp
 
-Build whisper.cpp 1.9.5 CPU tools on Linux, then install and execute them on
+Build whisper.cpp 1.9.6 CPU tools on Linux, then install and execute them on
 EmberBSD AArch64. The [shared cross prerequisites](README.md#inputs) apply:
 GCC/G++ 16.2.0, the fork-derived sysroot, matching GCC16 runtime libraries,
 CMake, Ninja, patch, tar and checksum tools. Use fresh absolute output paths.
 The native and cross recipes share `cpu.cmake` and `whisper-cpp/package.cmake`.
 
 ```sh
-curl --fail --location --output /var/tmp/whisper.cpp-1.9.5.tar.gz \
-  https://github.com/ggml-org/whisper.cpp/archive/d1be6fde11ac6e0407606b4e42fe72d34add8037.tar.gz
+curl --fail --location --output /var/tmp/whisper.cpp-1.9.6.tar.gz \
+  https://github.com/ggml-org/whisper.cpp/archive/96ec4d9823e9d0211944172da35f9f29134af990.tar.gz
 sh profiles/ai-cpu/cross/build-whisper.sh \
   /var/tmp/ember-cross /var/tmp/ember-sysroot \
-  /var/tmp/whisper.cpp-1.9.5.tar.gz /var/tmp/whisper-cross
+  /var/tmp/whisper.cpp-1.9.6.tar.gz /var/tmp/whisper-cross
 ```
 
 The helper verifies the archive and every canonical patch before extraction.
@@ -32,7 +32,7 @@ Use the fork's actual pkg_tools and an unused package output path:
 
 ```sh
 sh /tests/package-cross-stage.sh /stage/usr/pkg /recipes/whisper-cpp \
-  /packages/whisper-cpp-1.9.5.tgz /recipes/whisper-build-info.txt
+  /packages/whisper-cpp-1.9.6.tgz /recipes/whisper-build-info.txt
 ```
 
 Fetch `whisper-tiny` and `jfk` with the immutable asset manifest in the
@@ -44,7 +44,7 @@ On a disposable target with no existing Whisper package, run:
 
 ```sh
 sh /tests/ai-cpu/cross/run-whisper-target.sh \
-  /packages/whisper-cpp-1.9.5.tgz /models/ggml-tiny.bin \
+  /packages/whisper-cpp-1.9.6.tgz /models/ggml-tiny.bin \
   /fixtures/jfk.wav /fixtures/DejaVuSansMono.ttf /results/whisper
 ```
 
