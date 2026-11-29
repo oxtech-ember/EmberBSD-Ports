@@ -7,15 +7,6 @@ Not submitted upstream.
 
 --- a/security/zoneminder/Makefile
 +++ b/security/zoneminder/Makefile
-@@ -8,7 +8,7 @@
- NAME_DIST=	ZoneMinder
- NAME_LOWER=	zoneminder
- PKGNAME=	${DISTNAME:S/${NAME_DIST}-/${NAME_LOWER}-/}
--PKGREVISION=	4
-+PKGREVISION=	5
- DISTNAME=	${NAME_DIST}-${VERSION}
- WRKSRC=		${WRKDIR}/${NAME_LOWER}-${GITHUB_TAG}
- CATEGORIES=	security
 @@ -42,14 +42,10 @@
  PKG_OPTIONS_GROUP.webserver=	apache nginx
  PKG_SUGGESTED_OPTIONS=		apache
