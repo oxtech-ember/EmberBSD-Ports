@@ -345,6 +345,55 @@ def _locked(directory, ports, git, sdk, patch, packages, selected_files, ident, 
         if not path.is_file():
             raise ValueError('update source is not a regular file: ' + name)
         return path.read_bytes()
+    def git_apply_manifest_state(manifest_name, rows, manifest_data, old):
+        state = []
+        seen = set()
+        for row in rows:
+            if not row or row[0] != 'git-apply':
+                continue
+            if len(row) != 3:
+                raise ValueError('invalid git-apply reference: ' + manifest_name)
+            patch_name = row[1]
+            if row[2] != manifest_name:
+                continue
+            if patch_name in seen:
+                raise ValueError('duplicate git-apply consumer reference: ' + patch_name)
+            seen.add(patch_name)
+            patch_data = read_source(patch_name, old)
+            owner_name = Path(patch_name).name
+            recorded = [line.split('\t')[1] for line in manifest_data.decode('utf-8').split('\n')
+                        if line.split('\t')[0] == owner_name and len(line.split('\t')) > 1]
+            owner_sha = hashlib.sha256(patch_data).hexdigest()
+            if recorded != [owner_sha]:
+                raise ValueError('Infrastructure patch differs from ' + manifest_name + ': ' + patch_name)
+            targets = ident._patch_targets_bytes(patch_data)
+            if targets is None:
+                raise ValueError('opaque git-apply consumers: ' + patch_name)
+            state.append((patch_name, owner_name, owner_sha, tuple(sorted(set(targets)))))
+        return tuple(sorted(state))
+    git_apply_manifests = {
+        row[2] for rows in (old_records, new_records) for row in rows
+        if row and row[0] == 'git-apply' and len(row) == 3
+    }
+    reusable_git_apply_manifests = set()
+    for manifest_name in sorted(changed & git_apply_manifests):
+        output_sources = set(old_files.values()) | set(new_files.values())
+        if (manifest_name in selected_files or manifest_name in global_files or
+                manifest_name in old_files or manifest_name in new_files or
+                manifest_name in output_sources or manifest_name in selected_sources):
+            raise ValueError('git-apply manifest also has another export role: ' + manifest_name)
+        if any(row and row[0] != 'git-apply' and len(row) > 1 and row[1] == manifest_name
+               for rows in (old_records, new_records) for row in rows):
+            raise ValueError('git-apply manifest has another export consumer: ' + manifest_name)
+        old_manifest = old_file(manifest_name)
+        if old_manifest is None:
+            raise ValueError('missing historical git-apply manifest: ' + manifest_name)
+        new_manifest = read_source(manifest_name, False)
+        old_state = git_apply_manifest_state(manifest_name, old_records, old_manifest, True)
+        new_state = git_apply_manifest_state(manifest_name, new_records, new_manifest, False)
+        if not old_state or old_state != new_state:
+            raise ValueError('git-apply manifest owner pins or consumers changed: ' + manifest_name)
+        reusable_git_apply_manifests.add(manifest_name)
     patch_names = {row[1] for rows in (old_records, new_records) for row in rows
                    if row[0] in ('patch', 'git-apply')}
     scoped_patches = set()
@@ -384,7 +433,8 @@ def _locked(directory, ports, git, sdk, patch, packages, selected_files, ident, 
         raise ValueError('replacement changes outside selected new overlays')
     for name in changes:
         if (name == 'pkgsrc/replaces' or name == 'pkgsrc/export.conf' or name in selected_sources or
-                name in scoped_patches or name in recipe_patch_sources):
+                name in scoped_patches or name in recipe_patch_sources or
+                name in reusable_git_apply_manifests):
             continue
         if any((overlay and name.startswith(overlay + '/')) or name.startswith('pkgsrc/' + package + '/')
                for package, overlay in overlays.items()):

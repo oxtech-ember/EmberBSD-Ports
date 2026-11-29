@@ -108,6 +108,134 @@ class ScopedUpdateTests(unittest.TestCase):
               'patch\tpatches/fixture.patch\nfile\tresources/owner.txt\tmisc/owner.txt\n')
         commit(self.ports, 'update selected outputs')
 
+    def git_apply_baseline(self, *, export_manifest=False):
+        git_patch = (
+            'diff --git a/cat/pkg/Makefile b/cat/pkg/Makefile\n'
+            'index 1111111..2222222 100644\n'
+            '--- a/cat/pkg/Makefile\n+++ b/cat/pkg/Makefile\n'
+            '@@ -1 +1 @@\n-PKGNAME=fixture-1\n+PKGNAME=fixture-2\n').encode()
+        neighbor_patch = (
+            '--- a/cat/other/Makefile\n+++ b/cat/other/Makefile\n'
+            '@@ -1 +1 @@\n-PKGNAME=other-1\n+PKGNAME=other-2\n')
+        git_patch_path = 'profiles/common-build-tools/patches/fixture.patch'
+        manifest_path = 'profiles/common-build-tools/sources.tsv'
+        (self.ports / git_patch_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.ports / git_patch_path).write_bytes(git_patch)
+        write(self.ports, 'patches/neighbor.patch', neighbor_patch)
+        digest = hashlib.sha256(git_patch).hexdigest()
+        write(self.ports, manifest_path,
+              f'fixture.patch\t{digest}\thttps://example.invalid/fixture.patch\n')
+        config = (f'git-apply\t{git_patch_path}\t{manifest_path}\n'
+                  'patch\tpatches/neighbor.patch\n'
+                  'file\tresources/owner.txt\tmisc/owner.txt\n')
+        if export_manifest:
+            config += f'file\t{manifest_path}\tmisc/sources.tsv\n'
+        write(self.ports, 'pkgsrc/export.conf', config)
+        commit(self.ports, 'add owner-pinned git patch')
+        self.export = self.work / ('git-apply-output-manifest' if export_manifest else 'git-apply-shared')
+        self.command = [sys.executable, '-B', self.ports / 'scripts/pkgsrc-shared-export.py',
+                        self.export, '--sdk-source', SDK, '--git', GIT, '--patch', PATCH]
+        result = run(self.command, self.ports, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.tree = self.export / 'pkgsrc'
+        self.receipt = self.export / 'pkgsrc-export.json'
+        self.old_receipt = self.receipt.read_bytes()
+        # This is an existing export receipt before the owner manifest changes.
+        # The scoped updater is not a pinned exporter input, so the new updater
+        # must accept this pre-update receipt without migrating it.
+        input_files = json.loads(self.old_receipt)['inputs']['files']
+        self.assertNotIn('scripts/pkgsrc-shared-update.py', input_files)
+        self.marker = self.export / '.pkgsrc-update-incomplete'
+
+    def assert_git_apply_update_refused(self, result):
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.receipt.read_bytes(), self.old_receipt)
+        self.assertEqual((self.tree / 'cat/pkg/Makefile').read_text(), 'PKGNAME=fixture-2\n')
+        self.assertEqual((self.tree / 'misc/owner.txt').read_text(), 'old-owner\n')
+        self.assertEqual((self.tree / 'cat/other/Makefile').read_text(), 'PKGNAME=other-2\n')
+        self.assertFalse(self.marker.exists())
+
+    def test_unrelated_owner_manifest_rows_allow_scoped_update_and_keep_roles(self):
+        self.git_apply_baseline()
+        manifest = self.ports / 'profiles/common-build-tools/sources.tsv'
+        manifest.write_text(manifest.read_text() +
+                            'unrelated.patch\t' + 'a' * 64 +
+                            '\thttps://example.invalid/unrelated.patch\n')
+        write(self.ports, 'resources/owner.txt', 'new-owner\n')
+        commit(self.ports, 'change unrelated owner pin')
+        neighbor = self.tree / 'cat/other/Makefile'
+        stamp = (neighbor.stat().st_ino, neighbor.stat().st_mtime_ns)
+
+        result = self.update()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.tree / 'cat/pkg/Makefile').read_text(), 'PKGNAME=fixture-2\n')
+        self.assertEqual((self.tree / 'misc/owner.txt').read_text(), 'new-owner\n')
+        self.assertEqual(neighbor.read_text(), 'PKGNAME=other-2\n')
+        self.assertEqual((neighbor.stat().st_ino, neighbor.stat().st_mtime_ns), stamp)
+        self.assertFalse((self.tree / 'profiles/common-build-tools/sources.tsv').exists())
+        self.assertFalse(self.marker.exists())
+        self.assertNotEqual(self.receipt.read_bytes(), self.old_receipt)
+
+    def test_changed_owner_manifest_rejects_first_false_git_patch_hash(self):
+        self.git_apply_baseline()
+        manifest = self.ports / 'profiles/common-build-tools/sources.tsv'
+        lines = manifest.read_text().splitlines()
+        lines[0] = lines[0].replace(hashlib.sha256(
+            (self.ports / 'profiles/common-build-tools/patches/fixture.patch').read_bytes()
+        ).hexdigest(), '0' * 64)
+        manifest.write_text('\n'.join(lines) + '\n')
+        commit(self.ports, 'break referenced owner patch pin')
+
+        result = self.update()
+
+        self.assertIn('Infrastructure patch differs', result.stderr)
+        self.assert_git_apply_update_refused(result)
+
+    def test_changed_owner_manifest_rejects_duplicate_git_patch_hash(self):
+        self.git_apply_baseline()
+        manifest = self.ports / 'profiles/common-build-tools/sources.tsv'
+        manifest.write_text(manifest.read_text() + manifest.read_text())
+        commit(self.ports, 'duplicate referenced owner patch pin')
+
+        result = self.update()
+
+        self.assertIn('Infrastructure patch differs', result.stderr)
+        self.assert_git_apply_update_refused(result)
+
+    def test_changed_valid_git_patch_pin_and_consumers_are_not_reused(self):
+        self.git_apply_baseline()
+        patch = self.ports / 'profiles/common-build-tools/patches/fixture.patch'
+        changed_patch = (
+            'diff --git a/net/libfetch/Makefile b/net/libfetch/Makefile\n'
+            'index 1111111..2222222 100644\n'
+            '--- a/net/libfetch/Makefile\n+++ b/net/libfetch/Makefile\n'
+            '@@ -1 +1 @@\n-PKGNAME=libfetch-1\n+PKGNAME=libfetch-2\n').encode()
+        patch.write_bytes(changed_patch)
+        manifest = self.ports / 'profiles/common-build-tools/sources.tsv'
+        manifest.write_text(
+            'fixture.patch\t' + hashlib.sha256(changed_patch).hexdigest() +
+            '\thttps://example.invalid/fixture.patch\n')
+        commit(self.ports, 'change valid owner pin and consumer')
+
+        result = self.update()
+
+        self.assertIn('git-apply manifest owner pins or consumers changed', result.stderr)
+        self.assert_git_apply_update_refused(result)
+
+    def test_owner_manifest_mapped_as_output_is_not_reusable(self):
+        self.git_apply_baseline(export_manifest=True)
+        manifest = self.ports / 'profiles/common-build-tools/sources.tsv'
+        manifest.write_text(manifest.read_text() +
+                            'unrelated.patch\t' + 'a' * 64 +
+                            '\thttps://example.invalid/unrelated.patch\n')
+        commit(self.ports, 'change manifest with exported consumer')
+
+        result = self.update()
+
+        self.assertIn('git-apply manifest also has another export role', result.stderr)
+        self.assert_git_apply_update_refused(result)
+
     def test_scoped_patch_preserves_no_backup_contract(self):
         self.newer_inputs()
         source = self.ports / 'patches/fixture.patch'
