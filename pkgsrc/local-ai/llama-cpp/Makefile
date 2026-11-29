@@ -1,10 +1,10 @@
-# EmberBSD: CPU runtime package, based on upstream llama.cpp 1.0.0.
-DISTNAME=	llama.cpp-1.0.0
-PKGNAME=	llama-cpp-1.0.0
+# EmberBSD: CPU runtime package, based on upstream llama.cpp 1.1.0.
+DISTNAME=	llama.cpp-1.1.0
+PKGNAME=	llama-cpp-1.1.0
 CATEGORIES=	misc
 MASTER_SITES=	${MASTER_SITE_GITHUB:=ggml-org/}
 GITHUB_PROJECT=	llama.cpp
-GITHUB_TAG=	b1b770d90d94cad9e9ea5b993bdbc383a522fb28
+GITHUB_TAG=	171527522610996f5f0acf12334e185156ca8f44
 WRKSRC=		${WRKDIR}/${GITHUB_PROJECT}-${GITHUB_TAG}
 
 HOMEPAGE=	https://github.com/ggml-org/llama.cpp
