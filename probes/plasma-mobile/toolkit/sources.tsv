@@ -142,7 +142,7 @@ graphics/libkexiv2	libkexiv2-26.08.3.tar.xz	7f4a9daa7bc050d8350ee4d5feb207121e31
 math/cln	cln-1.3.7.tar.bz2	7c7ed8474958337e4df5bb57ea5176ad0365004cbb98b621765bc4606a10d86b	https://www.ginac.de/CLN/cln-1.3.7.tar.bz2
 net/kdsoap	kdsoap-2.3.0.tar.gz	d2184951145cb768cc30376a10701be13869a164c1272d09f831ba2d195f02de	https://github.com/KDAB/KDSoap/releases/download/kdsoap-2.3.0/kdsoap-2.3.0.tar.gz
 net/kdsoap-ws-discovery-client	kdsoap-ws-discovery-client-0.4.0.tar.xz	2cd247c013e75f410659bac372aff93d22d71c5a54c059e137b9444af8b3427a	https://download.kde.org/stable/kdsoap-ws-discovery-client/kdsoap-ws-discovery-client-0.4.0.tar.xz
-net/samba4	samba-4.24.7.tar.gz	45b7747a47452eff2b2159a44cc63eb43690d339fd1069088e023a015fed06c7	https://download.samba.org/pub/samba/stable/samba-4.24.7.tar.gz
+net/samba4	samba-4.25.1.tar.gz	7f367545bca69aa96897628f82f0f04d4b66b3bcb36cb978b9bb952c4b4c428d	https://download.samba.org/pub/samba/stable/samba-4.25.1.tar.gz
 print/poppler	poppler-26.11.0.tar.xz	41c32680160addf5a8dd7a830e4869c01e9f6bee1abb91e44fabd1ba9d7828fb	https://poppler.freedesktop.org/poppler-26.11.0.tar.xz
 textproc/catdoc	catdoc-0.95.tar.gz	514a84180352b6bf367c1d2499819dfa82b60d8c45777432fa643a5ed7d80796	http://ftp.wagner.pp.ru/pub/catdoc/catdoc-0.95.tar.gz
 x11/plasma6-kactivitymanagerd	kactivitymanagerd-6.8.3.tar.xz	ace8726d6a3f95769dd3c8614d4c0a432ce756bd60ab12584b2d13280db471f1	https://download.kde.org/stable/plasma/6.8.3/kactivitymanagerd-6.8.3.tar.xz
@@ -260,7 +260,7 @@ sysutils/plasma6-sddm-kcm	sddm-kcm-6.8.3.tar.xz	e7a069bb70f00af9fc0a4f65ddab9d28
 sysutils/plasma6-systemmonitor	plasma-systemmonitor-6.8.3.tar.xz	f368f843bd0d9d0cd261cda627a98b404268fca6a7e15bad9f69d8e050b004ed	https://download.kde.org/stable/plasma/6.8.3/plasma-systemmonitor-6.8.3.tar.xz
 sysutils/plasma6-systemsettings	systemsettings-6.8.3.tar.xz	0b4f536509aa030bac53230a625320ec56ea7bb418c27e4a093399cfbf8ce9e6	https://download.kde.org/stable/plasma/6.8.3/systemsettings-6.8.3.tar.xz
 www/plasma6-plasma-browser-integration	plasma-browser-integration-6.8.3.tar.xz	4d5e3aaa7caaa4b82d2c95192e84af4d5f80ba62d0b23414317108f85b1e35ad	https://download.kde.org/stable/plasma/6.8.3/plasma-browser-integration-6.8.3.tar.xz
-x11/kirigami-addons	kirigami-addons-1.12.0.tar.xz	513051dff8417da1819d6ae89d6c21a03654c9a60891df60df6aba13df19d21b	https://download.kde.org/stable/kirigami-addons/kirigami-addons-1.12.0.tar.xz
+x11/kirigami-addons	kirigami-addons-1.16.1.tar.xz	124b01267acf603c3afd9fb9599a33fee7a28d65756890163e9593a3932084dd	https://download.kde.org/stable/kirigami-addons/kirigami-addons-1.16.1.tar.xz
 x11/plasma6-bluedevil	bluedevil-6.8.3.tar.xz	52c3bdbe75f986b796fabf326c4414a07d0fecb5fb066844c5673c0b91fbb36b	https://download.kde.org/stable/plasma/6.8.3/bluedevil-6.8.3.tar.xz
 x11/plasma6-discover	discover-6.8.3.tar.xz	cfb851d648d634622ed7df686110678ecd915bc893f0dda5a59a4f94c4258807	https://download.kde.org/stable/plasma/6.8.3/discover-6.8.3.tar.xz
 x11/plasma6-kdeplasma-addons	kdeplasma-addons-6.8.3.tar.xz	16c03d8e9116b2419a2d183b828cb858a80b5b5a4415b41b7389cadadbd012fa	https://download.kde.org/stable/plasma/6.8.3/kdeplasma-addons-6.8.3.tar.xz
