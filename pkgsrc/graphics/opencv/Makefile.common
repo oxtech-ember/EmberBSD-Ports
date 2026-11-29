@@ -3,7 +3,7 @@
 # used by graphics/opencv/Makefile
 # used by graphics/opencv-contrib-face/Makefile
 
-OPENCV_VERSION=	5.0.0
+OPENCV_VERSION=	5.1.0
 
 CATEGORIES=	graphics devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=opencv/}
@@ -67,12 +67,6 @@ BUILDLINK_TRANSFORM.SunOS+=	rm:-Wl,--as-needed
 BUILDLINK_TRANSFORM.SunOS+=	rm:-Wl,--gc-sections
 
 .include "../../mk/bsd.prefs.mk"
-
-# OpenCV 5.0.0 keeps Caffe protobuf leftovers that cannot be built with the
-# external protobuf. Upstream commit f7ad23157f deletes them; its other
-# changes are in patch-modules_dnn_protobuf__io.
-pre-patch:
-	${RM} -rf ${WRKSRC}/modules/dnn/src/caffe ${WRKSRC}/modules/dnn/misc/caffe
 
 # error: unknown type name 'float16x8_t'
 .if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64"

@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	opencv
 .if !defined(OPENCV_BUILDLINK3_MK)
 OPENCV_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.opencv+=	opencv>=5.0.0
-BUILDLINK_ABI_DEPENDS.opencv+=	opencv>=5.0.0nb3
+BUILDLINK_API_DEPENDS.opencv+=	opencv>=5.1.0
+BUILDLINK_ABI_DEPENDS.opencv+=	opencv>=5.1.0
 BUILDLINK_PKGSRCDIR.opencv?=	../../graphics/opencv
 
 BUILDLINK_INCDIRS.opencv+=	include/opencv5

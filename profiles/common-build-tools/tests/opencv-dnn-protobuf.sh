@@ -1,47 +1,39 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
-# Origin: EmberBSD (AI-assisted). OpenCV 5.0.0 dnn with the external protobuf.
+# Origin: EmberBSD (AI-assisted). OpenCV 5.1.0 DNN with the external protobuf.
 # Usage: opencv-dnn-protobuf.sh [WRKSRC]
-# OpenCV 5.0.0 removed opencv-caffe.proto but its caffe_io still includes the
-# old generated opencv-caffe.pb.h, so the recipe (PROTOBUF_UPDATE_FILES=ON)
-# fails in modules/dnn. Without arguments, check that graphics/opencv carries
-# the upstream f7ad23157f backport. With the patched WRKSRC of
-# graphics/opencv or graphics/opencv-contrib, check that no dnn source still
-# needs the Caffe leftovers and that the replacement helpers are present.
+# OpenCV 5.1.0 already removes the obsolete Caffe and TensorFlow readers from
+# OpenCV 5.0.0. Without arguments, check the recipe carries no stale backport
+# or cleanup hook. With WRKSRC, check the release sources used by the package.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 g=$here/../../../pkgsrc/graphics/opencv
 fail=0
 patch=patch-modules_dnn_protobuf__io
-if [ -f "$g/patches/$patch" ]; then
-    # distinfo holds the SHA1 of the patch without its $NetBSD$ lines.
-    sum=$(sed '/\$NetBSD.*/d' "$g/patches/$patch" | openssl sha1 | sed 's/.* //')
-    grep -qx "SHA1 ($patch) = $sum" "$g/distinfo" ||
-        { echo "FAIL: distinfo does not hold the SHA1 of $patch"; fail=1; }
-else
-    echo "FAIL: graphics/opencv lacks $patch"; fail=1
+[ ! -f "$g/patches/$patch" ] ||
+    { echo "FAIL: graphics/opencv keeps obsolete $patch"; fail=1; }
+if grep -q 'modules/dnn/src/caffe\|modules/dnn/misc/caffe\|protobuf_io' "$g/Makefile.common"; then
+    echo 'FAIL: Makefile.common still handles the removed Caffe backport'; fail=1
 fi
-grep -q '^[^#]*RM.*modules/dnn/src/caffe.*modules/dnn/misc/caffe' "$g/Makefile.common" ||
-    { echo "FAIL: Makefile.common does not remove the Caffe leftovers"; fail=1; }
 grep -q '^PATCHDIR=.*graphics/opencv/patches' "$g/../opencv-contrib/Makefile" ||
     { echo "FAIL: graphics/opencv-contrib does not use the opencv patches"; fail=1; }
 if [ "$#" = 1 ]; then
     dnn=$1/modules/dnn
     [ -d "$dnn" ] || { echo "Usage: $0 [WRKSRC]" >&2; exit 2; }
-    for d in src/caffe misc/caffe; do
-        [ ! -e "$dnn/$d" ] || { echo "FAIL: $d is still in $dnn"; fail=1; }
+    for d in src/caffe misc/caffe src/tensorflow; do
+        [ ! -e "$dnn/$d" ] || { echo "FAIL: obsolete $d is still in $dnn"; fail=1; }
     done
-    for f in src/protobuf_io.cpp src/protobuf_io.hpp src/glog_emulator.hpp; do
-        [ -f "$dnn/$f" ] || { echo "FAIL: $dnn/$f is missing"; fail=1; }
-    done
-    # Skip the *.orig copies that the patch step leaves.
     if find "$dnn/src" "$dnn/CMakeLists.txt" -type f ! -name '*.orig' -exec \
-        grep -lE 'opencv-caffe\.pb\.h|caffe/caffe_io\.hpp|caffe/glog_emulator\.hpp|misc/caffe' {} + |
+        grep -lE 'opencv-caffe\.pb\.h|caffe/caffe_io\.hpp|caffe/glog_emulator\.hpp|misc/caffe|src/tensorflow' {} + |
         grep .; then
-        echo "FAIL: dnn sources still need the Caffe leftovers"; fail=1
+        echo 'FAIL: DNN sources still refer to removed readers'; fail=1
     fi
+    grep -q 'src/onnx/opencv-onnx.proto' "$dnn/CMakeLists.txt" ||
+        { echo 'FAIL: the ONNX protobuf source is missing'; fail=1; }
+    grep -q 'onnx_dtype_convert.hpp' "$dnn/src/layers/cast2_layer.cpp" ||
+        { echo 'FAIL: ONNX dtype conversion is missing'; fail=1; }
 elif [ "$#" != 0 ]; then
     echo "Usage: $0 [WRKSRC]" >&2; exit 2
 fi
-[ "$fail" = 0 ] && echo "PASS: OpenCV dnn builds its protobuf readers without Caffe leftovers"
+[ "$fail" = 0 ] && echo 'PASS: OpenCV 5.1 DNN uses the upstream protobuf and ONNX sources'
 exit "$fail"

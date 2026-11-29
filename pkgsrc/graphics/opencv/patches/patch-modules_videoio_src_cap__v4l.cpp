@@ -8,6 +8,7 @@ Avoid non-standard integer types.
 @@ -215,6 +215,14 @@
  #include <fcntl.h>
  #include <errno.h>
+ #include <dirent.h>
  #include <sys/ioctl.h>
 +#include <inttypes.h>
 +#include <stdint.h>
@@ -19,7 +20,6 @@ Avoid non-standard integer types.
 +#endif
  #include <sys/types.h>
  #include <sys/mman.h>
- 
 @@ -241,24 +249,30 @@
  #endif
  

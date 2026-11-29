@@ -5,7 +5,7 @@ installs, so consumers find them as normal find_package components.
 
 --- cmake/templates/OpenCVConfig.cmake.in.orig
 +++ cmake/templates/OpenCVConfig.cmake.in
-@@ -127,6 +127,9 @@
+@@ -119,6 +119,9 @@
  if(NOT TARGET opencv_core)
    include(${CMAKE_CURRENT_LIST_DIR}/OpenCVModules${OpenCV_MODULES_SUFFIX}.cmake)
  endif()
@@ -13,5 +13,5 @@ installs, so consumers find them as normal find_package components.
 +# adds them to OpenCV_LIB_COMPONENTS.
 +include(${CMAKE_CURRENT_LIST_DIR}/OpenCVContribModules.cmake OPTIONAL)
  
- if(NOT CMAKE_VERSION VERSION_LESS "2.8.11")
-   # Target property INTERFACE_INCLUDE_DIRECTORIES available since 2.8.11:
+ foreach(__component ${OpenCV_LIB_COMPONENTS})
+   if(TARGET ${__component})

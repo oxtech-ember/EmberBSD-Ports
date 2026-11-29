@@ -3,6 +3,9 @@
 
 .include "Makefile.common"
 
+# Rebuild against the OpenCV 5.1 SONAME.
+PKGREVISION=1
+
 COMMENT=	Shared headless recorded-data mapping and localization core
 
 CMAKE_CONFIGURE_ARGS+=	-C ${.CURDIR}/features.cmake
