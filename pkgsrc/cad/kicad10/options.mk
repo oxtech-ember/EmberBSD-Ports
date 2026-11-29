@@ -24,6 +24,9 @@ CMAKE_CONFIGURE_ARGS+=	-DKICAD_BUILD_QA_TESTS=OFF
 .if !empty(PKG_OPTIONS:Mng-spice)
 .  include "../../cad/ng-spice-shared/buildlink3.mk"
 CMAKE_CONFIGURE_ARGS+=		-DKICAD_SPICE=ON
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+CMAKE_CONFIGURE_ARGS+=		-DNGSPICE_DLL_DIR:PATH=${BUILDLINK_PREFIX.ng-spice-shared:U${LOCALBASE}}/lib
+.  endif
 .else
 CMAKE_CONFIGURE_ARGS+=		-DKICAD_SPICE=OFF
 .endif

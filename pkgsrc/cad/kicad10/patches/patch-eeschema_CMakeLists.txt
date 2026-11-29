@@ -1,10 +1,22 @@
 $NetBSD: patch-eeschema_CMakeLists.txt,v 1.8 2024/04/26 16:46:29 tnn Exp $
 
 Force proper LDFLAGS for MODULE, as cmake doesn't set rpath for these
+Use the selected ngspice runtime directory when the package supplies one.
 
 --- eeschema/CMakeLists.txt.orig	2024-04-26 07:12:02.064376189 +0000
 +++ eeschema/CMakeLists.txt
-@@ -611,6 +611,9 @@ target_link_options( eeschema PRIVATE
+@@ -20,7 +20,9 @@ set( INC_AFTER ${INC_AFTER} ${NGSPICE_IN
+ # Find out the exact libngspice file name
+ get_filename_component( NGSPICE_DLL_ABSPATH "${NGSPICE_DLL}" ABSOLUTE )
+ get_filename_component( NGSPICE_DLL_FILE "${NGSPICE_DLL_ABSPATH}" NAME )
+-get_filename_component( NGSPICE_DLL_DIR "${NGSPICE_DLL_ABSPATH}" DIRECTORY )
++if( NOT DEFINED NGSPICE_DLL_DIR )
++    get_filename_component( NGSPICE_DLL_DIR "${NGSPICE_DLL_ABSPATH}" DIRECTORY )
++endif()
+ 
+ set_property( SOURCE sim/ngspice.cpp
+     APPEND PROPERTY COMPILE_DEFINITIONS
+@@ -611,6 +613,9 @@ target_link_options( eeschema PRIVATE
      $<$<BOOL:${KICAD_MAKE_LINK_MAPS}>:-Wl,--cref,-Map=eeschema.map>
      )
  
