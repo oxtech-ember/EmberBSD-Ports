@@ -10,7 +10,7 @@ import tempfile
 
 script = Path(__file__).resolve().parents[1] / 'cross-bulk-inputs.py'
 NAMES = ('PKGPATH PATCHDIR FILESDIR DISTINFO_FILE LOCALPATCHES CFLAGS CONFIGURE_ARGS '
-         'CC LD PATH EMBERBSD_CROSS_TOOLS .MAKE.MAKEFILES PKGNAME .CURDIR')
+         'CC LD PATH EMBERBSD_CROSS_TOOLS PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS .MAKE.MAKEFILES PKGNAME .CURDIR')
 
 
 def fixture(root):
@@ -39,6 +39,7 @@ def digest(root, conf, wrkdir, revision='4', **override):
         'CONFIGURE_ARGS': '--prefix=/usr/pkg', 'CC': 'democc -O2', 'LD': '',
         'PATH': str(wrkdir / '.cwrapper/bin') + ':' + str(root.parent.parent / 'tools') + ':/usr/bin',
         'EMBERBSD_CROSS_TOOLS': '/tools/context-1',
+        'PBULK_CACHE_DIRECTORY': '', '_EMBER_PROVIDER_OPTIONS': '',
         '.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf),
         'PKGNAME': 'demo-1.0nb' + revision, '.CURDIR': str(recipe)}
     values.update(override)
@@ -73,6 +74,29 @@ with tempfile.TemporaryDirectory() as temp:
     work.mkdir(parents=True)
     base = digest(root, conf, work)
     recipe = root / 'cat/demo'
+
+    makefiles = 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf)
+    observed = []
+    for label in ('first-run', 'next-run'):
+        cache = temp / label
+        cache.mkdir()
+        option_file = cache / 'build-options.sqlite3'
+        values = {'PBULK_CACHE_DIRECTORY': str(cache),
+                  '_EMBER_PROVIDER_OPTIONS': 'PKG_BUILD_OPTIONS.sqlite3='}
+        cold = digest(root, conf, work, **values)
+        assert cold == base
+        option_file.write_text('PKG_BUILD_OPTIONS.sqlite3=\n')
+        values['.MAKE.MAKEFILES'] = makefiles + ' ' + str(option_file)
+        assert digest(root, conf, work, **values) == cold
+        option_file.write_text('PKG_BUILD_OPTIONS.sqlite3=fts json\n')
+        values['_EMBER_PROVIDER_OPTIONS'] = 'PKG_BUILD_OPTIONS.sqlite3=fts,json'
+        enabled = digest(root, conf, work, **values)
+        assert enabled != cold
+        assert digest(root, conf, work, **{**values, '.MAKE.MAKEFILES': makefiles}) == enabled
+        option_file.write_text('PKG_BUILD_OPTIONS.sqlite3=fts json\nOTHER_SETTING=yes\n')
+        assert digest(root, conf, work, **values) != enabled
+        observed.append((cold, enabled))
+    assert observed[0] == observed[1]
 
     # The same inputs under another export root keep the digest.
     other = temp / 'export-b/pkgsrc'

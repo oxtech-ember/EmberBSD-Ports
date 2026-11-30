@@ -1259,7 +1259,9 @@ retire()
 # objects instead of compiling them (see prepare_wrkdir).
 # The last name always has a value: command substitution drops trailing
 # empty lines.
-build_input_names='PKGPATH PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED .MAKE.MAKEFILES PKGNAME .CURDIR'
+build_input_names='PKGPATH PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED .MAKE.MAKEFILES PKGNAME .CURDIR'
+build_provider_options_arg='_EMBER_PROVIDER_OPTIONS=${MAKEVARS:MPKG_BUILD_OPTIONS.*:O:u:@o@${o}=${${o}:ts,}@}'
+
 build_inputs()
 {
     bi_path=$1
@@ -1277,7 +1279,8 @@ build_inputs()
     fi
     # pkgsrc stores phase-local BUILDLINK_PREFIX and tool paths in WRKDIR.
     # Compare the same recipe evaluation before configure and on every retry.
-    bi_vars=$(pkg_vars "$bi_path" "$bi_fields" "$@" _MAKEVARS_MK=defined 2>> "$log") || return 0
+    # Record the effective buildlink options on both a cold parse and a cache hit.
+    bi_vars=$(pkg_vars "$bi_path" "$bi_fields" "$@" _MAKEVARS_MK=defined "$build_provider_options_arg" 2>> "$log") || return 0
     bi_digest=$(printf '%s\n' "$bi_vars" | "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-inputs.py" \
         --pkgsrc "$PKGSRCDIR" --wrkdir "$wrkdir" --names "$bi_fields" 2>> "$log") || return 0
     case "$bi_digest" in ''|*[!0123456789abcdef]*) return 0 ;; esac

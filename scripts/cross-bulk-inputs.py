@@ -24,6 +24,10 @@ token:
   answer. With the cross tools context path (which names the context hash),
   a replaced or rebuilt toolchain gives another digest.
 
+The digest records the effective pkgsrc build options for each dependency.
+Identical options keep the same identity when pkgsrc reads them from a
+pbulk cache. An input file with additional directives keeps its full identity.
+
 Only the bare number of a single-line assignment to PKGREVISION, or to an
 integer variable that gives its value (PKGREVISION= ${MESA_PORT_REVISION}),
 is replaced by a fixed token. The rest of that line stays: a comment on the
@@ -319,6 +323,18 @@ def tool_identities(values, work, root):
     return tools
 
 
+def provider_option_mirror(path, content, cache, options):
+    """Recognize the one assignment written by pkgsrc's pkg-build-options.mk."""
+    if path.parent != cache or not path.name.startswith('build-options.'):
+        return False
+    lines = content.splitlines()
+    if len(lines) != 1:
+        return False
+    name, separator, value = lines[0].partition('=')
+    expected = 'PKG_BUILD_OPTIONS.' + path.name.removeprefix('build-options.')
+    return bool(separator and name == expected and options.get(name) == ','.join(value.split()))
+
+
 def digest_inputs(pkgsrc, wrkdir, values):
     for required in ('.CURDIR', '.MAKE.MAKEFILES', 'PKGNAME'):
         if required not in values:
@@ -372,9 +388,17 @@ def digest_inputs(pkgsrc, wrkdir, values):
                     raise InputError('directory symlink in package inputs')
                 if path.is_file():
                     add(path)
+    cache = values.get('PBULK_CACHE_DIRECTORY')
+    cache = Path(cache).resolve() if cache else None
+    options = dict(entry.split('=', 1) for entry in values.get('_EMBER_PROVIDER_OPTIONS', '').split())
     texts = {}
     for name in sorted(makefiles):
-        texts[name] = Path(name).read_bytes().decode('utf-8', 'surrogateescape')
+        path = Path(name)
+        content = path.read_bytes().decode('utf-8', 'surrogateescape')
+        if provider_option_mirror(path, content, cache, options):
+            del files[name]
+        else:
+            texts[name] = content
 
     def key_of(name):
         resolved = Path(name)
@@ -412,7 +436,7 @@ def digest_inputs(pkgsrc, wrkdir, values):
     root = str(pkgsrc)
     variables = {}
     for name, value in values.items():
-        if name in ('.MAKE.MAKEFILES', 'PKGNAME'):
+        if name in ('.MAKE.MAKEFILES', 'PKGNAME', 'PBULK_CACHE_DIRECTORY', '_EMBER_PROVIDER_OPTIONS'):
             continue
         if name == 'PATH':
             value = ':'.join(entry for entry in value.split(':')
@@ -423,6 +447,9 @@ def digest_inputs(pkgsrc, wrkdir, values):
     document = {'schema': SCHEMA, 'files': records, 'variables': variables,
                 'revision_variables': sorted(stripped),
                 'tools': tool_identities(values, work, root)}
+    selected_options = {name: value for name, value in options.items() if value}
+    if selected_options:
+        document['provider_build_options'] = selected_options
     if sensitive:
         document['package'] = values['PKGNAME']
     data = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()

@@ -18,15 +18,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def names():
+def build_query():
     text = (ROOT / 'scripts/cross-bulk.sh').read_text()
-    return re.search(r"^build_input_names='(.*)'$", text, re.M).group(1)
+    names = re.search(r"^build_input_names='(.*)'$", text, re.M).group(1)
+    option_arg = re.search(r"^build_provider_options_arg='(.*)'$", text, re.M).group(1)
+    return names, option_arg
 
 
 def digest(pkgsrc, bmake, env, path):
     directory = str(pkgsrc / path)
-    selected = names()
-    values = subprocess.run([bmake, '-C', directory, 'show-vars', 'VARNAMES=' + selected],
+    selected, option_arg = build_query()
+    values = subprocess.run([bmake, '-C', directory, 'show-vars', 'VARNAMES=' + selected, option_arg],
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env,
                             check=True).stdout
     wrkdir = subprocess.run([bmake, '-C', directory, 'show-var', 'VARNAME=WRKDIR'],
