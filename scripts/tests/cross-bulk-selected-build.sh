@@ -122,7 +122,11 @@ case "\$target" in
                 PKG_SKIP_REASON) echo ;;
                 DEPENDS) if [ "\$pkg" = app ]; then echo 'dep>=1:../../cat/dep'; else echo ; fi ;;
                 TOOL_DEPENDS) if [ -f "$out/add-tool-dep" ] && { [ "\$pkg" = app ] || [ "\$pkg" = dep ] || [ "\$pkg" = source ]; }; then echo 'tool>=1:../../cat/tool'; elif [ -f "$out/add-native-parent" ] && [ "\$pkg" = tool ]; then echo 'toold>=1:../../cat/toold'; else echo ; fi ;;
-                BUILD_DEPENDS|BOOTSTRAP_DEPENDS) echo ;;
+                BUILD_DEPENDS)
+                    if [ -f "$out/add-target-build-dep" ] && { [ "\$pkg" = app ] || [ "\$pkg" = source ]; }; then
+                        echo 'probe>=1:../../cat/probe dep>=1:../../cat/dep'
+                    else echo; fi ;;
+                BOOTSTRAP_DEPENDS) echo ;;
                 PKGBASE) echo "\$pkg" ;;
                 PKGNAME) echo "\$pkg-1.0" ;;
                 PKGVERSION_NOREV) echo 1.0 ;;

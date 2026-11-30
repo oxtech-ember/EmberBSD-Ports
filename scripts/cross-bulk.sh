@@ -522,28 +522,35 @@ node_deps()
                 rel = substr(w[i], colon + 1)
                 if (pattern == "" || rel == "")
                     fail("malformed dependency entry: " w[i] " from " pkgdir)
-                print resolve(pkgdir, rel) s, pattern
+                print resolve(pkgdir, rel) s, pattern, (NR == 2 ? "runtime" : "build")
             }
         }') || return 1
     printf '%s\n' "$deps" | awk '$1 ~ /@native$/ {print $1, $2}' > "$state/$key.patterns" || return 1
     [ "$current" != yes ] || printf '%s\n' "$dir$suffix" > "$state/$key.short"
     # A dependency is soft only when every pattern that names it is satisfied.
     soft_rows=$(set -f
-        while read -r dep pattern; do
+        while read -r dep pattern phase; do
             [ -n "$dep" ] || continue
             if [ -n "$suffix" ] && [ "${dep%@native}" != "$dep" ] && $native_pkg_info -e "$pattern" > /dev/null; then
-                echo "$dep 1"
+                echo "$dep 1 $phase"
             else
                 rc=$?
                 [ "$rc" -eq 1 ] || exit "$rc"
-                echo "$dep 0"
+                echo "$dep 0 $phase"
             fi
         done <<EOF
 $deps
 EOF
     ) || return 2
-    printf '%s\n' "$soft_rows" | awk 'NF == 2 { if (!($1 in soft)) soft[$1] = 1; if ($2 == 0) soft[$1] = 0 }
-        END { for (d in soft) print d (soft[d] ? " soft" : "") }' | sort -u
+    printf '%s\n' "$soft_rows" | awk 'NF == 3 {
+            if (!($1 in soft)) soft[$1] = 1
+            if ($2 == 0) soft[$1] = 0
+            if ($3 == "runtime") runtime[$1] = 1
+        }
+        END { for (d in soft) {
+            if (d !~ /@native$/ && !(d in runtime)) print d " target-build"
+            else print d (soft[d] ? " soft" : "")
+        } }' | sort -u
 }
 
 # Print "dependent -> skipped" for each edge in $2 that reaches a node
@@ -608,6 +615,7 @@ order()
     mkdir "$q"
     : > "$q/failed"
     : > "$state/edges.new"
+    : > "$state/target-build-edges.new"
     : > "$state/soft.new"
     : > "$state/skipped.new"
     : > "$state/packages.new"
@@ -697,10 +705,13 @@ order()
                 cat "$q/$key.patterns" >> "$q/frontier-patterns" || return 1
                 [ ! -f "$q/$key.short" ] || cat "$q/$key.short" >> "$q/short" || return 1
                 echo "$path $path" >> "$state/edges.new" || return 1
-                while read -r dep soft; do
+                while read -r dep edge_kind; do
                     [ -n "$dep" ] || continue
                     echo "$dep $path" >> "$state/edges.new" || return 1
-                    [ -z "$soft" ] || echo "$dep $path" >> "$state/soft.new" || return 1
+                    case "$edge_kind" in
+                    soft) echo "$dep $path" >> "$state/soft.new" || return 1 ;;
+                    target-build) echo "$dep $path" >> "$state/target-build-edges.new" || return 1 ;;
+                    esac
                     echo "$dep" >> "$state/next" || return 1
                 done
             } < "$q/$key.deps"
@@ -748,13 +759,15 @@ order()
     fi
     rm -f "$state/soft.new"
     mv "$state/skipped.new" "$state/skipped"
-    mv "$state/edges.new" "$state/edges"
+    rm -f "$state/target-build-edges" || return 1
+    mv "$state/edges.new" "$state/edges" || return 1
     mv "$state/order.new" "$state/order"
     sort -u "$state/packages.new" > "$q/packages.sorted" && mv "$q/packages.sorted" "$state/packages" && rm "$state/packages.new" || return 1
     mv "$q/native-requirements" "$state/native-requirements" || return 1
     if [ "$list" != "$state/order" ] || [ ! -r "$state/roots" ]; then
         sort -u "$list" > "$state/roots.new" && mv "$state/roots.new" "$state/roots" || return 1
     fi
+    mv "$state/target-build-edges.new" "$state/target-build-edges" || return 1
     rm -f "$state/queue" "$state/next"
     rm -rf "$q"
     [ "$order_stop" = 0 ] || { trap - HUP INT TERM; return 143; }
@@ -1749,6 +1762,7 @@ project_binary_graph()
     [ "$stage_supervised" = yes ] || return 0
     if ! "$host_python" -B -E -S "$binary_helper" project \
         --roots "$binary_roots" --order "$state/order" --edges "$state/edges" \
+        --target-build-edges "$state/target-build-edges" \
         --candidates "$run/binary-candidates.tsv" --manifest "$CROSS_BULK_STAGE_MANIFEST" \
         --output-order "$run/order" \
         --output-edges "$run/edges" --projected "$run/projected-binaries" \

@@ -22,11 +22,11 @@ selection=\$2
 list=\$state/order
 manifest=\$state/stage-manifest
 locks=\$state/stage-locks.json
-printf '%s\\n' '$out/work/cat/app' '$out/work/cat/tool' '$out/work/cat/toold' > "\$manifest"
+printf '%s\\n' '$out/work/cat/app' '$out/work/cat/probe' '$out/work/cat/tool' '$out/work/cat/toold' > "\$manifest"
 if [ ! -f '$out/drop-dep-lock' ]; then
     printf '%s\\n' '$out/work/cat/dep' >> "\$manifest"
 fi
-printf '[{"root":"$out/work/cat","work":"$out/work/cat/app","node":"cat/app"},{"root":"$out/work/cat","work":"$out/work/cat/dep","node":"cat/dep"},{"root":"$out/work/cat","work":"$out/work/cat/tool","node":"cat/tool@native"},{"root":"$out/work/cat","work":"$out/work/cat/toold","node":"cat/toold@native"}]\\n' > "\$locks"
+printf '[{"root":"$out/work/cat","work":"$out/work/cat/app","node":"cat/app"},{"root":"$out/work/cat","work":"$out/work/cat/dep","node":"cat/dep"},{"root":"$out/work/cat","work":"$out/work/cat/probe","node":"cat/probe"},{"root":"$out/work/cat","work":"$out/work/cat/tool","node":"cat/tool@native"},{"root":"$out/work/cat","work":"$out/work/cat/toold","node":"cat/toold@native"}]\\n' > "\$locks"
 CROSS_BULK_SUPERVISED="\$\$|build|\$list|\$state" \\
 CROSS_BULK_STAGE_MANIFEST="\$manifest" CROSS_BULK_STAGE_LOCKS="\$locks" \\
 CROSS_BULK_BINARY_INSTALLED="\$selection" \\
@@ -45,6 +45,7 @@ prepare_and_project()
         --output "$candidates" > "$out/$suffix-prepare.log"
     "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" project \
         --roots "$state/roots" --order "$state/order" --edges "$state/edges" \
+        --target-build-edges "$state/target-build-edges" \
         --candidates "$candidates" --manifest "$state/stage-manifest" \
         --output-order "$out/$suffix-order-projected" \
         --output-edges "$out/$suffix-edges-projected" --projected "$out/$suffix-binaries-projected" \
@@ -119,6 +120,9 @@ mkdir -p "$out/tree/cat/tool" "$out/tree/cat/toold"
 : > "$out/tree/cat/tool/Makefile"
 : > "$out/tree/cat/toold/Makefile"
 : > "$out/add-tool-dep"
+mkdir -p "$out/tree/cat/probe"
+: > "$out/tree/cat/probe/Makefile"
+: > "$out/add-target-build-dep"
 : > "$out/add-native-parent"
 printf '%s\n' cat/app > "$out/prune-roots"
 env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
@@ -138,6 +142,10 @@ env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
         exit 1
     }
 prepare_and_project "$out/prune-state" prune
+if grep -qx 'cat/probe' "$out/prune-order-projected"; then
+    echo 'A verified binary retained its target build-only probe' >&2
+    exit 1
+fi
 grep -qx 'cat/dep cat/app' "$out/prune-edges-projected" || {
     echo 'Binary projection dropped the target runtime edge' >&2
     exit 1
@@ -224,6 +232,14 @@ env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
     exit 1
 }
 prepare_and_project "$out/shared-state" shared
+grep -qx 'cat/probe cat/source' "$out/shared-edges-projected" || {
+    echo 'Source consumer lost its target build-only probe' >&2
+    exit 1
+}
+if grep -qx 'cat/probe cat/app' "$out/shared-edges-projected"; then
+    echo 'The source consumer kept a build-only edge on the installed binary' >&2
+    exit 1
+fi
 grep -qx 'cat/tool@native cat/source' "$out/shared-edges-projected" || {
     echo 'Projection removed a native tool shared with a source consumer' >&2
     exit 1

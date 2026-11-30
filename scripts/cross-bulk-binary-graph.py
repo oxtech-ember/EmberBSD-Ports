@@ -63,14 +63,19 @@ def prepare(args):
     return len(candidates)
 
 
-def project(args):
-    order = [row.split()[0] for row in lines(args.order) if row.split()]
+def read_edges(path):
     edges = []
-    for number, row in enumerate(lines(args.edges), 1):
+    for number, row in enumerate(lines(path), 1):
         fields = row.split()
         if len(fields) != 2:
-            raise ValueError(f"{args.edges}:{number}: expected dependency and consumer")
+            raise ValueError(f"{path}:{number}: expected dependency and consumer")
         edges.append((fields[0], fields[1]))
+    return edges
+
+
+def project(args):
+    order = [row.split()[0] for row in lines(args.order) if row.split()]
+    edges = read_edges(args.edges)
     nodes = set(order)
     if not nodes:
         raise ValueError("cross-bulk order is empty")
@@ -81,7 +86,7 @@ def project(args):
         fields = row.split()
         if fields and not fields[0].startswith("#"):
             roots.add(fields[0])
-    if not roots <= nodes:
+    if not roots or not roots <= nodes:
         raise ValueError("saved root list names a node outside the order")
 
     locked_workdirs = set(lines(args.manifest))
@@ -98,35 +103,44 @@ def project(args):
         if fields[1] in locked_workdirs:
             candidates.add(node)
 
-    cut = [(dependency, consumer) for dependency, consumer in edges
-           if dependency.endswith("@native") and consumer in candidates]
-    cut_set = set(cut)
-    projected_edges = [edge for edge in edges if edge not in cut_set]
-    needed_native = {root for root in roots if root.endswith("@native")}
-    native_dependencies = {}
+    target_build = set()
+    if args.target_build_edges:
+        try:
+            target_build = set(read_edges(args.target_build_edges))
+        except FileNotFoundError:
+            pass  # Keep all target dependencies if the saved order has no edge kinds.
+    projected_edges = []
+    cut_native = cut_target = 0
+    for dependency, consumer in edges:
+        if consumer in candidates and dependency != consumer:
+            if dependency.endswith("@native"):
+                cut_native += 1
+                continue
+            if (dependency, consumer) in target_build:
+                cut_target += 1
+                continue
+        projected_edges.append((dependency, consumer))
+
+    dependencies = {}
     for dependency, consumer in projected_edges:
-        if dependency.endswith("@native"):
-            if not consumer.endswith("@native"):
-                needed_native.add(dependency)
-            elif consumer.endswith("@native"):
-                native_dependencies.setdefault(consumer, []).append(dependency)
-    pending = list(needed_native)
+        dependencies.setdefault(consumer, []).append(dependency)
+    keep = set(roots)
+    pending = list(roots)
     while pending:
         consumer = pending.pop()
-        for dependency in native_dependencies.get(consumer, ()):
-            if dependency not in needed_native:
-                needed_native.add(dependency)
+        for dependency in dependencies.get(consumer, ()):
+            if dependency not in keep:
+                keep.add(dependency)
                 pending.append(dependency)
 
-    keep = {node for node in nodes if not node.endswith("@native")} | needed_native
     final_order = [node for node in order if node in keep]
     final_edges = [(dependency, consumer) for dependency, consumer in projected_edges
                    if dependency in keep and consumer in keep]
     write_lines(args.output_order, final_order)
     write_lines(args.output_edges, [f"{dependency} {consumer}" for dependency, consumer in final_edges])
-    write_lines(args.projected, sorted(candidates))
+    write_lines(args.projected, sorted(candidates & keep))
     print(f"Binary graph projection: {len(candidates)} installed targets; "
-          f"cut {len(cut)} native edges; kept {len(needed_native)} native nodes")
+          f"cut {cut_native} native edges and {cut_target} target build edges")
     return 0
 
 
@@ -139,10 +153,11 @@ def main():
     select.add_argument("--installed", required=True)
     select.add_argument("--locks", required=True)
     select.add_argument("--output", required=True)
-    build = subparsers.add_parser("project", help="remove unused native build edges for verified target binaries")
+    build = subparsers.add_parser("project", help="remove build-only dependencies of verified target binaries")
     build.add_argument("--roots", required=True)
     build.add_argument("--order", required=True)
     build.add_argument("--edges", required=True)
+    build.add_argument("--target-build-edges", help="target build-only edges from the saved order")
     build.add_argument("--candidates", required=True)
     build.add_argument("--manifest", required=True)
     build.add_argument("--output-order", required=True)

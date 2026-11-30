@@ -116,7 +116,10 @@ For that build only, `CROSS_BULK_BINARY_INSTALLED` names a client-owned list of
 verified binary selections in the same two-column format. The scheduler reads
 this file. Changing its path preserves the package metadata cache. Target builds skip a
 listed node only when its evaluated PKGNAME still matches and pkg_info confirms
-that exact name is installed. Ordinary source builds and explicit package-stage
+that exact name is installed. With the package stage locked, the scheduler keeps
+runtime dependencies of the installed binary. It omits native build tools and
+target build-only dependencies. Source consumers and explicit roots retain their
+own dependencies. Ordinary source builds and explicit package-stage
 recovery keep their existing rebuild rules. Native packages retain their
 existing installed-version reuse. Derive this input from the installed package metadata. Honor an explicitly
 requested source rebuild.
