@@ -98,6 +98,7 @@ qt6/doc/global/qt-module-defaults-offline.qdocconf
 qt6/doc/global/qt-module-defaults-online-commercial.qdocconf
 qt6/doc/global/qt-module-defaults-online.qdocconf
 qt6/doc/global/qt-module-defaults.qdocconf
+qt6/doc/global/qt-template-generator.qdocconf
 qt6/doc/global/snippets/code/doc_src_port_from_qregexp.cpp
 qt6/doc/global/template/images/Qt-dark_gradient.png
 qt6/doc/global/template/images/Qt-footer-bg.jpg
@@ -133,6 +134,18 @@ qt6/doc/global/template/images/page.png
 qt6/doc/global/template/images/page_bg.png
 qt6/doc/global/template/images/spinner.gif
 qt6/doc/global/template/images/sprites-combined.png
+qt6/doc/global/template/qt-branded/assets/qdoc-default.css
+qt6/doc/global/template/qt-branded/collection.html
+qt6/doc/global/template/qt-branded/cppref.html
+qt6/doc/global/template/qt-branded/members.html
+qt6/doc/global/template/qt-branded/obsolete.html
+qt6/doc/global/template/qt-branded/page.html
+qt6/doc/global/template/qt-branded/partials/md/footer.md
+qt6/doc/global/template/qt-branded/partials/qt-branded/footer.html
+qt6/doc/global/template/qt-branded/partials/qt-branded/header-bar.html
+qt6/doc/global/template/qt-branded/partials/qt-branded/sidebar.html
+qt6/doc/global/template/qt-branded/partials/qt-branded/toolbar.html
+qt6/doc/global/template/qt-branded/qmltype.html
 qt6/doc/global/template/scripts/extras.js
 qt6/doc/global/template/scripts/main.js
 qt6/doc/global/template/style/cookie-confirm.css
@@ -1193,6 +1206,7 @@ qt6/lib/cmake/Qt6/Qt6ConfigExtras.cmake
 qt6/lib/cmake/Qt6/Qt6ConfigVersion.cmake
 qt6/lib/cmake/Qt6/Qt6ConfigVersionImpl.cmake
 qt6/lib/cmake/Qt6/Qt6Dependencies.cmake
+qt6/lib/cmake/Qt6/Qt6PublicHelpers.cmake
 qt6/lib/cmake/Qt6/Qt6Targets.cmake
 qt6/lib/cmake/Qt6/Qt6TargetsPrecheck.cmake
 qt6/lib/cmake/Qt6/Qt6VersionlessAliasTargets.cmake

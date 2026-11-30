@@ -1190,6 +1190,7 @@ qt6/include/QtFbSupport/QtFbSupport
 qt6/include/QtFbSupport/QtFbSupportDepends
 qt6/include/QtFbSupport/QtFbSupportVersion
 qt6/include/QtFbSupport/qtfbsupportversion.h
+qt6/include/QtGui/${PKGVERSION}/QtGui/private/qa8image_p.h
 qt6/include/QtGui/${PKGVERSION}/QtGui/private/qabstractfileiconengine_p.h
 qt6/include/QtGui/${PKGVERSION}/QtGui/private/qabstractfileiconprovider_p.h
 qt6/include/QtGui/${PKGVERSION}/QtGui/private/qabstractlayoutstyleinfo_p.h
@@ -1787,6 +1788,7 @@ ${PLIST.vulkan}${PLIST.x11}qt6/include/QtGui/qvulkanfunctions.h
 ${PLIST.vulkan}${PLIST.x11}qt6/include/QtGui/qvulkaninstance.h
 ${PLIST.vulkan}${PLIST.x11}qt6/include/QtGui/qvulkanwindow.h
 qt6/include/QtGui/qwindow.h
+qt6/include/QtGui/qwindow_platform.h
 qt6/include/QtGui/qwindowdefs.h
 ${PLIST.x11}${PLIST.nonoffscreen}qt6/include/QtKmsSupport/${PKGVERSION}/QtKmsSupport/private/qkmsdevice_p.h
 ${PLIST.x11}${PLIST.nonoffscreen}qt6/include/QtKmsSupport/QtKmsSupport
@@ -2970,6 +2972,7 @@ qt6/lib/cmake/Qt6/Qt6ConfigExtras.cmake
 qt6/lib/cmake/Qt6/Qt6ConfigVersion.cmake
 qt6/lib/cmake/Qt6/Qt6ConfigVersionImpl.cmake
 qt6/lib/cmake/Qt6/Qt6Dependencies.cmake
+qt6/lib/cmake/Qt6/Qt6PublicHelpers.cmake
 qt6/lib/cmake/Qt6/Qt6Targets.cmake
 qt6/lib/cmake/Qt6/Qt6TargetsPrecheck.cmake
 qt6/lib/cmake/Qt6/Qt6VersionlessAliasTargets.cmake
