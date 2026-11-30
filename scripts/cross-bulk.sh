@@ -1155,13 +1155,18 @@ esac
 # writer lock, including when this installation must wait for other jobs.
 if [ -n "$report" ] && [ -n "$writer" ] && [ -n "${CROSS_BULK_RECEIPT_ARCHIVE:-}" ] &&
     { [ "$writer" = "$target_db" ] || [ "$writer" -ef "$target_db" ]; } &&
-    [ ! -f "${report%.pkg-add}.archive" ]; then
+    [ "${CROSS_BULK_PREFIX_WRITER:-}" != "$db" ] &&
+    { [ ! -f "${report%.pkg-add}.archive" ] || [ -f "${report%.pkg-add}.retry-archive" ]; }; then
     for archive_arg do :; done
-    if [ "${archive_arg##*/}" = "${CROSS_BULK_RECEIPT_ARCHIVE##*/}" ] &&
-        { [ "$archive_arg" -ef "$CROSS_BULK_RECEIPT_ARCHIVE" ] ||
-          cmp -s "$archive_arg" "$CROSS_BULK_RECEIPT_ARCHIVE"; }; then
-        "$host_python" -B -E -S "$receipt_tool" "${report%.pkg-add}" \
-            "$CROSS_BULK_RECEIPT_ROOT" "$CROSS_BULK_RECEIPT_NAME" "$CROSS_BULK_RECEIPT_ARCHIVE" > /dev/null || exit 1
+    if [ "${archive_arg##*/}" = "${CROSS_BULK_RECEIPT_ARCHIVE##*/}" ]; then
+        if [ "$archive_arg" -ef "$CROSS_BULK_RECEIPT_ARCHIVE" ] ||
+            cmp -s "$archive_arg" "$CROSS_BULK_RECEIPT_ARCHIVE"; then
+            "$host_python" -B -E -S "$receipt_tool" "${report%.pkg-add}" \
+                "$CROSS_BULK_RECEIPT_ROOT" "$CROSS_BULK_RECEIPT_NAME" "$CROSS_BULK_RECEIPT_ARCHIVE" > /dev/null || exit 1
+        elif [ -f "${report%.pkg-add}.retry-archive" ]; then
+            echo 'Staged package differs from its completion receipt' >&2
+            exit 1
+        fi
     fi
 fi
 if [ -n "$writer" ] && [ "${CROSS_BULK_PREFIX_WRITER:-}" != "$db" ]; then
@@ -2557,23 +2562,31 @@ build_one()
             result "$key" "failed $path selected-binary-disappeared"
             return 0
         fi
+        "$host_python" -B -E -S "$pending_archive_tool" clear "$state" "$key" > /dev/null 2>&1 || :
         result "$key" "done $path"
         return 0
     elif [ "${stage_local:-no}" != yes ] && (selected_binary_installed "$path" "$name"); then
+        "$host_python" -B -E -S "$pending_archive_tool" clear "$state" "$key" > /dev/null 2>&1 || :
         result "$key" "done $path"
         return 0
     fi
     if [ "${stage_local:-no}" != yes ]; then
         build_inputs "$path"
-        if (source_archive_current); then
-            remember_source_producer || { result "$key" "failed $path source-input-record"; return 0; }
-            shared_pair_retire_producer "$path"
-            read -r stored_name archive_sha stored_inputs < "$state/source-inputs/$key" || return 1
-            result "$key" "archive-current $path $name $archive_sha"
-            return 0
-        elif [ "$?" = 2 ]; then
-            result "$key" "failed $path archive-integrity"
-            return 0
+        if [ ! -f "$state/pending-archives/$key.json" ] &&
+            [ ! -f "$state/pending-archives/$key.archive" ]; then
+            if source_archive_current; then
+                remember_source_producer || { result "$key" "failed $path source-input-record"; return 0; }
+                shared_pair_retire_producer "$path"
+                read -r stored_name archive_sha stored_inputs < "$state/source-inputs/$key" || return 1
+                result "$key" "archive-current $path $name $archive_sha"
+                return 0
+            else
+                source_status=$?
+                if [ "$source_status" = 2 ]; then
+                    result "$key" "failed $path archive-integrity"
+                    return 0
+                fi
+            fi
         fi
     fi
     [ "${stage_local:-no}" = yes ] || : > "$log"
@@ -2588,7 +2601,47 @@ build_one()
         require_provider_inputs=yes
         prepare_wrkdir "$wrkdir" "$job.$key" "$path" || { result "$key" "failed $path ${prepare_wrkdir_error:-incompatible-workdir}"; return 0; }
     fi
-    if [ "$prepare_wrkdir_metadata" = yes ] || { [ "${stage_local:-no}" != yes ] && [ -f "$package_file" ] &&
+    pending_archive_loaded=no
+    if [ "${stage_local:-no}" != yes ] &&
+        { [ -f "$state/pending-archives/$key.json" ] || [ -f "$state/pending-archives/$key.archive" ]; }; then
+        pending_result=$("$host_python" -B -E -S "$pending_archive_tool" restore \
+            "$state" "$key" "$path" "$name" "$package_file" "$wrkdir" \
+            "$inputs_digest" "$run/$key" 2>> "$log") || {
+            result "$key" "failed $path pending-archive-integrity"
+            return 0
+        }
+        case "$pending_result" in
+            restored) pending_archive_loaded=yes ;;
+            stale|none) ;;
+            *) result "$key" "failed $path pending-archive-state"; return 0 ;;
+        esac
+    fi
+    if [ "$pending_archive_loaded" = yes ]; then
+        pending_sha=$("$host_python" -B -E -S "$receipt_tool" "$run/$key" "$path" "$name" "$package_file" 2>> "$log") || {
+            result "$key" "failed $path pending-archive-integrity"
+            return 0
+        }
+        printf 'packaged %s %s %s\n' "$path" "$name" "$pending_sha" > "$run/$key.packaged.result.tmp" &&
+            mv "$run/$key.packaged.result.tmp" "$run/$key.packaged.result" || {
+                result "$key" "failed $path pending-archive-receipt"
+                return 0
+            }
+    fi
+    if [ -f "$run/$key.retry-archive" ]; then
+        # This worker only deferred registration. Keep its exact completed bytes.
+        if [ ! -f "$run/$key.archive" ] || [ -n "$clean" ] ||
+            { [ "$pending_archive_loaded" != yes ] &&
+                { [ "$prepare_wrkdir_metadata" = yes ] || [ "$inputs_record" != same ]; }; } ||
+            ! "$host_python" -B -E -S "$receipt_tool" "$run/$key" "$path" "$name" "$package_file" > /dev/null 2>> "$log"; then
+            result "$key" "failed $path archive-integrity"
+            return 0
+        fi
+    elif [ "$pending_archive_loaded" = yes ]; then
+        if [ -n "$clean" ] || { [ "$inputs_record" != same ] && [ "$inputs_record" != keep ]; }; then
+            result "$key" "failed $path pending-archive-inputs"
+            return 0
+        fi
+    elif [ "$prepare_wrkdir_metadata" = yes ] || { [ "${stage_local:-no}" != yes ] && [ -f "$package_file" ] &&
         [ -z "$clean" ] && [ "$inputs_record" != write ]; }; then
         # The same stage-local metadata path as an explicit package-install.
         echo "$path: only the package revision changed and the recorded build inputs match; repackaging $name from the kept WRKDIR without compiling" >> "$log"
@@ -2658,6 +2711,8 @@ build_one()
         if [ "${stage_local:-no}" != yes ]; then
             finish_build_inputs "$wrkdir"
             record_source_archive || { result "$key" "failed $path source-input-record"; return 0; }
+            "$host_python" -B -E -S "$pending_archive_tool" clear "$state" "$key" \
+                >> "$log" 2>&1 || echo "$path: could not clear the completed pending archive receipt" >> "$log"
         fi
         shared_pair_producer_succeeded "$path"
         if ! shared_pair_ready "$path" || [ "$path" != "$shared_producer" ]; then
@@ -2674,6 +2729,17 @@ build_one()
         ! "$host_python" -B -E -S "$receipt_tool" "$run/$key" "$path" "$name" "$package_file" > /dev/null 2>> "$log"; then
         result "$key" "failed $path package-hash"
         return 0
+    fi
+    if [ "${stage_local:-no}" != yes ] && [ -s "$run/$key.pkg-add.busy" ]; then
+        if [ -z "$inputs_digest" ] || ! "$host_python" -B -E -S "$receipt_tool" \
+            "$run/$key" "$path" "$name" "$package_file" > /dev/null 2>> "$log" ||
+            ! "$host_python" -B -E -S "$pending_archive_tool" save \
+                "$state" "$key" "$path" "$name" "$package_file" "$wrkdir" \
+                "$inputs_digest" "$run/$key" >> "$log" 2>&1; then
+            echo "$path: cannot preserve the completed archive after a deferred package install" >> "$log"
+            result "$key" "failed $path pending-archive-integrity"
+            return 0
+        fi
     fi
     package_failure "$key" "$path" build
 }
@@ -3078,6 +3144,7 @@ build()
         worker_runner=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-worker.py
     fi
     receipt_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-package-receipt.py
+    pending_archive_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-pending-archive.py
     run=$state/run
     # Locks and results of an interrupted run; its packages are rebuilt.
     rm -rf "$run" "$state/install.lock"
@@ -3300,7 +3367,9 @@ build()
                     fi
                     # Remove a previous receipt before this worker can replace its archive.
                     budget_key=$(echo "$path" | tr / _)
-                    if [ -f "$run/$budget_key.archive" ]; then
+                    if [ -f "$run/$budget_key.retry-archive" ]; then
+                        : # Registration will reuse this worker's receipt.
+                    elif [ -f "$run/$budget_key.archive" ]; then
                         state_path_row "$state/packaged" "$path" || return 1
                         rm "$run/$budget_key.archive" || return 1
                     else
@@ -3342,13 +3411,20 @@ build()
             if [ "$prefix_deferred" = yes ] && [ "$retried_prefix" = no ]; then
                 # Independent nodes have finished. Retry the installations once.
                 # Another controller can hold its own reader until we return.
-                awk '$2 == "deferred" {print $1, "retry"}' "$run/status" > "$run/prefix-retries"
+                prefix_deferred=no
+                "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-prefix-retries.py" \
+                    "$sdk_source" "$run" > "$run/prefix-retries" || {
+                    case $? in 75) prefix_deferred=yes ;; *) return 1 ;; esac
+                }
                 while read -r node _; do
                     retry_key=$(echo "$node" | tr / _)
+                    if [ -f "$run/$retry_key.archive" ]; then
+                        mv "$run/$retry_key.pkg-add.busy" "$run/$retry_key.retry-archive" || return 1
+                    fi
                     rm -f "$run/$retry_key.pkg-add.busy" "$run/$retry_key.pkg-add.returned-75"
                 done < "$run/prefix-retries"
                 cat "$run/prefix-retries" >> "$run/status"
-                prefix_deferred=no retried_prefix=yes changed=1
+                retried_prefix=yes changed=1
                 continue
             fi
             break

@@ -159,19 +159,28 @@ case "\$target" in
         db="$out/target-db"
         [ "\$cross" != yes ] || db="$out/native-db"
         mkdir -p "\$work" "$out/packages/All" "\$db/\$pkg-1.0"
+        had_package_cookie=no
+        [ ! -f "\$work/.package_done" ] || had_package_cookie=yes
         for phase in extract configure build install package; do echo "\$pkg-1.0" > "\$work/.\${phase}_done"; done
         : > "\$work/.depends"
         : > "\$work/.rdepends"
-        printf '@name %s-1.0\n' "\$pkg" > "$out/packages/All/\$pkg-1.0.tgz"
-        if [ "\$pkg" = app ]; then
-            printf 'full\tdep>=1\t../../cat/dep\n' > "\$work/.depends"
-            printf 'full\tdep>=1\tdep-1.0\n' > "\$work/.rdepends"
-            echo '@pkgdep dep>=1' >> "$out/packages/All/\$pkg-1.0.tgz"
+        if [ "\$had_package_cookie" = no ]; then
+            printf '@name %s-1.0\n' "\$pkg" > "$out/packages/All/\$pkg-1.0.tgz"
+            if [ "\$pkg" = app ]; then
+                printf 'full\tdep>=1\t../../cat/dep\n' > "\$work/.depends"
+                printf 'full\tdep>=1\tdep-1.0\n' > "\$work/.rdepends"
+                echo '@pkgdep dep>=1' >> "$out/packages/All/\$pkg-1.0.tgz"
+            fi
+            echo "\$pkg" >> "$out/archive-generations"
         fi
         if [ -f "$out/prefix-busy-mode" ]; then
             rc=0
             "\$native_pkg_add" -K "$out/target-db" "$out/packages/All/\$pkg-1.0.tgz" || rc=\$?
             printf 'cat/%s %s\n' "\$pkg" "\$rc" >> "$out/pkg-add-attempts"
+            if [ "\$rc" -eq 75 ] && [ -f "$out/release-on-defer" ]; then
+                : > "$out/release-reader"
+                while [ ! -f "$out/reader-gone" ]; do sleep 0.05; done
+            fi
             [ "\$rc" -eq 0 ] || exit "\$rc"
         fi
         cp "$out/packages/All/\$pkg-1.0.tgz" "\$db/\$pkg-1.0/+CONTENTS"
@@ -405,6 +414,7 @@ mkdir -p "$out/tree/cat/other"
 : > "$out/prefix-busy-mode"
 : > "$out/targets"
 : > "$out/pkg-add-attempts"
+: > "$out/archive-generations"
 printf '%s\n' cat/app cat/other > "$out/roots"
 printf '#!/bin/sh\nexit 0\n' > "$out/pkg_add"
 chmod +x "$out/pkg_add"
@@ -436,12 +446,53 @@ run_selected()
         CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
         "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state"
 }
+
+# Pending receipts expire when the input digest or package identity changes.
+pending_fixture=$out/pending-helper-fixture
+mkdir -p "$pending_fixture/state" "$pending_fixture/work" "$pending_fixture/packages"
+printf 'fixture archive\n' > "$pending_fixture/packages/other-1.0.tgz"
+pending_digest=0000000000000000000000000000000000000000000000000000000000000000
+printf 'cross-bulk-inputs-v1 %s\n' "$pending_digest" > "$pending_fixture/work/.cross-bulk-start-inputs"
+"$host_python" -B -E -S "$ports/scripts/cross-bulk-package-receipt.py" \
+    "$pending_fixture/first" cat/other other-1.0 "$pending_fixture/packages/other-1.0.tgz" > /dev/null
+"$host_python" -B -E -S "$ports/scripts/cross-bulk-pending-archive.py" save \
+    "$pending_fixture/state" cat_other cat/other other-1.0 \
+    "$pending_fixture/packages/other-1.0.tgz" "$pending_fixture/work" "$pending_digest" \
+    "$pending_fixture/first"
+stale_digest=1111111111111111111111111111111111111111111111111111111111111111
+[ "$("$host_python" -B -E -S "$ports/scripts/cross-bulk-pending-archive.py" restore \
+    "$pending_fixture/state" cat_other cat/other other-1.0 \
+    "$pending_fixture/packages/other-1.0.tgz" "$pending_fixture/work" "$stale_digest" \
+    "$pending_fixture/stale-input")" = stale ] || fail 'changed build inputs reused a pending archive'
+"$host_python" -B -E -S "$ports/scripts/cross-bulk-package-receipt.py" \
+    "$pending_fixture/first" cat/other other-1.0 "$pending_fixture/packages/other-1.0.tgz" > /dev/null
+"$host_python" -B -E -S "$ports/scripts/cross-bulk-pending-archive.py" save \
+    "$pending_fixture/state" cat_other cat/other other-1.0 \
+    "$pending_fixture/packages/other-1.0.tgz" "$pending_fixture/work" "$pending_digest" \
+    "$pending_fixture/first"
+[ "$("$host_python" -B -E -S "$ports/scripts/cross-bulk-pending-archive.py" restore \
+    "$pending_fixture/state" cat_other cat/other other-2.0 \
+    "$pending_fixture/packages/other-1.0.tgz" "$pending_fixture/work" "$pending_digest" \
+    "$pending_fixture/stale-name")" = stale ] || fail 'changed package version reused a pending archive'
+
 rc=0
 run_selected > "$out/prefix-busy.log" 2>&1 || rc=$?
 [ "$rc" -eq 75 ] || fail "busy selected-build exited $rc instead of 75"
 grep -q '^cat/dep 75$' "$out/pkg-add-attempts" || fail 'SDK writer did not return 75 for cat/dep'
 grep -q '^cat/other 75$' "$out/pkg-add-attempts" || fail 'SDK writer did not cover the independent target'
 [ -f "$out/packages/All/other-1.0.tgz" ] || fail 'independent package did not reach package creation'
+for key in cat_dep cat_other; do
+    [ -f "$out/state/pending-archives/$key.json" ] &&
+        [ -f "$out/state/pending-archives/$key.archive" ] ||
+        fail "$key lost its verified pending archive after the writer probe stayed busy"
+done
+[ ! -f "$out/state/source-inputs/cat_other" ] ||
+    fail 'a deferred package install wrote source-inputs before registration'
+grep -q '^other$' "$out/archive-generations" || fail 'fixture did not create the deferred package archive'
+printf '%s\n' "$(shasum -a 256 "$out/packages/All/other-1.0.tgz")" > "$out/other-before-resume.sha256"
+if grep -q '^TARGET _package-clean$' "$out/targets"; then
+    fail 'a deferred installation recreated a completed package archive'
+fi
 [ ! -s "$out/state/failed" ] || fail 'transient package lock entered STATE/failed'
 [ ! -s "$out/state/blocked" ] || fail 'transient package lock entered STATE/blocked'
 
@@ -458,9 +509,90 @@ for path in cat/dep cat/app cat/other; do
     grep -q "^$path " "$out/state/done" || fail "$path did not finish after release"
     grep -q "^$path 0$" "$out/pkg-add-attempts" || fail "$path did not install after release"
 done
+[ "$(grep -c '^other$' "$out/archive-generations")" -eq 1 ] ||
+    fail 'resuming a durable pending archive packaged cat/other twice'
+shasum -a 256 "$out/packages/All/other-1.0.tgz" > "$out/other-after-resume.sha256"
+cmp -s "$out/other-before-resume.sha256" "$out/other-after-resume.sha256" ||
+    fail 'resuming changed the deferred archive bytes'
+[ ! -e "$out/state/pending-archives/cat_other.json" ] ||
+    fail 'successful registration retained its pending archive record'
 [ ! -s "$out/state/failed" ] || fail 'recovery retained failed rows'
 [ ! -s "$out/state/blocked" ] || fail 'recovery retained blocked rows'
 [ ! -e "$out/state/build.lock" ] || fail 'recovery left the state lock'
+
+# A reader can leave between a failed install and the last independent build.
+# The next attempt must register the exact archive from the original receipt.
+rm -rf "$out/state" "$out/target-db" "$out/native-db" "$out/packages" "$out/work"
+mkdir -p "$out/state/logs" "$out/target-db" "$out/native-db" "$out/packages/All" "$out/work"
+rm -f "$out/reader-ready" "$out/release-reader"
+: > "$out/pkg-add-attempts"
+: > "$out/archive-generations"
+: > "$out/targets"
+: > "$out/release-on-defer"
+printf '%s\n' cat/other > "$out/roots"
+(
+    "$host_python" -B -E -S "$sdk_source/scripts/prefix-lock.py" read \
+        --database "$out/target-db" -- "$selected_shell" -c \
+        'touch "$1"; while [ ! -e "$2" ]; do sleep 0.05; done' \
+        prefix-reader "$out/reader-ready" "$out/release-reader"
+    : > "$out/reader-gone"
+) &
+reader_pid=$!
+i=0
+while [ ! -e "$out/reader-ready" ] && kill -0 "$reader_pid" 2>/dev/null && [ "$i" -lt 200 ]; do
+    sleep 0.05
+    i=$((i + 1))
+done
+[ -e "$out/reader-ready" ] || fail 'temporary SDK reader did not start'
+run_selected > "$out/prefix-released-during-build.log" 2>&1 || fail 'same-run install retry did not recover'
+wait "$reader_pid"
+reader_pid=
+rm -f "$out/release-on-defer"
+printf 'cat/other 75\ncat/other 0\n' > "$out/expected-attempts"
+cmp -s "$out/expected-attempts" "$out/pkg-add-attempts" || fail 'wrong install attempts after reader release'
+if grep -q '^TARGET _package-clean$' "$out/targets"; then
+    fail 'same-run install retry cleaned a completed archive'
+fi
+grep -q '^cat/other ' "$out/state/packaged" || fail 'same-run install retry lost its receipt'
+
+# A changed archive under the same pending identity must fail before pkg_add.
+rm -rf "$out/state" "$out/target-db" "$out/native-db" "$out/packages" "$out/work"
+mkdir -p "$out/state/logs" "$out/target-db" "$out/native-db" "$out/packages/All" "$out/work"
+rm -f "$out/reader-ready" "$out/release-reader"
+: > "$out/pkg-add-attempts"
+: > "$out/archive-generations"
+: > "$out/targets"
+: > "$out/prefix-busy-mode"
+printf '%s\n' cat/other > "$out/roots"
+"$host_python" -B -E -S "$sdk_source/scripts/prefix-lock.py" read \
+    --database "$out/target-db" -- "$selected_shell" -c \
+    'touch "$1"; while [ ! -e "$2" ]; do sleep 0.05; done' \
+    prefix-corrupt-reader "$out/reader-ready" "$out/release-reader" \
+    > "$out/corrupt-reader.log" 2>&1 &
+reader_pid=$!
+i=0
+while [ ! -e "$out/reader-ready" ] && kill -0 "$reader_pid" 2>/dev/null && [ "$i" -lt 200 ]; do
+    sleep 0.05
+    i=$((i + 1))
+done
+[ -e "$out/reader-ready" ] || fail 'corrupt-archive SDK reader did not start'
+rc=0
+run_selected > "$out/pending-corrupt-first.log" 2>&1 || rc=$?
+[ "$rc" -eq 75 ] || fail 'persistent writer did not defer the corrupt-archive fixture'
+[ -f "$out/state/pending-archives/cat_other.json" ] || fail 'deferred archive has no durable identity'
+printf 'changed bytes\n' >> "$out/packages/All/other-1.0.tgz"
+: > "$out/release-reader"
+wait "$reader_pid"
+reader_pid=
+rc=0
+run_selected > "$out/pending-corrupt-resume.log" 2>&1 || rc=$?
+[ "$rc" -eq 1 ] || fail 'changed archive bytes did not fail closed before installation'
+grep -q 'pending-archive-integrity' "$out/state/failed" ||
+    fail 'changed archive failure did not identify its pending receipt'
+[ "$(grep -c '^cat/other 75$' "$out/pkg-add-attempts")" -eq 1 ] ||
+    fail 'resume attempted pkg_add after the pending archive changed'
+[ "$(grep -c '^TARGET package-install$' "$out/targets")" -eq 1 ] ||
+    fail 'resume entered package-install after the pending archive changed'
 
 # A pkg_add that itself returns 75 is an ordinary package failure, not a busy-prefix retry.
 rm -rf "$out/state" "$out/target-db" "$out/native-db" "$out/packages" "$out/work"
