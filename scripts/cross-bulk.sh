@@ -1338,6 +1338,7 @@ prepare_wrkdir()
         work_identity=$("$host_python" -B -E -S "$(dirname "$0")/cross-bulk-workdir.py" "$1" "$base" "$version" "$name" ${inputs_digest:+"$inputs_digest"}) || return 1
         case "$work_identity" in
         fresh) clean=; return 0 ;;
+        pre-extract) clean=clean; return 0 ;;
         same|metadata)
             # Dependency names alone cannot establish object compatibility.
             # Keep the stage and stop on changes or resolver errors.

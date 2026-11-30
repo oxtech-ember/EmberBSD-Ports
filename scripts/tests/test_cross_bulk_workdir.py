@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as temp:
     resolved = dict(FIXTURE_RESOLVE='ok', FIXTURE_DEPENDS='full\texpat>=2.10.0\t../../textproc/expat',
                     FIXTURE_RDEPENDS='full\texpat>=2.10.0\texpat-2.10.0')
     current_inputs = '3' * 64
-    def run(identity, current, version):
+    def run(identity, current, version, directory=work):
         if identity is None:
             cookie.unlink(missing_ok=True)
         else:
@@ -44,8 +44,9 @@ with tempfile.TemporaryDirectory() as temp:
                          'inputs_digest="$6"; run="$5"; PKGSRCDIR=/ports\n'
                          'retire() { mv "$1" "$1.retired"; }\n'
                          'cmp() { if [ "$FIXTURE_CMP" = error ]; then echo "cmp: simulated comparison error" >&2; return 2; fi; command cmp "$@"; }\n' + bmk + fn +
-                         '\nprepare_wrkdir "$4" job t/fixture USE_CROSS_COMPILE=no\n')
-        return subprocess.run(['/bin/sh', str(shell), sys.executable, version, current, str(work),
+                         '\nprepare_wrkdir "$4" job t/fixture USE_CROSS_COMPILE=no || exit $?\n'
+                         'printf "clean=%s inputs_record=%s\\n" "$clean" "$inputs_record"\n')
+        return subprocess.run(['/bin/sh', str(shell), sys.executable, version, current, str(directory),
                                str(rundir), current_inputs], cwd=script.parent, capture_output=True, text=True,
                               env=dict(os.environ, **resolved))
     # The function resolves the classifier alongside $0.
@@ -54,6 +55,68 @@ with tempfile.TemporaryDirectory() as temp:
         return subprocess.run([sys.executable, str(root / 'cross-bulk-workdir.py'),
                                str(directory), package, upstream, current],
                               capture_output=True, text=True)
+    # pkgsrc and cross-bulk create these records and empty directories while
+    # resolving dependencies, before extract writes its identity cookie.
+    pre_extract = root / 'pre-extract'
+    pre_extract.mkdir()
+    for leaf, contents in {
+            '.barrier_cookie': 'fixture-1.0nb1\n',
+            '.cross-bulk-providers': 'providers-v1\n',
+            '.cross-bulk-start-inputs': 'cross-bulk-inputs-v1 ' + current_inputs + '\n',
+            '.depends': 'tool\ttool-1\t../../tools/tool\n',
+            '.depends_done': '',
+            '.rdepends': 'tool\ttool-1\n',
+            '.rrdepends': 'tool\ttool-1\t../../tools/tool\n',
+    }.items():
+        (pre_extract / leaf).write_text(contents)
+    for leaf in ('.error', '.error-done', '.home', '.warning', '.warning-done'):
+        (pre_extract / leaf).mkdir()
+    safe_pre_extract = classify('fixture-1.0nb1', directory=pre_extract)
+    assert safe_pre_extract.returncode == 0 and safe_pre_extract.stdout.strip() == 'pre-extract', \
+        safe_pre_extract.stderr
+    safe_retry = run(None, 'fixture-1.0nb1', '1.0', directory=pre_extract)
+    assert safe_retry.returncode == 0 and safe_retry.stdout.strip() == 'clean=clean inputs_record=write', \
+        safe_retry.stderr
+    unexpected = pre_extract / 'partial-source.c'
+    unexpected.write_text('source bytes')
+    refused_source = classify('fixture-1.0nb1', directory=pre_extract)
+    assert refused_source.returncode != 0 and 'missing extract identity' in refused_source.stderr
+    unexpected.unlink()
+    (pre_extract / '.home').rmdir()
+    outside_home = root / 'outside-home'
+    outside_home.mkdir()
+    (pre_extract / '.home').symlink_to(outside_home, target_is_directory=True)
+    refused_home = classify('fixture-1.0nb1', directory=pre_extract)
+    assert refused_home.returncode != 0 and 'missing extract identity' in refused_home.stderr
+    (pre_extract / '.home').unlink()
+    (pre_extract / '.home').mkdir()
+    link_target = root / 'metadata-target'
+    link_target.write_text('not a work directory record')
+    (pre_extract / '.home' / 'unknown').write_text('unexpected content')
+    refused_nested = classify('fixture-1.0nb1', directory=pre_extract)
+    assert refused_nested.returncode != 0 and 'missing extract identity' in refused_nested.stderr
+    (pre_extract / '.home' / 'unknown').unlink()
+    (pre_extract / '.home' / 'unsafe-link').symlink_to(link_target)
+    refused_nested_link = classify('fixture-1.0nb1', directory=pre_extract)
+    assert refused_nested_link.returncode != 0 and 'missing extract identity' in refused_nested_link.stderr
+    (pre_extract / '.home' / 'unsafe-link').unlink()
+    (pre_extract / '.home').rmdir()
+    (pre_extract / '.home').mkdir()
+    symlink_only = root / 'symlink-only'
+    symlink_only.mkdir()
+    (symlink_only / '.cross-bulk-start-inputs').symlink_to(link_target)
+    refused_symlink = classify('fixture-1.0nb1', directory=symlink_only)
+    assert refused_symlink.returncode != 0 and 'missing extract identity' in refused_symlink.stderr
+    extract_symlink = root / 'extract-symlink'
+    extract_symlink.mkdir()
+    (extract_symlink / '.extract_done').symlink_to(link_target)
+    refused_extract_symlink = classify('fixture-1.0nb1', directory=extract_symlink)
+    assert refused_extract_symlink.returncode != 0 and 'missing extract identity' in refused_extract_symlink.stderr
+    extract_fifo = root / 'extract-fifo'
+    extract_fifo.mkdir()
+    os.mkfifo(extract_fifo / '.extract_done')
+    refused_extract_fifo = classify('fixture-1.0nb1', directory=extract_fifo)
+    assert refused_extract_fifo.returncode != 0 and 'missing extract identity' in refused_extract_fifo.stderr
     obj.unlink()
     assert run(None, 'fixture-1.0nb2', '1.0').returncode == 0
     obj.write_bytes(b'object')
@@ -229,13 +292,13 @@ with tempfile.TemporaryDirectory() as temp:
     record_ino = record.stat().st_ino
     saved[record] = (record.read_bytes(), record_ino, saved[record][2])
     assert {p: (p.read_bytes(), p.stat().st_ino, p.stat().st_mtime_ns) for p in meta.iterdir()} == saved
-    # A directory with only a record has no objects.
+    # A directory with only a record has no objects and must be cleaned before retry.
     empty = root / 'empty'
     empty.mkdir()
     (empty / '.cross-bulk-inputs').write_text('cross-bulk-inputs-v1 ' + digest + '\n')
     fresh = subprocess.run([sys.executable, str(root / 'cross-bulk-workdir.py'), str(empty), 'meta',
                             '1.0', 'meta-1.0nb2', digest], capture_output=True, text=True)
-    assert fresh.returncode == 0 and fresh.stdout.strip() == 'fresh', fresh.stderr
+    assert fresh.returncode == 0 and fresh.stdout.strip() == 'pre-extract', fresh.stderr
     # finish_build_inputs records the inputs after a successful build;
     # record_build_inputs keeps an equal record before a build and drops one
     # that no longer describes the kept objects. Neither creates WRKDIR.

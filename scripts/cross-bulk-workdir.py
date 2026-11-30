@@ -4,7 +4,8 @@
 """Classify an existing pkgsrc work directory without modifying it.
 
 Arguments: DIRECTORY PKGBASE VERSION PKGNAME [BUILD_INPUTS]. Prints
-fresh (no work directory content), same (matching package identity and recorded inputs),
+fresh (no retained work state), pre-extract (only recognized pkgsrc dependency
+metadata exists before the extract cookie), same (matching package identity and recorded inputs),
 incompatible (another upstream version) or metadata. metadata means that
 only the package revision (nbN) changed and that BUILD_INPUTS, the
 scripts/cross-bulk-inputs.py digest of the current recipe, equals the
@@ -46,8 +47,14 @@ report = {'schema': 'ports-workdir-explanation-v1', 'read_only': True,
 
 # How a bulk build handles WRKDIR/RECORD after each decision (prepare_wrkdir
 # and record_build_inputs in cross-bulk.sh).
-INPUTS_RECORD = {'fresh': 'write', 'incompatible': 'write', 'same': 'same',
+INPUTS_RECORD = {'fresh': 'write', 'pre-extract': 'write', 'incompatible': 'write', 'same': 'same',
                  'metadata': 'keep', 'preserve-and-stop': 'unchanged'}
+
+PRE_EXTRACT_FILES = {
+    '.barrier_cookie', '.cross-bulk-inputs', '.cross-bulk-providers',
+    '.cross-bulk-start-inputs', '.depends', '.depends_done', '.rdepends', '.rrdepends',
+}
+PRE_EXTRACT_EMPTY_DIRS = {'.error', '.error-done', '.home', '.warning', '.warning-done'}
 
 
 def finish(decision, reason, message, next_step):
@@ -84,10 +91,26 @@ if inputs and not re.fullmatch(r'[0-9a-f]{64}', inputs):
     sys.exit('cross-bulk: invalid build-input digest')
 if root.is_symlink() or not root.is_dir():
     fail('not a real directory', 'invalid-directory')
-if not any(path.name not in (START, RECORD, '.cross-bulk-providers') for path in root.iterdir()):
+entries = list(root.iterdir())
+if not entries:
     finish('fresh', 'empty-directory', 'no retained build state', 'continue the ordinary build')
 cookie = root / '.extract_done'
 if cookie.is_symlink() or not cookie.is_file():
+    pre_extract_only = bool(entries)
+    for path in entries:
+        if path.is_symlink():
+            pre_extract_only = False
+            break
+        if path.name in PRE_EXTRACT_FILES and path.is_file():
+            continue
+        if path.name in PRE_EXTRACT_EMPTY_DIRS and path.is_dir() and not any(path.iterdir()):
+            continue
+        pre_extract_only = False
+        break
+    if pre_extract_only:
+        finish('pre-extract', 'pkgsrc-pre-extract-metadata',
+               'only recognized pre-extract metadata remains',
+               'run the ordinary pkgsrc clean target before the build')
     fail('missing extract identity', 'missing-extract-identity')
 old = cookie.read_text(encoding='utf-8').strip()
 report.update(recorded_package=old, phase_cookie='.extract_done')
