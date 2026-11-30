@@ -32,6 +32,12 @@ USE_LANGUAGES=	c c++
 .  if ${USE_CROSS_COMPILE:U:tl} == "yes"
 CONFIGURE_ARGS:=	${CONFIGURE_ARGS:N--with-libpcap=*}
 CONFIGURE_ARGS+=	--with-libpcap=${BUILDLINK_DIR}
+# The static pkg-config metadata must name libraries, not the buildlink tree.
+SUBST_CLASSES+=		tcpreplaypc
+SUBST_STAGE.tcpreplaypc=	post-configure
+SUBST_FILES.tcpreplaypc=	src/libtcpreplay.pc
+SUBST_FILTER_CMD.tcpreplaypc=	${AWK} -v buildlink_dir=${BUILDLINK_DIR:Q} \
+		-f ${FILESDIR}/remove-buildlink-pc-path.awk
 # libopts records the first bash on PATH (the host bootstrap one) and
 # embeds it into every binary; the tools only need a POSIX shell.
 CONFIGURE_ARGS+=	POSIX_SHELL=/bin/sh
