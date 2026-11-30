@@ -85,8 +85,9 @@ GI's validated target metadata selects one coherent provider set:
 
 Meson's triplet, `nm`/`strip`/`ar`, Cargo target linker and target C/C++ keys
 use that same selection. Unknown or mixed target metadata fails.
-The native Cargo linker key comes from the actual shared compiler's host
-triple after checking its official 1.100.1 release and producer commit.
+The native Cargo linker key comes from the shared compiler's host triple.
+Graph queries read that triple without gating on the installed compiler
+version. This lets dependency planning run before `rust-bin` is installed.
 It does not assume that the build host has the target architecture.
 Native build scripts and
 procedural macros use the selected native-prefix compiler and archiver;
@@ -95,7 +96,9 @@ LLVM or GCC rebuild is part of this consumer recipe. Rust source locations are r
 strings do not retain private build paths.
 
 Before configure, the recipe checks the selected cross-wrapper identities,
-matching Cargo, and the official shared Rust 1.100.1 compiler producer.
+matching Cargo, and the shared Rust 1.100.1 compiler producer commit. The
+native provider guard runs at build time, after host tool dependencies are
+available. It rejects a wrong release, commit or changed host triple.
 The selected std directory must resolve inside that same native provider.
 Exactly one nonempty, regular, nonsymlink `std` and `core` rlib must exist there.
 The actual compiler then imports std with `--emit=metadata` and records
@@ -189,12 +192,16 @@ EMBERBSD_SDK_SOURCE=/absolute/EmberBSD-SDK BMAKE=/absolute/native/bmake \
 ```
 
 It evaluates both canonical target metadata sets with real `bmake` and rejects
-unknown or mixed inputs. The actual native Rust 1.99.1 provider imports its
-official amd64 std metadata. A private fixture copies genuine native Darwin
+unknown or mixed inputs. The selected native Rust provider imports its amd64
+std metadata. A private fixture copies genuine native Darwin
 std/core bytes to a target sysroot and delegates all queries to the real
 compiler; E0461 rejects that foreign data. No Cargo responses are fabricated.
 Duplicate std archives fail before the metadata import.
 This check does not build Cargo dependencies, librsvg, GIR data or a package.
+The build-tools regression `profiles/common-build-tools/tests/native-rust-provider.py`
+checks that graph metadata works before Rust is installed and accepts an older
+host compiler. It also checks that the build guard rejects a wrong version or
+commit and preserves separate host and target Cargo linker settings.
 The 2.63.4nb2 package and target GType query are current AArch64 results. The
 focused Zero3W CSS consumer result is from nb1. Full four-cycle CM5 consumer
 acceptance remains the historical 2.63.2 result; the nb2 target runtime and

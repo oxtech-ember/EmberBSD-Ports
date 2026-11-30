@@ -42,22 +42,11 @@ TOOLS_PATH.${_rust_tool}= ${TOOLBASE}/bin/${_rust_tool}
 MAKE_ENV+= RUSTC=${TOOLBASE}/bin/rustc
 MAKE_ENV+= CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=${MAKE_JOBS:U1}
 MAKE_ENV+= CARGO_TARGET_${_EMBER_GLYCIN_RUST_KEY}_LINKER=${WRAPPER_BINDIR}/cc
-.if exists(${TOOLBASE}/bin/rustc)
-_EMBER_GLYCIN_AWK= ${EMBERBSD_NATIVE_AWK:U${TOOLBASE}/bin/nawk}
-_EMBER_GLYCIN_RUST_HOST!= ${TOOLBASE:Q}/bin/rustc -vV | ${_EMBER_GLYCIN_AWK:Q} \
-    '/^release: / {release=$$2} /^commit-hash: / {commit=$$2} /^host: / {host=$$2} \
-    END {if (release == "1.100.1" && commit == "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf") print host; else exit 1}'
-.if empty(_EMBER_GLYCIN_RUST_HOST) || !empty(_EMBER_GLYCIN_RUST_HOST:C/[A-Za-z0-9_-]//g)
-PKG_FAIL_REASON+= "glycin requires the shared official native Rust 1.100.1 provider"
-.else
-_EMBER_GLYCIN_HOST_KEY= ${_EMBER_GLYCIN_RUST_HOST:tu:S/-/_/g}
-# With one Rust triple for host and target, Cargo has one linker key; the
-# target linker then also links build scripts against the sysroot.
-.if ${_EMBER_GLYCIN_HOST_KEY} != ${_EMBER_GLYCIN_RUST_KEY}
-MAKE_ENV+= CARGO_TARGET_${_EMBER_GLYCIN_HOST_KEY}_LINKER=${EMBERBSD_CROSS_BUILD_CC}
-.endif
-.endif
-.endif
+EMBERBSD_NATIVE_RUST_VERSION= 1.100.1
+EMBERBSD_NATIVE_RUST_COMMIT= 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+EMBERBSD_NATIVE_RUST_TARGET= ${_EMBER_GLYCIN_RUST_TARGET:Uunsupported}
+EMBERBSD_NATIVE_RUST_HOST_LINKER= ${EMBERBSD_CROSS_BUILD_CC}
+.include "../../lang/rust/emberbsd-native-provider.mk"
 MAKE_ENV+= HOST_CC=${EMBERBSD_CROSS_BUILD_CC} HOST_CXX=${EMBERBSD_CROSS_BUILD_CXX}
 MAKE_ENV+= HOST_AR=${EMBERBSD_CROSS_BUILD_AR}
 MAKE_ENV+= HOST_CFLAGS= HOST_CXXFLAGS=
@@ -68,6 +57,5 @@ MAKE_ENV+= PKG_CONFIG_ALLOW_CROSS=1
 RUSTFLAGS+= -C link-arg=-Wl,-rpath,${PREFIX}/lib
 pre-configure: emberbsd-glycin-rust
 .PHONY: emberbsd-glycin-rust
-emberbsd-glycin-rust:
-	${RUN}${TOOLBASE}/bin/rustc --version | ${GREP} '^rustc 1\.100\.1 '
+emberbsd-glycin-rust: emberbsd-native-rust-provider-check
 	${RUN}${TEST} -n "$$(${FIND} ${TOOLBASE}/lib/rustlib/${_EMBER_GLYCIN_RUST_TARGET:Uunsupported}/lib -name 'libstd-*.rlib' -print)"

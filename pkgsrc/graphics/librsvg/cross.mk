@@ -59,24 +59,11 @@ MAKE_ENV+= CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=${MAKE_JOBS:U1}
 MAKE_ENV+= SDKROOT=${OSX_SDK_PATH:Q}
 .endif
 MAKE_ENV+= CARGO_TARGET_${_EMBER_RSVG_RUST_KEY}_LINKER=${WRAPPER_BINDIR}/cc
-# Dependencies may not be installed during the first make parse. Once present,
-# derive the host key only from the matching native compiler's actual identity.
-.if exists(${TOOLBASE}/bin/rustc)
-_EMBER_RSVG_AWK= ${EMBERBSD_NATIVE_AWK:U${TOOLBASE}/bin/nawk}
-_EMBER_RSVG_RUST_HOST!= ${TOOLBASE:Q}/bin/rustc -vV | ${_EMBER_RSVG_AWK:Q} \
-    '/^release: / {release=$$2} /^commit-hash: / {commit=$$2} /^host: / {host=$$2} \
-    END {if (release == "1.100.1" && commit == "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf") print host; else exit 1}'
-.if empty(_EMBER_RSVG_RUST_HOST) || !empty(_EMBER_RSVG_RUST_HOST:C/[A-Za-z0-9_-]//g)
-PKG_FAIL_REASON+= "librsvg requires the shared official native Rust 1.100.1 provider"
-.else
-_EMBER_RSVG_HOST_KEY= ${_EMBER_RSVG_RUST_HOST:tu:S/-/_/g}
-# With one Rust triple for host and target, Cargo has one linker key; the
-# target linker then also links build scripts against the sysroot.
-.if ${_EMBER_RSVG_HOST_KEY} != ${_EMBER_RSVG_RUST_KEY}
-MAKE_ENV+= CARGO_TARGET_${_EMBER_RSVG_HOST_KEY}_LINKER=${EMBERBSD_CROSS_BUILD_CC}
-.endif
-.endif
-.endif
+EMBERBSD_NATIVE_RUST_VERSION= 1.100.1
+EMBERBSD_NATIVE_RUST_COMMIT= 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+EMBERBSD_NATIVE_RUST_TARGET= ${RUST_TARGET}
+EMBERBSD_NATIVE_RUST_HOST_LINKER= ${EMBERBSD_CROSS_BUILD_CC}
+.include "../../lang/rust/emberbsd-native-provider.mk"
 MAKE_ENV+= HOST_CC=${EMBERBSD_CROSS_BUILD_CC} HOST_CXX=${EMBERBSD_CROSS_BUILD_CXX}
 MAKE_ENV+= HOST_AR=${EMBERBSD_CROSS_BUILD_AR}
 MAKE_ENV+= HOST_CFLAGS= HOST_CXXFLAGS=
@@ -91,12 +78,9 @@ MAKE_ENV+= PKG_CONFIG_SYSROOT_DIR=
 RUSTFLAGS+= -C link-arg=-Wl,-rpath,${PREFIX}/lib
 pre-configure: emberbsd-librsvg-rust
 .PHONY: emberbsd-librsvg-rust
-emberbsd-librsvg-rust:
+emberbsd-librsvg-rust: emberbsd-native-rust-provider-check
 	${RUN}set -eu; \
 	rustc=${TOOLBASE:Q}/bin/rustc; cargo=${TOOLBASE:Q}/bin/cargo; \
-	"$$rustc" -vV | ${_EMBER_RSVG_AWK:Q} -v expected=${_EMBER_RSVG_RUST_HOST:Q} \
-	    '/^release: / {release=$$2} /^commit-hash: / {commit=$$2} /^host: / {host=$$2} \
-	     END {if (release != "1.100.1" || commit != "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf" || host != expected) exit 1}'; \
 	"$$cargo" -V | ${GREP} -q '^cargo 1[.]100[.]1 '; \
 	${SH:Q} ${_PKGSRCDIR:Q}/mk/emberbsd-verify-target-drivers.sh ${WRAPPER_BINDIR:Q}/cc ${WRAPPER_BINDIR:Q}/c++ \
 	    ${_EMBER_GI_TRIPLET:Q} ${RUST_TARGET:Q}; \
