@@ -1,14 +1,10 @@
 $NetBSD$
 
-Backport the PHP error API update by Andy Postnikov.
+Backport the PHP 8.6 error API change from APCu upstream.
 https://github.com/krakjoe/apcu/commit/90899684be91c4f750512c2f840f487286ecb807
-
 --- apc.c.orig
 +++ apc.c
-@@ -34,27 +34,6 @@
- #include "apc_globals.h"
- #include "php.h"
- 
+@@ -37,21 +36,0 @@
 -/* console display functions */
 -#define APC_PRINT_FUNCTION(name, verbosity)					\
 -	void apc_##name(const char *format, ...)				\
@@ -30,6 +26,3 @@ https://github.com/krakjoe/apcu/commit/90899684be91c4f750512c2f840f487286ecb807
 -void apc_debug(const char *format, ...) {}
 -#endif
 -
- HashTable* apc_flip_hash(HashTable *hash) {
- 	zval data, *entry;
- 	HashTable *new_hash;

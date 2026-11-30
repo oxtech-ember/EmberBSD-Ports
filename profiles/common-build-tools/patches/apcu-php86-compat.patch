@@ -3,55 +3,24 @@ $NetBSD$
 Use PHP 8.6 APIs and remove its no-op switch fallback macro.
 https://github.com/php/php-src/commit/7114314
 https://github.com/php/php-src/commit/04f06e8
-
 --- apc_cache.h.orig
 +++ apc_cache.h
-@@ -300,7 +300,7 @@
- }
- 
- /* APC_ENTRY_SIZE takes into account the trailing key-string + terminating 0-byte */
+@@ -303 +303 @@
 -#define APC_ENTRY_SIZE(key_len) (ZEND_MM_ALIGNED_SIZE(XtOffsetOf(apc_cache_entry_t, key.val) + key_len + 1))
 +#define APC_ENTRY_SIZE(key_len) (ZEND_MM_ALIGNED_SIZE(offsetof(apc_cache_entry_t, key.val) + key_len + 1))
- 
- /* ENTRYAT and ENTRYOF are used to convert between offsets and pointers to cache entries.
-  * Both expect the presence of cache->header that points to the cache header in the
 --- apc_iterator.c.orig
 +++ apc_iterator.c
-@@ -548,7 +548,7 @@
- 
- 	apc_iterator_object_handlers.clone_obj = NULL;
- 	apc_iterator_object_handlers.free_obj = apc_iterator_free;
+@@ -551 +551 @@
 -	apc_iterator_object_handlers.offset = XtOffsetOf(apc_iterator_t, obj);
 +	apc_iterator_object_handlers.offset = offsetof(apc_iterator_t, obj);
- 
- 	return SUCCESS;
- }
 --- apc_iterator.h.orig
 +++ apc_iterator.h
-@@ -69,7 +69,7 @@
- 	zend_object obj;
- } apc_iterator_t;
- 
+@@ -72 +72 @@
 -#define apc_iterator_fetch_from(o) ((apc_iterator_t*)((char*)o - XtOffsetOf(apc_iterator_t, obj)))
 +#define apc_iterator_fetch_from(o) ((apc_iterator_t*)((char*)o - offsetof(apc_iterator_t, obj)))
- #define apc_iterator_fetch(z) apc_iterator_fetch_from(Z_OBJ_P(z))
- 
- typedef struct _apc_iterator_item_t {
 --- apc_persist.c.orig
 +++ apc_persist.c
-@@ -244,7 +244,6 @@
- 		case IS_RESOURCE:
- 			apc_warning("Cannot store resources in apcu cache");
- 			return 0;
+@@ -247 +246,0 @@
 -		EMPTY_SWITCH_DEFAULT_CASE()
- 	}
- }
- 
-@@ -450,7 +449,6 @@
- 			if (!ptr) ptr = apc_persist_copy_ref(ctxt, Z_REF_P(zv));
- 			ZVAL_REF(zv, ptr);
- 			return;
+@@ -453 +451,0 @@
 -		EMPTY_SWITCH_DEFAULT_CASE()
- 	}
- }
- 
