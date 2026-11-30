@@ -20,10 +20,22 @@ case "$host" in /*) ;; *) echo 'HOST_PREFIX must be absolute' >&2; exit 2 ;; esa
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
 [ ! -e "$out" ] || exit 2
+mkdir -p "$out"
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 prefix=$out/native-prefix
 host_python=$host/bin/python3.15
 native_key=$sdk\|$prefix\|clang\|fetch\|$host/native.mk\|\|\|abi-test
+cat > "$out/native-prefix.mksh" <<'MKSH'
+native=$1
+nr_prefix=${native#*'|'}
+nr_prefix=${nr_prefix%%'|'*}
+print -r -- "$nr_prefix"
+MKSH
+native_prefix=$("$host/bin/mksh" "$out/native-prefix.mksh" "$native_key")
+[ "$native_prefix" = "$prefix" ] || {
+    echo "FAIL: selected native prefix parser returned '$native_prefix', expected '$prefix'" >&2
+    exit 1
+}
 mkdir -p "$out/python-bin"
 cat > "$out/python-dispatch.py" <<PYTHON
 import os, sys
@@ -183,7 +195,7 @@ bulk() {
         CROSS_BULK_TEST_PKG_ADMIN=$host/sbin/pkg_admin \
         CROSS_BULK_TEST_NATIVE_KEY=$native_key CROSS_BULK_TEST_TAR=/usr/bin/tar \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-        CROSS_BULK_VARS_CACHE=no sh "$ports/scripts/cross-bulk.sh" "$@"
+        CROSS_BULK_VARS_CACHE=no "$host/bin/mksh" "$ports/scripts/cross-bulk.sh" "$@"
 }
 echo t/a > "$out/list"
 bulk order "$out/list" "$out/state" > "$out/order.log" 2>&1 || fail "order: $(cat "$out/order.log")"

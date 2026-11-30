@@ -1983,8 +1983,8 @@ native_replace_keeps_libraries()
     }
     nr_deps=$(printf '%s\n' "$nr_deps" | awk 'NF')
     [ -n "$nr_deps" ] || return 0
-    nr_prefix=${native#*|}
-    nr_prefix=${nr_prefix%%|*}
+    nr_prefix=${native#*'|'}
+    nr_prefix=${nr_prefix%%'|'*}
     case "$nr_prefix" in /*) ;; *) echo 'Cannot read the selected native prefix'; return 1 ;; esac
     nr_check="$(dirname "$0")/cross-bulk-native-replace-check.py"
     [ -n "${host_python:-}" ] && [ -n "${sdk_source:-}" ] || {
