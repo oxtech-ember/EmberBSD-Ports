@@ -632,15 +632,19 @@ that predates native dependency patterns.
 `scripts/export-build-graph.py --host-current` uses this same `pkg_info -e`
 rule for a publication graph: a current host node keeps only `DEPENDS`.
 It does not apply the `sort_edges` ordering cut, and a target cycle is unchanged.
-`scripts/tests/cross-bulk-native-version.sh NEW_OUTPUT` checks this. The
-build refuses such a replace when the new package no longer provides a
-shared library of the installed one and installed packages depend on it
-(OpenSSL 3 to 4 removed `libssl.3` under the native `pkg_install`): the
-node fails with reason `replace`, its log names the library and the
-packages that load it, and the package stays in `PACKAGES-native/All` for
-an install with those rebuilds between passes.
-`scripts/tests/cross-bulk-native-replace-libraries.sh NEW_OUTPUT` checks
-this. A native package built before the native profile kept rc.d scripts in
+`scripts/tests/cross-bulk-native-version.sh NEW_OUTPUT` checks this. Before
+replacing a native package, cross-bulk uses the SDK's package update check
+with the selected native `pkg_admin` and the exact old package and new archive.
+That check proves that removed versioned libraries retain a compatible loader
+identity. If ABI proof does not apply, the same API scans each installed
+dependent's ELF and Mach-O images. A removed load, missing file, unreadable
+metadata, or no inspectable image keeps the package in `PACKAGES-native/All`
+for an install with its dependents. Later `pkg_add` checks registered
+dependency patterns. The regression
+`scripts/tests/cross-bulk-native-replace-check.py SDK_SOURCE HOST_PREFIX NEW_OUTPUT`
+checks a compatible replacement and a loaded library removal through the
+normal SDK update API. `scripts/tests/cross-bulk-native-replace-libraries.sh SDK_SOURCE HOST_PREFIX NEW_OUTPUT`
+checks the guard through a full cross-bulk build. A native package built before the native profile kept rc.d scripts in
 the host prefix recorded `/etc/rc.d` in its `+DIRS`; its `pkg_add -U`
 removal ran `rmdir -p /etc/rc.d`, which on macOS waits on a privacy prompt
 with the database lock held. Before each install into the native database,

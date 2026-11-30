@@ -1812,12 +1812,11 @@ build_native()
             bmk -C "$PKGSRCDIR/$path" "$@" _AUTOMATIC=yes package < /dev/null >> "$log" 2>&1
         elif [ "$install" = replace ]; then
             bmk -C "$PKGSRCDIR/$path" "$@" _AUTOMATIC=yes package < /dev/null >> "$log" 2>&1 &&
-                { why=replace; native_replace_keeps_libraries "$base" "$native_packages/All/$name" >> "$log" 2>&1; } &&
-                if [ "${stage_local:-no}" = yes ]; then
+                { why=replace; if [ "${stage_local:-no}" = yes ]; then
                     native_replace "$@" < /dev/null >> "$log" 2>&1
                 else
                     exclusive "$key" native_replace "$@" < /dev/null >> "$log" 2>&1
-                fi
+                fi; }
         else
             bmk -C "$PKGSRCDIR/$path" "$@" _AUTOMATIC=yes install < /dev/null >> "$log" 2>&1
         fi; then
@@ -1852,7 +1851,8 @@ native_recipe_satisfies_consumers()
     done
 )
 
-# Called with the shared prefix exclusive, after building the proposed archive.
+# Called after the worker receives its exclusive gate, or from a stage-local
+# replacement that already owns the prefix context.
 native_replace()
 (
     set -f
@@ -1871,40 +1871,74 @@ native_replace()
                 ;;
         esac
     else
-        # An older installed version follows the ordinary upgrade path.
+        # The candidate pattern does not match an older installed version.
         [ "$?" = 1 ] || return 1
+        current=$($native_pkg_info -e "$base") || {
+            echo "Cannot identify the installed native $base to replace" >&2
+            return 1
+        }
+        case "$current" in
+            ''|*[[:space:]]*) echo "Cannot identify a single installed native $base to replace" >&2; return 1 ;;
+        esac
     fi
+    native_replace_keeps_libraries "$current" "$native_packages/All/$name" || return 1
     bmk -C "$PKGSRCDIR/$path" "$@" _AUTOMATIC=yes replace
 )
 
 # Whether replacing the installed native package $1 with the binary package
-# $2 (a PKGNAME under PACKAGES-native/All, without its suffix) keeps every
-# shared library that it provides now. pkgsrc replace (pkg_add -U) removes
-# the files of the installed package mid-pass. A new major version that
-# no longer has a library (OpenSSL 4 has libssl.4, not libssl.3) leaves the
-# packages that depend on it loading a missing library: the native
-# pkg_install among them, and with it every later build in the native
-# prefix. Such an update needs its dependents rebuilt with it, between
-# passes, so the build refuses the replace, names what it would break and
-# keeps the package in PACKAGES-native/All. The PROVIDES and REQUIRES
-# lines of the build information list the shared libraries.
+# $2 is the replacement package archive stem under PACKAGES-native/All.
+# The caller holds the native prefix exclusive through this check and the
+# package replacement, so no new consumer can appear between the two.
 native_replace_keeps_libraries()
 {
-    nr_file=
-    for nr_f in "$2".t*; do [ -f "$nr_f" ] && { nr_file=$nr_f; break; }; done
-    nr_old=$($native_pkg_info -q -Q PROVIDES "$1" 2> /dev/null) || nr_old=
+    nr_old_pkg=$1 nr_archive=$2
+    nr_file=$(set +f; for nr_f in "$nr_archive".t*; do
+        [ -f "$nr_f" ] && { printf '%s\n' "$nr_f"; break; }
+    done)
+    nr_old=$($native_pkg_info -q -Q PROVIDES "$nr_old_pkg" 2> /dev/null) || {
+        echo "Cannot read PROVIDES for installed native package $nr_old_pkg"
+        return 1
+    }
     [ -n "$nr_old" ] || return 0
-    nr_new=
-    [ -z "$nr_file" ] || nr_new=$($native_pkg_info -q -Q PROVIDES "$nr_file" 2> /dev/null) || nr_new=
+    [ -n "$nr_file" ] || { echo "Cannot find replacement native package archive for $nr_old_pkg"; return 1; }
+    nr_new=$($native_pkg_info -q -Q PROVIDES "$nr_file" 2> /dev/null) || {
+        echo "Cannot read PROVIDES for replacement native package $nr_file"
+        return 1
+    }
     nr_gone=$(printf '%s\n' "$nr_old" | NR_NEW="$nr_new" awk '
         BEGIN { n = split(ENVIRON["NR_NEW"], w, "\n"); for (i = 1; i <= n; i++) have[w[i]] = 1 }
         $0 != "" && !($0 in have)')
     [ -n "$nr_gone" ] || return 0
-    nr_deps=$($native_pkg_info -q -R "$1" 2> /dev/null | awk 'NF') || nr_deps=
+    nr_deps=$($native_pkg_info -q -R "$nr_old_pkg" 2> /dev/null) || {
+        echo "Cannot read reverse dependencies for installed native package $nr_old_pkg"
+        return 1
+    }
+    nr_deps=$(printf '%s\n' "$nr_deps" | awk 'NF')
     [ -n "$nr_deps" ] || return 0
-    echo "Refusing to replace $1 in the native prefix during a pass: ${nr_file:-$2} no longer provides"
+    nr_prefix=${native#*|}
+    nr_prefix=${nr_prefix%%|*}
+    case "$nr_prefix" in /*) ;; *) echo 'Cannot read the selected native prefix'; return 1 ;; esac
+    nr_check="$(dirname "$0")/cross-bulk-native-replace-check.py"
+    [ -n "${host_python:-}" ] && [ -n "${sdk_source:-}" ] || {
+        echo 'Cannot inspect native consumers without the selected SDK Python and source'
+        return 1
+    }
+    nr_db=$(k_database "$native_pkg_info") || {
+        echo 'Cannot read the selected native package database path'
+        return 1
+    }
+    [ -n "$nr_db" ] || { echo 'Cannot read the selected native package database path'; return 1; }
+    nr_proof=0
+    "$host_python" -B -E -S "$nr_check" --sdk-source "$sdk_source" \
+        --host-prefix "$nr_prefix" --prefix "$nr_prefix" --pkgdb "$nr_db" \
+        --old-package "$nr_old_pkg" --new-package "$name" --archive "$nr_file" || nr_proof=$?
+    if [ "$nr_proof" = 0 ]; then
+        echo "Allowing replacement of $nr_old_pkg: SDK ABI and consumer checks passed"
+        return 0
+    fi
+    echo "Refusing to replace $nr_old_pkg in the native prefix during a pass: ${nr_file:-$nr_archive} removes providers used by registered consumers"
     printf '    %s\n' $nr_gone
-    echo "and these installed packages depend on $1:"
+    echo "and these installed packages depend on $nr_old_pkg, but their images could not be proven independent of removed libraries:"
     for nr_d in $nr_deps; do
         nr_req=$($native_pkg_info -q -Q REQUIRES "$nr_d" 2> /dev/null | NR_GONE="$nr_gone" awk '
             BEGIN { n = split(ENVIRON["NR_GONE"], w, "\n"); for (i = 1; i <= n; i++) gone[w[i]] = 1 }
