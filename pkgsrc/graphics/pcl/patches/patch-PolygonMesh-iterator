@@ -1,0 +1,14 @@
+$NetBSD$
+
+Include the declaration for std::back_inserter used by PolygonMesh.
+
+--- a/common/include/pcl/PolygonMesh.h
++++ b/common/include/pcl/PolygonMesh.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include <algorithm>
++#include <iterator>
+ #include <vector>
+ #include <ostream>
+ 
