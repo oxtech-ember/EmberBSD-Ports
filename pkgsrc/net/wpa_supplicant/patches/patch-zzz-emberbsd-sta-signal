@@ -1,0 +1,97 @@
+$NetBSD$
+
+Report the signal, channel width and centre frequencies in signal_poll when
+the kernel returns the EmberBSD station signal block. Without it report an
+unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
+
+--- src/drivers/driver_bsd.c.orig
++++ src/drivers/driver_bsd.c
+@@ -1149,11 +1149,13 @@
+ #if !defined(HOSTAPD) && defined(__NetBSD__) && defined(IEEE80211_IOC_STA_MGMT)
+ /* Keep compatibility with kernels and drivers without this extension. */
+ static int
+-bsd_sta_info(struct bsd_driver_data *drv, struct ieee80211req_sta_mgmt *req)
++bsd_sta_info_flags(struct bsd_driver_data *drv,
++		   struct ieee80211req_sta_mgmt *req, u32 flags)
+ {
+ 	struct ieee80211req ireq;
+ 
+ 	os_memset(req, 0, sizeof(*req));
++	req->flags = flags;
+ 	os_memset(&ireq, 0, sizeof(ireq));
+ 	os_strlcpy(ireq.i_name, drv->ifname, sizeof(ireq.i_name));
+ 	ireq.i_type = IEEE80211_IOC_STA_MGMT;
+@@ -1165,6 +1167,12 @@
+ 	    req->len > sizeof(req->data))
+ 		return -1;
+ 	return 0;
++}
++
++static int
++bsd_sta_info(struct bsd_driver_data *drv, struct ieee80211req_sta_mgmt *req)
++{
++	return bsd_sta_info_flags(drv, req, 0);
+ }
+ 
+ static int
+@@ -1524,13 +1532,59 @@
+ {
+ 	struct bsd_driver_data *drv = priv;
+ 	struct ieee80211req_sta_mgmt info;
++	u32 want = 0;
+ 
+-	if (bsd_sta_info(drv, &info) < 0 ||
++#ifdef IEEE80211_STA_SIGNAL
++	want = IEEE80211_STA_SIGNAL;
++#endif
++	if (bsd_sta_info_flags(drv, &info, want) < 0 ||
+ 	    !(info.flags & IEEE80211_STA_ASSOCIATED))
+ 		return -1;
+ 	os_memset(signal_info, 0, sizeof(*signal_info));
+ 	signal_info->frequency = info.freq;
+ 	signal_info->current_noise = WPA_INVALID_NOISE;
++	/* Zero would read as a 20 MHz non-HT channel and a 0 dBm signal. */
++	signal_info->chanwidth = CHAN_WIDTH_UNKNOWN;
++	signal_info->data.signal = -WPA_INVALID_NOISE;
++#ifdef IEEE80211_STA_SIGNAL
++	if ((info.flags & IEEE80211_STA_SIGNAL) &&
++	    info.len >= ETH_ALEN + sizeof(struct ieee80211_sta_signal)) {
++		struct ieee80211_sta_signal sig;
++
++		os_memcpy(&sig, info.data + info.len - sizeof(sig),
++			  sizeof(sig));
++		if (sig.flags & IEEE80211_STA_SIGNAL_RSSI) {
++			signal_info->data.signal = sig.last_rssi;
++			signal_info->data.avg_signal = sig.rssi;
++		}
++		if (sig.flags & IEEE80211_STA_SIGNAL_TX_RATE)
++			signal_info->data.current_tx_rate = sig.tx_rate;
++		if (sig.flags & IEEE80211_STA_SIGNAL_WIDTH) {
++			switch (sig.width) {
++			case IEEE80211_STA_WIDTH_20_NOHT:
++				signal_info->chanwidth = CHAN_WIDTH_20_NOHT;
++				break;
++			case IEEE80211_STA_WIDTH_20:
++				signal_info->chanwidth = CHAN_WIDTH_20;
++				break;
++			case IEEE80211_STA_WIDTH_40:
++				signal_info->chanwidth = CHAN_WIDTH_40;
++				break;
++			case IEEE80211_STA_WIDTH_80:
++				signal_info->chanwidth = CHAN_WIDTH_80;
++				break;
++			case IEEE80211_STA_WIDTH_80P80:
++				signal_info->chanwidth = CHAN_WIDTH_80P80;
++				break;
++			case IEEE80211_STA_WIDTH_160:
++				signal_info->chanwidth = CHAN_WIDTH_160;
++				break;
++			}
++			signal_info->center_frq1 = sig.center_freq1;
++			signal_info->center_frq2 = sig.center_freq2;
++		}
++	}
++#endif
+ 	return 0;
+ }
+ 
