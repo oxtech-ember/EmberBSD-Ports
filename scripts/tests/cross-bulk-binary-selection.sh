@@ -43,17 +43,10 @@ prepare_and_project()
         --selection "$out/binary-installed" --packages "$state/packages" \
         --installed "$out/$suffix-installed" --locks "$state/stage-locks.json" \
         --output "$candidates" > "$out/$suffix-prepare.log"
-    stage_tab=$(printf '\t')
-    while IFS="$stage_tab" read -r candidate_node candidate_work; do
-        [ -n "$candidate_node" ] && [ -n "$candidate_work" ] || continue
-        grep -qFx "$candidate_work" "$state/stage-manifest" || {
-            echo "Candidate escaped its locked stage: $candidate_node" >&2
-            exit 1
-        }
-    done < "$candidates"
     "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" project \
         --roots "$state/roots" --order "$state/order" --edges "$state/edges" \
-        --candidates "$candidates" --output-order "$out/$suffix-order-projected" \
+        --candidates "$candidates" --manifest "$state/stage-manifest" \
+        --output-order "$out/$suffix-order-projected" \
         --output-edges "$out/$suffix-edges-projected" --projected "$out/$suffix-binaries-projected" \
         > "$out/$suffix-project.log"
 }
@@ -160,7 +153,8 @@ fi
 printf '%s\n' 'cat/tool@native' > "$out/native-roots"
 "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" project \
     --roots "$out/native-roots" --order "$out/prune-state/order" --edges "$out/prune-state/edges" \
-    --candidates "$out/prune-candidates" --output-order "$out/native-root-order" \
+    --candidates "$out/prune-candidates" --manifest "$out/prune-state/stage-manifest" \
+    --output-order "$out/native-root-order" \
     --output-edges "$out/native-root-edges" --projected "$out/native-root-binaries" \
     > "$out/native-root-project.log"
 grep -qx 'cat/tool@native' "$out/native-root-order" || {

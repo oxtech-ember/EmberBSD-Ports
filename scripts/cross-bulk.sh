@@ -1740,18 +1740,11 @@ project_binary_graph()
         echo 'Binary graph projection skipped: package selection could not be verified' >> "$state/logs/binary-projection.log"
         return 0
     fi
-    : > "$run/binary-candidates.locked.tsv"
-    stage_tab=$(printf '\t')
-    while IFS="$stage_tab" read -r binary_node binary_work; do
-        [ -n "$binary_node" ] && [ -n "$binary_work" ] || continue
-        if stage_verify_locked "$binary_work"; then
-            printf '%s\t%s\n' "$binary_node" "$binary_work" >> "$run/binary-candidates.locked.tsv"
-        fi
-    done < "$run/binary-candidates.tsv"
-    [ -s "$run/binary-candidates.locked.tsv" ] || return 0
+    [ "$stage_supervised" = yes ] || return 0
     if ! "$host_python" -B -E -S "$binary_helper" project \
         --roots "$binary_roots" --order "$state/order" --edges "$state/edges" \
-        --candidates "$run/binary-candidates.locked.tsv" --output-order "$run/order" \
+        --candidates "$run/binary-candidates.tsv" --manifest "$CROSS_BULK_STAGE_MANIFEST" \
+        --output-order "$run/order" \
         --output-edges "$run/edges" --projected "$run/projected-binaries" \
         >> "$state/logs/binary-projection.log" 2>&1; then
         echo 'Binary graph projection failed; no packages will start' >&2

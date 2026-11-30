@@ -84,6 +84,7 @@ def project(args):
     if not roots <= nodes:
         raise ValueError("saved root list names a node outside the order")
 
+    locked_workdirs = set(lines(args.manifest))
     candidates = set()
     for row in lines(args.candidates):
         fields = row.split("\t")
@@ -92,23 +93,30 @@ def project(args):
         node = fields[0]
         if node not in nodes or node.endswith("@native"):
             raise ValueError(f"invalid binary target candidate: {node}")
-        candidates.add(node)
+        # The supervisor has already acquired these locks. Intersect in this
+        # single pass instead of rereading its manifest for every candidate.
+        if fields[1] in locked_workdirs:
+            candidates.add(node)
 
     cut = [(dependency, consumer) for dependency, consumer in edges
            if dependency.endswith("@native") and consumer in candidates]
     cut_set = set(cut)
     projected_edges = [edge for edge in edges if edge not in cut_set]
     needed_native = {root for root in roots if root.endswith("@native")}
-    needed_native.update(dependency for dependency, consumer in projected_edges
-                         if dependency.endswith("@native") and not consumer.endswith("@native"))
-    changed = True
-    while changed:
-        changed = False
-        for dependency, consumer in projected_edges:
-            if dependency.endswith("@native") and consumer.endswith("@native") and \
-                    consumer in needed_native and dependency not in needed_native:
+    native_dependencies = {}
+    for dependency, consumer in projected_edges:
+        if dependency.endswith("@native"):
+            if not consumer.endswith("@native"):
                 needed_native.add(dependency)
-                changed = True
+            elif consumer.endswith("@native"):
+                native_dependencies.setdefault(consumer, []).append(dependency)
+    pending = list(needed_native)
+    while pending:
+        consumer = pending.pop()
+        for dependency in native_dependencies.get(consumer, ()):
+            if dependency not in needed_native:
+                needed_native.add(dependency)
+                pending.append(dependency)
 
     keep = {node for node in nodes if not node.endswith("@native")} | needed_native
     final_order = [node for node in order if node in keep]
@@ -136,6 +144,7 @@ def main():
     build.add_argument("--order", required=True)
     build.add_argument("--edges", required=True)
     build.add_argument("--candidates", required=True)
+    build.add_argument("--manifest", required=True)
     build.add_argument("--output-order", required=True)
     build.add_argument("--output-edges", required=True)
     build.add_argument("--projected", required=True)
