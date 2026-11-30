@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official GTSAM release.
 DISTNAME=	gtsam-4.3.0
-PKGREVISION=	1
+PKGREVISION=	2
 CATEGORIES=	math
 MASTER_SITES=	${MASTER_SITE_GITHUB:=borglab/}
 GITHUB_PROJECT=	gtsam
