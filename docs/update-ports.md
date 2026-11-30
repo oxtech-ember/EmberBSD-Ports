@@ -270,6 +270,14 @@ Its `done` records compare package names and output hashes, without binding buil
 inputs. Those records cannot qualify reuse under an update plan. Use the SDK
 receipts as success evidence for this workflow. Keep bulk `done` entries scoped
 to the separate cross-bulk resume contract.
+
+For successive groups that share a `WRKOBJDIR`, pass the same absolute
+`MAKECONF` path and reuse its `PACKAGES` directory. Cross-bulk includes the
+path and contents of external makefiles in the build-input key. Copying the
+configuration to each group's directory changes the key and can recompile
+completed objects. Give each group its own roots file and state directory.
+Use that group's `packaged` receipts to select archives from the shared directory.
+
 For a fresh control build, use cross-bulk directly; the graph exporter and SDK
 plan/receipt workflow are optional incremental-update tooling.
 
