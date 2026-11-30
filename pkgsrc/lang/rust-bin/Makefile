@@ -58,6 +58,14 @@ INSTALLATION_DIRS=	bin ${PKGMANDIR} share/doc/cargo/bash_completion.d
 .include "../../mk/bsd.prefs.mk"
 .include "options.mk"
 
+# Do not extract the large documentation components when the doc option is
+# disabled. Keep the normal complete extraction when the option is enabled.
+.if empty(PKG_OPTIONS:Mdoc)
+EXTRACT_OPTS+=	-x
+EXTRACT_ELEMENTS+=	*/rust-docs */rust-docs/*
+EXTRACT_ELEMENTS+=	*/rust-docs-json-preview */rust-docs-json-preview/*
+.endif
+
 # EmberBSD does not update the NetBSD bootstrap archives without a checked 1.100.1 replacement here.
 # Keep their package identity and archive version at the last verified release.
 .if ${OPSYS} == "NetBSD" && (${MACHINE_ARCH} == "aarch64" || \

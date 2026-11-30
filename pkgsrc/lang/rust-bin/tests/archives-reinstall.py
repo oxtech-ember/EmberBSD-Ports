@@ -19,6 +19,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('pkgsrc', 'makeconf', 'bmake', 'shell'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--tar', type=Path,
+                        help='SDK tar command for the documentation extract fixture')
     args = parser.parse_args()
     recipe = args.pkgsrc / 'lang/rust-bin'
     failures = []
@@ -30,7 +32,10 @@ def main():
 
         def run(*argv):
             proc = subprocess.run([*base, *argv], cwd=recipe, capture_output=True, text=True)
-            return proc.returncode, (proc.stdout + proc.stderr).strip()
+            output = proc.stdout
+            if proc.returncode:
+                output += proc.stderr
+            return proc.returncode, output.strip()
 
         def value(*argv):
             status, output = run(*argv)
@@ -47,14 +52,28 @@ def main():
         netbsd = []
         for platform in platforms:
             system, _, arch = platform.split('-')
-            files = value('MACHINE_PLATFORM=%s-11.0-%s' % (system, arch),
-                          '-V', '${DISTFILES}').split()
-            if len(files) != 1 or not files[0].startswith('rust-%s-' % version):
-                failures.append('%s selects %s' % (platform, files))
+            matrix = ['OPSYS=' + system, 'MACHINE_ARCH=' + arch,
+                      'MACHINE_PLATFORM=%s-11.0-%s' % (system, arch)]
+            if not Path('/usr/bin/ldd').exists():
+                # This query evaluates package metadata on Darwin; ldd is not
+                # executed, but the NetBSD tool profile requires an existing path.
+                matrix.append('LDD=' + str(args.shell))
+            selected = value(*matrix,
+                             '-V', '${PKGVERSION_NOREV}', '-V', '${RUST_ARCH}',
+                             '-V', '${DIST_SUBDIR}', '-V', '${DISTFILES}').splitlines()
+            if len(selected) != 4:
+                failures.append('%s returned incomplete selection %s' % (platform, selected))
+                continue
+            selected_version, rust_arch, dist_subdir, distfiles = selected
+            files = distfiles.split()
+            expected = 'rust-%s-%s.tar.' % (selected_version, rust_arch)
+            if len(files) != 1 or files[0] not in (expected + 'gz', expected + 'xz'):
+                failures.append('%s selects %s for %s/%s' %
+                                (platform, files, selected_version, rust_arch))
                 continue
             netbsd.append(files[0])
             for algorithm in ('SHA256', 'Size'):
-                entry = '%s (rust-bin-%s/%s) = ' % (algorithm, version, files[0])
+                entry = '%s (%s/%s) = ' % (algorithm, dist_subdir, files[0])
                 if entry not in distinfo:
                     failures.append('distinfo lacks ' + entry.rstrip(' ='))
         regenerated = value('-V', '${DISTFILES}', 'distinfo').split()
@@ -130,6 +149,44 @@ def main():
                 'share/doc/rust/html/index.html', 'share/doc/rust/json/index.json')):
             failures.append('docs option install failed or omitted package payload:\n%s' %
                             output[-1500:])
+
+        if args.tar:
+            archive_root = work / 'archive-root'
+            archive = work / 'extract-fixture.tar.gz'
+            fixture_files = {
+                'rustc/bin/rustc': 'compiler\n',
+                'rust-docs/share/doc/rust/html/index.html': 'html docs\n',
+                'rust-docs-json-preview/share/doc/rust/json/index.json': '{}\n',
+            }
+            for relative, contents in fixture_files.items():
+                path = archive_root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(contents)
+            subprocess.run([str(args.tar), '-czf', str(archive), '-C',
+                            str(archive_root), '.'], check=True)
+            for mode in ('default', 'doc'):
+                options = [] if mode == 'default' else ['PKG_OPTIONS.rust-bin=doc']
+                flags = value(*options, '-V', '${EXTRACT_OPTS}').split()
+                elements = value(*options, '-V', '${EXTRACT_ELEMENTS}').split()
+                destination = work / ('extract-' + mode)
+                destination.mkdir()
+                command = [str(args.tar), '-xzf', str(archive), '-C', str(destination)]
+                if '-x' in flags:
+                    excludes = work / ('exclude-' + mode)
+                    excludes.write_text('\n'.join(elements) + '\n')
+                    command[1:1] = ['-X', str(excludes)]
+                else:
+                    command.extend(elements)
+                subprocess.run(command, check=True)
+                required = [destination / 'rustc/bin/rustc']
+                if mode == 'doc':
+                    required.extend((destination / 'rust-docs/share/doc/rust/html/index.html',
+                                     destination / 'rust-docs-json-preview/share/doc/rust/json/index.json'))
+                if not all(path.is_file() for path in required):
+                    failures.append('%s extraction omitted required files' % mode)
+                if mode == 'default' and any(path.exists() for path in (
+                        destination / 'rust-docs', destination / 'rust-docs-json-preview')):
+                    failures.append('default extraction retained documentation components')
     if failures:
         print('FAIL:\n' + '\n'.join(failures))
         return 1
