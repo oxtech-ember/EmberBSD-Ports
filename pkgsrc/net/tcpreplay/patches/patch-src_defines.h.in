@@ -1,0 +1,11 @@
+$NetBSD$
+
+Include the installed libpcap header through the consumer's include path.
+Configure also uses LPCAPINC to probe an absolute build directory.
+Origin: EmberBSD (AI-assisted).
+
+--- src/defines.h.in.orig
++++ src/defines.h.in
+@@ -83,1 +83,1 @@
+-#include <@LPCAPINC@>
++#include <pcap/pcap.h>

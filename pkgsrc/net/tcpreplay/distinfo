@@ -6,3 +6,4 @@ Size (tcpreplay-4.6.4.tar.xz) = 926992 bytes
 SHA1 (patch-libopts_compat_compat.h) = 5d612f0d22f2f5053663da79857a27fe20032aa7
 SHA1 (patch-libopts_autoopts_options.h) = 6fe7f03a701c81ebc12ddd692033edd69f013fbd
 SHA1 (patch-configure-posix_shell) = 027b3636fd7e8c539636b8cc5b51f7a1b7e1b59d
+SHA1 (patch-src_defines.h.in) = 67bbd6cffcc93589fd19b4d097d90aef45c73a4b
