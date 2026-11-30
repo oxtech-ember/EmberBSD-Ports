@@ -89,6 +89,16 @@ with tempfile.TemporaryDirectory(prefix="native-rust-provider-", dir=test_root) 
         if setting not in query.stdout:
             raise SystemExit("graph query lost the host/target linker split: " + setting)
 
+    # A host build script must link against the selected native ABI.
+    tools = work / "tools"
+    abi = invoke(makefile, stale, f"TOOLS_DIR={tools}", "EMBERBSD_HOST_ABI_LDFLAGS=-isysroot /selected/sdk",
+                 "-v", "MAKE_ENV", "-v", "TOOLS_PATH.ember-rust-host-linker", "-v", "TOOLS_ARGS.ember-rust-host-linker")
+    rows = abi.stdout.splitlines()
+    if (abi.returncode or len(rows) != 3 or rows[1:] != ["/selected/native/cc", "-isysroot /selected/sdk"]
+            or f"CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER={tools}/bin/ember-rust-host-linker" not in rows[0]
+            or "CARGO_TARGET_X86_64_UNKNOWN_NETBSD_LINKER=/selected/target/cc" not in rows[0]):
+        raise SystemExit("Cargo linkers did not preserve the host ABI and target selection: " + abi.stdout)
+
     actual = invoke(makefile, stale, "emberbsd-native-rust-provider-check")
     if actual.returncode == 0:
         raise SystemExit("build-time guard accepted the stale Rust version")
