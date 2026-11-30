@@ -85,10 +85,10 @@ CONFIGURE_ARGS+=	ac_cv_path_TI_AWK=${AWK:Q}
 INCOMPAT_ICONV+=	Darwin-*-*
 
 .include "../../converters/libiconv/buildlink3.mk"
-.include "../../lang/perl5/buildlink3.mk"	 # for EXTERN.h in XSParagraph
 .if ${USE_CROSS_COMPILE:Uno} == "yes" && defined(EMBERBSD_NATIVE_TOOLSET_MAKECONF)
 .include "../../lang/perl5/build-context.mk"
 .endif
+.include "../../lang/perl5/buildlink3.mk"	 # for EXTERN.h in XSParagraph
 .include "../../mk/termcap.buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
 

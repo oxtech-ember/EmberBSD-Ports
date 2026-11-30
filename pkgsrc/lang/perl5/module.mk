@@ -42,6 +42,7 @@
 PERL5_MODULE_MK=	# defined
 
 .include "../../mk/bsd.prefs.mk"
+.include "../../lang/perl5/build-context.mk"
 
 PERL5_MODULE_TYPE?=		MakeMaker
 
@@ -125,7 +126,6 @@ MAKE_ENV+=	PERL_MM_USE_DEFAULT=1
     ${PERL5_MODULE_TYPE} == "Module::Build::Bundled"
 PKG_FAIL_REASON+= "Cross Perl modules do not support ${PERL5_MODULE_TYPE}."
 .endif
-.include "../../lang/perl5/build-context.mk"
 .if ${USE_CROSS_COMPILE:Uno} == "yes" && defined(EMBERBSD_PERL_TARGET_CONFIG) && defined(EMBERBSD_CROSS_BUILD_PERL)
 _PERL5_BUILD_INTERPRETER= ${EMBERBSD_CROSS_BUILD_PERL}
 perl5-configure: ember-perl-build-config

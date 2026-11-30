@@ -3,6 +3,7 @@
 .if !defined(_EMBER_PERL_BUILD_CONTEXT_MK)
 _EMBER_PERL_BUILD_CONTEXT_MK= yes
 .if ${USE_CROSS_COMPILE:Uno} == "yes"
+.include "emberbsd-target-config.mk"
 .  if !defined(EMBERBSD_PERL_TARGET_CONFIG) || !defined(EMBERBSD_CROSS_BUILD_PERL)
 PKG_FAIL_REASON+= "Cross Perl builds require selected host Perl and target Config.pm."
 .  else

@@ -2,9 +2,10 @@
 
 The pkgsrc Perl module paths can build for a target with a matching Perl
 installed in the selected sysroot. `emberbsd-version.mk` owns the Perl release
-and the next incompatible ABI release using make variables only. A cross
-consumer that needs target Perl metadata includes
-`emberbsd-target-config.mk`; it selects the captured AArch64 or amd64 `archname`.
+and the next incompatible ABI release using make variables only. Perl modules and XS consumers include
+`build-context.mk` before their first Perl buildlink include. The build context
+selects the captured AArch64 or amd64 `archname` through
+`emberbsd-target-config.mk`.
 Other cross consumers use native Perl metadata unless they request a target
 configuration. Set `EMBERBSD_PERL_TARGET_CONFIG` explicitly for another target
 or to override the selected path, and set `EMBERBSD_CROSS_BUILD_PERL` to the
