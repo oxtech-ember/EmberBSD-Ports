@@ -7,15 +7,21 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
+
+from dist_manifest import validate_component
 
 p = argparse.ArgumentParser()
 for name in ('source', 'work', 'host-prefix', 'compiler-prefix', 'sysroot', 'sdk-source', 'lock-root', 'link-context'):
     p.add_argument('--' + name, type=Path, required=True)
+p.add_argument('--bootstrap-prefix', type=Path,
+               help='host prefix that supplies the pinned Rust compiler and Cargo')
 p.add_argument('--target', choices=('amd64', 'aarch64', 'wasm32-wasip1'), required=True)
 # The macOS SDK and deployment version select a Darwin build host only.
 p.add_argument('--macos-sdk', type=Path)
@@ -38,6 +44,9 @@ for name in ('source','work','host_prefix','compiler_prefix','sysroot','sdk_sour
     path = getattr(a, name)
     if not path.is_absolute(): p.error(name + ' must be absolute')
     setattr(a, name, path.resolve(strict=True))
+if a.bootstrap_prefix is not None:
+    if not a.bootstrap_prefix.is_absolute(): p.error('bootstrap-prefix must be absolute')
+    a.bootstrap_prefix = a.bootstrap_prefix.resolve(strict=True)
 if not a.link_context.is_absolute(): p.error('link_context must be absolute')
 if a.runtime_base and not a.runtime_stage: p.error('--runtime-base requires --runtime-stage')
 if a.runtime_stage and a.target == 'wasm32-wasip1': p.error('WASI std has no LLVM runtime stage')
@@ -48,6 +57,7 @@ for name in ('runtime_stage', 'runtime_base'):
     setattr(a, name, path.resolve(strict=True))
 for out in (a.source, a.work):
     for provider in (a.host_prefix, a.compiler_prefix, a.sysroot, a.sdk_source,
+                     *(x for x in (a.bootstrap_prefix,) if x),
                      *(x for x in (a.runtime_stage, a.runtime_base) if x)):
         if out.is_relative_to(provider) or provider.is_relative_to(out):
             p.error('work/source overlaps an input provider')
@@ -60,7 +70,10 @@ if emberbsd_sdk.API_VERSION != 1 or application_toolchain.APPLICATION_TOOLCHAIN_
 if any(not Path(module.__file__).resolve().is_relative_to(a.sdk_source/'src/emberbsd_sdk') for module in modules):
     raise ValueError('SDK module origin differs from the selected source')
 a.link_context = Path(paths.canonical_new(a.link_context))
-native = host_prefix.load_host_prefix(a.host_prefix, required_roles=('python','rustc','cargo','cc','cxx','cpp','ar','sh','readelf'), compiler_family='clang')
+native = host_prefix.load_host_prefix(a.host_prefix, required_roles=('python','cc','cxx','cpp','ar','sh','readelf'), compiler_family='clang')
+bootstrap_prefix = a.bootstrap_prefix or a.host_prefix
+bootstrap = host_prefix.load_host_prefix(bootstrap_prefix, required_roles=('rustc','cargo'))
+if dict(bootstrap.host) != dict(native.host): p.error('bootstrap Rust prefix host differs from the selected native host')
 if Path(sys.executable).resolve() != Path(native.tool('python')).resolve(): p.error('use selected native Python')
 # Rust host triples of the supported build hosts, by OS and CPU.
 HOST_TRIPLES = {('Darwin','arm64'):'aarch64-apple-darwin', ('Darwin','aarch64'):'aarch64-apple-darwin',
@@ -71,7 +84,8 @@ if expected_host is None: p.error('unsupported Rust build host: %s %s' % (native
 if (native.host['os'] == 'Darwin') != darwin_host: p.error('selected host prefix differs from the running OS')
 env = process.sanitized_environment()
 (a.work/'tmp').mkdir(exist_ok=True); (a.work/'cargo-home').mkdir(exist_ok=True)
-env.update(PATH=native.path, CARGO_NET_OFFLINE='true', CARGO_HOME=str(a.work/'cargo-home'),
+env.update(PATH=os.pathsep.join((str(Path(bootstrap.tool('rustc')).parent), native.path)),
+           CARGO_NET_OFFLINE='true', CARGO_HOME=str(a.work/'cargo-home'),
            TMPDIR=str(a.work/'tmp'),
            PYTHONDONTWRITEBYTECODE='1')
 if darwin_host:
@@ -84,7 +98,7 @@ for name in ('RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','CARGO_BUILD_TARGET','RUSTC_B
     env.pop(name, None)
 def capture(args):
     return subprocess.run([str(x) for x in args], env=env, text=True, capture_output=True, check=True).stdout
-version = capture([native.tool('rustc'), '-vV'])
+version = capture([bootstrap.tool('rustc'), '-vV'])
 if 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\n' not in version:
     raise ValueError('selected Rust compiler is not the pinned 1.100.1 commit')
 host = next(line[6:] for line in version.splitlines() if line.startswith('host: '))
@@ -153,8 +167,8 @@ config = f'''change-id = "ignore"
 build = {q(host)}
 host = [{q(host)}]
 target = [{q(triplet)}]
-rustc = {q(native.tool('rustc'))}
-cargo = {q(native.tool('cargo'))}
+rustc = {q(bootstrap.tool('rustc'))}
+cargo = {q(bootstrap.tool('cargo'))}
 local-rebuild = true
 locked-deps = true
 vendor = true
@@ -180,21 +194,53 @@ ar = {q(native.tool('ar'))}
 linker = {q(host_linker)}
 '''
 (a.source/'bootstrap.toml').write_text(config)
-command = [native.tool('python'),str(a.source/'x.py'),'build','library','--stage','0','--target',triplet,'-j'+str(a.jobs)]
+command = [native.tool('python'),str(a.source/'x.py'),'dist','rust-std','--stage','0','--target',triplet,'-j'+str(a.jobs)]
 plan = subprocess.run([*command,'--dry-run'],cwd=a.source,env=env,text=True,capture_output=True)
 (a.work/'std-plan.log').write_text(plan.stdout + plan.stderr)
 if plan.returncode:
     raise RuntimeError('Rust bootstrap plan failed; inspect '+str(a.work/'std-plan.log'))
-if 'Building stage0 library artifacts' not in plan.stdout+plan.stderr or any(
-        name in plan.stdout+plan.stderr for name in ('Building stage1','Building LLVM','Building LLD','Building stage0 compiler')):
-    raise RuntimeError('unexpected Rust bootstrap build plan')
+plan_text = plan.stdout + plan.stderr
+if ('Building stage0 library artifacts' not in plan_text or
+        'Dist rust-std-1.100.1-' + triplet not in plan_text or
+        any(name in plan_text for name in ('Building stage1 compiler','Building stage2','Building LLVM','Building LLD'))):
+    raise RuntimeError('unexpected Rust target-std dist plan')
 if a.plan:
-    print('Rust stage0 target std plan accepted for', triplet)
+    print('Rust stage0 target std dist plan accepted for', triplet)
     sys.exit(0)
 subprocess.run(command, cwd=a.source, env=env, check=True)
-print('Rust std producer completed for',triplet)
+archive = a.work/'out'/'dist'/('rust-std-1.100.1-' + triplet + '.tar.xz')
+if not archive.is_file(): raise RuntimeError('Rust dist command did not produce ' + str(archive))
+dist_root = a.work/'dist-extract'
+if dist_root.is_symlink(): raise RuntimeError('Rust std extraction root is linked')
+dist_root.mkdir(exist_ok=True)
+component_name = 'rust-std-1.100.1-' + triplet
+component_destination = dist_root/component_name
+if component_destination.is_symlink():
+    raise RuntimeError('Rust std component extraction destination is linked')
+if component_destination.exists():
+    if not component_destination.is_dir():
+        raise RuntimeError('Rust std component extraction destination is not a directory')
+    shutil.rmtree(component_destination)
+with tarfile.open(archive, 'r:xz') as package:
+    members = package.getmembers()
+    member_names = set()
+    for member in members:
+        name = PurePosixPath(member.name)
+        if (name.is_absolute() or '..' in name.parts or not name.parts or
+                name.as_posix() != member.name or name.parts[0] != component_name):
+            raise RuntimeError('Rust std archive contains a path outside its named component')
+        if member.name in member_names:
+            raise RuntimeError('Rust std archive contains a duplicate path')
+        member_names.add(member.name)
+        if not (member.isdir() or member.isfile()):
+            raise RuntimeError('Rust std archive contains a link or special file')
+    package.extractall(dist_root, members=members, filter='data')
+component_root = dist_root/component_name/('rust-std-' + triplet)
+if not component_root.is_dir(): raise RuntimeError('Rust std archive has no expected component root')
+validate_component(component_root, triplet)
+print('Rust std dist component produced for',triplet)
 # Link with the newly built target std; this does not execute the target.
-stage = a.work/'out'/host/'stage0-sysroot'
+stage = component_root
 component = stage/'lib/rustlib'/triplet/'lib'
 expected = ('libstd-*.rlib','libcore-*.rlib','liballoc-*.rlib','libpanic_abort-*.rlib') if a.target == 'wasm32-wasip1' else ('libstd-*.rlib','libcore-*.rlib','liballoc-*.rlib','libpanic_unwind-*.rlib','libstd-*.so')
 for name in expected:
@@ -202,7 +248,7 @@ for name in expected:
 probe = a.work/'std-consumer.rs'
 probe.write_text('fn main() { println!("{}", std::env::args().count()); }\n')
 consumer = a.work/'std-consumer'
-subprocess.run([native.tool('rustc'),'--target',triplet,'--sysroot',str(stage),'-C','linker='+target_linker,
+subprocess.run([bootstrap.tool('rustc'),'--target',triplet,'--sysroot',str(stage),'-C','linker='+target_linker,
                 '-C','default-linker-libraries',str(probe),'-o',str(consumer)],env=env,check=True)
 if a.target == 'wasm32-wasip1':
     if consumer.read_bytes()[:4] != b'\0asm': raise RuntimeError('Rust output is not WebAssembly')
