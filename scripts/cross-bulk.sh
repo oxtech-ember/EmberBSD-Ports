@@ -2562,18 +2562,17 @@ build_one()
             result "$key" "failed $path selected-binary-disappeared"
             return 0
         fi
-        "$host_python" -B -E -S "$pending_archive_tool" clear "$state" "$key" > /dev/null 2>&1 || :
+        [ ! -f "$state/pending-archives/$key.json" ] || rm -f "$state/pending-archives/$key.json" || :
         result "$key" "done $path"
         return 0
     elif [ "${stage_local:-no}" != yes ] && (selected_binary_installed "$path" "$name"); then
-        "$host_python" -B -E -S "$pending_archive_tool" clear "$state" "$key" > /dev/null 2>&1 || :
+        [ ! -f "$state/pending-archives/$key.json" ] || rm -f "$state/pending-archives/$key.json" || :
         result "$key" "done $path"
         return 0
     fi
     if [ "${stage_local:-no}" != yes ]; then
         build_inputs "$path"
-        if [ ! -f "$state/pending-archives/$key.json" ] &&
-            [ ! -f "$state/pending-archives/$key.archive" ]; then
+        if [ ! -f "$state/pending-archives/$key.json" ]; then
             if source_archive_current; then
                 remember_source_producer || { result "$key" "failed $path source-input-record"; return 0; }
                 shared_pair_retire_producer "$path"
@@ -2603,7 +2602,7 @@ build_one()
     fi
     pending_archive_loaded=no
     if [ "${stage_local:-no}" != yes ] &&
-        { [ -f "$state/pending-archives/$key.json" ] || [ -f "$state/pending-archives/$key.archive" ]; }; then
+        [ -f "$state/pending-archives/$key.json" ]; then
         pending_result=$("$host_python" -B -E -S "$pending_archive_tool" restore \
             "$state" "$key" "$path" "$name" "$package_file" "$wrkdir" \
             "$inputs_digest" "$run/$key" 2>> "$log") || {
@@ -2711,8 +2710,8 @@ build_one()
         if [ "${stage_local:-no}" != yes ]; then
             finish_build_inputs "$wrkdir"
             record_source_archive || { result "$key" "failed $path source-input-record"; return 0; }
-            "$host_python" -B -E -S "$pending_archive_tool" clear "$state" "$key" \
-                >> "$log" 2>&1 || echo "$path: could not clear the completed pending archive receipt" >> "$log"
+            [ ! -f "$state/pending-archives/$key.json" ] || rm -f "$state/pending-archives/$key.json" ||
+                echo "$path: could not clear the completed pending archive receipt" >> "$log"
         fi
         shared_pair_producer_succeeded "$path"
         if ! shared_pair_ready "$path" || [ "$path" != "$shared_producer" ]; then

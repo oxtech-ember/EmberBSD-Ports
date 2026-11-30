@@ -26,8 +26,7 @@ def atomic_bytes(path, data):
         temporary.unlink(missing_ok=True)
 
 
-def identity_record(path):
-    receipt = json.loads(path.read_bytes())
+def identity_record(receipt):
     if (not isinstance(receipt, dict) or not isinstance(receipt.get("identity"), list) or
             len(receipt["identity"]) != 5 or
             not isinstance(receipt.get("sha256"), str) or
@@ -55,11 +54,6 @@ def inputs_evidence(work):
     return values
 
 
-def pending_paths(state, key):
-    base = state / "pending-archives" / key
-    return Path(str(base) + ".json"), Path(str(base) + ".archive")
-
-
 def save(state, key, root, name, archive, work, inputs_digest, receipt):
     if not re.fullmatch(r"[0-9a-f]{64}", inputs_digest):
         raise ValueError("missing or invalid build-input digest")
@@ -67,7 +61,7 @@ def save(state, key, root, name, archive, work, inputs_digest, receipt):
         raise ValueError("pending archive paths must not be symlinks")
     archive = archive.resolve(strict=True)
     work = work.resolve(strict=True)
-    saved_receipt = identity_record(receipt)
+    saved_receipt = identity_record(json.loads(receipt.read_bytes()))
     if file_identity(archive) != saved_receipt["identity"]:
         raise ValueError("archive changed after its receipt was checked")
     if inputs_digest not in inputs_evidence(work):
@@ -79,36 +73,28 @@ def save(state, key, root, name, archive, work, inputs_digest, receipt):
         "archive": str(archive),
         "wrkdir": str(work),
         "inputs_digest": inputs_digest,
-        "sha256": saved_receipt["sha256"],
+        "receipt": saved_receipt,
     }
-    metadata, receipt_path = pending_paths(state, key)
-    # Publish metadata last. An interrupted pair is never accepted as pending.
-    atomic_bytes(receipt_path, receipt.read_bytes())
-    atomic_bytes(metadata, (json.dumps(data, sort_keys=True) + "\n").encode())
-
-
-def clear(state, key):
-    for path in pending_paths(state, key):
-        path.unlink(missing_ok=True)
+    record = state / "pending-archives" / (key + ".json")
+    atomic_bytes(record, (json.dumps(data, sort_keys=True) + "\n").encode())
 
 
 def restore(state, key, root, name, archive, work, inputs_digest, worker):
-    metadata_path, receipt_path = pending_paths(state, key)
-    if not metadata_path.exists() and not receipt_path.exists():
+    metadata_path = state / "pending-archives" / (key + ".json")
+    if metadata_path.is_symlink():
+        raise ValueError("invalid pending archive record")
+    if not metadata_path.exists():
         print("none")
         return 0
-    if (metadata_path.is_symlink() or receipt_path.is_symlink() or
-            not metadata_path.is_file() or not receipt_path.is_file()):
-        raise ValueError("incomplete pending archive record")
     data = json.loads(metadata_path.read_bytes())
     if not isinstance(data, dict) or data.get("schema") != SCHEMA:
         raise ValueError("invalid pending archive schema")
     if data.get("root") != root or data.get("name") != name:
-        clear(state, key)
+        metadata_path.unlink()
         print("stale")
         return 0
     if data.get("inputs_digest") != inputs_digest:
-        clear(state, key)
+        metadata_path.unlink()
         print("stale")
         return 0
     if archive.is_symlink() or work.is_symlink():
@@ -119,10 +105,8 @@ def restore(state, key, root, name, archive, work, inputs_digest, worker):
         raise ValueError("pending archive identity changed")
     if inputs_digest not in inputs_evidence(work):
         raise ValueError("pending archive WRKDIR input evidence changed")
-    receipt = identity_record(receipt_path)
-    if data.get("sha256") != receipt["sha256"]:
-        raise ValueError("pending archive digest differs from its receipt")
-    atomic_bytes(Path(str(worker) + ".archive"), receipt_path.read_bytes())
+    receipt = identity_record(data.get("receipt"))
+    atomic_bytes(Path(str(worker) + ".archive"), (json.dumps(receipt) + "\n").encode())
     print("restored")
     return 0
 
@@ -138,10 +122,6 @@ def main(argv):
         _, _, state, key, root, name, archive, work, inputs_digest, worker = argv
         return restore(Path(state), key, root, name, Path(archive), Path(work), inputs_digest,
                        Path(worker))
-    if action == "clear" and len(argv) == 4:
-        _, _, state, key = argv
-        clear(Path(state), key)
-        return 0
     raise ValueError("invalid pending archive command")
 
 

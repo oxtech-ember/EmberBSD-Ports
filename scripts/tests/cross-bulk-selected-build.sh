@@ -482,8 +482,7 @@ grep -q '^cat/dep 75$' "$out/pkg-add-attempts" || fail 'SDK writer did not retur
 grep -q '^cat/other 75$' "$out/pkg-add-attempts" || fail 'SDK writer did not cover the independent target'
 [ -f "$out/packages/All/other-1.0.tgz" ] || fail 'independent package did not reach package creation'
 for key in cat_dep cat_other; do
-    [ -f "$out/state/pending-archives/$key.json" ] &&
-        [ -f "$out/state/pending-archives/$key.archive" ] ||
+    [ -f "$out/state/pending-archives/$key.json" ] ||
         fail "$key lost its verified pending archive after the writer probe stayed busy"
 done
 [ ! -f "$out/state/source-inputs/cat_other" ] ||
