@@ -1,9 +1,9 @@
-<!-- EmberBSD GI dump 1
+<!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: devel/glib2-introspection
-package: glib2-introspection-2.90.1
+package: glib2-introspection-2.90.2
 program: GioUnix-2.0
-types-sha256: 7a76ca1016298c3745076ff10452b99bb20f7e65e9c00699e4a371c2b87e64be
+types-sha256: e760329865d93f9c89d897dc45094aab74ea8b3ce5fcabe72318155dbc31297c
 dump-sha256: cf6f4b6877ea9bdbfc038ed429d42bafc0eb559996f967c20ac00889494a0f01
 -->
 <?xml version="1.0"?>
