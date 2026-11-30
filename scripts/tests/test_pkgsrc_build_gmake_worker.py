@@ -9,6 +9,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 
 RUNNER = Path(__file__).resolve().parents[1] / 'cross-bulk-worker.py'
 VARS = ('BUILD_MAKE_CMD', 'MAKE_PROGRAM', 'GMAKE', 'MAKE_FLAGS',
@@ -67,6 +68,44 @@ def check_plain(values, *, gmake=None):
         raise AssertionError('manual mode did not retain the selected GNU Make')
     if gmake is None and Path(program[0]).name == 'gmake':
         raise AssertionError('bmake package unexpectedly selected GNU Make')
+
+
+def check_recursive_bmake(tool, work, budget, env):
+    worker = work / 'worker.py'
+    worker.write_text(
+        'from pathlib import Path\nimport sys, time\n'
+        'Path(sys.argv[1] + ".started").touch()\n'
+        'while not Path("release").exists(): time.sleep(0.02)\n')
+    (work / 'Makefile').write_text('all:\n\t+${MAKE} -f inner.mk all\n')
+    (work / 'inner.mk').write_text(
+        '.if "${SDK_MARK}" != "kept value"\n.error lost make assignment\n.endif\n'
+        'all: a b c d\n.for job in a b c d\n${job}:\n\t' +
+        shlex.quote(sys.executable) + ' -B worker.py ${job}\n.endfor\n')
+    # pkgsrc may pass its own jobserver flags through a non-recursive command.
+    env = dict(env, EMBERBSD_BULK_WORKER_CAPACITY='4',
+               MAKEFLAGS=r'-j 8 -J 65000,65001 SDK_MARK=kept\ value')
+    with subprocess.Popen([*tool, 'all'], cwd=work, env=env, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE, text=True) as build:
+        def started():
+            return len(list(work.glob('*.started')))
+
+        def wait_for(count):
+            deadline = time.monotonic() + 10
+            while started() < count and build.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert started() == count, (count, started())
+
+        try:
+            wait_for(2)
+            time.sleep(0.15)
+            assert started() == 2
+            subprocess.run([sys.executable, RUNNER, 'grant', budget, '4'], check=True)
+            wait_for(4)
+        finally:
+            (work / 'release').touch()
+            _, errors = build.communicate(timeout=10)
+        assert build.returncode == 0, errors
+        assert 'Invalid internal option' not in errors, errors
 
 
 def main():
@@ -137,6 +176,13 @@ def main():
         backend = ['gmake', *words(cmake['MAKE_PROGRAM'])]
         assert str(RUNNER) in tool and tool[-len(backend):] == backend, tool
         assert not cmake['CMAKE_BUILD_ARGS'] and not cmake['CMAKE_INSTALL_ARGS']
+        grpc = query_port('net/grpc', 'CMAKE_GENERATOR=make')
+        tool = words(grpc['_CMAKE_BUILD_TOOL'])
+        backend = ['bmake', *words(grpc['MAKE_PROGRAM'])]
+        assert str(RUNNER) in tool and tool[-len(backend):] == backend, tool
+        assert not grpc['CMAKE_BUILD_ARGS'] and not grpc['CMAKE_INSTALL_ARGS']
+        check_recursive_bmake(tool, work, budget, env)
+        print('PASS recursive BSD make grows from two to four jobs')
         plain = query_port('net/grpc', 'CMAKE_GENERATOR=make', 'MAKE_JOBS_METHOD=manual')
         assert words(plain['_CMAKE_BUILD_TOOL']) == words(plain['MAKE_PROGRAM'])
         assert words(plain['CMAKE_BUILD_ARGS']) == ['-j', plain['_MAKE_JOBS_N']]

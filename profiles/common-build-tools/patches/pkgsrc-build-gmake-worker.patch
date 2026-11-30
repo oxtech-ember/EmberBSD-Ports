@@ -1,19 +1,25 @@
 --- a/mk/build/build.mk
 +++ b/mk/build/build.mk
-@@ -59,9 +59,21 @@
+@@ -59,9 +59,27 @@
  BUILD_TARGET?=		all
  MAKE_JOBS_METHOD?=	make-j
  
 +_BUILD_MAKE= ${MAKE_PROGRAM} ${_MAKE_JOBS}
-+.if ${MAKE_JOBS_METHOD} == "make-j" && !empty(_USE_TOOLS:Mgmake) && \
-+    !empty(GMAKE) && "${MAKE_PROGRAM:[1]}" == "${GMAKE:[1]}" && \
-+    defined(EMBERBSD_BULK_WORKER_BUDGET) && defined(EMBERBSD_BULK_WORKER_RUNNER)
-+_BUILD_MAKE= ${_EMBER_GMAKE_WORKER}
-+_EMBER_GMAKE_WORKER= \
++.if ${MAKE_JOBS_METHOD} == "make-j" && defined(EMBERBSD_BULK_WORKER_BUDGET) && \
++    defined(EMBERBSD_BULK_WORKER_RUNNER)
++.  if !empty(_USE_TOOLS:Mgmake) && !empty(GMAKE) && "${MAKE_PROGRAM:[1]}" == "${GMAKE:[1]}"
++_EMBER_MAKE_ENGINE= gmake
++.  elif defined(_CMAKE_CONFIGURE_SETTINGS) && "${MAKE_PROGRAM:[1]}" == "${MAKE:[1]}"
++_EMBER_MAKE_ENGINE= bmake
++.  endif
++.endif
++.if defined(_EMBER_MAKE_ENGINE)
++_BUILD_MAKE= ${_EMBER_MAKE_WORKER}
++_EMBER_MAKE_WORKER= \
 +	${EMBERBSD_HOST_PYTHON:Q} -B -E -S ${EMBERBSD_BULK_WORKER_RUNNER:Q} run \
 +	${EMBERBSD_BULK_WORKER_BUDGET:Q} ${_MAKE_JOBS_N:U1} \
 +	"${MAKE_JOBS_SAFE:Uyes:tl}" ${MAKE_JOBS.${PKGPATH}:Dyes:Uno} \
-+	${EMBERBSD_SDK_SOURCE:Q} gmake ${MAKE_PROGRAM}
++	${EMBERBSD_SDK_SOURCE:Q} ${_EMBER_MAKE_ENGINE} ${MAKE_PROGRAM}
 +.endif
 +
  BUILD_MAKE_CMD= \

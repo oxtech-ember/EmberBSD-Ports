@@ -195,7 +195,7 @@ environment_identity()
 # line and skip the per-parse verifier.
 # Parallel order queries run as child runs of this script (mode deps) and
 # get the verified selection in CROSS_BULK_NATIVE.
-unset EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_ACTIVE
+unset EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_ACTIVE EMBERBSD_BULK_WORKER_CAPACITY
 case "$mode" in
     order|fetch|selected-order|selected-build)
         unset CROSS_BULK_ENV_IDENTITY
@@ -3408,7 +3408,8 @@ build()
                         if [ -n "$worker_runner" ]; then
                             EMBERBSD_BULK_WORKER_BUDGET=$(cd "$run" && pwd -P)/$budget_key.jobs
                             EMBERBSD_BULK_WORKER_RUNNER=$worker_runner
-                            export EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER
+                            EMBERBSD_BULK_WORKER_CAPACITY=$cpus
+                            export EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_CAPACITY
                         fi
                         make_jobs=$worker_make_jobs
                         node=$path

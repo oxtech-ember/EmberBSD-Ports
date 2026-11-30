@@ -134,6 +134,26 @@ class WorkerTests(unittest.TestCase):
         subprocess.run(self.argv([outer]), env=env, check=True, timeout=30)
         self.assertEqual(json.loads(self.log.read_text())[0], ['-j1'])
 
+    @unittest.skipUnless(shutil.which('bmake'), 'select SDK BSD make')
+    def test_bmake_arguments_keep_the_worker_limit(self):
+        for options, jobs in [(['-kj8'], 2), (['-j', '0x8'], 2), (['-j1'], 1),
+                              (['-sjC'], 2), (['-j', '8C'], 2)]:
+            with self.subTest(options=options):
+                command = [shutil.which('bmake'), *options, '-r', '-f', os.devnull, '-V', '.MAKE.JOBS']
+                result = subprocess.run(self.argv(command, engine='bmake'), cwd=self.root,
+                                        check=True, capture_output=True, text=True)
+                self.assertEqual(result.stdout.strip(), str(jobs))
+
+    @unittest.skipUnless(shutil.which('bmake'), 'select SDK BSD make')
+    def test_bmake_failure_releases_its_jobserver(self):
+        (self.root / 'Makefile').write_text('bad:\n\t@false\nok:\n\t@true\n')
+        make = shutil.which('bmake')
+        for target, success in [('bad', False), ('ok', True)]:
+            result = subprocess.run(self.argv([make, target], engine='bmake'), cwd=self.root,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode == 0, success, result.stderr)
+            self.assertFalse(self.budget.with_suffix('.jobserver').is_symlink())
+
     @unittest.skipUnless(shutil.which('gmake'), 'select GNU Make')
     def test_gmake_arguments_keep_the_worker_limit(self):
         (self.root / 'Makefile').write_text('all:\n\t@echo "$(MAKEFLAGS)"\n')

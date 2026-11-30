@@ -46,7 +46,8 @@ an exclusive replacement returns its allocation. The scheduler restores the
 allocation before the replacement starts. The CMake Ninja generator and the
 Meson targets use the FIFO with Ninja 1.13 or newer. Standard pkgsrc
 `BUILD_MAKE_CMD` recipes that use GNU Make 4.4 or newer and `make-j` use
-the same FIFO. Recursive GNU Make processes inherit the allocation.
+the same FIFO. CMake Unix Makefiles also use the FIFO with the SDK BSD make.
+Recursive make processes inherit the allocation.
 Package completion and replacement requests trigger the grant.
 The package install and replacement locks still control access to shared files.
 Fresh KDE Frameworks, Plasma, KIO Extras and Kirigami Addons builds also use this budget.
@@ -55,7 +56,7 @@ Existing CMake work directories keep their configured generator.
 An explicit `CROSS_BULK_MAKE_JOBS` keeps the fixed allocation.
 `MAKE_JOBS_SAFE=no` stays serial. A package limit in `MAKE_JOBS.<PKGPATH>`
 or a numeric `-j` argument stays within the worker allocation.
-Older tool versions, BSD make and custom build commands keep their numeric budgets.
+Older tool versions and other BSD make or custom build commands keep their numeric budgets.
 Concurrent jobserver clients in one worker share its lock.
 For work paths with whitespace, select a `TMPDIR` without whitespace for the FIFO.
 If both paths contain whitespace, the worker uses its numeric budget.

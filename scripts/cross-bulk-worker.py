@@ -78,14 +78,44 @@ def share(directory, capacity):
     return capacity
 
 
+def bmake_jobs(value, limit):
+    """Resolve BSD make's numeric or CPU-relative -j argument within the allocation."""
+    if re.fullmatch(r'[+]?0[xX][0-9a-fA-F]+', value):
+        number = int(value, 16)
+    elif re.fullmatch(r'[+]?0[0-7]+', value):
+        number = int(value, 8)
+    elif re.fullmatch(r'[+]?[1-9][0-9]*', value):
+        number = int(value)
+    elif re.fullmatch(r'[+]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)?C|[+]?(?:[0-9]+[.][0-9]*|[.][0-9]+)', value):
+        factor = float(value.removesuffix('C') or 1)
+        number = int(factor * (os.cpu_count() or 1))
+    else:
+        raise ValueError(f'invalid BSD make job count: {value}')
+    if number < 1:
+        raise ValueError(f'nonpositive BSD make job count: {value}')
+    return min(number, limit)
+
+
 def explicit_limit(command, limit, engine):
-    # Both clients use an explicit -j in preference to their inherited jobserver.
+    # Keep an explicit package limit within its worker allocation.
     explicit = False
     # GNU Make accepts -krj8. Only flags without an argument may precede -j.
     short = r'(-[bBdehikLmnpqrRsStvw]*j)([0-9]*)' if engine == 'gmake' else r'(-j)([0-9]*)'
     for index, arg in enumerate(command[1:], start=1):
         if arg == '--':
             break
+        if engine == 'bmake':
+            match = re.fullmatch(r'(-[BNSWXeiknqrstw]*j)(.*)', arg)
+            if match:
+                flag, value = match.groups()
+                if value:
+                    command[index] = flag + str(bmake_jobs(value, limit))
+                elif index + 1 < len(command):
+                    command[index + 1] = str(bmake_jobs(command[index + 1], limit))
+                else:
+                    raise ValueError('missing BSD make job count')
+                explicit = True
+            continue
         match = re.fullmatch(short, arg)
         if match:
             option, number = match.groups()
@@ -123,7 +153,7 @@ def worker_makeflags(inherited, fifo):
         if not re.fullmatch(r'-j\d+|-J\d+,\d+|--jobs=\d+|--jobserver-(?:auth|fds|style)=.*', word):
             kept.append(word)
         word = next(words, None)
-    job_options = ['-j', f'--jobserver-auth=fifo:{fifo}']
+    job_options = ['-j', f'--jobserver-auth=fifo:{fifo}'] if fifo is not None else []
     # Ninja treats 'n' in the first bare word as GNU make's dry-run flag.
     # bmake may put a package variable assignment in that position.
     if kept and not kept[0].startswith('-') and '=' in kept[0]:
@@ -135,7 +165,7 @@ def worker_makeflags(inherited, fifo):
     return ' '.join(kept)
 
 
-def run_child(command, env):
+def run_child(command, env, descriptors=()):
     child = None
     received = []
 
@@ -147,7 +177,7 @@ def run_child(command, env):
 
     previous = {sig: signal.signal(sig, stop) for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM)}
     try:
-        child = subprocess.Popen(command, env=env)
+        child = subprocess.Popen(command, env=env, pass_fds=descriptors)
         for signum in received:
             child.send_signal(signum)
         result = child.wait()
@@ -158,6 +188,8 @@ def run_child(command, env):
 
 
 def supports_fifo(engine, program):
+    if engine == 'bmake':
+        return True  # The selected SDK bmake accepts jobserver descriptors with -J.
     if engine == 'gmake':
         version = subprocess.run([program, '--version'], capture_output=True, check=True,
                                  text=True, env=dict(os.environ, LC_ALL='C'), timeout=60).stdout
@@ -169,17 +201,24 @@ def supports_fifo(engine, program):
 
 
 def run(budget, fixed, command, sdk_source, safe, capped, engine):
-    if os.environ.get('EMBERBSD_BULK_WORKER_ACTIVE') == str(budget):
+    env = dict(os.environ)
+    if engine == 'bmake':
+        # The surrounding pkgsrc make can export descriptors closed at exec.
+        for name in ('MAKEFLAGS', 'MFLAGS'):
+            if name in env:
+                env[name] = worker_makeflags(env[name], None)
+    if env.get('EMBERBSD_BULK_WORKER_ACTIVE') == str(budget):
         # A build command can call pkgsrc recursively. It already occupies one
         # outer slot and must not wait on its own worker lock.
         if not explicit_limit(command, 1, engine):
             command[1:1] = ['-j', '1']
-        os.execvp(command[0], command)
+        os.execvpe(command[0], command, env)
     # All invocations in this worker share its single implicit slot,
     # including fixed/serial and custom multidir recipes.
     with budget.with_suffix('.worker-lock').open('a') as client, ExitStack() as server:
         fcntl.flock(client, fcntl.LOCK_EX)
-        env = dict(os.environ, EMBERBSD_BULK_WORKER_ACTIVE=str(budget))
+        descriptors = ()
+        env['EMBERBSD_BULK_WORKER_ACTIVE'] = str(budget)
         with budget.open() as state:
             fcntl.flock(state, fcntl.LOCK_EX)
             available = allocation(state)
@@ -200,12 +239,22 @@ def run(budget, fixed, command, sdk_source, safe, capped, engine):
                     active.unlink(missing_ok=True)
                     active.symlink_to(fifo)
                     server.callback(active.unlink, missing_ok=True)
-                    env['MAKEFLAGS'] = worker_makeflags(env.get('MAKEFLAGS'), fifo)
-                    if 'MFLAGS' in env:
-                        env['MFLAGS'] = worker_makeflags(env['MFLAGS'], fifo)
+                    if engine == 'bmake':
+                        reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+                        server.callback(os.close, reader)
+                        writer = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+                        server.callback(os.close, writer)
+                        descriptors = (reader, writer)
+                        # -j is a local ceiling. The FIFO controls live concurrency.
+                        capacity = int(env.get('EMBERBSD_BULK_WORKER_CAPACITY', available))
+                        command[1:1] = ['-j', str(max(available, capacity)), '-J', f'{reader},{writer}']
+                    else:
+                        env['MAKEFLAGS'] = worker_makeflags(env.get('MAKEFLAGS'), fifo)
+                        if 'MFLAGS' in env:
+                            env['MFLAGS'] = worker_makeflags(env['MFLAGS'], fifo)
                 else:
                     command[1:1] = ['-j', str(limit)]
-        return run_child(command, env)
+        return run_child(command, env, descriptors)
 
 
 def main():
@@ -219,7 +268,7 @@ def main():
             action.add_argument('safe')
             action.add_argument('capped', choices=('yes', 'no'))
             action.add_argument('sdk_source', type=Path)
-            action.add_argument('engine', choices=('ninja', 'gmake'))
+            action.add_argument('engine', choices=('ninja', 'gmake', 'bmake'))
             action.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.jobs < 1 or not args.budget.is_absolute():
