@@ -660,7 +660,9 @@ def _locked(directory, ports, git, sdk, patch, packages, selected_files, ident, 
                 raise ValueError('new package path already exists: ' + package)
             live_tree = inventory.snapshot_installed_tree(str(live)) if os.path.lexists(live) else {}
             if pending is None and old_tree != live_tree:
-                raise ValueError('selected live package differs from the previous export')
+                changed_path = min(path for path in old_tree.keys() | live_tree.keys()
+                                   if old_tree.get(path) != live_tree.get(path))
+                raise ValueError(f'selected live package differs from the previous export: {package}/{changed_path}')
             if pending is not None:
                 for name in set(old_tree) | set(new_tree) | set(live_tree):
                     if live_tree.get(name) not in (old_tree.get(name), new_tree.get(name)):

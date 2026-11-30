@@ -942,6 +942,7 @@ with patch.object(m.os, 'replace', side_effect=fail_after_one):
         result = self.update()
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.receipt.read_bytes(), receipt)
+        self.assertIn('cat/pkg/distinfo', result.stderr)
         self.assertEqual(old.read_text(), '$NetBSD$\n' + checksum + '# local change\n')
 
     def test_interrupted_write_leaves_marker_and_old_receipt(self):
