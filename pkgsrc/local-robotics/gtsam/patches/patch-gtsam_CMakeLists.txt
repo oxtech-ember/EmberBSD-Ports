@@ -1,0 +1,16 @@
+$NetBSD$
+
+Let binary packages select an example data directory on the target.
+Keep the upstream source directory for ordinary project builds.
+
+--- gtsam/CMakeLists.txt.orig
++++ gtsam/CMakeLists.txt
+@@ -158,6 +158,8 @@
+ # for more info, check PR#1968 https://github.com/borglab/gtsam/pull/1968
+ set(QNX_TARGET_DATASET_DIR "/data/home/root/qnxuser/test" CACHE STRING "Path to your on-target testing folder.")
+ endif()
++set(GTSAM_EXAMPLE_DATA_DIR "${GTSAM_SOURCE_DIR}/examples/Data" CACHE PATH
++    "Directory with example data for findExampleDataFile")
+ configure_file(config.h.in config.h)
+ set(library_name GTSAM) # For substitution in dllexport.h.in
+ configure_file("${GTSAM_SOURCE_DIR}/cmake/dllexport.h.in" "dllexport.h")

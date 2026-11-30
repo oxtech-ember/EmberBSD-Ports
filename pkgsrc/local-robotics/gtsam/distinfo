@@ -6,6 +6,8 @@ Size (gtsam-4.3.0-71a25ca36c084cbad1f872e812d6d97fbadfdb05.tar.gz) = 45746023 by
 
 SHA1 (patch-cmake_Config.cmake.in) = b21a8b2cd0a7497dc5a16f21b515d9111367fe8c
 SHA1 (patch-cmake_GtsamMakeConfigFile.cmake) = 0de407ea7832d5cec9430067ae4374ea215f675e
+SHA1 (patch-gtsam_CMakeLists.txt) = 46b7ea407887d76af020cdb8b6a3b43b6e028dea
+SHA1 (patch-gtsam_config.h.in) = 926dd673695135707ab6e84a9e9ee23779beaace
 SHA1 (patch-gtsam_linear_VectorValues.cpp) = 3957e6bbe53632b5203f358da43917b68ccd2947
 SHA1 (patch-gtsam_nonlinear_ISAM2-impl.h) = 83c790c4a280dd8b1ce43aafd90214ca43f35226
 SHA1 (patch-gtsam_sfm_DsfTrackGenerator.cpp) = 8887928c2b87ca239b81defe0ca360a965c495da
