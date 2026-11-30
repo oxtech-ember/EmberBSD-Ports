@@ -1,11 +1,16 @@
 # Perl module cross builds
 
 The pkgsrc Perl module paths can build for a target with a matching Perl
-installed in the selected sysroot. Set `EMBERBSD_PERL_TARGET_CONFIG` to its
-installed `Config.pm` and `EMBERBSD_CROSS_BUILD_PERL` to the selected native
-Perl of the same version. The native interpreter and its XS modules remain
-native. A separate build context supplies the target configuration and the
-selected compiler wrappers; target install paths remain target paths.
+installed in the selected sysroot. `emberbsd-version.mk` owns the Perl release
+and the next incompatible ABI release using make variables only. A cross
+consumer that needs target Perl metadata includes
+`emberbsd-target-config.mk`; it selects the captured AArch64 or amd64 `archname`.
+Other cross consumers use native Perl metadata unless they request a target
+configuration. Set `EMBERBSD_PERL_TARGET_CONFIG` explicitly for another target
+or to override the selected path, and set `EMBERBSD_CROSS_BUILD_PERL` to the
+selected native Perl of the same version. The native interpreter and its XS
+modules remain native. A separate build context supplies target configuration
+and selected compiler wrappers; target install paths remain target paths.
 
 Cross packages that need Perl only as a build tool and do not select
 `EMBERBSD_PERL_TARGET_CONFIG` query the native interpreter's configuration.

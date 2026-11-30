@@ -3,7 +3,9 @@
 # used by lang/perl5/Makefile
 # used by databases/p5-gdbm/Makefile
 
-DISTNAME=	perl-5.44.0
+.include "emberbsd-version.mk"
+
+DISTNAME=	perl-${PERL5_VERSION}
 CATEGORIES=	lang devel perl5
 MASTER_SITES=	${MASTER_SITE_PERL_CPAN:=../../authors/id/L/LE/LEONT/}
 DISTFILES+=	${DISTNAME}${EXTRACT_SUFX}

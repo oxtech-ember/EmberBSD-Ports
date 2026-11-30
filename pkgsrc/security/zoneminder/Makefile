@@ -175,6 +175,9 @@ PERL5_REQD+=		5.6.0
 # zoneminder's build system will build modules, and there is far more
 # than perl, so tell the perl module code not to take over the build.
 PERL5_CONFIGURE=	no
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+.include "../../lang/perl5/emberbsd-target-config.mk"
+.endif
 .include "../../lang/perl5/module.mk"
 
 # Override perl detection so proper perl path is in installed binaries.
