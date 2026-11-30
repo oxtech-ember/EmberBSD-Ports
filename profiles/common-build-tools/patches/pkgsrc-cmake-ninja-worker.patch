@@ -12,7 +12,7 @@
  
  CMAKE_GENERATORS_INCOMPATIBLE?=	# empty
  
-@@ -91,7 +92,11 @@
+@@ -91,10 +92,17 @@
  .if ${_CMAKE_GENERATOR} == "ninja"
  TOOL_DEPENDS+=		ninja-build-[0-9]*:../../devel/ninja-build
  _CMAKE_BUILD_SYSTEM?=	Ninja
@@ -24,4 +24,11 @@
 +.  endif
  .elif ${_CMAKE_GENERATOR} == "make"
  _CMAKE_BUILD_SYSTEM?=	Unix Makefiles
- _CMAKE_BUILD_TOOL?=	${MAKE_PROGRAM}
+-_CMAKE_BUILD_TOOL?=	${MAKE_PROGRAM}
++.  if !defined(_CMAKE_BUILD_TOOL)
++_CMAKE_BUILD_TOOL=	${_EMBER_GMAKE_WORKER:U${MAKE_PROGRAM}}
++_CMAKE_JOBS=		${_EMBER_GMAKE_WORKER:D:U-j ${_MAKE_JOBS_N:U1}}
++.  endif
+ .else
+ PKG_FAIL_REASON+=	"No valid cmake generator found."
+ .endif

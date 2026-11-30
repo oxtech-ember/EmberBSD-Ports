@@ -13,7 +13,8 @@ import tempfile
 RUNNER = Path(__file__).resolve().parents[1] / 'cross-bulk-worker.py'
 VARS = ('BUILD_MAKE_CMD', 'MAKE_PROGRAM', 'GMAKE', 'MAKE_FLAGS',
         'BUILD_MAKE_FLAGS', 'MAKE_FILE', '_MAKE_JOBS', '_MAKE_JOBS_N',
-        'MAKE_JOBS_SAFE', 'MAKE_JOBS_METHOD')
+        'MAKE_JOBS_SAFE', 'MAKE_JOBS_METHOD', '_CMAKE_BUILD_TOOL',
+        'CMAKE_BUILD_ARGS', 'CMAKE_INSTALL_ARGS')
 
 
 def words(value):
@@ -130,6 +131,19 @@ def main():
                             'MAKE_JOBS_METHOD=manual')
         check_plain(manual, gmake=words(manual['GMAKE'])[0])
         print('PASS manual GNU Make path unchanged')
+
+        cmake = query_port('audio/fluidsynth', 'CMAKE_GENERATOR=make')
+        tool = words(cmake['_CMAKE_BUILD_TOOL'])
+        backend = ['gmake', *words(cmake['MAKE_PROGRAM'])]
+        assert str(RUNNER) in tool and tool[-len(backend):] == backend, tool
+        assert not cmake['CMAKE_BUILD_ARGS'] and not cmake['CMAKE_INSTALL_ARGS']
+        plain = query_port('net/grpc', 'CMAKE_GENERATOR=make', 'MAKE_JOBS_METHOD=manual')
+        assert words(plain['_CMAKE_BUILD_TOOL']) == words(plain['MAKE_PROGRAM'])
+        assert words(plain['CMAKE_BUILD_ARGS']) == ['-j', plain['_MAKE_JOBS_N']]
+        custom = query_port('net/grpc', 'CMAKE_GENERATOR=make', '_CMAKE_BUILD_TOOL=custom-tool')
+        assert custom['_CMAKE_BUILD_TOOL'] == 'custom-tool'
+        assert words(custom['CMAKE_BUILD_ARGS']) == ['-j', custom['_MAKE_JOBS_N']]
+        print('PASS CMake GNU Make worker and explicit build tool')
 
         native = query_port('archivers/bzip2')
         check_plain(native)
