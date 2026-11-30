@@ -1,0 +1,18 @@
+$NetBSD$
+
+Queue the X11 clients that connect while Xwayland starts. EmberBSD refuses a
+local connection with ECONNREFUSED when the listen queue is full. Linux blocks
+the client. The session starts several X11 clients at the same time, and Qt
+aborts a client that cannot open the display.
+
+--- src/xwayland/lib/xwaylandsocket.cpp.orig
++++ src/xwayland/lib/xwaylandsocket.cpp
+@@ -124,7 +124,7 @@
+         return -1;
+     }
+ 
+-    if (listen(fileDescriptor, 1) == -1) {
++    if (listen(fileDescriptor, SOMAXCONN) == -1) {
+         close(fileDescriptor);
+         return -1;
+     }

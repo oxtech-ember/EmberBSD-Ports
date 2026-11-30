@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.25 2016/01/10 20:01:05 markd Exp $
 
-PKGREVISION=	2
+PKGREVISION=	3
 
 .include "Makefile.common"
 
@@ -95,7 +95,7 @@ SUBST_SED.fix-moc=	-e 's;"${PREFIX}/include",;;g'
 .include "../../graphics/vulkan-headers/buildlink3.mk"
 .include "../../x11/libdrm/buildlink3.mk"
 .if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	3
+PKGREVISION=	4
 .endif
 
 .include "../../mk/bsd.pkg.mk"
