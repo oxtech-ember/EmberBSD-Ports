@@ -1,0 +1,3 @@
+Build-host programs that generate character tables, error messages and SQL
+resources for the MariaDB client. MariaDB runs these programs during a
+cross build.

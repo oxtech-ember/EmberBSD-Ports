@@ -1,0 +1,17 @@
+Origin: EmberBSD, AI-assisted.
+Use the build-host generators from the same MariaDB source release.
+
+--- a/databases/mariadb118-client/Makefile
++++ b/databases/mariadb118-client/Makefile
+@@ -7,6 +7,11 @@
+ CONFLICTS=	mysql-client-[0-9]*
+ 
+ .include "Makefile.common"
++
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++TOOL_DEPENDS+=	mariadb-client-tools-${DISTNAME:S/^mariadb-//}{,nb[0-9]*}:../../databases/mariadb118-client-tools
++CMAKE_CONFIGURE_ARGS+=	-DIMPORT_EXECUTABLES=${TOOLBASE:Q}/libexec/mariadb-client-tools/import_executables.cmake
++.endif
+ 
+ CMAKE_CONFIGURE_ARGS+=	-DWITHOUT_SERVER=ON
+ CMAKE_CONFIGURE_ARGS+=	-DWITH_WSREP=OFF

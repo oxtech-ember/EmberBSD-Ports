@@ -1,0 +1,6 @@
+@comment $NetBSD$
+libexec/mariadb-client-tools/comp_err
+libexec/mariadb-client-tools/comp_sql
+libexec/mariadb-client-tools/factorial
+libexec/mariadb-client-tools/import_executables.cmake
+libexec/mariadb-client-tools/uca-dump
