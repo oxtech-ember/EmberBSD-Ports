@@ -16,4 +16,5 @@ BLAKE2s (shlex-2.0.1.crate) = 5b5a3bb8700bbe3e169d6cf5b7a115324435d22823055086a5
 SHA512 (shlex-2.0.1.crate) = d1bf35e2c5a93c718d3cc395fc4b06cc0c42d4891c0f37247de7e179492478020f0c57ae74c461d5bb1f833b071fd5c036d8d6d6ab8b61be6140cb64ae525921
 Size (shlex-2.0.1.crate) = 19332 bytes
 SHA1 (patch-CMakeLists.txt) = b3a51c360a600a15f17b844133e63676115d89f7
+SHA1 (patch-cmake_util.cmake) = 9bcc096059e57fc709f6a00eeec47f63136863c9
 SHA1 (patch-test_test-pprof.c) = 36134e3cbaa9eab6716ca60284299605dac6a0cf
