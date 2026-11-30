@@ -1,0 +1,46 @@
+Origin: EmberBSD, AI-assisted.
+Select supported shared-memory locks, backport PHP APIs, and stage public headers under the target prefix.
+
+--- a/www/php-apcu/Makefile
++++ b/www/php-apcu/Makefile
+@@ -2,6 +2,7 @@
+ 
+ MODNAME=	apcu
+ PECL_VERSION=	5.1.28
++PKGREVISION=	1
+ CATEGORIES+=	sysutils
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+@@ -12,6 +13,15 @@
+ 
+ GNU_CONFIGURE_STRICT=	no # --with-pcre-dir is added for all PHP extensions
+ CONFIGURE_ARGS+=	--enable-${MODNAME}
++
++# The EmberBSD pthread headers do not provide process-shared attributes.
++# APCu cannot run its pthread probes during a cross build. Select its native
++# fallback for the target architecture.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++CONFIGURE_ARGS+=	--disable-apcu-rwlocks
++CONFIGURE_ENV+=		PHP_APCU_MUTEX=no
++.endif
+ 
+ # Use spinlocks if available
+ # XXX Default is fnctl, and implentation leaks
+@@ -33,5 +42,6 @@
+ post-install:
+-	cd ${WRKSRC} && ${MAKE} INSTALL_ROOT="${DESTDIR}" install-headers
++	cd ${WRKSRC} && ${MAKE} INSTALL_ROOT="${DESTDIR}" \
++	    phpincludedir="${PREFIX}/${PHP_INCDIR}" install-headers
+ 
+ .include "../../lang/php/ext.mk"
+ .include "../../mk/bsd.pkg.mk"
+--- a/www/php-apcu/distinfo
++++ b/www/php-apcu/distinfo
+@@ -4,3 +4,6 @@
+ SHA512 (php-apcu/apcu-5.1.28.tgz) = af682cf4b4bcbe778e3d59ed4a3b904bff5e30e42a2afeea936a19a4220738fab698a4eda48798160b577cb1b40f50c32aec26d018455372fab4eaf9372187e7
+ Size (php-apcu/apcu-5.1.28.tgz) = 94004 bytes
+ SHA1 (patch-config.m4) = 5f301583137a0c5a928b7372aa32cd319aa17cc7
++SHA1 (patch-apc.c) = 5d5f3571926071d62d16d84bfbb7249d27b7c5bc
++SHA1 (patch-apc.h) = 75b8ec4dc89c4353fcf06382b7c9df18dad97544
++SHA1 (patch-php86-compat) = d31262233e827669f0c604b8ee3e42867e21597a
