@@ -13,5 +13,6 @@ SHA1 (patch-src_drivers_driver__bsd.c) = cc69030b616145eba2857ee3e62d40063a5b473
 SHA1 (patch-src_radius_radius.c) = d123ae7bd68ead7938ede104f3b0a8759b122532
 SHA1 (patch-src_rsn_supp_wpa.c) = d3363919b5fa39ba5fdc2c9e3c8f4c565187939c
 SHA1 (patch-zz-wpa__supplicant_rrm.c) = 4279e55c9a6ebcb5eff0346ac8cb55fe72cc5b6e
+SHA1 (patch-zzz-emberbsd-ctrl-sndbuf) = 186f8a5c2ab9312c2c94ab199392ec1b4c2369ee
 SHA1 (patch-zzz-emberbsd-ft-sae) = 237c37496d8cce71271b98108aca635f4e342fce
 SHA1 (patch-wpa__supplicant_wnm__sta.c) = 17c260ed9053a018d0f050efd952a6eb6c4bedd0

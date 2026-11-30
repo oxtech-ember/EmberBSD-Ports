@@ -1,0 +1,52 @@
+$NetBSD$
+
+Raise the send buffer of the control sockets on BSD. NetBSD local datagram
+sockets start with 2048 bytes, so a long reply such as SCAN_RESULTS with
+many networks in range failed with EMSGSIZE and wpa_cli timed out.
+
+--- wpa_supplicant/ctrl_iface_unix.c.orig
++++ wpa_supplicant/ctrl_iface_unix.c
+@@ -292,6 +292,23 @@
+ }
+ 
+ 
++#ifndef __linux__
++/*
++ * BSD local datagram sockets start with a small send buffer (2048 bytes on
++ * NetBSD). A reply larger than that, such as SCAN_RESULTS with many networks
++ * in range, fails with EMSGSIZE and the client times out.
++ */
++static void wpas_ctrl_iface_set_sndbuf(int sock)
++{
++	int sndbuf = 65536;
++
++	if (setsockopt(sock, SOL_SOCKET, SO_SNDBUF, &sndbuf,
++		       sizeof(sndbuf)) < 0)
++		wpa_printf(MSG_DEBUG, "ctrl_iface: setsockopt(SO_SNDBUF): %s",
++			   strerror(errno));
++}
++#endif /* __linux__ */
++
+ static int wpas_ctrl_iface_throttle(int sock)
+ {
+ #ifdef __linux__
+@@ -608,6 +625,9 @@
+ 		wpa_printf(MSG_ERROR, "socket(PF_UNIX): %s", strerror(errno));
+ 		goto fail;
+ 	}
++#ifndef __linux__
++	wpas_ctrl_iface_set_sndbuf(priv->sock);
++#endif /* __linux__ */
+ 
+ 	os_memset(&addr, 0, sizeof(addr));
+ #if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
+@@ -1217,6 +1237,9 @@
+ 		wpa_printf(MSG_ERROR, "socket(PF_UNIX): %s", strerror(errno));
+ 		goto fail;
+ 	}
++#ifndef __linux__
++	wpas_ctrl_iface_set_sndbuf(priv->sock);
++#endif /* __linux__ */
+ 
+ 	os_memset(&addr, 0, sizeof(addr));
+ #if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
