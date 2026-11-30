@@ -46,21 +46,35 @@ def main():
         shutil.copytree(recipe,view/'devel/mimalloc')
         shutil.copytree(args.pkgsrc/'devel/mold',view/'devel/mold')
         patch=ports/'profiles/common-build-tools/patches/pkgsrc-mimalloc-consumers.patch'
-        patch_args = [str(args.patch), '-f', '-F0', '-p1', '-i', str(patch)]
-        applied = subprocess.run([*patch_args, '-C', '-R'], cwd=view, text=True, capture_output=True)
-        if applied.returncode:
-            result = subprocess.run([*patch_args, '-N'], cwd=view, text=True, capture_output=True)
-            # A shared export may already contain earlier hunks. Verify every
-            # required result after applying the remaining patch hunks.
-            mold = (view/'devel/mold/Makefile').read_text()
-            descriptions = (view/'mk/defaults/options.description').read_text()
-            for marker in ('PKGREVISION=\t1', 'MIMALLOC_REQUIRE_OVERRIDE=\tyes'):
-                assert marker in mold, (result.stdout, result.stderr, marker)
-            for marker in ('dynamic-tls\t\tUse dlopen-compatible',
-                           'generic-arch\t\tDisable allocator',
-                           'malloc-override\t\tReplace ordinary',
-                           'rust-tests\t\tRun mimalloc'):
-                assert marker in descriptions, (result.stdout, result.stderr, marker)
+        mold=(view/'devel/mold/Makefile').read_text()
+        for marker in ('PKGREVISION=\t1', 'MIMALLOC_REQUIRE_OVERRIDE=\tyes'):
+            assert marker in mold, marker
+
+        # The completed export may already contain earlier description hunks.
+        # Apply this file's full patch section to the pinned upstream input so
+        # patch -F0 sees one consistent baseline and no stale hunk offsets.
+        exported_descriptions=(args.pkgsrc/'mk/defaults/options.description').read_text()
+        for marker in ('dynamic-tls\t\tUse dlopen-compatible',
+                       'generic-arch\t\tDisable allocator',
+                       'malloc-override\t\tReplace ordinary'):
+            assert marker in exported_descriptions, marker
+        upstream_descriptions=ports/'upstream/pkgsrc/mk/defaults/options.description'
+        assert upstream_descriptions.is_file(), 'initialize pinned upstream/pkgsrc first'
+        shutil.copyfile(upstream_descriptions,view/'mk/defaults/options.description')
+        patch_text=patch.read_text()
+        section='--- a/mk/defaults/options.description.orig\n'
+        assert patch_text.count(section)==1, 'expected one options.description patch section'
+        option_patch=root/'mimalloc-options-description.patch'
+        option_patch.write_text(patch_text[patch_text.index(section):])
+        result=subprocess.run([str(args.patch),'-f','-F0','-p1','-i',str(option_patch)],
+                              cwd=view,text=True,capture_output=True)
+        assert result.returncode==0,(result.stdout,result.stderr)
+        descriptions=(view/'mk/defaults/options.description').read_text()
+        for marker in ('dynamic-tls\t\tUse dlopen-compatible',
+                       'generic-arch\t\tDisable allocator',
+                       'malloc-override\t\tReplace ordinary',
+                       'rust-tests\t\tRun mimalloc'):
+            assert marker in descriptions, marker
         base=[str(args.bmake),'-m',str(args.bmake.parent.parent/'share/mk'),'SHELL='+str(args.shell),
               'MAKECONF='+str(args.makeconf),'DISTDIR='+str(args.distdir),
               'WRKOBJDIR='+str(root/'objects')]
