@@ -4,19 +4,87 @@
 set -eu
 out=$1
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
-sh "$ports/scripts/tests/cross-bulk-selected-build.sh" "$out" > "$out.log" 2>&1
+selected_shell=${CROSS_BULK_TEST_SHELL:-$(command -v sh)}
+selected_python=${CROSS_BULK_TEST_PYTHON:-$(command -v python3)}
+CROSS_BULK_TEST_SETUP_ONLY=yes \
+    sh "$ports/scripts/tests/cross-bulk-selected-build.sh" "$out" > "$out.log" 2>&1
 printf '%s\n' cat/app > "$out/roots"
 BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
     sh "$ports/scripts/cross-bulk.sh" selected-order "$out/roots" "$out/state" > "$out/order-binary.log" 2>&1
 grep -qx 'cat/app app-1.0' "$out/state/packages"
 grep -qx 'cat/dep dep-1.0' "$out/state/packages"
+
+# Emulate the supervised build entry with exact, stage-locked work paths.
+cat > "$out/supervised-build" <<WRAP
+#!/bin/sh
+state=\$1
+selection=\$2
+list=\$state/order
+manifest=\$state/stage-manifest
+locks=\$state/stage-locks.json
+printf '%s\\n' '$out/work/cat/app' '$out/work/cat/tool' '$out/work/cat/toold' > "\$manifest"
+if [ ! -f '$out/drop-dep-lock' ]; then
+    printf '%s\\n' '$out/work/cat/dep' >> "\$manifest"
+fi
+printf '[{"root":"$out/work/cat","work":"$out/work/cat/app","node":"cat/app"},{"root":"$out/work/cat","work":"$out/work/cat/dep","node":"cat/dep"},{"root":"$out/work/cat","work":"$out/work/cat/tool","node":"cat/tool@native"},{"root":"$out/work/cat","work":"$out/work/cat/toold","node":"cat/toold@native"}]\\n' > "\$locks"
+CROSS_BULK_SUPERVISED="\$\$|build|\$list|\$state" \\
+CROSS_BULK_STAGE_MANIFEST="\$manifest" CROSS_BULK_STAGE_LOCKS="\$locks" \\
+CROSS_BULK_BINARY_INSTALLED="\$selection" \\
+    '$selected_shell' '$ports/scripts/cross-bulk.sh' build "\$list" "\$state"
+WRAP
+chmod +x "$out/supervised-build"
+prepare_and_project()
+{
+    state=$1
+    suffix=$2
+    candidates=$out/$suffix-candidates
+    "$out/pkg_info" -K "$out/target-db" -e '*' > "$out/$suffix-installed"
+    "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" prepare \
+        --selection "$out/binary-installed" --packages "$state/packages" \
+        --installed "$out/$suffix-installed" --locks "$state/stage-locks.json" \
+        --output "$candidates" > "$out/$suffix-prepare.log"
+    stage_tab=$(printf '\t')
+    while IFS="$stage_tab" read -r candidate_node candidate_work; do
+        [ -n "$candidate_node" ] && [ -n "$candidate_work" ] || continue
+        grep -qFx "$candidate_work" "$state/stage-manifest" || {
+            echo "Candidate escaped its locked stage: $candidate_node" >&2
+            exit 1
+        }
+    done < "$candidates"
+    "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" project \
+        --roots "$state/roots" --order "$state/order" --edges "$state/edges" \
+        --candidates "$candidates" --output-order "$out/$suffix-order-projected" \
+        --output-edges "$out/$suffix-edges-projected" --projected "$out/$suffix-binaries-projected" \
+        > "$out/$suffix-project.log"
+}
 # A signed-binary selection only permits exact names that remain installed.
+for pkg in app dep; do
+    mkdir -p "$out/target-db/$pkg-1.0"
+    printf '@name %s-1.0\n' "$pkg" > "$out/target-db/$pkg-1.0/+CONTENTS"
+done
 cat > "$out/pkg_info" <<'WRAPPER'
 #!/bin/sh
-for arg do
-    case "$arg" in app-1.0|dep-1.0) exit 0 ;; esac
+out=${0%/*}
+db=
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -K) db=$2; shift 2 ;;
+        -e) pattern=$2; break ;;
+        *) shift ;;
+    esac
 done
-exit 1
+if [ "$pattern" = '*' ]; then
+    for contents in "$db"/*/+CONTENTS; do
+        [ -f "$contents" ] || continue
+        sed -n 's/^@name //p' "$contents"
+    done
+    [ ! -f "$out/race-app-after-inventory" ] || : > "$out/race-app-dropped"
+    exit 0
+fi
+[ "$pattern" != app-1.0 ] || [ ! -f "$out/race-app-dropped" ] || exit 1
+[ -n "$db" ] && [ -f "$db/$pattern/+CONTENTS" ] || exit 1
+echo "$pattern"
+exit 0
 WRAPPER
 cp "$out/state/packages" "$out/binary-installed"
 rm -f "$out/state/done" "$out/packages/All/app-1.0.tgz" "$out/packages/All/dep-1.0.tgz"
@@ -51,4 +119,229 @@ if grep -E '/cat/(app|dep) show-vars$' "$out/calls" >&2; then
     exit 1
 fi
 [ ! -s "$out/targets" ] || { echo 'Installed binaries were rebuilt' >&2; exit 1; }
+
+# An exact installed binary may drop its build-only native tools from the
+# build graph. Keep target runtime edges and preserve the source-build control.
+mkdir -p "$out/tree/cat/tool" "$out/tree/cat/toold"
+: > "$out/tree/cat/tool/Makefile"
+: > "$out/tree/cat/toold/Makefile"
+: > "$out/add-tool-dep"
+: > "$out/add-native-parent"
+printf '%s\n' cat/app > "$out/prune-roots"
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/prune-roots" "$out/prune-state" \
+    > "$out/prune-order.log" 2>&1 || {
+        echo "binary dependency fixture order failed: $(cat "$out/prune-order.log")" >&2
+        exit 1
+    }
+printf 'cat/app app-1.0\ncat/dep dep-1.0\n' > "$out/binary-installed"
+: > "$out/break-tool"
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$out/supervised-build" "$out/prune-state" "$out/binary-installed" \
+    > "$out/prune-build.log" 2>&1 || {
+        echo "binary dependency fixture build failed: $(cat "$out/prune-build.log")" >&2
+        exit 1
+    }
+prepare_and_project "$out/prune-state" prune
+grep -qx 'cat/dep cat/app' "$out/prune-edges-projected" || {
+    echo 'Binary projection dropped the target runtime edge' >&2
+    exit 1
+}
+if grep -q '^cat/tool@native$' "$out/prune-order-projected"; then
+    echo 'Binary projection retained an unshared native build-only tool' >&2
+    exit 1
+fi
+if grep -q '^cat/toold@native$' "$out/prune-order-projected"; then
+    echo 'Binary projection retained an orphaned native tool prerequisite' >&2
+    exit 1
+fi
+printf '%s\n' 'cat/tool@native' > "$out/native-roots"
+"$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" project \
+    --roots "$out/native-roots" --order "$out/prune-state/order" --edges "$out/prune-state/edges" \
+    --candidates "$out/prune-candidates" --output-order "$out/native-root-order" \
+    --output-edges "$out/native-root-edges" --projected "$out/native-root-binaries" \
+    > "$out/native-root-project.log"
+grep -qx 'cat/tool@native' "$out/native-root-order" || {
+    echo 'Projection removed an explicitly requested native root' >&2
+    exit 1
+}
+grep -qx 'cat/toold@native' "$out/native-root-order" || {
+    echo 'Projection removed a native root prerequisite' >&2
+    exit 1
+}
+grep -qx 'cat/app' "$out/prune-state/roots" || {
+    echo 'Binary projection lost the explicit target root' >&2
+    exit 1
+}
+if grep -q '^cat/tool@native ' "$out/prune-state/failed"; then
+    echo 'Selected binary tried to build its broken native tool' >&2
+    exit 1
+fi
+
+# A stage lock must cover each binary whose native tool edge is removed.
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/prune-roots" "$out/unlocked-state" \
+    > "$out/unlocked-order.log" 2>&1 || {
+        echo "unlocked-stage order failed: $(cat "$out/unlocked-order.log")" >&2
+        exit 1
+    }
+: > "$out/drop-dep-lock"
+rc=0
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$out/supervised-build" "$out/unlocked-state" "$out/binary-installed" \
+    > "$out/unlocked-build.log" 2>&1 || rc=$?
+rm -f "$out/drop-dep-lock"
+[ "$rc" -eq 1 ] || {
+    echo "Unlocked-stage control returned $rc, expected retained-tool failure" >&2
+    exit 1
+}
+grep -q 'Binary graph projection: 1 installed targets; cut 1 native edges' \
+    "$out/unlocked-state/logs/binary-projection.log" || {
+        echo 'Projection cut an edge for a target without a verified stage lock' >&2
+        exit 1
+    }
+grep -q '^cat/tool@native ' "$out/unlocked-state/failed" || {
+    echo 'An unlocked target did not retain its native build tool' >&2
+    exit 1
+}
+
+# A native tool shared by a source consumer remains in the projected graph.
+mkdir -p "$out/tree/cat/source"
+: > "$out/tree/cat/source/Makefile"
+printf '%s\n' cat/app cat/source > "$out/shared-roots"
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/shared-roots" "$out/shared-state" \
+    > "$out/shared-order.log" 2>&1 || {
+        echo "shared source/binary order failed: $(cat "$out/shared-order.log")" >&2
+        exit 1
+    }
+rc=0
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$out/supervised-build" "$out/shared-state" "$out/binary-installed" \
+    > "$out/shared-build.log" 2>&1 || rc=$?
+[ "$rc" -eq 1 ] || {
+    echo "Shared source control returned $rc, expected tool build failure" >&2
+    exit 1
+}
+prepare_and_project "$out/shared-state" shared
+grep -qx 'cat/tool@native cat/source' "$out/shared-edges-projected" || {
+    echo 'Projection removed a native tool shared with a source consumer' >&2
+    exit 1
+}
+if grep -qx 'cat/tool@native cat/app' "$out/shared-edges-projected"; then
+    echo 'Projection retained the binary consumer edge for a shared native tool' >&2
+    exit 1
+fi
+grep -qx 'cat/toold@native cat/tool@native' "$out/shared-edges-projected" || {
+    echo 'Projection removed the transitive prerequisite of a shared native tool' >&2
+    exit 1
+}
+if grep -q '^cat/app ' "$out/shared-state/failed" || grep -q '^cat/app$' "$out/shared-state/blocked"; then
+    echo 'Selected binary did not finish independently of its failed shared tool' >&2
+    exit 1
+fi
+grep -q '^cat/source ' "$out/shared-state/blocked" || {
+    echo 'Source consumer did not remain blocked by its failed tool' >&2
+    exit 1
+}
+
+# Without the exact signed installed provider, the same native tool remains
+# required and its real package failure blocks the source consumer.
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/prune-roots" "$out/source-state" \
+    > "$out/source-order.log" 2>&1 || {
+        echo "source dependency fixture order failed: $(cat "$out/source-order.log")" >&2
+        exit 1
+    }
+rc=0
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" build "$out/source-state/order" "$out/source-state" \
+    > "$out/source-build.log" 2>&1 || rc=$?
+[ "$rc" -eq 1 ] || {
+    echo "Source control returned $rc, expected tool build failure" >&2
+    exit 1
+}
+grep -q '^cat/tool@native ' "$out/source-state/failed" || {
+    echo 'Source control did not build the required native tool' >&2
+    exit 1
+}
+grep -q '^cat/app ' "$out/source-state/blocked" || {
+    echo 'Source control did not block the consumer after its required tool failed' >&2
+    exit 1
+}
+
+# If the selected app is absent from the current target pkgdb, keep the
+# original source graph even when the selection file still names it.
+mv "$out/target-db/app-1.0" "$out/app-db-saved"
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/prune-roots" "$out/missing-state" \
+    > "$out/missing-order.log" 2>&1 || {
+        echo "missing-provider order failed: $(cat "$out/missing-order.log")" >&2
+        exit 1
+    }
+rc=0
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$out/supervised-build" "$out/missing-state" "$out/binary-installed" \
+    > "$out/missing-build.log" 2>&1 || rc=$?
+[ "$rc" -eq 1 ] || {
+    echo "Missing-provider control returned $rc, expected source tool failure" >&2
+    exit 1
+}
+prepare_and_project "$out/missing-state" missing
+if grep -q '^cat/app[[:space:]]' "$out/missing-candidates"; then
+    echo 'Missing target package was accepted as a binary projection candidate' >&2
+    exit 1
+fi
+grep -qx 'cat/tool@native cat/app' "$out/missing-edges-projected" || {
+    echo 'Missing provider incorrectly removed the source build edge' >&2
+    exit 1
+}
+grep -q '^cat/tool@native ' "$out/missing-state/failed" || {
+    echo 'Missing provider incorrectly removed its native build tool' >&2
+    exit 1
+}
+grep -q '^cat/app ' "$out/missing-state/blocked" || {
+    echo 'Missing provider did not retain the source consumer dependency' >&2
+    exit 1
+}
+mv "$out/app-db-saved" "$out/target-db/app-1.0"
+
+# The provider can disappear after the projection snapshot. Fail the selected
+# node without compiling it against the graph whose native edge was removed.
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/prune-roots" "$out/race-state" \
+    > "$out/race-order.log" 2>&1 || {
+        echo "disappearing-provider order failed: $(cat "$out/race-order.log")" >&2
+        exit 1
+    }
+: > "$out/race-app-after-inventory"
+: > "$out/targets"
+rc=0
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$out/supervised-build" "$out/race-state" "$out/binary-installed" \
+    > "$out/race-build.log" 2>&1 || rc=$?
+[ "$rc" -eq 1 ] || {
+    echo "Disappearing provider returned $rc, expected fail-closed status" >&2
+    exit 1
+}
+grep -q '^cat/app selected-binary-disappeared$' "$out/race-state/failed" || {
+    echo 'Disappearing selected binary fell back to source build' >&2
+    exit 1
+}
+[ ! -s "$out/targets" ] || {
+    echo 'Disappearing selected binary started a source package target' >&2
+    exit 1
+}
 printf '%s\n' 'PASS: source graph identities and installed binary reuse'

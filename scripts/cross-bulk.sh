@@ -75,6 +75,8 @@ state=$3
 unset binary_selection_file
 binary_selection_file=${CROSS_BULK_BINARY_INSTALLED:-}
 unset CROSS_BULK_BINARY_INSTALLED CROSS_BULK_PKG_ADD_JOB
+stage_lock_data=${CROSS_BULK_STAGE_LOCKS:-}
+unset CROSS_BULK_STAGE_LOCKS
 unset CROSS_BULK_RECEIPT_ROOT CROSS_BULK_RECEIPT_NAME CROSS_BULK_RECEIPT_ARCHIVE
 # CPU capacity and the worker limit control scheduling. Keep them out
 # of recipe queries and their environment identity.
@@ -750,6 +752,9 @@ order()
     mv "$state/order.new" "$state/order"
     sort -u "$state/packages.new" > "$q/packages.sorted" && mv "$q/packages.sorted" "$state/packages" && rm "$state/packages.new" || return 1
     mv "$q/native-requirements" "$state/native-requirements" || return 1
+    if [ "$list" != "$state/order" ] || [ ! -r "$state/roots" ]; then
+        sort -u "$list" > "$state/roots.new" && mv "$state/roots.new" "$state/roots" || return 1
+    fi
     rm -f "$state/queue" "$state/next"
     rm -rf "$q"
     [ "$order_stop" = 0 ] || { trap - HUP INT TERM; return 143; }
@@ -890,7 +895,7 @@ stage_lock_row()
     stage_root=$(printf '%s\n' "$stage_values" | sed -n 7p)
     [ -n "$stage_root" ] || stage_root=$(dirname "$stage_work")
     case "$stage_root:$stage_work" in /*:/*) ;; *) echo "Invalid stage metadata for $stage_node" >&2; return 1 ;; esac
-    printf '%s\t%s\n' "$stage_root" "$stage_work"
+    printf '%s\t%s\t%s\n' "$stage_root" "$stage_work" "$stage_node"
 }
 
 stage_lock_rows_indexed()
@@ -956,11 +961,11 @@ stage_collect_lock_rows()
     state_lock_release_safe=$stage_prior_safe
     if [ "$stage_status" -eq 0 ]; then
         awk -F '\t' -v count="$stage_count" '
-            NF != 3 || $1 !~ /^[0-9]+$/ || $1 < 1 || $1 > count || ($1 in rows) {
+            NF != 4 || $1 !~ /^[0-9]+$/ || $1 < 1 || $1 > count || ($1 in rows) {
                 invalid = 1
                 next
             }
-            { rows[$1] = $2 "\t" $3; seen++ }
+            { rows[$1] = $2 "\t" $3 "\t" $4; seen++ }
             END {
                 if (invalid || seen != count) exit 1
                 for (i = 1; i <= count; i++) {
@@ -988,7 +993,7 @@ stage_supervise()
         [ "$stage_status" -eq 0 ] || return "$stage_status"
         return 143
     fi
-    "$host_python" -B -c 'import json,sys; rows=[x.rstrip("\n").split("\t") for x in open(sys.argv[1])]; json.dump([{"root":a,"work":b} for a,b in rows],open(sys.argv[2],"w"))' "$stage_rows" "$stage_json" || return 1
+    "$host_python" -B -c 'import json,sys; rows=[x.rstrip("\n").split("\t") for x in open(sys.argv[1])]; assert all(len(x)==3 for x in rows); json.dump([{"root":a,"work":b,"node":c} for a,b,c in rows],open(sys.argv[2],"w"))' "$stage_rows" "$stage_json" || return 1
     rm -f "$stage_rows"
     stage_script=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
     stage_shell=$(command -v "$controller_shell") || return 1
@@ -1015,7 +1020,7 @@ stage_supervise()
     if [ "$stage_mode" = build ]; then
         # A signal to the state owner must reach its trap while the supervisor runs.
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
-            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" "$@" < /dev/null &
+            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" < /dev/null &
         stage_pid=$!
         while :; do
             stage_status=0
@@ -1024,7 +1029,7 @@ stage_supervise()
         done
     else
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
-            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" "$@" || stage_status=$?
+            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" || stage_status=$?
     fi
     # A normal supervisor exit proves that the owned session was drained.
     if [ "$stage_status" -lt 128 ]; then state_lock_release_safe=yes; fi
@@ -1692,7 +1697,71 @@ package_failure()
 stage_verify_locked()
 {
     [ "$stage_supervised" = yes ] && [ -n "${CROSS_BULK_STAGE_MANIFEST:-}" ] &&
-        [ -f "$CROSS_BULK_STAGE_MANIFEST" ] && grep -qFx "$1" "$CROSS_BULK_STAGE_MANIFEST"
+        [ -f "$CROSS_BULK_STAGE_MANIFEST" ] || return 1
+    while IFS= read -r stage_locked_work; do
+        [ "$stage_locked_work" = "$1" ] && return 0
+    done < "$CROSS_BULK_STAGE_MANIFEST"
+    return 1
+}
+
+binary_projected()
+{
+    case " $projected_binary_nodes " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+}
+
+# A signed target archive removes only native build-tool edges after its
+# exact package name is installed and its work directory is stage-locked.
+# Keep target edges and every native node used by a source-built consumer.
+project_binary_graph()
+{
+    build_order=$state/order
+    build_edges=$state/edges
+    projected_binary_nodes=
+    [ -n "$binary_selection_file" ] && [ -r "$binary_selection_file" ] || return 0
+    [ -n "$stage_lock_data" ] && [ -r "$stage_lock_data" ] || return 0
+    binary_roots=$state/roots
+    if [ ! -r "$binary_roots" ]; then
+        [ "$list" != "$state/order" ] && [ -r "$list" ] || return 0
+        binary_roots=$list
+    fi
+
+    binary_helper=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-binary-graph.py
+    set -f
+    if ! $target_pkg_info -e '*' > "$run/target-installed" 2>> "$state/logs/binary-projection.log"; then
+        set +f
+        echo 'Binary graph projection skipped: target package inventory failed' >> "$state/logs/binary-projection.log"
+        return 0
+    fi
+    set +f
+    if ! "$host_python" -B -E -S "$binary_helper" prepare \
+        --selection "$binary_selection_file" --packages "$state/packages" \
+        --installed "$run/target-installed" --locks "$stage_lock_data" \
+        --output "$run/binary-candidates.tsv" >> "$state/logs/binary-projection.log" 2>&1; then
+        echo 'Binary graph projection skipped: package selection could not be verified' >> "$state/logs/binary-projection.log"
+        return 0
+    fi
+    : > "$run/binary-candidates.locked.tsv"
+    stage_tab=$(printf '\t')
+    while IFS="$stage_tab" read -r binary_node binary_work; do
+        [ -n "$binary_node" ] && [ -n "$binary_work" ] || continue
+        if stage_verify_locked "$binary_work"; then
+            printf '%s\t%s\n' "$binary_node" "$binary_work" >> "$run/binary-candidates.locked.tsv"
+        fi
+    done < "$run/binary-candidates.tsv"
+    [ -s "$run/binary-candidates.locked.tsv" ] || return 0
+    if ! "$host_python" -B -E -S "$binary_helper" project \
+        --roots "$binary_roots" --order "$state/order" --edges "$state/edges" \
+        --candidates "$run/binary-candidates.locked.tsv" --output-order "$run/order" \
+        --output-edges "$run/edges" --projected "$run/projected-binaries" \
+        >> "$state/logs/binary-projection.log" 2>&1; then
+        echo 'Binary graph projection failed; no packages will start' >&2
+        return 1
+    fi
+    build_order=$run/order
+    build_edges=$run/edges
+    while IFS= read -r binary_node; do
+        [ -n "$binary_node" ] && projected_binary_nodes="$projected_binary_nodes $binary_node"
+    done < "$run/projected-binaries"
 }
 
 # The adapter selects commands in these directories. A missing manifest
@@ -2490,7 +2559,14 @@ build_one()
     fi
     # The SDK supplies only authenticated catalog selections. Recheck the
     # exact name in pkgdb; ordinary source builds retain their existing policy.
-    if [ "${stage_local:-no}" != yes ] && (selected_binary_installed "$path" "$name"); then
+    if [ "${stage_local:-no}" != yes ] && binary_projected "$path"; then
+        if ! selected_binary_installed "$path" "$name"; then
+            result "$key" "failed $path selected-binary-disappeared"
+            return 0
+        fi
+        result "$key" "done $path"
+        return 0
+    elif [ "${stage_local:-no}" != yes ] && (selected_binary_installed "$path" "$name"); then
         result "$key" "done $path"
         return 0
     fi
@@ -2893,7 +2969,7 @@ dispatch_order()
                      depth[p] = depth[deps[j]] + 1
                  print depth[p]+0, i, p
              }
-         }' "$state/edges" "$state/order" | LC_ALL=C sort -k1,1nr -k2,2n | awk '{print $3}'
+         }' "$build_edges" "$build_order" | LC_ALL=C sort -k1,1nr -k2,2n | awk '{print $3}'
 }
 
 
@@ -2919,7 +2995,7 @@ ready()
                 if (bad != "") { print "B", p, bad; st[p] = "blocked"; continue }
                 if (!wait && started < max) { print "R", p; started++; st[p] = "running" }
             }
-        }' "$run/status" "$state/edges" "$run/dispatch-order"
+        }' "$run/status" "$build_edges" "$run/dispatch-order"
 }
 
 # Release a package worker's budget and any unfinished replacement request.
@@ -3015,6 +3091,10 @@ build()
     mkdir "$run"
     : > "$run/status"
     build_environment || return 1
+    build_order=$state/order
+    build_edges=$state/edges
+    projected_binary_nodes=
+    project_binary_graph || return 1
     pkg_add_wrapper "$real_pkg_add" > "$run/pkg_add"
     chmod +x "$run/pkg_add"
     stamp=$(date '+%Y%m%d%H%M%S')
@@ -3047,7 +3127,7 @@ build()
     deleter_pid=
     job=0
     # The native nodes that a target package needs as a tool.
-    awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$state/edges" | sort -u > "$run/crossfed"
+    awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
     # Keep the results of an earlier run, but try its failures again.
     for list_name in failed blocked; do
         [ -s "$state/$list_name" ] && mv "$state/$list_name" "$state/$list_name.$stamp"

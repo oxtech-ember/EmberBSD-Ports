@@ -82,6 +82,7 @@ case "\$target" in
             EMBERBSD_SDK_SOURCE) echo "$out/sdk" ;;
             PACKAGES) echo "$out/packages" ;;
             PKG_INFO) if [ "\$cross" = yes ]; then echo "$out/pkg_info -K $out/native-db"; else echo "$out/pkg_info -K $out/target-db"; fi ;;
+            PKG_ADMIN) echo "$out/pkg_admin" ;;
             NATIVE_PKG_ADD_CMD) echo "$out/pkg_add" ;;
             _PKG_DBDIR) echo "$out/target-db" ;;
             _HOST_PKG_DBDIR) echo "$out/native-db" ;;
@@ -120,7 +121,8 @@ case "\$target" in
                 EMBERBSD_SDK_SOURCE) echo "$out/sdk" ;;
                 PKG_SKIP_REASON) echo ;;
                 DEPENDS) if [ "\$pkg" = app ]; then echo 'dep>=1:../../cat/dep'; else echo ; fi ;;
-                BUILD_DEPENDS|TOOL_DEPENDS|BOOTSTRAP_DEPENDS) echo ;;
+                TOOL_DEPENDS) if [ -f "$out/add-tool-dep" ] && { [ "\$pkg" = app ] || [ "\$pkg" = dep ] || [ "\$pkg" = source ]; }; then echo 'tool>=1:../../cat/tool'; elif [ -f "$out/add-native-parent" ] && [ "\$pkg" = tool ]; then echo 'toold>=1:../../cat/toold'; else echo ; fi ;;
+                BUILD_DEPENDS|BOOTSTRAP_DEPENDS) echo ;;
                 PKGBASE) echo "\$pkg" ;;
                 PKGNAME) echo "\$pkg-1.0" ;;
                 PKGVERSION_NOREV) echo 1.0 ;;
@@ -146,36 +148,55 @@ case "\$target" in
     clean) rm -rf "$out/work/cat/\$pkg"; echo "TARGET clean" >> "$out/targets" ;;
     depends-clean|_package-clean) echo "TARGET \$target" >> "$out/targets" ;;
     package|replace) echo "TARGET \$target" >> "$out/targets" ;;
-    package-install)
+    install|package-install)
+        if [ "\$pkg" = tool ] && [ -f "$out/break-tool" ]; then
+            echo 'fixture: deliberately broken build-only tool' >&2
+            exit 1
+        fi
         [ -d "$out/state/build.lock" ] || echo "\$pkg" >> "$out/missing-build-lock"
         echo "TARGET \$target" >> "$out/targets"
         work="$out/work/cat/\$pkg"
-        mkdir -p "\$work" "$out/packages/All" "$out/target-db/\$pkg-1.0"
+        db="$out/target-db"
+        [ "\$cross" != yes ] || db="$out/native-db"
+        mkdir -p "\$work" "$out/packages/All" "\$db/\$pkg-1.0"
         for phase in extract configure build install package; do echo "\$pkg-1.0" > "\$work/.\${phase}_done"; done
         : > "\$work/.depends"
         : > "\$work/.rdepends"
         printf '@name %s-1.0\n' "\$pkg" > "$out/packages/All/\$pkg-1.0.tgz"
+        if [ "\$pkg" = app ]; then
+            printf 'full\tdep>=1\t../../cat/dep\n' > "\$work/.depends"
+            printf 'full\tdep>=1\tdep-1.0\n' > "\$work/.rdepends"
+            echo '@pkgdep dep>=1' >> "$out/packages/All/\$pkg-1.0.tgz"
+        fi
         if [ -f "$out/prefix-busy-mode" ]; then
             rc=0
             "\$native_pkg_add" -K "$out/target-db" "$out/packages/All/\$pkg-1.0.tgz" || rc=\$?
             printf 'cat/%s %s\n' "\$pkg" "\$rc" >> "$out/pkg-add-attempts"
             [ "\$rc" -eq 0 ] || exit "\$rc"
         fi
-        if [ "\$pkg" = app ]; then
-            printf 'full\tdep>=1\t../../cat/dep\n' > "\$work/.depends"
-            printf 'full\tdep>=1\tdep-1.0\n' > "\$work/.rdepends"
-            echo '@pkgdep dep>=1' >> "$out/packages/All/\$pkg-1.0.tgz"
+        cp "$out/packages/All/\$pkg-1.0.tgz" "\$db/\$pkg-1.0/+CONTENTS"
+        if [ "\$pkg" = toold ] && [ "\$cross" = yes ]; then
+            printf '@name %s-1.0\\nbin/toold\\n' "\$pkg" > "\$db/\$pkg-1.0/+CONTENTS"
         fi
-        cp "$out/packages/All/\$pkg-1.0.tgz" "$out/target-db/\$pkg-1.0/+CONTENTS"
-        echo OPSYS=NetBSD > "$out/target-db/\$pkg-1.0/+BUILD_INFO" ;;
+        echo OPSYS=NetBSD > "\$db/\$pkg-1.0/+BUILD_INFO" ;;
     *) echo "unknown target: \$target" >&2; exit 2 ;;
 esac
 WRAP
 chmod +x "$out/pkg_info" "$out/bmake"
 : > "$out/pkg_add"
 chmod +x "$out/pkg_add"
+cat > "$out/pkg_admin" <<'WRAPPER'
+#!/bin/sh
+case "$1" in
+    pmatch) [ "$2" = 'toold>=1' ] && [ "$3" = 'toold-1.0' ] ;;
+    rebuild-tree) exit 0 ;;
+    *) exit 2 ;;
+esac
+WRAPPER
+chmod +x "$out/pkg_admin"
 : > "$out/missing-build-lock"
 printf '%s\n' cat/app > "$out/roots"
+[ "${CROSS_BULK_TEST_SETUP_ONLY:-no}" != yes ] || exit 0
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 

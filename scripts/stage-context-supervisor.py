@@ -59,7 +59,8 @@ def main():
     groups = {}
     work_roots = {}
     for entry in spec:
-        if not isinstance(entry, dict) or set(entry) != {'root', 'work'}:
+        if not isinstance(entry, dict) or set(entry) not in (
+                {'root', 'work'}, {'root', 'work', 'node'}):
             raise ValueError('invalid stage lock entry')
         declared_root = paths.canonical_new(entry['root'])
         value = entry['work']
