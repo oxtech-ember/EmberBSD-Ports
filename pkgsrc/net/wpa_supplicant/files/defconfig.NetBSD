@@ -7,3 +7,6 @@ NEED_SME=y
 CONFIG_WNM=y
 # FT-SAE (802.11r) for drivers that advertise IEEE80211_SAE_CAP_FT.
 CONFIG_IEEE80211R=y
+# Background scans for roaming. On EmberBSD the BSD driver polls the
+# station signal for the bgscan threshold.
+CONFIG_BGSCAN_SIMPLE=y

@@ -4,9 +4,25 @@ Report the signal, channel width and centre frequencies in signal_poll when
 the kernel returns the EmberBSD station signal block. Without it report an
 unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
 
+Implement signal_monitor for bgscan by polling that block, with the
+nl80211 CQM threshold and hysteresis rules.
+
 --- src/drivers/driver_bsd.c.orig
 +++ src/drivers/driver_bsd.c
-@@ -1149,11 +1149,13 @@
+@@ -126,6 +126,12 @@
+ 	u16 sta_tx_freq;
+ 	u8 *sta_tx_frame;
+ 	size_t sta_tx_len;
++#ifdef IEEE80211_STA_SIGNAL
++	int sta_sig_threshold;
++	int sta_sig_hysteresis;
++	int sta_sig_last;	/* signal of the last event, 0 if none */
++	u8 sta_sig_bssid[ETH_ALEN];
++#endif
+ #endif
+ 	enum ieee80211_opmode opmode;	/* operation mode */
+ };
+@@ -1149,11 +1155,13 @@
  #if !defined(HOSTAPD) && defined(__NetBSD__) && defined(IEEE80211_IOC_STA_MGMT)
  /* Keep compatibility with kernels and drivers without this extension. */
  static int
@@ -21,7 +37,7 @@ unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
  	os_memset(&ireq, 0, sizeof(ireq));
  	os_strlcpy(ireq.i_name, drv->ifname, sizeof(ireq.i_name));
  	ireq.i_type = IEEE80211_IOC_STA_MGMT;
-@@ -1165,6 +1167,12 @@
+@@ -1165,6 +1173,12 @@
  	    req->len > sizeof(req->data))
  		return -1;
  	return 0;
@@ -34,9 +50,15 @@ unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
  }
  
  static int
-@@ -1524,13 +1532,59 @@
+@@ -1520,21 +1534,154 @@
+ }
+ 
+ static int
+-bsd_sta_signal_poll(void *priv, struct wpa_signal_info *signal_info)
++bsd_sta_signal_read(struct bsd_driver_data *drv,
++		    struct wpa_signal_info *signal_info, u8 *bssid, int *block)
  {
- 	struct bsd_driver_data *drv = priv;
+-	struct bsd_driver_data *drv = priv;
  	struct ieee80211req_sta_mgmt info;
 +	u32 want = 0;
  
@@ -48,6 +70,10 @@ unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
  	    !(info.flags & IEEE80211_STA_ASSOCIATED))
  		return -1;
  	os_memset(signal_info, 0, sizeof(*signal_info));
++	if (bssid)
++		os_memcpy(bssid, info.bssid, ETH_ALEN);
++	if (block)
++		*block = 0;
  	signal_info->frequency = info.freq;
  	signal_info->current_noise = WPA_INVALID_NOISE;
 +	/* Zero would read as a 20 MHz non-HT channel and a 0 dBm signal. */
@@ -58,6 +84,8 @@ unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
 +	    info.len >= ETH_ALEN + sizeof(struct ieee80211_sta_signal)) {
 +		struct ieee80211_sta_signal sig;
 +
++		if (block)
++			*block = 1;
 +		os_memcpy(&sig, info.data + info.len - sizeof(sig),
 +			  sizeof(sig));
 +		if (sig.flags & IEEE80211_STA_SIGNAL_RSSI) {
@@ -95,3 +123,108 @@ unknown width and no signal instead of a 20 MHz non-HT channel at 0 dBm.
  	return 0;
  }
  
+ static int
++bsd_sta_signal_poll(void *priv, struct wpa_signal_info *signal_info)
++{
++	return bsd_sta_signal_read(priv, signal_info, NULL, NULL);
++}
++
++#ifdef IEEE80211_STA_SIGNAL
++/* The kernel has no threshold events; poll the station signal instead. */
++#define BSD_SIGNAL_MONITOR_INTERVAL 2
++
++static void
++bsd_sta_signal_monitor_timeout(void *eloop_ctx, void *timeout_ctx)
++{
++	struct bsd_driver_data *drv = eloop_ctx;
++	union wpa_event_data event;
++	struct wpa_signal_info *info = &event.signal_change;
++	const int thold = drv->sta_sig_threshold;
++	const int hyst = drv->sta_sig_hysteresis;
++	u8 bssid[ETH_ALEN];
++	int sig, above;
++
++	eloop_register_timeout(BSD_SIGNAL_MONITOR_INTERVAL, 0,
++			       bsd_sta_signal_monitor_timeout, drv, NULL);
++	os_memset(&event, 0, sizeof(event));
++	if (bsd_sta_signal_read(drv, info, bssid, NULL) < 0) {
++		/* Disconnected: the next association starts a new series. */
++		drv->sta_sig_last = 0;
++		return;
++	}
++	/* Compare the smoothed signal, as with nl80211 CQM. */
++	sig = info->data.avg_signal;
++	if (sig == 0 && info->data.signal != -WPA_INVALID_NOISE)
++		sig = info->data.signal;
++	if (sig == 0)
++		return;
++	/* A new AP starts a new series, as a new association does. */
++	if (os_memcmp(bssid, drv->sta_sig_bssid, ETH_ALEN) != 0) {
++		os_memcpy(drv->sta_sig_bssid, bssid, ETH_ALEN);
++		drv->sta_sig_last = 0;
++	}
++	if (sig < thold &&
++	    (drv->sta_sig_last == 0 || sig < drv->sta_sig_last - hyst))
++		above = 0;
++	else if (sig > thold &&
++		 (drv->sta_sig_last == 0 || sig > drv->sta_sig_last + hyst))
++		above = 1;
++	else
++		return;
++	drv->sta_sig_last = sig;
++	info->above_threshold = above;
++	info->data.signal = sig;
++	wpa_printf(MSG_DEBUG, "BSD: signal %d dBm %s threshold %d",
++		   sig, above ? "above" : "below", thold);
++	wpa_supplicant_event(drv->ctx, EVENT_SIGNAL_CHANGE, &event);
++}
++
++static int
++bsd_sta_signal_monitor(void *priv, int threshold, int hysteresis)
++{
++	struct bsd_driver_data *drv = priv;
++	struct wpa_signal_info info;
++	int block = 0;
++
++	eloop_cancel_timeout(bsd_sta_signal_monitor_timeout, drv, NULL);
++	drv->sta_sig_threshold = threshold;
++	drv->sta_sig_hysteresis = hysteresis > 0 ? hysteresis : 0;
++	drv->sta_sig_last = 0;
++	os_memset(drv->sta_sig_bssid, 0, ETH_ALEN);
++	if (threshold == 0)
++		return 0;
++	/* While associated, a kernel without the signal block cannot help. */
++	if (bsd_sta_signal_read(drv, &info, NULL, &block) == 0 && !block) {
++		drv->sta_sig_threshold = 0;
++		return -1;
++	}
++	return eloop_register_timeout(BSD_SIGNAL_MONITOR_INTERVAL, 0,
++				      bsd_sta_signal_monitor_timeout, drv,
++				      NULL);
++}
++#endif
++
++static int
+ bsd_sta_associate(struct bsd_driver_data *drv,
+ 		  struct wpa_driver_associate_params *params)
+ {
+@@ -3022,6 +3169,9 @@
+ #if !defined(HOSTAPD) && defined(__NetBSD__) && defined(IEEE80211_IOC_STA_MGMT)
+ 	bsd_sta_scan_clear(drv);
+ 	bsd_sta_tx_status(drv, 0, 0, 0, 0);
++#ifdef IEEE80211_STA_SIGNAL
++	eloop_cancel_timeout(bsd_sta_signal_monitor_timeout, drv, NULL);
++#endif
+ 	if ((drv->sta_scan || drv->sta_btm || drv->sta_rrm) &&
+ 	    drv->ifindex != 0 && !drv->if_removed) {
+ 		struct ieee80211req_sta_mgmt req;
+@@ -3164,6 +3314,9 @@
+ #if defined(__NetBSD__) && defined(IEEE80211_IOC_STA_MGMT)
+ 	.send_action = bsd_send_action,
+ 	.signal_poll = bsd_sta_signal_poll,
++#ifdef IEEE80211_STA_SIGNAL
++	.signal_monitor = bsd_sta_signal_monitor,
++#endif
+ 	.abort_scan = bsd_sta_abort_scan,
+ #endif
+ #if defined(IEEE80211_IOC_SAE) && defined(CONFIG_SAE)
