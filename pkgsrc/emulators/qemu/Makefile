@@ -2,8 +2,6 @@
 
 .include "../../emulators/qemu/Makefile.common"
 
-PKGREVISION=	2
-
 CATEGORIES=	emulators
 
 COMMENT=	Machine emulator and virtualizer

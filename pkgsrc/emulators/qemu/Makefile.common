@@ -2,7 +2,7 @@
 # used by emulators/qemu/Makefile
 # used by sysutils/qemu-guest-agent/Makefile
 
-QEMU_VERSION?=	11.1.2
+QEMU_VERSION?=	11.1.4
 
 DISTNAME=	qemu-${QEMU_VERSION}
 MASTER_SITES=	https://download.qemu.org/
