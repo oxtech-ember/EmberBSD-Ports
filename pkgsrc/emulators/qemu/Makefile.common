@@ -18,6 +18,12 @@ TOOL_DEPENDS+=	ninja-build-[0-9]*:../../devel/ninja-build
 # From python/scripts/mkvenv.py
 TOOL_DEPENDS+=	${PYPKGPREFIX}-distlib-[0-9]*:../../devel/py-distlib
 TOOL_DEPENDS+=	${PYPKGPREFIX}-pycotap>=1.1.0:../../devel/py-pycotap
+# mkvenv.py checks these modules with the build Python during configure. The
+# target packages below do not serve a build host.
+TOOL_DEPENDS+=	${PYPKGPREFIX}-pip>=20.3.4:../../devel/py-pip
+TOOL_DEPENDS+=	${PYPKGPREFIX}-qemu.qmp>=0.0.5:../../emulators/py-qemu.qmp
+TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=44.1.1:../../devel/py-setuptools
+TOOL_DEPENDS+=	${PYPKGPREFIX}-wheel>=0.34.2:../../devel/py-wheel
 DEPENDS+=	${PYPKGPREFIX}-pip>=20.3.4:../../devel/py-pip
 DEPENDS+=	${PYPKGPREFIX}-qemu.qmp>=0.0.5:../../emulators/py-qemu.qmp
 DEPENDS+=	${PYPKGPREFIX}-setuptools>=44.1.1:../../devel/py-setuptools
