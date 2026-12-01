@@ -1,0 +1,7 @@
+This package provides the pinned firmware images that the Linux 6.18 i915
+driver of EmberBSD (module i915drm618) asks for on Alder Lake S and Raptor
+Lake S graphics: the display microcontroller image (DMC), the graphics
+microcontroller image (GuC) and the media microcontroller image (HuC). The
+GuC and the HuC are used only when the driver is told so (enable_guc); the
+default is 0. It installs the original firmware license and the WHENCE
+provenance file with the images. It does not load the driver.

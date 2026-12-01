@@ -1,0 +1,6 @@
+@comment $NetBSD$
+libdata/firmware/i915kms/i915/adls_dmc_ver2_01.bin
+libdata/firmware/i915kms/i915/tgl_guc_70.bin
+libdata/firmware/i915kms/i915/tgl_huc.bin
+share/doc/i915-firmware/WHENCE
+share/licenses/i915-firmware/LICENSE.i915
