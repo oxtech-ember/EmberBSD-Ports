@@ -12,16 +12,25 @@ for path do
     case "$path" in *[!A-Za-z0-9_./+-]*) echo 'Use simple paths.' >&2; exit 2;; esac
 done
 [ ! -e "$output" ] && [ ! -L "$output" ] || exit 2
-[ "$("$target_cc" -dumpfullversion)" = 16.2.0 ]
-[ "$("$target_cc" -dumpmachine)" = aarch64--netbsd ]
+case "$("$target_cc" --version | head -n 1)" in
+    *'clang version 23.'*) tool_prefix=llvm- ;;
+    *) [ "$("$target_cc" -dumpfullversion)" = 16.2.0 ]; tool_prefix= ;;
+esac
+case "$("$target_cc" -dumpmachine)" in
+    aarch64-*-netbsd*) ;;
+    *) echo 'An AArch64 EmberBSD target compiler is required.' >&2; exit 2 ;;
+esac
 [ "$("$host_cc" -dumpfullversion)" = 16.2.0 ]
-[ "$("$host_cc" -dumpmachine)" != aarch64--netbsd ]
+case "$("$host_cc" -dumpmachine)" in aarch64-*-netbsd*) exit 2;; esac
 [ -f "$source/libavcodec/v4l2_compat.h" ]
 profile=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 # Select the real target ABI. Do not fabricate constants for an old sysroot.
 "$target_cc" -std=c11 -Werror -x c -fsyntax-only - <<'CHECK'
 #include <sys/types.h>
 #include <sys/videoio.h>
+#if !defined(__aarch64__) || !defined(__NetBSD__)
+#error The target must select the native AArch64 EmberBSD ABI
+#endif
 #ifndef V4L2_PIX_FMT_HEVC
 #error The target sysroot must export the native HEVC format
 #endif
@@ -34,9 +43,9 @@ sha256sum "$source/configure" "$source/libavcodec/"v4l2*.[ch] \
     "$profile/ffmpeg-no-device.c" "$profile/ffmpeg-semaphore.c" "$profile/ffmpeg-encoder-stride.c" "$target_cc" "$host_cc" > "$output/inputs.sha256"
 "$target_cc" --version > "$output/target-compiler.txt"
 "$host_cc" --version > "$output/host-compiler.txt"
-ar=$("$target_cc" -print-prog-name=ar)
-nm=$("$target_cc" -print-prog-name=nm)
-ranlib=$("$target_cc" -print-prog-name=ranlib)
+ar=$("$target_cc" -print-prog-name="${tool_prefix}ar")
+nm=$("$target_cc" -print-prog-name="${tool_prefix}nm")
+ranlib=$("$target_cc" -print-prog-name="${tool_prefix}ranlib")
 (
     cd "$output"
     "$source/configure" --arch=aarch64 --target-os=netbsd \

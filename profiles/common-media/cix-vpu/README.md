@@ -39,8 +39,9 @@ This limited comparison does not establish the complete API or DMA semantics.
 ## Cross-build diagnostics
 
 Prepare sources with the canonical common-media recipes first.
-The target compiler wrapper must select GCC 16.2.0 and an explicit EmberBSD sysroot.
-The build host also uses GCC 16.2.0. Target systems execute the results only.
+Use GCC 16.2.0 for the host compiler and an explicit EmberBSD sysroot for
+the target. The header and GStreamer probes use GCC 16.2.0. The FFmpeg probe
+also supports Clang 23 with its matching LLVM archive tools on the target side.
 
 ```sh
 sh profiles/common-media/cix-vpu/probe-header-abi.sh \
@@ -59,7 +60,7 @@ It preserves the upstream V4L2 implementation and all its codec modules.
 These are focused diagnostics, not complete FFmpeg or GStreamer package acceptance.
 
 `ffmpeg-cross.sh` builds only stateful HEVC encoder/decoder support.
-The software HEVC decoder is disabled. It creates two target executables:
+The software HEVC decoder is disabled. It creates three target executables:
 
 - `ffmpeg-no-device`: four real encoder and four decoder initialization refusals.
   Each refusal must emit the missing-device diagnostic. FFmpeg returns
@@ -68,6 +69,8 @@ The software HEVC decoder is disabled. It creates two target executables:
 - `ffmpeg-semaphore`: normal missing-device cleanup and injected POSIX
   `sem_init` failure for both codecs. It checks initialization/destruction counts.
   Link-time semaphore wrappers test lifetime only; they do not emulate a device.
+- `ffmpeg-encoder-stride` checks NV12 row placement with independent signed
+  source strides, a padded device stride, cleared padding and exact bytes used.
 
 Compile `tests/gstreamer-no-device.c` with the target `gstreamer-1.0` C API.
 On a system without M2M hardware, pass the staged plugin's absolute path.
