@@ -12,6 +12,11 @@ PKG_SUGGESTED_OPTIONS=	ass aom bluray freetype fontconfig gnutls lame \
 
 PLIST_VARS+=		doc
 
+.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+PKG_SUPPORTED_OPTIONS+=	v4l2
+PKG_SUGGESTED_OPTIONS+=	v4l2
+.endif
+
 # Add VDPAU if it is available
 .include "../../multimedia/libvdpau/available.mk"
 .if ${VDPAU_AVAILABLE} == "yes"
@@ -31,6 +36,14 @@ PKG_SUGGESTED_OPTIONS+=	x11
 .endif
 
 .include "../../mk/bsd.options.mk"
+
+.if !empty(PKG_OPTIONS:Mv4l2)
+CONFIGURE_ARGS+=	--enable-v4l2-m2m
+# configure can silently disable the backend with an older target videoio.h.
+post-configure:
+	${GREP} -qx '#define CONFIG_HEVC_V4L2M2M_ENCODER 1' ${WRKSRC}/config_components.h
+	${GREP} -qx '#define CONFIG_HEVC_V4L2M2M_DECODER 1' ${WRKSRC}/config_components.h
+.endif
 
 # Fontconfig
 .if !empty(PKG_OPTIONS:Mfontconfig)

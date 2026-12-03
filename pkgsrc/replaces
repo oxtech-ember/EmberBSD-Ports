@@ -155,6 +155,7 @@ multimedia/gst-plugins1-editing-services
 multimedia/gst-plugins1-good
 multimedia/gst-plugins1-libav
 multimedia/gst-plugins1-ugly
+multimedia/gst-plugins1-v4l2
 multimedia/gstreamer1
 multimedia/libaom
 multimedia/libvpx

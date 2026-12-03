@@ -77,6 +77,13 @@ No hardware-free diagnostic can establish H.265 pixels, throughput or power use.
 
 ## Recorded scope
 
+The AArch64 `multimedia/ffmpeg9` recipe includes the `v4l2` option by
+default and checks that configuration selected both HEVC M2M codecs.
+The separate `multimedia/gst-plugins1-v4l2` recipe uses the native
+`sys/videoio.h` interface on this target. Check the installed FFmpeg
+with `ffmpeg9 -encoders` and `ffmpeg9 -decoders` for `hevc_v4l2m2m`.
+On a guest without M2M, the GStreamer probe above checks driver discovery.
+
 GCC16 cross-builds pass for the actual FFmpeg M2M backend and all 36 C files
 of the upstream GStreamer V4L2 plugin. Meson installation removes host paths
 from its runtime search path. All 58 selected AArch64 ABI values match.
