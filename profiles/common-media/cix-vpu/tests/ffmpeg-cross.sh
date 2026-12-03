@@ -31,7 +31,7 @@ mkdir "$output"
 mkdir "$output/tmp"
 export TMPDIR="$output/tmp"
 sha256sum "$source/configure" "$source/libavcodec/"v4l2*.[ch] \
-    "$profile/ffmpeg-no-device.c" "$profile/ffmpeg-semaphore.c" "$target_cc" "$host_cc" > "$output/inputs.sha256"
+    "$profile/ffmpeg-no-device.c" "$profile/ffmpeg-semaphore.c" "$profile/ffmpeg-encoder-stride.c" "$target_cc" "$host_cc" > "$output/inputs.sha256"
 "$target_cc" --version > "$output/target-compiler.txt"
 "$host_cc" --version > "$output/host-compiler.txt"
 ar=$("$target_cc" -print-prog-name=ar)
@@ -61,6 +61,9 @@ grep -q '^#define CONFIG_HEVC_DECODER 0$' "$output/config_components.h"
     "$profile/ffmpeg-semaphore.c" "$output/libavcodec/libavcodec.a" \
     "$output/libavutil/libavutil.a" -Wl,--wrap=sem_init,--wrap=sem_destroy \
     -lm -lpthread -o "$output/ffmpeg-semaphore"
-sha256sum "$output/ffmpeg-no-device" "$output/ffmpeg-semaphore" "$output/libavcodec/libavcodec.a" \
+"$target_cc" -std=c11 -O2 -ffunction-sections -fdata-sections -I"$source" -I"$output" \
+    "$profile/ffmpeg-encoder-stride.c" "$output/libavutil/libavutil.a" \
+    -Wl,--gc-sections -lm -lpthread -o "$output/ffmpeg-encoder-stride"
+sha256sum "$output/ffmpeg-encoder-stride" "$output/ffmpeg-no-device" "$output/ffmpeg-semaphore" "$output/libavcodec/libavcodec.a" \
     "$output/libavutil/libavutil.a" > "$output/outputs.sha256"
 echo 'PASS: native-header HEVC stateful M2M build; target execution remains separate'
