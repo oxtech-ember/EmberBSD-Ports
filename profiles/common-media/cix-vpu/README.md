@@ -60,7 +60,7 @@ It preserves the upstream V4L2 implementation and all its codec modules.
 These are focused diagnostics, not complete FFmpeg or GStreamer package acceptance.
 
 `ffmpeg-cross.sh` builds only stateful HEVC encoder/decoder support.
-The software HEVC decoder is disabled. It creates three target executables:
+The software HEVC decoder is disabled. It creates four target executables:
 
 - `ffmpeg-no-device`: four real encoder and four decoder initialization refusals.
   Each refusal must emit the missing-device diagnostic. FFmpeg returns
@@ -71,6 +71,9 @@ The software HEVC decoder is disabled. It creates three target executables:
   Link-time semaphore wrappers test lifetime only; they do not emulate a device.
 - `ffmpeg-encoder-stride` checks NV12 row placement with independent signed
   source strides, a padded device stride, cleared padding and exact bytes used.
+- `ffmpeg-encoder-try-format` records the single- and multiplanar raw OUTPUT
+  requests at 2048×1500 and 128×128. Each retry must request the original
+  dimensions and accept the successful candidate's padded layout.
 
 Compile `tests/gstreamer-no-device.c` with the target `gstreamer-1.0` C API.
 On a system without M2M hardware, pass the staged plugin's absolute path.

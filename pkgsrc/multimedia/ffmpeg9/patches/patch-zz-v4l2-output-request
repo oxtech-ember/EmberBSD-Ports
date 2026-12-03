@@ -1,0 +1,21 @@
+$NetBSD$
+
+Request the encoder input geometry on every raw format probe.
+Origin: EmberBSD (AI-assisted).
+
+--- libavcodec/v4l2_context.c.orig
++++ libavcodec/v4l2_context.c
+@@ -502,6 +502,13 @@
+     if (!v4l2_fmt)
+         return AVERROR(EINVAL);
+ 
++    /* TRY_FMT returns the driver's layout in place. A fresh raw encoder
++     * candidate needs the caller's dimensions, even after a rejected node. */
++    if (V4L2_TYPE_IS_OUTPUT(ctx->type)) {
++        memset(fmt, 0, sizeof(*fmt));
++        v4l2_save_to_context(ctx, &(struct v4l2_format_update){ 0 });
++    }
++
+     if (V4L2_TYPE_IS_MULTIPLANAR(ctx->type))
+         fmt->fmt.pix_mp.pixelformat = v4l2_fmt;
+     else
