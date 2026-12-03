@@ -63,7 +63,7 @@ check_codec(int encode, int inject_failure)
 {
 	const AVCodec *codec;
 	AVCodecContext *context;
-	int error;
+	int error, expected_error;
 
 	init_calls = destroy_calls = violations = 0;
 	fail_init = inject_failure;
@@ -81,9 +81,10 @@ check_codec(int encode, int inject_failure)
 	context->framerate = (AVRational){ 30, 1 };
 	error = avcodec_open2(context, codec, NULL);
 	avcodec_free_context(&context);
+	expected_error = inject_failure ? error == AVERROR(ENOSPC) :
+	    (error == AVERROR(EINVAL) || error == AVERROR(ENXIO));
 	if (init_calls != 1 || destroy_calls != (inject_failure ? 0U : 1U) ||
-	    live_semaphores != 0 || violations != 0 ||
-	    error != AVERROR(inject_failure ? ENOSPC : EINVAL)) {
+	    live_semaphores != 0 || violations != 0 || !expected_error) {
 		fprintf(stderr, "Semaphore lifecycle mismatch: init %u destroy %u "
 		    "live %u violations %u error %d\n", init_calls, destroy_calls,
 		    live_semaphores, violations, error);

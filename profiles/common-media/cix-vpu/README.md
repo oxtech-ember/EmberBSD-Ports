@@ -62,7 +62,9 @@ These are focused diagnostics, not complete FFmpeg or GStreamer package acceptan
 The software HEVC decoder is disabled. It creates two target executables:
 
 - `ffmpeg-no-device`: four real encoder and four decoder initialization refusals.
-  Each refusal must return `EINVAL` and emit the actual missing-device diagnostic.
+  Each refusal must emit the missing-device diagnostic. FFmpeg returns
+  `EINVAL` when no video nodes exist or `ENXIO` when it probes an
+  unattached EmberBSD video node and the open fails.
 - `ffmpeg-semaphore`: normal missing-device cleanup and injected POSIX
   `sem_init` failure for both codecs. It checks initialization/destruction counts.
   Link-time semaphore wrappers test lifetime only; they do not emulate a device.

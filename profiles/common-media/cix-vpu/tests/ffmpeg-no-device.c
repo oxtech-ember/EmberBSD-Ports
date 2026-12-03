@@ -47,7 +47,8 @@ check_codec(const char *name, int encode)
 	before = missing_device_messages;
 	error = avcodec_open2(context, codec, NULL);
 	avcodec_free_context(&context);
-	if (error != AVERROR(EINVAL) || missing_device_messages != before + 1) {
+	if ((error != AVERROR(EINVAL) && error != AVERROR(ENXIO)) ||
+	    missing_device_messages != before + 1) {
 		fprintf(stderr, "Expected real missing-device refusal from %s (error %d)\n",
 		    name, error);
 		return EXIT_FAILURE;
