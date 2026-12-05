@@ -55,6 +55,7 @@ RUST_TARGET_TRIPLE= wasm32-wasip1
 .else
 PKG_FAIL_REASON+= "Unsupported Rust std target"
 .endif
+_EMBERBSD_RUST_STD_PRODUCER= ${_PKGSRCDIR}/lang/rust-bin/files/target-std/llvm-producer.py
 STD_SUBDIR= lib/rustlib/${RUST_TARGET_TRIPLE}
 STD_OUTPUT= ${WRKDIR}/dist-extract/rust-std-${PKGVERSION_NOREV}-${RUST_TARGET_TRIPLE}/rust-std-${RUST_TARGET_TRIPLE}/lib/rustlib/${RUST_TARGET_TRIPLE}
 STD_DESTINATION= ${DESTDIR}${PREFIX}/${STD_SUBDIR}
@@ -62,7 +63,7 @@ GENERATE_PLIST+= cd ${DESTDIR}${PREFIX} && find ${STD_SUBDIR} -type f -print | $
 INSTALLATION_DIRS= ${STD_SUBDIR} share/licenses/${PKGBASE}
 
 do-build:
-	${TOOL_PYTHONBIN} ${FILESDIR}/llvm-producer.py --source ${WRKSRC:Q} --work ${WRKDIR:Q} \
+	${TOOL_PYTHONBIN} -B ${_EMBERBSD_RUST_STD_PRODUCER:Q} --source ${WRKSRC:Q} --work ${WRKDIR:Q} \
 	    --host-prefix ${PREFIX:Q} --compiler-prefix ${EMBERBSD_RUST_COMPILER_PREFIX:Q} \
 	    --sysroot ${EMBERBSD_RUST_TARGET_SYSROOT:Q} --sdk-source ${EMBERBSD_SDK_SOURCE:Q} \
 	    ${_EMBERBSD_RUST_BOOTSTRAP_ARGS} \
