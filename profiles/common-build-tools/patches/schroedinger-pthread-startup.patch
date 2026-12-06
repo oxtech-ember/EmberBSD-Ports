@@ -1,0 +1,65 @@
+# Origin: EmberBSD contributors (AI-assisted); not submitted upstream.
+# Give each worker ownership of its scheduler mutex on startup.
+
+--- schroedinger/schroasync-pthread.c.orig
++++ schroedinger/schroasync-pthread.c
+@@ -63,6 +63,22 @@
+ 
+ static void *schro_thread_main (void *ptr);
+ 
++/* The scheduler lock is held by the caller. The worker takes the lock
++ * itself and reports readiness before the caller can queue any work.
++ */
++static void
++schro_async_start_thread (SchroAsync * async, pthread_attr_t * attr, int i)
++{
++  int error;
++
++  error = pthread_create (&async->threads[i].pthread, attr,
++      schro_thread_main, async->threads + i);
++  SCHRO_ASSERT (error == 0);
++  while (async->n_threads_running <= i) {
++    pthread_cond_wait (&async->app_cond, &async->mutex);
++  }
++}
++
+ void
+ schro_async_init (void)
+ {
+@@ -147,9 +163,7 @@
+     thread->async = async;
+     thread->index = i;
+     thread->exec_domain = SCHRO_EXEC_DOMAIN_CPU;
+-    pthread_create (&async->threads[i].pthread, &attr,
+-        schro_thread_main, async->threads + i);
+-    pthread_mutex_lock (&async->mutex);
++    schro_async_start_thread (async, &attr, i);
+   }
+   pthread_mutex_unlock (&async->mutex);
+ 
+@@ -266,12 +280,13 @@
+   SchroThread *thread = ptr;
+   SchroAsync *async = thread->async;
+ 
+-  /* thread starts with async->mutex locked */
++  pthread_mutex_lock (&async->mutex);
+ 
+   pthread_setspecific (domain_key,
+       (void *) (unsigned long) thread->exec_domain);
+ 
+   async->n_threads_running++;
++  pthread_cond_broadcast (&async->app_cond);
+   thread->busy = FALSE;
+   while (1) {
+     /* check for deaths each time */
+@@ -381,9 +396,7 @@
+   thread->index = i;
+   thread->exec_domain = exec_domain;
+ 
+-  pthread_create (&async->threads[i].pthread, &attr, schro_thread_main,
+-      async->threads + i);
+-  pthread_mutex_lock (&async->mutex);
++  schro_async_start_thread (async, &attr, i);
+   pthread_mutex_unlock (&async->mutex);
+ 
+   pthread_attr_destroy (&attr);

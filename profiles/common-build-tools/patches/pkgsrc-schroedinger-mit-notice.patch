@@ -1,0 +1,48 @@
+# Origin: EmberBSD contributors (AI-assisted); not submitted upstream.
+# Upstream COPYING offers a choice of four licenses. Select MIT and
+# install the unmodified copyright and permission notice.
+
+--- a/multimedia/schroedinger/Makefile
++++ b/multimedia/schroedinger/Makefile
+@@ -2,13 +2,14 @@
+ #
+ 
+ DISTNAME=	schroedinger-1.0.11
++PKGREVISION=	1
+ CATEGORIES=	multimedia
+ #MASTER_SITES=	http://diracvideo.org/download/schroedinger/
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+ #HOMEPAGE=	http://diracvideo.org/
+ COMMENT=	Dirac video compression library
+-#LICENSE=	mpl or lgpl or gpl or mit
++LICENSE=	mit
+ 
+ GNU_CONFIGURE=	yes
+ USE_LIBTOOL=	yes
+@@ -17,10 +18,14 @@
+ 
+ PKGCONFIG_OVERRIDE+=	schroedinger.pc.in
+ 
++post-install:
++	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/doc/schroedinger
++	${INSTALL_DATA} ${WRKSRC}/COPYING.MIT ${DESTDIR}${PREFIX}/share/doc/schroedinger/COPYING.MIT
++
+ .include "../../devel/orc/buildlink3.mk"
+ .include "../../mk/bsd.prefs.mk"
+ .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	1	# Record the base libc SONAME.
++PKGREVISION=	3	# Preserve the amd64 libc SONAME revision.
+ .endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/multimedia/schroedinger/PLIST
++++ b/multimedia/schroedinger/PLIST
+@@ -36,6 +36,7 @@
+ include/schroedinger-1.0/schroedinger/schrowavelet.h
+ lib/libschroedinger-1.0.la
+ lib/pkgconfig/schroedinger-1.0.pc
++share/doc/schroedinger/COPYING.MIT
+ share/gtk-doc/html/schroedinger/home.png
+ share/gtk-doc/html/schroedinger/index.html
+ share/gtk-doc/html/schroedinger/index.sgml
