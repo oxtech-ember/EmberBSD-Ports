@@ -61,7 +61,7 @@ def configure(lockfile, work, config):
         url, rev = match.groups()
         repo = Path(urlsplit(url).path).name.removesuffix(".git")
         root = work / f"{repo}-{rev}"
-        vendor = work / "wordcraft-git" / root.name
+        vendor = work / config.stem / root.name
         vendor.mkdir(parents=True, exist_ok=True)
         remaining = dict(packages)
         for path, data in manifests(root):

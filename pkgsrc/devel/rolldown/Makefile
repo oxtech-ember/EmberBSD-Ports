@@ -1,12 +1,16 @@
 # $NetBSD$
 # Origin: EmberBSD (AI-assisted); upstream Rolldown with a source-built N-API binding.
 
-DISTNAME=	rolldown-1.3.3
+DISTNAME=	rolldown-1.3.4
 CATEGORIES=	devel
-ROLLDOWN_REVISION=	8a576d2fb72eab5374059b5cb216ee35412ca019
-DISTFILES=	rolldown-${ROLLDOWN_REVISION}.tar.gz ${DISTNAME}.tgz
+ROLLDOWN_REVISION=	7b6091df36258c6c908243ec15549872275e4413
+ROLLDOWN_PARKING_LOT_REV=	eb33ab62f79d27d1c7880b60e06187be1cbd21f4
+ROLLDOWN_PARKING_LOT_SOURCE=	git+https://github.com/napi-rs/parking_lot?rev=${ROLLDOWN_PARKING_LOT_REV}\#${ROLLDOWN_PARKING_LOT_REV}
+DISTFILES=	rolldown-${ROLLDOWN_REVISION}.tar.gz ${DISTNAME}.tgz \
+		parking_lot-${ROLLDOWN_PARKING_LOT_REV}.tar.gz
 SITES.rolldown-${ROLLDOWN_REVISION}.tar.gz=	-https://github.com/rolldown/rolldown/archive/${ROLLDOWN_REVISION}.tar.gz
 SITES.${DISTNAME}.tgz=	https://registry.npmjs.org/rolldown/-/
+SITES.parking_lot-${ROLLDOWN_PARKING_LOT_REV}.tar.gz=	-https://codeload.github.com/napi-rs/parking_lot/tar.gz/${ROLLDOWN_PARKING_LOT_REV}
 WRKSRC=		${WRKDIR}/rolldown-${ROLLDOWN_REVISION}
 EXTRACT_DIR.${DISTNAME}.tgz=	${WRKSRC}/npm
 REPLACE_NODEJS=	npm/package/bin/cli.mjs
@@ -17,7 +21,7 @@ COMMENT=	JavaScript bundler with source-built native Rust core
 LICENSE=	mit AND apache-2.0 AND isc AND zlib AND mpl-2.0 AND modified-bsd AND \
 		2-clause-bsd AND boost-license AND cc0-1.0-universal AND unicode-v3
 
-DEPENDS+=	node-oxc-project-types-0.159.0{,nb[0-9]*}:../../devel/node-oxc-project-types
+DEPENDS+=	node-oxc-project-types-0.160.0{,nb[0-9]*}:../../devel/node-oxc-project-types
 DEPENDS+=	node-rolldown-pluginutils>=1.0.0<2:../../devel/node-rolldown-pluginutils
 DEPENDS+=	nodejs>=26.12.1<27:../../lang/nodejs
 
@@ -25,7 +29,7 @@ USE_LANGUAGES=	c c++
 USE_TOOLS+=	pax pkg-config
 RUST_REQ=	1.100.1
 CARGO_WRKSRC=	${WRKSRC}
-CARGO_ARGS=	build --release --locked --package rolldown_binding ${DEFAULT_CARGO_ARGS}
+CARGO_ARGS=	--config ${WRKDIR:Q}/rolldown-git.toml build --release --locked --package rolldown_binding ${DEFAULT_CARGO_ARGS}
 MACHO_USE_LOAD_COMMANDS=	yes
 
 .include "../../mk/bsd.prefs.mk"
@@ -73,6 +77,8 @@ rolldown-source-inputs:
 	    --rust-target=${EMBER_CARGO_TARGET:Q} --napi-base=${ROLLDOWN_NAPI_BASE:Q} \
 	    --mimalloc-libdir ${BUILDLINK_DIR:Q}/lib --mimalloc-library ${MIMALLOC_EMBED_LIBRARY:Q} \
 	    --output ${WRKDIR:Q}/mimalloc-links.toml
+	${TOOL_PYTHONBIN} -B -I -S ${_PKGSRCDIR:Q}/lang/rust/emberbsd-cargo-git.py \
+	    --lockfile ${WRKSRC:Q}/Cargo.lock --work ${WRKDIR:Q} --config ${WRKDIR:Q}/rolldown-git.toml
 
 do-test:
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
@@ -86,7 +92,7 @@ do-test:
 
 do-install:
 	cd ${WRKSRC}/npm/package && ${PAX} -rw . ${DESTDIR}${PREFIX}/lib/node_modules/rolldown
-	${RM} -f ${DESTDIR}${PREFIX}/lib/node_modules/rolldown/dist/shared/binding-XhiChhlU.mjs.orig
+	${RM} -f ${DESTDIR}${PREFIX}/lib/node_modules/rolldown/dist/shared/binding-Dv--ZLtl.mjs.orig
 	${INSTALL_LIB} ${EMBER_CARGO_OUTPUT}/${EMBER_CARGO_TARGET}/release/librolldown_binding.${ROLLDOWN_DYLIB_SUFFIX} \
 	    ${DESTDIR:Q}${PREFIX:Q}/${EMBER_CARGO_INSTALLED_CDYLIB:Q}
 .if ${OPSYS} == "Darwin"
@@ -98,7 +104,9 @@ do-install:
 	${TOOL_PYTHONBIN} -B -I -S ${PKGSRCDIR:Q}/devel/rollup/files/install-notices.py \
 	    --lock ${CARGO_WRKSRC:Q}/Cargo.lock --vendor ${CARGO_VENDOR_DIR:Q} \
 	    --output ${DESTDIR:Q}${PREFIX:Q}/share/licenses/rolldown \
-	    --license-root ${PKGSRCDIR:Q}/licenses
+	    --license-root ${PKGSRCDIR:Q}/licenses \
+	    --git-crate ${ROLLDOWN_PARKING_LOT_SOURCE:Q} \
+	    ${DISTDIR:Q}/parking_lot-${ROLLDOWN_PARKING_LOT_REV}.tar.gz core
 
 .include "cargo-depends.mk"
 .include "../../lang/rust/emberbsd-cargo.mk"

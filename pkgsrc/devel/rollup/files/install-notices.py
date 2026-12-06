@@ -7,22 +7,65 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import tarfile
 import tomllib
 
 STANDARD_LICENSES=('mit','apache-2.0','boost-license','unicode-v3','zlib','modified-bsd','isc','0-clause-bsd')
 
 
-def install(lock, vendor, output, license_root, extra_notices=None):
+def git_notices(package, contract, key):
+    origin, filename, directory = contract
+    if package['source'] != origin or not re.fullmatch(r'git\+https://[^#]+#[a-f0-9]{40}', origin):
+        raise ValueError('undeclared Git crate origin: '+key)
+    archive = Path(filename)
+    if (not re.fullmatch(r'[A-Za-z0-9_-]+', directory)
+            or not archive.name.endswith('-'+origin.rsplit('#', 1)[1]+'.tar.gz')):
+        raise ValueError('invalid pinned Git crate archive: '+key)
+    crate = Path(archive.name.removesuffix('.tar.gz')) / directory
+    with tarfile.open(archive, 'r:gz') as source:
+        files = {}
+        for member in source:
+            relative = Path(member.name)
+            if relative.parent != crate or not (
+                    relative.name == 'Cargo.toml' or
+                    relative.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE', 'AUTHORS'))):
+                continue
+            if not member.isfile() or relative.name in files:
+                raise ValueError('invalid Git crate notice member: '+str(relative))
+            files[relative.name] = source.extractfile(member).read()
+    metadata = tomllib.loads(files['Cargo.toml'].decode())
+    notices = sorted(set(files) - {'Cargo.toml'})
+    if not any(name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING')) for name in notices):
+        raise ValueError('no original license for Git crate: '+key)
+    with archive.open('rb') as source:
+        checksum = hashlib.file_digest(source, 'sha256').hexdigest()
+    return metadata['package'], files, notices, checksum
+
+
+def install(lock, vendor, output, license_root, extra_notices=None, git_crate=None):
     entries=[]
     copies=[]
     for package in tomllib.loads(lock.read_text())['package']:
         if 'source' not in package:
             continue
-        if package['source']!='registry+https://github.com/rust-lang/crates.io-index':
-            raise ValueError('an undeclared non-registry crate needs an explicit source/notice contract')
         key=package['name']+'-'+package['version']
         if not re.fullmatch(r'[A-Za-z0-9_.+-]+',key):
             raise ValueError('invalid Cargo package directory')
+        origin=package['source']
+        if origin!='registry+https://github.com/rust-lang/crates.io-index':
+            if git_crate is None:
+                raise ValueError('an undeclared non-registry crate needs an explicit source/notice contract')
+            metadata, files, notices, checksum=git_notices(package,git_crate,key)
+            if metadata['name']!=package['name'] or metadata['version']!=package['version']:
+                raise ValueError('pinned Git archive differs from Cargo.lock: '+key)
+            record={name:metadata[name] for name in ('name','version','license','license-file','authors','repository') if name in metadata}
+            record.update(git_source=origin,archive_sha256=checksum,original_notices=notices,restored_notices=[],files=[])
+            for name,data in sorted(files.items()):
+                target=Path('crates')/key/name
+                copies.append((target,data))
+                record['files'].append({'path':str(target),'sha256':hashlib.sha256(data).hexdigest()})
+            entries.append(record)
+            continue
         source=vendor/key
         metadata=tomllib.loads((source/'Cargo.toml').read_text())['package']
         checksum=json.loads((source/'.cargo-checksum.json').read_text())['package']
@@ -87,6 +130,7 @@ def main():
     for name in ('lock','vendor','output','license-root'):
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--extra-notices',type=Path)
+    parser.add_argument('--git-crate',nargs=3,metavar=('SOURCE','ARCHIVE','DIRECTORY'))
     try:
         count,notices=install(**vars(parser.parse_args()))
     except (ValueError,OSError,KeyError) as error:

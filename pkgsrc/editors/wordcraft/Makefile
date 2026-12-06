@@ -46,7 +46,7 @@ INSTALLATION_DIRS+= share/icons/hicolor/${size}x${size}/apps
 INSTALLATION_DIRS+= share/icons/hicolor/scalable/apps
 
 pre-configure:
-	${TOOL_PYTHONBIN} -B -I -S ${FILESDIR}/wordcraft-cargo-git.py \
+	${TOOL_PYTHONBIN} -B -I -S ${_PKGSRCDIR:Q}/lang/rust/emberbsd-cargo-git.py \
 	    --lockfile ${WRKSRC}/Cargo.lock --work ${WRKDIR} --config ${WRKDIR}/wordcraft-git.toml
 
 do-install:
