@@ -2,6 +2,7 @@
 Type=Application
 Name=Ember Browser
 Comment=Desktop browser
+Comment[ru]=Веб-браузер
 Exec=@PREFIX@/bin/ember-browser --ozone-platform=x11 --in-process-gpu %U
 Icon=org.emberbsd.browser
 Terminal=false

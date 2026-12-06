@@ -26,17 +26,21 @@ function load(parent) {
 test('NetBSD updates are described as system packages without loading an updater', async () => {
   for (const parent of [null, { id: 1 }]) {
     const { api, calls, requested } = load(parent);
-    api.setupAutoUpdater();
-    await api.checkForUpdatesManually();
+    const messages = {
+      'update.netbsd.message': 'Обновлениями управляет системный менеджер пакетов.',
+      'update.netbsd.detail': 'Проверяйте и устанавливайте обновления через системный менеджер пакетов.',
+    };
+    await api.checkForUpdatesManually(key => messages[key]);
     assert.deepEqual(requested, ['electron']);
     const options = calls[0].at(-1);
-    assert.match(options.message, /system package manager/);
-    assert.match(options.detail, /system package manager/);
+    assert.equal(options.message, messages['update.netbsd.message']);
+    assert.equal(options.detail, messages['update.netbsd.detail']);
     assert.equal(calls[0].length, parent ? 2 : 1);
   }
 });
 
 test('NetBSD branch is selected before the upstream updater require', () => {
   const main = fs.readFileSync(process.env.EMBER_BROWSER_SOURCE + '/src/main/main.js', 'utf8');
+  assert.match(main, /requestUpdateCheck\(mainI18n\.t\)/);
   assert.match(main, /process\.platform === 'netbsd'\s*\? require\('\.\/netbsd-system-updater'\)\s*:\s*require\('\.\/updater'\)/);
 });

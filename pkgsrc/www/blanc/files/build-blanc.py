@@ -663,14 +663,16 @@ def main():
     copy_regular(Path(__file__).parent / 'webapp-layout.json', app_root / 'src/main/webapp-layout.json')
     copy_module_tree(runtime_root, app_root / 'node_modules')
     copy_allowlist(source_root, source_manifest['buildInputs'] + source_manifest['generatedFiles'], seed_root)
-    # Generate only the consumer-facing desktop catalogs from upstream messages.
+    # Generate the desktop catalogs from the verified upstream input and the Ports translation.
     copy_regular(source_root / 'src/renderer/pages/i18n.js', seed_root / 'src/renderer/pages/i18n.js')
+    copy_regular(Path(__file__).parent / 'ru.json', seed_root / 'copy/messages/ru.json')
     run_host_tool(stream, [str(node), str(Path(__file__).parent / 'rebrand-i18n.mjs'),
                            str(seed_root), str(Path(__file__).parent / 'rebrand-i18n-keys.json')],
                   cwd=seed_root, env=env, timeout=300)
     generated_catalogs = [f'src/renderer/pages/strings.{locale}.js'
                           for locale in ('en', 'en-XA', 'de', 'es', 'fr', 'it', 'pt-BR')]
     generated_catalogs += ['src/main/i18n-locales.json', 'src/main/ublock-strings.json']
+    copy_regular(seed_root / 'src/renderer/pages/strings.ru.js', pages / 'strings.ru.js')
     for relative in generated_catalogs:
         target = app_root / relative
         target.unlink()
@@ -714,6 +716,7 @@ def main():
     contents = validate_derivative_asar(packed)
     for relative in (
         'package.json', 'src/main/main.js', 'src/main/assets/adblock-engine-seed.bin',
+        'src/main/i18n-locales.json', 'src/renderer/pages/strings.ru.js',
         'node_modules/@ghostery/adblocker-electron/package.json',
     ):
         require(relative in contents, f'ASAR is missing required application input: {relative}')

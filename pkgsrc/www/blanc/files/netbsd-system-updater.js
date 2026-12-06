@@ -8,12 +8,12 @@ function setupAutoUpdater() {
   console.info('[updater] disabled: system packages own updates');
 }
 
-async function checkForUpdatesManually() {
+async function checkForUpdatesManually(translate) {
   const options = {
     type: 'info',
     title: app.name,
-    message: 'Updates are managed by the system package manager.',
-    detail: 'Use the system package manager to check for and install updates.',
+    message: translate('update.netbsd.message'),
+    detail: translate('update.netbsd.detail'),
   };
   const parent = BrowserWindow.getFocusedWindow();
   if (parent) return dialog.showMessageBox(parent, options);

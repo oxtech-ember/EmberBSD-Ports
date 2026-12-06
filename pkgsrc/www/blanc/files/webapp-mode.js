@@ -37,9 +37,9 @@ function initializeWebApp(app, fs, env, mode) {
 }
 function sameWebApp(a,b) { return !!a && !!b && a.id===b.id && a.private===b.private; }
 function effectivePrivate(mode,requested) { return mode?.private === true || requested === true; }
-function webAppMenuModel(rows, activeId) {
+function webAppMenuModel(rows, activeId, untitledLabel) {
   return rows.filter(row => row && row.id != null).map(row => ({
-    id: row.id, label: String(row.title || row.url || 'Untitled').replace(/&/g, '&&').slice(0, 120),
+    id: row.id, label: String(row.title || row.url || untitledLabel).replace(/&/g, '&&').slice(0, 120),
     checked: row.id === activeId,
   }));
 }

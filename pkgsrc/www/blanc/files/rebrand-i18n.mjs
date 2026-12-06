@@ -23,6 +23,36 @@ const overrides = ['settings.general.launchSunrise.label', 'settings.general.lau
 for (const [locale, values] of Object.entries(languages)) {
   const file = path.join(root, 'copy/messages', `${locale}.json`);
   const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (locale === 'en') {
+    catalog['webapp.menu.navigation'] = {
+      message: 'Navigation',
+      note: "Navigation menu in web app mode.",
+    };
+    catalog['webapp.menu.address'] = {
+      message: 'Open address',
+      note: "Command to focus the address field in web app mode.",
+    };
+    catalog['webapp.menu.openInBrowser'] = {
+      message: 'Open in browser',
+      note: "Command to open the current page in the default browser.",
+    };
+    catalog['webapp.secondLaunch.message'] = {
+      message: 'This web app is already running',
+      note: "Title of the notice when a running web app has a new address.",
+    };
+    catalog['webapp.secondLaunch.detail'] = {
+      message: 'Close it and open it again to use the updated address.',
+      note: "Instruction to relaunch a running web app at its new address.",
+    };
+    catalog['update.netbsd.message'] = {
+      message: 'Updates are managed by the system package manager.',
+      note: 'Title of the manual update dialog on NetBSD.',
+    };
+    catalog['update.netbsd.detail'] = {
+      message: 'Use the system package manager to check for and install updates.',
+      note: 'Instruction in the manual update dialog on NetBSD.',
+    };
+  }
   for (const key of keys) {
     if (typeof catalog[key]?.message === 'string') catalog[key].message = catalog[key].message.replaceAll('Blanc', 'Ember Browser');
   }
@@ -32,7 +62,37 @@ for (const [locale, values] of Object.entries(languages)) {
   }
   fs.writeFileSync(file, JSON.stringify(catalog, null, 2) + '\n');
 }
-const { runAck, runBuild } = await import(pathToFileURL(path.join(root, 'copy/lib/cli.mjs')));
+const { loadCatalog, runAck, runBuild } = await import(pathToFileURL(path.join(root, 'copy/lib/cli.mjs')));
+const { catalogReport } = await import(pathToFileURL(path.join(root, 'copy/lib/catalog.mjs')));
 for (const locale of Object.keys(languages).filter(code => code !== 'en')) runAck(root, locale, [...new Set([...keys, ...overrides])]);
+
+// The Ports catalog uses the branded English messages as its source.
+const { en, glossary, translations: { ru } } = loadCatalog(root);
+// Product names, literal codes, and placeholder-only labels can match English.
+const invariantRussianKeys = [
+  'app.title', 'arcImport.entry.title', 'ios.settings.blocker', 'settings.patron.title', 'settings.nav.patron',
+  'settings.general.tabLayout.island', 'settings.sync.devices.platform.win32',
+  'settings.sync.devices.platform.linux', 'settings.sync.devices.platform.ios',
+  'reader.inter', 'reader.mono', 'newtab.clock.font.instrument', 'newtab.clock.font.inter',
+  'newtab.clock.font.condensed', 'newtab.clock.font.flex',
+  'about.chromium', 'key.ctrl', 'key.shift', 'key.alt', 'key.escape', 'key.return',
+  'spaces.picker.hex', 'settings.general.miniWindow.shortcut.altCmdN',
+  'settings.linkRoutes.domainPlaceholder', 'settings.linkRoutes.containsPlaceholder',
+  'ios.settings.site',
+  'downloads.meta', 'favorites.import.fromSource', 'glance.picker.optionLabel',
+  'mahjong.setup.dailyDescription', 'mahjong.win.rules', 'newtab.version',
+  'rail.tab.withStates', 'result.tag.space', 'row.actionLabel', 'settings.blockingStatus.phase',
+  'settings.linkRoutes.destinationSpace',
+];
+const russianGlossary = { ...glossary,
+  sameAsSource: { ...glossary.sameAsSource, ru: invariantRussianKeys } };
+const russian = catalogReport({ en, glossary: russianGlossary, translations: { ru } }).locales.ru;
+const errors = [...russian.invalid,
+  ...russian.missing.map(key => `${key}: missing Russian translation`),
+  ...russian.stale.map(key => `${key}: stale Russian translation`),
+  ...russian.orphans.map(key => `${key}: missing from English`)];
+if (russian.status !== 'selectable' || errors.length) {
+  throw Error(`Invalid Russian interface catalog:\n${errors.join('\n')}`);
+}
 runBuild(root);
 console.log('Generated derivative interface catalogs from upstream sources.');

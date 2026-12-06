@@ -22,6 +22,8 @@ for (const name of ['Example','Пример почты','Firefox','xylophone']) 
 assert.throws(()=>parse(['--webapp-id=a','--webapp-url=https://a/','--webapp-name=A','--no-sandbox']));
 assert(parse(['--ozone-platform=x11','--in-process-gpu','--webapp-id=a','--webapp-url=https://a/','--webapp-name=A']));
 assert.equal(effectivePrivate(mode,false),true); assert.equal(effectivePrivate(mode,true),true); assert.equal(effectivePrivate(null,false),false);
-assert.deepEqual(webAppMenuModel([{id:1,title:'A & B'},{id:2,url:'https://example.com/'}],2),[{id:1,label:'A && B',checked:false},{id:2,label:'https://example.com/',checked:true}]);
+assert.deepEqual(webAppMenuModel([{id:1,title:'A & B'},{id:2,url:'https://example.com/'}],2,'Без названия'),[{id:1,label:'A && B',checked:false},{id:2,label:'https://example.com/',checked:true}]);
 const original={pageBounds:{x:10,y:70,width:500,height:400},utilityBounds:{x:2}};const full=fullPageLayout(original,800,600);assert.deepEqual(full.pageBounds,{x:0,y:0,width:800,height:600});assert.deepEqual(original.pageBounds,{x:10,y:70,width:500,height:400});assert.deepEqual(full.utilityBounds,{x:2});
 console.log('PASS webapp args, origin, ID traversal, isolation, private, same-instance and layout');
+
+assert.equal(webAppMenuModel([{id: 1}], 1, 'Без названия')[0].label, 'Без названия');
