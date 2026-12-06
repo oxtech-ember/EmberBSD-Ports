@@ -1,0 +1,19 @@
+diff --git a/third_party/litert/BUILD.gn b/third_party/litert/BUILD.gn
+--- a/third_party/litert/BUILD.gn
++++ b/third_party/litert/BUILD.gn
+@@ -579,6 +579,7 @@
+     "src/litert/core/environment_options.cc",
+     "src/litert/core/error_reporter.cc",
+     "src/litert/core/filesystem.cc",
++    "src/litert/core/litert_options_encoder.cc",
+     "src/litert/core/model/flatbuffer_to_litert.cc",
+     "src/litert/core/model/litert_to_flatbuffer.cc",
+     "src/litert/core/model/model.cc",
+@@ -619,6 +620,7 @@
+     "src/litert/runtime/litert_cpu_options.cc",
+     "src/litert/runtime/litert_runtime_options.cc",
+     "src/litert/runtime/magic_number_utils.cc",
++    "src/litert/runtime/model_buffer_writes.cc",
+     "src/litert/runtime/profiler.cc",
+     "src/litert/runtime/profiler_summarizer.cc",
+     "src/litert/runtime/tensor_buffer.cc",

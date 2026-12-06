@@ -1,0 +1,14 @@
+diff --git a/third_party/litert/BUILD.gn b/third_party/litert/BUILD.gn
+--- a/third_party/litert/BUILD.gn
++++ b/third_party/litert/BUILD.gn
+@@ -603,6 +603,10 @@
+ }
+ 
+ tflite_static_library("litert_runtime") {
++  if (is_clang && !is_win) {
++    # ScopedModelBufferWrites keeps a Windows-only private field on all hosts.
++    cflags = [ "-Wno-error=unused-private-field" ]
++  }
+   sources = [
+     "src/litert/runtime/accelerator_registry.cc",
+     "src/litert/runtime/compiled_model.cc",

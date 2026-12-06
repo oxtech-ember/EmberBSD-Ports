@@ -1349,6 +1349,16 @@
       "path": "gn-audioio-bsd-toolchain.patch",
       "root": "",
       "strip": 1
+    },
+    {
+      "path": "gn-litert-complete-core-runtime-sources.patch",
+      "root": "",
+      "strip": 1
+    },
+    {
+      "path": "gn-litert-runtime-windows-field-warning.patch",
+      "root": "",
+      "strip": 1
     }
   ],
   "superseded": {
