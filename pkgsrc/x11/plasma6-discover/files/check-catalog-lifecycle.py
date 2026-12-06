@@ -62,6 +62,7 @@ static QString config;
 int catalogTimeoutMs = 2000;
 
 QString i18n(const char *message) { return QString::fromUtf8(message); }
+QString i18n(const char *message, const QString &argument) { return QString::fromUtf8(message).arg(argument); }
 
 struct Filters {};
 using StreamResult = int;
@@ -162,6 +163,9 @@ static void checkRequest(EmberBSDBackend &backend, int generation, bool success)
             "pending search got unexpected results");
     require(backend.m_error.isEmpty() == success, "unexpected catalog error state");
     require(backend.errors == errors + (success ? 0 : 1), "unexpected error emission count");
+    if (config == QStringLiteral("error"))
+        require(backend.m_error == QStringLiteral("The signed catalog client failed.\nDetails: Catalog fixture error"),
+                "catalog error did not preserve its summary and diagnostic");
     delete one;
     delete two;
 }
@@ -224,8 +228,6 @@ int main(int argc, char **argv)
         client = originalClient + QStringLiteral(".not-found");
     EmberBSDBackend backend;
     checkRequest(backend, 1, config == QStringLiteral("ok"));
-    if (config == QStringLiteral("error"))
-        require(backend.m_error == QStringLiteral("Catalog fixture error"), "child stderr lost");
     client = originalClient;
     config = QStringLiteral("ok");
     qputenv("EMBER_DISCOVER_TEST_CASE", config.toUtf8());

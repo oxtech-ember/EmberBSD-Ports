@@ -2,7 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
 DISTNAME=	discover-${PLASMAVER}
-PKGREVISION=	5
+PKGREVISION=	6
 CATEGORIES=	x11
 COMMENT=	KDE Discover software manager
 HOMEPAGE=	https://apps.kde.org/discover/

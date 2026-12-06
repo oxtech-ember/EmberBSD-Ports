@@ -5,9 +5,11 @@ set(emberbsd-backend_SRCS
 )
 
 kcoreaddons_add_plugin(emberbsd-backend SOURCES ${emberbsd-backend_SRCS} INSTALL_NAMESPACE "discover")
-target_link_libraries(emberbsd-backend
+target_link_libraries(emberbsd-backend PRIVATE
     Qt::Core
+    KF6::ConfigCore
     KF6::CoreAddons
+    KF6::I18n
     Discover::Common
 )
 set_target_properties(emberbsd-backend PROPERTIES
