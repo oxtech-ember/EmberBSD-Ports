@@ -357,8 +357,17 @@ def target_inputs(options, sdk, native, environment, work):
         links = {role: sdk['application_toolchain'].clang_application_link_flags(
             compiler, str(options.sysroot), runtime, runtime_root=runtime_root, language=language)
             for role, language in (('cc', 'c'), ('cxx', 'c++'))}
+        # Target headers can store source diagnostics in loadable sections.
+        # Map the selected sysroot to its paths on the target.
+        sysroot = str(Path(options.sysroot).resolve(strict=True))
+        host_resource = compiler['resource_dir']
+        target_resource = sdk['llvm_runtime'].runtime_paths('/', runtime)['llvm-resource']
+        release_maps = ['-ffile-prefix-map=' + sysroot + '=',
+                        '-ffile-prefix-map=' + host_resource + '=' + target_resource]
+        if runtime_root and runtime_root != sysroot:
+            release_maps.append('-ffile-prefix-map=' + runtime_root + '=')
         record = dict(format='emberbsd-compiler-binding', version=1, commands=commands,
-                      flags={name: [] for name in ('cppflags', 'cflags', 'cxxflags', 'ldflags')},
+                      flags=dict(cppflags=release_maps, cflags=[], cxxflags=[], ldflags=[]),
                       aliases={}, link_flags=links)
         if all(selection):
             sanitizer = local_module('electron_sanitizer_diagnostic', 'sanitizer-diagnostic.py')

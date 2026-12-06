@@ -111,6 +111,12 @@ list from that actual payload. Keep both notice files installed. Reconcile the
 recipe license expression and redistribution restrictions with the generated
 notices and selected dependency recipes before distribution.
 
+The target Clang binding maps the selected sysroot and compiler builtin
+header paths to target paths. This covers source-location strings in loadable
+ELF sections. If the runtime ZIP includes the Vulkan loader, the pkgsrc
+install step strips debug information from its staged copy. This leaves the
+producer archive and its symbols available for diagnostics.
+
 ## Package installation mechanism
 
 `files/install-runtime.py` supplies the installation phase separately from the

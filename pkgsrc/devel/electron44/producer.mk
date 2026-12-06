@@ -228,3 +228,12 @@ GENERATE_PLIST= ${EMBERBSD_ELECTRON_PYTHON:Q} -B -S ${FILESDIR:Q}/install-runtim
 
 do-install: ember-electron-check-inputs
 	${RUN}${EMBERBSD_ELECTRON_PYTHON:Q} -B -S ${FILESDIR:Q}/install-runtime.py install ${_EMBER_ELECTRON_INSTALL_ARGS}
+
+# The GN runtime dependency list decides whether the Vulkan loader is bundled.
+# Keep its debug data in the producer output and strip the staged copy only.
+post-install:
+	${RUN} \
+	vulkan=${DESTDIR:Q}${PREFIX:Q}/lib/electron44/libvulkan.so.1; \
+	if ${TEST} -f "$$vulkan" && ! ${TEST} -h "$$vulkan"; then \
+		${STRIP} -g "$$vulkan"; \
+	fi
