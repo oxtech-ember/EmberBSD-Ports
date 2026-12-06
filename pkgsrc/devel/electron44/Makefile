@@ -29,6 +29,9 @@ NOT_PAX_MPROTECT_SAFE+=	lib/electron44/electron
 # The selected GN must support implicit compiler outputs and PCH paths.
 TOOL_DEPENDS+= gn>=2610nb1:../../devel/gn
 
+# Blink uses native gperf to generate lookup tables.
+TOOL_DEPENDS+= gperf-[0-9]*:../../devel/gperf
+
 # The selected native flatc generates target headers during the build.
 TOOL_DEPENDS+= flatbuffers>=25.12.19.1:../../devel/flatbuffers
 TOOL_DEPENDS+= crc32c>=1.1.2:../../devel/crc32c
