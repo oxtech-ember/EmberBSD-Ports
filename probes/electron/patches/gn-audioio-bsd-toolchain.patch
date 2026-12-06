@@ -1,0 +1,12 @@
+diff --git a/media/audio/BUILD.gn b/media/audio/BUILD.gn
+--- a/media/audio/BUILD.gn
++++ b/media/audio/BUILD.gn
+@@ -309,7 +309,7 @@ source_set("audio") {
+     ]
+    }
+ 
+-  if (use_audioio) {
++  if (is_bsd && use_audioio) {
+     sources += [
+       "audioio/audio_manager_audioio.cc",
+       "audioio/audio_manager_audioio.h",

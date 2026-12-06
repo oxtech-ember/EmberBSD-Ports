@@ -1344,6 +1344,11 @@
       "path": "gn-netbsd-target-symbolizer.patch",
       "root": "",
       "strip": 1
+    },
+    {
+      "path": "gn-audioio-bsd-toolchain.patch",
+      "root": "",
+      "strip": 1
     }
   ],
   "superseded": {
