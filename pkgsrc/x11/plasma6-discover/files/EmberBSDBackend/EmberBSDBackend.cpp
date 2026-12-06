@@ -123,38 +123,41 @@ void EmberBSDBackend::reload()
     Q_EMIT fetchingUpdatesProgressChanged();
 
     enum class CatalogResult { Success, Failed, TimedOut };
-    auto complete = [this, process](CatalogResult result, const QByteArray &errors) {
+    auto complete = [this, process](CatalogResult result, const QString &failure = {}, const QByteArray &details = {}) {
         if (m_process != process)
             return;
         m_process = nullptr;
         // A late process signal must not finish the next read.
         if (result == CatalogResult::TimedOut)
             process->kill();
-        applyCatalog(process->readAllStandardOutput(), errors, result != CatalogResult::Success);
+        applyCatalog(process->readAllStandardOutput(), failure, details);
     };
     connect(process, &QProcess::finished, this, [process, complete](int code, QProcess::ExitStatus status) {
         process->deleteLater();
         const bool ok = status == QProcess::NormalExit && code == 0;
-        complete(ok ? CatalogResult::Success : CatalogResult::Failed, process->readAllStandardError());
+        if (ok)
+            complete(CatalogResult::Success);
+        else
+            complete(CatalogResult::Failed, i18n("The signed catalog client failed."), process->readAllStandardError());
     });
     connect(process, &QProcess::errorOccurred, this, [process, complete](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             process->deleteLater();
-            complete(CatalogResult::Failed, process->errorString().toUtf8());
+            complete(CatalogResult::Failed, i18n("The signed catalog client could not start."), process->errorString().toUtf8());
         }
     });
     // On timeout, report the failure now. The finished signal reaps the child.
     QTimer::singleShot(catalogTimeoutMs, process, [complete] {
-        complete(CatalogResult::TimedOut, i18n("The signed catalog client timed out.").toUtf8());
+        complete(CatalogResult::TimedOut, i18n("The signed catalog client timed out."));
     });
     process->start(client, {QStringLiteral("catalog")});
 }
 
-void EmberBSDBackend::applyCatalog(const QByteArray &output, const QByteArray &errors, bool failed)
+void EmberBSDBackend::applyCatalog(const QByteArray &output, const QString &failure, const QByteArray &details)
 {
-    if (failed) {
-        const QString detail = QString::fromUtf8(errors).trimmed();
-        m_error = detail.isEmpty() ? i18n("The signed catalog client failed.") : detail.left(800);
+    if (!failure.isEmpty()) {
+        const QString detail = QString::fromUtf8(details).trimmed();
+        m_error = detail.isEmpty() ? failure : failure + QLatin1Char('\n') + i18n("Details: %1", detail.left(680));
         Q_EMIT passiveMessage(m_error);
     } else {
         const QJsonObject root = QJsonDocument::fromJson(output).object();
@@ -404,11 +407,13 @@ private:
         connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus status) {
             m_process = nullptr;
             if (status != QProcess::NormalExit || code != 0) {
-                if (code == 126 || code == 127 || m_detail.contains(QLatin1String("not authorized"), Qt::CaseInsensitive)
-                    || m_detail.contains(QLatin1String("dismissed"), Qt::CaseInsensitive)
-                    || m_detail.contains(QLatin1String("Authorization"), Qt::CaseInsensitive))
-                    m_detail = i18n("Authorization was denied.");
-                fail(m_detail);
+                // pkexec reserves 126 and 127 for a cancelled or denied authorization.
+                if (status == QProcess::NormalExit && code == 126)
+                    fail(i18n("Authorization was canceled."), m_detail);
+                else if (status == QProcess::NormalExit && code == 127)
+                    fail(i18n("Authorization was denied."), m_detail);
+                else
+                    fail(m_system ? i18n("The system update could not be applied.") : i18n("The package could not be installed."), m_detail);
                 return;
             }
             if (m_system) {
@@ -432,11 +437,11 @@ private:
                 fail(i18n("The package installer returned an unknown result."));
             }
         });
-        connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError) {
-            // A crash still reports Running here; finished() handles it.
-            if (process->state() == QProcess::NotRunning) {
+        connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
                 m_process = nullptr;
-                fail(process->errorString());
+                process->deleteLater();
+                fail(i18n("The authorization helper could not start."), process->errorString());
             }
         });
         setStatus(CommittingStatus);
@@ -461,7 +466,7 @@ private:
             if (check->state() == QProcess::NotRunning) {
                 m_process = nullptr;
                 check->deleteLater();
-                fail(check->errorString());
+                fail(i18n("The package database could not be checked."), check->errorString());
             }
         });
         check->start(QStringLiteral("/usr/sbin/pkg_info"), {QStringLiteral("-e"), m_base});
@@ -481,11 +486,11 @@ private:
     }
 
     // Every error path ends here: release the backend, then the terminal status.
-    void fail(const QString &text)
+    void fail(const QString &text, const QString &details = {})
     {
-        m_detail = text;
+        const QString detail = details.trimmed();
         if (m_backend)
-            m_backend->reportInstall(m_detail);
+            m_backend->reportInstall(detail.isEmpty() ? text : text + QLatin1Char('\n') + i18n("Details: %1", detail.left(680)));
         finish();
         setStatus(DoneWithErrorStatus);
     }

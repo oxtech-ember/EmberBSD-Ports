@@ -139,7 +139,7 @@ QString EmberUpdateState::description(bool fullPackageList) const
         lines << i18n("Last checked: %1", QLocale().toString(QDateTime::fromSecsSinceEpoch(checked.toInteger()), QLocale::ShortFormat));
     const auto error = s.value(QStringLiteral("last_error")).toString();
     if (!error.isEmpty())
-        lines << error;
+        lines << i18n("Details: %1", error);
     return lines.join(QLatin1Char('\n'));
 }
 

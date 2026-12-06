@@ -5,6 +5,8 @@
 
 #include "EmberBSDResource.h"
 
+#include <KConfigGroup>
+#include <KDesktopFile>
 #include <KLocalizedString>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -64,6 +66,21 @@ QString localizedValue(const QJsonObject &values)
     }
     return values.value(QStringLiteral("C")).toString();
 }
+
+QString desktopDescription(const QString &path, const QString &catalogComment)
+{
+    const KDesktopFile file(path);
+    const KConfigGroup group = file.desktopGroup();
+    const QString comment = file.readComment();
+    if (!comment.isEmpty() && comment != group.readEntryUntranslated("Comment"))
+        return comment;
+    const QString genericName = file.readGenericName();
+    if (!genericName.isEmpty() && genericName != group.readEntryUntranslated("GenericName"))
+        return genericName;
+    if (!catalogComment.isEmpty())
+        return catalogComment;
+    return comment.isEmpty() ? genericName : comment;
+}
 }
 
 EmberBSDResource::EmberBSDResource(const QJsonObject &package, const QJsonObject &desktop, const QString &releaseId, AbstractResourcesBackend *parent)
@@ -110,7 +127,7 @@ EmberBSDResource::EmberBSDResource(const QJsonObject &package, const QJsonObject
             if (m_desktopId.isEmpty())
                 m_desktopId = QFileInfo(relative).completeBaseName();
             m_name = name.isEmpty() ? fallbackName : name;
-            m_comment = desktop.value(QStringLiteral("comment")).toString();
+            m_comment = desktopDescription(desktopPath, desktop.value(QStringLiteral("comment")).toString());
             m_desktopFile = relative;
             m_desktopPackage = desktop.value(QStringLiteral("pkgname")).toString();
             m_exec = exec;

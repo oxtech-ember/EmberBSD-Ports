@@ -1,10 +1,10 @@
 $NetBSD$
 
-Translate the EmberBSD package category and system update status.
+Translate the EmberBSD categories, cards, update status, and errors.
 
 --- po/ru/libdiscover.po.orig
 +++ po/ru/libdiscover.po
-@@ -4606,3 +4606,96 @@
+@@ -4606,3 +4606,173 @@
  #~ msgctxt "@status describes a past-tense action"
  #~ msgid "Installed"
  #~ msgstr "установлен"
@@ -101,3 +101,80 @@ Translate the EmberBSD package category and system update status.
 +msgstr[1] "%1 обновления пакетов"
 +msgstr[2] "%1 обновлений пакетов"
 +msgstr[3] "%1 обновления пакетов"
++
++#, kde-format
++msgctxt "Category"
++msgid "All packages"
++msgstr "Все пакеты"
++
++#, kde-format
++msgid "The signed catalog client failed."
++msgstr "Не удалось прочитать подписанный каталог."
++
++#, kde-format
++msgid "The signed catalog client could not start."
++msgstr "Не удалось запустить программу чтения подписанного каталога."
++
++#, kde-format
++msgid "The signed catalog client timed out."
++msgstr "Истекло время ожидания подписанного каталога."
++
++#, kde-format
++msgid "The signed catalog client returned an unexpected index."
++msgstr "Программа чтения вернула каталог неизвестного формата."
++
++#, kde-format
++msgid "Reading the signed package catalog."
++msgstr "Чтение подписанного каталога пакетов."
++
++#, kde-format
++msgid "Installed desktop files could not be read. Application cards are omitted. Packages stay in All packages."
++msgstr "Не удалось прочитать файлы запуска установленных приложений. Пакеты доступны в разделе «Все пакеты»."
++
++#, kde-format
++msgid "No installed desktop application matched the signed catalog. Packages stay in All packages."
++msgstr "Ни одно установленное приложение не найдено в подписанном каталоге. Пакеты доступны в разделе «Все пакеты»."
++
++#, kde-format
++msgid "Details: %1"
++msgstr "Подробности: %1"
++
++#, kde-format
++msgid "Authorization was canceled."
++msgstr "Авторизация отменена."
++
++#, kde-format
++msgid "Authorization was denied."
++msgstr "Авторизация не пройдена."
++
++#, kde-format
++msgid "The authorization helper could not start."
++msgstr "Не удалось запустить программу авторизации."
++
++#, kde-format
++msgid "The package could not be installed."
++msgstr "Не удалось установить пакет."
++
++#, kde-format
++msgid "The system update could not be applied."
++msgstr "Не удалось применить обновление системы."
++
++#, kde-format
++msgid "The package database could not be checked."
++msgstr "Не удалось проверить базу пакетов."
++
++#, kde-format
++msgid "The package database does not list %1."
++msgstr "В базе пакетов нет %1."
++
++#, kde-format
++msgid "Desktop file %1 from installed package %2, catalog root %3, signed current %4. The name and icon come from that file. The signed catalog records the package only."
++msgstr "Файл запуска %1 из установленного пакета %2. Путь пакета в каталоге: %3. Подписанный выпуск: %4. Название и значок взяты из файла запуска."
++
++#, kde-format
++msgid "Plasma component %1 from signed catalog %2, root %3. No standalone desktop launcher is recorded. Install uses the signed package. Remove stays unavailable."
++msgstr "Компонент Plasma версии %1 из подписанного каталога %2. Путь пакета: %3. Для компонента нет отдельного файла запуска. Можно установить подписанный пакет. Удаление через магазин недоступно."
++
++#, kde-format
++msgid "Signed package %1 from %2. Catalog root %3. This is not a desktop application."
++msgstr "Подписанный пакет версии %1 из каталога %2. Путь пакета: %3. Пакет не запускается как приложение."

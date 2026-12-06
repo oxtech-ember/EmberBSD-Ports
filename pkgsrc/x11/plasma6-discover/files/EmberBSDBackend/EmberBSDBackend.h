@@ -71,7 +71,7 @@ private:
     };
 
     void reload();
-    void applyCatalog(const QByteArray &output, const QByteArray &errors, bool failed);
+    void applyCatalog(const QByteArray &output, const QString &failure, const QByteArray &details = {});
     void completePending();
     QVector<StreamResult> match(const Filters &filter) const;
     Transaction *refused(AbstractResource *app, Transaction::Role role);
