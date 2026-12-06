@@ -140,6 +140,12 @@ do-patch:
 	@${DO_NADA}
 
 .include "../../mk/bsd.prefs.mk"
+
+# Crashpad generates Mach interfaces with the native Darwin SDK tools.
+.if ${NATIVE_OPSYS} == "Darwin"
+TOOL_DEPENDS+= mig>=138:../../devel/mig
+.endif
+
 .include "producer.mk"
 
 .include "runtime-dependencies.mk"
