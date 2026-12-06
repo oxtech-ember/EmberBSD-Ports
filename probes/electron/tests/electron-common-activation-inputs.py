@@ -31,7 +31,7 @@ patches = dict(_native_inputs=lambda *a:(native,{'EMBERBSD_HOST_NODE':'/selected
     common_undici=empty, common_embedder_sources=empty, common_ml_sources=empty,
     common_boringssl_source=boring, common_v8_metagen=empty, clang_resource_version=lambda *a:'1',
     common_node_configure=empty,
-    local_module=lambda *a:SimpleNamespace(apply=lambda env, version:(env,{})))
+    local_module=lambda *a:SimpleNamespace(apply=lambda env, version:(env,{}), select_expat=empty))
 with patch.multiple(m, **patches):
     _, env, args = m.producer_inputs(opts, sdk)
     assert 'EMBERBSD_COMPRESSION_SOURCE_SHA256' not in env

@@ -40,7 +40,7 @@ def load_sdk(root):
     result = {}
     for name in ('', 'host_prefix', 'application_toolchain', 'target_toolchain', 'targets', 'llvm_runtime',
                  'process', 'paths', 'jsonio', 'darwin_sdk', 'compiler_bindings', 'cpu_capacity',
-                 'inventory', 'sourceprep', 'publication'):
+                 'inventory', 'sourceprep', 'publication', 'darwin_runtime', 'elf'):
         module = importlib.import_module('emberbsd_sdk' + ('.' + name if name else ''))
         require(Path(module.__file__).resolve() == package / ((name or '__init__') + '.py'),
                 'SDK module origin differs: ' + module.__name__)
@@ -1670,6 +1670,37 @@ def compression_recipe_catalog(options, sdk, native, environment):
     return {'version': 1, 'identities': identities, 'recipes': recipes}
 
 
+def compression_cross_revision(options, sdk, native, name, host, target):
+    """Allow packaging revisions to differ across Darwin and NetBSD."""
+    version_pattern = re.escape(name) + r'-(\d+(?:\.\d+)+)(?:nb[0-9]+)?'
+    host_version = re.fullmatch(version_pattern, host.name)
+    target_version = re.fullmatch(version_pattern, target.name)
+    require(native.host['os'] == 'Darwin' and host_version and target_version and
+            host_version[1] == target_version[1], 'common compression package mismatch: archivers/' + name)
+    platform = sdk['targets'].target_definition(options.target)
+    host_arch = 'aarch64' if native.host['cpu'] == 'arm64' else native.host['cpu']
+    for package, os_name, arch in ((host, 'Darwin', host_arch), (target, 'NetBSD', platform['arch'])):
+        info = (package / '+BUILD_INFO').read_text().splitlines()
+        require('OPSYS=' + os_name in info and 'MACHINE_ARCH=' + arch in info,
+                'common compression package platform mismatch: ' + package.name)
+    modules = ('libbrotlicommon', 'libbrotlidec', 'libbrotlienc') if name == 'brotli' else ('libzstd',)
+    for module in modules:
+        lib = selected_owned_library(options.host_prefix, module + '.1.dylib', [host])
+        macho = sdk['darwin_runtime'].read_macho_runtime(lib, {'cpu': native.host['cpu']})
+        require(macho['filetype'] == 6 and macho['dylib_version'] and
+                macho['dylib_version']['compatibility'] == 1 << 16,
+                'common compression Mach-O ABI differs: ' + module)
+        names = [module + '.1.dylib', module + '.' + host_version[1] + '.dylib']
+        require(macho['install_name'] in {'@rpath/' + item for item in names} |
+                {str(Path(options.host_prefix) / 'lib' / item) for item in names},
+                'common compression Mach-O install ID differs: ' + module)
+        lib = selected_owned_library(Path(options.sysroot)/'usr/pkg', module + '.so.1', [target])
+        elf = sdk['elf'].read_elf_dynamic(lib, machine=platform['elf'])
+        require(elf['type'] == 3 and elf['soname'] == module + '.so.1',
+                'common compression ELF SONAME differs: ' + module)
+    return host_version[1]
+
+
 def common_compression(options, sdk, native, environment, buildlink):
     """Validate existing common Brotli/Zstd packages and select the native tool."""
     require(buildlink, 'common compression requires the selected host buildlink')
@@ -1677,17 +1708,20 @@ def common_compression(options, sdk, native, environment, buildlink):
     options._compression_catalog = catalog
     environment['EMBERBSD_COMPRESSION_RECIPE_CATALOG'] = json.dumps(catalog, sort_keys=True, separators=(',', ':'))
     record = {}
+    upstream_versions = {}
     for name, pkgpath in (('brotli', 'archivers/brotli'), ('zstd', 'archivers/zstd')):
         hosts = options._common_native_packages.get(pkgpath, [])
         targets = options._common_target_packages.get(pkgpath, [])
-        require(len(hosts) == len(targets) == 1 and hosts[0].name == targets[0].name,
-                'common compression package mismatch: ' + pkgpath)
+        require(len(hosts) == len(targets) == 1, 'common compression package mismatch: ' + pkgpath)
         exported = Path(options.host_buildlink_pkgsrc) / pkgpath
         for package in (hosts[0], targets[0]):
             validate_package_source(package, catalog['recipes'][pkgpath], exported,
                                     distinfo=True, package_path=pkgpath, allow_empty_patches=True)
         record[name] = {'package': hosts[0].name,
                         'distinfo': hashlib.sha256((exported/'distinfo').read_bytes()).hexdigest()}
+        if hosts[0].name != targets[0].name:
+            upstream_versions[name] = compression_cross_revision(options, sdk, native, name, hosts[0], targets[0])
+            record[name]['target_package'] = targets[0].name
     selection_work = environment.get('EMBERBSD_ELECTRON_HOST_BUILDLINK_WORK')
     require(selection_work, 'common compression needs selected host buildlink metadata')
     selection = json.loads((Path(selection_work)/'selection.json').read_text())['identity']['inputs']
@@ -1717,6 +1751,10 @@ def common_compression(options, sdk, native, environment, buildlink):
                 'common compression pkg-config returned invalid versions')
         versions.append(output)
     require(versions[0] == versions[1], 'host and target compression package versions differ')
+    for name, index in (('brotli', 0), ('zstd', 2)):
+        if name in upstream_versions:
+            require(versions[0][index] == upstream_versions[name],
+                    'common compression pkg-config version differs from the package: ' + name)
     package = options._common_native_packages['archivers/brotli'][0]
     manifest = (package/'+CONTENTS').read_text().splitlines()
     require(manifest.count('bin/brotli') == 1, 'native Brotli executable has no unique owner')

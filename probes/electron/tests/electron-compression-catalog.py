@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as temp:
     def capture(command, **kwargs):
         calls.append(command)
         export=Path(command[3])
-        for name in ('archivers/brotli','archivers/zstd','devel/zlib','archivers/minizip-ng','multimedia/ffmpeg9','textproc/libxml2','textproc/libxslt','graphics/libjpeg-turbo','graphics/libwebp'):
+        for name in ('archivers/brotli','archivers/zstd','devel/zlib','archivers/minizip-ng','multimedia/ffmpeg9','textproc/libxml2','textproc/libxslt','graphics/libjpeg-turbo','graphics/libwebp','textproc/expat'):
             recipe=export/name; recipe.mkdir(parents=True)
             (recipe/'distinfo').write_text(name + (root/'state').read_text())
         return SimpleNamespace(stdout=b'')
@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as temp:
     o=SimpleNamespace(ports_source=root,work=work,git='/selected/git',ml_patch='/selected/patch',phase='configure')
     with patch.object(electron,'selected_control_git',return_value='/selected/git'):
         first=electron.compression_recipe_catalog(o,sdk,native,{})
-        assert len(calls)==1 and len(first['recipes'])==2
+        assert len(calls)==1 and set(first['recipes']) == {'archivers/brotli','archivers/zstd','textproc/expat'}
         (work/'configuration.json').write_text(json.dumps({'environment':{'EMBERBSD_COMPRESSION_RECIPE_CATALOG':json.dumps(first)}}))
         o.phase='build'
         assert electron.compression_recipe_catalog(o,sdk,native,{})==first and len(calls)==1
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as temp:
         combined=electron.compression_recipe_catalog(o,sdk,native,{})
         assert len(calls)==2 and set(combined['recipes']) == {
             'archivers/brotli','archivers/zstd','devel/zlib','archivers/minizip-ng','multimedia/ffmpeg9',
-            'textproc/libxml2','textproc/libxslt','graphics/libjpeg-turbo','graphics/libwebp'}
+            'textproc/libxml2','textproc/libxslt','graphics/libjpeg-turbo','graphics/libwebp','textproc/expat'}
         (work/'configuration.json').write_text(json.dumps({'environment':{'EMBERBSD_COMPRESSION_RECIPE_CATALOG':json.dumps(combined)}}))
         assert electron.compression_recipe_catalog(o,sdk,native,{}) == combined and len(calls)==2
         (root/'state').write_text('two')

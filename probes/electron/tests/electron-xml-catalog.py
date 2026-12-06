@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
 def git_package_identity(root, name, git): return {"package":name}
 def equivalent_effective_package(a,b): return a==b
 ''')
-    names=('archivers/brotli','archivers/zstd','textproc/libxml2','textproc/libxslt'); calls=[]
+    names=('archivers/brotli','archivers/zstd','textproc/libxml2','textproc/libxslt','textproc/expat'); calls=[]
     def capture(command,**kwargs):
         calls.append(command); dest=Path(command[3])
         for name in names:
