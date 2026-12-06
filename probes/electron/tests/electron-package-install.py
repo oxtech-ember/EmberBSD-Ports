@@ -5,8 +5,10 @@ import argparse
 import importlib.util
 import os
 from pathlib import Path
+import shlex
 import stat
 import struct
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -50,24 +52,29 @@ class InstallTests(unittest.TestCase):
         options.update(kw)
         return installer.install(**options)
 
-    def test_complete_payload_link_and_plist(self):
+    def test_complete_payload_launcher_and_plist(self):
         with patch.object(owner.hashlib, 'file_digest', wraps=owner.hashlib.file_digest) as digest:
             facts = self.install()
             self.assertEqual(digest.call_count, 1)
         self.assertEqual(len(facts['members']), len(self.members))
         self.assertEqual((self.runtime/'resources/new asset').read_bytes(), b'preserve all members')
-        self.assertEqual(os.readlink(self.dest/'usr/pkg/bin/electron'), '../lib/electron44/electron')
+        binary = self.dest/'usr/pkg/bin/electron'
+        mode = binary.lstat().st_mode
+        self.assertTrue(stat.S_ISREG(mode))
+        self.assertEqual(stat.S_IMODE(mode), 0o755)
+        self.assertEqual(binary.read_bytes(),
+                         b'#!/bin/sh\nexec /usr/pkg/lib/electron44/electron "$@"\n')
         self.assertEqual(os.readlink(self.runtime/'resources/alias'), '../LICENSE')
         self.assertEqual(installer.plist(self.dest, '/usr/pkg'), sorted([
             'bin/electron', '@pkgdir lib/electron44/empty',
             *['lib/electron44/'+name for name, _, mode in self.members if not stat.S_ISDIR(mode)]]))
 
-    def test_existing_runtime_and_link_preserved(self):
+    def test_existing_runtime_and_launcher_preserved(self):
         self.install()
         with self.assertRaises(ValueError): self.install()
         self.assertEqual((self.runtime/'LICENSE').read_bytes(), b'MIT notice')
 
-    def test_foreign_link_name_refused_before_extract(self):
+    def test_foreign_launcher_name_refused_before_extract(self):
         binary = self.dest/'usr/pkg/bin/electron'; binary.parent.mkdir(parents=True)
         binary.write_text('foreign')
         with self.assertRaises(ValueError): self.install()
@@ -87,17 +94,47 @@ class InstallTests(unittest.TestCase):
         with self.assertRaises(SDKError): self.install(target='aarch64')
         self.assertFalse(self.runtime.exists())
 
-    def test_link_race_leaves_foreign_entry_and_owned_payload(self):
-        real_symlink = os.symlink
-        def race(target, path, **kwargs):
-            if Path(path).name == 'electron':
-                Path(path).write_text('concurrent')
-                raise FileExistsError(path)
-            return real_symlink(target, path, **kwargs)
-        with patch.object(installer.os, 'symlink', side_effect=race):
+    def test_launcher_race_leaves_foreign_entry_and_owned_payload(self):
+        binary = self.dest/'usr/pkg/bin/electron'
+        real_open = Path.open
+
+        def race(path, mode='r', *args, **kwargs):
+            if path == binary and mode == 'xb':
+                with real_open(path, 'x') as foreign:
+                    foreign.write('concurrent')
+            return real_open(path, mode, *args, **kwargs)
+
+        with patch.object(Path, 'open', race):
             with self.assertRaises(FileExistsError): self.install()
-        self.assertEqual((self.dest/'usr/pkg/bin/electron').read_text(), 'concurrent')
+        self.assertEqual(binary.read_text(), 'concurrent')
         self.assertTrue(self.runtime.is_dir())
+
+    def test_launcher_exec_preserves_arguments_and_status(self):
+        self.install()
+        binary = self.dest/'usr/pkg/bin/electron'
+        runtime = self.runtime/'electron'
+        runtime.write_text("#!/bin/sh\nprintf '%s\\000' \"$0\" \"$@\"\nexit 37\n")
+        # Retarget only the absolute executable path to run the staged
+        # launcher without access to the host's installed /usr/pkg.
+        binary.write_text(binary.read_text().replace('/usr/pkg/lib/electron44/electron',
+                                                     shlex.quote(str(runtime))))
+        arguments = ['', 'space separated', '$ORIGIN', '"quoted"', '*.js', '-leading']
+        result = subprocess.run([str(binary), *arguments], capture_output=True)
+        self.assertEqual(result.returncode, 37, result.stderr)
+        self.assertEqual(result.stdout,
+                         b'\0'.join(os.fsencode(arg) for arg in [str(runtime), *arguments]) + b'\0')
+
+    def test_plist_refuses_legacy_link_and_wrong_launcher(self):
+        self.install()
+        binary = self.dest/'usr/pkg/bin/electron'
+        binary.chmod(0o644)
+        with self.assertRaises(ValueError): installer.plist(self.dest, '/usr/pkg')
+        binary.chmod(0o755)
+        binary.write_text('#!/bin/sh\nexit 0\n')
+        with self.assertRaises(ValueError): installer.plist(self.dest, '/usr/pkg')
+        binary.unlink()
+        binary.symlink_to('../lib/electron44/electron')
+        with self.assertRaises(ValueError): installer.plist(self.dest, '/usr/pkg')
 
     def test_plist_propagates_walk_error(self):
         self.install()

@@ -58,6 +58,10 @@ def package_directory(root, relative, *, create=False):
     return current
 
 
+def launcher_bytes(prefix):
+    return ('#!/bin/sh\nexec ' + prefix + '/lib/electron44/electron "$@"\n').encode('ascii')
+
+
 def install(work, destdir, prefix, target, sdk, owner):
     paths = sdk[0]
     work = Path(work)
@@ -75,7 +79,9 @@ def install(work, destdir, prefix, target, sdk, owner):
     facts = owner.stage_producer_runtime(work, runtime, target=target, sdk=sdk)
     # No replacement: a concurrent name remains untouched. A failure leaves
     # this package's staged payload for diagnosis; no installed package exists.
-    os.symlink('../lib/electron44/electron', binary)
+    with binary.open('xb') as launcher:
+        launcher.write(launcher_bytes(prefix))
+        os.fchmod(launcher.fileno(), 0o755)
     return facts
 
 
@@ -83,8 +89,10 @@ def plist(destdir, prefix):
     root = destination_root(destdir, prefix)
     runtime = package_directory(Path(destdir), 'usr/pkg/lib/electron44')
     binary = package_directory(Path(destdir), 'usr/pkg/bin') / 'electron'
-    require(binary.is_symlink() and os.readlink(binary) == '../lib/electron44/electron',
-            'installed Electron link differs')
+    mode = binary.lstat().st_mode
+    require(stat.S_ISREG(mode) and stat.S_IMODE(mode) == 0o755 and
+            binary.read_bytes() == launcher_bytes(prefix),
+            'installed Electron launcher differs')
     rows = ['bin/electron']
     def fail(error):
         raise error

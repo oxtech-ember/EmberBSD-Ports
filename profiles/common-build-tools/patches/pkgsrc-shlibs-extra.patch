@@ -1,0 +1,62 @@
+# Origin: EmberBSD contributors (AI-assisted); not submitted upstream.
+# Scan explicitly listed private executables from the package PLIST.
+
+--- a/mk/check/check-shlibs.mk
++++ b/mk/check/check-shlibs.mk
+@@ -21,4 +21,11 @@
+ # Package-settable variables:
+ #
++# CHECK_SHLIBS_EXTRA
++#	Additional installed executable paths to check and include in binary
++#	package dependency metadata. List exact paths relative to PREFIX,
++#	without whitespace.
++#
++#	Default value: empty.
++#
+ # CHECK_SHLIBS_SKIP
+ #	A list of shell patterns (like man/*) that should be excluded
+@@ -36,5 +43,5 @@
+ _VARGROUPS+=			check-shlibs
+ _USER_VARS.check-shlibs=	CHECK_SHLIBS
+-_PKG_VARS.check-shlibs=		CHECK_SHLIBS_SUPPORTED
++_PKG_VARS.check-shlibs=		CHECK_SHLIBS_SUPPORTED CHECK_SHLIBS_EXTRA
+ 
+ .if ${PKG_DEVELOPER:Uno} != "no"
+@@ -45,4 +52,5 @@
+ CHECK_SHLIBS_SUPPORTED?=	yes
+ CHECK_SHLIBS_SKIP?=		# none
++CHECK_SHLIBS_EXTRA?=		# none
+ 
+ # Package metadata uses readelf in the ELF branch independently of CHECK_SHLIBS.
+@@ -53,4 +61,6 @@
+ # All binaries and shared libraries.
+ _CHECK_SHLIBS_ERE=	(bin/|sbin/|libexec/|\.(dylib|sl|so)$$|lib/lib.*\.(dylib|sl|so))
++
++_CHECK_SHLIBS_EXTRA_AWK=	BEGIN { n = split(extra, paths); for (i = 1; i <= n; i++) extras[paths[i]] = 1 }
+ 
+ _CHECK_SHLIBS_FILELIST_CMD?=	${SED} -e '/^@/d' ${PLIST} |		\
+@@ -119,5 +129,7 @@
+ 	cd ${DESTDIR:Q}${PREFIX:Q};					\
+ 	${_CHECK_SHLIBS_FILELIST_CMD} |					\
+-	${EGREP} -h ${_CHECK_SHLIBS_ERE:Q} |				\
++	${PKGSRC_SETENV} CHECK_SHLIBS_ERE=${_CHECK_SHLIBS_ERE:Q} \
++	${AWK} -v extra=${CHECK_SHLIBS_EXTRA:Q} '${_CHECK_SHLIBS_EXTRA_AWK} \
++	    $$0 in extras || $$0 ~ ENVIRON["CHECK_SHLIBS_ERE"]' |		\
+ 	while read file; do						\
+ 		case "$$file" in					\
+--- a/mk/pkgformat/pkg/metadata.mk
++++ b/mk/pkgformat/pkg/metadata.mk
+@@ -84,5 +84,5 @@
+ 	*)	ldd=${LDD:Q} ;;						\
+ 	esac;								\
+-	bins=`${AWK} '/(^|\/)(bin|sbin|libexec)\// { print "${DESTDIR}${PREFIX}/" $$0 } END { exit 0 }' ${_PLIST_NOKEYWORDS}`; \
++	bins=`${AWK} -v extra=${CHECK_SHLIBS_EXTRA:Q} '${_CHECK_SHLIBS_EXTRA_AWK} $$0 in extras || /(^|\/)(bin|sbin|libexec)\// { print "${DESTDIR}${PREFIX}/" $$0 } END { exit 0 }' ${_PLIST_NOKEYWORDS}`; \
+ 	requires="";							\
+ 	case ${OBJECT_FMT:Q}"" in					\
+@@ -93,5 +93,5 @@
+ 			if ${TEST} ${USE_CROSS_COMPILE:Uno:tl:Q} = yes; then \
+ 				: > ${WRKDIR}/.elf-requires; \
+-				${AWK} '/(^|\/)(bin|sbin|libexec)\// || /\.so(\.[0-9]+)*$$/' ${_PLIST_NOKEYWORDS} | \
++				${AWK} -v extra=${CHECK_SHLIBS_EXTRA:Q} '${_CHECK_SHLIBS_EXTRA_AWK} $$0 in extras || /(^|\/)(bin|sbin|libexec)\// || /\.so(\.[0-9]+)*$$/' ${_PLIST_NOKEYWORDS} | \
+ 				while IFS= read -r file; do \
+ 					case "$$file" in \

@@ -106,7 +106,7 @@ yet read `PT_INTERP` or the NetBSD ABI note. Before ordinary installation, check
 the actual loader identity, EmberBSD sysroot provenance and complete target
 runtime closure. An ELF machine value alone cannot establish that provenance.
 Install the complete checked payload under `${PREFIX}/lib/electron44` and use
-a relative `${PREFIX}/bin/electron` link. Generate and review the package file
+a regular `${PREFIX}/bin/electron` launcher. Generate and review the package file
 list from that actual payload. Keep both notice files installed. Reconcile the
 recipe license expression and redistribution restrictions with the generated
 notices and selected dependency recipes before distribution.
@@ -123,16 +123,21 @@ hashes the archive once through a stable open file. Standalone staging still
 requires its caller's exact `--archive-sha256`.
 
 The complete payload goes to `DESTDIR/usr/pkg/lib/electron44`, followed by
-`bin/electron -> ../lib/electron44/electron`. Both destinations must be new;
-existing or redirected paths are refused. No target code runs. If another
-writer creates the link name after payload publication, installation fails and
+a mode 0755 POSIX shell launcher at `DESTDIR/usr/pkg/bin/electron`. It runs
+`exec /usr/pkg/lib/electron44/electron "$@"`. The real ELF path lets the NetBSD
+loader resolve its `$ORIGIN`-relative ELF search path to the directory that contains
+`libffmpeg.so`. The recipe lists the private ELF in `CHECK_SHLIBS_EXTRA` so
+pkgsrc checks its dependencies and records them in package metadata. Both
+destinations must be new. Existing or redirected paths
+cause installation to fail. No target code runs. If another writer creates
+the launcher name after payload publication, installation fails and
 preserves both that entry and the staged payload for diagnosis. The caller must
 recover its package-owned DESTDIR before retrying; this is not a live-root
 installer or a replacement operation.
 
 The `plist` action, with the same arguments, lists the installed regular files,
-links and empty directories for pkgsrc's `GENERATE_PLIST`. It refuses redirected
-parents and propagates directory-read errors. It does not substitute for the
+links and empty directories for pkgsrc's `GENERATE_PLIST`. It checks the launcher's
+type, mode and exact contents. It refuses redirected parents and propagates directory-read errors. It does not substitute for the
 recipe's runtime dependency metadata, loader validation or package lifecycle
 checks. The ordinary package build must first complete the existing source and
 toolchain checks and the selected controller build; a ZIP's location alone is
@@ -140,8 +145,9 @@ not evidence of that build.
 
 `probes/electron/tests/electron-package-install.py --sdk-source /absolute/EmberBSD-SDK`
 uses small synthetic ZIP/ELF inputs for payload preservation, relative links,
-PLIST, destination refusals, link races and read errors. It neither reads an
-existing production ZIP nor runs a compiler or target program. Ordinary recipe
+PLIST, launcher arguments and exit status, destination refusals, launcher races
+and read errors. It uses the host shell for the argument check. It does not read
+a production ZIP or run a compiler or target program. Ordinary recipe
 integration and target package acceptance remain separate work.
 
 ## BSD API boundaries

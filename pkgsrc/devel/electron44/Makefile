@@ -2,6 +2,7 @@
 # Target execution, GUI and hardware acceptance remain pending.
 
 DISTNAME=	electron-45.4.1
+PKGREVISION=	1
 CATEGORIES=	devel
 # The source owner prepares the complete pinned workspace separately.  The
 # controller verifies it; no prebuilt distribution ZIP is a build input.
@@ -22,6 +23,9 @@ LICENSE=	mit AND mpl-2.0 AND modified-bsd
 USE_CROSS_COMPILE=	yes
 USE_LANGUAGES=		c c++
 USE_TOOLS+=		pkg-config
+
+# Scan the private ELF even though bin/electron is a shell launcher.
+CHECK_SHLIBS_EXTRA+=	lib/electron44/electron
 
 # V8 requires executable memory; mark this ELF through pkgsrc's PaX owner.
 NOT_PAX_MPROTECT_SAFE+=	lib/electron44/electron
