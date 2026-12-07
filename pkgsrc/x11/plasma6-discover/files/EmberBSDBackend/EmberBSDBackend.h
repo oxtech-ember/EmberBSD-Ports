@@ -10,6 +10,7 @@
 #include <Transaction/Transaction.h>
 #include <resources/AbstractResourcesBackend.h>
 
+#include <QFileSystemWatcher>
 #include <QPointer>
 #include <QVector>
 
@@ -70,6 +71,9 @@ private:
         Filters filter;
     };
 
+    void refreshCatalogState();
+    void requestCatalogReload();
+    void scheduleCatalogReload();
     void reload();
     void applyCatalog(const QByteArray &output, const QString &failure, const QByteArray &details = {});
     void completePending();
@@ -81,6 +85,8 @@ private:
     QVector<EmberBSDResource *> m_resources;
     QVector<PendingSearch> m_pending;
     EmberUpdateState m_updateState;
+    QJsonObject m_catalogState;
+    QFileSystemWatcher m_packageInventory;
     EmberBSDResource *m_systemResource;
     StandardBackendUpdater *m_updater = nullptr;
     QProcess *m_process = nullptr;
@@ -88,6 +94,7 @@ private:
     QString m_error;
     QString m_binding;
     int m_desktopCount = 0;
+    bool m_catalogReloadPending = false;
     bool m_ready = false;
     bool m_installing = false;
 };

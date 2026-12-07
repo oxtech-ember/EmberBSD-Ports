@@ -30,6 +30,10 @@ set_target_properties(check-catalog PROPERTIES BUILD_RPATH "$<TARGET_FILE_DIR:Qt
 """
 
 CLIENT = """#!/bin/sh
+if [ "$#" -eq 3 ] && [ "$3" = check ]; then
+    /bin/sleep 0.25
+    exit 0
+fi
 [ "$#" -eq 1 ] && [ "$1" = catalog ] || exit 64
 case "$EMBER_DISCOVER_TEST_CASE" in
 hang) exec /bin/sleep 10 ;;
@@ -87,12 +91,30 @@ public:
     bool isDesktop() const { return false; }
 };
 
+class UpdateState {
+public:
+    QJsonObject value() const { return state; }
+    void refresh()
+    {
+        if (refreshed)
+            refreshed();
+    }
+
+    QJsonObject state;
+    std::function<void()> refreshed;
+};
+
 class EmberBSDBackend : public QObject {
 public:
     struct PendingSearch {
         QPointer<EmberBSDResultsStream> stream;
         Filters filter;
     };
+    void checkForUpdates();
+    void refreshCatalogState();
+    void requestCatalogReload();
+    void scheduleCatalogReload();
+    void installFinished();
     void reload();
     // APPLY_CATALOG_DECLARATION
     void completePending();
@@ -111,9 +133,14 @@ public:
 
     QVector<EmberBSDResource *> m_resources;
     QVector<PendingSearch> m_pending;
+    UpdateState m_updateState;
+    QJsonObject m_catalogState;
     QProcess *m_process = nullptr;
+    QProcess *m_checkProcess = nullptr;
     QString m_error;
     QString m_binding;
+    bool m_catalogReloadPending = false;
+    bool m_installing = false;
     bool m_ready = false;
     int m_desktopCount = 0;
     int completions = 0;
@@ -213,6 +240,62 @@ static void reloadDuringTimeoutCompletion()
 }
 
 
+static void setState(EmberBSDBackend &backend, const char *status, int checkedAt, const char *release, const char *package)
+{
+    backend.m_updateState.state = QJsonObject{
+        {"status", status}, {"checked_at", checkedAt}, {"release_id", release},
+        {"available", QJsonObject{{"packages", QJsonArray{package}}}},
+    };
+    backend.refreshCatalogState();
+}
+
+static void refreshFromState()
+{
+    EmberBSDBackend backend;
+    setState(backend, "idle", 1, "old", "curl-8.22");
+    require(!backend.m_process && !backend.m_catalogReloadPending, "startup eagerly loaded the store");
+    config = QStringLiteral("slow-ok");
+    qputenv("EMBER_DISCOVER_TEST_CASE", config.toUtf8());
+    backend.reload();
+    setState(backend, "checking", 2, "new", "curl-8.23");
+    setState(backend, "preparing", 2, "new", "curl-8.23");
+    require(!backend.m_catalogReloadPending, "progress queued a catalog read");
+    setState(backend, "available", 2, "new", "curl-8.23");
+    setState(backend, "available", 3, "newer", "curl-8.24");
+    require(backend.m_catalogReloadPending, "confirmed state during a read was lost");
+    pumpUntil([&] { return backend.completions == 2; });
+    require(backend.completions == 2 && !backend.m_catalogReloadPending, "state did not coalesce into one extra read");
+    setState(backend, "ready", 3, "newer", "curl-8.24");
+    QCoreApplication::processEvents();
+    require(!backend.m_process && !backend.m_catalogReloadPending, "status-only transition queued a read");
+
+    backend.m_installing = true;
+    backend.requestCatalogReload(); // The installed package database changed.
+    QCoreApplication::processEvents();
+    require(!backend.m_process && backend.m_catalogReloadPending, "inventory change replaced resources during installation");
+    backend.installFinished();
+    backend.requestCatalogReload(); // Transaction completion arrives before the queued read.
+    pumpUntil([&] { return backend.completions == 3; });
+    require(backend.completions == 3 && !backend.m_catalogReloadPending, "installation changes did not coalesce");
+}
+
+static void refreshAfterLateCheck()
+{
+    EmberBSDBackend backend;
+    config = QStringLiteral("ok");
+    qputenv("EMBER_DISCOVER_TEST_CASE", config.toUtf8());
+    setState(backend, "idle", 1, "old", "curl-8.22");
+    checkRequest(backend, 1, true);
+    backend.m_updateState.refreshed = [&] { setState(backend, "available", 2, "new", "curl-8.23"); };
+    catalogTimeoutMs = 100;
+    backend.checkForUpdates();
+    const QPointer<QProcess> check = backend.m_checkProcess;
+    pumpUntil([&] { return !backend.m_checkProcess; });
+    require(check && backend.errors == 1 && backend.completions == 1, "GUI timeout did not release only the manual check");
+    pumpUntil([&] { return !check && backend.completions == 2; });
+    require(!check && backend.completions == 2 && backend.errors == 1, "late check did not reload once");
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -222,6 +305,14 @@ int main(int argc, char **argv)
     qputenv("EMBER_DISCOVER_TEST_CASE", config.toUtf8());
     if (config == QStringLiteral("late-finished")) {
         reloadDuringTimeoutCompletion();
+        return 0;
+    }
+    if (config == QStringLiteral("shared-state")) {
+        refreshFromState();
+        return 0;
+    }
+    if (config == QStringLiteral("late-check")) {
+        refreshAfterLateCheck();
         return 0;
     }
     const QString originalClient = client;
@@ -261,8 +352,11 @@ def main():
     apply_catalog = method(source, "applyCatalog")
     signature = apply_catalog[:apply_catalog.index("{")].strip()
     stubs = STUBS.replace("// APPLY_CATALOG_DECLARATION", signature.replace("EmberBSDBackend::", "") + ";")
-    methods = "\n\n".join((method(source, "reload"), apply_catalog,
-                           method(source, "completePending"), method(source, "searchCatalog")))
+    check = method(source, "checkForUpdates").replace('QStringLiteral("/usr/pkg/bin/pkexec")', "client")
+    methods = "\n\n".join((method(source, "reload"), apply_catalog, method(source, "completePending"),
+                           method(source, "searchCatalog"), method(source, "refreshCatalogState"),
+                           method(source, "requestCatalogReload"), method(source, "scheduleCatalogReload"),
+                           method(source, "installFinished"), check))
     with tempfile.TemporaryDirectory(prefix="ember-discover-catalog-") as temp:
         root = Path(temp)
         (root / "main.cpp").write_text(stubs + methods + MAIN)
@@ -280,7 +374,7 @@ def main():
         subprocess.run(["cmake", "--build", str(build)], check=True,
                        stdout=subprocess.DEVNULL)
         failed = False
-        for case in ("ok", "missing", "error", "hang", "late-finished"):
+        for case in ("ok", "missing", "error", "hang", "late-finished", "shared-state", "late-check"):
             result = subprocess.run([build / "check-catalog", fixture, case],
                                     capture_output=True, text=True, timeout=8)
             if result.returncode:

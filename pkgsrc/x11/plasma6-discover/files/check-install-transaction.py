@@ -83,7 +83,7 @@ class InstallTransactionLifecycle(unittest.TestCase):
             success.index("finish();"),
             success.index("backend->m_updateState.refresh();"),
             success.index("setStatus(DoneStatus);"),
-            success.index("backend->reload();"),
+            success.index("backend->requestCatalogReload();"),
         ]
         self.assertEqual(order, sorted(order))
         self.assertIn("if (backend && reloadCatalog)", success)

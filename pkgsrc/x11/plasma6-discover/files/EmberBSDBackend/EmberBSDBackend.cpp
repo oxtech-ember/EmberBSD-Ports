@@ -84,10 +84,14 @@ EmberBSDBackend::EmberBSDBackend(QObject *parent)
         m_updater->setNeedsReboot(m_updateState.needsReboot());
         Q_EMIT emberUpdateStatusChanged();
         Q_EMIT m_systemResource->stateChanged();
+        refreshCatalogState();
     };
     connect(&m_updateState, &EmberUpdateState::changed, this, update);
     connect(m_updater, &StandardBackendUpdater::updatesCountChanged, this, &EmberBSDBackend::updatesCountChanged);
     m_updater->setNeedsReboot(m_updateState.needsReboot());
+    refreshCatalogState();
+    connect(&m_packageInventory, &QFileSystemWatcher::directoryChanged, this, &EmberBSDBackend::requestCatalogReload);
+    m_packageInventory.addPath(QStringLiteral("/usr/pkg/pkgdb"));
     // Populate the updater without advertising a change to the storefront.
     QTimer::singleShot(0, m_updater, &StandardBackendUpdater::cleanup);
 }
@@ -113,10 +117,49 @@ bool EmberBSDBackend::isValid() const
     return true;
 }
 
+void EmberBSDBackend::refreshCatalogState()
+{
+    const auto state = m_updateState.value();
+    const auto status = state.value(QStringLiteral("status")).toString();
+    const auto checked = state.value(QStringLiteral("checked_at"));
+    if (!checked.isDouble() || status == QLatin1String("checking") || status == QLatin1String("preparing"))
+        return;
+
+    const QJsonObject catalogState{
+        {QStringLiteral("checked_at"), checked},
+        {QStringLiteral("release_id"), state.value(QStringLiteral("release_id"))},
+        {QStringLiteral("packages"), state.value(QStringLiteral("available")).toObject().value(QStringLiteral("packages"))},
+    };
+    if (m_catalogState != catalogState) {
+        m_catalogState = catalogState;
+        requestCatalogReload();
+    }
+}
+
+void EmberBSDBackend::requestCatalogReload()
+{
+    // The first storefront search will read the current catalogue.
+    if (!m_ready && !m_process)
+        return;
+    m_catalogReloadPending = true;
+    scheduleCatalogReload();
+}
+
+void EmberBSDBackend::scheduleCatalogReload()
+{
+    if (!m_catalogReloadPending || m_process || m_installing)
+        return;
+    QTimer::singleShot(0, this, [this] {
+        if (m_catalogReloadPending && !m_process && !m_installing)
+            reload();
+    });
+}
+
 void EmberBSDBackend::reload()
 {
     if (m_process)
         return;
+    m_catalogReloadPending = false;
     auto *process = new QProcess(this);
     m_process = process;
     m_ready = false;
@@ -132,6 +175,7 @@ void EmberBSDBackend::reload()
         if (result == CatalogResult::TimedOut)
             process->kill();
         applyCatalog(process->readAllStandardOutput(), failure, details);
+        scheduleCatalogReload();
     };
     connect(process, &QProcess::finished, this, [process, complete](int code, QProcess::ExitStatus status) {
         process->deleteLater();
@@ -329,6 +373,7 @@ Transaction *EmberBSDBackend::refused(AbstractResource *app, Transaction::Role r
 void EmberBSDBackend::installFinished()
 {
     m_installing = false;
+    scheduleCatalogReload();
 }
 
 void EmberBSDBackend::reportInstall(const QString &text)
@@ -485,7 +530,7 @@ private:
         setProgress(100);
         setStatus(DoneStatus);
         if (backend && reloadCatalog)
-            backend->reload();
+            backend->requestCatalogReload();
     }
 
     // Every error path ends here: release the backend, then the terminal status.
@@ -573,29 +618,26 @@ void EmberBSDBackend::checkForUpdates()
     m_checkProcess = process;
     Q_EMIT fetchingUpdatesProgressChanged();
 
+    const QJsonObject initialCatalogState = m_catalogState;
     auto finish = [this, process, deadline](const QString &failure) {
         if (m_checkProcess != process)
             return;
         deadline->stop();
         m_checkProcess = nullptr;
-        m_updateState.refresh();
         Q_EMIT fetchingUpdatesProgressChanged();
-        if (!failure.isEmpty()) {
+        if (!failure.isEmpty())
             Q_EMIT passiveMessage(failure);
-            return;
-        }
-        // Refresh an open storefront, including a read of the previous index still in flight.
-        if (m_process)
-            connect(m_process, &QObject::destroyed, this, &EmberBSDBackend::reload);
-        else if (m_ready)
-            reload();
     };
     connect(process, &QProcess::errorOccurred, this, [process, finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
             finish(i18n("Could not check for updates.") + QLatin1Char('\n') + process->errorString());
     });
-    connect(process, &QProcess::finished, this, [process, finish](int code, QProcess::ExitStatus status) {
+    connect(process, &QProcess::finished, this, [this, process, finish, initialCatalogState](int code, QProcess::ExitStatus status) {
+        // A timed-out check can still publish a confirmed state.
+        m_updateState.refresh();
         if (status == QProcess::NormalExit && code == 0) {
+            if (m_catalogState == initialCatalogState)
+                requestCatalogReload();
             finish({});
             return;
         }
