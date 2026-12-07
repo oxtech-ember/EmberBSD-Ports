@@ -18,5 +18,5 @@ SHA1 (patch-libdiscover_resources_ResourcesProxyModel.cpp) = fa1b53f2a4f119164f2
 SHA1 (patch-notifier_DiscoverNotifier.cpp) = 8c9b14284d53975349524205096b4c870891ee94
 SHA1 (patch-notifier_DiscoverNotifier.h) = c92486174ba1ed8219257ce1625da1a2d919a83e
 SHA1 (patch-notifier_NotifierItem.cpp) = 4b8f369c08d99aa0aa444bc4c190cb72823641de
-SHA1 (patch-po_ru_libdiscover.po) = 12e1a6ca0418bb852538f42f9e359de9fc36913f
+SHA1 (patch-po_ru_libdiscover.po) = f3c1ccea8056364a7132614fd8121b6c69b7a2b1
 SHA1 (patch-po_ru_plasma-discover.po) = 9cb2b5219861a60f53413a9aefc11b640842def7
