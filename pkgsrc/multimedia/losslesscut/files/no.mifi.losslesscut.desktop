@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LosslessCut
+Comment=Trim video and audio without re-encoding
+Comment[ru]=Обрезка видео и аудио без перекодирования
+Exec=@PREFIX@/bin/losslesscut %F
+Icon=no.mifi.losslesscut
+Terminal=false
+Categories=AudioVideo;AudioVideoEditing;
+MimeType=video/mp4;video/mpeg;video/quicktime;video/webm;video/x-matroska;video/x-msvideo;audio/mpeg;audio/ogg;audio/flac;audio/wav;
+StartupWMClass=losslesscut

@@ -1,0 +1,11 @@
+$NetBSD$
+
+BLAKE2s (losslesscut-3.70.2-2610284b6c9a68db124a7a2ef436464ce41ea1d2.tar.gz) = 71565b521fc8d76fe5c48f572e173434b8d078155822557ded3765dcec6896ab
+SHA512 (losslesscut-3.70.2-2610284b6c9a68db124a7a2ef436464ce41ea1d2.tar.gz) = e591b78c2aa67571b947068ca8119e1ffc6fe920555d9378ab40bd07267f50ad29dc8f37f7766aefd21e9ebc45c9ff343c16ddf42c1a1ad23ff02b28a6339917
+Size (losslesscut-3.70.2-2610284b6c9a68db124a7a2ef436464ce41ea1d2.tar.gz) = 2975997 bytes
+SHA1 (patch-src_main_ffmpeg.ts) = 808b5916c2705879cf2f56bc1dd1fc80e616a5f5
+SHA1 (patch-src_main_i18nCommon.ts) = c6c728e87272cdae681bdfdf927bda3947a945aa
+SHA1 (patch-src_main_logger.ts) = 1630d17b7b72d5d1d4551f97ba63e4caf25b1ca8
+SHA1 (patch-src_preload_index.ts) = e74ff3e549d05ad111913e12dcbde6a7cc2f1936
+SHA1 (patch-src_renderer_src_ffmpeg.ts) = dc40136d69f0dc78230ed411fb36378fbb7e43b2
+SHA1 (patch-src_renderer_src_hooks_useFfmpegOperations.ts) = f6ef29a011905cbd87aa3567482960d2f60c118a

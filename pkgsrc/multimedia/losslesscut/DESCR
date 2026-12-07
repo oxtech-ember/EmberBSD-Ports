@@ -1,0 +1,3 @@
+LosslessCut is a graphical editor for trimming, splitting and joining media.
+It can copy streams without re-encoding. It uses the system Electron runtime
+and the FFmpeg and FFprobe tools from the ffmpeg9 package.

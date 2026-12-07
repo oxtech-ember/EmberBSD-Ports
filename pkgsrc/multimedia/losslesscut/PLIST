@@ -1,0 +1,8 @@
+bin/losslesscut
+lib/losslesscut/app.asar
+lib/losslesscut/ffmpeg
+lib/losslesscut/ffprobe
+share/applications/no.mifi.losslesscut.desktop
+share/doc/losslesscut/LICENSE
+share/doc/losslesscut/licenses.txt
+share/icons/hicolor/scalable/apps/no.mifi.losslesscut.svg
