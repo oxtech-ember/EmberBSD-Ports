@@ -67,7 +67,7 @@ class ComponentPolicy(unittest.TestCase):
     def test_milou_is_a_component_and_installed_state_is_not_a_reinstall(self):
         self.assertTrue(is_component("plasma6-milou", "package", False))
         self.assertEqual(catalog_state("installed"), "Installed")
-        self.assertIn("m_component = !m_desktop && isPlasmaComponent", RESOURCE)
+        self.assertIn("m_catalog.component = !m_desktop && isPlasmaComponent", RESOURCE)
         self.assertIn("if (!desktop.isEmpty())", RESOURCE)
 
     def test_available_component_uses_the_same_signed_name(self):
@@ -98,7 +98,7 @@ class ComponentPolicy(unittest.TestCase):
         self.assertIn("<Category>components</Category>", CATEGORIES)
         self.assertIn("<Name>All packages</Name>", CATEGORIES)
         self.assertIn('category == QLatin1String("components")', RESOURCE)
-        self.assertIn("return m_component;", RESOURCE)
+        self.assertIn("return m_catalog.component;", RESOURCE)
 
     def test_search_keeps_application_and_package_filters(self):
         self.assertIn('matchesCategoryName(QStringLiteral("components"))', BACKEND)
@@ -111,8 +111,8 @@ class ComponentPolicy(unittest.TestCase):
         self.assertIn("QTimer::singleShot(0, this, [this]", BACKEND)
 
     def test_states_and_transactions_stay_on_the_signed_catalog(self):
-        self.assertIn('m_action == QLatin1String("installed")', RESOURCE)
-        self.assertIn('m_action == QLatin1String("upgrade")', RESOURCE)
+        self.assertIn('m_catalog.action == QLatin1String("installed")', RESOURCE)
+        self.assertIn('m_catalog.action == QLatin1String("upgrade")', RESOURCE)
         self.assertIn("catalogAction() != QLatin1String(\"available\")", BACKEND)
         self.assertIn("return refused(app, Transaction::RemoveRole);", BACKEND)
         self.assertIn("i18nc(\"@action:button\", \"Install\")", BUTTON)

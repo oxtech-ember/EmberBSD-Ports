@@ -103,7 +103,7 @@ class InstallTransactionLifecycle(unittest.TestCase):
 
     def test_install_is_refused_during_a_reload(self):
         install = SOURCE[END:SOURCE.index("Transaction *EmberBSDBackend::removeApplication")]
-        condition = re.search(r"if \((.*?)\)\s*return refused\(app, Transaction::InstallRole\);", install[install.index("if (!resource"):], re.S).group(1)
+        condition = re.search(r"if \((.*?)\)\s*return refused\(app, Transaction::InstallRole\);", install[install.index("if (!m_resources.contains(resource)"):], re.S).group(1)
         self.assertIn("m_installing", condition)
         self.assertIn("m_process", condition)
 

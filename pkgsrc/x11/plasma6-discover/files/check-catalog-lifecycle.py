@@ -46,11 +46,13 @@ echo '{"schema":"emberbsd.catalog-index.v1","release_id":"fixture","desktop_bind
 STUBS = r"""
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
 #include <QProcess>
+#include <QSet>
 #include <QString>
 #include <QThread>
 #include <QTimer>
@@ -85,10 +87,46 @@ using EmberBSDResultsStream = ResultsStream;
 
 class EmberBSDResource : public QObject {
 public:
-    EmberBSDResource(const QJsonObject &, const QJsonObject &, const QString &, QObject *parent)
+    enum State { None, Installed, Broken };
+    EmberBSDResource(const QJsonObject &package, const QJsonObject &desktop, const QString &release, QObject *parent)
         : QObject(parent)
-    {}
-    bool isDesktop() const { return false; }
+        , m_desktopId(desktop.value("id").toString())
+        , m_packageId(package.value("base").toString())
+        , m_root(package.value("root").toString())
+    {
+        m_catalog.version = package.value("version").toString();
+        m_catalog.action = package.value("action").toString();
+        m_catalog.installedPackage = package.value("installed_pkgname").toString();
+        m_catalog.releaseId = release;
+        m_catalog.name = desktop.value("name").toString();
+        m_catalog.icon = desktop.value("icon").toString();
+        if (!m_desktopId.isEmpty()) {
+            m_catalog.exec = {"fixture"};
+            m_catalog.state = Installed;
+        }
+    }
+    bool isDesktop() const { return !m_desktopId.isEmpty(); }
+    QStringList catalogKey() const;
+    void updateFrom(EmberBSDResource &replacement);
+    void invalidate();
+    void stateChanged() { ++states; ++versions; ++sizes; }
+    void versionsChanged() { ++versions; }
+    void sizeChanged() { ++sizes; }
+    void iconChanged() { ++icons; }
+    void longDescriptionChanged() { ++descriptions; }
+    void metadataChanged() { ++metadata; }
+
+    // METADATA_DECLARATION
+    QString m_desktopId;
+    QString m_packageId;
+    QString m_root;
+    Metadata m_catalog;
+    int states = 0;
+    int versions = 0;
+    int sizes = 0;
+    int icons = 0;
+    int descriptions = 0;
+    int metadata = 0;
 };
 
 class UpdateState {
@@ -128,7 +166,11 @@ public:
         if (completed)
             completed();
     }
-    void resourceRemoved(EmberBSDResource *) {}
+    void resourceRemoved(EmberBSDResource *resource)
+    {
+        if (removed)
+            removed(resource);
+    }
     void allDataChanged(const QVector<QByteArray> &) {}
 
     QVector<EmberBSDResource *> m_resources;
@@ -146,6 +188,7 @@ public:
     int completions = 0;
     int errors = 0;
     std::function<void()> completed;
+    std::function<void(EmberBSDResource *)> removed;
 };
 """
 
@@ -296,6 +339,55 @@ static void refreshAfterLateCheck()
     require(!check && backend.completions == 2 && backend.errors == 1, "late check did not reload once");
 }
 
+static void retainOpenDetail()
+{
+    EmberBSDBackend backend;
+    auto apply = [&](const QString &version, const QString &action, const QString &name, bool desktop) {
+        QJsonObject package{
+            {"root", "www/ember-browser"}, {"base", "ember-browser"},
+            {"version", version}, {"pkgname", "ember-browser-" + version}, {"action", action},
+        };
+        if (desktop) {
+            package.insert("role", "desktop");
+            package.insert("desktops", QJsonArray{
+                QJsonObject{{"id", "browser"}, {"name", name}, {"icon", name}},
+                QJsonObject{{"id", "private-browser"}, {"name", "Private browser"}},
+            });
+        }
+        backend.applyCatalog(QJsonDocument(QJsonObject{
+            {"schema", "emberbsd.catalog-index.v1"}, {"release_id", "fixture"},
+            {"packages", QJsonArray{package}},
+        }).toJson(), {});
+    };
+    apply("1.0", "installed", "Browser", true);
+    require(backend.m_resources.size() == 2, "desktop identities were collapsed");
+    QPointer<EmberBSDResource> detail = backend.m_resources.first();
+    QPointer<EmberBSDResource> second = backend.m_resources.last();
+    apply("1.0", "installed", "Browser", true);
+    require(detail == backend.m_resources.first() && detail->versions == 0 && detail->metadata == 0,
+            "unchanged detail was replaced or notified");
+    apply("2.0", "upgrade", "New Browser", true);
+    require(detail == backend.m_resources.first() && second == backend.m_resources.last(), "open details lost QObject identity");
+    require(detail->m_catalog.version == "2.0" && detail->m_catalog.action == "upgrade"
+                && detail->m_catalog.name == "New Browser" && detail->versions == 1 && detail->states == 1
+                && detail->metadata == 1 && detail->icons == 1 && detail->descriptions == 1,
+            "retained detail did not get fresh fields and notifications");
+
+    int removed = 0;
+    backend.removed = [&](EmberBSDResource *resource) {
+        ++removed;
+        require(resource == detail || resource == second, "unexpected resource announced removed");
+        require(resource->m_catalog.action.isEmpty() && resource->m_catalog.exec.isEmpty()
+                    && resource->m_catalog.state == EmberBSDResource::Broken,
+                "removed resource remained actionable during removal signal");
+    };
+    apply("2.0", "available", {}, false);
+    require(removed == 2 && backend.m_resources.size() == 1 && backend.m_resources.first() != detail,
+            "removed desktop leaked into the package search");
+    pumpUntil([&] { return !detail && !second; });
+    require(!detail && !second, "retired detail resources were not released");
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -315,6 +407,10 @@ int main(int argc, char **argv)
         refreshAfterLateCheck();
         return 0;
     }
+    if (config == QStringLiteral("retain-detail")) {
+        retainOpenDetail();
+        return 0;
+    }
     const QString originalClient = client;
     if (config == QStringLiteral("missing"))
         client = originalClient + QStringLiteral(".not-found");
@@ -329,8 +425,8 @@ int main(int argc, char **argv)
 """
 
 
-def method(source, name):
-    start = re.search(rf"(?m)^.*\bEmberBSDBackend::{name}\(", source).start()
+def method(source, name, owner="EmberBSDBackend"):
+    start = re.search(rf"(?m)^.*\b{owner}::{name}\(", source).start()
     opening = source.index("{", start)
     depth = 0
     for pos in range(opening, len(source)):
@@ -352,11 +448,17 @@ def main():
     apply_catalog = method(source, "applyCatalog")
     signature = apply_catalog[:apply_catalog.index("{")].strip()
     stubs = STUBS.replace("// APPLY_CATALOG_DECLARATION", signature.replace("EmberBSDBackend::", "") + ";")
+    resource = args.source.with_name("EmberBSDResource.cpp").read_text()
+    header = args.source.with_name("EmberBSDResource.h").read_text()
+    metadata = re.search(r"(?ms)^    struct Metadata \{.*?^    \};", header).group()
+    stubs = stubs.replace("    // METADATA_DECLARATION", metadata)
+    resource_methods = tuple(method(resource, name, "EmberBSDResource")
+                             for name in ("catalogKey", "updateFrom", "invalidate"))
     check = method(source, "checkForUpdates").replace('QStringLiteral("/usr/pkg/bin/pkexec")', "client")
     methods = "\n\n".join((method(source, "reload"), apply_catalog, method(source, "completePending"),
                            method(source, "searchCatalog"), method(source, "refreshCatalogState"),
                            method(source, "requestCatalogReload"), method(source, "scheduleCatalogReload"),
-                           method(source, "installFinished"), check))
+                           method(source, "installFinished"), check, *resource_methods))
     with tempfile.TemporaryDirectory(prefix="ember-discover-catalog-") as temp:
         root = Path(temp)
         (root / "main.cpp").write_text(stubs + methods + MAIN)
@@ -374,7 +476,7 @@ def main():
         subprocess.run(["cmake", "--build", str(build)], check=True,
                        stdout=subprocess.DEVNULL)
         failed = False
-        for case in ("ok", "missing", "error", "hang", "late-finished", "shared-state", "late-check"):
+        for case in ("ok", "missing", "error", "hang", "late-finished", "shared-state", "late-check", "retain-detail"):
             result = subprocess.run([build / "check-catalog", fixture, case],
                                     capture_output=True, text=True, timeout=8)
             if result.returncode:

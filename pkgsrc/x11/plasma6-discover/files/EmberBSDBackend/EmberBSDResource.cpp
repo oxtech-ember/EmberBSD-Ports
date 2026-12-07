@@ -12,6 +12,7 @@
 #include <QJsonArray>
 #include <QLocale>
 #include <QProcess>
+#include <utility>
 
 namespace {
 QString canonicalInside(const QString &prefix, const QString &path)
@@ -85,25 +86,27 @@ QString desktopDescription(const QString &path, const QString &catalogComment)
 
 EmberBSDResource::EmberBSDResource(const QJsonObject &package, const QJsonObject &desktop, const QString &releaseId, AbstractResourcesBackend *parent)
     : AbstractResource(parent)
-    , m_repository(package.value(QStringLiteral("repository")).toString())
     , m_packageId(package.value(QStringLiteral("base")).toString())
-    , m_version(package.value(QStringLiteral("version")).toString())
     , m_root(package.value(QStringLiteral("root")).toString())
-    , m_role(package.value(QStringLiteral("catalog_role")).toString(package.value(QStringLiteral("role")).toString()))
-    , m_action(package.value(QStringLiteral("action")).toString())
-    , m_installedPackage(package.value(QStringLiteral("installed_pkgname")).toString())
-    , m_releaseId(releaseId)
-    , m_prefix(package.value(QStringLiteral("prefix")).toString())
-    , m_size(static_cast<quint64>(package.value(QStringLiteral("size")).toDouble()))
+    , m_catalog{
+        .repository = package.value(QStringLiteral("repository")).toString(),
+        .version = package.value(QStringLiteral("version")).toString(),
+        .role = package.value(QStringLiteral("catalog_role")).toString(package.value(QStringLiteral("role")).toString()),
+        .action = package.value(QStringLiteral("action")).toString(),
+        .installedPackage = package.value(QStringLiteral("installed_pkgname")).toString(),
+        .releaseId = releaseId,
+        .prefix = package.value(QStringLiteral("prefix")).toString(),
+        .size = static_cast<quint64>(package.value(QStringLiteral("size")).toDouble()),
+    }
 {
-    if (m_action == QLatin1String("upgrade") || m_action == QLatin1String("installed") || m_action == QLatin1String("installed-newer") || m_action == QLatin1String("version-uncompared"))
-        m_state = Installed;
+    if (m_catalog.action == QLatin1String("upgrade") || m_catalog.action == QLatin1String("installed") || m_catalog.action == QLatin1String("installed-newer") || m_catalog.action == QLatin1String("version-uncompared"))
+        m_catalog.state = Installed;
 
     if (!desktop.isEmpty()) {
         const QString relative = desktop.value(QStringLiteral("file")).toString();
-        const QString desktopPath = canonicalInside(m_prefix, m_prefix + QLatin1Char('/') + relative);
+        const QString desktopPath = canonicalInside(m_catalog.prefix, m_catalog.prefix + QLatin1Char('/') + relative);
         const bool desktopLocation = !relative.contains(QLatin1String("..")) && relative.startsWith(QLatin1String("share/applications/")) && relative.endsWith(QLatin1String(".desktop"))
-            && desktopPath.startsWith(QFileInfo(m_prefix).canonicalFilePath() + QStringLiteral("/share/applications/"));
+            && desktopPath.startsWith(QFileInfo(m_catalog.prefix).canonicalFilePath() + QStringLiteral("/share/applications/"));
         QStringList exec;
         const QJsonArray argv = desktop.value(QStringLiteral("exec")).toArray();
         for (const QJsonValue &value : argv) {
@@ -116,35 +119,35 @@ EmberBSDResource::EmberBSDResource(const QJsonObject &package, const QJsonObject
         }
         QString program;
         if (!exec.isEmpty())
-            program = canonicalInside(m_prefix, exec.first());
+            program = canonicalInside(m_catalog.prefix, exec.first());
         const QString name = localizedValue(desktop.value(QStringLiteral("names")).toObject());
         const QString fallbackName = desktop.value(QStringLiteral("name")).toString();
         if (desktopLocation && !program.isEmpty() && QFileInfo(program).isExecutable() && !(name.isEmpty() && fallbackName.isEmpty())) {
             exec[0] = program;
             m_desktop = true;
-            m_role = QStringLiteral("desktop");
+            m_catalog.role = QStringLiteral("desktop");
             m_desktopId = desktop.value(QStringLiteral("id")).toString();
             if (m_desktopId.isEmpty())
                 m_desktopId = QFileInfo(relative).completeBaseName();
-            m_name = name.isEmpty() ? fallbackName : name;
-            m_comment = desktopDescription(desktopPath, desktop.value(QStringLiteral("comment")).toString());
-            m_desktopFile = relative;
-            m_desktopPackage = desktop.value(QStringLiteral("pkgname")).toString();
-            m_exec = exec;
+            m_catalog.name = name.isEmpty() ? fallbackName : name;
+            m_catalog.comment = desktopDescription(desktopPath, desktop.value(QStringLiteral("comment")).toString());
+            m_catalog.desktopFile = relative;
+            m_catalog.desktopPackage = desktop.value(QStringLiteral("pkgname")).toString();
+            m_catalog.exec = exec;
             const QString icon = desktop.value(QStringLiteral("icon")).toString();
             if (icon.contains(QLatin1Char('/')))
-                m_icon = canonicalInside(m_prefix, icon);
+                m_catalog.icon = canonicalInside(m_catalog.prefix, icon);
             else if (!icon.isEmpty() && !icon.contains(QLatin1String("..")))
-                m_icon = icon;
+                m_catalog.icon = icon;
             for (const QJsonValue &category : desktop.value(QStringLiteral("categories")).toArray()) {
                 const QString text = category.toString();
                 if (!text.isEmpty() && !text.contains(QLatin1Char('/')) && !text.contains(QLatin1Char('\n')))
-                    m_categories.append(text);
+                    m_catalog.categories.append(text);
             }
         }
     }
     const QString catalogRole = package.value(QStringLiteral("catalog_role")).toString(package.value(QStringLiteral("role")).toString());
-    m_component = !m_desktop && isPlasmaComponent(m_packageId, catalogRole);
+    m_catalog.component = !m_desktop && isPlasmaComponent(m_packageId, catalogRole);
 }
 
 QString EmberBSDResource::packageName() const
@@ -154,13 +157,13 @@ QString EmberBSDResource::packageName() const
 
 QString EmberBSDResource::name() const
 {
-    return m_desktop ? m_name : m_packageId;
+    return m_desktop ? m_catalog.name : m_packageId;
 }
 
 QString EmberBSDResource::comment()
 {
-    if (m_desktop && !m_comment.isEmpty())
-        return m_comment;
+    if (m_desktop && !m_catalog.comment.isEmpty())
+        return m_catalog.comment;
     return m_root;
 }
 
@@ -168,18 +171,18 @@ QString EmberBSDResource::longDescription()
 {
     if (m_desktop) {
         return i18n("Desktop file %1 from installed package %2, catalog root %3, signed current %4. The name and icon come from that file. The signed catalog records the package only.",
-                    m_desktopFile,
-                    m_desktopPackage,
+                    m_catalog.desktopFile,
+                    m_catalog.desktopPackage,
                     m_root,
-                    m_releaseId);
+                    m_catalog.releaseId);
     }
-    if (m_component) {
+    if (m_catalog.component) {
         return i18n("Plasma component %1 from signed catalog %2, root %3. No standalone desktop launcher is recorded. Install uses the signed package. Remove stays unavailable.",
-                    m_version,
-                    m_releaseId,
+                    m_catalog.version,
+                    m_catalog.releaseId,
                     m_root);
     }
-    return i18n("Signed package %1 from %2. Catalog root %3. This is not a desktop application.", m_version, m_releaseId, m_root);
+    return i18n("Signed package %1 from %2. Catalog root %3. This is not a desktop application.", m_catalog.version, m_catalog.releaseId, m_root);
 }
 
 QString EmberBSDResource::appstreamId() const
@@ -189,14 +192,14 @@ QString EmberBSDResource::appstreamId() const
 
 QVariant EmberBSDResource::icon() const
 {
-    return m_icon.isEmpty() ? QStringLiteral("package-x-generic") : m_icon;
+    return m_catalog.icon.isEmpty() ? QStringLiteral("package-x-generic") : m_catalog.icon;
 }
 
 AbstractResource::Type EmberBSDResource::type() const
 {
     if (m_desktop)
         return Application;
-    if (m_role == QLatin1String("library"))
+    if (m_catalog.role == QLatin1String("library"))
         return System;
     return ApplicationSupport;
 }
@@ -217,19 +220,19 @@ void EmberBSDResource::fetchChangelog()
 
 bool EmberBSDResource::canExecute() const
 {
-    return m_desktop && !m_exec.isEmpty() && (m_state == Installed || m_state == Upgradeable);
+    return m_desktop && !m_catalog.exec.isEmpty() && (m_catalog.state == Installed || m_catalog.state == Upgradeable);
 }
 
 void EmberBSDResource::invokeApplication() const
 {
     if (!canExecute())
         return;
-    QProcess::startDetached(m_exec.first(), m_exec.mid(1));
+    QProcess::startDetached(m_catalog.exec.first(), m_catalog.exec.mid(1));
 }
 
 AbstractResource::State EmberBSDResource::state()
 {
-    return m_state;
+    return m_catalog.state;
 }
 
 bool EmberBSDResource::hasCategory(const QString &category) const
@@ -237,12 +240,12 @@ bool EmberBSDResource::hasCategory(const QString &category) const
     if (category == QLatin1String("packages"))
         return true;
     if (category == QLatin1String("components"))
-        return m_component;
+        return m_catalog.component;
     if (!m_desktop)
         return false;
     if (category == QLatin1String("desktop") || category == QLatin1String("applications"))
         return true;
-    return m_categories.contains(category);
+    return m_catalog.categories.contains(category);
 }
 
 bool EmberBSDResource::isRemovable() const
@@ -252,18 +255,18 @@ bool EmberBSDResource::isRemovable() const
 
 QString EmberBSDResource::installedVersion() const
 {
-    const int split = m_installedPackage.lastIndexOf(QLatin1Char('-'));
-    return split > 0 ? m_installedPackage.mid(split + 1) : QString();
+    const int split = m_catalog.installedPackage.lastIndexOf(QLatin1Char('-'));
+    return split > 0 ? m_catalog.installedPackage.mid(split + 1) : QString();
 }
 
 QString EmberBSDResource::availableVersion() const
 {
-    return m_version;
+    return m_catalog.version;
 }
 
 QString EmberBSDResource::origin() const
 {
-    return m_repository;
+    return m_catalog.repository;
 }
 
 QString EmberBSDResource::section()
@@ -273,7 +276,7 @@ QString EmberBSDResource::section()
 
 quint64 EmberBSDResource::size()
 {
-    return m_size;
+    return m_catalog.size;
 }
 
 QString EmberBSDResource::author() const
@@ -308,7 +311,7 @@ bool EmberBSDResource::isDesktop() const
 
 bool EmberBSDResource::isComponent() const
 {
-    return m_component;
+    return m_catalog.component;
 }
 
 QString EmberBSDResource::packageRoot() const
@@ -318,12 +321,50 @@ QString EmberBSDResource::packageRoot() const
 
 QString EmberBSDResource::catalogAction() const
 {
-    return m_action;
+    return m_catalog.action;
 }
 
 bool EmberBSDResource::matchesText(const QString &text) const
 {
-    const QString note = (m_desktop && !m_comment.isEmpty()) ? m_comment : m_root;
+    const QString note = (m_desktop && !m_catalog.comment.isEmpty()) ? m_catalog.comment : m_root;
     return name().contains(text, Qt::CaseInsensitive) || packageName().contains(text, Qt::CaseInsensitive) || note.contains(text, Qt::CaseInsensitive)
         || appstreamId().contains(text, Qt::CaseInsensitive);
+}
+
+QStringList EmberBSDResource::catalogKey() const
+{
+    return {m_root, m_packageId, m_desktopId};
+}
+
+void EmberBSDResource::updateFrom(EmberBSDResource &replacement)
+{
+    const Metadata previous = std::exchange(m_catalog, std::move(replacement.m_catalog));
+    if (previous.state != m_catalog.state || previous.action != m_catalog.action) {
+        // AbstractResource forwards stateChanged to versionsChanged and sizeChanged.
+        Q_EMIT stateChanged();
+    } else {
+        if (previous.version != m_catalog.version || previous.installedPackage != m_catalog.installedPackage)
+            Q_EMIT versionsChanged();
+        if (previous.size != m_catalog.size)
+            Q_EMIT sizeChanged();
+    }
+    if (previous.icon != m_catalog.icon)
+        Q_EMIT iconChanged();
+    if (previous.version != m_catalog.version || previous.releaseId != m_catalog.releaseId
+        || previous.desktopFile != m_catalog.desktopFile || previous.desktopPackage != m_catalog.desktopPackage
+        || previous.component != m_catalog.component)
+        Q_EMIT longDescriptionChanged();
+    if (previous.name != m_catalog.name || previous.comment != m_catalog.comment
+        || previous.repository != m_catalog.repository || previous.role != m_catalog.role
+        || previous.exec != m_catalog.exec || previous.state != m_catalog.state)
+        Q_EMIT metadataChanged();
+}
+
+void EmberBSDResource::invalidate()
+{
+    m_catalog.action.clear();
+    m_catalog.exec.clear();
+    m_catalog.state = Broken;
+    Q_EMIT stateChanged();
+    Q_EMIT metadataChanged();
 }
