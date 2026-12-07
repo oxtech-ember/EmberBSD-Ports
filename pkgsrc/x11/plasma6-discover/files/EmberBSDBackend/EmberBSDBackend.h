@@ -84,6 +84,7 @@ private:
     EmberBSDResource *m_systemResource;
     StandardBackendUpdater *m_updater = nullptr;
     QProcess *m_process = nullptr;
+    QProcess *m_checkProcess = nullptr;
     QString m_error;
     QString m_binding;
     int m_desktopCount = 0;

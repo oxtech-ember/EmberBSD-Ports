@@ -107,6 +107,7 @@ public:
             completed();
     }
     void resourceRemoved(EmberBSDResource *) {}
+    void allDataChanged(const QVector<QByteArray> &) {}
 
     QVector<EmberBSDResource *> m_resources;
     QVector<PendingSearch> m_pending;
