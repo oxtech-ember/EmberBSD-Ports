@@ -343,9 +343,10 @@ static void retainOpenDetail()
 {
     EmberBSDBackend backend;
     auto apply = [&](const QString &version, const QString &action, const QString &name, bool desktop) {
+        const QString pkgname = "ember-browser-" + version;
         QJsonObject package{
             {"root", "www/ember-browser"}, {"base", "ember-browser"},
-            {"version", version}, {"pkgname", "ember-browser-" + version}, {"action", action},
+            {"version", version}, {"pkgname", pkgname}, {"action", action},
         };
         if (desktop) {
             package.insert("role", "desktop");
@@ -357,7 +358,7 @@ static void retainOpenDetail()
         backend.applyCatalog(QJsonDocument(QJsonObject{
             {"schema", "emberbsd.catalog-index.v1"}, {"release_id", "fixture"},
             {"packages", QJsonArray{package}},
-        }).toJson(), {});
+        }).toJson(), {}, {});
     };
     apply("1.0", "installed", "Browser", true);
     require(backend.m_resources.size() == 2, "desktop identities were collapsed");
