@@ -12,6 +12,7 @@
 
 #include <QFileSystemWatcher>
 #include <QPointer>
+#include <QTimer>
 #include <QVector>
 
 class EmberBSDResource;
@@ -74,6 +75,7 @@ private:
     void refreshCatalogState();
     void requestCatalogReload();
     void scheduleCatalogReload();
+    bool catalogUpdateBusy() const;
     void reload();
     void applyCatalog(const QByteArray &output, const QString &failure, const QByteArray &details = {});
     void completePending();
@@ -87,6 +89,7 @@ private:
     EmberUpdateState m_updateState;
     QJsonObject m_catalogState;
     QFileSystemWatcher m_packageInventory;
+    QTimer m_catalogReloadTimer;
     EmberBSDResource *m_systemResource;
     StandardBackendUpdater *m_updater = nullptr;
     QProcess *m_process = nullptr;
@@ -95,6 +98,7 @@ private:
     QString m_binding;
     int m_desktopCount = 0;
     bool m_catalogReloadPending = false;
+    bool m_catalogRetried = false;
     bool m_ready = false;
     bool m_installing = false;
 };

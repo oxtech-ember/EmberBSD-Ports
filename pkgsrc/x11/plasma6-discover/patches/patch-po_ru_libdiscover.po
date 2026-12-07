@@ -4,7 +4,7 @@ Translate the EmberBSD categories, cards, update status, and errors.
 
 --- po/ru/libdiscover.po.orig
 +++ po/ru/libdiscover.po
-@@ -4606,3 +4606,177 @@
+@@ -4606,3 +4606,181 @@
  #~ msgctxt "@status describes a past-tense action"
  #~ msgid "Installed"
  #~ msgstr "установлен"
@@ -182,3 +182,7 @@ Translate the EmberBSD categories, cards, update status, and errors.
 +#, kde-format
 +msgid "Could not check for updates."
 +msgstr "Не удалось проверить наличие обновлений."
++
++#, kde-format
++msgid "An update is in progress. The package catalog will refresh when it finishes."
++msgstr "Идёт обновление. Каталог пакетов обновится после его завершения."

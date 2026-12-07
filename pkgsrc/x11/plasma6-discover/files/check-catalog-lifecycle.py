@@ -38,6 +38,7 @@ fi
 case "$EMBER_DISCOVER_TEST_CASE" in
 hang) exec /bin/sleep 10 ;;
 error) echo 'Catalog fixture error' >&2; exit 7 ;;
+raced-error) /bin/sleep 0.15; echo 'Catalog fixture error' >&2; exit 7 ;;
 slow-ok) /bin/sleep 0.05 ;;
 esac
 echo '{"schema":"emberbsd.catalog-index.v1","release_id":"fixture","desktop_binding":"unavailable","counts":{"total":1},"packages":[{"base":"curl","version":"8.23.0","pkgname":"curl-8.23.0"}]}'
@@ -66,6 +67,7 @@ static QString client;
 static QString config;
 // Use a short timeout while keeping the production QTimer call unchanged.
 int catalogTimeoutMs = 2000;
+constexpr int catalogSettleMs = 20;
 
 QString i18n(const char *message) { return QString::fromUtf8(message); }
 QString i18n(const char *message, const QString &argument) { return QString::fromUtf8(message).arg(argument); }
@@ -148,10 +150,17 @@ public:
         QPointer<EmberBSDResultsStream> stream;
         Filters filter;
     };
+    EmberBSDBackend()
+    {
+        m_catalogReloadTimer.setSingleShot(true);
+        connect(&m_catalogReloadTimer, &QTimer::timeout, this, &EmberBSDBackend::reload);
+    }
+
     void checkForUpdates();
     void refreshCatalogState();
     void requestCatalogReload();
     void scheduleCatalogReload();
+    bool catalogUpdateBusy() const;
     void installFinished();
     void reload();
     // APPLY_CATALOG_DECLARATION
@@ -177,15 +186,18 @@ public:
     QVector<PendingSearch> m_pending;
     UpdateState m_updateState;
     QJsonObject m_catalogState;
+    QTimer m_catalogReloadTimer;
     QProcess *m_process = nullptr;
     QProcess *m_checkProcess = nullptr;
     QString m_error;
     QString m_binding;
     bool m_catalogReloadPending = false;
+    bool m_catalogRetried = false;
     bool m_installing = false;
     bool m_ready = false;
     int m_desktopCount = 0;
     int completions = 0;
+    int catalogReads = 0;
     int errors = 0;
     std::function<void()> completed;
     std::function<void(EmberBSDResource *)> removed;
@@ -306,8 +318,9 @@ static void refreshFromState()
     setState(backend, "available", 2, "new", "curl-8.23");
     setState(backend, "available", 3, "newer", "curl-8.24");
     require(backend.m_catalogReloadPending, "confirmed state during a read was lost");
-    pumpUntil([&] { return backend.completions == 2; });
-    require(backend.completions == 2 && !backend.m_catalogReloadPending, "state did not coalesce into one extra read");
+    pumpUntil([&] { return backend.completions == 1; });
+    require(backend.catalogReads == 2 && backend.completions == 1 && !backend.m_catalogReloadPending,
+            "state did not coalesce into one extra read");
     setState(backend, "ready", 3, "newer", "curl-8.24");
     QCoreApplication::processEvents();
     require(!backend.m_process && !backend.m_catalogReloadPending, "status-only transition queued a read");
@@ -318,8 +331,9 @@ static void refreshFromState()
     require(!backend.m_process && backend.m_catalogReloadPending, "inventory change replaced resources during installation");
     backend.installFinished();
     backend.requestCatalogReload(); // Transaction completion arrives before the queued read.
-    pumpUntil([&] { return backend.completions == 3; });
-    require(backend.completions == 3 && !backend.m_catalogReloadPending, "installation changes did not coalesce");
+    pumpUntil([&] { return backend.completions == 2; });
+    require(backend.catalogReads == 3 && backend.completions == 2 && !backend.m_catalogReloadPending,
+            "installation changes did not coalesce");
 }
 
 static void refreshAfterLateCheck()
@@ -339,13 +353,71 @@ static void refreshAfterLateCheck()
     require(!check && backend.completions == 2 && backend.errors == 1, "late check did not reload once");
 }
 
+static void retryInventoryRace(bool idleBeforeFailure)
+{
+    EmberBSDBackend backend;
+    config = QStringLiteral("ok");
+    qputenv("EMBER_DISCOVER_TEST_CASE", config.toUtf8());
+    setState(backend, "idle", 1, "old", "curl-8.22");
+    checkRequest(backend, 1, true);
+    const QPointer<EmberBSDResource> detail = backend.m_resources.first();
+
+    qputenv("EMBER_DISCOVER_TEST_CASE", "raced-error");
+    backend.reload();
+    const auto search = QPointer<ResultsStream>(backend.searchCatalog(Filters{}));
+    const QPointer<QProcess> reader = backend.m_process;
+    setState(backend, "preparing", 2, "new", "curl-8.23");
+    backend.requestCatalogReload(); // A package inventory notification arrives during replacement.
+    qputenv("EMBER_DISCOVER_TEST_CASE", "ok");
+    if (idleBeforeFailure)
+        setState(backend, "idle", 2, "new", "");
+    pumpUntil([&] { return !reader; });
+    require(detail && backend.m_resources.first() == detail && backend.errors == 0 && search->deliveries == 0,
+            "transient reader failure discarded a detail, failed a search or reached the user");
+    if (!idleBeforeFailure) {
+        require(!backend.m_process && backend.catalogReads == 2, "reader restarted before package confirmation");
+        setState(backend, "idle", 2, "new", "");
+    }
+    pumpUntil([&] { return backend.completions == 2; });
+    require(backend.errors == 0 && backend.catalogReads == 3 && search->deliveries == 1 && search->results == 1,
+            "confirmed inventory did not trigger exactly one clean retry");
+    delete search;
+
+    qputenv("EMBER_DISCOVER_TEST_CASE", "error");
+    backend.reload();
+    const auto failed = QPointer<ResultsStream>(backend.searchCatalog(Filters{}));
+    pumpUntil([&] { return backend.completions == 3; });
+    require(backend.errors == 1 && backend.catalogReads == 5 && detail && backend.m_resources.first() == detail
+                && failed->deliveries == 1 && failed->results == 1 && backend.m_error.contains("Catalog fixture error"),
+            "permanent inventory failure did not report once and retain the last good catalog");
+    delete failed;
+}
+
+static void deferInitialCatalogRead()
+{
+    EmberBSDBackend backend;
+    setState(backend, "preparing", 1, "fixture", "curl-8.23");
+    catalogTimeoutMs = 100;
+    const auto search = QPointer<ResultsStream>(backend.searchCatalog(Filters{}));
+    pumpUntil([&] { return backend.completions == 1; });
+    require(backend.catalogReads == 0 && backend.errors == 0 && search->deliveries == 1 && search->results == 0,
+            "initial loading during a transaction showed an error or did not terminate");
+    backend.m_updateState.state.insert("status", "idle");
+    backend.refreshCatalogState();
+    pumpUntil([&] { return backend.catalogReads == 1 && !backend.m_process; });
+    require(backend.catalogReads == 1 && backend.errors == 0 && backend.m_resources.size() == 1,
+            "initial catalog did not resume after the update ended");
+    delete search;
+}
+
 static void retainOpenDetail()
 {
     EmberBSDBackend backend;
     auto apply = [&](const QString &version, const QString &action, const QString &name, bool desktop) {
+        const QString pkgname = "ember-browser-" + version;
         QJsonObject package{
             {"root", "www/ember-browser"}, {"base", "ember-browser"},
-            {"version", version}, {"pkgname", "ember-browser-" + version}, {"action", action},
+            {"version", version}, {"pkgname", pkgname}, {"action", action},
         };
         if (desktop) {
             package.insert("role", "desktop");
@@ -357,7 +429,7 @@ static void retainOpenDetail()
         backend.applyCatalog(QJsonDocument(QJsonObject{
             {"schema", "emberbsd.catalog-index.v1"}, {"release_id", "fixture"},
             {"packages", QJsonArray{package}},
-        }).toJson(), {});
+        }).toJson(), {}, {});
     };
     apply("1.0", "installed", "Browser", true);
     require(backend.m_resources.size() == 2, "desktop identities were collapsed");
@@ -405,6 +477,14 @@ int main(int argc, char **argv)
     }
     if (config == QStringLiteral("late-check")) {
         refreshAfterLateCheck();
+        return 0;
+    }
+    if (config == QStringLiteral("race-preparing") || config == QStringLiteral("race-idle")) {
+        retryInventoryRace(config == QStringLiteral("race-idle"));
+        return 0;
+    }
+    if (config == QStringLiteral("initial-wait")) {
+        deferInitialCatalogRead();
         return 0;
     }
     if (config == QStringLiteral("retain-detail")) {
@@ -455,10 +535,11 @@ def main():
     resource_methods = tuple(method(resource, name, "EmberBSDResource")
                              for name in ("catalogKey", "updateFrom", "invalidate"))
     check = method(source, "checkForUpdates").replace('QStringLiteral("/usr/pkg/bin/pkexec")', "client")
-    methods = "\n\n".join((method(source, "reload"), apply_catalog, method(source, "completePending"),
+    reload = method(source, "reload").replace('    process->start(client,', '    ++catalogReads;\n    process->start(client,')
+    methods = "\n\n".join((reload, apply_catalog, method(source, "completePending"),
                            method(source, "searchCatalog"), method(source, "refreshCatalogState"),
                            method(source, "requestCatalogReload"), method(source, "scheduleCatalogReload"),
-                           method(source, "installFinished"), check, *resource_methods))
+                           method(source, "installFinished"), method(source, "catalogUpdateBusy"), check, *resource_methods))
     with tempfile.TemporaryDirectory(prefix="ember-discover-catalog-") as temp:
         root = Path(temp)
         (root / "main.cpp").write_text(stubs + methods + MAIN)
@@ -476,7 +557,8 @@ def main():
         subprocess.run(["cmake", "--build", str(build)], check=True,
                        stdout=subprocess.DEVNULL)
         failed = False
-        for case in ("ok", "missing", "error", "hang", "late-finished", "shared-state", "late-check", "retain-detail"):
+        for case in ("ok", "missing", "error", "hang", "late-finished", "shared-state", "late-check", "retain-detail",
+                     "race-preparing", "race-idle", "initial-wait"):
             result = subprocess.run([build / "check-catalog", fixture, case],
                                     capture_output=True, text=True, timeout=8)
             if result.returncode:

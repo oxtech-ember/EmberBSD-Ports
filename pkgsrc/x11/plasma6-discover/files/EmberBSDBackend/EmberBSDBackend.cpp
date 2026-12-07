@@ -33,6 +33,7 @@ DISCOVER_BACKEND_PLUGIN(EmberBSDBackend)
 
 namespace {
 constexpr int catalogTimeoutMs = 180000;
+constexpr int catalogSettleMs = 250;
 const QString client = QStringLiteral("/usr/sbin/ember-update");
 }
 
@@ -94,6 +95,8 @@ EmberBSDBackend::EmberBSDBackend(QObject *parent)
     refreshCatalogState();
     connect(&m_packageInventory, &QFileSystemWatcher::directoryChanged, this, &EmberBSDBackend::requestCatalogReload);
     m_packageInventory.addPath(QStringLiteral("/usr/pkg/pkgdb"));
+    m_catalogReloadTimer.setSingleShot(true);
+    connect(&m_catalogReloadTimer, &QTimer::timeout, this, &EmberBSDBackend::reload);
     // Populate the updater without advertising a change to the storefront.
     QTimer::singleShot(0, m_updater, &StandardBackendUpdater::cleanup);
 }
@@ -124,18 +127,20 @@ void EmberBSDBackend::refreshCatalogState()
     const auto state = m_updateState.value();
     const auto status = state.value(QStringLiteral("status")).toString();
     const auto checked = state.value(QStringLiteral("checked_at"));
-    if (!checked.isDouble() || status == QLatin1String("checking") || status == QLatin1String("preparing"))
+    if (status == QLatin1String("checking") || status == QLatin1String("preparing"))
         return;
-
-    const QJsonObject catalogState{
-        {QStringLiteral("checked_at"), checked},
-        {QStringLiteral("release_id"), state.value(QStringLiteral("release_id"))},
-        {QStringLiteral("packages"), state.value(QStringLiteral("available")).toObject().value(QStringLiteral("packages"))},
-    };
-    if (m_catalogState != catalogState) {
-        m_catalogState = catalogState;
-        requestCatalogReload();
+    if (checked.isDouble()) {
+        const QJsonObject catalogState{
+            {QStringLiteral("checked_at"), checked},
+            {QStringLiteral("release_id"), state.value(QStringLiteral("release_id"))},
+            {QStringLiteral("packages"), state.value(QStringLiteral("available")).toObject().value(QStringLiteral("packages"))},
+        };
+        if (m_catalogState != catalogState) {
+            m_catalogState = catalogState;
+            requestCatalogReload();
+        }
     }
+    scheduleCatalogReload();
 }
 
 void EmberBSDBackend::requestCatalogReload()
@@ -149,18 +154,30 @@ void EmberBSDBackend::requestCatalogReload()
 
 void EmberBSDBackend::scheduleCatalogReload()
 {
-    if (!m_catalogReloadPending || m_process || m_installing)
-        return;
-    QTimer::singleShot(0, this, [this] {
-        if (m_catalogReloadPending && !m_process && !m_installing)
-            reload();
-    });
+    if (m_catalogReloadPending && !m_process && !catalogUpdateBusy() && !m_catalogReloadTimer.isActive())
+        m_catalogReloadTimer.start(catalogSettleMs);
+}
+
+bool EmberBSDBackend::catalogUpdateBusy() const
+{
+    const auto status = m_updateState.value().value(QStringLiteral("status")).toString();
+    return m_installing || status == QLatin1String("checking") || status == QLatin1String("preparing");
 }
 
 void EmberBSDBackend::reload()
 {
-    if (m_process)
+    if (m_process || m_catalogReloadTimer.isActive())
         return;
+    if (catalogUpdateBusy()) {
+        // Finish an initial search without waiting for the package installer.
+        // When the update ends the open search gets the confirmed catalog.
+        m_catalogReloadPending = true;
+        m_ready = true;
+        completePending();
+        Q_EMIT contentsChanged();
+        return;
+    }
+
     m_catalogReloadPending = false;
     auto *process = new QProcess(this);
     m_process = process;
@@ -168,16 +185,30 @@ void EmberBSDBackend::reload()
     m_error.clear();
     Q_EMIT fetchingUpdatesProgressChanged();
 
-    enum class CatalogResult { Success, Failed, TimedOut };
+    enum class CatalogResult { Success, ReadFailed, FailedToStart, TimedOut };
     auto complete = [this, process](CatalogResult result, const QString &failure = {}, const QByteArray &details = {}) {
         if (m_process != process)
             return;
+        // State and pkgdb notifications can arrive after the reader exits.
+        m_updateState.refresh();
         m_process = nullptr;
-        // A late process signal must not finish the next read.
         if (result == CatalogResult::TimedOut)
             process->kill();
+        const bool stale = m_catalogReloadPending || catalogUpdateBusy();
+        const bool retry = result == CatalogResult::ReadFailed && !m_catalogRetried;
+        if (result != CatalogResult::FailedToStart && (stale || retry)) {
+            if (result == CatalogResult::ReadFailed)
+                m_catalogRetried = true;
+            m_catalogReloadPending = true;
+            if (catalogUpdateBusy() && m_resources.isEmpty())
+                reload();
+            else
+                scheduleCatalogReload();
+            return;
+        }
+        m_catalogRetried = false;
+        m_catalogReloadPending = false;
         applyCatalog(process->readAllStandardOutput(), failure, details);
-        scheduleCatalogReload();
     };
     connect(process, &QProcess::finished, this, [process, complete](int code, QProcess::ExitStatus status) {
         process->deleteLater();
@@ -185,15 +216,15 @@ void EmberBSDBackend::reload()
         if (ok)
             complete(CatalogResult::Success);
         else
-            complete(CatalogResult::Failed, i18n("The signed catalog client failed."), process->readAllStandardError());
+            complete(CatalogResult::ReadFailed, i18n("The signed catalog client failed."), process->readAllStandardError());
     });
     connect(process, &QProcess::errorOccurred, this, [process, complete](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             process->deleteLater();
-            complete(CatalogResult::Failed, i18n("The signed catalog client could not start."), process->errorString().toUtf8());
+            complete(CatalogResult::FailedToStart, i18n("The signed catalog client could not start."), process->errorString().toUtf8());
         }
     });
-    // On timeout, report the failure now. The finished signal reaps the child.
+    // The finished signal reaps a reader stopped at its deadline.
     QTimer::singleShot(catalogTimeoutMs, process, [complete] {
         complete(CatalogResult::TimedOut, i18n("The signed catalog client timed out."));
     });
@@ -373,7 +404,9 @@ InlineMessage *EmberBSDBackend::explainDysfunction() const
 {
     if (!m_error.isEmpty())
         return new InlineMessage(InlineMessage::Error, QStringLiteral("dialog-error"), m_error);
-    if (!m_ready && !m_process)
+    if (m_catalogReloadPending && catalogUpdateBusy())
+        return new InlineMessage(InlineMessage::Information, QStringLiteral("package-x-generic"), i18n("An update is in progress. The package catalog will refresh when it finishes."));
+    if (!m_ready && !m_process && !m_catalogReloadTimer.isActive())
         return nullptr;
     if (!m_ready)
         return new InlineMessage(InlineMessage::Information, QStringLiteral("package-x-generic"), i18n("Reading the signed package catalog."));
