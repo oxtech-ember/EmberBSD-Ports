@@ -46,27 +46,34 @@ public:
     QString packageRoot() const;
     QString catalogAction() const;
     bool matchesText(const QString &text) const;
+    QStringList catalogKey() const;
+    void updateFrom(EmberBSDResource &replacement);
+    void invalidate();
 
 private:
+    struct Metadata {
+        bool component = false;
+        QString repository;
+        QString version;
+        QString role;
+        QString action;
+        QString installedPackage;
+        QString releaseId;
+        QString prefix;
+        QString name;
+        QString comment;
+        QString icon;
+        QString desktopFile;
+        QString desktopPackage;
+        QStringList exec;
+        QStringList categories;
+        quint64 size = 0;
+        State state = None;
+    };
+
     bool m_desktop = false;
-    bool m_component = false;
-    QString m_repository;
     QString m_packageId;
-    QString m_version;
     QString m_root;
-    QString m_role;
-    QString m_action;
-    QString m_installedPackage;
-    QString m_releaseId;
-    QString m_prefix;
     QString m_desktopId;
-    QString m_name;
-    QString m_comment;
-    QString m_icon;
-    QString m_desktopFile;
-    QString m_desktopPackage;
-    QStringList m_exec;
-    QStringList m_categories;
-    quint64 m_size = 0;
-    State m_state = None;
+    Metadata m_catalog;
 };

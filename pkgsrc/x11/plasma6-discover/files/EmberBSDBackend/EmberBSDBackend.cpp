@@ -18,12 +18,14 @@
 #include <Transaction/Transaction.h>
 
 #include <KLocalizedString>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTimer>
 #include <utility>
 
@@ -210,7 +212,26 @@ void EmberBSDBackend::applyCatalog(const QByteArray &output, const QString &fail
             m_error = i18n("The signed catalog client returned an unexpected index.");
             Q_EMIT passiveMessage(m_error);
         } else {
-            QVector<EmberBSDResource *> created;
+            QHash<QStringList, EmberBSDResource *> previous;
+            for (EmberBSDResource *resource : m_resources)
+                previous.insert(resource->catalogKey(), resource);
+            QSet<QStringList> seen;
+            QVector<EmberBSDResource *> resources;
+            auto addResource = [&](EmberBSDResource *candidate) {
+                const QStringList key = candidate->catalogKey();
+                if (seen.contains(key)) {
+                    delete candidate;
+                    return;
+                }
+                seen.insert(key);
+                if (auto *existing = previous.take(key)) {
+                    existing->updateFrom(*candidate);
+                    delete candidate;
+                    resources.append(existing);
+                } else {
+                    resources.append(candidate);
+                }
+            };
             const QString releaseId = root.value(QStringLiteral("release_id")).toString();
             for (const QJsonValue &value : root.value(QStringLiteral("packages")).toArray()) {
                 const QJsonObject package = value.toObject();
@@ -223,7 +244,7 @@ void EmberBSDBackend::applyCatalog(const QByteArray &output, const QString &fail
                     for (const QJsonValue &desktopValue : package.value(QStringLiteral("desktops")).toArray()) {
                         auto *resource = new EmberBSDResource(package, desktopValue.toObject(), releaseId, this);
                         if (resource->isDesktop()) {
-                            created.append(resource);
+                            addResource(resource);
                             desktop = true;
                         } else {
                             delete resource;
@@ -231,11 +252,11 @@ void EmberBSDBackend::applyCatalog(const QByteArray &output, const QString &fail
                     }
                 }
                 if (!desktop)
-                    created.append(new EmberBSDResource(package, {}, releaseId, this));
+                    addResource(new EmberBSDResource(package, {}, releaseId, this));
             }
-            const auto retired = m_resources;
-            m_resources = created;
-            for (EmberBSDResource *resource : retired) {
+            m_resources = std::move(resources);
+            for (EmberBSDResource *resource : std::as_const(previous)) {
+                resource->invalidate();
                 Q_EMIT resourceRemoved(resource);
                 resource->deleteLater();
             }
@@ -591,7 +612,7 @@ Transaction *EmberBSDBackend::installApplication(AbstractResource *app, const Ad
         return new InstallTransaction(this, m_systemResource);
     }
     m_updateState.refresh();
-    if (!resource || m_installing || m_process || m_updateState.needsReboot() || resource->catalogAction() != QLatin1String("available") || !catalogRoot(resource->packageRoot()))
+    if (!m_resources.contains(resource) || m_installing || m_process || m_updateState.needsReboot() || resource->catalogAction() != QLatin1String("available") || !catalogRoot(resource->packageRoot()))
         return refused(app, Transaction::InstallRole);
     m_installing = true;
     return new InstallTransaction(this, resource);
