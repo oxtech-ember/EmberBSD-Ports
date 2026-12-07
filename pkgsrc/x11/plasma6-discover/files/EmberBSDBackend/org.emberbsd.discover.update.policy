@@ -16,4 +16,17 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/ember-update</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">apply</annotate>
   </action>
+  <action id="org.emberbsd.discover.check">
+    <description>Check for software updates</description>
+    <description xml:lang="ru">Проверить наличие обновлений</description>
+    <message>Check the signed EmberBSD update channel</message>
+    <message xml:lang="ru">Проверить подписанный канал обновлений EmberBSD</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/ember-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">check</annotate>
+  </action>
 </policyconfig>

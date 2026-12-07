@@ -25,7 +25,7 @@ TRANSACTION = SOURCE[START:END]
 def method(name):
     """Return the body text of one InstallTransaction method."""
     start = TRANSACTION.index(name + "(")
-    opening = TRANSACTION.index("{", start)
+    opening = TRANSACTION.index("{", TRANSACTION.index(")", start))
     depth, index = 0, opening
     while True:
         char = TRANSACTION[index]
@@ -81,7 +81,7 @@ class InstallTransactionLifecycle(unittest.TestCase):
         order = [
             success.index("const QPointer<EmberBSDBackend> backend = m_backend;"),
             success.index("finish();"),
-            success.index("backend->checkForUpdates();"),
+            success.index("backend->m_updateState.refresh();"),
             success.index("setStatus(DoneStatus);"),
             success.index("backend->reload();"),
         ]
@@ -97,8 +97,9 @@ class InstallTransactionLifecycle(unittest.TestCase):
             self.assertIn("fail(", handlers[0])
             self.assertIn("m_process = nullptr;", handlers[0])
 
-    def test_check_reads_local_state(self):
-        self.assertRegex(SOURCE, r"void EmberBSDBackend::checkForUpdates\(\)\s*\{\s*m_updateState.refresh\(\);\s*\}")
+    def test_transaction_reads_local_state_without_starting_another_check(self):
+        self.assertNotIn("->checkForUpdates()", TRANSACTION)
+        self.assertIn("m_backend->m_updateState.refresh();", method("void start"))
 
     def test_install_is_refused_during_a_reload(self):
         install = SOURCE[END:SOURCE.index("Transaction *EmberBSDBackend::removeApplication")]

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
-"""Check the two polkit operations and the local Discover update entry points."""
+"""Check the polkit operations and the Discover update entry points."""
 
 from pathlib import Path
 from xml.etree import ElementTree
@@ -53,11 +53,28 @@ class SystemAction(unittest.TestCase):
         entry = source.split("ResultsStream *EmberBSDBackend::search(", 1)[1].split("ResultsStream *EmberBSDBackend::searchCatalog(", 1)[0]
         self.assertIn("filter.state == AbstractResource::Upgradeable", entry)
         self.assertLess(entry.index("return new ResultsStream"), entry.index("return searchCatalog(filter);"))
-        self.assertRegex(source, r"void EmberBSDBackend::checkForUpdates\(\)\s*\{\s*m_updateState.refresh\(\);\s*\}")
         notifier = (BACKEND / "EmberBSDNotifier.cpp").read_text()
         self.assertIn("m_state.refresh()", notifier)
         self.assertNotIn("QProcess", notifier)
         self.assertNotIn("QNetwork", notifier)
+
+    def test_manual_check_updates_signed_metadata(self):
+        source = (BACKEND / "EmberBSDBackend.cpp").read_text()
+        manual = source.split("void EmberBSDBackend::checkForUpdates()", 1)[1]
+        self.assertIn('process->start(QStringLiteral("/usr/pkg/bin/pkexec"), {QStringLiteral("--disable-internal-agent"), client, QStringLiteral("check")});', manual)
+        self.assertIn("m_updateState.refresh();", manual)
+        self.assertNotIn("->checkForUpdates();", source)
+        self.assertIn("&StandardBackendUpdater::updatesCountChanged, this, &EmberBSDBackend::updatesCountChanged", source)
+        policy = ElementTree.parse(BACKEND / "org.emberbsd.discover.update.policy")
+        action = policy.find("action[@id='org.emberbsd.discover.check']")
+        self.assertIsNotNone(action)
+        self.assertEqual(action.findtext("defaults/allow_active"), "yes")
+        self.assertEqual(action.findtext("defaults/allow_inactive"), "no")
+        self.assertEqual(action.findtext("defaults/allow_any"), "no")
+        self.assertEqual({x.get("key"): x.text for x in action.findall("annotate")}, {
+            "org.freedesktop.policykit.exec.path": "/usr/sbin/ember-update",
+            "org.freedesktop.policykit.exec.argv1": "check",
+        })
 
 
 if __name__ == "__main__":

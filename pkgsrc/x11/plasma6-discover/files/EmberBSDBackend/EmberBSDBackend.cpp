@@ -86,6 +86,7 @@ EmberBSDBackend::EmberBSDBackend(QObject *parent)
         Q_EMIT m_systemResource->stateChanged();
     };
     connect(&m_updateState, &EmberUpdateState::changed, this, update);
+    connect(m_updater, &StandardBackendUpdater::updatesCountChanged, this, &EmberBSDBackend::updatesCountChanged);
     m_updater->setNeedsReboot(m_updateState.needsReboot());
     // Populate the updater without advertising a change to the storefront.
     QTimer::singleShot(0, m_updater, &StandardBackendUpdater::cleanup);
@@ -210,6 +211,8 @@ void EmberBSDBackend::applyCatalog(const QByteArray &output, const QString &fail
     }
     m_ready = true;
     completePending();
+    if (m_error.isEmpty())
+        Q_EMIT allDataChanged({});
     Q_EMIT contentsChanged();
     Q_EMIT fetchingUpdatesProgressChanged();
 }
@@ -288,7 +291,7 @@ int EmberBSDBackend::updatesCount() const
 
 int EmberBSDBackend::fetchingUpdatesProgress() const
 {
-    return 100; // Update checks read local state synchronously.
+    return m_checkProcess ? 0 : 100;
 }
 
 QString EmberBSDBackend::displayName() const
@@ -425,7 +428,7 @@ private:
                 confirmInstalled();
             } else if (result == "ready") {
                 const auto name = m_base + QLatin1Char('-') + m_version;
-                m_backend->checkForUpdates();
+                m_backend->m_updateState.refresh();
                 if (!m_backend->emberStagedPackages().contains(name)) {
                     fail(i18n("The prepared update does not list %1.", name));
                     return;
@@ -478,7 +481,7 @@ private:
         const bool reloadCatalog = !m_system && !m_staged;
         finish();
         if (backend)
-            backend->checkForUpdates();
+            backend->m_updateState.refresh();
         setProgress(100);
         setStatus(DoneStatus);
         if (backend && reloadCatalog)
@@ -532,6 +535,8 @@ private:
 Transaction *EmberBSDBackend::installApplication(AbstractResource *app, const AddonList &)
 {
     auto *resource = qobject_cast<EmberBSDResource *>(app);
+    if (m_checkProcess)
+        return refused(app, Transaction::InstallRole);
     // A running reload (m_process) replaces every resource. Install and reload never overlap.
     if (app == m_systemResource) {
         m_updateState.refresh();
@@ -554,7 +559,61 @@ Transaction *EmberBSDBackend::removeApplication(AbstractResource *app)
 
 void EmberBSDBackend::checkForUpdates()
 {
-    m_updateState.refresh();
+    if (m_checkProcess || m_installing)
+        return;
+    // pkexec can outlive the window. Reap it when it exits without blocking the GUI.
+    auto *process = new QProcess;
+    connect(process, &QProcess::finished, process, &QObject::deleteLater);
+    connect(process, &QProcess::errorOccurred, process, [process](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            process->deleteLater();
+    });
+    auto *deadline = new QTimer(process);
+    deadline->setSingleShot(true);
+    m_checkProcess = process;
+    Q_EMIT fetchingUpdatesProgressChanged();
+
+    auto finish = [this, process, deadline](const QString &failure) {
+        if (m_checkProcess != process)
+            return;
+        deadline->stop();
+        m_checkProcess = nullptr;
+        m_updateState.refresh();
+        Q_EMIT fetchingUpdatesProgressChanged();
+        if (!failure.isEmpty()) {
+            Q_EMIT passiveMessage(failure);
+            return;
+        }
+        // Refresh an open storefront, including a read of the previous index still in flight.
+        if (m_process)
+            connect(m_process, &QObject::destroyed, this, &EmberBSDBackend::reload);
+        else if (m_ready)
+            reload();
+    };
+    connect(process, &QProcess::errorOccurred, this, [process, finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            finish(i18n("Could not check for updates.") + QLatin1Char('\n') + process->errorString());
+    });
+    connect(process, &QProcess::finished, this, [process, finish](int code, QProcess::ExitStatus status) {
+        if (status == QProcess::NormalExit && code == 0) {
+            finish({});
+            return;
+        }
+        QString error = i18n("Could not check for updates.");
+        if (status == QProcess::NormalExit && code == 126)
+            error = i18n("Authorization was canceled.");
+        else if (status == QProcess::NormalExit && code == 127)
+            error = i18n("Authorization was denied.");
+        const QString detail = QString::fromUtf8(process->readAllStandardError()).trimmed();
+        if (!detail.isEmpty())
+            error += QLatin1Char('\n') + i18n("Details: %1", detail.left(680));
+        finish(error);
+    });
+    connect(deadline, &QTimer::timeout, this, [finish] {
+        finish(i18n("The signed catalog client timed out."));
+    });
+    deadline->start(catalogTimeoutMs);
+    process->start(QStringLiteral("/usr/pkg/bin/pkexec"), {QStringLiteral("--disable-internal-agent"), client, QStringLiteral("check")});
 }
 
 #include "EmberBSDBackend.moc"
