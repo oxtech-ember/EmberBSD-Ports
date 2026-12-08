@@ -15,6 +15,9 @@
 # tools to build is refused.
 # Usage: cross-bulk-native-tools.sh NEW_OUTPUT
 set -eu
+# The fixture records builds in files that its clean step removes, so keep
+# successful WRKDIRs (the default retires them).
+export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-native-tools.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 : "${CROSS_BULK_TEST_HOST_PYTHON:?set the selected SDK Python}"

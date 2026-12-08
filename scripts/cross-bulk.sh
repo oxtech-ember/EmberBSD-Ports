@@ -1483,7 +1483,7 @@ work_dependencies_current()
 # Cleanup trouble is diagnostic; it must not undo a completed installation.
 clean_success()
 {
-    [ "${CROSS_BULK_CLEAN_SUCCESS:-no}" = yes ] || return 0
+    [ "${CROSS_BULK_CLEAN_SUCCESS:-yes}" != no ] || return 0
     if retire "$wrkdir" "$job.$key.complete" &&
         [ ! -e "$wrkdir" ] && [ ! -L "$wrkdir" ]; then
         return 0
@@ -1495,33 +1495,47 @@ clean_success()
     return 0
 }
 
-# Remove the entries of the trash one at a time at the lowest priority,
-# without following symbolic links, until the build ($1) is gone. Only
-# this directory's own entries are removed.
-deleter()
+# The command prefix that runs a removal at the lowest CPU and I/O priority.
+trash_lowprio()
 {
-    set +e
     lowprio='nice -n 19'
     if [ -x /usr/sbin/taskpolicy ]; then
         lowprio="/usr/sbin/taskpolicy -b $lowprio"
     elif command -v ionice > /dev/null 2>&1; then
         lowprio="ionice -c 3 $lowprio"
     fi
+}
+
+# Remove each entry of the trash once, without following symbolic links.
+# Only this directory's own entries are removed. With a process ($1), stop
+# after the entry in progress when it is gone. trash_busy says whether there
+# was an entry.
+trash_pass()
+{
+    trash_busy=
+    for entry in "$trash"/* "$trash"/.[!.]*; do
+        [ -e "$entry" ] || [ -L "$entry" ] || continue
+        case "${entry#"$trash"/}" in ''|*/*) continue ;; esac
+        if [ -d "$entry" ] && [ ! -L "$entry" ]; then
+            $lowprio chmod -R u+w "$entry" 2> /dev/null || :
+            $lowprio rm -rf "$entry" 2> /dev/null || :
+        else
+            rm -f "$entry" 2> /dev/null || :
+        fi
+        trash_busy=1
+        [ -z "${1:-}" ] || kill -0 "$1" 2> /dev/null || return 0
+    done
+}
+
+# Remove the entries of the trash one at a time at the lowest priority
+# until the build ($1) is gone.
+deleter()
+{
+    set +e
+    trash_lowprio
     while kill -0 "$1" 2> /dev/null; do
-        busy=
-        for entry in "$trash"/* "$trash"/.[!.]*; do
-            [ -e "$entry" ] || [ -L "$entry" ] || continue
-            case "${entry#"$trash"/}" in ''|*/*) continue ;; esac
-            if [ -d "$entry" ] && [ ! -L "$entry" ]; then
-                $lowprio chmod -R u+w "$entry" 2> /dev/null || :
-                $lowprio rm -rf "$entry" 2> /dev/null || :
-            else
-                rm -f "$entry" 2> /dev/null || :
-            fi
-            busy=1
-            kill -0 "$1" 2> /dev/null || return 0
-        done
-        [ -n "$busy" ] || sleep 2
+        trash_pass "$1"
+        [ -n "$trash_busy" ] || sleep 2
     done
 }
 
@@ -2340,7 +2354,7 @@ shared_pair_retire_producer()
     [ -n "$shared_pair" ] && [ "$1" = "$shared_consumer" ] || return 0
     shared_dir=$run/shared-$shared_pair
     [ "$(cat "$shared_dir/enabled" 2>/dev/null)" = yes ] && [ -f "$shared_dir/producer-ready" ] || return 0
-    [ "${CROSS_BULK_CLEAN_SUCCESS:-no}" = yes ] || return 0
+    [ "${CROSS_BULK_CLEAN_SUCCESS:-yes}" != no ] || return 0
     shared_wrkdir=$(cat "$shared_dir/wrkdir")
     if retire "$shared_wrkdir" "$job.$shared_pair-after-consumer" &&
         [ ! -e "$shared_wrkdir" ] && [ ! -L "$shared_wrkdir" ]; then
@@ -3476,6 +3490,7 @@ build()
     trap - TERM INT HUP
     stop_deleter
     wait || :
+    drain_trash
     state_lock_release_safe=yes
     failed=no
     [ ! -s "$state/failed" ] || failed=yes
@@ -3497,6 +3512,16 @@ stop_deleter()
     kill "$deleter_pid" 2> /dev/null || :
     wait "$deleter_pid" 2> /dev/null || :
     deleter_pid=
+}
+
+# A build that ran to its end empties the trash before it returns, so the
+# workdirs retired by its last packages do not stay on disk until the next
+# build. CROSS_BULK_TRASH_DRAIN=no leaves them to the next build; a stopped
+# build always does.
+drain_trash()
+{
+    [ -n "$trash" ] && [ "${CROSS_BULK_TRASH_DRAIN:-yes}" != no ] || return 0
+    (set +e; trash_lowprio; trash_pass) < /dev/null > /dev/null 2>&1 || :
 }
 
 case "$mode" in

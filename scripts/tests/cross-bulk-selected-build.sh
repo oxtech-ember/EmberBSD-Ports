@@ -5,6 +5,9 @@
 # package scheduling, refuses active writers before querying, and never runs
 # the build after a failed order pass.
 set -eu
+# Reuse of kept build evidence needs the WRKDIRs; keep successful WRKDIRs
+# (the default retires them). One case below opts back in.
+export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-selected-build.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac

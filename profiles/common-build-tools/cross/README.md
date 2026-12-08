@@ -744,17 +744,24 @@ path is free at once and the clean step has nothing left to remove. One
 background deleter per build removes the trash, one tree at a time with
 `nice -n 19` and the host background I/O policy (`taskpolicy -b` on macOS,
 `ionice -c 3` where present), never follows a symbolic link out of it and
-stops with the build; the next build removes what a stopped or crashed run
-left. Without a `WRKOBJDIR`, for a `WRKDIR` on another file system, or with
+stops with the build. A build that runs to its end then empties the trash
+before it returns, so the workdirs of its last packages do not stay on disk
+(`CROSS_BULK_TRASH_DRAIN=no` leaves them to the next build); the next build
+removes what a stopped or crashed run left. Without a `WRKOBJDIR`, for a `WRKDIR` on another file system, or with
 `CROSS_BULK_TRASH=no`, the clean step removes the old `WRKDIR` as before.
 A package whose `WRKDIR` went to the trash gets no clean step: every
 target-mode bmake run parses the package again, which takes seconds.
-By default, successful package workdirs remain for debugging. Set
-`CROSS_BULK_CLEAN_SUCCESS=yes` to retire a workdir after install/replace
-succeeds; the deleter removes it in the background, or the same scoped
-pkgsrc `clean` target is used when it cannot be moved to trash. Failed and
-reused packages are left alone. A cleanup failure warns without changing the
-package result.
+By default a successful package's workdir is retired once its archive is
+written and its install or replace succeeded: object files are not kept after
+the package exists, which is what filled build disks before. The deleter
+removes it in the background, or the same scoped pkgsrc `clean` target is used
+when it cannot be moved to trash. Failed and reused packages are left alone,
+so a failure can still be diagnosed. A cleanup failure warns without changing
+the package result. `CROSS_BULK_CLEAN_SUCCESS=no` keeps successful workdirs,
+for debugging or for the revision-only repackaging below, which needs the
+kept objects. `scripts/tests/cross-bulk-clean-success-default.sh NEW_OUTPUT`
+checks the default, the empty trash at the end of a build, the kept failed
+workdir and the opt-out.
 When a package set contains both roles of a supported split package,
 `cross-bulk.sh` compares their expanded source, toolchain, option, and compile
 settings and shares the compiled stage only when they match. This currently

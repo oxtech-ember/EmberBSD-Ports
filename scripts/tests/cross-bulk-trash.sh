@@ -11,6 +11,9 @@
 # parse the package again.
 # Usage: cross-bulk-trash.sh NEW_OUTPUT
 set -eu
+# This fixture checks old WRKDIRs and the new ones it built; keep successful
+# WRKDIRs (the default retires them, see cross-bulk-clean-success-default.sh).
+export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-trash.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac

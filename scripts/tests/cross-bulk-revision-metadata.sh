@@ -10,6 +10,9 @@
 # matching one: after a recovery from changed inputs, the next revision-only
 # change stops instead of repackaging stale objects.
 set -eu
+# Revision-only repackaging reuses a kept WRKDIR; keep successful WRKDIRs
+# (the default retires them).
+export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-revision-metadata.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac

@@ -12,6 +12,9 @@
 # a package gets one build run (package-install) after show-vars and clean.
 # Usage: cross-bulk-parallel.sh NEW_OUTPUT
 set -eu
+# This fixture counts each package's bmake runs; keep successful WRKDIRs so
+# no cleanup run is added (the default retires them).
+export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { [ "$#" = 2 ] && { [ "$2" = --ninja-tail ] || [ "$2" = --ninja-replace ] || [ "$2" = --ninja-drain ]; }; } || {
     echo 'Usage: cross-bulk-parallel.sh NEW_OUTPUT [--ninja-tail|--ninja-replace|--ninja-drain]' >&2
     exit 2
