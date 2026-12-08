@@ -109,6 +109,27 @@ with TemporaryDirectory() as temp:
     with patch.object(electron, 'compression_recipe_catalog', return_value=catalog), \
             patch.object(electron, 'native_tool_inputs', return_value=[]):
         assert select()['emberbsd_brotli_native_tool'] == str(tool)
+        stage = root / 'native-stage'
+        staged_prefix = stage / host_prefix.relative_to('/')
+        staged_inputs = {}
+        for source_path in inputs:
+            original_pc = Path(source_path)
+            entry = original_pc.relative_to(host_prefix)
+            staged_pc = staged_prefix / entry
+            link = work / entry
+            for path in (original_pc, staged_pc, link):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            original_pc.write_text(entry.name)
+            staged_pc.write_bytes(original_pc.read_bytes())
+            link.symlink_to(staged_pc)
+            staged_inputs[str(staged_pc)] = {}
+        options.host_buildlink_stage_root = stage
+        (work / 'selection.json').write_text(json.dumps({'identity': {'inputs': staged_inputs}}))
+        assert select()['emberbsd_brotli_native_tool'] == str(tool)
+        staged_pc.write_text('different pkg-config bytes')
+        reject('native compression stage differs from the installed package')
+        del options.host_buildlink_stage_root
+        (work / 'selection.json').write_text(json.dumps({'identity': {'inputs': inputs}}))
         pkgpath = 'archivers/brotli'
         current = targets[pkgpath][0]
         different_version = current.with_name('brotli-1.2.2nb1')

@@ -1735,16 +1735,23 @@ def common_compression(options, sdk, native, environment, buildlink):
     require(selection_work, 'common compression needs selected host buildlink metadata')
     selection = json.loads((Path(selection_work)/'selection.json').read_text())['identity']['inputs']
     host_prefix = Path(options.host_prefix).resolve(strict=True)
+    stage = getattr(options, 'host_buildlink_stage_root', None)
+    buildlink_prefix = Path(stage).resolve(strict=True) / host_prefix.relative_to('/') if stage else host_prefix
     for pkgpath, modules in (('archivers/brotli', ('libbrotlidec', 'libbrotlienc')),
                              ('archivers/zstd', ('libzstd',))):
         host_package = options._common_native_packages[pkgpath][0]
         target_package = options._common_target_packages[pkgpath][0]
         for module in modules:
             entry = 'lib/pkgconfig/' + module + '.pc'
+            selected_entry = buildlink_prefix / entry
             require(entry in (host_package/'+CONTENTS').read_text().splitlines() and
                     entry in (target_package/'+CONTENTS').read_text().splitlines() and
-                    str(host_prefix/entry) in selection,
+                    str(selected_entry) in selection,
                     'common compression pkg-config provider is not selected: ' + module)
+            if stage:
+                require((Path(buildlink) / entry).resolve(strict=True) == selected_entry and
+                        selected_entry.read_bytes() == (host_prefix / entry).read_bytes(),
+                        'native compression stage differs from the installed package: ' + module)
     versions = []
     for role, prefix in (('host', Path(buildlink)), ('target', Path(options.sysroot)/'usr/pkg')):
         env = dict(environment, PKG_CONFIG_LIBDIR=str(prefix/'lib/pkgconfig'))
