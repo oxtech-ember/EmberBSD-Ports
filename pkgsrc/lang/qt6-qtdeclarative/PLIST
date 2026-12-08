@@ -148,6 +148,7 @@ qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitdelega
 qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitfont_p.h
 qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitglobal_p.h
 qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitpalette_p.h
+qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitpropertypath_p.h
 qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitpropertyresolver_p.h
 qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitreader_p.h
 qt6/include/QtLabsStyleKit/${PKGVERSION}/QtLabsStyleKit/private/qqstylekitstyle_p.h
@@ -1669,6 +1670,7 @@ qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerato
 qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/qquicknodeinfo_p.h
 qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/qquickqmlgenerator_p.h
 qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/qquickvectorimageglobal_p.h
+qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/qquickvectorimagesource_p.h
 qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/qquickvectorimageplugin_p.h
 qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/qsvgvisitorimpl_p.h
 qt6/include/QtQuickVectorImageGenerator/${PKGVERSION}/QtQuickVectorImageGenerator/private/utils_p.h
@@ -3779,6 +3781,7 @@ qt6/qml/Qt/labs/StyleKit/DelayButton.qml
 qt6/qml/Qt/labs/StyleKit/Dial.qml
 qt6/qml/Qt/labs/StyleKit/Dialog.qml
 qt6/qml/Qt/labs/StyleKit/DialogButtonBox.qml
+qt6/qml/Qt/labs/StyleKit/Drawer.qml
 qt6/qml/Qt/labs/StyleKit/Frame.qml
 qt6/qml/Qt/labs/StyleKit/GroupBox.qml
 qt6/qml/Qt/labs/StyleKit/ItemDelegate.qml
@@ -3810,16 +3813,18 @@ qt6/qml/Qt/labs/StyleKit/Switch.qml
 qt6/qml/Qt/labs/StyleKit/SwitchDelegate.qml
 qt6/qml/Qt/labs/StyleKit/TabBar.qml
 qt6/qml/Qt/labs/StyleKit/TabButton.qml
+qt6/qml/Qt/labs/StyleKit/TableViewDelegate.qml
 qt6/qml/Qt/labs/StyleKit/TextArea.qml
 qt6/qml/Qt/labs/StyleKit/TextField.qml
 qt6/qml/Qt/labs/StyleKit/ToolBar.qml
 qt6/qml/Qt/labs/StyleKit/ToolButton.qml
+qt6/qml/Qt/labs/StyleKit/ToolTip.qml
 qt6/qml/Qt/labs/StyleKit/ToolSeparator.qml
+qt6/qml/Qt/labs/StyleKit/Tumbler.qml
 qt6/qml/Qt/labs/StyleKit/impl/BackgroundAndIndicatorDelegate.qml
 qt6/qml/Qt/labs/StyleKit/impl/BackgroundDelegate.qml
 qt6/qml/Qt/labs/StyleKit/impl/BusyIndicatorDelegate.qml
 qt6/qml/Qt/labs/StyleKit/impl/ContentItemIndicator.qml
-qt6/qml/Qt/labs/StyleKit/impl/DialDelegate.qml
 qt6/qml/Qt/labs/StyleKit/impl/FallbackStyle.qml
 qt6/qml/Qt/labs/StyleKit/impl/HandleDelegate.qml
 qt6/qml/Qt/labs/StyleKit/impl/IndicatorDelegate.qml
