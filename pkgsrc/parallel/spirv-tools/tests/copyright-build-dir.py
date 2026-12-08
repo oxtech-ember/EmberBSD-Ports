@@ -15,7 +15,7 @@ import tarfile
 import tempfile
 
 RECIPE = Path(__file__).resolve().parents[1]
-UPSTREAM_CHECKER = 'SPIRV-Tools-2026.4/utils/check_copyright.py'
+UPSTREAM_CHECKER = 'SPIRV-Tools-2026.5/utils/check_copyright.py'
 NOTICE = '''/*
  * Copyright (c) 2016 The Khronos Group Inc.
  *
@@ -49,11 +49,11 @@ def verify_inputs(archive, patch):
     distinfo = (RECIPE / 'distinfo').read_text()
     for label, algorithm in (('BLAKE2s', 'blake2s'), ('SHA512', 'sha512')):
         match = re.search(
-            r'^' + label + r' \(SPIRV-Tools-2026\.4\.tar\.gz\) = ([0-9a-f]+)$',
+            r'^' + label + r' \(SPIRV-Tools-2026\.5\.tar\.gz\) = ([0-9a-f]+)$',
             distinfo, re.M)
         require(match and hashlib.new(algorithm, data).hexdigest() == match[1],
                 'SPIRV-Tools archive hash mismatch')
-    size = re.search(r'^Size \(SPIRV-Tools-2026\.4\.tar\.gz\) = (\d+) bytes$',
+    size = re.search(r'^Size \(SPIRV-Tools-2026\.5\.tar\.gz\) = (\d+) bytes$',
                      distinfo, re.M)
     require(size and len(data) == int(size[1]), 'SPIRV-Tools archive size mismatch')
     patchsum = re.search(r'^SHA1 \(' + re.escape(patch.name) +

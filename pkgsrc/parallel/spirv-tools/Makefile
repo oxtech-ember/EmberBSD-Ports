@@ -1,11 +1,8 @@
 # $NetBSD: Makefile,v 1.7 2026/08/07 10:42:20 kikadf Exp $
 
 # Origin: EmberBSD contributors (AI-assisted); current component release.
-DISTNAME=	SPIRV-Tools-2026.4
+DISTNAME=	SPIRV-Tools-2026.5
 PKGNAME=	${DISTNAME:tl}
-# nb4 installs the generated internal table for consumers of the patched source.
-# nb5 records the common Headers license-bearing dependency.
-PKGREVISION=	5
 CATEGORIES=	parallel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=KhronosGroup/}
 GITHUB_PROJECT=	SPIRV-Tools
@@ -63,9 +60,6 @@ BUILDLINK_API_DEPENDS.re2+=	re2>=20251105nb3
 BUILDLINK_DEPMETHOD.re2=		build
 .include "../../devel/re2/buildlink3.mk"
 .endif
-BUILDLINK_API_DEPENDS.spirv-headers+=	spirv-headers>=1.4.363.0nb1
+BUILDLINK_API_DEPENDS.spirv-headers+=	spirv-headers>=1.202610.0pre20261120
 .include "../../parallel/spirv-headers/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	6	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"

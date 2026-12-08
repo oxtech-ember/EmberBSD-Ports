@@ -94,7 +94,8 @@ def prepare(ctx, archive, output, patch, git, exported=None):
             ctx.require(ctx.digest(delta) == metadata['recipe']['patches/' + path.name], f'{ctx.LABEL} patch changed')
             ctx.sourceprep.apply_patch(patch, path, delta, root, f'{ctx.LABEL}',
                 patch_args=('-p0', '-f', '-N', '-F0', '-V', 'none'),
-                backup_directory=tmp / ('patch-backups-' + str(index)))
+                backup_directory=tmp / ('patch-backups-' + str(index)),
+                allow_dev_null=path.name in getattr(ctx, 'NEW_FILE_PATCHES', ()))
         ctx.require(not any(p.name.endswith(('.orig', '.rej')) for p in root.rglob('*')),
                 f'{ctx.LABEL} patch left a backup or reject')
         ctx.require(identity == ctx.source_identity(git), 'pkgsrc export inputs changed during preparation')

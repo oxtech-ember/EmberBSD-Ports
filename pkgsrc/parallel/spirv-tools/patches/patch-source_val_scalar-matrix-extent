@@ -4,18 +4,7 @@ Origin: EmberBSD contributors (AI-assisted); not yet submitted upstream.
 Preserve scalar trailing matrix padding while retaining standard-layout alignment.
 --- source/val/validate_explicit_layout.cpp
 +++ source/val/validate_explicit_layout.cpp
-@@ -691,7 +691,9 @@
-       case spv::Op::OpTypeMatrix: {
-         const auto num_cols = type_inst->GetOperandAs<uint32_t>(2u);
-         if (matrix_constraints.col_major) {
--          return num_cols * matrix_constraints.stride;
-+          const auto col_type = type_inst->GetOperandAs<uint32_t>(1u);
-+          return (num_cols - 1) * matrix_constraints.stride +
-+                 GetSize(col_type, {});
-         } else {
-           const auto* col_inst =
-               vstate.FindDef(type_inst->GetOperandAs<uint32_t>(1u));
-@@ -928,6 +930,7 @@
+@@ -932,6 +932,7 @@
        next_offset = size + offset;
        if (mode != LayoutMode::kScalar &&
            (member_inst->opcode() == spv::Op::OpTypeArray ||

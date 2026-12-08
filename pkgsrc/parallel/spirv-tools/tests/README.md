@@ -1,9 +1,11 @@
 # SPIRV-Tools source and test selection
 
-The common recipe uses SPIRV-Tools v2026.4, commit
-`ef96ed763b43b59b33b31b362f09a02b729fa1c9`. The shared Headers recipe uses
-the stable vulkan-sdk-1.4.363.0 tag at
-`496543121ce6419f23d6fa5d7194ba66c36212d2`, also selected by Tools' DEPS.
+The common recipe uses SPIRV-Tools v2026.5, commit
+`340b4c41f92610d914abbf3754ba2354856a580f`. The shared Headers recipe uses
+revision `fb1379425b16e58dcbdda7be0f8604a7f5cdce78` from Tools DEPS and glslang 16.7.0 known_good.json.
+Its CMake version is 1.202610.0. The package uses the dated snapshot from both releases.
+The Tools recipe also carries Khronos commit `bae21b0eccf2959ae63addd37723403a30eb1070`.
+This is the next commit after v2026.5 and the revision selected by glslang 16.7.0.
 The recipes select their component versions independently of other Vulkan
 SDK packages. `distinfo` records the original archive hashes.
 
@@ -37,7 +39,7 @@ vendored Effcee or RE2 sources.
 
 ```sh
 python3 -B tests/installed-gtest.py --cmake /absolute/cmake \
-    --archive /absolute/SPIRV-Tools-2026.4.tar.gz \
+    --archive /absolute/SPIRV-Tools-2026.5.tar.gz \
     --patch /absolute/patch --work-parent /absolute/private-test-parent
 ```
 
@@ -87,7 +89,7 @@ confirms that source files and similarly named directories remain checked.
 
 ```sh
 python3 -B tests/copyright-build-dir.py \
-    --archive /absolute/SPIRV-Tools-2026.4.tar.gz \
+    --archive /absolute/SPIRV-Tools-2026.5.tar.gz \
     --patch /absolute/patch-check-copyright-cmake-pkgsrc-build \
     --patch-tool /absolute/patch \
     --work-parent /absolute/private-test-parent

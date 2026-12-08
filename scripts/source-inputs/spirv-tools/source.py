@@ -14,6 +14,8 @@ from network_archive import NetworkOwner
 
 
 class Owner(NetworkOwner):
+    NEW_FILE_PATCHES = {'patch-amdx-multi-level-acceleration-structure'}
+
     def __init__(self):
         super().__init__(__file__, 'parallel/spirv-tools', 'SPIRV_TOOLS_VERSION', 'SPIRV-Tools', '.tar.gz', 'SPIRV-Tools-')
 

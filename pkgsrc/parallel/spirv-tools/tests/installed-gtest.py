@@ -32,7 +32,7 @@ def main():
     data = args.archive.read_bytes()
     distinfo = (RECIPE / 'distinfo').read_text()
     for label, algorithm in (('BLAKE2s', 'blake2s'), ('SHA512', 'sha512')):
-        expected = re.search(r'^' + label + r' \(SPIRV-Tools-2026\.4.tar.gz\) = ([0-9a-f]+)$', distinfo, re.M)
+        expected = re.search(r'^' + label + r' \(SPIRV-Tools-2026\.5.tar.gz\) = ([0-9a-f]+)$', distinfo, re.M)
         require(expected and hashlib.new(algorithm, data).hexdigest() == expected[1], 'Archive hash mismatch')
     patch = RECIPE / 'patches/patch-installed-gtest'
     patch_sha1 = runpy.run_path(str(RECIPE.parents[2] / 'scripts/prepare-pkgsrc.py'))['patch_sha1']
@@ -45,7 +45,7 @@ def main():
         with tarfile.open(args.archive) as archive:
             texts = {}
             for name in ('CMakeLists.txt', 'external/CMakeLists.txt', 'test/CMakeLists.txt'):
-                texts[name] = archive.extractfile('SPIRV-Tools-2026.4/' + name).read().decode()
+                texts[name] = archive.extractfile('SPIRV-Tools-2026.5/' + name).read().decode()
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True); path.write_text(texts[name])
         result = subprocess.run([str(args.patch), '-F', '0', '-p0', '-i', str(patch)],
