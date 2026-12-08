@@ -8,6 +8,9 @@ QT6_QTLOCATION_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qtlocation+=	qt6-qtlocation>=6.5.0
 BUILDLINK_ABI_DEPENDS.qt6-qtlocation+=	qt6-qtlocation>=6.11.2nb1
 BUILDLINK_PKGSRCDIR.qt6-qtlocation?=	../../geography/qt6-qtlocation
+# CMake needs the QML module and metatype files during consumer configuration.
+BUILDLINK_FILES.qt6-qtlocation+=	qt6/metatypes/qt6location_metatypes.json
+BUILDLINK_FILES.qt6-qtlocation+=	qt6/qml/QtLocation/*
 
 .include "../../geography/qt6-qtpositioning/buildlink3.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
