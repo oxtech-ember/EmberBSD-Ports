@@ -2,6 +2,7 @@ $NetBSD$
 
 Qt Graphs is required only by the Linux energy page.
 That page is not built on NetBSD.
+Use the target Qt tools directory in installed KWin module metadata.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
@@ -21,3 +22,16 @@ That page is not built on NetBSD.
  
  find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS
      Config
+@@ -85,7 +88,11 @@
+ )
+ 
+ 
+-ecm_query_qt(QtBinariesDir QT_INSTALL_BINS)
++if(DEFINED EMBERBSD_QT_RUNTIME_BINDIR)
++    set(QtBinariesDir "${EMBERBSD_QT_RUNTIME_BINDIR}")
++else()
++    ecm_query_qt(QtBinariesDir QT_INSTALL_BINS)
++endif()
+ 
+ add_subdirectory( appiumtests )
+ add_subdirectory( categories )
