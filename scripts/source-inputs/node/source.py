@@ -120,10 +120,8 @@ def verify_source(source, pkgsrc_root):
     return record
 
 
-def prepare(archive, output, patch, git, pkgsrc_root=None, previous_source=None):
+def prepare(archive, output, patch, pkgsrc_root, previous_source=None):
     require(os.path.isabs(patch), 'select an absolute patch executable')
-    require(pkgsrc_root is not None or (isinstance(git, str) and os.path.isabs(git)),
-            'select absolute Git for checkout export')
     output = Path(output)
     require(output.is_absolute(), 'prepared source output must be absolute')
     output = Path(paths.canonical_existing(output.parent), output.name)
@@ -135,20 +133,12 @@ def prepare(archive, output, patch, git, pkgsrc_root=None, previous_source=None)
         paths.real_directory(previous_source)
         paths.reject_overlap(str(output), previous_source)
     owner_sha256 = digest(read(Path(__file__).resolve()))
-    identity = source_identity(git) if pkgsrc_root is None else None
     with tempfile.TemporaryDirectory(prefix='.node-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        if pkgsrc_root is None:
-            exported = tmp / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
-            upstream = identity['export']['upstream']
-        else:
-            require(os.path.isabs(pkgsrc_root), 'pkgsrc export must be absolute')
-            exported = Path(paths.canonical_existing(pkgsrc_root))
-            paths.reject_overlap(str(output), str(exported))
-            upstream = read(exported / 'EMBERBSD-PKGSRC-REVISION').decode('ascii').strip()
+        require(os.path.isabs(pkgsrc_root), 'pkgsrc export must be absolute')
+        exported = Path(paths.canonical_existing(pkgsrc_root))
+        paths.reject_overlap(str(output), str(exported))
+        upstream = read(exported / 'EMBERBSD-PKGSRC-REVISION').decode('ascii').strip()
         selector = identity_module()
         effective = selector.effective_package_identity(exported, PACKAGE, upstream)
         metadata, patches = recipe(exported)
@@ -179,8 +169,6 @@ def prepare(archive, output, patch, git, pkgsrc_root=None, previous_source=None)
         namespace = {'__name__': 'emberbsd_node_prune'}
         exec(compile(read(helper), str(helper), 'exec'), namespace)
         namespace['prune'](root, packed)
-        if identity is not None:
-            require(identity == source_identity(git), 'pkgsrc export inputs changed during preparation')
         current = selector.effective_package_identity(exported, PACKAGE, upstream)
         require(selector.equivalent_effective_package(effective, current),
                 'effective Node.js recipe changed during preparation')
@@ -205,7 +193,7 @@ def main():
     produce.add_argument('--archive', required=True)
     produce.add_argument('--output', required=True)
     produce.add_argument('--patch', required=True)
-    produce.add_argument('--pkgsrc-root', help='absolute path to a prepared pkgsrc export')
+    produce.add_argument('--pkgsrc-root', required=True, help='absolute path to the pkgsrc tree of a shared export stage')
     produce.add_argument('--previous-source', help='previous prepared Node source for mtime reuse')
     check = sub.add_parser('verify-source')
     check.add_argument('--source', required=True)
@@ -218,7 +206,7 @@ def main():
             if selected.previous_source is not None:
                 require(getattr(sourceprep, 'PREPARED_TREE_REUSE_API', None) == 1,
                         'selected SDK lacks prepared tree reuse API')
-            record = prepare(selected.archive, selected.output, selected.patch, selected.git,
+            record = prepare(selected.archive, selected.output, selected.patch,
                              selected.pkgsrc_root, selected.previous_source)
         elif selected.action == 'verify-source':
             record = verify_source(selected.source, selected.pkgsrc_root)

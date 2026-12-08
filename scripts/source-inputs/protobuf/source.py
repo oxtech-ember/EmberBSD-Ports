@@ -19,6 +19,7 @@ sys.path.insert(0, str(PORTS / 'pkgsrc/lang/llvm/files'))
 import sdk_source
 sys.path.append(str(PORTS / 'scripts'))
 import prepared_receipt
+import source_export
 
 
 def load_sdk(argv):
@@ -96,7 +97,11 @@ def recipe(exported):
     return identity, patches
 
 
-def verify(source, git, archive=None, patch=None):
+def verify(source, git, archive=None, patch=None, pkgsrc_export=None, export_patch=None):
+    # Check a caller's shared export before any early return: an unchanged
+    # Git-identified receipt needs no export, but a broken one must not pass.
+    shared = (identity_module().shared_export(pkgsrc_export, PORTS, git, SDK_SOURCE, export_patch or patch)
+              if pkgsrc_export else None)
     identity = source_identity(git)
     record = jsonio.read_json(str(Path(source) / sourceprep.PREPARED_TREE_RECEIPT))
     old = record.get('identity') if isinstance(record, dict) else None
@@ -108,10 +113,7 @@ def verify(source, git, archive=None, patch=None):
         return record
     require(patch and os.path.isabs(patch), 'effective protobuf verification requires an explicit patch')
     with tempfile.TemporaryDirectory(prefix='.protobuf-verify-') as tmp:
-        exported = Path(tmp) / 'pkgsrc'
-        process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                         str(exported), '--git', git, '--patch', patch],
-                        env=process.sanitized_environment())
+        exported = source_export.require_stage(shared, 'protobuf')
         selector = identity_module()
         require(identity == source_identity(git), 'pkgsrc export inputs changed during verification')
         require(archive and os.path.isabs(archive),
@@ -133,11 +135,7 @@ def prepare(archive, output, patch, git, exported=None):
     identity = source_identity(git)
     with tempfile.TemporaryDirectory(prefix='.protobuf-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        if exported is None:
-            exported = tmp / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
+        exported = source_export.require_stage(exported, 'protobuf')
         metadata, patches = recipe(exported)
         archive = Path(paths.canonical_existing(archive))
         require(archive.name == metadata['archive'], 'protobuf archive filename differs from recipe')
@@ -190,13 +188,16 @@ def main():
     check.add_argument('--source', required=True)
     check.add_argument('--archive')
     check.add_argument('--patch')
+    check.add_argument('--pkgsrc-export', help='shared export from scripts/pkgsrc-export-stage.py')
+    check.add_argument('--export-patch', help='patch used to create the shared export')
     selected = parser.parse_args(args)
     try:
         if selected.action == 'prepare':
             record = prepare(selected.archive, selected.output, selected.patch, selected.git,
                              exported=shared_tree(selected))
         else:
-            record = verify(selected.source, selected.git, selected.archive, selected.patch)
+            record = verify(selected.source, selected.git, selected.archive, selected.patch,
+                            pkgsrc_export=selected.pkgsrc_export, export_patch=selected.export_patch)
         sys.stdout.buffer.write(jsonio.json_bytes(record))
     except (SDKError, OSError, ValueError) as exc:
         sdk_source.exit_error(exc, 'protobuf source: ')

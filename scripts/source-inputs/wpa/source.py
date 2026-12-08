@@ -20,6 +20,7 @@ import sdk_source
 sys.path.append(str(PORTS / 'scripts'))
 import prepared_receipt
 import source_distdir
+import source_export
 
 
 def load_sdk(argv):
@@ -143,14 +144,7 @@ def verify(source, git, archive=None, hostapd_archive=None, patch=None, pkgsrc_e
     require(patch and os.path.isabs(patch), 'effective wpa_supplicant verification requires an explicit patch')
     with tempfile.TemporaryDirectory(prefix='.wpa_supplicant-verify-') as tmp:
         selector = identity_module()
-        if pkgsrc_export:
-            # The run's single export, bound to the current Ports inputs.
-            exported = shared
-        else:
-            exported = Path(tmp) / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
+        exported = source_export.require_stage(shared, 'wpa')
         require(identity == source_identity(git), 'pkgsrc export inputs changed during verification')
         require(archive and os.path.isabs(archive),
                 'changed wpa_supplicant inputs require an explicit archive for payload comparison')
@@ -171,11 +165,7 @@ def prepare(archive, hostapd_archive, output, patch, git, exported=None):
     identity = source_identity(git)
     with tempfile.TemporaryDirectory(prefix='.wpa_supplicant-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        if exported is None:
-            exported = tmp / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
+        exported = source_export.require_stage(exported, 'wpa')
         metadata, patches = recipe(exported)
         archives = []
         for selected, name in ((archive, metadata['archive']), (hostapd_archive, metadata['hostapd'])):

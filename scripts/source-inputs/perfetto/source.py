@@ -19,6 +19,7 @@ sys.path.insert(0, str(PORTS / 'pkgsrc/lang/llvm/files'))
 import sdk_source
 sys.path.append(str(PORTS / 'scripts'))
 import prepared_receipt
+import source_export
 
 
 def load_sdk(argv):
@@ -139,11 +140,7 @@ def prepare(archive, output, patch, git, exported=None):
     identity = source_identity(git)
     with tempfile.TemporaryDirectory(prefix='.perfetto-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        if exported is None:
-            exported = tmp / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
+        exported = source_export.require_stage(exported, 'perfetto')
         metadata, patches = recipe(exported)
         archive = Path(paths.canonical_existing(archive))
         require(archive.name == metadata['archive'], 'perfetto archive filename differs from recipe')

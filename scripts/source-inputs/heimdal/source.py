@@ -20,6 +20,7 @@ import sdk_source
 sys.path.append(str(PORTS / 'scripts'))
 import prepared_receipt
 import source_distdir
+import source_export
 
 
 def load_sdk(argv):
@@ -115,14 +116,7 @@ def verify(source, git, archive=None, patch=None, pkgsrc_export=None, export_pat
     require(patch and os.path.isabs(patch), 'effective heimdal verification requires an explicit patch')
     with tempfile.TemporaryDirectory(prefix='.heimdal-verify-') as tmp:
         selector = identity_module()
-        if pkgsrc_export:
-            # The run's single export, bound to the current Ports inputs.
-            exported = shared
-        else:
-            exported = Path(tmp) / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
+        exported = source_export.require_stage(shared, 'heimdal')
         require(identity == source_identity(git), 'pkgsrc export inputs changed during verification')
         require(archive and os.path.isabs(archive),
                 'changed heimdal inputs require an explicit archive for payload comparison')
@@ -149,11 +143,7 @@ def prepare(archive, output, patch, git, exported=None):
     identity = source_identity(git)
     with tempfile.TemporaryDirectory(prefix='.heimdal-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        if exported is None:
-            exported = tmp / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=process.sanitized_environment())
+        exported = source_export.require_stage(exported, 'heimdal')
         metadata, patches = recipe(exported)
         archive = Path(paths.canonical_existing(source_distdir.select(archive, metadata['archive'])))
         require(archive.name == metadata['archive'], 'heimdal archive filename differs from recipe')

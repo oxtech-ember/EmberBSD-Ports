@@ -18,6 +18,7 @@ sys.path.insert(0, str(PORTS / 'pkgsrc/lang/llvm/files'))
 import sdk_source
 sys.path.append(str(PORTS / 'scripts'))
 import prepared_receipt
+import source_export
 
 
 def identity_module():
@@ -59,21 +60,15 @@ def copy_files(exported, root, expected):
             'common libfetch FILESDIR changed during preparation')
 
 
-def export_tree(tmp, git, patch, shared, export_patch=None):
+def export_tree(git, patch, shared, export_patch=None):
     require(patch and os.path.isabs(patch), 'select an absolute patch tool')
-    selected = (identity_module().shared_export(shared, PORTS, git, SDK_SOURCE, export_patch or patch)
-                if shared else None)
-    if selected is not None:
-        # The receipt identity is the export key: the pinned pkgsrc commit,
-        # the overlay inputs and the patch tool that produced this FILESDIR.
-        # A matching key selects the export without reading FILESDIR again.
-        snapshot = identity_module().shared_export_material(shared, PACKAGE + '/files')
-        return selected, snapshot
-    exported = Path(tmp) / 'pkgsrc'
-    process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                     str(exported), '--git', git, '--patch', patch],
-                    env=process.sanitized_environment())
-    return exported, payload(exported / PACKAGE / 'files')
+    source_export.require_stage(shared, 'libfetch')
+    selected = identity_module().shared_export(shared, PORTS, git, SDK_SOURCE, export_patch or patch)
+    # The receipt identity is the export key: the pinned pkgsrc commit,
+    # the overlay inputs and the patch tool that produced this FILESDIR.
+    # A matching key selects the export without reading FILESDIR again.
+    snapshot = identity_module().shared_export_material(shared, PACKAGE + '/files')
+    return selected, snapshot
 
 
 def prepare(output, git, patch, shared=None, export_patch=None):
@@ -85,7 +80,7 @@ def prepare(output, git, patch, shared=None, export_patch=None):
         paths.reject_overlap(str(output), str(shared))
     before = identity(git)
     with tempfile.TemporaryDirectory(prefix='.libfetch-source-', dir=output.parent) as tmp:
-        exported, expected = export_tree(tmp, git, patch, shared, export_patch)
+        exported, expected = export_tree(git, patch, shared, export_patch)
         root = Path(tmp) / 'libfetch'
         copy_files(exported, root, expected)
         require(identity(git) == before, 'libfetch recipe changed during preparation')
@@ -124,9 +119,9 @@ def main():
     sdk_source.install_signal_handlers()
     args = sdk_source.load_sdk(sys.argv[1:])
     sdk, args = args
-    global SDK_SOURCE, jsonio, paths, process, sourceprep, SDKError, publish_directory_noreplace
+    global SDK_SOURCE, jsonio, paths, sourceprep, SDKError, publish_directory_noreplace
     SDK_SOURCE = sdk
-    from emberbsd_sdk import jsonio, paths, process, sourceprep
+    from emberbsd_sdk import jsonio, paths, sourceprep
     from emberbsd_sdk.errors import SDKError
     from emberbsd_sdk.publication import publish_directory_noreplace
     parser = argparse.ArgumentParser(description=__doc__)

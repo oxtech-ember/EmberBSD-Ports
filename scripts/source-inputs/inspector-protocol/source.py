@@ -120,7 +120,7 @@ def verify_source(source, pkgsrc_root):
     return record
 
 
-def prepare(archive, output, patch, git):
+def prepare(archive, output, patch, git, pkgsrc_root):
     require(isinstance(git, str) and os.path.isabs(git) and os.path.isabs(patch),
             'select absolute Git and patch executables')
     output = Path(output)
@@ -131,10 +131,8 @@ def prepare(archive, output, patch, git):
     identity = source_identity(git)
     with tempfile.TemporaryDirectory(prefix='.inspector-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        exported = tmp / 'pkgsrc'
-        process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                         str(exported), '--git', git, '--patch', patch],
-                        env=process.sanitized_environment())
+        exported = Path(paths.canonical_existing(pkgsrc_root))
+        paths.reject_overlap(str(output), str(exported))
         metadata, patches = recipe(exported)
         archive = Path(paths.canonical_existing(archive))
         require(archive.name == metadata['archive'], 'inspector protocol archive filename differs from recipe')
@@ -180,6 +178,7 @@ def main():
     produce.add_argument('--archive', required=True)
     produce.add_argument('--output', required=True)
     produce.add_argument('--patch', required=True)
+    produce.add_argument('--pkgsrc-root', required=True, help='pkgsrc tree of a shared export stage')
     check = sub.add_parser('verify-source')
     check.add_argument('--source', required=True)
     check.add_argument('--pkgsrc-root', required=True, help='current prepared pkgsrc export')
@@ -188,7 +187,7 @@ def main():
     selected = parser.parse_args(args)
     try:
         if selected.action == 'prepare':
-            record = prepare(selected.archive, selected.output, selected.patch, selected.git)
+            record = prepare(selected.archive, selected.output, selected.patch, selected.git, selected.pkgsrc_root)
         elif selected.action == 'verify-source':
             record = verify_source(selected.source, selected.pkgsrc_root)
         else:

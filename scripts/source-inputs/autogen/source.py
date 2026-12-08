@@ -22,6 +22,7 @@ import sdk_source
 sys.path.append(str(PORTS / 'scripts'))
 import prepared_receipt
 import source_distdir
+import source_export
 from recipe import generation_recipe
 import tearoff
 
@@ -305,13 +306,8 @@ def verify_source(argv, sdk, jsonio, paths, process, sourceprep, SDKError):
     spec.loader.exec_module(selector)
     current = selector.identity(PORTS, 'devel/autogen', args.git, sdk)
     with tempfile.TemporaryDirectory(prefix='.autogen-verify-') as temporary:
-        if args.pkgsrc_export:
-            exported = selector.shared_export(args.pkgsrc_export, PORTS, args.git, sdk, args.export_patch or args.patch)
-        else:
-            exported = Path(temporary) / 'pkgsrc'
-            process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', args.git, '--patch', args.patch],
-                            env=process.sanitized_environment())
+        source_export.require_stage(args.pkgsrc_export, 'autogen')
+        exported = selector.shared_export(args.pkgsrc_export, PORTS, args.git, sdk, args.export_patch or args.patch)
         recipe = exported / 'devel/autogen'
         def digest(path):
             f, before = paths.open_regular(str(path))

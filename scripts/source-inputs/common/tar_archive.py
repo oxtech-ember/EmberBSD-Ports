@@ -11,6 +11,7 @@ import tempfile
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 import source_distdir
+import source_export
 
 
 def verify(ctx, source, git, archive=None, patch=None, pkgsrc_export=None, export_patch=None):
@@ -45,13 +46,7 @@ def verify(ctx, source, git, archive=None, patch=None, pkgsrc_export=None, expor
     ctx.require(patch and os.path.isabs(patch), f'effective {ctx.LABEL} verification requires an explicit patch')
     with tempfile.TemporaryDirectory(prefix=f'.{ctx.LABEL}-verify-') as tmp:
         selector = ctx.identity_module()
-        if pkgsrc_export:
-            exported = shared
-        else:
-            exported = Path(tmp) / 'pkgsrc'
-            ctx.process.capture([sys.executable, '-B', str(ctx.PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=ctx.process.sanitized_environment())
+        exported = source_export.require_stage(shared, ctx.LABEL)
         ctx.require(identity == ctx.source_identity(git), 'pkgsrc export inputs changed during verification')
         ctx.require(archive and os.path.isabs(archive),
                 f'changed {ctx.LABEL} inputs require an explicit archive for payload comparison')
@@ -72,11 +67,7 @@ def prepare(ctx, archive, output, patch, git, exported=None):
     identity = ctx.source_identity(git)
     with tempfile.TemporaryDirectory(prefix=f'.{ctx.LABEL}-source-', dir=output.parent) as tmp:
         tmp = Path(tmp)
-        if exported is None:
-            exported = tmp / 'pkgsrc'
-            ctx.process.capture([sys.executable, '-B', str(ctx.PORTS / 'scripts/prepare-pkgsrc.py'),
-                             str(exported), '--git', git, '--patch', patch],
-                            env=ctx.process.sanitized_environment())
+        exported = source_export.require_stage(exported, ctx.LABEL)
         metadata, patches = ctx.recipe(exported)
         archive = Path(ctx.paths.canonical_existing(source_distdir.select(archive, metadata['archive'])))
         ctx.require(archive.name == metadata['archive'], f'{ctx.LABEL} archive filename differs from recipe')

@@ -12,12 +12,12 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.append(str(ROOT / 'scripts'))
 import prepared_receipt
+import source_export
 PACKAGE = 'archivers/libarchive'
 
 
@@ -41,7 +41,7 @@ def verify(source, sdk_source, git, patch=None, pkgsrc_export=None, export_patch
     shared = (module(ROOT / 'scripts/pkgsrc-source-identity.py', 'pkgsrc_identity').shared_export(
         pkgsrc_export, ROOT, git, sdk_source, export_patch or patch) if pkgsrc_export else None)
     identity = selected_identity(sdk_source, git)
-    from emberbsd_sdk import jsonio, process, sourceprep
+    from emberbsd_sdk import jsonio, sourceprep
     record = jsonio.read_json(str(Path(source) / sourceprep.PREPARED_TREE_RECEIPT))
     old_identity = record.get('identity') if isinstance(record, dict) else None
     record = sourceprep.validate_prepared_tree(source, package=PACKAGE, identity=old_identity)
@@ -54,14 +54,7 @@ def verify(source, sdk_source, git, patch=None, pkgsrc_export=None, export_patch
     if not patch or not os.path.isabs(patch):
         raise ValueError('changed recipe requires an explicit patch to compare the current libarchive source')
     with tempfile.TemporaryDirectory(prefix='.libarchive-verify-') as work:
-        if pkgsrc_export:
-            # The run's single export, bound to the current Ports inputs.
-            export = shared
-        else:
-            export = Path(work) / 'pkgsrc'
-            command = [sys.executable, '-B', str(ROOT / 'scripts/prepare-pkgsrc.py'),
-                       str(export), '--git', git, '--patch', patch]
-            subprocess.run(command, check=True, env=process.sanitized_environment(), stdout=sys.stderr)
+        export = source_export.require_stage(shared, 'libarchive')
         if selected_identity(sdk_source, git) != identity:
             raise ValueError('Ports recipe inputs changed during verification')
         if sourceprep._prepared_tree_digest(export / PACKAGE / 'files') != record['tree_sha256']:
@@ -74,19 +67,14 @@ def prepare(destination, sdk_source, git, patch, pkgsrc_export=None, export_patc
     if not destination.is_absolute() or not destination.parent.is_dir() or os.path.lexists(destination):
         raise ValueError('destination must be a new absolute path with an existing parent')
     identity = selected_identity(sdk_source, git)
-    from emberbsd_sdk import paths, process, publication, sourceprep
+    from emberbsd_sdk import paths, publication, sourceprep
     paths.reject_overlap(str(destination), str(ROOT))
     with tempfile.TemporaryDirectory(prefix='.libarchive-source-', dir=destination.parent) as work:
         work = Path(work)
         selector = module(ROOT / 'scripts/pkgsrc-source-identity.py', 'pkgsrc_identity')
-        if pkgsrc_export:
-            # The run's single export, bound to the current Ports inputs.
-            export = selector.shared_export(pkgsrc_export, ROOT, git, sdk_source, export_patch or patch)
-        else:
-            export = work / 'pkgsrc'
-            command = [sys.executable, '-B', str(ROOT / 'scripts/prepare-pkgsrc.py'),
-                       str(export), '--git', git, '--patch', patch]
-            subprocess.run(command, check=True, env=process.sanitized_environment(), stdout=sys.stderr)
+        source_export.require_stage(pkgsrc_export, 'libarchive')
+        # The run's single export, bound to the current Ports inputs.
+        export = selector.shared_export(pkgsrc_export, ROOT, git, sdk_source, export_patch or patch)
         payload = work / 'source'
         shutil.copytree(export / PACKAGE / 'files', payload, symlinks=True)
         if selected_identity(sdk_source, git) != identity:

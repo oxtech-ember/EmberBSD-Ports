@@ -75,7 +75,7 @@ def recipe(exported):
             'patches': {p.name: digest(read(p)) for p in patches}}, patches
 
 
-def prepare(archive, output, patch, git, previous_source=None):
+def prepare(archive, output, patch, git, pkgsrc_root, previous_source=None):
     require(git and patch and os.path.isabs(git) and os.path.isabs(patch), 'select absolute Git and patch tools')
     output = Path(output)
     require(output.is_absolute(), 'output must be absolute')
@@ -90,9 +90,8 @@ def prepare(archive, output, patch, git, previous_source=None):
     before = identity(git)
     with tempfile.TemporaryDirectory(prefix='.v8-source-', dir=output.parent) as directory:
         tmp = Path(directory)
-        exported = tmp / 'pkgsrc'
-        process.capture([sys.executable, '-B', str(PORTS / 'scripts/prepare-pkgsrc.py'), str(exported),
-                         '--git', git, '--patch', patch], env=process.sanitized_environment())
+        exported = Path(paths.canonical_existing(pkgsrc_root))
+        paths.reject_overlap(str(output), str(exported))
         metadata, patches = recipe(exported)
         archive = Path(paths.canonical_existing(archive))
         require(archive.name == metadata['archive'], 'archive filename differs from recipe')
@@ -154,10 +153,10 @@ def verify_source(source, pkgsrc_root):
 
 
 def main():
-    global sdk, paths, sourceprep, process, jsonio, SDKError, publish_directory_noreplace
+    global sdk, paths, sourceprep, jsonio, SDKError, publish_directory_noreplace
     sdk_source.install_signal_handlers()
     sdk, args = sdk_source.load_sdk(sys.argv[1:])
-    from emberbsd_sdk import jsonio, paths, process, sourceprep
+    from emberbsd_sdk import jsonio, paths, sourceprep
     from emberbsd_sdk.errors import SDKError
     from emberbsd_sdk.publication import publish_directory_noreplace
     require(getattr(sourceprep, 'PREPARED_TREE_API', None) == 1, 'selected SDK lacks prepared tree API')
@@ -168,6 +167,7 @@ def main():
     build.add_argument('--previous-source', help='previous prepared V8 tree to reuse unchanged file mtimes')
     for name in ('archive', 'output', 'patch'):
         build.add_argument('--' + name, required=True)
+    build.add_argument('--pkgsrc-root', required=True, help='pkgsrc tree of a shared export stage')
     payload = commands.add_parser('verify-payload')
     payload.add_argument('--source', required=True)
     check = commands.add_parser('verify-source')
@@ -179,7 +179,7 @@ def main():
             if args.previous_source is not None:
                 require(getattr(sourceprep, 'PREPARED_TREE_REUSE_API', None) == 1,
                         'selected SDK lacks prepared tree reuse API')
-            result = prepare(args.archive, args.output, args.patch, args.git, args.previous_source)
+            result = prepare(args.archive, args.output, args.patch, args.git, args.pkgsrc_root, args.previous_source)
         elif args.action == 'verify-payload':
             result = verify_payload(args.source)
         else:
