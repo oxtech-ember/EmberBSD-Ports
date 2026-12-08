@@ -255,6 +255,34 @@ SQLite autosetup receives explicit build and host identities, with an
 flags from entering the NetBSD dependency build. They are cross-only pkgsrc
 adaptations; native builds keep the original choices.
 
+## Native NetBSD sysconfig
+
+A native build on NetBSD installs the settings that extension builds on the
+same system read: `_sysconfigdata_*.py`, `_sysconfig_vars_*.json` and
+`config-3.15/Makefile`. Only native Darwin and cross builds rewrote them.
+The NetBSD native bootstrap profile gives pkgsrc the compiler and binutils as
+absolute seed paths, which Python recorded as built, for example
+`<dir>/x86_64--netbsd-gcc` and `<dir>/x86_64--netbsd-ar`, next to the tool
+wrappers of the build tree.
+
+Native NetBSD now uses the Darwin rewrite, `files/native-paths.awk`, with the
+machine triplet. A compiler or binutils path named `<dir>/<triplet>-<tool>`
+is published as `<tool>`, and `.tools`, `.cwrapper` and `.buildlink` build
+paths and the staging owner are removed as before. The triplet is only
+removed before a known compiler or binutils name; `HOST_GNU_TYPE` and
+library directories that contain it do not change. Cross builds keep their
+own target rewrite, because cross consumers need the cross tool names.
+The native NetBSD revision is `nb10`, above the cross revisions, since the
+installed payload differs.
+
+`tests/python-native-sysconfig.sh PKGSRC NATIVE_MAKECONF CROSS_MAKECONF
+NEW_WORK [NATIVE_NETBSD_ARGS...]` queries real pkgsrc metadata for native
+NetBSD and cross, and runs the filter on a native NetBSD fixture. It builds
+nothing. A host that is not NetBSD selects the native query with
+`USE_CROSS_COMPILE=no OPSYS=NetBSD MACHINE_ARCH=x86_64 OS_VERSION=11.0
+MACHINE_GNU_PLATFORM=x86_64--netbsd`. A real native build on NetBSD must
+still confirm the installed files.
+
 ## Verification
 
 `PYTHON=/absolute/sdk/python3 tests/source-profile.sh DISTFILES NEW_WORK python-source`

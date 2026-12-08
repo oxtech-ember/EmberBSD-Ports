@@ -14,6 +14,10 @@ PREFER.openssl=	pkgsrc
 BUILDLINK_ABI_DEPENDS.openssl+=	openssl>=4.1.0
 .elif ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
 PKGREVISION=	8	# Rebuild with public host metadata.
+.elif ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD"
+# Native NetBSD publishes plain tool names in its installed sysconfig. Stay
+# above the cross revisions: a native build must not reuse their names.
+PKGREVISION=	10
 .endif
 CATEGORIES=	lang python
 
@@ -107,6 +111,32 @@ CONFIGURE_ARGS.NetBSD+=	ac_cv_file__dev_ptmx=yes
 CONFIGURE_ARGS.NetBSD+=	ac_cv_file__dev_ptc=no
 .endif
 
+# Origin: EmberBSD (AI-assisted). A native build installs the settings that
+# extension builds on the same system need. Build-tree paths, the owner used
+# to stage files and the tool wrappers of the build have no meaning on a
+# client. A native NetBSD build also names its compiler and binutils through
+# the selected seed or compiler prefix, for example <dir>/${MACHINE_GNU_PLATFORM}-gcc;
+# publish the plain tool names, as the cross build keeps its own receipt.
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && (${OPSYS} == "Darwin" || ${OPSYS} == "NetBSD")
+SUBST_CLASSES+=		native-sysconfig native-config-make
+SUBST_STAGE.native-sysconfig=	post-build
+SUBST_FILES.native-sysconfig=	build/lib.*/_sysconfigdata_*.py
+SUBST_FILES.native-sysconfig+=	build/lib.*/_sysconfig_vars_*.json
+SUBST_STAGE.native-config-make=	post-install
+SUBST_FILES.native-config-make=	${DESTDIR}${PREFIX}/lib/python${PY_VER_SUFFIX}/config-${PY_VER_SUFFIX}/Makefile
+_PY_NATIVE_TRIPLET=
+.  if ${OPSYS} == "NetBSD"
+_PY_NATIVE_TRIPLET=	-v triplet=${MACHINE_GNU_PLATFORM:Q}
+.  endif
+.  for stage in native-sysconfig native-config-make
+SUBST_FILTER_CMD.${stage}=	${AWK} -v work=${WRKDIR:Q} -v source=${WRKSRC:Q} \
+				-v ports=${PKGSRCDIR:Q} -v prefix=${PREFIX:Q} \
+				-v owner=${BINOWN:Q} -v group=${BINGRP:Q} \
+				${_PY_NATIVE_TRIPLET} \
+				-f ${FILESDIR}/native-paths.awk
+.  endfor
+.endif
+
 # http://bugs.python.org/issue13241
 .if ${MACHINE_PLATFORM:MDarwin-1[12].*}
 PKGSRC_COMPILER=	clang
@@ -139,20 +169,6 @@ SUBST_STAGE.darwin-pyc-path=	pre-build
 SUBST_FILES.darwin-pyc-path=	Makefile
 SUBST_SED.darwin-pyc-path=	-e 's|-d [$$][(]LIBDEST[)]|-d lib/python${PY_VER_SUFFIX}|g'
 
-# Keep the installed toolchain settings for extension builds. Build-tree
-# paths and the owner used to stage files have no meaning on a client.
-SUBST_CLASSES+=		darwin-sysconfig darwin-config-make
-SUBST_STAGE.darwin-sysconfig=	post-build
-SUBST_FILES.darwin-sysconfig=	build/lib.*/_sysconfigdata_*.py
-SUBST_FILES.darwin-sysconfig+=	build/lib.*/_sysconfig_vars_*.json
-SUBST_STAGE.darwin-config-make=	post-install
-SUBST_FILES.darwin-config-make=	${DESTDIR}${PREFIX}/lib/python${PY_VER_SUFFIX}/config-${PY_VER_SUFFIX}/Makefile
-.    for stage in darwin-sysconfig darwin-config-make
-SUBST_FILTER_CMD.${stage}=	${AWK} -v work=${WRKDIR:Q} -v source=${WRKSRC:Q} \
-				-v ports=${PKGSRCDIR:Q} -v prefix=${PREFIX:Q} \
-				-v owner=${BINOWN:Q} -v group=${BINGRP:Q} \
-				-f ${FILESDIR}/native-paths.awk
-.    endfor
 .    if empty(OSX_SDK_PATH:M/*) || !exists(${OSX_SDK_PATH:U:Q}/.)
 PKG_FAIL_REASON+= "Python315 native Darwin requires OSX_SDK_PATH to name an existing absolute ABI directory"
 .    endif
