@@ -45,7 +45,7 @@ def runtime_pkgname(bmake, recipe, work, role_row):
         name = role_row['PKGNAME']
     else:
         command = [bmake, '-C', recipe, '_PKGSRC_BARRIER=yes', '_MAKEVARS_MK=defined',
-                   'EMBERBSD_LLVM_REUSE_QUERY=yes', 'WRKDIR=' + work, '-v', 'PKGNAME']
+                   'EMBERBSD_KEY_QUERY=yes', 'WRKDIR=' + work, '-v', 'PKGNAME']
         name = capture(command).stdout.decode().strip()
     expected = r'llvm-' + re.escape(role_row['LLVM_VERSION']) + r'(?:nb[0-9]+)?'
     reuse.check(re.fullmatch(expected, name) is not None, 'Current runtime LLVM package name is invalid')
@@ -76,7 +76,7 @@ def prepare(template, output, bmake, package, receipt, sdk_source):
     # Keep inherited MAKEFLAGS. Query current metadata at the actual reused
     # build root, without rewriting any compiler or environment value.
     command = [bmake, '-C', package, '_PKGSRC_BARRIER=yes', '_MAKEVARS_MK=defined',
-               'EMBERBSD_LLVM_REUSE_QUERY=yes', 'WRKDIR=' + work]
+               'EMBERBSD_KEY_QUERY=yes', 'WRKDIR=' + work]
     for key in FIELDS:
         command.extend(['-v', key])
     lines = capture(command).stdout.decode().splitlines()

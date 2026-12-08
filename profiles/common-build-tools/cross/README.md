@@ -983,15 +983,18 @@ Every Clang cross build compiles through `ccache` from the host prefix
   `devel/ccache3` tool dependency to every package when it equals `TOOLBASE`
   as a string; this spelling avoids that.
 - ccache is not an input of a package. The digest, the graph export and the
-  llvm reuse check evaluate the recipe with `EMBERBSD_KEY_QUERY=yes` or
-  `EMBERBSD_LLVM_REUSE_QUERY=yes`, where the profile adds no ccache. Turning
-  ccache on or off, or moving the cache, rebuilds nothing.
+  llvm reuse check evaluate the recipe with `EMBERBSD_KEY_QUERY=yes`, where the profile adds no
+  ccache. Turning ccache on or off, or moving the cache, rebuilds nothing.
+- The first build after this change rebuilds once: until its stage 1, the
+  recipe digest includes the bytes of the cross `mk.conf`, which now has the
+  ccache block. Later changes of ccache or its cache rebuild nothing.
 
 `python3 -B tests/cross-ccache.py --bmake BMAKE --work-parent DIR` checks the
 block with bmake: the missing-ccache failure, the chain, the fixed cache
 layout and variables, the namespace following the compiler identity, and the
-two queries seeing no ccache. `tests/ccache-doc-option.py` checks that the
-`devel/ccache` recipe builds without Ruby unless its `doc` option is set.
+the key query seeing no ccache. `tests/ccache-no-docs.py` checks that the
+`devel/ccache` recipe builds and installs no documentation, and needs no Ruby
+or Perl.
 `scripts/tests/cross-bulk-revision-metadata.sh` also checks that the digest
 query carries `EMBERBSD_KEY_QUERY=yes`.
 

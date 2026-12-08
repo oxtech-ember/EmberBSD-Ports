@@ -30,6 +30,8 @@ for name in ('cross/mk.conf', 'cross/fortran.mk', '../common-graphics/mk.conf'):
     if 'PKGSRC_COMPILER:' not in (cross.parent / name).read_text() or \
             '[-1]} != "clang"' not in (cross.parent / name).read_text():
         raise SystemExit(name + ' compares the whole compiler chain, not its family')
+# A caller's CCACHE_* variables must not reach the evaluation.
+clean_env = {k: v for k, v in os.environ.items() if not k.startswith('CCACHE_')}
 VARS = ('PKGSRC_COMPILER', 'CCACHE_BASE', 'CCACHE_DIR', 'PKG_FAIL_REASON', 'PKGSRC_MAKE_ENV')
 
 
@@ -42,7 +44,7 @@ def evaluate(work, query):
     out = {}
     for v in VARS:
         r = subprocess.run([str(a.bmake), '-r', '-m', '/', '-f', str(f), 'show-' + v],
-                           text=True, capture_output=True, check=True)
+                           text=True, capture_output=True, check=True, env=clean_env)
         out[v] = r.stdout.strip()
     return out
 
@@ -87,10 +89,8 @@ with tempfile.TemporaryDirectory(prefix='cross-ccache-', dir=a.work_parent) as d
     if len({namespace(first), namespace(second), namespace(third)}) != 3 or \
             {second['CCACHE_DIR'], third['CCACHE_DIR']} != {first['CCACHE_DIR']}:
         raise SystemExit('the cache namespace does not follow the compiler identity')
-    # The llvm reuse query and the build-input query of cross-bulk evaluate
-    # exactly what they did before ccache.
-    for name in ('EMBERBSD_LLVM_REUSE_QUERY', 'EMBERBSD_KEY_QUERY'):
-        query = evaluate(w, name)
-        if query['PKGSRC_COMPILER'] != 'clang' or query['CCACHE_DIR'] or query['PKGSRC_MAKE_ENV'] or query['PKG_FAIL_REASON']:
-            raise SystemExit(name + ' sees ccache: ' + repr(query))
-print('PASS: Clang cross builds use ccache, namespaced by compiler identity; reuse and input queries do not see it')
+    # Every key query evaluates exactly what it did before ccache.
+    query = evaluate(w, 'EMBERBSD_KEY_QUERY')
+    if query['PKGSRC_COMPILER'] != 'clang' or query['CCACHE_DIR'] or query['PKGSRC_MAKE_ENV'] or query['PKG_FAIL_REASON']:
+        raise SystemExit('the key query sees ccache: ' + repr(query))
+print('PASS: Clang cross builds use ccache, namespaced by compiler identity; the key query does not see it')

@@ -13,7 +13,7 @@ do-build: llvm-shared-noop
 do-install: llvm-shared-install
 .endif
 
-.if defined(EMBERBSD_LLVM_REUSE_RECEIPT) && ${EMBERBSD_LLVM_REUSE_QUERY:Uno} != "yes"
+.if defined(EMBERBSD_LLVM_REUSE_RECEIPT) && ${EMBERBSD_KEY_QUERY:Uno} != "yes"
 .if ${USE_CROSS_COMPILE:Uno:tl} != "yes" || ${OPSYS} != "NetBSD" || \
     (${PKGPATH} != "lang/llvm" && ${PKGPATH} != "lang/llvm-devel")
 PKG_FAIL_REASON+= "LLVM object reuse requires a NetBSD cross runtime or SDK"
