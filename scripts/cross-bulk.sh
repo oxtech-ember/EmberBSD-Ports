@@ -49,10 +49,16 @@
 # directory on the same file system (WRKOBJDIR/.cross-bulk-trash), so the
 # WRKDIR path is free at once and pkgsrc's clean step has nothing left to
 # remove. One deleter per build removes the trash in the background, one
-# tree at a time and at the lowest priority, and stops with the build; the
-# next build removes what a stopped or crashed run left there. Without a
+# tree at a time and at the lowest priority, and stops with the build. A
+# build that runs to its end then empties the trash before it returns
+# (CROSS_BULK_TRASH_DRAIN=no leaves that to the next build); the next build
+# also removes what a stopped or crashed run left there. Without a
 # WRKOBJDIR, or for a WRKDIR on another file system, the clean step removes
 # the WRKDIR as before (CROSS_BULK_TRASH=no forces that).
+#
+# A successful package's WRKDIR goes to the trash too, once its archive is
+# written and its install or replace succeeded (CROSS_BULK_CLEAN_SUCCESS=no
+# keeps it). A failed package keeps its WRKDIR.
 #
 # A built package is recorded in STATE/done with its PKGNAME and SHA256.
 # Source reuse additionally checks current inputs, archive bytes, package
@@ -1478,8 +1484,8 @@ work_dependencies_current()
     rm -f "$wdc_check.depends" "$wdc_check.rdepends" "$wdc_check.log"
     return "$wdc_status"
 }
-# Retire successful workdirs only when the caller opts in. If a rename to the
-# same-filesystem trash is unavailable, use pkgsrc's scoped clean target.
+# Retire a successful workdir unless CROSS_BULK_CLEAN_SUCCESS=no. If a rename to
+# the same-filesystem trash is unavailable, use pkgsrc's scoped clean target.
 # Cleanup trouble is diagnostic; it must not undo a completed installation.
 clean_success()
 {

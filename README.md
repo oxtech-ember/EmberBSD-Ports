@@ -1096,7 +1096,7 @@ Do not change a revision for:
 - the same number on all targets ("alignment") or a preserved number;
 - a dependency pattern change that the installed providers already satisfy;
   `bmake repackage-metadata` refreshes such package metadata from a
-  completed build. A new runtime dependency that the package needs is a
+  completed build whose work directory was kept (`CROSS_BULK_CLEAN_SUCCESS=no`). A new runtime dependency that the package needs is a
   package change;
 - an update of a consumer whose provider kept its ABI, or of each consumer
   of a provider (no recursive consumer bumps);
@@ -1104,7 +1104,9 @@ Do not change a revision for:
 
 `cross-bulk.sh` compares a digest of the recipe files without the revision
 numbers, and of the toolchain: a revision change without other recipe or
-toolchain changes repackages the kept objects. When another external change
+toolchain changes repackages the kept objects (successful work directories are
+retired by default; only a build with `CROSS_BULK_CLEAN_SUCCESS=no` keeps them,
+otherwise the package compiles again). When another external change
 requires new objects, add a comment on the revision line or next to it
 that names the reason: the comment makes the digest different, so the package compiles
 again. Use `>=` dependency patterns where the ABI permits: an exact pattern

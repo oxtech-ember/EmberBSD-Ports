@@ -747,8 +747,9 @@ background deleter per build removes the trash, one tree at a time with
 stops with the build. A build that runs to its end then empties the trash
 before it returns, so the workdirs of its last packages do not stay on disk
 (`CROSS_BULK_TRASH_DRAIN=no` leaves them to the next build); the next build
-removes what a stopped or crashed run left. Without a `WRKOBJDIR`, for a `WRKDIR` on another file system, or with
-`CROSS_BULK_TRASH=no`, the clean step removes the old `WRKDIR` as before.
+removes what a stopped or crashed run left. Without a `WRKOBJDIR`, for a
+`WRKDIR` on another file system, or with `CROSS_BULK_TRASH=no`, the clean step
+removes the old `WRKDIR` as before.
 A package whose `WRKDIR` went to the trash gets no clean step: every
 target-mode bmake run parses the package again, which takes seconds.
 By default a successful package's workdir is retired once its archive is
@@ -770,8 +771,8 @@ Set `CROSS_BULK_SHARED_BUILD=no` to request independent builds. A verified
 source producer with a compatible retained build can restore its full
 install stage. Missing build evidence or differing compile inputs select
 independent consumer packaging. With
-`CROSS_BULK_CLEAN_SUCCESS=yes`, the producer workdir is retired only after
-the consumer package succeeds. `scripts/tests/cross-bulk-llvm-shared-stage.sh`
+the default `CROSS_BULK_CLEAN_SUCCESS`, the producer workdir is retired only
+after the consumer package succeeds. `scripts/tests/cross-bulk-llvm-shared-stage.sh`
 checks all three pairs, including stage cleanup, source reuse, independent
 packaging, stage-local recovery and failure retention.
 For the same reason each target package gets one `package-install` run,
@@ -1000,6 +1001,10 @@ provider versions are checked separately from the recipe digest.
 Recipe and provider queries ignore pkgsrc’s generated phase makevars. An
 interrupted build compares the same inputs it evaluated before configure and
 resumes its retained objects when those inputs and the providers still match.
+
+Successful workdirs are retired by default (`CROSS_BULK_CLEAN_SUCCESS`, above),
+so the next paragraph applies to a build that kept them with
+`CROSS_BULK_CLEAN_SUCCESS=no`; otherwise a revision change compiles again.
 
 When the next pass finds a `WRKDIR` of the same upstream version with another
 package revision, and the recorded digest is the current one, the build does
