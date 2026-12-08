@@ -7,11 +7,6 @@ Update the tree-sitter release.
 -DISTNAME=	tree-sitter-0.27.0
 +DISTNAME=	tree-sitter-0.27.2
  CATEGORIES=	textproc
-@@ -25,4 +25,0 @@
--.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
--    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
--PKGREVISION=	1	# Record the base libc SONAME.
--.endif
 --- a/textproc/tree-sitter/distinfo
 +++ b/textproc/tree-sitter/distinfo
 @@ -2,4 +2,4 @@
