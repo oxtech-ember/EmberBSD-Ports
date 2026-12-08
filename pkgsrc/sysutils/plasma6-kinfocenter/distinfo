@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.3 2026/09/06 10:23:30 markd Exp $
 
-BLAKE2s (kinfocenter-6.8.3.tar.xz) = 580a97c3ff49eed9a722ccc6a179e460e5eeb896f1034507fbaeaf73254abe45
-SHA512 (kinfocenter-6.8.3.tar.xz) = 685d2f34c9fc9ddcb836755c65c76f699683edb8c9e66ee9270fb75d44939bf8fd71de47de294a402de44429f37f3f0a59b67ce09e3662e5d24a84a3fbc671cf
-Size (kinfocenter-6.8.3.tar.xz) = 782056 bytes
+BLAKE2s (kinfocenter-6.8.4.tar.xz) = a464476f132e038dac5f2f1dde81f85e6db77f2280576c7a366f79c5ff170b4c
+SHA512 (kinfocenter-6.8.4.tar.xz) = 0798d35ba40575d26f1ef86a3872cea2ae441743344e0229c52496aff6a8793c2934aa67de4e8b74f005e736cd078ac30d07bd9a86bca9ba0ec3dafc01a5836c
+Size (kinfocenter-6.8.4.tar.xz) = 788928 bytes
 SHA1 (patch-CMakeLists.txt) = 15b3d31d3867c8e030c61df066f1be42c5c201da
 SHA1 (patch-kcms_about-distro_src_MemoryEntry.cpp) = 5a4884be422778cbc86e8e1c5cfffaad8167817c
 SHA1 (patch-kcms_about-distro_src_main.cpp) = b7113306327d02915b7453bdb483da151201833b
