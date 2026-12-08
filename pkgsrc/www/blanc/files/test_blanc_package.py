@@ -31,6 +31,7 @@ options_parser.add_argument('--source', required=True)
 options_parser.add_argument('--distdir', required=True)
 options_parser.add_argument('--host-prefix', required=True)
 options_parser.add_argument('--node', required=True)
+options_parser.add_argument('--projection', required=True)
 BUILD_OPTIONS, remaining = options_parser.parse_known_args()
 import sys
 sys.argv = [sys.argv[0], *remaining]
@@ -70,6 +71,7 @@ class BlancPackageTests(unittest.TestCase):
                 self.assertEqual(builder.main(), 0)
                 calls['run_node_tests'].assert_called_once()
                 calls['run_python_tests'].assert_called_once()
+                self.assertEqual(calls['run_python_tests'].call_args.args[-1], common['projection'])
                 calls['test_asar_pack_roundtrip'].assert_called_once()
                 calls['run_node_tests'].reset_mock()
                 calls['run_python_tests'].reset_mock()
@@ -282,9 +284,8 @@ class BlancPackageTests(unittest.TestCase):
             work = Path(temporary)
             (work / 'tmp').mkdir()
             (work / 'home').mkdir()
-            projection = PACKAGE.parents[2] / 'profiles/common-build-tools/javascript-projection.py'
             rows = builder.project_runtime(self.stream, self.jsonio, self.native, work,
-                                           projection, '45.5.0', work / 'modules')
+                                           BUILD_OPTIONS.projection, '45.5.0', work / 'modules')
             names = {row['name'] for row in rows}
             self.assertIn('@ghostery/adblocker-electron', names)
             self.assertIn('@mozilla/readability', names)

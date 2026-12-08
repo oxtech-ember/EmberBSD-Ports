@@ -557,12 +557,12 @@ def run_node_tests(stream, source_root, native, work):
         sys.stdout.buffer.write(output)
 
 
-def run_python_tests(stream, source_root, dist_dir, native, work, sdk_root):
+def run_python_tests(stream, source_root, dist_dir, native, work, sdk_root, projection):
     test_path = Path(__file__).parent / 'test_blanc_package.py'
     output = run_host_tool(stream, [native.tool('python'), '-B', '-I', '-S', str(test_path),
                                     '--sdk-source', str(sdk_root), '--source', str(source_root),
                                     '--distdir', str(dist_dir), '--host-prefix', native.bundle_root,
-                                    '--node', native.tool('node')],
+                                    '--node', native.tool('node'), '--projection', str(projection)],
                            cwd=source_root, env=child_environment(native, work), timeout=300)
     sys.stdout.buffer.write(output)
     output = run_host_tool(stream, [native.tool('python'), '-B', '-I', '-S',
@@ -639,7 +639,7 @@ def main():
         run_node_tests(stream, source_root, native, work)
         test_asar_pack_roundtrip(
             stream, node, Path(__file__).parent / 'asar-pack.mjs', asar_tool, native, work)
-        run_python_tests(stream, source_root, dist_dir, native, work, sdk_root)
+        run_python_tests(stream, source_root, dist_dir, native, work, sdk_root, args.projection)
         return 0
 
     runtime_root = work / 'runtime-node-modules'

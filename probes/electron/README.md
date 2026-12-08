@@ -179,7 +179,8 @@ controls with the prepared source and cached archives:
   pkgsrc/www/blanc/files/test_blanc_package.py \
   --sdk-source "$SDK_SOURCE" --source "$BLANC_SOURCE" \
   --distdir "$DISTDIR/e12-electron" --host-prefix "$HOST_PREFIX" \
-  --node "$HOST_PREFIX/bin/node"
+  --node "$HOST_PREFIX/bin/node" \
+  --projection "$PWD/profiles/common-build-tools/javascript-projection.py"
 ```
 
 The host checks passed 21 package-controller tests and 22 focused Node tests.
