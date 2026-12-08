@@ -1,10 +1,10 @@
-<!-- EmberBSD GI dump 1
+<!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-x86_64
 recipe: devel/pango
-package: pango-1.58.2
+package: pango-1.58.3
 program: Pango-1.0
-types-sha256: 1901c6ba9cece765c86d934b444715ef6ed86bd851e64a00561b57d0a12d59c1
-dump-sha256: 31f1985d6e3ffab6751c14a27160cd3a3c24f7df766de026cb009fe29f90a20c
+types-sha256: 3aa73d8b8167fd8b58e9231179acc7c134c7ee20104f8f08ceafcbcaf7106bc2
+dump-sha256: 0327d5163d0e67c93531d8cca3d59e151ad6e65a02c5f3344c645a922fb67225
 -->
 <?xml version="1.0"?>
 <dump>
@@ -262,9 +262,9 @@ dump-sha256: 31f1985d6e3ffab6751c14a27160cd3a3c24f7df766de026cb009fe29f90a20c
     <member name="PANGO_RENDER_PART_OVERLINE" nick="overline" value="4"/>
   </enum>  <flags name="PangoRenderComponent" get-type="pango_render_component_get_type">
     <member name="PANGO_RENDER_COMPONENT_NONE" nick="none" value="0"/>
-    <member name="PANGO_RENDER_COMPONENT_PLAIN_GLYPH" nick="plain-glyph" value="2"/>
-    <member name="PANGO_RENDER_COMPONENT_COLOR_GLYPH" nick="color-glyph" value="4"/>
-    <member name="PANGO_RENDER_COMPONENT_BACKGROUND" nick="background" value="8"/>
+    <member name="PANGO_RENDER_COMPONENT_PLAIN_GLYPH" nick="plain-glyph" value="1"/>
+    <member name="PANGO_RENDER_COMPONENT_COLOR_GLYPH" nick="color-glyph" value="2"/>
+    <member name="PANGO_RENDER_COMPONENT_BACKGROUND" nick="background" value="4"/>
     <member name="PANGO_RENDER_COMPONENT_UNDERLINE" nick="underline" value="8"/>
     <member name="PANGO_RENDER_COMPONENT_STRIKETHROUGH" nick="strikethrough" value="16"/>
     <member name="PANGO_RENDER_COMPONENT_OVERLINE" nick="overline" value="32"/>
