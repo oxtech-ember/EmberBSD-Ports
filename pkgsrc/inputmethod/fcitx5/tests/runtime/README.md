@@ -1,6 +1,6 @@
 # Fcitx5 core runtime tests
 
-This runner packages all 51 CTest cases from Fcitx5 5.1.23.
+This runner packages all 55 registered CTest cases from Fcitx5 5.1.25.
 It runs original upstream executables with the installed EmberBSD libraries.
 Assertions and fixtures remain intact. It does not start an input session.
 It does not change package registration.
@@ -23,8 +23,8 @@ cross build, run the prepared binaries on the target as described below.
 Use the existing complete build. The preparation command does not compile:
 
 ```sh
-sh prepare.sh /absolute/fcitx5-5.1.23 /absolute/cmake-pkgsrc-build \
-    /absolute/fcitx5-5.1.23.tar.zst /absolute/new-payload
+sh prepare.sh /absolute/fcitx5-5.1.25 /absolute/cmake-pkgsrc-build \
+    /absolute/fcitx5-5.1.25.tar.zst /absolute/new-payload
 COPYFILE_DISABLE=1 tar --no-xattrs -czf runtime-tests.tar.gz -C /absolute/new-payload .
 ```
 
@@ -46,7 +46,7 @@ They do not use the desktop bus. `testconfigdbus` only tests serialization.
 No registered case needs X11, Wayland, or a display server.
 Upstream does not register `testxim`; it remains outside this acceptance.
 
-The 13 `fixture` cases use the patched `testdir.h` roots. Their source assertions
+The `fixture` cases use the patched `testdir.h` roots. Their source assertions
 are unchanged. The payload retains upstream source/build fixture layout.
 Only uninstalled `dummyaddon` and `dummyaddondeps` modules are copied.
 Production and installed testing modules resolve from `/usr/pkg`.

@@ -90,6 +90,7 @@ include/Fcitx5/Utils/fcitx-utils/keysymgen.h
 include/Fcitx5/Utils/fcitx-utils/library.h
 include/Fcitx5/Utils/fcitx-utils/log.h
 include/Fcitx5/Utils/fcitx-utils/macros.h
+include/Fcitx5/Utils/fcitx-utils/mappedbuffer.h
 include/Fcitx5/Utils/fcitx-utils/metastring.h
 include/Fcitx5/Utils/fcitx-utils/misc.h
 include/Fcitx5/Utils/fcitx-utils/rect.h
@@ -261,6 +262,7 @@ share/fcitx5/default/sk_SK
 share/fcitx5/default/ta_IN
 share/fcitx5/default/te_IN
 share/fcitx5/default/ur_IN
+share/fcitx5/default/vi_VN
 share/fcitx5/default/zh_CN
 share/fcitx5/default/zh_HK
 share/fcitx5/default/zh_TW

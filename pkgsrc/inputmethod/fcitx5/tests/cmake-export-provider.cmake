@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Export the real source include expressions.
 cmake_minimum_required(VERSION 3.19)
-project(FcitxExportMetadata VERSION 5.1.23 LANGUAGES NONE)
+project(FcitxExportMetadata VERSION 5.1.25 LANGUAGES NONE)
 set(CMAKE_INSTALL_LIBDIR lib)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
-set(FCITX_VERSION 5.1.23)
+set(FCITX_VERSION "${PROJECT_VERSION}")
 set(FCITX_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 set(FCITX_INSTALL_LIBDIR "${CMAKE_INSTALL_FULL_LIBDIR}")
 set(FCITX_INSTALL_MODULE_HEADER_DIR "${CMAKE_INSTALL_FULL_INCLUDEDIR}/Fcitx5/Module/fcitx-module")
@@ -47,7 +47,7 @@ foreach(component Utils Config Core)
         INSTALL_DESTINATION lib/cmake/Fcitx5${component})
     write_basic_package_version_file(
         "${CMAKE_CURRENT_BINARY_DIR}/Fcitx5${component}ConfigVersion.cmake"
-        VERSION 5.1.23 COMPATIBILITY SameMajorVersion)
+        VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMajorVersion)
     install(FILES
         "${CMAKE_CURRENT_BINARY_DIR}/Fcitx5${component}Config.cmake"
         "${CMAKE_CURRENT_BINARY_DIR}/Fcitx5${component}ConfigVersion.cmake"

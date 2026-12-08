@@ -12,12 +12,12 @@ for item in "$@" "$CMAKE"; do
     case "$item" in /*) ;; *) echo 'Absolute paths required' >&2; exit 2 ;; esac
 done
 recipe=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
-[ "$(shasum -a 256 "$archive" | awk '{print $1}')" = d287119db9dc3113bb3a2b0e78ce8670e064b744c14d3aaec69799374aadb00b ]
+[ "$(shasum -a 256 "$archive" | awk '{print $1}')" = 4437c094a193130532771065af86045bd32264070c267f1d62db450a41dbc72f ]
 mkdir "$out"
 out=$(cd "$out" && pwd -P)
 mkdir "$out/original" "$out/patched" "$out/provider" "$out/consumer"
 tar -xf "$archive" -C "$out/original" --strip-components 1 \
-    fcitx5-5.1.23/src/lib fcitx5-5.1.23/src/modules/emoji/emoji_public.h
+    fcitx5-5.1.25/src/lib fcitx5-5.1.25/src/modules/emoji/emoji_public.h
 cp -R "$out/original/" "$out/patched/"
 cp "$recipe/tests/cmake-export-provider.cmake" "$out/provider/CMakeLists.txt"
 cp "$recipe/tests/cmake-export-consumer.cmake" "$out/consumer/CMakeLists.txt"

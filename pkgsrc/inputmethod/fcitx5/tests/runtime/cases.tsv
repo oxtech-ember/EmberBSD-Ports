@@ -24,6 +24,7 @@ testfallbackuuid	fixture
 testsemver	direct
 testenviron	direct
 testfdstreambuf	fixture
+testmappedbuffer	direct
 testcoroutine	direct
 teststandardpath	fixture
 teststandardpaths_unix	fixture
@@ -37,9 +38,12 @@ testmenu	direct
 testuserinterfacemanager	direct
 testelement	direct
 testcandidatelist	direct
+testcandidatemenuplacement	direct
+testcandidatemenulayout	direct
 testicontheme	direct
 testtext	direct
 testinstance	fixture
+testimselector	fixture
 testkeyevent	direct
 testtempmode	fixture
 testxkbrules	data

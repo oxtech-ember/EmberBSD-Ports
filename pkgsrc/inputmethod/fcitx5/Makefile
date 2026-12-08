@@ -1,6 +1,5 @@
 # $NetBSD: Makefile,v 1.32 2026/09/02 19:03:02 wiz Exp $
 
-PKGREVISION=	7
 
 .include "Makefile.common"
 
@@ -93,7 +92,7 @@ pre-test:
 	fi
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-TOOL_DEPENDS+=	fcitx5-comp-spell-dict-5.1.23{,nb[0-9]*}:../../inputmethod/fcitx5-comp-spell-dict
+TOOL_DEPENDS+=	fcitx5-comp-spell-dict-${PKGVERSION_NOREV}{,nb[0-9]*}:../../inputmethod/fcitx5-comp-spell-dict
 CMAKE_CONFIGURE_ARGS+= -DFCITX5_HOST_COMP_SPELL_DICT:FILEPATH=${TOOLBASE:Q}/bin/fcitx5-comp-spell-dict
 .if !defined(EMBERBSD_WAYLAND_SCANNER) || empty(EMBERBSD_WAYLAND_SCANNER:M/*) || !exists(${EMBERBSD_WAYLAND_SCANNER})
 PKG_FAIL_REASON+= "Cross Fcitx5 requires the current native EMBERBSD_WAYLAND_SCANNER"
@@ -142,18 +141,5 @@ CMAKE_CONFIGURE_ARGS+=	-DLibIntl_INCLUDE_DIR=${BUILDLINK_DIR}/include
 .include "../../x11/xcb-util-wm/buildlink3.mk"
 .include "../../x11/xkeyboard-config/buildlink3.mk"
 .include "../../mk/pthread.buildlink3.mk"
-.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-.  if ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	10
-.  elif ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	9
-.  else
-PKGREVISION=	8
-.  endif
-.elif ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	9
-.elif ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	8
-.endif
 
 .include "../../mk/bsd.pkg.mk"

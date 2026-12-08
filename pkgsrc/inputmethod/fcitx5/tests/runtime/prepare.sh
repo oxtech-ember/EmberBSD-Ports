@@ -18,7 +18,7 @@ hash_file() {
     else shasum -a 256 "$1" | awk '{print $1}'
     fi
 }
-expected=d287119db9dc3113bb3a2b0e78ce8670e064b744c14d3aaec69799374aadb00b
+expected=4437c094a193130532771065af86045bd32264070c267f1d62db450a41dbc72f
 [ "$(hash_file "$archive")" = "$expected" ] || { echo 'Source archive hash mismatch' >&2; exit 1; }
 target_source=$(sed -n 's/^#define FCITX5_SOURCE_DIR "\(.*\)"$/\1/p' "$build/test/testdir.h")
 target_build=$(sed -n 's/^#define FCITX5_BINARY_DIR "\(.*\)"$/\1/p' "$build/test/testdir.h")
@@ -30,10 +30,10 @@ mkdir "$out"
 out=$(cd "$out" && pwd -P)
 mkdir -p "$out/build/bin" "$out/build/test/addon" "$out/build/src/modules" "$out/source" "$out/provenance"
 tar -xf "$archive" -C "$out/source" --strip-components 1 \
-    fcitx5-5.1.23/test fcitx5-5.1.23/LICENSES \
-    fcitx5-5.1.23/src/modules/emoji/data \
-    fcitx5-5.1.23/src/modules/unicode/charselectdata \
-    fcitx5-5.1.23/src/modules/quickphrase/quickphrase.d
+    fcitx5-5.1.25/test fcitx5-5.1.25/LICENSES \
+    fcitx5-5.1.25/src/modules/emoji/data \
+    fcitx5-5.1.25/src/modules/unicode/charselectdata \
+    fcitx5-5.1.25/src/modules/quickphrase/quickphrase.d
 # Only the two test path plumbing files differ from the upstream archive.
 # Recreate those expected changes from the verified recipe patches.
 for item in patch-test_CMakeLists.txt patch-test_testdir.h.in; do
@@ -53,11 +53,17 @@ printf '%s\n' "$target_root" > "$out/provenance/target-root.txt"
 sed -n 's/^add_test(\([^ ]*\) .*/\1/p' "$build/test/CTestTestfile.cmake" | LC_ALL=C sort > "$out/provenance/registered.txt"
 cut -f 1 "$here/cases.tsv" | LC_ALL=C sort > "$out/provenance/expected.txt"
 cmp "$out/provenance/expected.txt" "$out/provenance/registered.txt"
-[ "$(wc -l < "$out/provenance/registered.txt" | tr -d ' ')" = 51 ]
+case_count=$(wc -l < "$out/provenance/registered.txt" | tr -d ' ')
+processor=$(sed -n 's/^set(CMAKE_SYSTEM_PROCESSOR "\(.*\)")$/\1/p' "$build"/CMakeFiles/*/CMakeSystem.cmake)
+case "$processor" in
+    x86_64|amd64) elf_machine='x86-64' ;;
+    aarch64|arm64) elf_machine='ARM aarch64' ;;
+    *) echo "Unsupported target processor: $processor" >&2; exit 1 ;;
+esac
 while IFS="$(printf '\t')" read -r name mode; do
     case "$mode" in remote) continue ;; direct|dbus|data|fixture) ;; *) exit 1 ;; esac
     [ -x "$build/bin/$name" ] || { echo "Missing target test: $name" >&2; exit 1; }
-    file "$build/bin/$name" | grep -q 'ELF 64-bit LSB.*ARM aarch64'
+    file "$build/bin/$name" | grep -q "ELF 64-bit LSB.*$elf_machine"
     cp "$build/bin/$name" "$out/build/bin/"
 done < "$here/cases.tsv"
 # Only these two modules are uninstalled test fixtures. All production and
@@ -81,5 +87,5 @@ cd "$out"
 find . -type f ! -name SHA256.tsv | LC_ALL=C sort | while read -r item; do
     printf '%s\t%s\n' "$(hash_file "$item")" "${item#./}"
 done > SHA256.tsv
-printf 'Prepared all 51 registered cases for target fixture root %s\n' "$target_root"
+printf 'Prepared %s registered cases for target fixture root %s\n' "$case_count" "$target_root"
 printf 'No target program was executed. Payload: %s\n' "$out"

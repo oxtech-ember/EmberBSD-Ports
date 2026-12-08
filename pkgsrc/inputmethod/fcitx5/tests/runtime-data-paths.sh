@@ -13,13 +13,13 @@ for item in "$@" "$BMAKE" "$CMAKE"; do
 done
 recipe=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 sha256=$(shasum -a 256 "$archive" | awk '{print $1}')
-[ "$sha256" = d287119db9dc3113bb3a2b0e78ce8670e064b744c14d3aaec69799374aadb00b ]
+[ "$sha256" = 4437c094a193130532771065af86045bd32264070c267f1d62db450a41dbc72f ]
 mkdir "$out"
 out=$(cd "$out" && pwd -P)
 mkdir "$out/original" "$out/patched" "$out/patched/cmake"
 for item in CMakeLists.txt config.h.in data/CMakeLists.txt; do
     mkdir -p "$out/original/$(dirname "$item")" "$out/patched/$(dirname "$item")"
-    tar -xOf "$archive" "fcitx5-5.1.23/$item" > "$out/original/$item"
+    tar -xOf "$archive" "fcitx5-5.1.25/$item" > "$out/original/$item"
     cp "$out/original/$item" "$out/patched/$item"
 done
 for item in patch-CMakeLists.txt patch-config.h.in patch-cmake_Fcitx5RuntimeDataPaths.cmake; do

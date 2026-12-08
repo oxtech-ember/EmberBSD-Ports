@@ -21,3 +21,12 @@ Keep native defaults and all build-time directories unchanged.
  configure_file(testdir.h.in ${CMAKE_CURRENT_BINARY_DIR}/testdir.h @ONLY)
  include_directories(${CMAKE_CURRENT_BINARY_DIR})
  
+@@ -153,7 +164,7 @@
+ 
+ if (ENABLE_KEYBOARD)
+     add_executable(testimselector testimselector.cpp)
+-    target_compile_definitions(testimselector PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_BINARY_DIR}")
++    target_compile_definitions(testimselector PRIVATE TEST_DATA_DIR="${FCITX5_TEST_BINARY_DIR}/test")
+     target_link_libraries(testimselector Fcitx5::Core Fcitx5::Module::TestFrontend keyboard)
+     add_dependencies(testimselector copy-addon imselector imselector.conf.in-fmt testfrontend testim)
+     add_test(NAME testimselector COMMAND testimselector)

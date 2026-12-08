@@ -2,7 +2,7 @@
 #
 # Shared source of inputmethod/fcitx5 and inputmethod/fcitx5-comp-spell-dict.
 
-DISTNAME=	fcitx5-5.1.23
+DISTNAME=	fcitx5-5.1.25
 CATEGORIES=	inputmethod
 MASTER_SITES=	https://download.fcitx-im.org/fcitx5/fcitx5/
 EXTRACT_SUFX=	.tar.zst

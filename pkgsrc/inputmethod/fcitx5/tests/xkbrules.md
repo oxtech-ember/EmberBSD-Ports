@@ -10,7 +10,7 @@ Run the real-source regression with prepared native dependencies:
 
 ```sh
 RUBY=/absolute/ruby sh tests/xkbrules.sh \
-    /absolute/fcitx5-5.1.23 /absolute/native-utils-build \
+    /absolute/fcitx5-5.1.25 /absolute/native-utils-build \
     /absolute/fcitx5-recipe /absolute/native-expat-prefix \
     /absolute/new-results
 ```
