@@ -9,13 +9,13 @@ include/xkbcommon/xkbcommon.h
 include/xkbcommon/xkbregistry.h
 lib/libxkbcommon-x11.so
 lib/libxkbcommon-x11.so.0
-lib/libxkbcommon-x11.so.0.13.2
+lib/libxkbcommon-x11.so.0.13.3
 lib/libxkbcommon.so
 lib/libxkbcommon.so.0
-lib/libxkbcommon.so.0.13.2
+lib/libxkbcommon.so.0.13.3
 lib/libxkbregistry.so
 lib/libxkbregistry.so.0
-lib/libxkbregistry.so.0.13.2
+lib/libxkbregistry.so.0.13.3
 lib/pkgconfig/xkbcommon-x11.pc
 lib/pkgconfig/xkbcommon.pc
 lib/pkgconfig/xkbregistry.pc

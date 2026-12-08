@@ -20,7 +20,7 @@ end
 out, ok = run.call('cross-selection', 'show-vars', 'VARNAMES=PREFIX CROSS_DESTDIR MESON_ARGS PKGNAME')
 abort 'cannot inspect actual cross configuration' unless ok && out.lines.length == 4
 prefix, sysroot, args, pkgname = out.lines.map(&:chomp)
-abort 'expected the corrected package revision' unless pkgname == 'libxkbcommon-1.13.2nb1'
+abort 'expected the current package version' unless pkgname == 'libxkbcommon-1.13.3'
 abort 'invalid target prefix/sysroot' unless prefix.start_with?('/') && sysroot.start_with?('/') && sysroot != '/'
 paths = {
   'DFLT_XKB_CONFIG_ROOT' => ['xkb-config-root', 'share/xkeyboard-config-2'],
