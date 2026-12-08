@@ -41,7 +41,7 @@ class RefusedTransaction : public Transaction
 {
 public:
     RefusedTransaction(AbstractResource *app, Role role)
-        : Transaction(app, app, role, {}, true)
+        : Transaction(app, role, {}, true)
     {
         setStatus(DoneWithErrorStatus);
     }
@@ -460,13 +460,14 @@ class InstallTransaction : public Transaction
 {
 public:
     InstallTransaction(EmberBSDBackend *backend, EmberBSDResource *app)
-        : Transaction(backend, app, InstallRole, {}, true)
+        : Transaction(app, InstallRole, {}, true)
         , m_backend(backend)
         , m_system(app == backend->m_systemResource)
         , m_root(app->packageRoot())
         , m_base(app->packageName())
         , m_version(app->availableVersion())
     {
+        setParent(backend);
         setCancellable(false);
         setStatus(QueuedStatus);
         QTimer::singleShot(0, this, [this] {

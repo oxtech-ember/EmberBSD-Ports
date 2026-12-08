@@ -262,7 +262,7 @@ sysutils/plasma6-systemsettings	systemsettings-6.8.4.tar.xz	08e5995f07aa7cf534f6
 www/plasma6-plasma-browser-integration	plasma-browser-integration-6.8.4.tar.xz	272908be54a192eafdfea2dc5684659b1c1a4881c6c1e24b8def5d2067f96aa5	https://download.kde.org/stable/plasma/6.8.4/plasma-browser-integration-6.8.4.tar.xz
 x11/kirigami-addons	kirigami-addons-1.16.2.tar.xz	71e5c4dcadfb73547450bae0f8bfe3688832045aa7a84e5b9027fe9d810a9673	https://download.kde.org/stable/kirigami-addons/kirigami-addons-1.16.2.tar.xz
 x11/plasma6-bluedevil	bluedevil-6.8.4.tar.xz	f8c62e6cb25c35b6b0fafb9bd555347742d9966b570ffd7cfe2c15f57280b967	https://download.kde.org/stable/plasma/6.8.4/bluedevil-6.8.4.tar.xz
-x11/plasma6-discover	discover-6.8.3.tar.xz	cfb851d648d634622ed7df686110678ecd915bc893f0dda5a59a4f94c4258807	https://download.kde.org/stable/plasma/6.8.3/discover-6.8.3.tar.xz
+x11/plasma6-discover	discover-6.8.4.tar.xz	b6be40330dcdc09e84ff2597c443801a90f80c2a6ace0d23f7e1b6a7bc16c106	https://download.kde.org/stable/plasma/6.8.4/discover-6.8.4.tar.xz
 x11/plasma6-kdeplasma-addons	kdeplasma-addons-6.8.3.tar.xz	16c03d8e9116b2419a2d183b828cb858a80b5b5a4415b41b7389cadadbd012fa	https://download.kde.org/stable/plasma/6.8.3/kdeplasma-addons-6.8.3.tar.xz
 x11/plasma6-krdp	krdp-6.8.4.tar.xz	bbfe6ed90ebb405d5a0d46e01b4cbd198af9c286dfc98b3b93c97ba2982bfd47	https://download.kde.org/stable/plasma/6.8.4/krdp-6.8.4.tar.xz
 x11/plasma6-kscreen	kscreen-6.8.4.tar.xz	faf7c05ad5bcdb74413bd2a5d9918fb9ca3398bf79aea39a10880994d4406bec	https://download.kde.org/stable/plasma/6.8.4/kscreen-6.8.4.tar.xz

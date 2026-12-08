@@ -53,7 +53,8 @@ class InstallTransactionLifecycle(unittest.TestCase):
         self.assertRegex(TRANSACTION, r"void cancel\(\) override\s*\{\s*\}")
 
     def test_backend_owns_the_transaction(self):
-        self.assertIn(": Transaction(backend, app, InstallRole", TRANSACTION)
+        self.assertIn(": Transaction(app, InstallRole", TRANSACTION)
+        self.assertIn("setParent(backend);", TRANSACTION)
         self.assertIn("QPointer<EmberBSDBackend> m_backend;", TRANSACTION)
 
     def test_destructor_detaches_the_process_and_releases_the_backend(self):
