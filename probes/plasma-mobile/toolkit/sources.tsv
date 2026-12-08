@@ -237,7 +237,7 @@ graphics/plasma6-qqc2-breeze-style	qqc2-breeze-style-6.8.4.tar.xz	a98c73fd3b9581
 graphics/plasma6-spectacle	spectacle-6.8.3.tar.xz	2c412a5e3bd4ecfc5a0a251acb04876030acc6224e08973b0d980d3611b4cb59	https://download.kde.org/stable/plasma/6.8.3/spectacle-6.8.3.tar.xz
 misc/plasma6-kde-gtk-config	kde-gtk-config-6.8.3.tar.xz	ce5d555049afbf2162125e1d6ae75a4b9a3ebfa8f87043f94a0a44472da96cb4	https://download.kde.org/stable/plasma/6.8.3/kde-gtk-config-6.8.3.tar.xz
 misc/plasma6-kwrited	kwrited-6.8.4.tar.xz	6e5140351320135d70257474e52b3d994a22bf52148b19c686c9f4510c63fbb4	https://download.kde.org/stable/plasma/6.8.4/kwrited-6.8.4.tar.xz
-misc/plasma6-xdg-desktop-portal-kde	xdg-desktop-portal-kde-6.8.3.tar.xz	d7d695716ea101a76dbfccc2b97c07058b9caaa7bbbf8ad96a3ba6fcee84a109	https://download.kde.org/stable/plasma/6.8.3/xdg-desktop-portal-kde-6.8.3.tar.xz
+misc/plasma6-xdg-desktop-portal-kde	xdg-desktop-portal-kde-6.8.4.tar.xz	e3eb79c27aee104ae8e69bca5f1e1e0265b32803051b1947d7352b412f4e23d4	https://download.kde.org/stable/plasma/6.8.4/xdg-desktop-portal-kde-6.8.4.tar.xz
 multimedia/plasma6-kpipewire	kpipewire-6.8.4.tar.xz	46ac2f7ddb4e2b4ea7580174cc52341b0702904a4e40edfc6e3aad5d859f52ce	https://download.kde.org/stable/plasma/6.8.4/kpipewire-6.8.4.tar.xz
 net/kf6-bluez-qt	bluez-qt-6.32.0.tar.xz	53f9705366f1e142e921f3ec314d673d51341bd20d358c33ebe8fe4218d2cd6b	https://download.kde.org/stable/frameworks/6.32/bluez-qt-6.32.0.tar.xz
 print/plasma6-print-manager	print-manager-6.8.4.tar.xz	f739ec4991c4caf69f38fffb6ea531ad46ec6244846d34b68db358c717f197d6	https://download.kde.org/stable/plasma/6.8.4/print-manager-6.8.4.tar.xz
@@ -264,7 +264,7 @@ x11/kirigami-addons	kirigami-addons-1.16.2.tar.xz	71e5c4dcadfb73547450bae0f8bfe3
 x11/plasma6-bluedevil	bluedevil-6.8.3.tar.xz	52c3bdbe75f986b796fabf326c4414a07d0fecb5fb066844c5673c0b91fbb36b	https://download.kde.org/stable/plasma/6.8.3/bluedevil-6.8.3.tar.xz
 x11/plasma6-discover	discover-6.8.3.tar.xz	cfb851d648d634622ed7df686110678ecd915bc893f0dda5a59a4f94c4258807	https://download.kde.org/stable/plasma/6.8.3/discover-6.8.3.tar.xz
 x11/plasma6-kdeplasma-addons	kdeplasma-addons-6.8.3.tar.xz	16c03d8e9116b2419a2d183b828cb858a80b5b5a4415b41b7389cadadbd012fa	https://download.kde.org/stable/plasma/6.8.3/kdeplasma-addons-6.8.3.tar.xz
-x11/plasma6-krdp	krdp-6.8.3.tar.xz	8a80e5a5e0f3e7b665752a60264ac36367431d6d8865cd5797370010a819a40b	https://download.kde.org/stable/plasma/6.8.3/krdp-6.8.3.tar.xz
+x11/plasma6-krdp	krdp-6.8.4.tar.xz	bbfe6ed90ebb405d5a0d46e01b4cbd198af9c286dfc98b3b93c97ba2982bfd47	https://download.kde.org/stable/plasma/6.8.4/krdp-6.8.4.tar.xz
 x11/plasma6-kscreen	kscreen-6.8.4.tar.xz	faf7c05ad5bcdb74413bd2a5d9918fb9ca3398bf79aea39a10880994d4406bec	https://download.kde.org/stable/plasma/6.8.4/kscreen-6.8.4.tar.xz
 x11/plasma6-plasma-bigscreen	plasma-bigscreen-6.8.3.tar.xz	11d1c1c2e613013af049ccce9f5e4a2c238d91052e33bef3ec613708f4cfbec7	https://download.kde.org/stable/plasma/6.8.3/plasma-bigscreen-6.8.3.tar.xz
 x11/plasma6-plasma-dialer	plasma-dialer-6.8.3.tar.xz	170ffe28efe3b0d21f71c81eb6e8e16d81c4a2c23fa28f6cbb3b4c6c2d882b46	https://download.kde.org/stable/plasma/6.8.3/plasma-dialer-6.8.3.tar.xz

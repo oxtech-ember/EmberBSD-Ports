@@ -1,7 +1,7 @@
 $NetBSD$
 
-BLAKE2s (krdp-6.8.3.tar.xz) = 0fdb4892cc29d42157f209d59d9a66a7c6c04b5e9ad4ce51b25298e3e8140851
-SHA512 (krdp-6.8.3.tar.xz) = 75859e1a708ed35d5408d522b44ef6a43d3083b032be07bf67ea62a9bab91e9134925384f2925eaf467d97935cfee7696331332a6bd6b99648fd7537cf2c4739
-Size (krdp-6.8.3.tar.xz) = 148584 bytes
+BLAKE2s (krdp-6.8.4.tar.xz) = 8b839e1f011568e93372da88dbb20bbfb61d445140a5b72cbe3248101ffc37d1
+SHA512 (krdp-6.8.4.tar.xz) = adbbeeffb8b1463d5e00499e441553faf9f0fd809a22a84c49291d0566ffa2bb8581074b5544e29ca9856d1d337e46bd69f925bca86f4867880a5b0c9fa4702f
+Size (krdp-6.8.4.tar.xz) = 148840 bytes
 SHA1 (patch-src_EiConnection.cpp) = b37f22a765c86d46acb4d186052a496c43d62de9
 SHA1 (patch-src_RdpConnection.cpp) = 4c7d939a9db293feeb8f631ed7cf8c676d71a16e

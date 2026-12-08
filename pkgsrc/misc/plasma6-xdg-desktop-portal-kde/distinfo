@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (xdg-desktop-portal-kde-6.8.3.tar.xz) = abc8b4e91085ceea9d7fed3b5dfcaa49d3239ef1ed264ff7f89a42ac770c2fc4
-SHA512 (xdg-desktop-portal-kde-6.8.3.tar.xz) = 2d3f3a3e24f9a56136bcd8c67f8b31c893e41d4793b30934e5baa133cd6b96fad4ff6a063d33425472f5cae17246aab025d3b8813bb14a04fe240921ee61afb9
-Size (xdg-desktop-portal-kde-6.8.3.tar.xz) = 278496 bytes
+BLAKE2s (xdg-desktop-portal-kde-6.8.4.tar.xz) = 96626825e0d047f8530e5123ed93a91fc900ab6c70cae5de50e4c397771fb849
+SHA512 (xdg-desktop-portal-kde-6.8.4.tar.xz) = 22518f67f91345e2b08165b7fce5b982550d76578f0ee1983bdbd4a804cc47b83881c0a26aae12bf5989da1c440f8c9f08f23eef51d486b85d52ce0eed5db607
+Size (xdg-desktop-portal-kde-6.8.4.tar.xz) = 278696 bytes
