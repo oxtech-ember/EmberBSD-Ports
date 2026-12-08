@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.3 2024/06/07 19:57:36 ryoon Exp $
 
-BLAKE2s (notofonts.github.io-noto-monthly-release-2026.11.01.tar.gz) = 89690c45d3459ba3c0f15ed9e32034f70eb9d807b541ce718f69554ddcdbd764
-SHA512 (notofonts.github.io-noto-monthly-release-2026.11.01.tar.gz) = 8403c35e1bfc1950d89da9d0408fd89c8818860d5af8b25fcc36c0dd6df1ce4779e53a8ed468b459e3520796350031bb7b68c7844ab5f43543bbd1f8ed89ec94
-Size (notofonts.github.io-noto-monthly-release-2026.11.01.tar.gz) = 1098907682 bytes
+BLAKE2s (notofonts.github.io-noto-monthly-release-2026.12.01.tar.gz) = 2417b20bce93579e4a9f2179bafa13b86f95fbf1cd2e3a12ff33df7d28595f28
+SHA512 (notofonts.github.io-noto-monthly-release-2026.12.01.tar.gz) = 51d7e4c3edae0d5a2cc30ceb478395377fc29e054d79d3be1a9a90b04f4bc65f3c55ba5acef4bba63d0f1d9c8c3b728bcda36b085bde0db7b16b51eb2dbc72d2
+Size (notofonts.github.io-noto-monthly-release-2026.12.01.tar.gz) = 1098908694 bytes
