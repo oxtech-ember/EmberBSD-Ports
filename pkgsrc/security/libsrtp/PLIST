@@ -8,4 +8,4 @@ lib/cmake/libSRTP/libSRTPConfigVersion.cmake
 lib/cmake/libSRTP/libSRTPTargets.cmake
 lib/cmake/libSRTP/libSRTPTargets-debug.cmake
 lib/libsrtp2.so
-lib/libsrtp2.so.2.8.1
+lib/libsrtp2.so.2.8.3
