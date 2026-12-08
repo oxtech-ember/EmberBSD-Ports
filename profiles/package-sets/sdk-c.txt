@@ -2,3 +2,5 @@
 lang/clang@native
 lang/llvm@native
 devel/lld@native
+# Clang cross builds compile through ccache from the host prefix.
+devel/ccache@native

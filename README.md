@@ -26,6 +26,14 @@ complete exported recipe catalog is not a request to build every package.
 Configuration profiles set shared build policy; package groups refer to common
 versionless roots and do not define another recipe, resolver, cache, or prefix.
 
+## Host prerequisites
+
+Cross builds with Clang compile through `ccache` from the native host prefix and
+fail when it is missing. `ember-sdk install --set sdk-c` installs it with the
+host Clang; repeat that command on an existing host. The first build after
+this change rebuilds once, because the recipe digest includes the cross
+`mk.conf`. See [ccache](profiles/common-build-tools/cross/README.md#ccache).
+
 ## Current contents
 
 - [Package selection](docs/package-selection.md): versionless package-set
