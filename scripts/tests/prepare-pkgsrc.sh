@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check scripts/prepare-pkgsrc.sh with a small fixture repository.
+# Check scripts/prepare-pkgsrc.py with a small fixture repository.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/ember-pkgsrc-test.XXXXXXXX")
@@ -13,10 +13,10 @@ tab=$(printf '\t')
 
 mkdir "$work/existing" "$work/bin"
 printf preserve > "$work/existing/sentinel"
-if sh "$root/scripts/prepare-pkgsrc.sh" "$work/existing" 2>/dev/null; then exit 1; fi
+if "$PY" -B "$root/scripts/prepare-pkgsrc.py" "$work/existing" 2>/dev/null; then exit 1; fi
 [ "$(cat "$work/existing/sentinel")" = preserve ]
-if sh "$root/scripts/prepare-pkgsrc.sh" relative-path 2>/dev/null; then exit 1; fi
-if sh "$root/scripts/prepare-pkgsrc.sh" "$work/profile" development-toolchain 2>/dev/null; then exit 1; fi
+if "$PY" -B "$root/scripts/prepare-pkgsrc.py" relative-path 2>/dev/null; then exit 1; fi
+if "$PY" -B "$root/scripts/prepare-pkgsrc.py" "$work/profile" development-toolchain 2>/dev/null; then exit 1; fi
 [ ! -e "$work/profile" ]
 
 # The fixture upstream tree.
@@ -33,7 +33,7 @@ fixture=$work/fixture
 mkdir -p "$fixture/scripts" "$fixture/pkgsrc/devel/alpha" "$fixture/pkgsrc/devel/gamma" \
     "$fixture/pkgsrc/local-test/delta" "$fixture/profiles/test/recipes/devel/epsilon/patches" \
     "$fixture/profiles/test/patches" "$fixture/shared"
-cp "$root/scripts/prepare-pkgsrc.sh" "$root/scripts/prepare-pkgsrc.py" "$fixture/scripts/"
+cp "$root/scripts/prepare-pkgsrc.py" "$fixture/scripts/"
 printf 'PKGNAME=alpha-2\n' > "$fixture/pkgsrc/devel/alpha/Makefile"
 printf 'PKGNAME=gamma-1\n' > "$fixture/pkgsrc/devel/gamma/Makefile"
 printf 'SUBDIR+=delta\n' > "$fixture/pkgsrc/local-test/Makefile"

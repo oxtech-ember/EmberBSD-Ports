@@ -670,16 +670,6 @@ class ExportTests(unittest.TestCase):
         with self.assertRaisesRegex(exporter.ExportError, 'FAMILY=KEPT'):
             exporter.version_families(self.root)
 
-    def test_compatibility_launcher_accepts_basename_invocation(self):
-        existing = self.work / 'existing'
-        existing.mkdir()
-        done = subprocess.run(['/bin/sh', 'prepare-pkgsrc.sh', str(existing),
-            '--sdk-source', sdk_root, '--host-prefix', '/unused-prefix'],
-            cwd=HERE.parent, env={**os.environ, 'PY': sys.executable},
-            capture_output=True, text=True)
-        self.assertEqual(done.returncode, 2)
-        self.assertIn('Destination already exists.', done.stderr)
-
     def test_cli_exports_with_host_prefix_without_receipts(self):
         from emberbsd_sdk import native_toolset
         selected = types.SimpleNamespace(command=self.selected.command,
@@ -722,16 +712,15 @@ class ExportTests(unittest.TestCase):
         self.assertEqual((destination / 'plain').read_bytes(), b'one\ntwo\nthree\n')
         self.assertFalse(list(self.work.glob('.pkgsrc-export-*')))
 
-    def test_three_standalone_entries_refuse_unrelated_selectors(self):
+    def test_standalone_entries_refuse_unrelated_selectors(self):
         root = HERE.parents[1]
         entries = [[sys.executable, '-B', str(root / 'scripts/prepare-pkgsrc.py')],
-                   ['/bin/sh', str(root / 'scripts/prepare-pkgsrc.sh')],
                    [sys.executable, '-B', str(root / 'probes/lxqt/prepare-pkgsrc.py')]]
         for number, entry in enumerate(entries):
             destination = self.work / ('refused-' + str(number))
             argv = entry + [str(destination), '--sdk-source', '/not-opened',
                             '--host-prefix', '/not-opened', '--descriptor', '/not-opened']
-            done = subprocess.run(argv, env={**os.environ, 'PY': sys.executable},
+            done = subprocess.run(argv, env=os.environ,
                                   capture_output=True, text=True)
             self.assertEqual(done.returncode, 2)
             self.assertIn('unrecognized arguments: --descriptor', done.stderr)

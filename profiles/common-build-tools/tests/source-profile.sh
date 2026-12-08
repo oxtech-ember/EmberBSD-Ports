@@ -97,7 +97,7 @@ if "$PY" -B "$root/scripts/tests/export-fixture.py" "$root" "$work/unknown" inva
 # A private exporter fixture removes one required patch, never the real recipe.
 fixture=$work/missing-fixture
 mkdir -p "$fixture/scripts" "$fixture/upstream"
-cp "$root/scripts/prepare-pkgsrc.sh" "$root/scripts/prepare-pkgsrc.py" "$fixture/scripts/"
+cp "$root/scripts/prepare-pkgsrc.py" "$fixture/scripts/"
 for item in profiles probes; do cp -R "$root/$item" "$fixture/$item"; done
 # Keep recipe links and their shared patch targets inside the fixture.
 cp -R "$root/pkgsrc" "$fixture/pkgsrc"

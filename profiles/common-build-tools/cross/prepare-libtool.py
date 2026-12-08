@@ -517,10 +517,7 @@ def main():
                     except ValueError as error:
                         raise SDKError(str(error)) from error
             else:
-                exported = tmp / 'pkgsrc'
-                command = [python, '-B', str(ports / 'scripts/prepare-pkgsrc.py'), str(exported),
-                           '--git', git, '--patch', native.tool('gpatch')]
-                process.capture(command, env=env)
+                raise SDKError('select --pkgsrc-export or --pkgsrc-tree')
             command = [python, '-B', str(cross / 'prepare-tools.py'), '--sdk-source', sdk,
                        '--target', a.target, '--compiler-family', a.compiler_family,
                        '--host-compiler-family', a.host_compiler_family, '--host-prefix', prefix,
