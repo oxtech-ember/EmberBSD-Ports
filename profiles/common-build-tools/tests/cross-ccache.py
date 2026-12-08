@@ -3,8 +3,9 @@
 # Origin: EmberBSD contributors (AI-assisted).
 """Check the ccache block of the Clang cross profile.
 
-Every Clang cross build uses ccache from the host prefix with one cache per
-host LLVM package and compiler binding. A missing ccache fails the package.
+Every Clang cross build uses ccache from the host prefix with one cache
+directory whose namespace follows the host LLVM package and compiler binding.
+A missing ccache fails the package.
 The llvm reuse query and the build-input query see no ccache at all, so
 receipts and digests keep their keys.
 """
@@ -64,24 +65,32 @@ with tempfile.TemporaryDirectory(prefix='cross-ccache-', dir=a.work_parent) as d
         raise SystemExit('Clang cross builds do not use ccache: ' + first['PKGSRC_COMPILER'])
     if first['CCACHE_BASE'] == str(w/'host') or os.path.realpath(first['CCACHE_BASE']) != os.path.realpath(w/'host'):
         raise SystemExit('CCACHE_BASE must name the host prefix but differ from TOOLBASE as a string: ' + first['CCACHE_BASE'])
-    cache = Path(first['CCACHE_DIR'])
-    if cache.parent != w/'cache/ccache' or not cache.name.endswith('-aarch64--netbsd'):
+    # One cache directory and one limit for every target and compiler.
+    if Path(first['CCACHE_DIR']) != w/'cache/ccache':
         raise SystemExit('unexpected cache directory ' + first['CCACHE_DIR'])
+
+    def namespace(values):
+        items = [i for i in values['PKGSRC_MAKE_ENV'].split() if i.startswith('CCACHE_NAMESPACE=')]
+        if len(items) != 1 or not items[0].split('=', 1)[1].isdigit():
+            raise SystemExit('missing or odd CCACHE_NAMESPACE in ' + values['PKGSRC_MAKE_ENV'])
+        return items[0]
     for item in ('CCACHE_COMPILERTYPE=clang', 'CCACHE_MAXSIZE=20G', 'CCACHE_NOHASHDIR=true',
-                 f'CCACHE_BASEDIR={w}/obj', 'CCACHE_NAMESPACE=' + cache.name.split('-', 1)[0]):
+                 f'CCACHE_BASEDIR={w}/obj'):
         if item not in first['PKGSRC_MAKE_ENV'].split():
             raise SystemExit('missing ' + item + ' in ' + first['PKGSRC_MAKE_ENV'])
-    # Another host LLVM package or another compiler binding is another cache.
+    # Another host LLVM package or another compiler binding is another namespace
+    # in the same directory: a rebuilt toolchain never hits an old object.
     (w/'host/pkgdb/llvm-23.1.6').rename(w/'host/pkgdb/llvm-23.1.6nb1')
     second = evaluate(w, None)
     (w/'tools/commands/commands.json').write_text('{"cc": ["clang", "--sysroot=other"]}\n')
     third = evaluate(w, None)
-    if len({first['CCACHE_DIR'], second['CCACHE_DIR'], third['CCACHE_DIR']}) != 3:
-        raise SystemExit('the cache directory does not follow the compiler identity')
+    if len({namespace(first), namespace(second), namespace(third)}) != 3 or \
+            {second['CCACHE_DIR'], third['CCACHE_DIR']} != {first['CCACHE_DIR']}:
+        raise SystemExit('the cache namespace does not follow the compiler identity')
     # The llvm reuse query and the build-input query of cross-bulk evaluate
     # exactly what they did before ccache.
     for name in ('EMBERBSD_LLVM_REUSE_QUERY', 'EMBERBSD_KEY_QUERY'):
         query = evaluate(w, name)
         if query['PKGSRC_COMPILER'] != 'clang' or query['CCACHE_DIR'] or query['PKGSRC_MAKE_ENV'] or query['PKG_FAIL_REASON']:
             raise SystemExit(name + ' sees ccache: ' + repr(query))
-print('PASS: Clang cross builds use ccache keyed by compiler identity; reuse and input queries do not see it')
+print('PASS: Clang cross builds use ccache, namespaced by compiler identity; reuse and input queries do not see it')
