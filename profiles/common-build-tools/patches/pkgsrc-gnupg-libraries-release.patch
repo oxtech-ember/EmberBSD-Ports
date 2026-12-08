@@ -1,0 +1,71 @@
+Update gnupg-libraries release recipes while preserving the local build settings.
+
+--- a/security/libgcrypt/Makefile
++++ b/security/libgcrypt/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	libgcrypt-1.12.4
+-PKGREVISION=	2
++DISTNAME=	libgcrypt-1.12.5
+ CATEGORIES=	security
+@@ -82,5 +81,2 @@
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	3	# Record the base libc SONAME.
+-.endif
+ 
+--- a/security/libgcrypt/distinfo
++++ b/security/libgcrypt/distinfo
+@@ -2,5 +2,5 @@
+ 
+-BLAKE2s (libgcrypt-1.12.4.tar.bz2) = 5b509fb9dfb0fcdb5db238bd8401198d8bece99283d553ad7c37563ca791dfea
+-SHA512 (libgcrypt-1.12.4.tar.bz2) = 632bac4146ba6b3d5e4672e28b1a8b276fcc8bf17961021240b080c6ea4470e46016968a39ee943d3dcd496bda5c9617bf7704bdec75be55847b738809053d8d
+-Size (libgcrypt-1.12.4.tar.bz2) = 4473329 bytes
++BLAKE2s (libgcrypt-1.12.5.tar.bz2) = b17cb7ea5f95bd6ba2083e1f0df030ff80cfe93b494f5926d51ba63620a3155a
++SHA512 (libgcrypt-1.12.5.tar.bz2) = 21be06b6c22468252e1199745270a0826df33cdd8b1a6d517baaa0c5b1ae9feeefd9a4e69757ab80626e4295865e90ab8a38fd53681f80bcebbd41760cbcdabe
++Size (libgcrypt-1.12.5.tar.bz2) = 4526999 bytes
+ SHA1 (patch-src_libgcrypt-config.in) = 2b791d7ebe51c52ece864b23dcbeae5354701263
+--- a/security/libksba/Makefile
++++ b/security/libksba/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	libksba-1.8.1
+-PKGREVISION=	1
++DISTNAME=	libksba-1.9.2
+ CATEGORIES=	security
+@@ -29,5 +28,2 @@
+ .include "../../security/libgpg-error/buildlink3.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
+-.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/security/libksba/distinfo
++++ b/security/libksba/distinfo
+@@ -2,5 +2,5 @@
+ 
+-BLAKE2s (libksba-1.8.1.tar.bz2) = e8836e277897c77c353de4e73b8b6406ea6f8184ba6924fe2011c7a75655ba90
+-SHA512 (libksba-1.8.1.tar.bz2) = e5859d796fad35b2eece746b6e5d2c4e2a9f9dcbd93d2fd9638aa4eef625f0b1294d4360024c0d6ea3bc9a75443a3d7b33a20f407d7c245e392cfc0fc1ffb78e
+-Size (libksba-1.8.1.tar.bz2) = 722040 bytes
++BLAKE2s (libksba-1.9.2.tar.bz2) = 2121a796aac00151050da753a25a07a7cfaff75df83f95d698272b50e9c0ce8b
++SHA512 (libksba-1.9.2.tar.bz2) = ecc9211d590993033bcefa92be0e7f85081de89b23b032f70cee0ba92439580c7a1df0d79af1de08e7fdad6e38965b15f210159e304d31f3c8b46efbbab75dfb
++Size (libksba-1.9.2.tar.bz2) = 768283 bytes
+ SHA1 (patch-aa) = f2e63361afb95d5469153efaecebcb8719938d58
+--- a/security/gpgme/Makefile
++++ b/security/gpgme/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	gpgme-2.2.0
+-PKGREVISION=	1
++DISTNAME=	gpgme-2.3.1
+ CATEGORIES=	security
+--- a/security/gpgme/distinfo
++++ b/security/gpgme/distinfo
+@@ -2,5 +2,5 @@
+ 
+-BLAKE2s (gpgme-2.2.0.tar.bz2) = ca109f048a8783b36c47030260bb6c479457aaf5928ca29eb98606dd288d7526
+-SHA512 (gpgme-2.2.0.tar.bz2) = 76c382bdc73b1c6ed523a0803dd2ec100b95f84e768787beaeb656ce84820fc37bc74229816a527ab17944c0ef7b937713298d9b3b87e70d7613e03b6dae4840
+-Size (gpgme-2.2.0.tar.bz2) = 1422222 bytes
++BLAKE2s (gpgme-2.3.1.tar.bz2) = 26792d9858438065425f7a3ad8f1414f23ab547edbae53d680bfddb15d6bb5c3
++SHA512 (gpgme-2.3.1.tar.bz2) = 8af9de2977422b223b4b596bd70f790d6c5a1f41b2c19ff0717356b82e0b449f1bf601d0f7b7d9d65186ba182acfb57cf34975461db6feb5e1c4e29bbe858d66
++Size (gpgme-2.3.1.tar.bz2) = 1427150 bytes
+ SHA1 (patch-Makefile.in) = 7858bcf3feb7895d615af2d947e168d609c53665
