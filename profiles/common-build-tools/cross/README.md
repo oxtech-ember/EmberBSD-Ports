@@ -746,24 +746,21 @@ background deleter per build removes the trash, one tree at a time with
 `nice -n 19` and the host background I/O policy (`taskpolicy -b` on macOS,
 `ionice -c 3` where present), never follows a symbolic link out of it and
 stops with the build. A build that runs to its end then empties the trash
-before it returns, so the workdirs of its last packages do not stay on disk
-(`CROSS_BULK_TRASH_DRAIN=no` leaves them to the next build); the next build
-removes what a stopped or crashed run left. Without a `WRKOBJDIR`, for a
+before it returns, so the workdirs of its last packages do not stay on disk;
+the next build removes what a stopped or crashed run left. Without a `WRKOBJDIR`, for a
 `WRKDIR` on another file system, or with `CROSS_BULK_TRASH=no`, the clean step
 removes the old `WRKDIR` as before.
 A package whose `WRKDIR` went to the trash gets no clean step: every
 target-mode bmake run parses the package again, which takes seconds.
-By default a successful package's workdir is retired once its archive is
-written and its install or replace succeeded: object files are not kept after
-the package exists, which is what filled build disks before. The deleter
-removes it in the background, or the same scoped pkgsrc `clean` target is used
-when it cannot be moved to trash. Failed and reused packages are left alone,
-so a failure can still be diagnosed. A cleanup failure warns without changing
-the package result. `CROSS_BULK_CLEAN_SUCCESS=no` keeps successful workdirs,
-for debugging or for the revision-only repackaging below, which needs the
-kept objects. `scripts/tests/cross-bulk-clean-success-default.sh NEW_OUTPUT`
-checks the default, the empty trash at the end of a build, the kept failed
-workdir and the opt-out.
+A successful package's workdir is retired once its archive is written and its
+install or replace succeeded: object files are not kept after the package
+exists, which is what filled build disks before. The deleter removes it in the
+background, or the same scoped pkgsrc `clean` target is used when it cannot be
+moved to trash. Failed and reused packages are left alone, so a failure can
+still be diagnosed and retried. A cleanup failure warns without changing the
+package result. `scripts/tests/cross-bulk-clean-success.sh NEW_OUTPUT` checks
+the retired workdir, the empty trash at the end of a build and the kept failed
+workdir.
 When a package set contains both roles of a supported split package,
 `cross-bulk.sh` compares their expanded source, toolchain, option, and compile
 settings and shares the compiled stage only when they match. This currently
@@ -771,8 +768,7 @@ covers LLVM runtime/SDK, Qtbase runtime/devel and ICU runtime/devel.
 Set `CROSS_BULK_SHARED_BUILD=no` to request independent builds. A verified
 source producer with a compatible retained build can restore its full
 install stage. Missing build evidence or differing compile inputs select
-independent consumer packaging. With
-the default `CROSS_BULK_CLEAN_SUCCESS`, the producer workdir is retired only
+independent consumer packaging. The producer workdir is retired only
 after the consumer package succeeds. `scripts/tests/cross-bulk-llvm-shared-stage.sh`
 checks all three pairs, including stage cleanup, source reuse, independent
 packaging, stage-local recovery and failure retention.
@@ -1020,8 +1016,9 @@ whole, so each change of it compiles the package again.
 A fresh stage records its input digest in `.cross-bulk-start-inputs` before
 package compilation so that an interrupted build can resume at the same
 inputs. A successful ordinary build promotes that evidence to
-`.cross-bulk-inputs`. A changed revision can reuse completed objects with equal
-inputs. Explicit stage-local recovery never creates a completion record.
+`.cross-bulk-inputs`, which the source-archive record and the shared stages
+check before the workdir is retired. Explicit stage-local recovery never
+creates a completion record.
 The shared LLVM, Qtbase and ICU stages also bind the expanded pair build fields.
 
 The revision and the package name may go into package metadata without a
@@ -1032,26 +1029,20 @@ set only these, and recipe variables that only feed them, such as
 version or the package name for anything else, the digest includes the
 package name. This includes a bare `PKGVERSION`, `PKGNAME` or revision
 variable in `SUBST_VARS`: `subst.mk` substitutes its value into source files
-before the build, and the metadata path does not run that step again. Installed
+before the build, and the stage-local metadata path does not run that step again. Installed
 provider versions are checked separately from the recipe digest.
 
 Recipe and provider queries ignore pkgsrc’s generated phase makevars. An
 interrupted build compares the same inputs it evaluated before configure and
 resumes its retained objects when those inputs and the providers still match.
 
-Successful workdirs are retired by default (`CROSS_BULK_CLEAN_SUCCESS`, above),
-so the next paragraph applies to a build that kept them with
-`CROSS_BULK_CLEAN_SUCCESS=no`; otherwise a revision change compiles again.
-
-When the next pass finds a `WRKDIR` of the same upstream version with another
-package revision, and the recorded digest is the current one, the build does
-not compile. It removes the old package metadata and staging (`depends-clean
-_package-clean`) and runs the stage-local metadata path of `package-install`
-(`_EMBER_STAGE_LOCAL_PACKAGE_INSTALL`): the kept objects are installed into
-the stage and packaged under the new name. The log of the package names this.
-This applies to target and native packages. A changed digest, a `WRKDIR`
-without a record (a build before this change), or changed dependency metadata
-stops the package as before and keeps the objects. `patch-refresh` and `buildlink-refresh` invalidate the stage records.
+Successful workdirs are retired (above), so a revision change compiles the
+package again: the objects of the earlier revision are gone. A kept `WRKDIR`
+(a failed or interrupted build) of the same upstream version with another
+package revision is not reused by a bulk build: it stops with its objects
+preserved, and only the owner's explicit scoped recovery (`package-install`)
+repackages them. `patch-refresh` and `buildlink-refresh` invalidate the stage
+records.
 
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
 in `.rdepends`. Ordinary target builds also retain their registered provider
@@ -1084,7 +1075,7 @@ The SDK's authenticated binary selections use their own exact installed-name
 check. A selected ready binary consumes no compile slots. Among ready source
 nodes, ties in remaining downstream chain length follow the original order.
 
-The metadata path runs the install step of the package again. A Meson
+The stage-local metadata path runs the install step of the package again. A Meson
 install (`ninja install`) rebuilds outputs that are older than their inputs.
 When the depends step installed newer dependency or tool packages (a newer
 code generator, Python or library), Ninja compiles the affected objects
@@ -1109,22 +1100,22 @@ python3 scripts/cross-bulk-workdir.py --explain WRKDIR PKGBASE \
 ```
 
 The JSON (`ports-workdir-explanation-v1`) names the `decision` (`fresh`,
-`same`, `metadata`, `incompatible` or `preserve-and-stop`), the `reason`, the
+`same`, `pre-extract`, `incompatible` or `preserve-and-stop`), the `reason`, the
 latest phase cookie and its package name, whether the record exists and
 matches `DIGEST`, the handling of the record (`inputs_record`: `write`,
-`same`, `keep` or `unchanged`) and the next step. It exits 0 whenever it
-reports a decision, also for `preserve-and-stop`. Without `DIGEST`, a
-revision change reports `preserve-and-stop`. The bulk build still checks the
-dependency lists after a `same` or `metadata` decision; `--explain` does not.
+`same` or `unchanged`) and the next step. It exits 0 whenever it
+reports a decision, also for `preserve-and-stop`. A revision change reports
+`preserve-and-stop`. The bulk build still checks the dependency lists after a
+`same` decision; `--explain` does not.
 
 `python3 scripts/tests/test_cross_bulk_inputs.py` checks the digest.
 `scripts/tests/test_cross_bulk_inputs_export.py` checks real recipes (Python,
 Mesa, Qtbase, LMDB) in a scratch export that `CROSS_BULK_TEST_PKGSRC` and
 `CROSS_BULK_TEST_MAKECONF` name; the test edits recipe files and restores them.
 `python3 scripts/tests/test_cross_bulk_workdir.py` checks the `WRKDIR`
-decisions. `scripts/tests/cross-bulk-revision-metadata.sh NEW_OUTPUT` checks a
-revision-only repackage for both roles, and the stop for changed inputs and for
-a `WRKDIR` without a record.
+decisions. `scripts/tests/cross-bulk-kept-workdir.sh NEW_OUTPUT` checks that a
+revision change compiles both roles again, and that a kept `WRKDIR` resumes,
+stops on a revision change and accepts stage-local recovery without a record.
 
 ## Cached file-check recovery
 

@@ -54,9 +54,9 @@ Stage-local recovery checks existing phase-cookie package identities before
 resetting package staging. A numeric `PKGREVISION` change for the same package
 and upstream version can reuse compatible extracted/configured objects; an
 upstream or package-base change is refused before the work directory is touched.
-The normal build path still applies pkgsrc's ordinary version guard.
-A bulk `build` uses this path by itself only when the recorded build inputs
-of the work directory match; see
+The normal build path still applies pkgsrc's ordinary version guard. A bulk
+`build` never takes this path by itself: it retires successful work
+directories and stops on a kept one whose revision changed; see
 [revision-only changes](cross/README.md#revision-only-changes).
 
 Pkgsrc `repackage` re-enters its build barrier after cleaning a work directory

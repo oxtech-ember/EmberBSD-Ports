@@ -9,7 +9,7 @@
 # directory, never writes a build-input record and leaves the next revision
 # change stopped.
 set -eu
-[ "$#" = 1 ] || { echo 'Usage: cross-bulk-revision-metadata.sh NEW_OUTPUT' >&2; exit 2; }
+[ "$#" = 1 ] || { echo 'Usage: cross-bulk-kept-workdir.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac

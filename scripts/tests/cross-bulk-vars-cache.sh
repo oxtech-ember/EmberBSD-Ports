@@ -3,7 +3,7 @@
 # Origin: EmberBSD (AI-assisted). A pass of scripts/cross-bulk.sh build does
 # not parse a package again while no makefile that its parse read has
 # changed, and still sees every version bump. Whether a package builds again
-# is the archive evidence contract (cross-bulk-revision-metadata.sh). It
+# is the archive evidence contract (cross-bulk-kept-workdir.sh). It
 # binds build answers to MAKECONF and environment context, and detects new
 # files beside external
 # configs and optional include appearance. With a recording bmake

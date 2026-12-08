@@ -330,19 +330,17 @@ without rereading, rehashing or re-archiving sources, stages or outputs. Use the
 ## Package revisions
 
 A changed package revision changes the package name, so every build host makes
-the package again: it compiles it, or repackages a kept work directory. Change a
-revision only when the installed files of that package change for the built
-role and architecture, and follow the
+the package again. A successful build retires its work directory, so the package
+compiles again. Change a revision only when the installed files of that package
+change for the built role and architecture, and follow the
 [package revision rules](../README.md#package-revisions). Do not change the
 revisions of consumers when a provider keeps its ABI. Do not change a
-revision for test, documentation or alignment changes. A revision-only change
-of a package with a kept work directory repackages its objects without
-compiling; see
+revision for test, documentation or alignment changes. See
 [revision-only changes](../profiles/common-build-tools/cross/README.md#revision-only-changes).
 A local change that you only try does not need a revision change, a signed
-release or an upload: keep the work directory and use the narrowest scoped
-recovery (`patch-refresh`, `buildlink-refresh`, reconfigure or
-`package-install`).
+release or an upload: use the narrowest scoped recovery (`patch-refresh`,
+`buildlink-refresh`, reconfigure or `package-install`) on the work directory of
+a failed build.
 
 ## Checks and limits
 
