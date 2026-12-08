@@ -5,6 +5,7 @@
 import importlib.util
 import hashlib
 import json
+import shutil
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -14,7 +15,7 @@ owner = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('build_electron', owner / '../../pkgsrc/devel/electron44/files/build-electron.py')
 build = importlib.util.module_from_spec(spec); spec.loader.exec_module(build)
 with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
-    root = Path(tmp); source = root / 'source'; source.mkdir()
+    root = Path(tmp).resolve(); source = root / 'source'; source.mkdir()
     (source / 'version.json').write_text(json.dumps({'36.x': {'protoc_version': '36.2'}}))
     repo = root / 'repo'; (repo / 'scripts/source-inputs/protobuf').mkdir(parents=True)
     (repo / 'scripts/source-inputs/protobuf/source.py').touch()
@@ -45,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
     options = SimpleNamespace(protobuf_source=source, protobuf_ports_source=repo,
         protobuf_archive=root/'archive', protobuf_patch=root/'patch', sdk_source=root/'sdk',
         git=Path('/usr/bin/git'), sysroot=root/'target', host_prefix=host, host_buildlink_pkgsrc=root/'export')
-    native = SimpleNamespace(tool=lambda name: '/selected/' + name)
+    native = SimpleNamespace(tool=lambda name: '/selected/' + name, host={'os': 'Darwin'}, path='/selected')
     state = dict(identity={'tree_sha256': 'a', 'identity': {'patches': ['first']}},
                  host='36.2.0', target='36.2.0', protoc='libprotoc 36.2')
     class Process:
@@ -64,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
             else:
                 raise AssertionError(command)
             return SimpleNamespace(stdout=output.encode())
-    sdk = {'process': Process()}
+    sdk = {'process': Process(), 'host_prefix': SimpleNamespace(validate_host_executable=lambda *args, **kwargs: None)}
     def selected():
         env = {'EMBERBSD_ELECTRON_HOST_BUILDLINK_WORK': str(selection)}; args = build.common_protobuf(options, sdk, native, env, str(view), root/'runtime')
         return args, env
@@ -90,7 +91,7 @@ with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
     try:
         selected(); raise AssertionError('accepted mismatched common patch bytes')
     except ValueError as error:
-        assert 'patch inventory differs' in str(error)
+        assert 'patch inventory' in str(error) and 'differs' in str(error)
     (recipe / 'patches/patch-test').write_text('patch')
     (host_package / '+BUILD_VERSION').write_text('devel/protobuf/patches/patch-test: ' + '0'*64 + '\n' + 'devel/protobuf/distinfo: ' + dist_hash + '\n')
     try:
@@ -118,6 +119,19 @@ with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
         raise AssertionError('accepted missing host buildlink')
     except ValueError:
         pass
+    options.host_buildlink_stage_root = root / 'stage'
+    staged_package = options.host_buildlink_stage_root / host_package.relative_to('/')
+    shutil.copytree(host_package, staged_package)
+    (selection / 'selection.json').write_text(json.dumps(
+        {'identity': {'inputs': {str(staged_package / '+BUILD_INFO'): 'sha'}}}))
+    (host / 'bin/protoc').symlink_to(protoc.name)
+    (view / 'bin/protoc').unlink()
+    assert selected()[0]['emberbsd_protoc'] == str(protoc)
+    (staged_package / '+BUILD_INFO').write_text('PKGPATH=devel/protobuf\nmodified\n')
+    try:
+        selected(); raise AssertionError('accepted staged metadata that differs from native protoc owner')
+    except ValueError as error:
+        assert 'differs from the installed' in str(error)
     options.protobuf_source = None
     try:
         build.common_protobuf(options, sdk, native, {}, str(view), root/'runtime')

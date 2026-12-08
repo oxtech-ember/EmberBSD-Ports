@@ -1008,10 +1008,6 @@ def common_protobuf(options, sdk, native, environment, buildlink, runtime_view):
             version = sdk['process'].capture(command + ['--modversion', 'protobuf'], env=pcenv).stdout.decode().strip()
             require(normalized_version(version) == source_version,
                     'selected protobuf package version differs from the common source')
-        protoc = (Path(buildlink) / 'bin/protoc').resolve(strict=True)
-        require(protoc.is_file() and os.access(protoc, os.X_OK), 'selected host protoc is missing')
-        sdk['host_prefix'].validate_host_executable(str(options.host_prefix), str(protoc),
-                                                    native.host, search_path=native.path)
         selection_work = environment.get('EMBERBSD_ELECTRON_HOST_BUILDLINK_WORK')
         require(selection_work, 'selected protobuf needs actual host buildlink metadata')
         selected = json.loads((Path(selection_work) / 'selection.json').read_text())['identity']['inputs']
@@ -1022,7 +1018,21 @@ def common_protobuf(options, sdk, native, environment, buildlink, runtime_view):
                 host_packages.append(info.resolve(strict=True).parent)
         require(len(host_packages) == 1, 'selected host protobuf package metadata is ambiguous')
         host_package = host_packages[0]
-        host_prefix = host_package.parent.parent
+        host_prefix = Path(options.host_prefix).resolve(strict=True)
+        stage = getattr(options, 'host_buildlink_stage_root', None)
+        if stage:
+            staged_prefix = Path(stage).resolve(strict=True) / host_prefix.relative_to('/')
+            installed = host_prefix / 'pkgdb' / host_package.name
+            require(host_package.parent == staged_prefix / 'pkgdb' and installed.is_dir() and
+                    all((installed / item).read_bytes() == (host_package / item).read_bytes()
+                        for item in ('+CONTENTS', '+BUILD_INFO', '+BUILD_VERSION')),
+                    'staged protobuf differs from the installed native tool package')
+            protoc = (host_prefix / 'bin/protoc').resolve(strict=True)
+        else:
+            protoc = (Path(buildlink) / 'bin/protoc').resolve(strict=True)
+        require(protoc.is_file() and os.access(protoc, os.X_OK), 'selected host protoc is missing')
+        sdk['host_prefix'].validate_host_executable(str(host_prefix), str(protoc),
+                                                    native.host, search_path=native.path)
         require(protoc.is_relative_to(host_prefix), 'selected protoc is outside its host package prefix')
         require(str(protoc.relative_to(host_prefix)) in (host_package / '+CONTENTS').read_text().splitlines(),
                 'selected protoc is not owned by the selected host protobuf package')
