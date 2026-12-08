@@ -1286,7 +1286,7 @@ build_inputs()
     # pkgsrc stores phase-local BUILDLINK_PREFIX and tool paths in WRKDIR.
     # Compare the same recipe evaluation before configure and on every retry.
     # Record the effective buildlink options on both a cold parse and a cache hit.
-    bi_vars=$(pkg_vars "$bi_path" "$bi_fields" "$@" _MAKEVARS_MK=defined "$build_provider_options_arg" 2>> "$log") || return 0
+    bi_vars=$(pkg_vars "$bi_path" "$bi_fields" "$@" _MAKEVARS_MK=defined EMBERBSD_KEY_QUERY=yes "$build_provider_options_arg" 2>> "$log") || return 0
     bi_digest=$(printf '%s\n' "$bi_vars" | "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-inputs.py" \
         --pkgsrc "$PKGSRCDIR" --wrkdir "$wrkdir" --names "$bi_fields" 2>> "$log") || return 0
     case "$bi_digest" in ''|*[!0123456789abcdef]*) return 0 ;; esac

@@ -52,7 +52,7 @@ WRAP
 cat > "$out/bmake" <<WRAP
 #!/bin/sh
 out=$out
-dir= target= varname= varnames= native=no stage=no queries= fresh_makevars=no
+dir= target= varname= varnames= native=no stage=no queries= fresh_makevars=no key_query=no
 for a do echo "\$a" >> "$out/calls"; done
 while [ "\$#" -gt 0 ]; do
     case "\$1" in
@@ -63,6 +63,7 @@ while [ "\$#" -gt 0 ]; do
         USE_CROSS_COMPILE=no) native=yes; shift ;;
         _EMBER_STAGE_LOCAL_PACKAGE_INSTALL=yes) stage=yes; shift ;;
         _MAKEVARS_MK=defined) fresh_makevars=yes; shift ;;
+        EMBERBSD_KEY_QUERY=yes) key_query=yes; shift ;;
         *=*) shift ;;
         *) target=\${target:+\$target }\$1; shift ;;
     esac
@@ -94,6 +95,11 @@ case "\$target" in
             *) echo ;;
         esac ;;
     show-vars)
+        # The build-input digest (it reads CC) must not see ccache: the real
+        # mk.conf adds the ccache chain to CC unless EMBERBSD_KEY_QUERY=yes.
+        case " \$varnames " in
+            *" CC "*) [ "\$key_query" = yes ] || { echo "input query without EMBERBSD_KEY_QUERY" >&2; exit 3; } ;;
+        esac
         for v in \$varnames; do
             case "\$v" in
                 NATIVE_PKG_ADD_CMD) echo "$out/pkg_add" ;;
