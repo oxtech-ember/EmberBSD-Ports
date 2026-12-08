@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:33 markd Exp $
 
-BLAKE2s (plasma-integration-6.8.3.tar.xz) = f48872232ad2a051197b82fa5e95296450942311aee2ff1e9572f99cb01ccdd3
-SHA512 (plasma-integration-6.8.3.tar.xz) = 11b2eed09f660ee1659b0155ceea64af1bee28ad9e9f754990d8d8d1c3402d80900b3078f39ce0374678dbfc8d5cfcb21c59e47d7e1867b1051c8d01e2279911
-Size (plasma-integration-6.8.3.tar.xz) = 95108 bytes
+BLAKE2s (plasma-integration-6.8.4.tar.xz) = e3ee2466a399fe5087e2cdc2a3f1bc377b1bb8d9121a9e5d12cb37f8b6b84ecc
+SHA512 (plasma-integration-6.8.4.tar.xz) = 28de76a78b0f4e1c97613c0518ab6824c4f7641ff515943de192857da71e55a557f52ce5a39aeb525deb57fb4fd85c24c9ccbf31a3cdc81a4e3a018043d24766
+Size (plasma-integration-6.8.4.tar.xz) = 95196 bytes

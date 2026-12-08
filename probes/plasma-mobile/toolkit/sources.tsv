@@ -268,7 +268,7 @@ x11/plasma6-krdp	krdp-6.8.4.tar.xz	bbfe6ed90ebb405d5a0d46e01b4cbd198af9c286dfc98
 x11/plasma6-kscreen	kscreen-6.8.4.tar.xz	faf7c05ad5bcdb74413bd2a5d9918fb9ca3398bf79aea39a10880994d4406bec	https://download.kde.org/stable/plasma/6.8.4/kscreen-6.8.4.tar.xz
 x11/plasma6-plasma-bigscreen	plasma-bigscreen-6.8.3.tar.xz	11d1c1c2e613013af049ccce9f5e4a2c238d91052e33bef3ec613708f4cfbec7	https://download.kde.org/stable/plasma/6.8.3/plasma-bigscreen-6.8.3.tar.xz
 x11/plasma6-plasma-dialer	plasma-dialer-6.8.3.tar.xz	170ffe28efe3b0d21f71c81eb6e8e16d81c4a2c23fa28f6cbb3b4c6c2d882b46	https://download.kde.org/stable/plasma/6.8.3/plasma-dialer-6.8.3.tar.xz
-x11/plasma6-plasma-integration	plasma-integration-6.8.3.tar.xz	e32e074d79159f584c3098de550a2de46142049234602dffd50596c574816e5b	https://download.kde.org/stable/plasma/6.8.3/plasma-integration-6.8.3.tar.xz
+x11/plasma6-plasma-integration	plasma-integration-6.8.4.tar.xz	5e276ef81c74d4dc3202e6b36f9080d8a2eb44408ec5a7f8f77fc116ca6c8c67	https://download.kde.org/stable/plasma/6.8.4/plasma-integration-6.8.4.tar.xz
 x11/plasma6-plasma-keyboard	plasma-keyboard-6.8.3.tar.xz	ec54e6b2d163daf5288cab20ccc7043823dc0e2a3fa431eb2499d7945fa820bb	https://download.kde.org/stable/plasma/6.8.3/plasma-keyboard-6.8.3.tar.xz
 x11/plasma6-plasma-welcome	plasma-welcome-6.8.4.tar.xz	a43d993714286822abaa76827dd359c7db00342caa61b88bc9e9f18515d5c75b	https://download.kde.org/stable/plasma/6.8.4/plasma-welcome-6.8.4.tar.xz
 x11/plasma6-spacebar	spacebar-6.8.3.tar.xz	668707888be2ea845ea400a53b68ce6d9e8f3a368937c5def6eb66bebdf628d4	https://download.kde.org/stable/plasma/6.8.3/spacebar-6.8.3.tar.xz

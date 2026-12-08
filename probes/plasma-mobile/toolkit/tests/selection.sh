@@ -59,6 +59,7 @@ while IFS= read -r recipe; do
         sysutils/plasma6-kmenuedit|\
         sysutils/plasma6-kinfocenter|\
         devel/plasma6-plasma-sdk|\
+        x11/plasma6-plasma-integration|\
         sysutils/plasma6-milou|x11/plasma6-kscreenlocker|\
         misc/plasma6-xdg-desktop-portal-kde|x11/plasma6-krdp|\
         graphics/plasma6-oxygen|graphics/plasma6-qqc2-breeze-style|multimedia/plasma6-kpipewire|\
@@ -112,6 +113,7 @@ for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     sysutils/plasma6-kmenuedit \
     sysutils/plasma6-kinfocenter \
     devel/plasma6-plasma-sdk \
+    x11/plasma6-plasma-integration \
     sysutils/plasma6-milou x11/plasma6-kscreenlocker \
     misc/plasma6-xdg-desktop-portal-kde x11/plasma6-krdp \
     graphics/plasma6-oxygen graphics/plasma6-qqc2-breeze-style multimedia/plasma6-kpipewire \
