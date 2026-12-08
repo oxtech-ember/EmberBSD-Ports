@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.16 2026/09/02 19:05:14 wiz Exp $
 
-DISTNAME=	kirigami-addons-1.16.1
+DISTNAME=	kirigami-addons-1.16.2
 CATEGORIES=	x11
 MASTER_SITES=	${MASTER_SITE_KDE:=kirigami-addons/}
 
@@ -26,12 +26,4 @@ USE_TOOLS+=	gmake msgmerge
 .include "../../x11/kf6-kglobalaccel/buildlink3.mk"
 .include "../../x11/kf6-kirigami/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
-.include "../../mk/bsd.prefs.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1
-.endif
-
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"
