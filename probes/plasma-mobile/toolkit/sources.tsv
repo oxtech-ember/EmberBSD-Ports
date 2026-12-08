@@ -236,12 +236,12 @@ graphics/plasma6-plasma-workspace-wallpapers	plasma-workspace-wallpapers-6.8.4.t
 graphics/plasma6-qqc2-breeze-style	qqc2-breeze-style-6.8.3.tar.xz	73501d76471781d1205c6f8e094cadbe9d65443de34246a218a1a802771a9d45	https://download.kde.org/stable/plasma/6.8.3/qqc2-breeze-style-6.8.3.tar.xz
 graphics/plasma6-spectacle	spectacle-6.8.3.tar.xz	2c412a5e3bd4ecfc5a0a251acb04876030acc6224e08973b0d980d3611b4cb59	https://download.kde.org/stable/plasma/6.8.3/spectacle-6.8.3.tar.xz
 misc/plasma6-kde-gtk-config	kde-gtk-config-6.8.3.tar.xz	ce5d555049afbf2162125e1d6ae75a4b9a3ebfa8f87043f94a0a44472da96cb4	https://download.kde.org/stable/plasma/6.8.3/kde-gtk-config-6.8.3.tar.xz
-misc/plasma6-kwrited	kwrited-6.8.3.tar.xz	f3038d5bdee825475ba3ef6c61a63279d7e725c64e6dc00a39eb46759ff9d4ea	https://download.kde.org/stable/plasma/6.8.3/kwrited-6.8.3.tar.xz
+misc/plasma6-kwrited	kwrited-6.8.4.tar.xz	6e5140351320135d70257474e52b3d994a22bf52148b19c686c9f4510c63fbb4	https://download.kde.org/stable/plasma/6.8.4/kwrited-6.8.4.tar.xz
 misc/plasma6-xdg-desktop-portal-kde	xdg-desktop-portal-kde-6.8.3.tar.xz	d7d695716ea101a76dbfccc2b97c07058b9caaa7bbbf8ad96a3ba6fcee84a109	https://download.kde.org/stable/plasma/6.8.3/xdg-desktop-portal-kde-6.8.3.tar.xz
 multimedia/plasma6-kpipewire	kpipewire-6.8.3.tar.xz	6b3175c928322e2084f8c40e51c05c24e3823b05195ff6de7db27c130a19c12f	https://download.kde.org/stable/plasma/6.8.3/kpipewire-6.8.3.tar.xz
 net/kf6-bluez-qt	bluez-qt-6.32.0.tar.xz	53f9705366f1e142e921f3ec314d673d51341bd20d358c33ebe8fe4218d2cd6b	https://download.kde.org/stable/frameworks/6.32/bluez-qt-6.32.0.tar.xz
 print/plasma6-print-manager	print-manager-6.8.3.tar.xz	b5eb208cabbfc02528d57a72a61ea92928ecfb87f7dd261cf614ce8318533b9a	https://download.kde.org/stable/plasma/6.8.3/print-manager-6.8.3.tar.xz
-security/plasma6-ksshaskpass	ksshaskpass-6.8.3.tar.xz	93acd43cc199d26714f770e5e0ce0833aee1db9ed009a3d1e96fdd0eea3e3128	https://download.kde.org/stable/plasma/6.8.3/ksshaskpass-6.8.3.tar.xz
+security/plasma6-ksshaskpass	ksshaskpass-6.8.4.tar.xz	f5b166a115db5b7a526e2cd810941e6bd72e8697b23c57c487a05258dee52a6f	https://download.kde.org/stable/plasma/6.8.4/ksshaskpass-6.8.4.tar.xz
 security/plasma6-kwallet-pam	kwallet-pam-6.8.3.tar.xz	c72d451babc36b0b784ba8e2bad02dd52e416f21a89b7372444ec28afc772ea7	https://download.kde.org/stable/plasma/6.8.3/kwallet-pam-6.8.3.tar.xz
 security/plasma6-polkit-kde-agent	polkit-kde-agent-1-6.8.3.tar.xz	59abbe4c339966f5961daf0f7151b29b67d749c4f7e78e821af287ea96cab4b3	https://download.kde.org/stable/plasma/6.8.3/polkit-kde-agent-1-6.8.3.tar.xz
 sysutils/plasma6-drkonqi	drkonqi-6.8.3.tar.xz	a2072dcfeaae0d948fab951876653ea0036984c7b13a2fe2064dcc9dad7807c6	https://download.kde.org/stable/plasma/6.8.3/drkonqi-6.8.3.tar.xz

@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.8 2026/09/06 10:23:30 markd Exp $
 
 DISTNAME=	ksshaskpass-${PLASMAVER}
-PKGREVISION=	1
 CATEGORIES=	security
 
 HOMEPAGE=	https://kde.org/plasma-desktop/

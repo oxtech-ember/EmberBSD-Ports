@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:29 markd Exp $
 
-BLAKE2s (kwrited-6.8.3.tar.xz) = f71ab8ef698e75f726dc9a31c859e1edfd5c79913939b0246be336e86dca61ff
-SHA512 (kwrited-6.8.3.tar.xz) = 72e159af0c662746b30536a1b349cd47204084013c3ad3eb3076d5f5cf17b7c9d85ab31682cd036311129a8c6a4a303b6c21462c1a21ba1c3371cf1d1120f6b4
-Size (kwrited-6.8.3.tar.xz) = 23524 bytes
+BLAKE2s (kwrited-6.8.4.tar.xz) = 1bcf0db215638abd8141a3fb9c665dfc4de17f13343eb68dfdf9bac4f513ecef
+SHA512 (kwrited-6.8.4.tar.xz) = edadd3750422b0fca2e1164197c2f8ac7e2dbd137fa14557a484d9eb256bdb5e45986bc468297150c11d58a65142732c289a502a0df4f122388f8bba905c6bc0
+Size (kwrited-6.8.4.tar.xz) = 23544 bytes
