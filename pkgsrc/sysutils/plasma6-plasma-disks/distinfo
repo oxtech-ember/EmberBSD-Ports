@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-disks-6.8.3.tar.xz) = aa5dd32a934042f9a6c7f80a37655501cef586c5c05b1dc6b3089ca3280bbf58
-SHA512 (plasma-disks-6.8.3.tar.xz) = 179a967a6161c5c97ca7ea813d6794e491ee9fc5f2afd6e07dc3ef61f48a96a7f73dda961d2e0ca76e049bd092ae039dba8ec4c1914de1fbc0c5a87892df38a8
-Size (plasma-disks-6.8.3.tar.xz) = 111064 bytes
+BLAKE2s (plasma-disks-6.8.4.tar.xz) = 06ef0d87322136b46e0268813464a0a53a0ab72275bb6d699391bc1ed5e68824
+SHA512 (plasma-disks-6.8.4.tar.xz) = e6e39433bae32fce2bf55186e1a5015e9fd931976532083f22e2460f0f7ff2ddd40feb95ed33a9b71e8f16f1feadad7346900910045c35f813c43f93fe0382e1
+Size (plasma-disks-6.8.4.tar.xz) = 111064 bytes

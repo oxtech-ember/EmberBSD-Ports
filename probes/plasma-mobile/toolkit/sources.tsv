@@ -250,10 +250,10 @@ sysutils/plasma6-kde-cli-tools	kde-cli-tools-6.8.3.tar.xz	2d702d018e895ecf879d58
 sysutils/plasma6-kinfocenter	kinfocenter-6.8.4.tar.xz	42a806cf7c70a0c8c205d9a77664596f554c4003027a2718d2939057b51198a0	https://download.kde.org/stable/plasma/6.8.4/kinfocenter-6.8.4.tar.xz
 sysutils/plasma6-kmenuedit	kmenuedit-6.8.4.tar.xz	8610301bdbb5701478d3ebcf5d01e76360a4848c66122729a5b7ac4e235e6599	https://download.kde.org/stable/plasma/6.8.4/kmenuedit-6.8.4.tar.xz
 sysutils/plasma6-ksystemstats	ksystemstats-6.8.4.tar.xz	393a014fc24f6d9093e4ff1170f9d4de3667fd1ee367f9ac17ff2d55b9fdb1f0	https://download.kde.org/stable/plasma/6.8.4/ksystemstats-6.8.4.tar.xz
-sysutils/plasma6-plasma-disks	plasma-disks-6.8.3.tar.xz	56b112d35776a76fb42ab6fd7ad54328eacf5ed396e7342f2bc08744144b6d90	https://download.kde.org/stable/plasma/6.8.3/plasma-disks-6.8.3.tar.xz
-sysutils/plasma6-plasma-firewall	plasma-firewall-6.8.3.tar.xz	de78d3c92f8808c7765f072e361037351dc5f9b62f02db8c6f23f06f2d873230	https://download.kde.org/stable/plasma/6.8.3/plasma-firewall-6.8.3.tar.xz
+sysutils/plasma6-plasma-disks	plasma-disks-6.8.4.tar.xz	634b8ab72798f95b0bf406cdf00e069dcfb18d6ae7bd0b6a01468ca54eecdd8d	https://download.kde.org/stable/plasma/6.8.4/plasma-disks-6.8.4.tar.xz
+sysutils/plasma6-plasma-firewall	plasma-firewall-6.8.4.tar.xz	cccb7a3746935f84c5c4c711677af8431c363805ae81d5f31abd11e9cb4d16b2	https://download.kde.org/stable/plasma/6.8.4/plasma-firewall-6.8.4.tar.xz
 sysutils/plasma6-plasma-setup	plasma-setup-6.8.3.tar.xz	12c3562051fe099521b47f408633c649c8d96cc726f1629a81129ec12f895657	https://download.kde.org/stable/plasma/6.8.3/plasma-setup-6.8.3.tar.xz
-sysutils/plasma6-plasma-thunderbolt	plasma-thunderbolt-6.8.3.tar.xz	a9988d8c3e2217a8579484a654d95101fe2477a333ef25316b7696fe4242e6d7	https://download.kde.org/stable/plasma/6.8.3/plasma-thunderbolt-6.8.3.tar.xz
+sysutils/plasma6-plasma-thunderbolt	plasma-thunderbolt-6.8.4.tar.xz	b35582ba7b838ecc31fa3fa8047f68b7e029a042509c52bfdd9c6ca3573c0ac7	https://download.kde.org/stable/plasma/6.8.4/plasma-thunderbolt-6.8.4.tar.xz
 sysutils/plasma6-plasma-vault	plasma-vault-6.8.3.tar.xz	98552279fa15995a1329455f42b8dd1e4397df9f3b95d8ffdfbd2255ce49ebe6	https://download.kde.org/stable/plasma/6.8.3/plasma-vault-6.8.3.tar.xz
 sysutils/plasma6-powerdevil	powerdevil-6.8.4.tar.xz	a36bac1adc9819a93b8a5dcdb89e9b377c89af95be52012c4c4345a80addb224	https://download.kde.org/stable/plasma/6.8.4/powerdevil-6.8.4.tar.xz
 sysutils/plasma6-sddm-kcm	sddm-kcm-6.8.3.tar.xz	e7a069bb70f00af9fc0a4f65ddab9d28d55c209e84431f7dc3e9a444d4543186	https://download.kde.org/stable/plasma/6.8.3/sddm-kcm-6.8.3.tar.xz
