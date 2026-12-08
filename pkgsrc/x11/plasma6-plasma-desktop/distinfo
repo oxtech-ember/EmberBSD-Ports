@@ -1,15 +1,15 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:33 markd Exp $
 
-BLAKE2s (plasma-desktop-6.8.3.tar.xz) = 62598c8435937ded6e0db43def97adfccdc98466245e4a52368edd8ec3c9b75b
-SHA512 (plasma-desktop-6.8.3.tar.xz) = 1483c49b036e70d3bb7e2d3a18ec7fbdb100f889fb8bcea2e121cd8417b8fd44e337ac618c15e87de453793e06279f43f487c0039c6fcba060c98903d6a37143
-Size (plasma-desktop-6.8.3.tar.xz) = 17904204 bytes
+BLAKE2s (plasma-desktop-6.8.4.tar.xz) = 2c62ad39b6bb8c6f443cdffaa47100ba6c19fd053ed995f277541482d672a35a
+SHA512 (plasma-desktop-6.8.4.tar.xz) = 302f83dc942824f414c8c82bfd95d2390f6c3d699ed31329f4b7d754b1caa8c1b867ccc16d7fb9e8f0d460bdd03fdd7dc80fc1535a503f364f4dc7dc55f7b75b
+Size (plasma-desktop-6.8.4.tar.xz) = 17933952 bytes
 SHA1 (patch-CMakeLists.txt) = 168a5edc6da3906cdd4d3b0637fbab64a971af46
 SHA1 (patch-ConfigureChecks.cmake) = 2f126ef8909147404b24f035fe1bcf797dc72eff
 SHA1 (patch-applets_kimpanel_backend_ibus_CMakeLists.txt) = e7c3a29380fcea9542f99d9328398c73c3d65de8
 SHA1 (patch-containments_desktop_package_contents_ui_main.qml) = ac7a3c4b82e90b7499f7403d493b1102c3228b8c
 SHA1 (patch-kcms_CMakeLists.txt) = 5688180cd478aa5061480a8fc3812eceaaaa858e
 SHA1 (patch-kcms_gamecontroller_CMakeLists.txt) = 2d3554b474b236925d55ead9b2b07710fa3129e0
-SHA1 (patch-kcms_gamecontroller_device.cpp) = 0c62510891d761748f3b244ff62cea13fee832a1
+SHA1 (patch-kcms_gamecontroller_device.cpp) = 330c2027958e6d94c895c615b6b746153f8ebc54
 SHA1 (patch-kcms_gamecontroller_device.h) = 82cbdb4dfdb15d65843a9d78999ac1316f6e4234
 SHA1 (patch-kcms_gamecontroller_devicemodel.cpp) = 509eb342a9c5fd5b996b3adfde0bbfb446e9d663
 SHA1 (patch-kcms_gamecontroller_devicemodel.h) = ff925297bc80f7e2af66ef3207ba1abc2dd59657

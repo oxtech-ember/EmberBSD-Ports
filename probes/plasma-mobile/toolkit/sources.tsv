@@ -121,7 +121,7 @@ x11/plasma6-plasma-activities-stats	plasma-activities-stats-6.8.4.tar.xz	3b5b8f8
 geography/qt6-qtlocation	qtlocation-everywhere-src-6.12.1.tar.xz	2bf9c9f48550412b2d4d18f3fa7bacd9af9a236a88a1376dc5741be2f6f9eb7b	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtlocation-everywhere-src-6.12.1.tar.xz
 x11/plasma6-plasma-workspace	plasma-workspace-6.8.4.tar.xz	3e2038802b7317ffdd11d43282e92447dd8586bb564561b95e3273879d27f918	https://download.kde.org/stable/plasma/6.8.4/plasma-workspace-6.8.4.tar.xz
 multimedia/pipewire	pipewire-1.6.12.tar.gz	73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3	https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.12/pipewire-1.6.12.tar.gz
-x11/plasma6-plasma-desktop	plasma-desktop-6.8.3.tar.xz	aa050cfb1005d6f806dc347bb11bc583d5360dd11d51b4501f6328aa7b26d370	https://download.kde.org/stable/plasma/6.8.3/plasma-desktop-6.8.3.tar.xz
+x11/plasma6-plasma-desktop	plasma-desktop-6.8.4.tar.xz	b97fd9e0d7dc188b3f1f52bc09ac2896d07c0f69dfe445789fae29ffce83b910	https://download.kde.org/stable/plasma/6.8.4/plasma-desktop-6.8.4.tar.xz
 x11/xdg-user-dirs	xdg-user-dirs-0.20.tar.xz	b8e34286278f4fef3e1bfe9685c395ccc0eb50c14d3a2fb4953dd00fbfd3af39	https://user-dirs.freedesktop.org/releases/xdg-user-dirs-0.20.tar.xz
 devel/SDL3	SDL3-3.4.22.tar.gz	60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427	https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
 inputmethod/fcitx5	fcitx5-5.1.25.tar.zst	4437c094a193130532771065af86045bd32264070c267f1d62db450a41dbc72f	https://download.fcitx-im.org/fcitx5/fcitx5/fcitx5-5.1.25.tar.zst

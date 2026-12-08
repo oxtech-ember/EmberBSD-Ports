@@ -27,13 +27,13 @@ Keep compact button rows, safe device lifetime, and current enum names.
      i18n("XBox One"),
      i18n("Sony Dualshock 3"),
      i18n("Sony Dualshock 4"),
--    i18n("Switch Pro"),
++    i18n("Sony Dualsense"),
+     i18n("Switch Pro"),
 -    i18n("Virtual"),
-     i18n("Sony Dualsense"),
+-    i18n("Sony Dualsense"),
 -    i18n("Amazon Luna"),
 -    i18n("Google Stadia"),
 -    i18n("NVidia Shield"),
-+    i18n("Switch Pro"),
      i18n("Switch Left Joy-Con"),
      i18n("Switch Right Joy-Con"),
      i18n("Switch Paired Joy-Con"),
@@ -63,9 +63,10 @@ Keep compact button rows, safe device lifetime, and current enum names.
  };
  
 -QString ButtonToButtonName(SDL_GameControllerButton button)
-+QString ButtonToButtonName(SDL_GamepadButton button)
- {
+-{
 -    if (button > SDL_CONTROLLER_BUTTON_INVALID && button < SDL_CONTROLLER_BUTTON_MAX) {
++QString ButtonToButtonName(SDL_GamepadButton button)
++{
 +    if (button > SDL_GAMEPAD_BUTTON_INVALID && button < kButtonNames.size()) {
          return kButtonNames.at(button);
      } else {
@@ -111,20 +112,17 @@ Keep compact button rows, safe device lifetime, and current enum names.
      , m_connectionType(UnknownType)
  {
  }
-@@ -151,17 +160,17 @@
+@@ -152,17 +161,17 @@
          return true;
      }
  
 -    m_joystick = SDL_JoystickOpen(m_deviceIndex);
--    if (!m_joystick) {
--        qCWarning(KCM_GAMECONTROLLER) << "Failed to load joystick at: " << m_deviceIndex;
--        return false;
--    }
 +    m_joystick = SDL_OpenJoystick(m_deviceId);
-+    if (!m_joystick) {
+     if (!m_joystick) {
+-        qCWarning(KCM_GAMECONTROLLER) << "Failed to load joystick at: " << m_deviceIndex;
 +        qCWarning(KCM_GAMECONTROLLER) << "Failed to load joystick at: " << m_deviceId;
-+        return false;
-+    }
+         return false;
+     }
  
 -    short vendor = SDL_JoystickGetVendor(m_joystick);
 -    short product = SDL_JoystickGetProduct(m_joystick);
@@ -138,7 +136,7 @@ Keep compact button rows, safe device lifetime, and current enum names.
      if (info.interface_number == -2) {
          // Couldn't find hidapi device, so unknown
          m_connectionType = UnknownType;
-@@ -168,20 +180,22 @@
+@@ -172,20 +181,22 @@
          m_connectionType = USBType;
      }
  
@@ -170,7 +168,7 @@ Keep compact button rows, safe device lifetime, and current enum names.
                  m_buttonType[m_buttonCount] = i;
                  m_buttonCount++;
              }
-@@ -197,12 +211,14 @@
+@@ -201,12 +212,14 @@
      }
  
      if (m_controller) {
@@ -187,7 +185,7 @@ Keep compact button rows, safe device lifetime, and current enum names.
  }
  
  bool Device::isController() const
-@@ -212,37 +228,37 @@
+@@ -216,37 +229,37 @@
  
  SDL_JoystickID Device::id() const
  {
@@ -210,17 +208,20 @@ Keep compact button rows, safe device lifetime, and current enum names.
  QString Device::type() const
  {
 -    return kJoystickTypeNames.at(SDL_JoystickGetType(m_joystick));
-+    return kJoystickTypeNames.value(SDL_GetJoystickType(m_joystick), i18n("Unknown"));
- }
- 
+-}
+-
 -SDL_GameControllerType Device::controllerType() const
++    return kJoystickTypeNames.value(SDL_GetJoystickType(m_joystick), i18n("Unknown"));
++}
++
 +SDL_GamepadType Device::controllerType() const
  {
      if (m_controller) {
 -        return SDL_GameControllerGetType(m_controller);
-+        return SDL_GetGamepadType(m_controller);
-     }
+-    }
 -    return SDL_CONTROLLER_TYPE_UNKNOWN;
++        return SDL_GetGamepadType(m_controller);
++    }
 +    return SDL_GAMEPAD_TYPE_UNKNOWN;
  
  }
@@ -233,7 +234,7 @@ Keep compact button rows, safe device lifetime, and current enum names.
      } else {
          return i18n("Not a controller");
      }
-@@ -255,7 +271,7 @@
+@@ -259,7 +272,7 @@
  
  bool Device::isVirtual() const
  {
@@ -242,7 +243,7 @@ Keep compact button rows, safe device lifetime, and current enum names.
  }
  
  int Device::buttonCount() const
-@@ -266,27 +282,30 @@
+@@ -270,27 +283,30 @@
  bool Device::buttonState(int index) const
  {
      // Invalid index
@@ -253,9 +254,10 @@ Keep compact button rows, safe device lifetime, and current enum names.
      // If we are a game controller, use that api to get button state
      if (m_controller) {
 -        return SDL_GameControllerGetButton(m_controller, static_cast<SDL_GameControllerButton>(m_buttonType.value(index))) != 0;
-+        return SDL_GetGamepadButton(m_controller, static_cast<SDL_GamepadButton>(m_buttonType.value(index))) != 0;
-     }
+-    }
 -    return SDL_JoystickGetButton(m_joystick, index) != 0;
++        return SDL_GetGamepadButton(m_controller, static_cast<SDL_GamepadButton>(m_buttonType.value(index))) != 0;
++    }
 +    return SDL_GetJoystickButton(m_joystick, index) != 0;
  }
  
@@ -278,7 +280,7 @@ Keep compact button rows, safe device lifetime, and current enum names.
  }
  
  QVector2D Device::leftAxisValue() const
-@@ -311,12 +330,12 @@
+@@ -315,12 +331,12 @@
  
  int Device::hatCount() const
  {
@@ -293,23 +295,20 @@ Keep compact button rows, safe device lifetime, and current enum names.
      QVector2D position;
  
      if ((hat & SDL_HAT_LEFT) != 0) {
-@@ -339,55 +358,59 @@
+@@ -343,9 +359,9 @@
      Q_EMIT buttonStateChanged(event.button);
  }
  
 -void Device::onControllerButtonEvent(const SDL_ControllerButtonEvent &event)
-+void Device::onControllerButtonEvent(const SDL_GamepadButtonEvent &event)
- {
+-{
 -    qCDebug(KCM_GAMECONTROLLER) << "Got controller button event for button: " << ButtonToButtonName(SDL_GameControllerButton(event.button));
--    Q_EMIT buttonStateChanged(event.button);
++void Device::onControllerButtonEvent(const SDL_GamepadButtonEvent &event)
++{
 +    qCDebug(KCM_GAMECONTROLLER) << "Got controller button event for button: " << ButtonToButtonName(SDL_GamepadButton(event.button));
-+    // SDL reports a button enum. The view uses the compact row map.
-+    const int index = m_buttonType.key(event.button, -1);
-+    if (index >= 0) {
-+        Q_EMIT buttonStateChanged(index);
-+    }
- }
  
+     for (auto it = m_buttonType.cbegin(); it != m_buttonType.cend(); ++it) {
+         if (it.value() == event.button) {
+@@ -358,46 +374,46 @@
  void Device::onAxisEvent(const SDL_JoyAxisEvent &event)
  {
      const float value = static_cast<float>(event.value) / std::numeric_limits<Sint16>::max();
