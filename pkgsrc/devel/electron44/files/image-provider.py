@@ -69,6 +69,8 @@ def select_roles(controller, options, sdk, native, environment, buildlink, provi
     require(selection_work, 'shared providers need host buildlink metadata')
     selection = json.loads((Path(selection_work)/'selection.json').read_text())['identity']['inputs']
     host_prefix = Path(options.host_prefix).resolve(strict=True)
+    stage = getattr(options, 'host_buildlink_stage_root', None)
+    buildlink_prefix = Path(stage).resolve(strict=True) / host_prefix.relative_to('/') if stage else host_prefix
     target_prefix = (Path(options.sysroot)/'usr/pkg').resolve(strict=True)
     identities = {}
     for name, (pkgpath, pkgbase, minimum, libraries, modules, headers) in providers.items():
@@ -92,8 +94,14 @@ def select_roles(controller, options, sdk, native, environment, buildlink, provi
             for pc in pc_files:
                 require(pc in manifest, 'provider pkg-config file not owned: '+pc)
                 if role == 'host':
-                    require(str(host_prefix/pc) in selection and (Path(buildlink)/pc).is_file(),
+                    selected_pc = buildlink_prefix / pc
+                    projected_pc = Path(buildlink) / pc
+                    require(str(selected_pc) in selection and projected_pc.is_file(),
                             'native pkg-config provider is not selected: '+pc)
+                    if stage:
+                        require(projected_pc.resolve(strict=True) == selected_pc and
+                                selected_pc.read_bytes() == (host_prefix / pc).read_bytes(),
+                                'native pkg-config stage differs from the installed package: '+pc)
             selected = [controller.selected_owned_library(prefix, lib+('.a' if static_libraries else suffix),
                                                           [package]) for lib in libraries]
             entries = list(headers) + pc_files + [str(Path(lib).relative_to(prefix)) for lib in selected]

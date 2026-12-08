@@ -51,7 +51,22 @@ with tempfile.TemporaryDirectory() as tmp:
   except ValueError as error:assert 'lacks XML_NS' in str(error)
   else:raise AssertionError('missing Expat namespace support accepted')
   config.write_text(oldconfig);manifest.write_text(oldmanifest)
-  pc=view/'lib/pkgconfig/expat.pc';pc.unlink()
+  pc=view/'lib/pkgconfig/expat.pc'
+  live_pc=host/'lib/pkgconfig/expat.pc'
+  staged_pc=root/'stage'/live_pc.relative_to('/')
+  staged_pc.parent.mkdir(parents=True)
+  staged_pc.write_bytes(live_pc.read_bytes())
+  pc.unlink()
+  pc.symlink_to(staged_pc)
+  o.host_buildlink_stage_root=root/'stage'
+  inputs[str(staged_pc)]={}
+  (meta/'selection.json').write_text(json.dumps({'identity':{'inputs':inputs}}))
+  codec.select_expat(image,c,o,sdk,native,env,view)
+  staged_pc.write_text('altered')
+  try:codec.select_expat(image,c,o,sdk,native,env,view)
+  except ValueError as error:assert 'stage differs' in str(error)
+  else:raise AssertionError('changed staged pkg-config accepted')
+  pc.unlink()
   try:codec.select_expat(image,c,o,sdk,native,env,view)
   except ValueError as error:assert 'not selected' in str(error)
   else:raise AssertionError('unselected native codec pkg-config accepted')
