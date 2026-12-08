@@ -1,0 +1,159 @@
+Update xz to 5.8.5 with the NetBSD pkgsrc link order patch.
+
+--- a/archivers/xz/Makefile
++++ b/archivers/xz/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	xz-5.8.4
+-PKGREVISION=	1
++DISTNAME=	xz-5.8.5
+ CATEGORIES=	archivers
+@@ -11,3 +10,3 @@
+ HOMEPAGE=	https://tukaani.org/xz/
+-COMMENT=	General-purpose data compression software (5.4)
++COMMENT=	General-purpose data compression software
+ LICENSE=	public-domain AND gnu-gpl-v2
+@@ -37,3 +36,3 @@
+ PRINT_PLIST_AWK+=	/\.mo/ { $$0 = "$${PLIST.nls}" $$0 }
+-.for lang in ar de fr it ko pt_BR ro sr sv uk
++.for lang in ar de fr it ko lv pt_BR ro sr sv uk zh_CN zh_TW
+ PRINT_PLIST_AWK+=	/^man\/${lang}\// { $$0 = "$${PLIST.nls}" $$0 }
+@@ -44,12 +43,2 @@
+ .include "../../mk/pthread.buildlink3.mk"
+-.include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	2	# Record the base libc SONAME.
+-.endif
+-
+-.if ${OPSYS} == "Darwin"
+-PKGREVISION=	2	# Rebuild the native package with portable metadata.
+-.endif
+-
+ .include "../../mk/bsd.pkg.mk"
+--- a/archivers/xz/distinfo
++++ b/archivers/xz/distinfo
+@@ -1,6 +1,6 @@
+-$NetBSD: distinfo,v 1.44 2026/09/10 07:11:01 adam Exp $
++$NetBSD: distinfo,v 1.45 2026/12/04 08:23:29 adam Exp $
+ 
+-BLAKE2s (xz-5.8.4.tar.bz2) = b14dc4df8b8754bd5bac9cd373a8b30856545804b9af238f11a1140ef7edbcbc
+-SHA512 (xz-5.8.4.tar.bz2) = 99710bf7d9790dc7b71c85f77f40d58a490c9a1552509d53d5d190d09987b9f0161ce9ea6aa63bd9d207fd7f030c329310774e1838df490a1a5932c7b3d886e1
+-Size (xz-5.8.4.tar.bz2) = 2061621 bytes
+-SHA1 (patch-src_xz_Makefile.in) = b9360c7b2b34159028fb8b84339aa2faf3922287
++BLAKE2s (xz-5.8.5.tar.bz2) = 43c43a20938d2ae816c64d5888285085290be8ca8a65f09120c7225310fa0e29
++SHA512 (xz-5.8.5.tar.bz2) = bf82c0dde6907075f82e933b139af76b70fe1024e1923ab36610aaa9be02d3cde8e7bb57587cba97b3d184b9163135fb754c1f8691879140aed0a377679d0ee6
++Size (xz-5.8.5.tar.bz2) = 2246501 bytes
++SHA1 (patch-src_xz_Makefile.in) = 820269cf051ff94e940b440892968396286556f3
+--- a/archivers/xz/PLIST
++++ b/archivers/xz/PLIST
+@@ -1,2 +1,2 @@
+-@comment $NetBSD: PLIST,v 1.23 2026/03/31 19:16:09 wiz Exp $
++@comment $NetBSD: PLIST,v 1.24 2026/12/04 08:23:29 adam Exp $
+ bin/lzcat
+@@ -144,2 +144,25 @@
+ ${PLIST.nls}man/ko/man1/xzmore.1
++${PLIST.nls}man/lv/man1/lzcat.1
++${PLIST.nls}man/lv/man1/lzcmp.1
++${PLIST.nls}man/lv/man1/lzdiff.1
++${PLIST.nls}man/lv/man1/lzegrep.1
++${PLIST.nls}man/lv/man1/lzfgrep.1
++${PLIST.nls}man/lv/man1/lzgrep.1
++${PLIST.nls}man/lv/man1/lzless.1
++${PLIST.nls}man/lv/man1/lzma.1
++${PLIST.nls}man/lv/man1/lzmadec.1
++${PLIST.nls}man/lv/man1/lzmainfo.1
++${PLIST.nls}man/lv/man1/lzmore.1
++${PLIST.nls}man/lv/man1/unlzma.1
++${PLIST.nls}man/lv/man1/unxz.1
++${PLIST.nls}man/lv/man1/xz.1
++${PLIST.nls}man/lv/man1/xzcat.1
++${PLIST.nls}man/lv/man1/xzcmp.1
++${PLIST.nls}man/lv/man1/xzdec.1
++${PLIST.nls}man/lv/man1/xzdiff.1
++${PLIST.nls}man/lv/man1/xzegrep.1
++${PLIST.nls}man/lv/man1/xzfgrep.1
++${PLIST.nls}man/lv/man1/xzgrep.1
++${PLIST.nls}man/lv/man1/xzless.1
++${PLIST.nls}man/lv/man1/xzmore.1
+ man/man1/lzcat.1
+@@ -270,2 +293,48 @@
+ ${PLIST.nls}man/uk/man1/xzmore.1
++${PLIST.nls}man/zh_CN/man1/lzcat.1
++${PLIST.nls}man/zh_CN/man1/lzcmp.1
++${PLIST.nls}man/zh_CN/man1/lzdiff.1
++${PLIST.nls}man/zh_CN/man1/lzegrep.1
++${PLIST.nls}man/zh_CN/man1/lzfgrep.1
++${PLIST.nls}man/zh_CN/man1/lzgrep.1
++${PLIST.nls}man/zh_CN/man1/lzless.1
++${PLIST.nls}man/zh_CN/man1/lzma.1
++${PLIST.nls}man/zh_CN/man1/lzmadec.1
++${PLIST.nls}man/zh_CN/man1/lzmainfo.1
++${PLIST.nls}man/zh_CN/man1/lzmore.1
++${PLIST.nls}man/zh_CN/man1/unlzma.1
++${PLIST.nls}man/zh_CN/man1/unxz.1
++${PLIST.nls}man/zh_CN/man1/xz.1
++${PLIST.nls}man/zh_CN/man1/xzcat.1
++${PLIST.nls}man/zh_CN/man1/xzcmp.1
++${PLIST.nls}man/zh_CN/man1/xzdec.1
++${PLIST.nls}man/zh_CN/man1/xzdiff.1
++${PLIST.nls}man/zh_CN/man1/xzegrep.1
++${PLIST.nls}man/zh_CN/man1/xzfgrep.1
++${PLIST.nls}man/zh_CN/man1/xzgrep.1
++${PLIST.nls}man/zh_CN/man1/xzless.1
++${PLIST.nls}man/zh_CN/man1/xzmore.1
++${PLIST.nls}man/zh_TW/man1/lzcat.1
++${PLIST.nls}man/zh_TW/man1/lzcmp.1
++${PLIST.nls}man/zh_TW/man1/lzdiff.1
++${PLIST.nls}man/zh_TW/man1/lzegrep.1
++${PLIST.nls}man/zh_TW/man1/lzfgrep.1
++${PLIST.nls}man/zh_TW/man1/lzgrep.1
++${PLIST.nls}man/zh_TW/man1/lzless.1
++${PLIST.nls}man/zh_TW/man1/lzma.1
++${PLIST.nls}man/zh_TW/man1/lzmadec.1
++${PLIST.nls}man/zh_TW/man1/lzmainfo.1
++${PLIST.nls}man/zh_TW/man1/lzmore.1
++${PLIST.nls}man/zh_TW/man1/unlzma.1
++${PLIST.nls}man/zh_TW/man1/unxz.1
++${PLIST.nls}man/zh_TW/man1/xz.1
++${PLIST.nls}man/zh_TW/man1/xzcat.1
++${PLIST.nls}man/zh_TW/man1/xzcmp.1
++${PLIST.nls}man/zh_TW/man1/xzdec.1
++${PLIST.nls}man/zh_TW/man1/xzdiff.1
++${PLIST.nls}man/zh_TW/man1/xzegrep.1
++${PLIST.nls}man/zh_TW/man1/xzfgrep.1
++${PLIST.nls}man/zh_TW/man1/xzgrep.1
++${PLIST.nls}man/zh_TW/man1/xzless.1
++${PLIST.nls}man/zh_TW/man1/xzmore.1
+ share/doc/xz/AUTHORS
+@@ -301,2 +370,3 @@
+ ${PLIST.nls}share/locale/ko/LC_MESSAGES/xz.mo
++${PLIST.nls}share/locale/lv/LC_MESSAGES/xz.mo
+ ${PLIST.nls}share/locale/nl/LC_MESSAGES/xz.mo
+--- a/archivers/xz/patches/patch-src_xz_Makefile.in
++++ b/archivers/xz/patches/patch-src_xz_Makefile.in
+@@ -1,2 +1,2 @@
+-$NetBSD: patch-src_xz_Makefile.in,v 1.2 2017/01/01 08:24:44 mef Exp $
++$NetBSD: patch-src_xz_Makefile.in,v 1.3 2026/12/04 08:23:29 adam Exp $
+ 
+@@ -6,5 +6,5 @@
+ 
+---- src/xz/Makefile.in.orig	2015-01-06 21:53:59.000000000 +0000
++--- src/xz/Makefile.in.orig	2026-12-03 15:57:39.000000000 +0000
+ +++ src/xz/Makefile.in
+-@@ -163,7 +163,7 @@ am__v_CC_1 = 
++@@ -202,7 +202,7 @@ am__v_CC_1 =
+  CCLD = $(CC)
+@@ -17,8 +17,8 @@
+  am__v_CCLD_0 = @echo "  CCLD    " $@;
+-@@ -478,7 +478,7 @@ clean-binPROGRAMS:
++@@ -525,7 +525,7 @@ clean-binPROGRAMS:
+  
+  xz$(EXEEXT): $(xz_OBJECTS) $(xz_DEPENDENCIES) $(EXTRA_xz_DEPENDENCIES) 
+- 	@rm -f xz$(EXEEXT)
+--	$(AM_V_CCLD)$(LINK) $(xz_OBJECTS) $(xz_LDADD) $(LIBS)
+-+	$(AM_V_CCLD)$(LINK) $(xz_OBJECTS) $(xz_LDADD) $(AM_LDFLAGS) $(LDFLAGS) $(LIBS)
++ 	$(AM_JOBSERVER)@rm -f xz$(EXEEXT)
++-	$(AM_JOBSERVER)$(AM_V_CCLD)$(LINK) $(xz_OBJECTS) $(xz_LDADD) $(LIBS)
+++	$(AM_JOBSERVER)$(AM_V_CCLD)$(LINK) $(xz_OBJECTS) $(xz_LDADD) $(AM_LDFLAGS) $(LDFLAGS) $(LIBS)
+  

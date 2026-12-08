@@ -42,7 +42,7 @@ gettext_native = query('devel/gettext-lib', args.native_makeconf)
 xz_target = query('archivers/xz', args.target_makeconf)
 gettext_target = query('devel/gettext-lib', args.target_makeconf)
 
-assert xz_native[:3] == ['Darwin', 'xz-5.8.4nb2', '2'], xz_native
+assert xz_native[:3] == ['Darwin', 'xz-5.8.5', ''], xz_native
 assert gettext_native[:3] == ['Darwin', 'gettext-lib-1.0nb3', '3'], gettext_native
 assert '--enable-relocatable' in gettext_native[3].split(), gettext_native
 assert 'localedir=/usr/pkg/share/locale' in gettext_native[4].split(), gettext_native
@@ -53,7 +53,7 @@ assert gettext_native[7] == 'pre-configure', gettext_native
 assert gettext_native[8] == 'gettext-runtime/intl/Makefile.in', gettext_native
 assert '/usr/pkg/lib' in gettext_native[9], gettext_native
 assert 'darwin-libdir' not in gettext_target[6].split(), gettext_target
-assert xz_target[:3] == ['NetBSD', 'xz-5.8.4nb2', '2'], xz_target
+assert xz_target[:3] == ['NetBSD', 'xz-5.8.5', ''], xz_target
 assert gettext_target[:3] == ['NetBSD', 'gettext-lib-1.0nb3', '3'], gettext_target
 assert '--enable-relocatable' not in gettext_target[3].split(), gettext_target
 assert 'prefix=/usr/pkg' not in gettext_target[4].split(), gettext_target
