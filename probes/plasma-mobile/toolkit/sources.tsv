@@ -97,7 +97,7 @@ x11/qt6-qtserialport	qtserialport-everywhere-src-6.12.1.tar.xz	ee05511d4993438b6
 x11/qt6-qttranslations	qttranslations-everywhere-src-6.12.1.tar.xz	5d537a0b849df9a0586fb20435ce232bc3e21e95025134f6ea8f5cc19622158a	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qttranslations-everywhere-src-6.12.1.tar.xz
 www/litehtml	twidget-866f0971e7cc5cdeaa07571d9095a94a68b31c96.tar.gz	d490487b711e02374f2332e1f08f548feed29bf1f6985a7de7b17f6c37715feb	https://github.com/TelegramMessenger/twidget/archive/866f0971e7cc5cdeaa07571d9095a94a68b31c96.tar.gz
 www/gumbo-parser	gumbo-parser-0.14.1.tar.gz	ba5d13b9b508ec693613b3b61518163aced38f8e885f7e28dc047348a4e61365	https://codeberg.org/grisha/gumbo-parser/archive/0.14.1.tar.gz
-x11/plasma6-kdecoration	kdecoration-6.8.3.tar.xz	77435cc9dda43ff14e6b99cfb08498ace7730f995fc4ab4c21d6be2d1a6c73a1	https://download.kde.org/stable/plasma/6.8.3/kdecoration-6.8.3.tar.xz
+x11/plasma6-kdecoration	kdecoration-6.8.4.tar.xz	1130a11becef73675e45e63896519e09c55519db724dc38134398ce0f149927a	https://download.kde.org/stable/plasma/6.8.4/kdecoration-6.8.4.tar.xz
 devel/plasma6-kwayland	kwayland-6.8.3.tar.xz	00090254b86f1774e296b4dc7d69d073ee08efb75419c9b5d0955eeae0378a56	https://download.kde.org/stable/plasma/6.8.3/kwayland-6.8.3.tar.xz
 time/plasma6-knighttime	knighttime-6.8.3.tar.xz	b364a57af1a629d5e09c36a3c859075f8eafa2463201959548fbc362987d7c5f	https://download.kde.org/stable/plasma/6.8.3/knighttime-6.8.3.tar.xz
 x11/plasma6-layer-shell-qt	layer-shell-qt-6.8.3.tar.xz	af3e56be10eb95a5993600449d6c811a08d491f7905c40a1203040b5baf98f9e	https://download.kde.org/stable/plasma/6.8.3/layer-shell-qt-6.8.3.tar.xz
@@ -227,12 +227,12 @@ www/qt6-qtwebchannel	qtwebchannel-everywhere-src-6.12.1.tar.xz	1bbaf9a23f807f3d1
 graphics/qt6-qtgraphs	qtgraphs-everywhere-src-6.12.1.tar.xz	41bf52c13ab64e69037604187ba8d20463b9d1db292d8e2ad89e1be04a14298d	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtgraphs-everywhere-src-6.12.1.tar.xz
 graphics/qt6-qtdatavis3d	qtdatavis3d-everywhere-src-6.12.1.tar.xz	dddb1c9a752c18ef4d23937076c0322e89bfedd8a9b6c90081c0b9fb5d58fba9	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtdatavis3d-everywhere-src-6.12.1.tar.xz
 graphics/qt6-qt3d	qt3d-everywhere-src-6.12.1.tar.xz	e5f062d3c9ca492e1e2e172f7bf0e35be529805b1294d0b734d77222daad4849	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qt3d-everywhere-src-6.12.1.tar.xz
-audio/plasma6-ocean-sound-theme	ocean-sound-theme-6.8.3.tar.xz	f13f85e49cac35be429c50e95b21ce281f4a6bba02ecd006a073adcd4f299ab8	https://download.kde.org/stable/plasma/6.8.3/ocean-sound-theme-6.8.3.tar.xz
-audio/plasma6-oxygen-sounds	oxygen-sounds-6.8.3.tar.xz	faab8fda3e37cd609f51703c9279d7e238f032e9c0df83de227c65bcf19b60d5	https://download.kde.org/stable/plasma/6.8.3/oxygen-sounds-6.8.3.tar.xz
+audio/plasma6-ocean-sound-theme	ocean-sound-theme-6.8.4.tar.xz	a2751f8f9140de381422751d3407f812e1e7221800f227d05604337061ded63b	https://download.kde.org/stable/plasma/6.8.4/ocean-sound-theme-6.8.4.tar.xz
+audio/plasma6-oxygen-sounds	oxygen-sounds-6.8.4.tar.xz	158afc279cc4980901bbf0eeb6c6b4ef52bb942a8b34f76701d82bccf7da7d07	https://download.kde.org/stable/plasma/6.8.4/oxygen-sounds-6.8.4.tar.xz
 devel/plasma6-plasma-sdk	plasma-sdk-6.8.3.tar.xz	2b3a4f2e9afd4cfa25398ad697b29612d03d68e3dcbd30b66e505dfa1ec886cc	https://download.kde.org/stable/plasma/6.8.3/plasma-sdk-6.8.3.tar.xz
 graphics/plasma6-breeze-gtk	breeze-gtk-6.8.3.tar.xz	9b96db2c0dd1a6ca018f9bb1cea4ed0947f140cd30f2106d9652448202e47c50	https://download.kde.org/stable/plasma/6.8.3/breeze-gtk-6.8.3.tar.xz
 graphics/plasma6-oxygen	oxygen-6.8.3.tar.xz	9356a9718daec6deb552c5b0629f670c7817ba08a83848ad0689d2c321c01b89	https://download.kde.org/stable/plasma/6.8.3/oxygen-6.8.3.tar.xz
-graphics/plasma6-plasma-workspace-wallpapers	plasma-workspace-wallpapers-6.8.3.tar.xz	fa4ff783f41c8fa08a58d32f094d7acc6c5ac268e23354bd49a40a35617463d6	https://download.kde.org/stable/plasma/6.8.3/plasma-workspace-wallpapers-6.8.3.tar.xz
+graphics/plasma6-plasma-workspace-wallpapers	plasma-workspace-wallpapers-6.8.4.tar.xz	49ae80af2ff660e9da764eae66c86e6bea6aab174da3951d1956d13735e97d69	https://download.kde.org/stable/plasma/6.8.4/plasma-workspace-wallpapers-6.8.4.tar.xz
 graphics/plasma6-qqc2-breeze-style	qqc2-breeze-style-6.8.3.tar.xz	73501d76471781d1205c6f8e094cadbe9d65443de34246a218a1a802771a9d45	https://download.kde.org/stable/plasma/6.8.3/qqc2-breeze-style-6.8.3.tar.xz
 graphics/plasma6-spectacle	spectacle-6.8.3.tar.xz	2c412a5e3bd4ecfc5a0a251acb04876030acc6224e08973b0d980d3611b4cb59	https://download.kde.org/stable/plasma/6.8.3/spectacle-6.8.3.tar.xz
 misc/plasma6-kde-gtk-config	kde-gtk-config-6.8.3.tar.xz	ce5d555049afbf2162125e1d6ae75a4b9a3ebfa8f87043f94a0a44472da96cb4	https://download.kde.org/stable/plasma/6.8.3/kde-gtk-config-6.8.3.tar.xz

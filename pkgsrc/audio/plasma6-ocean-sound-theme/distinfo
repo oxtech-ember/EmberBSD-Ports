@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:28 markd Exp $
 
-BLAKE2s (ocean-sound-theme-6.8.3.tar.xz) = 9efbda9bc438badec0e27ccd510643fe289742bfe419cf4c8f28c7c2f2306896
-SHA512 (ocean-sound-theme-6.8.3.tar.xz) = cf77088680e37d94d99a5987b19ef92b2c4aeda10ecbf3fc21b954b94c6cfe64c4129752a76e5854298e9dd4c318c70caf31339d4a4557ef55a07d483f01ab00
-Size (ocean-sound-theme-6.8.3.tar.xz) = 2148172 bytes
+BLAKE2s (ocean-sound-theme-6.8.4.tar.xz) = 70f2a9d3dcce77bb322804678c6a4dcbb3f708be1e45b06cb9ee06bed435ca11
+SHA512 (ocean-sound-theme-6.8.4.tar.xz) = b9800737da2658e63dcb095c66a99b4929ef66d43d3b6f7ee14a130851af311fccb4356f4e71952b0c107a6566fe007f0bf95d99ab86194eb75cebf3291a7a31
+Size (ocean-sound-theme-6.8.4.tar.xz) = 2147672 bytes

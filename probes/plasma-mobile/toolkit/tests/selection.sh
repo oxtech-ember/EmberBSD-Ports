@@ -23,7 +23,7 @@ all:
 	@if test -n '${PKG_FAIL_REASON:U}'; then printf '%s\n' '${PKG_FAIL_REASON}'; exit 1; fi
 	@test '${QTVERSION:U6.12.1}' = 6.12.1
 	@test '${KF6VER:U6.32.0}' = 6.32.0
-	@test '${PLASMAVER:U6.8.3}' = 6.8.3
+	@test '${PLASMAVER:U6.8.3}' = '${EXPECT_PLASMA:U6.8.3}'
 	@test -z '${GCC_REQD:U}'
 MAKE
 # Only the version families use these three shared selectors. Dependencies
@@ -47,7 +47,13 @@ while IFS= read -r recipe; do
         */kf6-*|graphics/breeze-icons) family=kf ;;
         *) continue ;;
     esac
-    (cd "$work" && "$make" -r -m / FAMILY="$family" PKGPATH="$recipe") < /dev/null
+    case "$recipe" in
+        audio/plasma6-ocean-sound-theme|audio/plasma6-oxygen-sounds|\
+        graphics/plasma6-plasma-workspace-wallpapers|x11/plasma6-kdecoration)
+            version=6.8.4 ;;
+        *) version=6.8.3 ;;
+    esac
+    (cd "$work" && "$make" -r -m / FAMILY="$family" PKGPATH="$recipe" EXPECT_PLASMA="$version") < /dev/null
 done < "$work/recipes.txt"
 # Upstream qtbase SQL driver recipes share the prepared qtbase source.
 for recipe in databases/qt6-odbc databases/qt6-psql; do
@@ -68,6 +74,13 @@ if (cd "$work" && "$make" -r -m / FAMILY=kf PKGPATH=devel/kf6-kconfig KF6VER=6.3
 grep -q 'requires KF6VER=6.32.0' "$work/old-kf.log"
 if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-layer-shell-qt PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/old-plasma.log"
+for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
+    graphics/plasma6-plasma-workspace-wallpapers x11/plasma6-kdecoration; do
+    if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH="$recipe" PLASMAVER=6.8.3) > "$work/old-qualified-plasma.log" 2>&1; then exit 1; fi
+    grep -q 'requires PLASMAVER=6.8.4' "$work/old-qualified-plasma.log"
+done
+if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-kwin PLASMAVER=6.8.4) > "$work/new-unqualified-plasma.log" 2>&1; then exit 1; fi
+grep -q 'requires PLASMAVER=6.8.3' "$work/new-unqualified-plasma.log"
 if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-unprepared) > "$work/unprepared-plasma.log" 2>&1; then exit 1; fi
 grep -q 'is not prepared' "$work/unprepared-plasma.log"
 for family in kf plasma; do

@@ -1,9 +1,20 @@
 # $NetBSD: plasma6.mk,v 1.4 2026/09/06 10:23:28 markd Exp $
 # Origin: pkgsrc, adapted by EmberBSD (AI-assisted).
 .include "../../mk/bsd.prefs.mk"
+# Keep the unqualified Plasma release on 6.8.3 during the 6.8.4 update.
+_EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
+    graphics/plasma6-plasma-workspace-wallpapers x11/plasma6-kdecoration
+.if !empty(_EMBERBSD_PLASMA6_684_RECIPES:M${PKGPATH})
+_EMBERBSD_PLASMA6_REQUIRED_VERSION= 6.8.4
+.if !defined(PLASMAVER)
+PLASMAVER= ${_EMBERBSD_PLASMA6_REQUIRED_VERSION}
+.endif
+.else
+_EMBERBSD_PLASMA6_REQUIRED_VERSION= 6.8.3
+.endif
 PLASMAVER?= 6.8.3
-.if ${PLASMAVER} != "6.8.3"
-PKG_FAIL_REASON+= "The common toolkit requires PLASMAVER=6.8.3"
+.if ${PLASMAVER} != ${_EMBERBSD_PLASMA6_REQUIRED_VERSION}
+PKG_FAIL_REASON+= "The common toolkit requires PLASMAVER=${_EMBERBSD_PLASMA6_REQUIRED_VERSION}"
 .endif
 _EMBERBSD_PLASMA6_RECIPES= audio/plasma6-plasma-pa devel/plasma6-kwayland time/plasma6-knighttime \
     x11/plasma6-kdecoration x11/plasma6-kglobalacceld x11/plasma6-layer-shell-qt \
