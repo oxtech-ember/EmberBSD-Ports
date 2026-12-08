@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (bluedevil-6.8.3.tar.xz) = 1d8451ff50916bbc7eb1d59c79ff6dc427b761d77ed6a5588304ba9ddc86e05f
-SHA512 (bluedevil-6.8.3.tar.xz) = 1b2f5ac495299f7766d8772907e52dbb45ca558494a5d02b7950cba954fad555f075778987aa9f37fd1b22e6bae73a6df16e3a2bdcdfab420eee0ce311d14fac
-Size (bluedevil-6.8.3.tar.xz) = 412020 bytes
+BLAKE2s (bluedevil-6.8.4.tar.xz) = dad5556576f1bfee650847152cf83e232fd8d7e5e47f0fef990c9bee60085682
+SHA512 (bluedevil-6.8.4.tar.xz) = b04ae90e0bf07c40d7e920a0bd79d6604d1d82515b89f9d5984e2826397d0995a6247975473932d87334e3d1547fe5290c9b39f1f70029bd703b8fa5717d5a44
+Size (bluedevil-6.8.4.tar.xz) = 413812 bytes

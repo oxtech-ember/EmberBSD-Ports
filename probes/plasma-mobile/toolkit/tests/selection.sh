@@ -67,6 +67,7 @@ while IFS= read -r recipe; do
         sysutils/plasma6-plasma-disks|sysutils/plasma6-plasma-firewall|sysutils/plasma6-plasma-thunderbolt|\
         sysutils/plasma6-drkonqi|sysutils/plasma6-plasma-vault|sysutils/plasma6-sddm-kcm|\
         sysutils/plasma6-systemmonitor|www/plasma6-plasma-browser-integration|x11/plasma6-plasma-welcome|\
+        misc/plasma6-kde-gtk-config|sysutils/plasma6-kde-cli-tools|x11/plasma6-bluedevil|\
         x11/plasma6-plasma-desktop|\
         x11/plasma6-plasma-workspace|x11/plasma6-union|\
         sysutils/plasma6-systemsettings|\
@@ -94,7 +95,7 @@ if (cd "$work" && "$make" -r -m / FAMILY=qt PKGPATH=x11/qt6-qtbase QTVERSION=6.1
 grep -q 'requires QTVERSION=6.12.1' "$work/old-qt.log"
 if (cd "$work" && "$make" -r -m / FAMILY=kf PKGPATH=devel/kf6-kconfig KF6VER=6.30.0) > "$work/old-kf.log" 2>&1; then exit 1; fi
 grep -q 'requires KF6VER=6.32.0' "$work/old-kf.log"
-if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-bluedevil PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
+if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-discover PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/old-plasma.log"
 for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     audio/plasma6-plasma-pa devel/plasma6-plasma5support x11/plasma6-plasma-activities-stats \
@@ -115,6 +116,7 @@ for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     sysutils/plasma6-plasma-disks sysutils/plasma6-plasma-firewall sysutils/plasma6-plasma-thunderbolt \
     sysutils/plasma6-drkonqi sysutils/plasma6-plasma-vault sysutils/plasma6-sddm-kcm \
     sysutils/plasma6-systemmonitor www/plasma6-plasma-browser-integration x11/plasma6-plasma-welcome \
+    misc/plasma6-kde-gtk-config sysutils/plasma6-kde-cli-tools x11/plasma6-bluedevil \
     x11/plasma6-plasma-desktop \
     x11/plasma6-plasma-workspace x11/plasma6-union \
     sysutils/plasma6-systemsettings \
@@ -123,7 +125,7 @@ for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH="$recipe" PLASMAVER=6.8.3) > "$work/old-qualified-plasma.log" 2>&1; then exit 1; fi
     grep -q 'requires PLASMAVER=6.8.4' "$work/old-qualified-plasma.log"
 done
-if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-bluedevil PLASMAVER=6.8.4) > "$work/new-unqualified-plasma.log" 2>&1; then exit 1; fi
+if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-discover PLASMAVER=6.8.4) > "$work/new-unqualified-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/new-unqualified-plasma.log"
 if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-unprepared) > "$work/unprepared-plasma.log" 2>&1; then exit 1; fi
 grep -q 'is not prepared' "$work/unprepared-plasma.log"

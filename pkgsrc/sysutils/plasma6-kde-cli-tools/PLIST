@@ -21,6 +21,7 @@ bin/ksvgtopng5
 bin/plasma-open-settings
 libexec/kf6/kdeeject
 libexec/kf6/kdesu
+man/ar/man1/kdesu.1
 man/ca/man1/kdesu.1
 man/de/man1/kdesu.1
 man/es/man1/kdesu.1
@@ -44,6 +45,10 @@ qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_filetypes.so
 share/applications/kcm_filetypes.desktop
 share/applications/org.kde.keditfiletype.desktop
 share/applications/org.kde.plasma.settings.open.desktop
+share/doc/HTML/ar/kcontrol6/filetypes/index.cache.bz2
+share/doc/HTML/ar/kcontrol6/filetypes/index.docbook
+share/doc/HTML/ar/kdesu/index.cache.bz2
+share/doc/HTML/ar/kdesu/index.docbook
 share/doc/HTML/ca/kcontrol6/filetypes/index.cache.bz2
 share/doc/HTML/ca/kcontrol6/filetypes/index.docbook
 share/doc/HTML/ca/kdesu/index.cache.bz2

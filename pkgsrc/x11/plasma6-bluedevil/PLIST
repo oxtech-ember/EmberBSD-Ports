@@ -22,6 +22,8 @@ share/applications/org.kde.bluedevilwizard.desktop
 share/bluedevilwizard/pin-code-database.xml
 share/config.kcfg/bluedevilglobalsettings.kcfg
 share/config.kcfg/filereceiver.kcfg
+share/doc/HTML/ar/kcontrol/bluedevil/index.cache.bz2
+share/doc/HTML/ar/kcontrol/bluedevil/index.docbook
 share/doc/HTML/ca/kcontrol/bluedevil/index.cache.bz2
 share/doc/HTML/ca/kcontrol/bluedevil/index.docbook
 share/doc/HTML/en/kcontrol/bluedevil/bluetooth-add.png

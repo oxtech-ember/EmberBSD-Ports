@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:29 markd Exp $
 
-BLAKE2s (kde-gtk-config-6.8.3.tar.xz) = dd317b77453deff4fc6320b5c3bc3df1c1759c79470e9cd44a7deb828b98e26d
-SHA512 (kde-gtk-config-6.8.3.tar.xz) = 9963f68efe72328fa11a4372072ebf0c50b08055d52cc525337eb4965fd4d8c8e77ea9f0ef1ec989ca94446634b87d7c66d5c81c2f10dbd5a9914d06ae88cf37
-Size (kde-gtk-config-6.8.3.tar.xz) = 79348 bytes
+BLAKE2s (kde-gtk-config-6.8.4.tar.xz) = afcd3d7ad4ea2e64af9ac8c69dbffc0528f5ec21ca630f9785107ffe4c74a680
+SHA512 (kde-gtk-config-6.8.4.tar.xz) = b6308c79217deaa0dab9df0cacbeb86ee9b94fea83038bfba08604d86c641f00aa965c3e7ecd2b98507daba8a6979ea36af3a6383f51c6885591147cffba979f
+Size (kde-gtk-config-6.8.4.tar.xz) = 79380 bytes
