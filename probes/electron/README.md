@@ -142,9 +142,9 @@ interpreter versions.
 The recipe fetches the upstream source archive and extracts only allowlisted
 files. Its runtime JavaScript comes from installed common Ports providers; no
 NPM installation or application-local downloader runs. The SBOM records each
-provider's package origin and source metadata, as well as the external Electron
-45.2.1 runtime. Upstream's development lock specifies Electron 44.9.3; target
-compatibility with the selected runtime remains to be tested. The ASAR retains
+provider's package origin and source metadata. The package selects Electron
+45.6.1 and accepts versions from 45.5.0 through the end of the 45.x series.
+Blanc 1.56.0 specifies `^45.5.0` for development. The ASAR retains
 upstream notices while excluding reserved product artwork. NetBSD uses system
 package updates; upstream-only sync, handoff and usage telemetry remain gated.
 
