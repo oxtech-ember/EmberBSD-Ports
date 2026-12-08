@@ -253,3 +253,329 @@
  -#if BUILDFLAG(IS_LINUX)
  +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_BSD)
         // TODO(crbug.com/40902474): Support reading from the WebGPU front buffer
+--- a/patch-chrome_browser_chrome__content__browser__client.cc
++++ b/patch-chrome_browser_chrome__content__browser__client.cc
+@@ -4,9 +4,12 @@
+ * Based on OpenBSD's chromium patches, and
+   pkgsrc's qt5-qtwebengine patches
+ 
+---- chrome/browser/chrome_content_browser_client.cc.orig	2026-10-19 20:07:21.000000000 +0000
++* Rebase the BSD selection for Electron 45.6.1.
++* Origin: EmberBSD (AI-assisted); original authors retained.
++
++--- chrome/browser/chrome_content_browser_client.cc.orig
+ +++ chrome/browser/chrome_content_browser_client.cc
+-@@ -641,7 +641,7 @@
++@@ -642,7 +642,7 @@
+  #include "third_party/cros_system_api/switches/chrome_switches.h"
+  #endif  // BUILDFLAG(IS_CHROMEOS)
+  
+@@ -15,7 +18,7 @@
+  #include "components/crash/core/app/crash_switches.h"
+  #include "components/crash/core/app/crashpad.h"
+  #endif
+-@@ -654,7 +654,7 @@
++@@ -655,7 +655,7 @@
+  #endif
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -24,7 +27,7 @@
+  #include "chrome/browser/enterprise/network_header_injection/http_header_injection_proxying_url_loader_factory.h"
+  #include "chrome/browser/enterprise/network_header_injection/http_header_injection_utils.h"
+  #include "components/webapps/isolated_web_apps/scheme.h"
+-@@ -888,7 +888,7 @@ GURL ReplaceURLHostAndPath(const GURL& u
++@@ -889,7 +889,7 @@
+  
+  bool IsIsolatedWebAppOrigin(const url::Origin& origin) {
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -33,7 +36,7 @@
+    return origin.scheme() == webapps::kIsolatedAppScheme;
+  #else
+    return false;
+-@@ -906,7 +906,7 @@ bool IsClipboardFocusExemptOrigin(const 
++@@ -907,7 +907,7 @@
+  }
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -42,7 +45,7 @@
+  bool IsIsolatedWebAppUrl(const GURL& url) {
+    return url.SchemeIs(webapps::kIsolatedAppScheme);
+  }
+-@@ -1002,7 +1002,7 @@ blink::mojom::AutoplayPolicy DetermineWe
++@@ -1003,7 +1003,7 @@
+    }
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -51,7 +54,7 @@
+    // If a user requests Read Aloud audio playbaback through the "Listen to this
+    // page" entry point in the context menu, page distillation and TTS engine
+    // readiness may take longer than the user gesture timeout. Thus, we allow
+-@@ -1613,7 +1613,7 @@ void ChromeContentBrowserClient::Registe
++@@ -1628,7 +1628,7 @@
+    registry->RegisterBooleanPref(prefs::kDataURLWhitespacePreservationEnabled,
+                                  true);
+    registry->RegisterBooleanPref(prefs::kEnableUnsafeSwiftShader, false);
+@@ -60,7 +63,7 @@
+    registry->RegisterBooleanPref(prefs::kOutOfProcessSystemDnsResolutionEnabled,
+                                  true);
+  #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_ANDROID)
+-@@ -2926,7 +2926,9 @@ void MaybeAppendBlinkSettingsSwitchForFi
++@@ -2941,7 +2941,9 @@
+  void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
+      base::CommandLine* command_line,
+      int child_process_id) {
+@@ -70,7 +73,7 @@
+  #if BUILDFLAG(IS_MAC)
+    std::unique_ptr<metrics::ClientInfo> client_info =
+        GoogleUpdateSettings::LoadMetricsClientInfo();
+-@@ -2935,7 +2937,7 @@ void ChromeContentBrowserClient::AppendE
++@@ -2950,7 +2952,7 @@
+                                      client_info->client_id);
+    }
+  #elif BUILDFLAG(IS_POSIX)
+@@ -79,7 +82,7 @@
+    pid_t pid;
+    if (crash_reporter::GetHandlerSocket(nullptr, &pid)) {
+      command_line->AppendSwitchASCII(
+-@@ -3306,7 +3308,7 @@ void ChromeContentBrowserClient::AppendE
++@@ -3321,7 +3323,7 @@
+      }
+    }
+  
+@@ -88,7 +91,7 @@
+    // Opt into a hardened stack canary mitigation if it hasn't already been
+    // force-disabled.
+    if (!browser_command_line.HasSwitch(switches::kChangeStackGuardOnFork)) {
+-@@ -4135,7 +4137,7 @@ GetPreferredColorScheme(const WebPrefere
++@@ -4150,7 +4152,7 @@
+  
+  std::optional<SkColor> GetRootScrollbarThemeColor(WebContents* web_contents) {
+    bool root_scrollbar_follows_browser_theme = false;
+@@ -97,7 +100,7 @@
+    root_scrollbar_follows_browser_theme = base::FeatureList::IsEnabled(
+        blink::features::kRootScrollbarFollowsBrowserTheme);
+  #endif
+-@@ -4968,7 +4970,7 @@ void ChromeContentBrowserClient::Overrid
++@@ -4987,7 +4989,7 @@
+    web_prefs->touch_drag_drop_enabled =
+        base::FeatureList::IsEnabled(features::kTouchDragAndDrop);
+  
+@@ -106,7 +109,7 @@
+    web_prefs->touch_dragend_context_menu =
+        base::FeatureList::IsEnabled(features::kTouchDragAndDrop);
+  #endif
+-@@ -5227,7 +5229,7 @@ void ChromeContentBrowserClient::GetAddi
++@@ -5246,7 +5248,7 @@
+    additional_allowed_schemes->push_back(content::kChromeUIScheme);
+    additional_allowed_schemes->push_back(content::kChromeUIUntrustedScheme);
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -115,7 +118,7 @@
+    additional_allowed_schemes->push_back(webapps::kIsolatedAppScheme);
+  #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
+          // BUILDFLAG(IS_CHROMEOS)
+-@@ -5281,7 +5283,7 @@ void ChromeContentBrowserClient::GetAddi
++@@ -5300,7 +5302,7 @@
+    }
+  }
+  
+@@ -124,7 +127,7 @@
+  void ChromeContentBrowserClient::GetAdditionalMappedFilesForChildProcess(
+      const base::CommandLine& command_line,
+      int child_process_id,
+-@@ -6299,7 +6301,7 @@ ChromeContentBrowserClient::CreateNonNet
++@@ -6318,7 +6320,7 @@
+    }
+  #endif  // BUILDFLAG(IS_CHROMEOS)
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -133,7 +136,7 @@
+    if (scheme == webapps::kIsolatedAppScheme) {
+      if (content::AreIsolatedWebAppsEnabled(browser_context) &&
+          !browser_context->ShutdownStarted()) {
+-@@ -6371,7 +6373,7 @@ void ChromeContentBrowserClient::
++@@ -6390,7 +6392,7 @@
+    DCHECK(factories);
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -142,7 +145,7 @@
+    if (content::AreIsolatedWebAppsEnabled(browser_context) &&
+        !browser_context->ShutdownStarted()) {
+      std::optional<url::Origin> app_origin;
+-@@ -6417,7 +6419,7 @@ void ChromeContentBrowserClient::
++@@ -6436,7 +6438,7 @@
+    DCHECK(factories);
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -151,7 +154,7 @@
+    if (content::AreIsolatedWebAppsEnabled(browser_context) &&
+        !browser_context->ShutdownStarted()) {
+      factories->emplace(webapps::kIsolatedAppScheme,
+-@@ -6699,7 +6701,7 @@ void ChromeContentBrowserClient::
++@@ -6718,7 +6720,7 @@
+  #endif  // BUILDFLAG(IS_CHROMEOS)
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -160,7 +163,7 @@
+    {
+      auto* rph = content::RenderProcessHost::FromID(render_process_id);
+      content::BrowserContext* browser_context = rph->GetBrowserContext();
+-@@ -6818,7 +6820,7 @@ void ChromeContentBrowserClient::WillCre
++@@ -6837,7 +6839,7 @@
+  #endif
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -169,7 +172,7 @@
+    // Install the HTTP Header Injection proxying factory.
+    enterprise_custom_headers::HttpHeaderInjectionProxyingURLLoaderFactory::
+        MaybeProxyRequest(browser_context, factory_builder);
+-@@ -6869,7 +6871,7 @@ void ChromeContentBrowserClient::WillCre
++@@ -6888,7 +6890,7 @@
+                          factory_builder, is_for_network_service);
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -178,7 +181,7 @@
+    // WARNING: This must be the last wrapper in the chain for
+    // TrustedURLLoaderHeaderClient. This ensures that our client is the outermost
+    // wrapper of `header_client`, allowing us to apply enterprise headers AFTER
+-@@ -6976,7 +6978,7 @@ ChromeContentBrowserClient::GetWebSocket
++@@ -6995,7 +6997,7 @@
+    options.options = network::mojom::kWebSocketOptionNone;
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -187,16 +190,16 @@
+    if (frame) {
+      enterprise_custom_headers::MaybeCreateWebSocketHeaderClient(
+          frame->GetBrowserContext(), &options.header_client);
+-@@ -7384,7 +7386,7 @@ bool ChromeContentBrowserClient::HandleE
+-   CHECK(content::BrowserThread::CurrentlyOn(content::BrowserThread::UI));
+- 
++@@ -7405,7 +7407,7 @@
++   // Direct launch schemes (google-chrome:, chromium:) are not supported on
++   // Android.
+  #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
+ -    BUILDFLAG(IS_WIN)
+ +    BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+    // Handle the google-chrome:// scheme (and chromium://).
+    // If the scheme is present, we strip it and navigate to the inner URL.
+    // This avoids launching a new browser instance via the OS handler.
+-@@ -7530,7 +7532,7 @@ bool ChromeContentBrowserClient::HandleW
++@@ -7561,7 +7563,7 @@
+    }
+  
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -205,7 +208,7 @@
+  
+    // Rewrite chrome://settings/addresses to chrome://settings/contactInfo.
+    if (url->SchemeIs(content::kChromeUIScheme) &&
+-@@ -7805,7 +7807,7 @@ bool ChromeContentBrowserClient::ShouldS
++@@ -7836,7 +7838,7 @@
+  bool ChromeContentBrowserClient::ShouldRunOutOfProcessSystemDnsResolution() {
+  // This enterprise policy is supported on Android, but the feature will not be
+  // launched there.
+@@ -214,7 +217,7 @@
+    // This is possibly called before `g_browser_process` is initialized.
+    PrefService* local_state;
+    if (g_browser_process) {
+-@@ -8220,7 +8222,7 @@ void ChromeContentBrowserClient::
++@@ -8251,7 +8253,7 @@
+      GrantAdditionalRequestPrivilegesToWorkerProcess(int child_id,
+                                                      const GURL& script_url) {
+  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+@@ -223,7 +226,7 @@
+    // IWA Service Workers need to be explicitly granted access to their origin
+    // because isolated-app: isn't a web-safe scheme that can be accessed by
+    // default.
+-@@ -8904,7 +8906,7 @@ bool ChromeContentBrowserClient::
++@@ -8935,7 +8937,7 @@
+  base::FilePath ChromeContentBrowserClient::GetChildProcessPath(int flags) {
+    // TODO(crbug.com/558598893): Support launching patched renderer binaries on
+    // macOS.
+--- a/patch-ui_accessibility_ax__tree.cc
++++ b/patch-ui_accessibility_ax__tree.cc
+@@ -4,9 +4,12 @@
+ * Based on OpenBSD's chromium patches, and
+   pkgsrc's qt5-qtwebengine patches
+ 
+---- ui/accessibility/ax_tree.cc.orig	2026-10-19 20:07:21.000000000 +0000
++* Rebase the BSD selection for Electron 45.6.1.
++* Origin: EmberBSD (AI-assisted); original authors retained.
++
++--- ui/accessibility/ax_tree.cc.orig
+ +++ ui/accessibility/ax_tree.cc
+-@@ -698,7 +698,7 @@ struct AXTreeUpdateState {
++@@ -698,7 +698,7 @@
+    // (crrev.com/c/2892259).
+    const raw_ref<const AXTreeUpdate> pending_tree_update;
+  
+@@ -15,7 +18,7 @@
+    bool should_clear_extra_announcement_nodes = false;
+  #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+  
+-@@ -865,7 +865,7 @@ bool AXTree::ComputeNodeIsIgnoredChanged
++@@ -865,7 +865,7 @@
+    return old_node_is_ignored != new_node_is_ignored;
+  }
+  
+@@ -24,7 +27,7 @@
+  ExtraAnnouncementNodes::ExtraAnnouncementNodes(AXNode* root) {
+    assertive_node_ = CreateNode("assertive", root);
+    polite_node_ = CreateNode("polite", root);
+-@@ -942,7 +942,7 @@ AXNode* AXTree::GetFromId(AXNodeID id) c
++@@ -942,7 +942,7 @@
+  
+  void AXTree::Destroy() {
+    base::ElapsedThreadTimer timer;
+@@ -33,16 +36,34 @@
+    ClearExtraAnnouncementNodes();
+  #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+  
+-@@ -1597,7 +1597,7 @@ bool AXTree::Unserialize(const AXTreeUpd
+-   observers_.Notify(&AXTreeObserver::OnAtomicUpdateFinished, this,
+-                     root_->id() != old_root_id, changes);
++@@ -1270,7 +1270,7 @@
++     }
++   }
+  
+ -#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+ +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+-   if (update_state.should_clear_extra_announcement_nodes) {
+-     ClearExtraAnnouncementNodes();
+-   }
+-@@ -2200,7 +2200,7 @@ void AXTree::NotifyNodeAttributesWillCha
++   if (update_state.should_clear_extra_announcement_nodes &&
++       extra_announcement_nodes_) {
++     // Notify observers and record both generated IDs for deletion before
++@@ -1357,7 +1357,7 @@
++   {
++     ScopedTreeUpdateInProgressStateSetter tree_update_in_progress(*this);
++ 
++-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
++     // Reset extra announcement nodes before node_id_to_clear or UpdateNode can
++     // free the previous root, keeping their parent pointers valid throughout.
++     if (update_state.should_clear_extra_announcement_nodes &&
++@@ -1826,7 +1826,7 @@
++ 
++   update_state->pending_update_status = AXTreePendingStructureStatus::kComplete;
++ 
++-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
++   // Compute after pending_update_status is kComplete because
++   // GetPendingDestroyNodeCount() checks that pending structure analysis ended.
++   // Latch unconditionally so extra announcement nodes created during
++@@ -2276,7 +2276,7 @@
+                      new_data);
+  }
+  
+@@ -51,12 +72,3 @@
+  void AXTree::ClearExtraAnnouncementNodes() {
+    if (!extra_announcement_nodes_) {
+      return;
+-@@ -2611,7 +2611,7 @@ bool AXTree::CreateNewChildVector(
+-     AXTreeUpdateState* update_state) {
+-   DCHECK(GetTreeUpdateInProgressState());
+-   bool success = true;
+--#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+-+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+-   // If the root node has children added, clear the extra announcement nodes,
+-   // which should always have their indices as the last two children of the root
+-   // node. They will be recreated if needed, and given the correct indices.

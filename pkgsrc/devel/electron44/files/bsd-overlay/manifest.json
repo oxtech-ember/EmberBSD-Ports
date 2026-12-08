@@ -2,7 +2,7 @@
   "adapted": [
     {
       "patch": "patch-chrome_browser_file__system__access_chrome__file__system__access__permission__context.cc",
-      "source_sha256": "a1c3c9a9b2025047d6e08b339b8abb1a794ae07f1ddc2920a2ac93e7e22299fa",
+      "source_sha256": "fb9991d8528a2b7c00592801de8ae4ae7e8a979900ee8ce89c65e183d1849dd5",
       "target": "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
     },
     {
@@ -24,6 +24,16 @@
       "patch": "patch-ui_gtk_gtk__compat.cc",
       "source_sha256": "9782a56a576d4c522a16686ab71527e26ea77919cabcd82e08de0c05a1e588dd",
       "target": "ui/gtk/gtk_compat.cc"
+    },
+    {
+      "patch": "patch-chrome_browser_chrome__content__browser__client.cc",
+      "source_sha256": "039a2536501967c0cfb77d43860897b5716f25ec6d7dcf9890a22a5320b0d528",
+      "target": "chrome/browser/chrome_content_browser_client.cc"
+    },
+    {
+      "patch": "patch-ui_accessibility_ax__tree.cc",
+      "source_sha256": "22d8f7328d8f6072e0d913ad2d00155d93a1ef61e48898f40f1d95f3193d88b6",
+      "target": "ui/accessibility/ax_tree.cc"
     }
   ],
   "archive_root": "chromium-nb-154.0",
