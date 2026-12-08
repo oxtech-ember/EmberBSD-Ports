@@ -1,0 +1,150 @@
+Origin: EmberBSD (AI-assisted).
+
+Rebuild all three libupnp consumers for the libupnp and libixml ABI 22.
+Use the shared protobuf generator check and permit a staged host Lua compiler.
+
+--- a/multimedia/gerbera/Makefile
++++ b/multimedia/gerbera/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.44 2026/05/14 16:41:38 ryoon Exp $
+ 
+ DISTNAME=	gerbera-3.0.0
+-PKGREVISION=	1
++PKGREVISION=	2
+ CATEGORIES=	multimedia
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=gerbera/}
+ GITHUB_TAG=	v${PKGVERSION_NOREV}
+--- a/multimedia/vlc/Makefile
++++ b/multimedia/vlc/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.325.2.1 2026/10/21 01:35:51 maya Exp $
+ 
+ DISTNAME=		vlc-3.0.24
+-PKGREVISION=		3
++PKGREVISION=		4
+ CATEGORIES=		multimedia
+ MASTER_SITES=		https://download.videolan.org/pub/videolan/vlc/${PKGVERSION_NOREV}/
+ EXTRACT_SUFX=		.tar.xz
+@@ -47,8 +47,10 @@
+ # and generate Chromecast protobuf sources with the host protoc.
+ .if ${USE_CROSS_COMPILE:U:tl} == "yes"
+ TOOL_DEPENDS+=		lua55-[0-9]*:../../lang/lua55
+-CONFIGURE_ENV+=		LUAC=${TOOLBASE}/bin/luac${_LUA_DOT_VERSION}
+-CONFIGURE_ENV+=		PROTOC=${TOOLBASE}/bin/protoc
++MAKE_FLAGS+=		LIBTOOL=${LIBTOOL:Q}
++VLC_HOST_LUAC?=		${TOOLBASE}/bin/luac${_LUA_DOT_VERSION}
++CONFIGURE_ENV+=		LUAC=${VLC_HOST_LUAC:Q}
++.include "../../devel/protobuf/host-protoc.mk"
+ .else
+ CONFIGURE_ENV+=		LUAC=${LUA_COMPILER}
+ .endif
+--- a/net/amule/Makefile
++++ b/net/amule/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.118 2026/09/02 19:03:50 wiz Exp $
+ 
+ DISTNAME=	amule-3.0.0
+-PKGREVISION=	2
++PKGREVISION=	3
+ CATEGORIES=	net
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=amule-project/}
+ 
+--- a/multimedia/vlc/Makefile
++++ b/multimedia/vlc/Makefile
+@@ -20,6 +20,9 @@
+ 
+ USE_PKGLOCALEDIR=	yes
+ GNU_CONFIGURE=		yes
++_VLC_BUILD_DESCRIPTION=	EmberBSD Ports ${PKGNAME} for ${MACHINE_GNU_PLATFORM} (options: ${PKG_OPTIONS})
++CONFIGURE_ENV+=		VLC_CONFIGURE_LINE=${_VLC_BUILD_DESCRIPTION:Q}
++CONFIGURE_ENV+=		VLC_COMPILE_BY=EmberBSD VLC_COMPILE_HOST=SDK
+ CONFIGURE_ARGS+=	--with-kde-solid=${PREFIX}/share/kde/apps/solid/actions
+ PTHREAD_OPTS+=		require
+ USE_LANGUAGES=		c c++
+--- a/multimedia/vlc/distinfo
++++ b/multimedia/vlc/distinfo
+@@ -4,6 +4,7 @@
+ SHA512 (vlc-3.0.24.tar.xz) = 3654e6b6205932e6389d0a7a58dfdd014ae24212ec192f11625b92b41b18d57b4afc4e72ccdfd6b402f31bafd71fd82e976dc7697c58f07a10be848047335265
+ Size (vlc-3.0.24.tar.xz) = 27620304 bytes
+ SHA1 (patch-compat_Makefile.am) = 8719500cf07b616ed7babb862b971e7fe3c81e7e
++SHA1 (patch-configure-build-description) = fc1291e07468e2ac40f90a43b7e33830ceae84fb
+ SHA1 (patch-configure.ac) = d30a00fe67c95f42f9838a7d5c1a5b694b44a91c
+ SHA1 (patch-lib_core.c) = 8ec5557424e6ddc05cc365aacd1ec847d9a94605
+ SHA1 (patch-lib_video.c) = 362aaf7977c264bb70a79e98cf18da923ae62e39
+--- /dev/null
++++ b/multimedia/vlc/patches/patch-configure-build-description
+@@ -0,0 +1,24 @@
++Origin: EmberBSD (AI-assisted).
++
++Use stable package provenance in the embedded build description.
++
++--- configure.ac.orig
+++++ configure.ac
++@@ -4583,6 +4583,8 @@
++ AC_DEFINE_UNQUOTED(VERSION_MESSAGE, "${VERSION_MESSAGE}", [Simple version string])
++ AC_DEFINE_UNQUOTED(COPYRIGHT_MESSAGE, "${COPYRIGHT_MESSAGE}", [Copyright string])
++ AC_DEFINE_UNQUOTED(COPYRIGHT_YEARS, "${COPYRIGHT_YEARS}", [The copyright years])
+++AC_ARG_VAR([VLC_CONFIGURE_LINE], [Override the configure description embedded in VLC])
+++AS_IF([test -n "$VLC_CONFIGURE_LINE"], [CONFIGURE_LINE=$VLC_CONFIGURE_LINE])
++ AC_DEFINE_UNQUOTED(CONFIGURE_LINE, "${CONFIGURE_LINE}", [The ./configure command line])
++ AC_DEFINE_UNQUOTED(PACKAGE_VERSION_MAJOR,${VERSION_MAJOR}, [version major number])
++ AC_DEFINE_UNQUOTED(PACKAGE_VERSION_MINOR,${VERSION_MINOR}, [version minor number])
++@@ -4604,7 +4606,7 @@
++    VLC_COMPILE_HOST=`hostname -f 2>/dev/null || hostname`
++ ])
++ AC_DEFINE_UNQUOTED([VLC_COMPILE_HOST], "$VLC_COMPILE_HOST", [host which ran configure])
++-AC_DEFINE_UNQUOTED(VLC_COMPILER, "`$CC -v 2>&1 | tail -n 1 | sed -e 's/ *$//'`", [compiler])
+++AC_DEFINE_UNQUOTED(VLC_COMPILER, "`$CC --version 2>&1 | sed -n '1p'`", [compiler])
++ dnl
++ dnl  Handle substvars that use $(top_srcdir)
++ dnl
+--- a/multimedia/vlc/distinfo
++++ b/multimedia/vlc/distinfo
+@@ -11,6 +11,7 @@
+ SHA1 (patch-m4_dolt.m4) = 6cf8ef04cc09510132a12df16b95a13e90019878
+ SHA1 (patch-modules_access_http_Makefile.am) = d91904c6cba1a75a6872d042e4fe87ed9ce65a22
+ SHA1 (patch-modules_services__discovery_mtp.c) = 5b5b9b341c71a3273178493ae55fccb583f5bd59
++SHA1 (patch-modules_services__discovery_upnp.hpp) = acef1036a8f69f7a3b8bdc6b31c49d5cb25eaba6
+ SHA1 (patch-share_Makefile.am) = 4f126948c73159d06aef323b47a702442b5981e8
+ SHA1 (patch-share_lua_intf_modules_httprequests.lua) = a9f4505d17818e161ee71df9ff68aad1a8687ed8
+ SHA1 (patch-share_lua_sd_fmc.lua) = 88d9fb65c002c45034d799fb8ca4696f04f0791a
+--- /dev/null
++++ b/multimedia/vlc/patches/patch-modules_services__discovery_upnp.hpp
+@@ -0,0 +1,23 @@
++From: Olaf Hering <olaf@aepfle.de>
++Subject: upnp: server: handle libupnp 1.18.0 API change in Upnp_FunPtr
++Origin: upstream, cb761db2f6d10feec82af20f81392f9ced6008c8
++Reference: https://sources.debian.org/patches/vlc/3.0.24-4/0004-upnp-server-handle-libupnp-1.18.0-API-change-in-Upnp.patch/
++Co-authored-by: Abderhman Gamal <abderhmangamal246@gmail.com>
++Signed-off-by: Olaf Hering <olaf@aepfle.de>
++
++--- modules/services_discovery/upnp.hpp.orig
+++++ modules/services_discovery/upnp.hpp
++@@ -35,10 +35,10 @@
++ 
++ #include <vlc_common.h>
++ 
++-#if UPNP_VERSION < 10800
++-typedef void* UpnpEventPtr;
++-#else
+++#if UPNP_VERSION_MAJOR == 17 || (UPNP_VERSION_MAJOR == 1 && (UPNP_VERSION < 11426 || (UPNP_VERSION > 11429 && UPNP_VERSION < 11800)))
++ typedef const void* UpnpEventPtr;
+++#else
+++typedef void* UpnpEventPtr;
++ #endif
++ 
++ namespace SD
+--- a/multimedia/vlc/options.mk
++++ b/multimedia/vlc/options.mk
+@@ -167,8 +167,11 @@
+ PLIST_VARS+=		x11
+ .if !empty(PKG_OPTIONS:Mx11)
+ .include "../../graphics/MesaLib/buildlink3.mk"
++.include "../../x11/libICE/buildlink3.mk"
++.include "../../x11/libSM/buildlink3.mk"
+ .include "../../x11/libX11/buildlink3.mk"
+ .include "../../x11/libxcb/buildlink3.mk"
++.include "../../x11/xcb-util-keysyms/buildlink3.mk"
+ PLIST.x11=		yes
+ CONFIGURE_ARGS+=	--enable-xcb
+ CONFIGURE_ARGS+=	--enable-xvideo

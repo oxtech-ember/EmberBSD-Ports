@@ -319,18 +319,6 @@
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"
---- a/net/libupnp/Makefile
-+++ b/net/libupnp/Makefile
-@@ -24,4 +24,9 @@
- 
- .include "options.mk"
- .include "../../mk/pthread.buildlink3.mk"
-+.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-+PKGREVISION=	1	# Record the base libc SONAME.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
 --- a/net/wireguard-tools/Makefile
 +++ b/net/wireguard-tools/Makefile
 @@ -43,4 +43,8 @@

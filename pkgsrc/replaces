@@ -408,6 +408,7 @@ net/netbsd-iscsi-target
 net/ntp4
 
 net/libpcap
+net/libupnp
 textproc/libcroco
 
 security/tcp_wrappers
