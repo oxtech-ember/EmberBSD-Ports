@@ -20,12 +20,12 @@ sha256() {
     else shasum -a 256 "$1" | awk '{print $1}'
     fi
 }
-[ "$(sha256 "$archive")" = 0d9b9e023d3aa7056ec185ed9e6ccfb94e5a5b930d3dd742dba7f37a49abd61e ]
+[ "$(sha256 "$archive")" = 6c6eefc83b1e40a5bc7e23060f5186f7e7b7278466656b9dcb7a129659491f9a ]
 [ ! -e "$out" ] && [ ! -L "$out" ]
 mkdir "$out"
 out=$(cd "$out" && pwd -P)
 tar -xf "$archive" -C "$out"
-mv "$out/fcitx5-configtool-5.1.16" "$out/original"
+mv "$out/fcitx5-configtool-5.1.18" "$out/original"
 cp -R "$out/original" "$out/patched"
 for item in "$recipe"/patches/patch-*; do
     name=${item##*/}

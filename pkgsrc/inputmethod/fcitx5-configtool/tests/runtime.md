@@ -1,13 +1,14 @@
 # Fcitx Configtool cross package and target checks
 
-Configtool 5.1.16nb1 retains the standalone Qt6 UI and the Frameworks 6 KCM.
+Configtool 5.1.18 provides the standalone Qt6 UI and the Frameworks 6 KCM.
 Ports `557d004` installs the KCM under `qt6/plugins/plasma/kcms/systemsettings`.
 This matches the common Qt6 plugin root and its existing PLIST.
 The original recipe installed under `lib/plugins`; normal package checks rejected it.
 Native and cross metadata checks reject that original configuration and accept the fix.
 No GTK or Qt5 provider is added.
 
-The complete macOS arm64 cross package uses common GCC 16.2, Qt 6.12 and LLD 23.1.3.
+The earlier Configtool 5.1.16 package was cross-built on macOS arm64 with
+GCC 16.2, Qt 6.12 and LLD 23.1.3. The following results apply to that archive.
 PLIST, permissions, PIE, RELRO, RPATH and work-directory checks pass.
 All six ELF programs/modules retain AArch64, NetBSD 11 compatibility and RELRO metadata.
 Their staged and installed sysroot files match byte for byte.
@@ -24,11 +25,13 @@ checks actual tool selection, ELF metadata, undefined symbols and fatal warnings
 It also prepares a C++ exception DSO and consumer. Their target execution remains separate.
 
 Keep the generated specs with the compiler and sysroot provenance.
-For a fresh Configtool build, add the following to the selected cross `mk.conf`.
+For the AArch64 cross profile that uses GCC 16.2 and LLD 23, add the following
+to its `mk.conf`.
 Replace the example specs path with the regression's `selected-linker.specs` file.
 
 ```make
-.if ${PKGPATH} == "inputmethod/fcitx5-configtool" && ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+.if ${PKGPATH} == "inputmethod/fcitx5-configtool" && ${USE_CROSS_COMPILE:Uno:tl} == "yes" && \
+    ${MACHINE_ARCH:U} == "aarch64" && ${EMBERBSD_CROSS_COMPILER_FAMILY:U} == "gcc"
 LDFLAGS+= -specs=/absolute/selected-linker.specs -fno-use-linker-plugin -Wl,-m,aarch64elf
 _EMBER_FCITX_EXE_LDFLAGS=${LDFLAGS} -Wl,--dynamic-linker,/libexec/ld.elf_so
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_EXE_LINKER_FLAGS:STRING=${_EMBER_FCITX_EXE_LDFLAGS:Q}

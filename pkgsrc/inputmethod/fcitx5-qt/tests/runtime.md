@@ -1,6 +1,6 @@
 # Installed Fcitx Qt6 checks
 
-Build and install Fcitx5 Qt 5.1.16nb1 with the common Qt 6.12 provider.
+Build and install Fcitx5 Qt 5.1.17 with the common Qt 6.12 provider.
 The quickphrase editor is a shared GUI module, not a standalone executable.
 Its package path is `lib/fcitx5/qt6/libfcitx-quickphrase-editor5.so`.
 The normal PLIST, permissions, PIE, RELRO, RPATH and work-directory checks remain enabled.

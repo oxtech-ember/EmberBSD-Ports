@@ -42,7 +42,7 @@ for app in fcitx5-config-qt fcitx5-migrator fcitx5-plasma-theme-generator; do
     run "$app-help" 0 "/usr/pkg/bin/$app" --help
     grep -F 'Usage:' "$out/$app-help.log"
     run "$app-version" 0 "/usr/pkg/bin/$app" --version
-    grep -F -x "$app 5.1.16" "$out/$app-version.log"
+    grep -F -x "$app 5.1.18" "$out/$app-version.log"
 done
 run invalid-option 1 /usr/pkg/bin/fcitx5-config-qt --ember-invalid-option
 grep -F "Unknown option 'ember-invalid-option'" "$out/invalid-option.log"

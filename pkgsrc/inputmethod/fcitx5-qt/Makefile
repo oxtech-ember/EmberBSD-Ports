@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.30 2026/09/02 19:03:03 wiz Exp $
 
-DISTNAME=	fcitx5-qt-5.1.16
-PKGREVISION=	1
+DISTNAME=	fcitx5-qt-5.1.17
 CATEGORIES=	inputmethod
 MASTER_SITES=	https://download.fcitx-im.org/fcitx5/fcitx5-qt/
 EXTRACT_SUFX=	.tar.zst
@@ -38,9 +37,5 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_QT6PLUGINDIR=${PREFIX}/qt6/plugins
 .include "../../x11/libxkbcommon/buildlink3.mk"
 .include "../../devel/gettext-tools/buildlink3.mk"
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	2	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

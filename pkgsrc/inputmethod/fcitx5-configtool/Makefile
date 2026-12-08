@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.33 2026/09/02 19:03:02 wiz Exp $
 
-DISTNAME=	fcitx5-configtool-5.1.16
-PKGREVISION=	2
+DISTNAME=	fcitx5-configtool-5.1.18
 CATEGORIES=	inputmethod
 MASTER_SITES=	https://download.fcitx-im.org/fcitx5/fcitx5-configtool/
 EXTRACT_SUFX=	.tar.zst
@@ -58,9 +57,5 @@ CMAKE_CONFIGURE_ARGS+= -DENABLE_CONFIG_QT=ON
 .include "../../x11/plasma6-libplasma/buildlink3.mk"
 .include "../../x11/xkeyboard-config/buildlink3.mk"
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	3	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

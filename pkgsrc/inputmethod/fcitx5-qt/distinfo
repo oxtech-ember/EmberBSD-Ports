@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.5 2024/02/10 12:12:11 ryoon Exp $
 
-BLAKE2s (fcitx5-qt-5.1.16.tar.zst) = 242c8d616612773663c103faf97d2820ad649db5f04b6e3966abb9bec0dbb016
-SHA512 (fcitx5-qt-5.1.16.tar.zst) = 9ff7a72fbf36bad0f3044191df5f24b789d25d1713748d1e725279884c38fd4eae4e7fc069e46386c82239f5ecb2381b29c654fa94bca9eadec35aff7a549406
-Size (fcitx5-qt-5.1.16.tar.zst) = 133957 bytes
+BLAKE2s (fcitx5-qt-5.1.17.tar.zst) = 95474ed4a9c48055d03915dceaa5d0b2f1d7f0fcee628f4e54691276b262883a
+SHA512 (fcitx5-qt-5.1.17.tar.zst) = 8d1e5cae63d566ab2ebbaae29fdef7880b763f400ff167a99abcaf0ea5c46034af87adce3d894201d1ccdb7504b245c20578cf83ebb418c14cf511e7dc355e2b
+Size (fcitx5-qt-5.1.17.tar.zst) = 133861 bytes
 SHA1 (patch-qt6_platforminputcontext_CMakeLists.txt) = 98e0d2f1b7d1ea92d8f62d2d738ec33a4fdac048
 SHA1 (patch-CMakeLists.txt) = 2e6424554307b357d5acb94ce442c0c11c7f5359

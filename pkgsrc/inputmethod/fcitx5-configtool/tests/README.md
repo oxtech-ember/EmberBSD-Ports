@@ -34,7 +34,7 @@ BMAKE=/absolute/native/bmake CMAKE=/absolute/native/cmake \
     sh tests/runtime-data-paths.sh \
     /absolute/exported-pkgsrc \
     /absolute/cross-mk.conf \
-    /absolute/fcitx5-configtool-5.1.16.tar.zst \
+    /absolute/fcitx5-configtool-5.1.18.tar.zst \
     /absolute/new-results
 ```
 
