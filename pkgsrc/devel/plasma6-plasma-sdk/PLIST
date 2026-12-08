@@ -5,6 +5,9 @@ bin/lookandfeelexplorer
 bin/plasmaengineexplorer
 bin/plasmathemeexplorer
 bin/plasmoidviewer
+man/ar/man1/kqml.1
+man/ar/man1/plasmaengineexplorer.1
+man/ar/man1/plasmoidviewer.1
 man/ca/man1/kqml.1
 man/ca/man1/plasmaengineexplorer.1
 man/ca/man1/plasmoidviewer.1

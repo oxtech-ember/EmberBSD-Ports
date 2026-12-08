@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-sdk-6.8.3.tar.xz) = 328fa9a995a408f2fec9eebf0f2fbc95d12328cb9a22382b0b08636a4cc46271
-SHA512 (plasma-sdk-6.8.3.tar.xz) = b5b2cc2302103775a1ebde0a116f60d3abd7fe6179a5e9ae9584fccc6ad965f5767aace18b5d38847d8c9da6adbcd0977afc86b004b02f88e6ed85dbb4196a7f
-Size (plasma-sdk-6.8.3.tar.xz) = 369260 bytes
+BLAKE2s (plasma-sdk-6.8.4.tar.xz) = a2e6814d91712f8ac30701e2f2cae0e11725dcddb78c726045d7d1c977749bde
+SHA512 (plasma-sdk-6.8.4.tar.xz) = 4594d16af1545b3099650b1f1b2160d0af4b6457a57fb9d4397061c0ee268d73c8588cb893c8b02d7c95c4d10a7b9c04b46dd0855ecfeeec4ecbf34132e2c439
+Size (plasma-sdk-6.8.4.tar.xz) = 371008 bytes
