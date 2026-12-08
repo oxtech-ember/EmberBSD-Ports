@@ -1,6 +1,7 @@
 # $NetBSD$
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME= glslang-16.7.0
+PKGREVISION= 1
 CATEGORIES= graphics
 MASTER_SITES= ${MASTER_SITE_GITHUB:=KhronosGroup/}
 GITHUB_TAG= ${PKGVERSION_NOREV}
@@ -13,7 +14,7 @@ LICENSE= modified-bsd AND 2-clause-bsd AND mit AND apache-2.0 AND gnu-gpl-v3
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
-PKGREVISION= 1
+PKGREVISION= 2
 DEPENDS+= libcxx>=23.1.4nb1:../../lang/libcxx
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
@@ -23,6 +24,7 @@ PKG_SUPPORTED_OPTIONS+= tests
 
 USE_LANGUAGES= c c++
 USE_CXX_FEATURES= c++17
+CMAKE_CONFIGURE_ARGS+= -DCMAKE_BUILD_TYPE=Release
 CMAKE_CONFIGURE_ARGS+= -DALLOW_EXTERNAL_SPIRV_TOOLS=ON
 CMAKE_CONFIGURE_ARGS+= -DENABLE_OPT=ON
 .if !empty(PKG_OPTIONS:Mtests)

@@ -6,11 +6,11 @@ BUILDLINK_TREE+=	glslang
 GLSLANG_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.glslang+=	glslang>=16.7.0
-BUILDLINK_ABI_DEPENDS.glslang+=	glslang>=16.7.0
+BUILDLINK_ABI_DEPENDS.glslang+=	glslang>=16.7.0nb1
 .include "../../mk/bsd.fast.prefs.mk"
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
-BUILDLINK_ABI_DEPENDS.glslang+=	glslang>=16.7.0nb1
+BUILDLINK_ABI_DEPENDS.glslang+=	glslang>=16.7.0nb2
 .endif
 BUILDLINK_PKGSRCDIR.glslang?=	../../graphics/glslang
 # The upstream CMake export validates its installed standalone target.

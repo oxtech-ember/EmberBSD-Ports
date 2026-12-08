@@ -17,7 +17,7 @@ include/glslang/SPIRV/spirv.hpp11
 include/glslang/build_info.h
 lib/cmake/glslang/glslang-config-version.cmake
 lib/cmake/glslang/glslang-config.cmake
-lib/cmake/glslang/glslang-targets-debug.cmake
+lib/cmake/glslang/glslang-targets-release.cmake
 lib/cmake/glslang/glslang-targets.cmake
 lib/libGenericCodeGen.a
 lib/libMachineIndependent.a
