@@ -1,0 +1,59 @@
+Update libbluray to the published VideoLAN tag.
+
+--- a/multimedia/libbluray/Makefile
++++ b/multimedia/libbluray/Makefile
+@@ -1,9 +1,17 @@
+ # $NetBSD: Makefile,v 1.45 2026/08/28 18:57:15 ryoon Exp $
+ 
+-DISTNAME=	libbluray-1.5.0
++DISTNAME=	libbluray-1.5.2
+ CATEGORIES=	multimedia
+-MASTER_SITES=	https://download.videolan.org/pub/videolan/libbluray/${PKGVERSION_NOREV}/
+-EXTRACT_SUFX=	.tar.xz
++MASTER_SITES=	https://code.videolan.org/videolan/libbluray/-/archive/${PKGVERSION_NOREV}/
++EXTRACT_SUFX=	.tar.bz2
++
++# A GitLab archive omits the libudfread submodule. Use its upstream gitlink.
++LIBUDFREAD_COMMIT=	139a2194525f2745b98a98e4d8fa627d07440176
++LIBUDFREAD_DISTFILE=	libudfread-${LIBUDFREAD_COMMIT}${EXTRACT_SUFX}
++DISTFILES=		${DEFAULT_DISTFILES} ${LIBUDFREAD_DISTFILE}
++SITES.${LIBUDFREAD_DISTFILE}=	https://code.videolan.org/videolan/libudfread/-/archive/${LIBUDFREAD_COMMIT}/
++EXTRACT_DIR.${LIBUDFREAD_DISTFILE}=	${WRKSRC}/contrib/libudfread
++EXTRACT_OPTS_TAR.${LIBUDFREAD_DISTFILE}=	--strip-components=1
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+ HOMEPAGE=	https://www.videolan.org/developers/libbluray.html
+@@ -11,7 +19,7 @@
+ LICENSE=	gnu-lgpl-v2.1
+ 
+ USE_TOOLS+=		pkg-config
+-MESON_ARGS+=		-Dbdj_jar=disabled
++MESON_ARGS+=		-Dbdj_jar=disabled -Dembed_udfread=true
+ PKGCONFIG_OVERRIDE+=	output/meson-private/libbluray.pc
+ 
+ # provide jni_md.h for other architectures
+@@ -22,10 +30,5 @@
+ .include "../../fonts/fontconfig/buildlink3.mk"
+ .include "../../graphics/freetype2/buildlink3.mk"
+ .include "../../textproc/libxml2/buildlink3.mk"
+-.include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/multimedia/libbluray/distinfo
++++ b/multimedia/libbluray/distinfo
+@@ -1,5 +1,8 @@
+ $NetBSD: distinfo,v 1.26 2026/08/28 18:57:15 ryoon Exp $
+ 
+-BLAKE2s (libbluray-1.5.0.tar.xz) = 579b870dac5d27d933376de007c289fa436b9b6789e80d7aedcd690f36cf0c95
+-SHA512 (libbluray-1.5.0.tar.xz) = f35d89097ad0c263ffa2102aba0068e7fe9b85afe27b14cf3c34ed6eff5876d1528aa8a62c3941b767353be2e1de4ae765f1402bd44af4544d922ffb69cea354
+-Size (libbluray-1.5.0.tar.xz) = 473072 bytes
++BLAKE2s (libbluray-1.5.2.tar.bz2) = fe90db1547d0a92deb1c4a2d71be20af38bd801616401a06ac5ac5dcddd410f2
++SHA512 (libbluray-1.5.2.tar.bz2) = 4bac02c3b37e13a4cc9543580cc7a678143ebf05ec91468d016786028184f139c00383d0e14d3e366e031f3100de29048ce9676dd57a1468a70cc7243d8ef40b
++Size (libbluray-1.5.2.tar.bz2) = 467267 bytes
++BLAKE2s (libudfread-139a2194525f2745b98a98e4d8fa627d07440176.tar.bz2) = 19cdefa788fcb7078edfa560110eb9d5fa223623936ba5641373e2533e4d38bc
++SHA512 (libudfread-139a2194525f2745b98a98e4d8fa627d07440176.tar.bz2) = 830e3a908c9bc5c8880018a48d1634b71475823d492c748e4ff54ba17789a1f8e6a3b963659f739ea79b54ea15f704152f7de38ef50b8392921028d0ef8f2a6d
++Size (libudfread-139a2194525f2745b98a98e4d8fa627d07440176.tar.bz2) = 28924 bytes
