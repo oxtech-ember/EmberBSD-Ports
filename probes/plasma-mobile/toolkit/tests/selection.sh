@@ -57,6 +57,7 @@ while IFS= read -r recipe; do
         misc/plasma6-kwrited|security/plasma6-ksshaskpass|\
         sysutils/plasma6-milou|x11/plasma6-kscreenlocker|\
         x11/plasma6-plasma-workspace|x11/plasma6-union|\
+        sysutils/plasma6-systemsettings|\
         x11/plasma6-kwin|x11/plasma6-kwin-qtwaylandscanner)
             version=6.8.4 ;;
         *) version=6.8.3 ;;
@@ -91,6 +92,7 @@ for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     misc/plasma6-kwrited security/plasma6-ksshaskpass \
     sysutils/plasma6-milou x11/plasma6-kscreenlocker \
     x11/plasma6-plasma-workspace x11/plasma6-union \
+    sysutils/plasma6-systemsettings \
     x11/plasma6-kwin x11/plasma6-kwin-qtwaylandscanner; do
     if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH="$recipe" PLASMAVER=6.8.3) > "$work/old-qualified-plasma.log" 2>&1; then exit 1; fi
     grep -q 'requires PLASMAVER=6.8.4' "$work/old-qualified-plasma.log"
