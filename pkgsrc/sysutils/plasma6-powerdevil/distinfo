@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:31 markd Exp $
 
-BLAKE2s (powerdevil-6.8.3.tar.xz) = b999a0491159c59603deefb7eca869750281fa4016c79dc306099b88bbf28c52
-SHA512 (powerdevil-6.8.3.tar.xz) = 2e32736123dca064925e9e3358af97efafe25e36a9d8689dd42f9ede69eec9436514431e04bdb0ddf681a5f7848daba740a18356ca36e6f2a1758a4c3c3d34cc
-Size (powerdevil-6.8.3.tar.xz) = 1263736 bytes
+BLAKE2s (powerdevil-6.8.4.tar.xz) = 4152ddd68f798aef639a19e78131b8a87d3c110f5cf12a19bc155bc96f19e3c4
+SHA512 (powerdevil-6.8.4.tar.xz) = 16f7a6bc23abea6e01a9ab5f5e70f19e268d7d37903be381371a002c45afe8b1231dbfc5958ada8c5a86a782540e204ec5c7d8569b226833a5a08e0d3661209b
+Size (powerdevil-6.8.4.tar.xz) = 1268564 bytes
 SHA1 (patch-daemon_CMakeLists.txt) = 06a1d2f64094cefb22110573b2c0cad2c54266d9
 SHA1 (patch-daemon_controllers_backlightbrightness.cpp) = 041c5bee7cc09fa106c53e6349156e99eae79262

@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:31 markd Exp $
 
-BLAKE2s (kactivitymanagerd-6.8.3.tar.xz) = ace39c50378c5c835d5a88b3027aed9069aeb309b9c401819bcca3ff023fa9fd
-SHA512 (kactivitymanagerd-6.8.3.tar.xz) = 35626d400c7d37152ea26aaeece069ac65772748038aa8a63c7495c8815cc8d952a3be61e5ca888553ccd0300a6f3a3c598eae822b2644db1f355341d702d22f
-Size (kactivitymanagerd-6.8.3.tar.xz) = 99292 bytes
+BLAKE2s (kactivitymanagerd-6.8.4.tar.xz) = c3eb5108f2dada62be870209e80942fc4f6adb96ea488acb09f1252222489bd0
+SHA512 (kactivitymanagerd-6.8.4.tar.xz) = 68ca286562e39f4a34fa2c18ef426f324bac9d2adc2982923df968d661ab160dc2840cba0aa832569ab1a5da4c086d6a22b6dac187cb124aa752eaa28b5a606d
+Size (kactivitymanagerd-6.8.4.tar.xz) = 99316 bytes
 SHA1 (patch-CMakeLists.txt) = ecad99b4b9caea0a4e5e47acc8eaec5088f0b64d
 SHA1 (patch-src_service_Application.cpp) = 51e744038515497be28d82739388889279ec2f02

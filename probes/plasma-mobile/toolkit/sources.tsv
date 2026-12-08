@@ -145,7 +145,7 @@ net/kdsoap-ws-discovery-client	kdsoap-ws-discovery-client-0.4.0.tar.xz	2cd247c01
 net/samba4	samba-4.25.1.tar.gz	7f367545bca69aa96897628f82f0f04d4b66b3bcb36cb978b9bb952c4b4c428d	https://download.samba.org/pub/samba/stable/samba-4.25.1.tar.gz
 print/poppler	poppler-26.12.0.tar.xz	1c15f3b4ce790e30bc3c4d32d98efb068a4d48701820ea377d257ced083be024	https://poppler.freedesktop.org/poppler-26.12.0.tar.xz
 textproc/catdoc	catdoc-0.95.tar.gz	514a84180352b6bf367c1d2499819dfa82b60d8c45777432fa643a5ed7d80796	http://ftp.wagner.pp.ru/pub/catdoc/catdoc-0.95.tar.gz
-x11/plasma6-kactivitymanagerd	kactivitymanagerd-6.8.3.tar.xz	ace8726d6a3f95769dd3c8614d4c0a432ce756bd60ab12584b2d13280db471f1	https://download.kde.org/stable/plasma/6.8.3/kactivitymanagerd-6.8.3.tar.xz
+x11/plasma6-kactivitymanagerd	kactivitymanagerd-6.8.4.tar.xz	42c4a8da0068870c16a06cfc4396e3162859317815d7129df98fd4efd35ed88c	https://download.kde.org/stable/plasma/6.8.4/kactivitymanagerd-6.8.4.tar.xz
 wayland/xwayland	xwayland-24.1.15.tar.xz	7311b4bcda22cfc19cb99680eb1c35cfc1ea885981310639f0429fe2948c122e	https://xorg.freedesktop.org/archive/individual/xserver/xwayland-24.1.15.tar.xz
 x11/libei	libei-1.6.0.tar.bz2	5ed6078fa63afd554cc04b1001675615da0ed8fe23b80492ab63403140b5a830	https://gitlab.freedesktop.org/libinput/libei/-/archive/1.6.0/libei-1.6.0.tar.bz2
 x11/libei	munit-fbbdf1467eb0d04a6ee465def2e529e4c87f2118.tar.gz	d0c8bf80b9804d4df5301bd428702352fe7e14f84f22027c3a2c084a0d9f69a7	https://github.com/nemequ/munit/archive/fbbdf1467eb0d04a6ee465def2e529e4c87f2118.tar.gz
@@ -255,7 +255,7 @@ sysutils/plasma6-plasma-firewall	plasma-firewall-6.8.3.tar.xz	de78d3c92f8808c776
 sysutils/plasma6-plasma-setup	plasma-setup-6.8.3.tar.xz	12c3562051fe099521b47f408633c649c8d96cc726f1629a81129ec12f895657	https://download.kde.org/stable/plasma/6.8.3/plasma-setup-6.8.3.tar.xz
 sysutils/plasma6-plasma-thunderbolt	plasma-thunderbolt-6.8.3.tar.xz	a9988d8c3e2217a8579484a654d95101fe2477a333ef25316b7696fe4242e6d7	https://download.kde.org/stable/plasma/6.8.3/plasma-thunderbolt-6.8.3.tar.xz
 sysutils/plasma6-plasma-vault	plasma-vault-6.8.3.tar.xz	98552279fa15995a1329455f42b8dd1e4397df9f3b95d8ffdfbd2255ce49ebe6	https://download.kde.org/stable/plasma/6.8.3/plasma-vault-6.8.3.tar.xz
-sysutils/plasma6-powerdevil	powerdevil-6.8.3.tar.xz	c197615be2f1b203ed715ea038e0bafd09d88f7faf3e7cdb5423a519fcfdfe6e	https://download.kde.org/stable/plasma/6.8.3/powerdevil-6.8.3.tar.xz
+sysutils/plasma6-powerdevil	powerdevil-6.8.4.tar.xz	a36bac1adc9819a93b8a5dcdb89e9b377c89af95be52012c4c4345a80addb224	https://download.kde.org/stable/plasma/6.8.4/powerdevil-6.8.4.tar.xz
 sysutils/plasma6-sddm-kcm	sddm-kcm-6.8.3.tar.xz	e7a069bb70f00af9fc0a4f65ddab9d28d55c209e84431f7dc3e9a444d4543186	https://download.kde.org/stable/plasma/6.8.3/sddm-kcm-6.8.3.tar.xz
 sysutils/plasma6-systemmonitor	plasma-systemmonitor-6.8.3.tar.xz	f368f843bd0d9d0cd261cda627a98b404268fca6a7e15bad9f69d8e050b004ed	https://download.kde.org/stable/plasma/6.8.3/plasma-systemmonitor-6.8.3.tar.xz
 sysutils/plasma6-systemsettings	systemsettings-6.8.4.tar.xz	08e5995f07aa7cf534f68816b98eea6ee2d2dafcc8dcef2bc0556c9079a3b404	https://download.kde.org/stable/plasma/6.8.4/systemsettings-6.8.4.tar.xz
