@@ -1,6 +1,6 @@
 # Origin: EmberBSD contributors (AI-assisted); common upstream DOMPurify.
-DISTNAME= dompurify-3.5.0
-PKGNAME= node-dompurify-3.5.0
+DISTNAME= dompurify-3.5.1
+PKGNAME= node-dompurify-3.5.1
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/dompurify/-/
 EXTRACT_SUFX= .tgz

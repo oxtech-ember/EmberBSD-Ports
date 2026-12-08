@@ -23,7 +23,7 @@ Origin: EmberBSD contributors (AI-assisted).
        <span id="startDate" class="start-brand-date"></span>
      </div>
    </header>
-@@ -188,7 +188,7 @@
+@@ -198,17 +198,14 @@
          </aside>
        </span>
        <span id="patronCallout" class="patron-pill js-patron-callout" hidden>
@@ -32,7 +32,31 @@ Origin: EmberBSD contributors (AI-assisted).
          <button id="patronCalloutHide" class="start-pill-close" type="button" aria-label="Hide the Blanc Patron invitation for 90 days" data-i18n-aria-label="newtab.patron.hide">
            <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6"></path></svg>
          </button>
-@@ -366,8 +366,8 @@
+       </span>
+       <button id="blancmailPromoPill" class="blancmail-promo blancmail-promo-pill" type="button" aria-controls="blancmailPromo" aria-expanded="false" aria-label="Show the Blancmail invitation" data-i18n-aria-label="newtab.blancmail.expand" hidden>
+-        <img class="blancmail-promo-pill-sunrise" src="sunrise-mark.png" width="16" height="16" alt="" />
+-        <picture class="blancmail-promo-pill-mark">
+-          <source srcset="blancmail-lettering-dark.svg" media="(prefers-color-scheme: dark)" />
+-          <img src="blancmail-lettering-light.svg" width="636" height="103" alt="" />
+-        </picture>
++        <img class="blancmail-promo-pill-sunrise" src="ember-browser.png" width="16" height="16" alt="" />
++        <span class="blancmail-promo-pill-mark">Blancmail</span>
+         <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 6.5l3-3 3 3"></path></svg>
+       </button>
+       <span id="whatsNew" class="whats-new-pill js-whats-new" hidden>
+@@ -385,10 +382,7 @@
+     <button id="blancmailPromoMinimize" class="blancmail-promo-minimize" type="button" aria-label="Minimize the Blancmail invitation" data-i18n-aria-label="newtab.blancmail.minimize">
+       <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"></path></svg>
+     </button>
+-    <picture class="blancmail-promo-wordmark">
+-      <source srcset="blancmail-wordmark-dark.svg" media="(prefers-color-scheme: dark)" />
+-      <img src="blancmail-wordmark-light.svg" width="650" height="205" alt="Blancmail" data-i18n-alt="newtab.blancmail.name" />
+-    </picture>
++    <span class="blancmail-promo-wordmark">Blancmail</span>
+     <h2 id="blancmailPromoTitle" class="blancmail-promo-title" data-i18n="newtab.blancmail.title">Private email from Blanc is coming.</h2>
+     <p id="blancmailPromoBody" class="blancmail-promo-body"></p>
+     <a id="blancmailPromoReserve" class="blancmail-promo-reserve" href="https://blanc.day/mail/reserve" data-i18n="newtab.blancmail.reserve">Reserve your address</a>
+@@ -410,8 +404,8 @@
            <span class="ob-tile"><svg viewBox="0 0 16 16" width="20" height="20"><circle cx="8" cy="8" r="5.75"></circle><path d="M2.5 8h11M8 2.25c-1.8 1.6-2.7 3.5-2.7 5.75S6.2 12.15 8 13.75c1.8-1.6 2.7-3.5 2.7-5.75S9.8 3.85 8 2.25z"></path></svg></span>
            <span class="ob-tile"><svg viewBox="0 0 16 16" width="20" height="20"><path d="M2.75 12.5c0-4.5 2.5-8.25 5.25-8.25s5.25 3.75 5.25 8.25"></path><path d="M8 4.25V2.5M5 12.5h6"></path></svg></span>
            <picture class="ob-app-icon">
@@ -43,7 +67,7 @@ Origin: EmberBSD contributors (AI-assisted).
            </picture>
            <span class="ob-tile"><svg viewBox="0 0 16 16" width="20" height="20"><rect x="2.75" y="3.25" width="10.5" height="9.5" rx="1.5"></rect><path d="M2.75 6h10.5M5 4.6h.01M6.8 4.6h.01"></path></svg></span>
            <span class="ob-tile"><svg viewBox="0 0 16 16" width="20" height="20"><path d="M3.5 11.5c-.6-1-1-2.2-1-3.5a5.5 5.5 0 1 1 11 0c0 1.3-.4 2.5-1 3.5"></path><circle cx="8" cy="8" r="1.75"></circle><path d="M8 9.75V13"></path></svg></span>
-@@ -381,8 +381,8 @@
+@@ -425,8 +419,8 @@
            <span class="ob-tile ob-tile-sm"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M8 13.25C4.6 11 2.75 8.9 2.75 6.6a2.85 2.85 0 0 1 5.25-1.54A2.85 2.85 0 0 1 13.25 6.6c0 2.3-1.85 4.4-5.25 6.65z"></path></svg></span>
            <svg class="ob-arrow" viewBox="0 0 16 16" width="20" height="20"><path d="M2.5 8h11M10.25 4.75 13.5 8l-3.25 3.25"></path></svg>
            <picture class="ob-app-icon ob-app-icon-sm">
@@ -54,7 +78,7 @@ Origin: EmberBSD contributors (AI-assisted).
            </picture>
          </div>
          <h1 data-i18n="onboarding.import.title">Bring your bookmarks</h1>
-@@ -430,7 +430,7 @@
+@@ -474,7 +468,7 @@
            <span data-i18n="onboarding.privacy.suggestions">Search suggestions<small>Eligible typed prefixes go to your selected search provider, including Google if selected. Private tabs and recognized sensitive-looking text are excluded.</small></span>
            <button id="obSuggestions" class="ob-toggle" type="button" role="switch" aria-checked="true" aria-label="Search suggestions" data-i18n-aria-label="onboarding.privacy.suggestionsLabel"><span class="ob-knob"></span></button>
          </div>
@@ -63,7 +87,7 @@ Origin: EmberBSD contributors (AI-assisted).
            <span data-i18n="onboarding.privacy.ping">Help improve Blanc<small>Pseudonymous launch and feature counts go to Blanc’s Cloudflare collector and its optional Google Analytics mirror: random install/session IDs (install ID hashed by the collector), version, platform, architecture, coarse OS and fixed feature names. No browsing data; private-tab feature activity is excluded.</small></span>
            <button id="obPing" class="ob-toggle" type="button" role="switch" aria-checked="true" aria-label="Help improve Blanc" data-i18n-aria-label="onboarding.privacy.pingLabel"><span class="ob-knob"></span></button>
          </div>
-@@ -459,17 +459,7 @@
+@@ -503,17 +497,7 @@
      </div>
    </div>
  

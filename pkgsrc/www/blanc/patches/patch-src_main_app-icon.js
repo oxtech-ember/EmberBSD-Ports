@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main/app-icon.js
 +++ src/main/app-icon.js
-@@ -49,8 +49,8 @@
+@@ -50,8 +50,8 @@
    platform = process.platform,
    projectRoot = path.join(__dirname, '../..'),
  }) {
@@ -16,7 +16,7 @@ Origin: EmberBSD contributors (AI-assisted).
  }
  
  /**
-@@ -77,40 +77,10 @@
+@@ -78,40 +78,10 @@
  }) {
    if (platform !== 'darwin' || !app.dock) return null;
  
@@ -59,7 +59,7 @@ Origin: EmberBSD contributors (AI-assisted).
  }
  
  /**
-@@ -144,15 +114,7 @@
+@@ -145,15 +115,7 @@
    const targetFor = ({
      appIcon, developmentPreviewPath = null, developmentDarkPreviewPath = null, darkAppearance = false, iconStyle = null,
    }) => {

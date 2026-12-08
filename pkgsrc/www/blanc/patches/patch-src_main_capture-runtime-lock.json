@@ -5,7 +5,7 @@ Keep all runtime and permission bytes unchanged. The NetBSD baseline
 identifies imported source; it does not claim multimedia acceptance.
 Origin: EmberBSD (AI-assisted), based on Blanc v1.25.0; not submitted upstream.
 
---- src/main/capture-runtime-lock.json.orig
+--- src/main/capture-runtime-lock.json
 +++ src/main/capture-runtime-lock.json
 @@ -3,7 +3,8 @@
    "baselines": {

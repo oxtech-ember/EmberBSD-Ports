@@ -4,7 +4,7 @@ Use the independent Ember Browser identity. Origin: EmberBSD (AI-assisted).
 
 --- src/renderer/pages/mahjong.css
 +++ src/renderer/pages/mahjong.css
-@@ -197,7 +197,7 @@
+@@ -208,7 +208,7 @@
    height: 24px;
    flex: none;
    display: block;
@@ -12,4 +12,4 @@ Use the independent Ember Browser identity. Origin: EmberBSD (AI-assisted).
 +  background: url("ember-browser.svg") center / contain no-repeat;
  }
  
- .mj-title:hover { color: var(--mj-brass-bright); }
+ .mj-title:hover { color: var(--mj-accent-ink); }

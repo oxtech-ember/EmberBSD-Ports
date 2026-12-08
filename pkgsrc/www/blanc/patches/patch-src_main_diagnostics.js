@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main/diagnostics.js
 +++ src/main/diagnostics.js
-@@ -92,7 +92,7 @@
+@@ -101,7 +101,7 @@
      const date = new Date().toISOString().slice(0, 10);
      const picked = await dialog.showSaveDialog(parent ?? undefined, {
        title: t('diagnostics.export.title'),

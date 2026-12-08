@@ -4,7 +4,7 @@ Use the independent Ember Browser identity. Origin: EmberBSD (AI-assisted).
 
 --- src/renderer/styles.css
 +++ src/renderer/styles.css
-@@ -1556,8 +1556,8 @@
+@@ -2068,8 +2068,8 @@
     the retired B. */
  .favicon.internal {
    background: var(--text);
@@ -15,7 +15,7 @@ Use the independent Ember Browser identity. Origin: EmberBSD (AI-assisted).
  }
  .favicon.loading {
    background: transparent;
-@@ -1635,8 +1635,8 @@
+@@ -2147,8 +2147,8 @@
    position: absolute;
    inset: 3px;
    background: var(--text);
@@ -26,3 +26,23 @@ Use the independent Ember Browser identity. Origin: EmberBSD (AI-assisted).
  }
  /* Keep internal tabs anonymous when their dot blooms inside the Island too. */
  #islandPill .dot-peek.internal::after {
+@@ -4856,7 +4856,7 @@
+   width: 20px;
+   height: 20px;
+   border-radius: 5px;
+-  background: url("pages/player-mark.png") center / cover no-repeat;
++  background: url("pages/ember-browser.png") center / cover no-repeat;
+   flex: 0 0 auto;
+ }
+ 
+@@ -4886,8 +4886,8 @@
+   width: 14px;
+   height: 14px;
+   background: currentColor;
+-  -webkit-mask: url("pages/sunrise-favicon-mark.png") center / contain no-repeat;
+-  mask: url("pages/sunrise-favicon-mark.png") center / contain no-repeat;
++  -webkit-mask: url("pages/ember-browser.png") center / contain no-repeat;
++  mask: url("pages/ember-browser.png") center / contain no-repeat;
+ }
+ 
+ /* One line under the Island, part of the chrome band (the page sits below it

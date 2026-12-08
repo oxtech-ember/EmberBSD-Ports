@@ -1,0 +1,27 @@
+$NetBSD$
+
+Keep the independent Ember Browser identity and artwork.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- src/renderer/pages/player-home.css
++++ src/renderer/pages/player-home.css
+@@ -35,7 +35,7 @@
+   width: 64px;
+   height: 64px;
+   border-radius: 15px;
+-  background: url("player-mark.png") center / cover no-repeat;
++  background: url("ember-browser.png") center / cover no-repeat;
+ }
+ .player-home-head h1 { margin: 0; font-size: 18px; font-weight: 650; }
+ .player-home-head p { margin: 0; max-width: 320px; font-size: 13px; color: var(--player-text-dim); }
+@@ -120,8 +120,8 @@
+   width: 14px;
+   height: 14px;
+   background: currentColor;
+-  -webkit-mask: url("sunrise-favicon-mark.png") center / contain no-repeat;
+-  mask: url("sunrise-favicon-mark.png") center / contain no-repeat;
++  -webkit-mask: url("ember-browser.png") center / contain no-repeat;
++  mask: url("ember-browser.png") center / contain no-repeat;
+ }
+ :is(.player-home-open, .player-home-remove, .player-home-blanc):focus-visible {
+   outline: 2px solid var(--player-accent);

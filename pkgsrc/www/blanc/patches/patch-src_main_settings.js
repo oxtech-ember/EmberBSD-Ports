@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main/settings.js
 +++ src/main/settings.js
-@@ -316,10 +316,8 @@
+@@ -343,10 +343,8 @@
    // never a password or service-account token, and never Profile Synced.
    onePasswordEnabled: false,
    onePasswordAccount: '',

@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/renderer/overlay.js
 +++ src/renderer/overlay.js
-@@ -3303,7 +3303,7 @@
+@@ -3371,7 +3371,7 @@
    shieldPopRouteToggle.addEventListener('click', () => {
      window.browserAPI.routeActiveSite('toggle');
    });

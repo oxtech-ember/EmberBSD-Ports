@@ -98,6 +98,6 @@ Origin: EmberBSD (AI-assisted), based on Blanc v1.25.0; not submitted upstream.
 +  assert.equal(child.status, 0, child.stderr || child.stdout || String(child.error));
 +  const result = JSON.parse(child.stdout);
 +  assert.equal(result.platform, 'netbsd');
-+  assert.equal(result.sharedLocks, 14);
++  assert.equal(result.sharedLocks, 15);
 +  assert.equal(result.mediaAcceptance, 'not tested');
 +});

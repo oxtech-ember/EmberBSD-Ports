@@ -5,10 +5,10 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/renderer/pages/pages.css
 +++ src/renderer/pages/pages.css
-@@ -5565,3 +5565,9 @@
- 
- .shared-spaces-notice { position: fixed; inset: auto 24px 24px auto; max-width: 28rem; padding: 1rem; border-radius: 16px; background: var(--surface, #fff); color: var(--text, #222); box-shadow: 0 8px 32px #0003; z-index: 100; }
- .shared-spaces-notice button { margin-inline-end: .5rem; }
+@@ -6997,3 +6997,9 @@
+   background: inherit;
+   background-attachment: scroll;
+ }
 +
 +/* Independent launch mark; the upstream sunrise artwork is not used. */
 +.ember-launch:not([hidden]) { display: grid; place-items: center; background: #182631; animation: ember-launch-out 2.6s both; }

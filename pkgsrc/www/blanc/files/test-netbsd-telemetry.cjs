@@ -12,7 +12,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ember-telemetry-'));
 const originalLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { app: {
-    getPath: () => profile, getVersion: () => '1.46.0', isPackaged: true, on: () => {},
+    getPath: () => profile, getVersion: () => '1.56.0', isPackaged: true, on: () => {},
   } };
   return originalLoad.call(this, request, parent, isMain);
 };
@@ -26,7 +26,7 @@ try {
   const options = {
     isPackaged: () => true,
     fetchImpl: (url, request) => { posts.push({ url, request }); return Promise.resolve({ ok: true }); },
-    getInstallId: () => 'test-id', getVersion: () => '1.46.0', platform: 'netbsd', arch: 'x64',
+    getInstallId: () => 'test-id', getVersion: () => '1.56.0', platform: 'netbsd', arch: 'x64',
     getSystemVersion: () => '10', makeSessionId: () => 1, newtabLayouts: [],
   };
   const sender = telemetry.createTelemetrySender(options);

@@ -5,7 +5,7 @@ Keep all runtime and permission bytes unchanged. The NetBSD baseline
 identifies imported source; it does not claim multimedia acceptance.
 Origin: EmberBSD (AI-assisted), based on Blanc v1.25.0; not submitted upstream.
 
---- src/main/capture-platform.js.orig
+--- src/main/capture-platform.js
 +++ src/main/capture-platform.js
 @@ -25,10 +25,20 @@
    helper: 'display-capture-helper.js',
