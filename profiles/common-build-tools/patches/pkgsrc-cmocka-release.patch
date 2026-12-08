@@ -1,0 +1,65 @@
+Update cmocka to the current release.
+
+--- a/devel/cmocka/Makefile
++++ b/devel/cmocka/Makefile
+@@ -1,6 +1,6 @@
+ # $NetBSD: Makefile,v 1.15 2026/06/11 07:20:58 wiz Exp $
+ 
+-DISTNAME=	cmocka-2.0.2
++DISTNAME=	cmocka-2.0.4
+ CATEGORIES=	devel
+ MASTER_SITES=	https://cmocka.org/files/${PKGVERSION_NOREV:R}/
+ EXTRACT_SUFX=	.tar.xz
+@@ -11,10 +11,5 @@
+ LICENSE=	apache-2.0
+ 
+ .include "../../devel/cmake/build.mk"
+-.include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/cmocka/patches/patch-include_cmocka.h
++++ /dev/null
+@@ -1,18 +0,0 @@
+-$NetBSD: patch-include_cmocka.h,v 1.5 2026/06/15 19:04:11 gdt Exp $
+-
+-Do not use __attribute__ access on gcc < 12, per upstream bug report,
+-accessible by the awesome new gitlab URL syntax below:
+-
+-https://gitlab.com/cmocka/cmocka/-/work_items?show=eyJpaWQiOiIxMTUiLCJmdWxsX3BhdGgiOiJjbW9ja2EvY21vY2thIiwiaWQiOjE4ODEyODQ4Mn0%3D  
+-
+---- include/cmocka.h.orig	2026-06-15 18:50:53.821237385 +0000
+-+++ include/cmocka.h
+-@@ -251,7 +251,7 @@ extern "C" {
+-  * https://gcc.gnu.org/onlinedocs/gcc-12.2.0/gcc/Common-Function-Attributes.html#Common-Function-Attributes
+-  */
+- #ifdef __has_attribute
+--#if __has_attribute(access)
+-+#if __has_attribute(access) && (!__GNUC__ || __GNUC__ >= 12)
+- #define CMOCKA_NO_ACCESS_ATTRIBUTE \
+-     __attribute__((access(none, 1), access(none, 2)))
+- #endif
+--- a/devel/cmocka/distinfo
++++ b/devel/cmocka/distinfo
+@@ -1,6 +1,5 @@
+ $NetBSD: distinfo,v 1.15 2026/06/15 19:04:10 gdt Exp $
+ 
+-BLAKE2s (cmocka-2.0.2.tar.xz) = 8e8d3539ead9c0debd8091421589b33e6a731178026cc46eb5f282a762f18638
+-SHA512 (cmocka-2.0.2.tar.xz) = d02d65f0881f18f30b9e46c325acfa349261339daa2c1bf3a4e6360976f13b31588e997415197220f6def156f77d9864994d4e3cfd09c8f16a8594d0a4789a16
+-Size (cmocka-2.0.2.tar.xz) = 121144 bytes
+-SHA1 (patch-include_cmocka.h) = 71df53d3bbd2cf709a46cc533b0ebf2745244f80
++BLAKE2s (cmocka-2.0.4.tar.xz) = daf42c5c3f2b78272912ba01689f234cde3a2f000077e7b755797aca64464a0e
++SHA512 (cmocka-2.0.4.tar.xz) = 41aa9be402886145488c0dcb5465d3c0210c60a231a63bd8123e67c0aea5cb8a1a55e0fcb54f6337e6ca588b694387cd0e76996d6d9d559294b380494c7188da
++Size (cmocka-2.0.4.tar.xz) = 122112 bytes
+--- a/devel/cmocka/PLIST
++++ b/devel/cmocka/PLIST
+@@ -8,5 +8,5 @@
+ lib/cmake/cmocka/cmocka-targets.cmake
+ lib/libcmocka.so
+ lib/libcmocka.so.0
+-lib/libcmocka.so.1.0.2
++lib/libcmocka.so.1.0.4
+ lib/pkgconfig/cmocka.pc
