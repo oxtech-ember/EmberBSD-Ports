@@ -14,7 +14,7 @@ _EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxy
     sysutils/plasma6-kinfocenter \
     devel/plasma6-plasma-sdk \
     x11/plasma6-plasma-integration \
-    sysutils/plasma6-milou x11/plasma6-kscreenlocker \
+    sysutils/plasma6-milou x11/plasma6-kscreenlocker sysutils/kup \
     misc/plasma6-xdg-desktop-portal-kde x11/plasma6-krdp \
     graphics/plasma6-oxygen graphics/plasma6-qqc2-breeze-style multimedia/plasma6-kpipewire \
     print/plasma6-print-manager security/plasma6-kwallet-pam security/plasma6-polkit-kde-agent \
@@ -99,7 +99,7 @@ _EMBERBSD_PLASMA6_RECIPES= audio/plasma6-plasma-pa devel/plasma6-kwayland time/p
     misc/plasma6-xdg-desktop-portal-kde \
     security/plasma6-polkit-kde-agent \
     x11/plasma6-plasma-integration \
-    sysutils/plasma6-kde-cli-tools
+    sysutils/plasma6-kde-cli-tools sysutils/kup
 .if empty(_EMBERBSD_PLASMA6_RECIPES:M${PKGPATH})
 PKG_FAIL_REASON+= "Plasma 6 recipe ${PKGPATH} is not prepared in the common toolkit"
 .endif

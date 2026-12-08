@@ -1,5 +1,6 @@
 $NetBSD$
 
-BLAKE2s (kup-0.10.0.tar.xz) = 7dd7a5a537dca943df1f1142bae46c4a82988c87e2c114ed6e1cf4663d36b497
-SHA512 (kup-0.10.0.tar.xz) = 3ee5241b4e918488cd4e6d2d54474bafa23749c9bf7132639ca3683ec0723eabb0626df7233f898f97bc0403fca36c7431386b37e1e3d4389d4ef614f5c916c9
-Size (kup-0.10.0.tar.xz) = 243176 bytes
+BLAKE2s (kup-6.8.4.tar.xz) = 3609378003fde154eb0051d7b4409ef780d1d4800253714d77e6a4b6329d0454
+SHA512 (kup-6.8.4.tar.xz) = cea9facb497d528862ed5a6f608cdb0651cf27e2520fb86229dbb0709ac886aa66cb463a3977e25ed7270a1a0871a7bc59e398ccec2ef9ab43ecfe535d0d673f
+Size (kup-6.8.4.tar.xz) = 303824 bytes
+SHA1 (patch-settings_kupsettings.cpp) = a0be711dfcea056dfb3b0c9cd229adfe900d2a29
