@@ -10,5 +10,6 @@
 # used by security/kf6-kauth/cross-tools.mk
 .if !defined(KDE_CROSS_TOOLING_MK)
 KDE_CROSS_TOOLING_MK=	yes
-CMAKE_CONFIGURE_ARGS+=	-DKF6_HOST_TOOLING=${TOOLBASE}/lib/cmake
+KDE_HOST_TOOLING?=	${TOOLBASE}/lib/cmake
+CMAKE_CONFIGURE_ARGS+=	-DKF6_HOST_TOOLING=${KDE_HOST_TOOLING:Q}
 .endif
