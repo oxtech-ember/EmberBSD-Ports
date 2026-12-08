@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.19 2026/07/22 17:33:07 ryoon Exp $
 
-DISTNAME=	dav1d-1.5.4
+DISTNAME=	dav1d-1.5.5
 CATEGORIES=	multimedia
 MASTER_SITES=	https://downloads.videolan.org/pub/videolan/dav1d/${PKGVERSION_NOREV}/
 EXTRACT_SUFX=	.tar.xz
@@ -36,7 +36,6 @@ post-install:
 BUILDLINK_DEPMETHOD.xxhash?=	build
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	1	# Record the base libc SONAME.
 .endif
 
 .include "../../mk/bsd.pkg.mk"
