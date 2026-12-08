@@ -1,10 +1,10 @@
-<!-- EmberBSD GI dump 1
+<!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-x86_64
 recipe: devel/glib2-introspection
-package: glib2-introspection-2.90.1
+package: glib2-introspection-2.90.2
 program: Gio-2.0
-types-sha256: 8c2eec9007fa0595568907d2df844a17eea911411900e13bc1ffa5a403fc6dbd
-dump-sha256: 98fa1dec3b72e9595a4bf9071c5ce2fd746afcbea13df7d35dae19cab382c4c1
+types-sha256: b09a72c6dfae534b8913cbc2c77326f483827e38cb6914877ab9a4cdb499d825
+dump-sha256: 3a4717b600245e5a57515cb1c07ac36a810f8ac4575331eb4dad7a072e3b159e
 -->
 <?xml version="1.0"?>
 <dump>
@@ -851,6 +851,7 @@ dump-sha256: 98fa1dec3b72e9595a4bf9071c5ce2fd746afcbea13df7d35dae19cab382c4c1
     <property name="exit-on-close" type="gboolean" flags="227" default-value="FALSE"/>
     <property name="capabilities" type="GDBusCapabilityFlags" flags="225" default-value="G_DBUS_CAPABILITY_FLAGS_NONE"/>
     <property name="authentication-observer" type="GDBusAuthObserver" flags="234"/>
+    <property name="max-message-unix-fds" type="guint" flags="235" default-value="253"/>
     <signal name="closed" return="void" when="last">
       <param type="gboolean"/>
       <param type="GError"/>
@@ -979,6 +980,7 @@ dump-sha256: 98fa1dec3b72e9595a4bf9071c5ce2fd746afcbea13df7d35dae19cab382c4c1
     <property name="guid" type="gchararray" flags="235" default-value="NULL"/>
     <property name="active" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="authentication-observer" type="GDBusAuthObserver" flags="235"/>
+    <property name="max-message-unix-fds" type="guint" flags="235" default-value="253"/>
     <signal name="new-connection" return="gboolean" when="last">
       <param type="GDBusConnection"/>
     </signal>
