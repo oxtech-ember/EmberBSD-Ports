@@ -92,6 +92,7 @@ Prepare these separate directories, outside Git:
   requires this package. The registered native package then satisfies the
   `cmake>=4.4.4` tool dependencies of cross packages. Do not use a CMake from
   another package manager.
+- `devel/ccache` installed in the native host prefix (`bmake -C export/devel/ccache MAKECONF=`*host*`/etc/mk.conf package-install`). Every Clang cross build uses it; without it the package fails with a clear message. See "ccache" below.
 - A target sysroot with headers, complete base libraries and development
   files (including `libintl`), the selected compiler family's coherent runtime
   provider and target package database.
@@ -960,6 +961,35 @@ On macOS, create transfer archives with
 otherwise become unintended test inputs on NetBSD. Do not count a host
 execution or version string as target acceptance. The [Libtool record](../libtool.md)
 explains source regeneration and target script conversion.
+
+## ccache
+
+Every Clang cross build compiles through `ccache` from the host prefix
+(`PKGSRC_COMPILER=ccache clang`). There is one cache layout and no switch:
+
+- The cache is `cache/ccache/ID-TRIPLET` next to the host prefix, for example
+  `cache/ccache/3154637512-aarch64--netbsd`, with a limit of 20 GB.
+  `ID` is the checksum of the host `llvm-*` package name and
+  `commands/commands.json` of the selected cross tools. A rebuilt or
+  reconfigured compiler starts another cache and never reuses its objects.
+- `CCACHE_BASEDIR` is the work object directory and `CCACHE_NOHASHDIR` is set,
+  so the same sources hit the cache in any work directory. The cross compiler
+  is a launcher, so `CCACHE_COMPILERTYPE=clang` names its type.
+- `CCACHE_BASE` is the host prefix spelled as `PREFIX/.`. pkgsrc adds a
+  `devel/ccache3` tool dependency to every package when it equals `TOOLBASE`
+  as a string; this spelling avoids that.
+- ccache is not an input of a package. The digest and the llvm reuse check
+  evaluate the recipe with `EMBERBSD_KEY_QUERY=yes` or
+  `EMBERBSD_LLVM_REUSE_QUERY=yes`, where the profile adds no ccache. Turning
+  ccache on or off, or moving the cache, rebuilds nothing.
+
+`python3 -B tests/cross-ccache.py --bmake BMAKE --work-parent DIR` checks the
+block with bmake: the missing-ccache failure, the chain, the fixed cache
+layout and variables, the cache following the compiler identity, and the two
+queries seeing no ccache. `tests/ccache-doc-option.py` checks that the
+`devel/ccache` recipe builds without Ruby unless its `doc` option is set.
+`scripts/tests/cross-bulk-revision-metadata.sh` also checks that the digest
+query carries `EMBERBSD_KEY_QUERY=yes`.
 
 ## Revision-only changes
 

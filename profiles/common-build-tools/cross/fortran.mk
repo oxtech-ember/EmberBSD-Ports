@@ -7,7 +7,7 @@
 .include "${PKGSRCDIR}/EMBERBSD-METADATA-GOALS.MK"
 .if ${TOOLS_USE_CROSS_COMPILE:Uno:tl} == "yes" && \
     ${EMBERBSD_CROSS_COMPILER_FAMILY:Uclang} == "clang" && \
-    ${PKGSRC_COMPILER} != "clang"
+    ${PKGSRC_COMPILER:[-1]} != "clang"
 .error The selected Clang cross profile does not permit a package compiler substitution
 .endif
 _EMBER_FLANG_MODE=
