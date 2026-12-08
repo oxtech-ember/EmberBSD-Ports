@@ -1,6 +1,6 @@
 $NetBSD$
 
-BLAKE2s (plasma-browser-integration-6.8.3.tar.xz) = 57ff6964e49fc372bfe312ed7bf2d81402d41e594089cebf01a0ea57a55f6c82
-SHA512 (plasma-browser-integration-6.8.3.tar.xz) = a3644b022683dfe9be1062bcee3511a8f1a87e9a506b3f7947b078a77480c94d0a0eb3bf7c8368c9b9731cd78e8aec20226aff81db4b803bef48386aef7c1951
-Size (plasma-browser-integration-6.8.3.tar.xz) = 249216 bytes
+BLAKE2s (plasma-browser-integration-6.8.4.tar.xz) = 75d0c21b271ffa6d273d6f01f46e923d0ac8f54e86317644ef2024503b8f9a12
+SHA512 (plasma-browser-integration-6.8.4.tar.xz) = 81daf7b71661bfa88e721ceaac0d74b75bfc7dd1623816b78b0fc21ceb88255873a80779cce1730193adc8a39db9d4c4808d755fe4ca0b438bea7381b64d7484
+Size (plasma-browser-integration-6.8.4.tar.xz) = 249324 bytes
 SHA1 (patch-CMakeLists.txt) = c015d73c5b4a1ba82907ee0391fe5ff02db3c779

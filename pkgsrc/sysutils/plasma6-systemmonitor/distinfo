@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-systemmonitor-6.8.3.tar.xz) = 262fa2315ad85addbd861ad7d3cc4dbc3be6fb8336dc4e57cb0a4491b121166b
-SHA512 (plasma-systemmonitor-6.8.3.tar.xz) = f9b9f138e90e775a611ea61bc2f7457beebe66ca02fa3182cd86cf462c5dd08943ff4568497862f304d8a795c8aa0e8da2d7ced3d2c6a0865322306f0280ff33
-Size (plasma-systemmonitor-6.8.3.tar.xz) = 257368 bytes
+BLAKE2s (plasma-systemmonitor-6.8.4.tar.xz) = e18ffe97ce7596aaff8f9acf95ad45f790d6f2c37a92b62b19339e251aef4c52
+SHA512 (plasma-systemmonitor-6.8.4.tar.xz) = 643a5f4b9d9d008b226c2741b79e13dd441d26a6cb8bdfad76f9b9bee4ce24ab77d4e37b67da70e8442099d7231a0e6db5c07a083ec5a49bec0403aac540dca8
+Size (plasma-systemmonitor-6.8.4.tar.xz) = 257420 bytes

@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-vault-6.8.3.tar.xz) = b35ce133839c68b6bd6994c8ac72cbdae73e497bb71afcf1365bb058cc548195
-SHA512 (plasma-vault-6.8.3.tar.xz) = b8a0c7992774ede7ca94ba8c3fe36eaa29b220e955d028c9488c8483f1c3dd1444b121ecc46816aed52d509fb2c7f98db0970aff6976308d26bd48fa003472c2
-Size (plasma-vault-6.8.3.tar.xz) = 204688 bytes
+BLAKE2s (plasma-vault-6.8.4.tar.xz) = 9cdb1caf897edd67518f977b9f0e98335b788222c77e1a1a3d7ea49c8c29d909
+SHA512 (plasma-vault-6.8.4.tar.xz) = 4dcaa36aad3d56bfb8569a6c447ab050b514b9e2f2d1eb78dacf88230074bc4431320a13e4cb8871d00e9bedfce7f0c717c5b4dc63c8dee41b97073f50b0ccb6
+Size (plasma-vault-6.8.4.tar.xz) = 204700 bytes

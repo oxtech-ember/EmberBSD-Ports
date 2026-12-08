@@ -244,7 +244,7 @@ print/plasma6-print-manager	print-manager-6.8.4.tar.xz	f739ec4991c4caf69f38fffb6
 security/plasma6-ksshaskpass	ksshaskpass-6.8.4.tar.xz	f5b166a115db5b7a526e2cd810941e6bd72e8697b23c57c487a05258dee52a6f	https://download.kde.org/stable/plasma/6.8.4/ksshaskpass-6.8.4.tar.xz
 security/plasma6-kwallet-pam	kwallet-pam-6.8.4.tar.xz	bcbb0ae9a6c2b28f79d8b33a656d411d042cf8436046bb0e66779f0695ea8210	https://download.kde.org/stable/plasma/6.8.4/kwallet-pam-6.8.4.tar.xz
 security/plasma6-polkit-kde-agent	polkit-kde-agent-1-6.8.4.tar.xz	c0a36d7864ce08d8e34f11c910c933afb1f0374e7add85dc6bf1852c1d9277a1	https://download.kde.org/stable/plasma/6.8.4/polkit-kde-agent-1-6.8.4.tar.xz
-sysutils/plasma6-drkonqi	drkonqi-6.8.3.tar.xz	a2072dcfeaae0d948fab951876653ea0036984c7b13a2fe2064dcc9dad7807c6	https://download.kde.org/stable/plasma/6.8.3/drkonqi-6.8.3.tar.xz
+sysutils/plasma6-drkonqi	drkonqi-6.8.4.tar.xz	5036cb773a80eb14076843288aa46c6f30abbc17344f0fb326e0a33d0acb6bd3	https://download.kde.org/stable/plasma/6.8.4/drkonqi-6.8.4.tar.xz
 sysutils/plasma6-flatpak-kcm	flatpak-kcm-6.8.3.tar.xz	3433d819c8bd449625ce90012317e47f669f23f91cdfdf28d5328024209a77b5	https://download.kde.org/stable/plasma/6.8.3/flatpak-kcm-6.8.3.tar.xz
 sysutils/plasma6-kde-cli-tools	kde-cli-tools-6.8.3.tar.xz	2d702d018e895ecf879d5827d75944563a12ab27244f231bab6c5a40c7656c76	https://download.kde.org/stable/plasma/6.8.3/kde-cli-tools-6.8.3.tar.xz
 sysutils/plasma6-kinfocenter	kinfocenter-6.8.4.tar.xz	42a806cf7c70a0c8c205d9a77664596f554c4003027a2718d2939057b51198a0	https://download.kde.org/stable/plasma/6.8.4/kinfocenter-6.8.4.tar.xz
@@ -254,12 +254,12 @@ sysutils/plasma6-plasma-disks	plasma-disks-6.8.4.tar.xz	634b8ab72798f95b0bf406cd
 sysutils/plasma6-plasma-firewall	plasma-firewall-6.8.4.tar.xz	cccb7a3746935f84c5c4c711677af8431c363805ae81d5f31abd11e9cb4d16b2	https://download.kde.org/stable/plasma/6.8.4/plasma-firewall-6.8.4.tar.xz
 sysutils/plasma6-plasma-setup	plasma-setup-6.8.3.tar.xz	12c3562051fe099521b47f408633c649c8d96cc726f1629a81129ec12f895657	https://download.kde.org/stable/plasma/6.8.3/plasma-setup-6.8.3.tar.xz
 sysutils/plasma6-plasma-thunderbolt	plasma-thunderbolt-6.8.4.tar.xz	b35582ba7b838ecc31fa3fa8047f68b7e029a042509c52bfdd9c6ca3573c0ac7	https://download.kde.org/stable/plasma/6.8.4/plasma-thunderbolt-6.8.4.tar.xz
-sysutils/plasma6-plasma-vault	plasma-vault-6.8.3.tar.xz	98552279fa15995a1329455f42b8dd1e4397df9f3b95d8ffdfbd2255ce49ebe6	https://download.kde.org/stable/plasma/6.8.3/plasma-vault-6.8.3.tar.xz
+sysutils/plasma6-plasma-vault	plasma-vault-6.8.4.tar.xz	497a4193a3c800e3321f1678b573227a51b0f6a54a819a0e0fd86e600af936ad	https://download.kde.org/stable/plasma/6.8.4/plasma-vault-6.8.4.tar.xz
 sysutils/plasma6-powerdevil	powerdevil-6.8.4.tar.xz	a36bac1adc9819a93b8a5dcdb89e9b377c89af95be52012c4c4345a80addb224	https://download.kde.org/stable/plasma/6.8.4/powerdevil-6.8.4.tar.xz
-sysutils/plasma6-sddm-kcm	sddm-kcm-6.8.3.tar.xz	e7a069bb70f00af9fc0a4f65ddab9d28d55c209e84431f7dc3e9a444d4543186	https://download.kde.org/stable/plasma/6.8.3/sddm-kcm-6.8.3.tar.xz
-sysutils/plasma6-systemmonitor	plasma-systemmonitor-6.8.3.tar.xz	f368f843bd0d9d0cd261cda627a98b404268fca6a7e15bad9f69d8e050b004ed	https://download.kde.org/stable/plasma/6.8.3/plasma-systemmonitor-6.8.3.tar.xz
+sysutils/plasma6-sddm-kcm	sddm-kcm-6.8.4.tar.xz	6245c24ae9ff88c06f3b13e2ef6ec62d0fbe07b93a181bb2a5c8c4409ca44d13	https://download.kde.org/stable/plasma/6.8.4/sddm-kcm-6.8.4.tar.xz
+sysutils/plasma6-systemmonitor	plasma-systemmonitor-6.8.4.tar.xz	754807bb2b8a365b9362d1a2af1d3acba96b97be3cd78073830118da7e795541	https://download.kde.org/stable/plasma/6.8.4/plasma-systemmonitor-6.8.4.tar.xz
 sysutils/plasma6-systemsettings	systemsettings-6.8.4.tar.xz	08e5995f07aa7cf534f68816b98eea6ee2d2dafcc8dcef2bc0556c9079a3b404	https://download.kde.org/stable/plasma/6.8.4/systemsettings-6.8.4.tar.xz
-www/plasma6-plasma-browser-integration	plasma-browser-integration-6.8.3.tar.xz	4d5e3aaa7caaa4b82d2c95192e84af4d5f80ba62d0b23414317108f85b1e35ad	https://download.kde.org/stable/plasma/6.8.3/plasma-browser-integration-6.8.3.tar.xz
+www/plasma6-plasma-browser-integration	plasma-browser-integration-6.8.4.tar.xz	272908be54a192eafdfea2dc5684659b1c1a4881c6c1e24b8def5d2067f96aa5	https://download.kde.org/stable/plasma/6.8.4/plasma-browser-integration-6.8.4.tar.xz
 x11/kirigami-addons	kirigami-addons-1.16.2.tar.xz	71e5c4dcadfb73547450bae0f8bfe3688832045aa7a84e5b9027fe9d810a9673	https://download.kde.org/stable/kirigami-addons/kirigami-addons-1.16.2.tar.xz
 x11/plasma6-bluedevil	bluedevil-6.8.3.tar.xz	52c3bdbe75f986b796fabf326c4414a07d0fecb5fb066844c5673c0b91fbb36b	https://download.kde.org/stable/plasma/6.8.3/bluedevil-6.8.3.tar.xz
 x11/plasma6-discover	discover-6.8.3.tar.xz	cfb851d648d634622ed7df686110678ecd915bc893f0dda5a59a4f94c4258807	https://download.kde.org/stable/plasma/6.8.3/discover-6.8.3.tar.xz
@@ -270,5 +270,5 @@ x11/plasma6-plasma-bigscreen	plasma-bigscreen-6.8.3.tar.xz	11d1c1c2e613013af049c
 x11/plasma6-plasma-dialer	plasma-dialer-6.8.3.tar.xz	170ffe28efe3b0d21f71c81eb6e8e16d81c4a2c23fa28f6cbb3b4c6c2d882b46	https://download.kde.org/stable/plasma/6.8.3/plasma-dialer-6.8.3.tar.xz
 x11/plasma6-plasma-integration	plasma-integration-6.8.3.tar.xz	e32e074d79159f584c3098de550a2de46142049234602dffd50596c574816e5b	https://download.kde.org/stable/plasma/6.8.3/plasma-integration-6.8.3.tar.xz
 x11/plasma6-plasma-keyboard	plasma-keyboard-6.8.3.tar.xz	ec54e6b2d163daf5288cab20ccc7043823dc0e2a3fa431eb2499d7945fa820bb	https://download.kde.org/stable/plasma/6.8.3/plasma-keyboard-6.8.3.tar.xz
-x11/plasma6-plasma-welcome	plasma-welcome-6.8.3.tar.xz	daa328c588f216ee50db8b1e7fec0d6239c4b06b6b69d4e6225c8677e785a4e8	https://download.kde.org/stable/plasma/6.8.3/plasma-welcome-6.8.3.tar.xz
+x11/plasma6-plasma-welcome	plasma-welcome-6.8.4.tar.xz	a43d993714286822abaa76827dd359c7db00342caa61b88bc9e9f18515d5c75b	https://download.kde.org/stable/plasma/6.8.4/plasma-welcome-6.8.4.tar.xz
 x11/plasma6-spacebar	spacebar-6.8.3.tar.xz	668707888be2ea845ea400a53b68ce6d9e8f3a368937c5def6eb66bebdf628d4	https://download.kde.org/stable/plasma/6.8.3/spacebar-6.8.3.tar.xz
