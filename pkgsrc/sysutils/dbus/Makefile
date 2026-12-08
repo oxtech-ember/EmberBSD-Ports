@@ -41,8 +41,10 @@ TOOL_DEPENDS+=		docbook-xsl-[0-9]*:../../textproc/docbook-xsl
 MESON_BINARIES+=		xsltproc
 MESON_BINARY.xsltproc=	${TOOLBASE}/bin/xsltproc
 MESON_ARGS+=		-Dxml_docs=enabled
-MAKE_ENV+=		XML_CATALOG_FILES=${TOOLBASE}/etc/xml/catalog
-CONFIGURE_ENV+=		XML_CATALOG_FILES=${TOOLBASE}/etc/xml/catalog
+DBUS_XML_CATALOGS=	${TOOLBASE}/share/xsl/docbook/catalog.xml \
+			${TOOLBASE}/etc/xml/catalog
+MAKE_ENV+=		XML_CATALOG_FILES=${DBUS_XML_CATALOGS:Q}
+CONFIGURE_ENV+=		XML_CATALOG_FILES=${DBUS_XML_CATALOGS:Q}
 .if ${USE_CROSS_COMPILE:U:tl} == "yes"
 # Runtime sockets belong to the target, never the build host's TMPDIR.
 MESON_ARGS+=		-Dsession_socket_dir=/tmp -Dtest_socket_dir=/tmp
