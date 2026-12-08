@@ -119,7 +119,7 @@ sysutils/plasma6-libksysguard	libksysguard-6.8.4.tar.xz	3e74b305d1b6a649ccd1184d
 devel/plasma6-plasma5support	plasma5support-6.8.4.tar.xz	85004fe6883270e3ed319c64671f81f5cb96d6adee6b7ef94f9f5e528ad03a1b	https://download.kde.org/stable/plasma/6.8.4/plasma5support-6.8.4.tar.xz
 x11/plasma6-plasma-activities-stats	plasma-activities-stats-6.8.4.tar.xz	3b5b8f8e2812bfb8144fcb4fc00a4180b24586760e8d58b619a9daf3a4bbb594	https://download.kde.org/stable/plasma/6.8.4/plasma-activities-stats-6.8.4.tar.xz
 geography/qt6-qtlocation	qtlocation-everywhere-src-6.12.1.tar.xz	2bf9c9f48550412b2d4d18f3fa7bacd9af9a236a88a1376dc5741be2f6f9eb7b	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtlocation-everywhere-src-6.12.1.tar.xz
-x11/plasma6-plasma-workspace	plasma-workspace-6.8.3.tar.xz	3f984e2d960c252ee6353ef639807379c7d1bb2777fecedd047943209c52ffcb	https://download.kde.org/stable/plasma/6.8.3/plasma-workspace-6.8.3.tar.xz
+x11/plasma6-plasma-workspace	plasma-workspace-6.8.4.tar.xz	3e2038802b7317ffdd11d43282e92447dd8586bb564561b95e3273879d27f918	https://download.kde.org/stable/plasma/6.8.4/plasma-workspace-6.8.4.tar.xz
 multimedia/pipewire	pipewire-1.6.12.tar.gz	73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3	https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.12/pipewire-1.6.12.tar.gz
 x11/plasma6-plasma-desktop	plasma-desktop-6.8.3.tar.xz	aa050cfb1005d6f806dc347bb11bc583d5360dd11d51b4501f6328aa7b26d370	https://download.kde.org/stable/plasma/6.8.3/plasma-desktop-6.8.3.tar.xz
 x11/xdg-user-dirs	xdg-user-dirs-0.20.tar.xz	b8e34286278f4fef3e1bfe9685c395ccc0eb50c14d3a2fb4953dd00fbfd3af39	https://user-dirs.freedesktop.org/releases/xdg-user-dirs-0.20.tar.xz
@@ -211,7 +211,7 @@ devel/cxx-rust-cssparser	winapi-util-0.1.11.crate	c2a7b1c03c876122aa43f3020e6c3c
 devel/cxx-rust-cssparser	windows-link-0.100.0.crate	9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415	https://static.crates.io/crates/windows-link/windows-link-0.100.0.crate
 devel/cxx-rust-cssparser	windows-sys-0.61.2.crate	ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc	https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate
 devel/ryml	rapidyaml-0.16.0.tar.gz	ad4337d468c5f5d8624651bdc2900f7fe601c83fc3cff669dc972bf8634af4e9	https://github.com/biojppm/rapidyaml/archive/refs/tags/v0.16.0.tar.gz
-x11/plasma6-union	union-6.8.3.tar.xz	cebe4d33d23ee3125191ea11130db41f19d4fb9d82fea8c50518906a7ca5279a	https://download.kde.org/stable/plasma/6.8.3/union-6.8.3.tar.xz
+x11/plasma6-union	union-6.8.4.tar.xz	4a6df78894c1d6b6591316e291a69bf2451d6d3059e632a52e99921c1ba2f615	https://download.kde.org/stable/plasma/6.8.4/union-6.8.4.tar.xz
 x11/plasma6-plasma-nano	plasma-nano-6.8.3.tar.xz	26f152fc174505de8ad02dfb7e5e4775b0bd817ff8cd87a2ae265ec8526434a9	https://download.kde.org/stable/plasma/6.8.3/plasma-nano-6.8.3.tar.xz
 x11/plasma6-plasma-mobile	plasma-mobile-6.8.3.tar.xz	d66ef609aaefef6bbe8d6b4b58a98d7322fd2d29b0eabd3539e3066ab770b60c	https://download.kde.org/stable/plasma/6.8.3/plasma-mobile-6.8.3.tar.xz
 net/networkmanager-qt	networkmanager-qt-6.32.0.tar.xz	028134ebcb8aba0394377775a15741c8dc3fc33af9651508a6d819ac1e7f31a0	https://download.kde.org/stable/frameworks/6.32/networkmanager-qt-6.32.0.tar.xz

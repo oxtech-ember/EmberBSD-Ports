@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (union-6.8.3.tar.xz) = f8e5b42da0b5795a2f4f6d6dfa839886f66d335692fa4c2719b81ac2e3df43da
-SHA512 (union-6.8.3.tar.xz) = 666343157ae42eef04f75fbece7bb8ca056a82e545fbd2bf0cc29ec8743885c99fdee3b74a64ff6447cf66bd126bbb82826dfe5b61eed9e80e4759fa6a0f584a
-Size (union-6.8.3.tar.xz) = 292252 bytes
+BLAKE2s (union-6.8.4.tar.xz) = 2b31bdb504ca9efe77b7813f5c802610773e7be94eaee276f4ed15b4b025fe77
+SHA512 (union-6.8.4.tar.xz) = 6d496f06fff108a2e935c4329c3e94bb58528ab628fd2866283117abcf792798eac61cc0c5b1159602a8246a836821d356f7deb813e47144383d7304332ea5ec
+Size (union-6.8.4.tar.xz) = 292440 bytes

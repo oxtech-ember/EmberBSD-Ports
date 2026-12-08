@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (plasma-workspace-6.8.3.tar.xz) = e7bfced337d19aefd8988bb17626ffc887e53334bb8461674910f18eeef859ea
-SHA512 (plasma-workspace-6.8.3.tar.xz) = 663a8aff2195ff054f1544e449b58a8d1850ed158f5d9ffe75e38b5204bd0e51f2364ad315a1aeef07072e153d3f4f2edcd3c8869534742b5b57e519257291a4
-Size (plasma-workspace-6.8.3.tar.xz) = 19399472 bytes
+BLAKE2s (plasma-workspace-6.8.4.tar.xz) = 1fbb273f1729c72ead84d1334efdc5104abdcede31afb1c35584a13d16485c01
+SHA512 (plasma-workspace-6.8.4.tar.xz) = 97c945fee65a2a42a5e12b7d1914855fe30c1432c121d484221016e1408590d6d9db1807db2a3a5ad7308dcfdf1e4a0f8f6532f59a1139c9435785c4a171524a
+Size (plasma-workspace-6.8.4.tar.xz) = 19415740 bytes
 SHA1 (patch-components_calendar_CMakeLists.txt) = 06ba6c1751001f1b6dcb8e5692fcd24ae1b01084
 SHA1 (patch-ksmserver_CMakeLists.txt) = c377e3e32b2c96dcf87e59167628fe703682e69e
 SHA1 (patch-startkde_config-startplasma.h.cmake) = 79ab1bd7c11a92881e05337f143a6330ec2af47d
