@@ -6,6 +6,10 @@
 # recipe to find MLIR through its own prefix, to name only files that exist
 # in REPLACE_BASH, to carry no GCC_REQD, and its PLIST and buildlink3.mk to
 # list exactly the programs that the install rules install, symlinks included.
+# The flang libraries are static and linked into those programs only: no
+# install rule may install an archive, the flang C++ headers or the Flang
+# CMake package, the PLIST must list exactly the other installed files, and
+# the statically linked MLIR must be a build dependency only.
 # Only the source elements that the recipe extracts are made available.
 # Usage: recipe-install.sh CMAKE LLVM_PREFIX MLIR_PREFIX LLVM_PROJECT_SOURCE NEW_WORK
 set -eu
@@ -48,9 +52,26 @@ grep -qx 'bin/flang' "$work/installed" || { echo 'FAIL: bin/flang is not install
 grep '^bin/' "$here/PLIST" | sort -u > "$work/plist"
 cmp -s "$work/installed" "$work/plist" ||
 	{ echo 'FAIL: PLIST programs differ from the install rules:'; diff "$work/plist" "$work/installed" || true; fail=1; }
+find "$work/b" -name cmake_install.cmake -exec cat {} + > "$work/install-rules"
+if grep -q 'TYPE STATIC_LIBRARY' "$work/install-rules"; then
+	echo "FAIL: static libraries are installed: $(sed -n 's|.*TYPE STATIC_LIBRARY FILES "[^"]*/\([^"/]*\)".*|\1|p' "$work/install-rules" | tr '\n' ' ')"; fail=1
+fi
+if grep -q 'CMAKE_INSTALL_PREFIX}/include" TYPE DIRECTORY' "$work/install-rules"; then
+	echo 'FAIL: the flang C++ headers are installed'; fail=1
+fi
+if grep -q 'CMAKE_INSTALL_PREFIX}/lib/cmake/flang"' "$work/install-rules"; then
+	echo 'FAIL: the Flang CMake package is installed'; fail=1
+fi
+sed -n 's|.*file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/\([^"]*\)" TYPE FILE FILES "[^"]*/\([^"/]*\)")$|\1/\2|p' \
+    "$work/install-rules" | sort -u > "$work/installed-files"
+grep -v -e '^bin/' -e '^@' "$here/PLIST" | sort -u > "$work/plist-files"
+cmp -s "$work/installed-files" "$work/plist-files" ||
+	{ echo 'FAIL: PLIST files differ from the install rules:'; diff "$work/plist-files" "$work/installed-files" || true; fail=1; }
+grep -Eq '^BUILDLINK_DEPMETHOD\.mlir\?=[[:space:]]*build$' "$here/Makefile" ||
+	{ echo 'FAIL: the statically linked MLIR is a run-time dependency'; fail=1; }
 sed -n 's/^BUILDLINK_FILES.flang+=[[:space:]]*//p' "$here/buildlink3.mk" | sort -u > "$work/bl3"
 comm -23 "$work/bl3" "$work/installed" > "$work/bl3-missing"
 [ ! -s "$work/bl3-missing" ] ||
 	{ echo "FAIL: buildlink3.mk names programs that are not installed: $(tr '\n' ' ' < "$work/bl3-missing")"; fail=1; }
 [ "$fail" = 0 ] || exit 1
-echo "PASS: flang installs $(tr '\n' ' ' < "$work/installed")"
+echo "PASS: flang installs $(tr '\n' ' ' < "$work/installed")$(tr '\n' ' ' < "$work/installed-files")and no static library"

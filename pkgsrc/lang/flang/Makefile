@@ -26,11 +26,19 @@ CMAKE_CONFIGURE_ARGS+=	-DMLIR_DIR=${_CROSS_DESTDIR:U}${BUILDLINK_PREFIX.mlir}/li
 # while it registers the MLIR dialects, so link MLIR once into each program.
 # LLVM itself is still linked through libLLVM.
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_SHARED_LIBS=OFF
+# The flang libraries are therefore static archives (8 GiB for the Darwin
+# host) that are only linked into the flang programs; no package links them,
+# and flang-rt builds its runtime from the flang source. Install only the
+# programs and ISO_Fortran_binding.h, not the archives, their C++ headers
+# and the FlangTargets CMake package.
+CMAKE_CONFIGURE_ARGS+=	-DLLVM_INSTALL_TOOLCHAIN_ONLY=ON
 
 .include "../../mk/configure/ember-cmake-generator.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../lang/clang/buildlink3.mk"
 .include "../../lang/llvm/buildlink3.mk"
+# MLIR is linked statically (see above): an installed flang needs no mlir.
+BUILDLINK_DEPMETHOD.mlir?=	build
 .include "../../lang/mlir/buildlink3.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # The MLIR TableGen generator runs on the build host. MLIRConfig.cmake names
