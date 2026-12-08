@@ -988,6 +988,19 @@ older receipt formats and `pkgsrc-stage.json` are not accepted. The stage key
 includes this receipt format, so a new stage does not collide with a retired one.
 Update the SDK and Ports together; the stage CLI requires explicit `--sdk-source`.
 
+A task that only reads pkgsrc (a build, an order, a check of one recipe)
+should take its tree from such a stage instead of exporting a new copy with
+`scripts/prepare-pkgsrc.py`: each export is a full tree of about 0.8 GiB, and
+tasks that exported their own copies filled build disks with identical trees.
+Use one `ROOT` per host for all tasks, for example the SDK workspace's
+`stages/pkgsrc-export`; every task of one Ports state then reads the same
+`ROOT/FINGERPRINT/pkgsrc`. Runs that prepare the same fingerprint at once take
+`ROOT/.lock-FINGERPRINT` in turn, so only one of them exports
+(`profiles/common-build-tools/tests/pkgsrc-export-stage.py NEW_WORK GIT
+PATCH` checks this). A stage is never updated in place; a task that needs to
+change recipes commits them and prepares the new fingerprint. Stages of old
+fingerprints are not removed automatically: remove one only when no task uses it.
+
 Prepared-source identities retain only the current effective recipe and owner
 digest. Receipts carrying `legacy_api2_sha256` are retired too. For a one-time
 transition, stop consumers and have the current source owner prepare and verify

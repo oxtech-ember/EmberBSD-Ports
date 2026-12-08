@@ -19,9 +19,14 @@ exporter does not change the fingerprint.
 
 prepare prints the stage directory ROOT/FINGERPRINT. It creates the stage in
 a private directory and renames it into place, or verifies an existing one.
-Consumers read DIRECTORY/pkgsrc and never write into it.
+Consumers read DIRECTORY/pkgsrc and never write into it. Several runs that
+prepare the same fingerprint at once take ROOT/.lock-FINGERPRINT in turn:
+one exports, the others wait and reuse its stage instead of exporting the
+same tree again. Use one ROOT for all tasks on a host so that every task of
+one Ports state reads the same export.
 """
 import argparse
+import fcntl
 import hashlib
 import importlib.util
 import json
@@ -166,6 +171,20 @@ def prepare(root_directory, git, patch, sdk_source, root=PORTS):
     if os.path.lexists(final):
         verify(final, git, patch, sdk_source, root)
         return final, True
+    # One exporter per fingerprint: a concurrent run waits here and then
+    # finds the stage. The lock file stays; it holds no data.
+    lock = os.open(stages / f'.lock-{key}', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if os.path.lexists(final):
+            verify(final, git, patch, sdk_source, root)
+            return final, True
+        return _create(stages, final, key, inputs, git, patch, sdk_source, root)
+    finally:
+        os.close(lock)
+
+
+def _create(stages, final, key, inputs, git, patch, sdk_source, root):
     partial = stages / f'.partial-{key}-{os.getpid()}'
     try:
         _selector(root).create_shared_export(partial, root, git, sdk_source, patch)

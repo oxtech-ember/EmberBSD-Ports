@@ -6,6 +6,7 @@
 A fixture Ports repository holds the real stage script and a small exporter
 that counts its runs. The stage must be reused for unrelated commits and
 rebuilt for a change of any export input or of the pinned pkgsrc gitlink.
+Two runs that prepare a new fingerprint at once export it once.
 """
 import json
 import os
@@ -26,7 +27,7 @@ fixture = work / 'ports'
 shutil.copy2(root / 'scripts/pkgsrc-export-stage.py', fixture / 'scripts/pkgsrc-export-stage.py')
 runs = work / 'runs'
 (fixture / 'scripts/prepare-pkgsrc.py').write_text(f'''
-import os, subprocess, sys
+import os, subprocess, sys, time
 from pathlib import Path
 
 def configuration(root, *, include_manifests=False):
@@ -37,12 +38,17 @@ def configuration_input_paths(root):
     root = Path(root)
     return [root / 'profiles/demo/recipe']
 
+def export_metadata(path):
+    return False
+
 if __name__ == '__main__':
     destination, git = Path(sys.argv[1]), sys.argv[sys.argv.index('--git') + 1]
     root = Path(__file__).resolve().parents[1]
     pin = subprocess.run([git, '-C', str(root), 'ls-files', '--stage', 'upstream/pkgsrc'],
                          check=True, capture_output=True, text=True).stdout.split()[1]
     destination.mkdir()
+    if os.path.exists({str(work / 'slow')!r}):
+        time.sleep(3)
     (destination / 'EMBERBSD-PKGSRC-REVISION').write_text(pin + '\\n')
     with open({str(runs)!r}, 'a') as stream:
         stream.write('run\\n')
@@ -112,7 +118,8 @@ first = prepare()
 assert not first['reused'] and count() == 1, first
 assert Path(first['directory']) == stages / first['fingerprint']
 assert (Path(first['directory']) / 'pkgsrc/EMBERBSD-PKGSRC-REVISION').read_text() == 'a' * 40 + '\n'
-assert [p.name for p in stages.iterdir()] == [first['fingerprint']], 'no partial stage is left'
+assert [p.name for p in stages.iterdir() if not p.name.startswith('.lock-')] == [first['fingerprint']], \
+    'no partial stage is left'
 again = prepare()
 assert again == dict(first, reused=True) and count() == 1, again
 
@@ -157,4 +164,23 @@ refused = run(*stage, 'prepare', str(stages), '--sdk-source', str(work), '--git'
 assert refused.returncode == 1 and 'receipt differs' in refused.stderr, refused.stderr
 receipt.write_text(saved)
 assert prepare()['reused']
+# Two runs that prepare the same new fingerprint at once export it once:
+# the second waits for the first and reuses its stage.
+(fixture / 'pkgsrc/cross/demo/Makefile').write_text('# concurrent\n')
+commit('concurrent')
+(work / 'slow').write_text('')
+before = count()
+command = [*stage, 'prepare', str(stages), '--sdk-source', str(work), '--git', git, '--patch', patch]
+environment = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull)
+runs_at_once = [subprocess.Popen(command, cwd=fixture, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, env=environment) for _ in range(2)]
+results = []
+for process in runs_at_once:
+    out, err = process.communicate(timeout=120)
+    assert process.returncode == 0, err
+    results.append(json.loads(out))
+(work / 'slow').unlink()
+assert count() == before + 1, f'{count() - before} exports for one fingerprint'
+assert results[0]['directory'] == results[1]['directory'], results
+assert sorted(result['reused'] for result in results) == [False, True], results
 print('pkgsrc export stage: reuse and invalidation checked')
