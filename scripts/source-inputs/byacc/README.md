@@ -26,15 +26,14 @@ A scoped record names the effective recipe by Git object ids (API 3, see
 `git_package_identity` in `scripts/pkgsrc-source-identity.py`): the blobs of
 the recipe inputs in the pinned pkgsrc tree or the Ports overlay that replaces
 them, the recipe patches and files added to them, and every infrastructure
-patch that names a path in them. When the record and the owner are unchanged,
-`verify-source` needs no pkgsrc export. For changed inputs, the verifier compares the current prepared payload.
-Retired receipt formats must be prepared again. Callers that
-prepare or verify several sources in one run can make that export once
-with `scripts/pkgsrc-shared-export.py DIR --sdk-source ... --git ... --patch ...`
-and pass `--pkgsrc-export DIR` to `prepare` or `verify-source`. The libarchive, libevent,
-Texinfo, RCS, diffutils, GNU grep and E-Kermit owners accept the same option.
-Each owner refuses the export unless the Ports commit, the pinned pkgsrc
+patch that names a path in them.
+`prepare` takes `--pkgsrc-export STAGE`, the stage that
+`scripts/pkgsrc-export-stage.py prepare ROOT --sdk-source ... --git ... --patch ...`
+published. `verify-source` of an unchanged record needs no stage; for changed
+inputs the verifier compares the current prepared payload and takes the same
+`--pkgsrc-export STAGE`.
+Retired receipt formats must be prepared again.
+Each owner refuses the stage unless the Ports commit, the pinned pkgsrc
 commit, the overlay inputs and the patch tool still match its receipt.
 When the owner or the effective recipe changed since preparation, verification
-prepares the expected payload from that same export (shared or its own)
-instead of exporting pkgsrc a second time.
+prepares the expected payload from that same stage.

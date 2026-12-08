@@ -10,21 +10,22 @@ A compiler selection does not change the target C or C++ runtime ABI.
 Source preparation needs an existing control Python, Git, and patch.
 It does not require a completed SDK.
 
-For an SDK build or another run that also prepares common sources, create one
-shared export from the Ports checkout and use its `pkgsrc` child for bootstrap
+For an SDK build or another run that also prepares common sources, publish one
+export stage from the Ports checkout and use its `pkgsrc` child for bootstrap
 and packages:
 
 ```sh
-python3 -B scripts/pkgsrc-shared-export.py /absolute/new-shared-export \
+python3 -B scripts/pkgsrc-export-stage.py prepare /absolute/stages \
     --sdk-source /absolute/EmberBSD-SDK --git /absolute/git --patch /absolute/patch
-# Bootstrap: /absolute/new-shared-export/pkgsrc/bootstrap/bootstrap ...
-# Common source producers: --pkgsrc-export /absolute/new-shared-export
+# It prints the stage directory STAGE.
+# Bootstrap: STAGE/pkgsrc/bootstrap/bootstrap ...
+# Common source producers: --pkgsrc-export STAGE
 ```
 
 Keep the exported recipes unchanged while they are used. Select workspace paths
 outside the export for bootstrap `--workdir` and `--prefix`, and for subsequent
-package builds' `WRKOBJDIR`, `DISTDIR`, `PACKAGES`, and `PKG_DBDIR`. The shared
-export is bound to the selected Ports and pkgsrc inputs and patch tool; create
+package builds' `WRKOBJDIR`, `DISTDIR`, `PACKAGES`, and `PKG_DBDIR`. The
+stage is bound to the selected Ports and pkgsrc inputs and patch tool; create
 a fresh one when those inputs change. Coordinate writers to the package prefix
 and object directories.
 

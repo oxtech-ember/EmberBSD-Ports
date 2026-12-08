@@ -13,13 +13,14 @@ Prepare a new standalone tree using the selected SDK source code and tools:
 "$HOST_PREFIX/bin/python3.15" -B -I -S scripts/source-inputs/inspector-protocol/source.py \
   --sdk-source "$SDK_SOURCE" --git "$GIT" prepare \
   --archive "$DISTFILES/inspector-protocol-0.0.0pre20261020.tar" \
-  --patch "$HOST_PREFIX/bin/gpatch" --output "$WORK/inspector-protocol"
+  --patch "$HOST_PREFIX/bin/gpatch" --pkgsrc-root "$STAGE/pkgsrc" \
+  --output "$WORK/inspector-protocol"
 ```
 
 `verify-payload --source "$WORK/inspector-protocol"` checks the detached tree;
-`verify-source --source "$WORK/inspector-protocol" --pkgsrc-root "$PKGSRC"`
+`verify-source --source "$WORK/inspector-protocol" --pkgsrc-root "$STAGE/pkgsrc"`
 also compares its effective recipe with the explicitly selected current
-prepared pkgsrc export. Both accept `--sdk-source "$SDK_SOURCE"`. Neither
+export stage. Both accept `--sdk-source "$SDK_SOURCE"`. Neither
 executes a command from the receipt. The output must not already exist.
 
 For source fetching without a built SDK, use a control Python and SDK source

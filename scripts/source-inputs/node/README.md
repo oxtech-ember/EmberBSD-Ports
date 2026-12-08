@@ -7,17 +7,12 @@ Source preparation does not build or install Node or establish runtime ABI.
 
 ```sh
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/node/source.py \
-  --sdk-source "$SDK_SOURCE" --git "$GIT" prepare \
-  --archive "$DISTFILES/node-v26.13.1.tar.xz" --patch "$HOST_PREFIX/bin/gpatch" \
-  --output "$WORK/node-source"
-# Alternatively, prepare from an already exported pkgsrc tree without Git:
-"$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/node/source.py \
-  --sdk-source "$SDK_SOURCE" prepare --pkgsrc-root "$EXPORTED_PKGSRC" \
+  --sdk-source "$SDK_SOURCE" prepare --pkgsrc-root "$STAGE/pkgsrc" \
   --archive "$DISTFILES/node-v26.13.1.tar.xz" --patch "$HOST_PREFIX/bin/gpatch" \
   --output "$WORK/node-source"
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/node/source.py \
   --sdk-source "$SDK_SOURCE" verify-source --source "$WORK/node-source" \
-  --pkgsrc-root "$EXPORTED_PKGSRC"
+  --pkgsrc-root "$STAGE/pkgsrc"
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/node/source.py \
   --sdk-source "$SDK_SOURCE" verify-payload --source "$WORK/node-source"
 ```

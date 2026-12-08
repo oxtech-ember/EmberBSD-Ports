@@ -27,7 +27,7 @@ installed AutoGen package. Recipe metadata such as comments and revision are
 excluded; configure controls and options remain part of the selection. `--make-arg` passes a selected pkgsrc variable as a
 separate argument when the native configuration needs it. `--package` selects
 one installed version if more than one package of the same upstream version is
-present. The export must be created by `scripts/pkgsrc-shared-export.py` from
+present. The export is the stage that `scripts/pkgsrc-export-stage.py prepare` published from
 the current common source. The helper does not change the installed package.
 
 ## From the AutoGen distfile

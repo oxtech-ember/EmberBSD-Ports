@@ -29,10 +29,11 @@ the appropriate workspace locks and drain writers before reuse.
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/v8/source.py \
   --sdk-source "$SDK_SOURCE" --git "$GIT" prepare \
   --archive "$DISTFILES/v8-15.6.75.95-1e0dfc8fd4d004631d09f93281e39a96b57aa9c3.tar.gz" \
-  --patch "$HOST_PREFIX/bin/gpatch" --output "$WORK/v8-source"
+  --patch "$HOST_PREFIX/bin/gpatch" --pkgsrc-root "$STAGE/pkgsrc" \
+  --output "$WORK/v8-source"
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/v8/source.py \
   --sdk-source "$SDK_SOURCE" verify-source --source "$WORK/v8-source" \
-  --pkgsrc-root "$PKGSRC_EXPORT"
+  --pkgsrc-root "$STAGE/pkgsrc"
 ```
 
 Preparation does not establish that a consumer builds, links or runs. In
