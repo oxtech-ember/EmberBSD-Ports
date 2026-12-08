@@ -1,0 +1,27 @@
+Update the libvdpau release.
+
+--- a/multimedia/libvdpau/Makefile
++++ b/multimedia/libvdpau/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	libvdpau-1.4
+-PKGREVISION=	1
++DISTNAME=	libvdpau-1.5
+ CATEGORIES=	multimedia
+@@ -39,5 +38,2 @@
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	2	# Record the base libc SONAME.
+-.endif
+ 
+--- a/multimedia/libvdpau/distinfo
++++ b/multimedia/libvdpau/distinfo
+@@ -2,5 +2,5 @@
+ 
+-BLAKE2s (libvdpau-1.4.tar.bz2) = a811974ae41662cfdf158b1ba3e2b3c0adb016221cc1415bedb27192af1b8d93
+-SHA512 (libvdpau-1.4.tar.bz2) = 68f502f53f4a95c9af571bd5a3f5048dd1afe30d7576f7e80751c7f29450ef8cb226c1281562b616079d6c177830ec67391d0fae33348a4627ca8c113990cd01
+-Size (libvdpau-1.4.tar.bz2) = 139504 bytes
++BLAKE2s (libvdpau-1.5.tar.bz2) = f1241ecfcf76a12db5c939e890cb94a497af69259973cb7d7fb330bbbb989d56
++SHA512 (libvdpau-1.5.tar.bz2) = 7affb14874431eba1be6e8634fcbb6247cbf6956fb88116e06e60de30a7852a407e8598176a369c2ba4bfaef4be58727e51d4bc390f705991ac83d660f611ff5
++Size (libvdpau-1.5.tar.bz2) = 143279 bytes
+ SHA1 (patch-meson__options.txt) = d1333ab76b8886f764012b07b29ba75b4e488d02
