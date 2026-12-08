@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official ONNX Runtime release.
-DISTNAME=	onnxruntime-1.31.1
+DISTNAME=	onnxruntime-1.32.0
 CATEGORIES=	math
-MASTER_SITES=	-https://codeload.github.com/microsoft/onnxruntime/tar.gz/refs/tags/v1.31.1
+MASTER_SITES=	-https://codeload.github.com/microsoft/onnxruntime/tar.gz/refs/tags/v1.32.0
 DISTFILES=	${DISTNAME}${EXTRACT_SUFX}
 EXTRACT_ONLY=	${DISTNAME}${EXTRACT_SUFX}
 
@@ -16,8 +16,8 @@ DISTFILES+=	ort-microsoft_gsl.zip
 SITES.ort-microsoft_gsl.zip=	-https://github.com/microsoft/GSL/archive/refs/tags/v4.2.1.zip
 DISTFILES+=	ort-mp11.zip
 SITES.ort-mp11.zip=	-https://github.com/boostorg/mp11/archive/refs/tags/boost-1.82.0.zip
-DISTFILES+=	ort-onnx.zip
-SITES.ort-onnx.zip=	-https://github.com/onnx/onnx/archive/refs/tags/v1.22.0.zip
+DISTFILES+=	ort-onnx-1.23.2.zip
+SITES.ort-onnx-1.23.2.zip=	-https://github.com/onnx/onnx/archive/refs/tags/v1.23.2.zip
 DISTFILES+=	ort-re2.zip
 SITES.ort-re2.zip=	-https://github.com/google/re2/archive/refs/tags/2024-07-02.zip
 DISTFILES+=	ort-safeint.zip
@@ -50,14 +50,18 @@ CMAKE_CONFIGURE_ARGS+=	-Donnxruntime_CMAKE_DEPS_MIRROR_DIR=${WRKDIR}/dependencie
 .include "../../mk/bsd.prefs.mk"
 .include "../../devel/protobuf/host-protoc.mk"
 CMAKE_CONFIGURE_ARGS+=	-DONNX_CUSTOM_PROTOC_EXECUTABLE=${PROTOC_FOR_BUILD:Q}
+_ORT_DAWN_VERSION=	20261013.193955
+_ORT_DAWN_DISTFILE=	ort-dawn-v${_ORT_DAWN_VERSION}-sources.tar.gz
+_ORT_DAWN_SOURCE=	${WRKDIR}/dawn-${_ORT_DAWN_VERSION}
+
 .include "options.mk"
 .if !empty(PKG_OPTIONS:Mwebgpu)
 # Reproducibly assembled from the ORT-pinned Dawn and its DEPS inputs.
-DISTFILES+=	ort-dawn-v20260916.214021-sources.tar.gz
-EXTRACT_ONLY+=	ort-dawn-v20260916.214021-sources.tar.gz
+DISTFILES+=	${_ORT_DAWN_DISTFILE}
+EXTRACT_ONLY+=	${_ORT_DAWN_DISTFILE}
 # The source bundle uses POSIX PAX paths longer than the ustar name field.
 EXTRACT_USING=	bsdtar
-SITES.ort-dawn-v20260916.214021-sources.tar.gz=	-https://github.com/oxtech-ember/EmberBSD-Ports/releases/download/onnxruntime-dawn-v20260916.214021/ort-dawn-v20260916.214021-sources.tar.gz
+SITES.${_ORT_DAWN_DISTFILE}=	-https://github.com/oxtech-ember/EmberBSD-Ports/releases/download/onnxruntime-dawn-v${_ORT_DAWN_VERSION}/${_ORT_DAWN_DISTFILE}
 .endif
 
 post-extract:
@@ -66,16 +70,16 @@ post-extract:
 	${CP} ${FILESDIR}/netbsd-device_discovery.cc \
 	    ${WRKSRC}/onnxruntime/core/platform/netbsd/device_discovery.cc
 .if !empty(PKG_OPTIONS:Mwebgpu)
-	${TEST} -f ${WRKDIR}/dawn-20260916.214021/CMakeLists.txt || \
+	${TEST} -f ${_ORT_DAWN_SOURCE}/CMakeLists.txt || \
 	    ${FAIL_MSG} "Dawn sources missing after extract"
-	${SH} ${FILESDIR}/patch-dawn-netbsd-platform.sh ${WRKDIR}/dawn-20260916.214021
-	${SH} ${FILESDIR}/apply-dawn-mappable-memory.sh ${WRKDIR}/dawn-20260916.214021 \
+	${SH} ${FILESDIR}/patch-dawn-netbsd-platform.sh ${_ORT_DAWN_SOURCE}
+	${SH} ${FILESDIR}/apply-dawn-mappable-memory.sh ${_ORT_DAWN_SOURCE} \
 	    ${PATCH} ${FILESDIR}/dawn-mappable-memory.patch
 .endif
 
 pre-configure:
 .if !empty(PKG_OPTIONS:Mwebgpu)
-	${TEST} -f ${WRKDIR}/dawn-20260916.214021/CMakeLists.txt || \
+	${TEST} -f ${_ORT_DAWN_SOURCE}/CMakeLists.txt || \
 	    ${FAIL_MSG} "Dawn sources missing before configure"
 .endif
 
@@ -95,12 +99,12 @@ post-install:
 	${SH} ${FILESDIR}/install-licenses.sh ${WRKSRC} ${WRKSRC}/${CONFIGURE_DIR}/${CMAKE_BUILD_DIR} ${DESTDIR}${PREFIX} ${.CURDIR}
 .if !empty(PKG_OPTIONS:Mwebgpu)
 	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn
-	${INSTALL_DATA} ${WRKDIR}/dawn-20260916.214021/LICENSE ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/LICENSE
-	${INSTALL_DATA} ${WRKDIR}/dawn-20260916.214021/third_party/webgpu-headers/LICENSE ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/webgpu-headers-LICENSE
+	${INSTALL_DATA} ${_ORT_DAWN_SOURCE}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/LICENSE
+	${INSTALL_DATA} ${_ORT_DAWN_SOURCE}/third_party/webgpu-headers/LICENSE ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/webgpu-headers-LICENSE
 	${INSTALL_DATA} ${BUILDLINK_DIR}/share/licenses/spirv-headers/LICENSE ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/spirv-headers-LICENSE
-	${INSTALL_DATA} ${WRKDIR}/dawn-20260916.214021/third_party/renderdoc/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/renderdoc-LICENSE.md
-	${INSTALL_DATA} ${WRKDIR}/dawn-20260916.214021/third_party/vulkan-headers/src/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/vulkan-headers-LICENSE.md
-	${INSTALL_DATA} ${WRKDIR}/dawn-20260916.214021/third_party/vulkan-utility-libraries/src/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/vulkan-utility-LICENSE.md
+	${INSTALL_DATA} ${_ORT_DAWN_SOURCE}/third_party/renderdoc/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/renderdoc-LICENSE.md
+	${INSTALL_DATA} ${_ORT_DAWN_SOURCE}/third_party/vulkan-headers/src/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/vulkan-headers-LICENSE.md
+	${INSTALL_DATA} ${_ORT_DAWN_SOURCE}/third_party/vulkan-utility-libraries/src/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/onnxruntime/dawn/vulkan-utility-LICENSE.md
 .endif
 
 # Clang/libc++ on NetBSD needs locale_t / *_l before <locale>.

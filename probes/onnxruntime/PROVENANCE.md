@@ -1,15 +1,17 @@
 # ONNX Runtime source and patch provenance
 
-The official stable release **1.31.1**, published on **2026-10-26**, is pinned
-at revision `6af1a932e2286d5c58166085d24c68783033edee`.
-The [release](https://github.com/microsoft/onnxruntime/releases/tag/v1.31.1)
+The official stable release **1.32.0**, published on **2026-11-13**, is pinned
+at revision `fab30a46491a40f5e4c968b80e8a59acbbb91b53`.
+The [release](https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0)
 archive SHA256 is
-`92ffbf8b97872fd1e73c9eebdf3319d9a3b24919ae438d27db903b72ee08939e`.
+`8bb6dde72d89509b8c014a440bf113505d86af99e8f143da3de1a3feb8132561`.
 The primary source license is MIT, Microsoft Corporation and contributors.
 The installed `ThirdPartyNotices.txt` preserves the upstream third-party
 attribution. Original source copyright and SPDX identifiers are unchanged.
-Historical patch-validation results below were obtained on 1.31.0; the
-1.31.1 candidate has not yet completed build or target acceptance.
+The historical patch tests below used version 1.31.0. On amd64 with version
+1.32.0, the CPU and RADV WebGPU providers both passed two runs of a
+fixed-shape Add model. Each run returned 921,600 expected values. The CPU
+model compiler propagated the output callback error and completed its retry.
 
 [sources.tsv](sources.tsv) pins the runtime archive.
 [dependencies.tsv](dependencies.tsv) adds SHA256 checks to the selected
@@ -24,7 +26,7 @@ the common Ports providers; protobuf's native generator is a build tool.
 | nlohmann JSON | 3.11.3 | MIT |
 | Microsoft GSL | 4.2.1 | MIT |
 | Boost mp11 | 1.82.0 | BSL-1.0 |
-| ONNX | 1.22.0 | Apache-2.0 |
+| ONNX | 1.23.2 | Apache-2.0 |
 | RE2 | 2024-07-02 | BSD-3-Clause |
 | SafeInt | 3.0.28 | MIT |
 

@@ -1,7 +1,7 @@
 Upstream: https://github.com/microsoft/onnxruntime
-Release: v1.31.1 (2026-10-26)
-Revision: 6af1a932e2286d5c58166085d24c68783033edee
-Archive SHA256: 92ffbf8b97872fd1e73c9eebdf3319d9a3b24919ae438d27db903b72ee08939e
+Release: v1.32.0 (2026-11-13)
+Revision: fab30a46491a40f5e4c968b80e8a59acbbb91b53
+Archive SHA256: 8bb6dde72d89509b8c014a440bf113505d86af99e8f143da3de1a3feb8132561
 Primary license: MIT, Microsoft Corporation and contributors.
 Internal dependency licenses: copied from the actual _deps sources and
 upstream ThirdPartyNotices.txt. Internal libraries do not publish a second SDK.
@@ -12,4 +12,4 @@ and exact current source pin are retained under share/licenses/onnxruntime/eigen
 See probes/onnxruntime/PROVENANCE.md for patch origin and validation boundaries.
 On NetBSD RADV 1002:15d8, the Dawn adaptation excludes device-local
 memory for mappable allocations and disables extended mapped buffer usage.
-GPU acceptance of this workaround is pending; see probes/dawn-vulkan.
+See probes/dawn-vulkan for target checks and the scope of the GPU results.

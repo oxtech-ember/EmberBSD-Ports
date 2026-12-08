@@ -1,8 +1,8 @@
 # EmberBSD: verified official source inputs and canonical port patches
 
-BLAKE2s (onnxruntime-1.31.1.tar.gz) = 6f9491a6da837d16d958c92ffb34baa978f95a168b1ecc2c0eee74ac7d8d2195
-SHA512 (onnxruntime-1.31.1.tar.gz) = 7fa5cb459c4d7d3146974db2ddae084f8c689e6b22dca3aad031aaf33b013dfa7b1ad1b116ec7a675a8c42ad6dd73873759d2129dab1301a5d885b1e34bf9568
-Size (onnxruntime-1.31.1.tar.gz) = 280354523 bytes
+BLAKE2s (onnxruntime-1.32.0.tar.gz) = e2e4ef88fbd3512c9bb80c9ecf3b19e4fe8fa55eba3bda07fb42543a8015dba7
+SHA512 (onnxruntime-1.32.0.tar.gz) = 214a3316d2850bbd565447c6d4e939ca7b32981865aa11b7b0b12dabeb600718a677bf3e09ae1e4faf9c51c6dd9112f7ca4fb6faa7408f2b39625b0b0c951f99
+Size (onnxruntime-1.32.0.tar.gz) = 282436087 bytes
 BLAKE2s (ort-date.zip) = 47b92fc81248f0168dad1f2ccda2f023c1c6c9fafd6175170238b87136a30a8f
 SHA512 (ort-date.zip) = f70175801f665a200c7991ae39c284562febae382aca679a7458ae4926941da6a7bbc622233c0f40e3c04939cde604637248082308047fc313b7de03b2e8a503
 Size (ort-date.zip) = 941286 bytes
@@ -21,9 +21,9 @@ Size (ort-microsoft_gsl.zip) = 84222 bytes
 BLAKE2s (ort-mp11.zip) = b4915011a71aa4b114d427369630343260d933f918aa37a161b64246a9ad5239
 SHA512 (ort-mp11.zip) = ec73598803ced8accb89c9aaf53865e1ac12c2b664a766c3cb3a490720bb891b5e9a6e79fa4eb5568fa267c73a347473f06e15c1f54116bd3f2cff145a5679e3
 Size (ort-mp11.zip) = 232716 bytes
-BLAKE2s (ort-onnx.zip) = 8e746158aec95d1b9641cd758d76b020c9f570bd08982844c5f15e78c3e9e8b1
-SHA512 (ort-onnx.zip) = 759666b74ce20a4dc55d877e8e53a65ed20d1778b32a9c2663c0c45cd54b0f4e0c5b0f23621a2ffeaf0b5dec7891f460551b0fb0d282b7be9d0510c6a712dec6
-Size (ort-onnx.zip) = 18911779 bytes
+BLAKE2s (ort-onnx-1.23.2.zip) = e0cffce85daa1f36c5d6d3fcf0da91dc94aeda6f10a12540ea447fd37e36b6e1
+SHA512 (ort-onnx-1.23.2.zip) = a6224ec9ca803eda0105e25f4520a6d7bd183a70f3aa5542deb4c10d632a233c5c1cd127050535829b4e66f45caa973babdf010457cfb71829491eb33079db93
+Size (ort-onnx-1.23.2.zip) = 8508729 bytes
 BLAKE2s (ort-re2.zip) = fcb1a4ba42421fcb5ec21be560dde527b27df8abf244524f1a673061ac7cd653
 SHA512 (ort-re2.zip) = 4942f4771679ebcfe821696afde08ada9c583d7796d6f0653e4983d431bbd1e1d3c623f07dc2769a70412a037e477d2bd00f05dc7150f5b6df24565eae06909a
 Size (ort-re2.zip) = 451539 bytes
@@ -43,6 +43,6 @@ SHA1 (patch-posix-thread-attributes) = ce6e4210945a428433a8d4c006ef69c1e5ef36a4
 SHA1 (patch-posix-thread-errors) = 019fcc6726f6f8cc7313f57cb89b7522e8d472ce
 SHA1 (patch-protobuf-36) = 6574b43f900d97bd59d116834b8e4e3cfe5dde6a
 SHA1 (patch-static-selector-registry) = 53f187a3fe857863fd02257600783c7e397b4775
-BLAKE2s (ort-dawn-v20260916.214021-sources.tar.gz) = b1f3c2511d79340bb86c5e0f42b6c4def240e13942b9cd301bcd18b9406065a5
-SHA512 (ort-dawn-v20260916.214021-sources.tar.gz) = 172617aea89f83635a30d648171aa8c276a9f15ffcc76efe9ee5a8c068c6afead93ca11b5bb9a6ba7305838aea84b33cb2794215aa3542b603985b177b6130a8
-Size (ort-dawn-v20260916.214021-sources.tar.gz) = 196873630 bytes
+BLAKE2s (ort-dawn-v20261013.193955-sources.tar.gz) = 0d58b690a47437fca25004a14fd6556b71ac1afa1b0697637a3935eb43ffdf4a
+SHA512 (ort-dawn-v20261013.193955-sources.tar.gz) = ef859b41a5dacc7291e4e0c4d8709fb18b7db2f12ae9919a4fd18679262cdc58b197e1f474df555e108afaa060ae04e6350b893f9f91f84277d86dc3c777acf7
+Size (ort-dawn-v20261013.193955-sources.tar.gz) = 197206126 bytes

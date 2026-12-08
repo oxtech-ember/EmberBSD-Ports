@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""ORT 1.31 CPU/WebGPU diagnostic. Compare all float32 outputs of a fixed-shape ONNX model across CPU and WebGPU."""
+"""Compare all float32 outputs of a fixed-shape ONNX model across CPU and WebGPU."""
 import argparse, ctypes as c, json, math, os, re, sys, collections
 P=c.c_void_p; PP=c.POINTER(P); S=c.c_size_t; I=c.c_int; B=c.c_char_p
 
+
+def header_api_version(header):
+    version = re.search(r'^#define\s+ORT_API_VERSION\s+(31|32)\b', header, re.MULTILINE)
+    if not version:
+        raise RuntimeError('expected an ORT C API 31 or 32 header')
+    return int(version.group(1))
 
 def api_names(hdr, struct_name):
     body=hdr.split('struct '+struct_name+' {',1)[1].split('\n};',1)[0]
@@ -100,11 +106,11 @@ def main():
     if args.output_dir and sys.byteorder!='little': raise RuntimeError('output snapshots require little-endian host')
     # ORT uses a stable versioned function-pointer table; derive indices from the installed header.
     hdr=open(os.path.join(args.prefix,'include/onnxruntime/onnxruntime_c_api.h')).read()
-    if not re.search(r'#define\s+ORT_API_VERSION\s+31\b',hdr): raise RuntimeError('expected ORT C API 31 header')
+    api_version = header_api_version(hdr)
     names=api_names(hdr, 'OrtApi')
     lib=c.CDLL(os.path.join(args.prefix,'lib/libonnxruntime.so.1')); lib.OrtGetApiBase.restype=PP; base=lib.OrtGetApiBase()
-    getapi=c.CFUNCTYPE(P,c.c_uint)(base[0]); address=getapi(31)
-    if not address: raise RuntimeError('runtime does not support ORT API 31')
+    getapi=c.CFUNCTYPE(P,c.c_uint)(base[0]); address=getapi(api_version)
+    if not address: raise RuntimeError(f'runtime does not support ORT API {api_version}')
     table=c.cast(address,PP)
     def fn(name,ret,*types): return c.CFUNCTYPE(ret,*types)(table[names.index(name)])
     err=fn('GetErrorMessage',B,P); release_status=fn('ReleaseStatus',None,P)

@@ -88,7 +88,7 @@ python3 onnx-runtime-diagnostic.py --model /path/to/new-add.onnx \
   --vendor 0x1002 --device 0x15d8
 ```
 
-This requires the target's installed ONNX Runtime C API 31 and WebGPU EP. Pass
+This requires matching ONNX Runtime headers and libraries for C API 31 or 32 and the WebGPU EP. Pass
 `--prefix` if installed outside `/usr/pkg`. The probe obtains the model's input
 and output names, tensor types and shapes from the runtime; it supports one
 fixed-shape rank-4 float32 input and compares every float32 output. The default
@@ -112,7 +112,7 @@ creates an exclusive new pruned diagnostic graph without modifying the source.
 
 ## Capability restriction checks
 
-Dawn `v20260916.214021` is pinned by `local-ai/onnxruntime` with its `webgpu`
+Dawn `v20261013.193955` is pinned by `local-ai/onnxruntime` with its `webgpu`
 option. The adaptation hides `BufferMapExtendedUsages` and
 `BufferMapWriteExtendedUsages` only for NetBSD RADV `1002:15d8`; its mappable
 allocations also avoid device-local memory. Ordinary staging remains available.
@@ -134,7 +134,7 @@ Target acceptance still requires comparing all outputs of representative ONNX
 models on the actual WebGPU provider and checking the intended application.
 
 The CPU-only output callback check exercises failure propagation and a successful
-retry through the ORT 31 model compilation API, without writing an output file:
+retry through the ORT model compilation API, without writing an output file:
 
 ```sh
 python3 ort-compile-write-check.py --model /path/to/model.onnx

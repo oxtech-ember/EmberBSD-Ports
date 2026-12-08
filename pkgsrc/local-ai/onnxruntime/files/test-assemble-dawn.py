@@ -23,7 +23,7 @@ def run(bsdtar):
         dawn = inputs / 'dawn.zip'
         long_path = '/'.join(['long-segment-' + str(i) * 40 for i in range(6)]) + '/source.txt'
         long_content = b'long PAX path payload\n'
-        assert len('dawn-20260916.214021/' + long_path) > 255
+        assert len('dawn-20261013.193955/' + long_path) > 255
         with zipfile.ZipFile(dawn, 'w') as archive:
             archive.writestr('dawn-pin/LICENSE', 'Dawn license\n')
             archive.writestr('dawn-pin/' + long_path, long_content)
@@ -57,7 +57,7 @@ def run(bsdtar):
         extracted = root / 'extracted'
         extracted.mkdir()
         subprocess.run([str(bsdtar), '-xzf', str(first), '-C', str(extracted)], check=True)
-        assert (extracted / 'dawn-20260916.214021' / long_path).read_bytes() == long_content
+        assert (extracted / 'dawn-20261013.193955' / long_path).read_bytes() == long_content
         manifest['dependencies'][0]['tree_sha256'] = '0' * 64
         manifest_path.write_text(json.dumps(manifest))
         rejected = subprocess.run([*command, '--output', str(second)], capture_output=True)

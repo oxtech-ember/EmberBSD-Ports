@@ -2,13 +2,12 @@
 """Exercise ORT CPU model output callback error propagation and retry.
 
 A callback error tests stream-status propagation, not independent protobuf
-SerializeToOstream failures. Requires the installed ORT API 31 and a model.
+SerializeToOstream failures. Requires the installed ORT API 31 or 32 and a model.
 """
 import argparse
 import ctypes as c
 import importlib.util
 import os
-import re
 
 p = argparse.ArgumentParser()
 p.add_argument('--model', required=True)
@@ -20,14 +19,13 @@ spec.loader.exec_module(diagnostic)
 P, PP = c.c_void_p, c.POINTER(c.c_void_p)
 with open(os.path.join(a.prefix, 'include/onnxruntime/onnxruntime_c_api.h')) as f:
     header = f.read()
-if not re.search(r'#define\s+ORT_API_VERSION\s+31\b', header):
-    raise RuntimeError('expected ORT API 31 header')
+api_version = diagnostic.header_api_version(header)
 lib = c.CDLL(os.path.join(a.prefix, 'lib/libonnxruntime.so.1'))
 lib.OrtGetApiBase.restype = PP
 base = lib.OrtGetApiBase()
-api_address = c.CFUNCTYPE(P, c.c_uint)(base[0])(31)
+api_address = c.CFUNCTYPE(P, c.c_uint)(base[0])(api_version)
 if not api_address:
-    raise RuntimeError('runtime does not support ORT API 31')
+    raise RuntimeError(f'runtime does not support ORT API {api_version}')
 def table_functions(address, names):
     table = c.cast(address, PP)
     def get(name, ret, *args):
