@@ -60,6 +60,11 @@ done
 ln -s "$(field ROOT "$out/yes.log")" "$out/sysroot.v1"
 root=$out/sysroot.v1
 real_root=$(CDPATH= cd -- "$root" && pwd -P)
+alias_tools=
+if [ -n "${POPPLER_TEST_PREPARE_ALIAS:-}" ]; then
+    alias_tools=$out/alias-tools
+    "$POPPLER_TEST_PREPARE_ALIAS" "$root" "$alias_tools" > "$out/alias-tools.log"
+fi
 mkdir -p "$out/tools/bin" "$out/shim" "$out/fixture/glib" "$out/host-include"
 cat > "$out/tools/bin/g-ir-scanner" <<'SCANNER'
 #!/bin/sh
@@ -86,6 +91,9 @@ COMPILER
 chmod +x "$out/tools/bin/g-ir-scanner" "$out/tools/bin/g-ir-compiler"
 make_cross()
 {
+    if [ -n "$alias_tools" ]; then
+        set -- "EMBERBSD_CROSS_TOOLS=$alias_tools" "$@"
+    fi
     make_recipe USE_CROSS_COMPILE=yes EMBERBSD_CROSS_SYSROOT="$root" \
         WRKDIR="$out/shim" WRKSRC="$out/fixture" \
         CMAKE_BUILD_DIR=gi-regression-build TOOLBASE="$out/tools" \

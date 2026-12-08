@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.183 2026/07/04 21:57:33 prlw1 Exp $
 
-BLAKE2s (poppler-26.11.0.tar.xz) = 503f98e038eaeb5b6c38872b595f4723f5effcf49b9a4f420f33c4e4fa8a499f
-SHA512 (poppler-26.11.0.tar.xz) = 651561ac9be6a4741f4b79500a58dc3422a3605c8285fb224ffccc031c0dc952fe94805a265b03b6548fb4c8f59815eabd19b46c30a23afea2cf6b0d642b1c39
-Size (poppler-26.11.0.tar.xz) = 2059960 bytes
+BLAKE2s (poppler-26.12.0.tar.xz) = 01a01fd7cb71c2ed9c15bc7d35bcbb73734b205030b5b818aeaa934455f56b45
+SHA512 (poppler-26.12.0.tar.xz) = 853393fe23daec3edeae582e519dae998d6d2be43fbe2dc4d62546e0839069a3241cc3fda77e19557ee441b572ac6fdf78df919d74fddb5318477995590cab23
+Size (poppler-26.12.0.tar.xz) = 2064244 bytes
