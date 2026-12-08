@@ -1680,12 +1680,11 @@ def compression_recipe_catalog(options, sdk, native, environment):
         return previous
     require(getattr(options, 'phase', '') != 'build',
             'common compression owner inputs changed; reconfigure required')
-    with tempfile.TemporaryDirectory(prefix='electron-compression-export-') as temp:
-        output = Path(temp)/'pkgsrc'
-        sdk['process'].capture([native.tool('python'), '-B', str(owner/'scripts/prepare-pkgsrc.py'),
-            str(output), '--git', git, '--patch', str(options.ml_patch)],
-            env=source_owner_environment(environment))
-        recipes = {name: recipe_source_metadata(output/name, allow_empty_patches=True) for name in packages}
+    stage = getattr(options, 'ml_pkgsrc_export', None)
+    require(stage, 'common compression recipes read the shared pkgsrc export stage (--ml-pkgsrc-export)')
+    output = Path(selector.shared_export(stage, owner, git, options.sdk_source,
+                                         getattr(options, 'ml_export_patch', None) or options.ml_patch))
+    recipes = {name: recipe_source_metadata(output/name, allow_empty_patches=True) for name in packages}
     return {'version': 1, 'identities': identities, 'recipes': recipes}
 
 
