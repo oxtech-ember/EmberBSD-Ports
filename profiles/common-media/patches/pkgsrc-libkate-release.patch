@@ -1,0 +1,246 @@
+Use the upstream Xiph release and its current download site.
+The build and the codec do not invoke the Vorbis documentation examples.
+
+--- a/multimedia/libkate/Makefile
++++ b/multimedia/libkate/Makefile
+@@ -1,12 +1,11 @@
+ # $NetBSD: Makefile,v 1.29 2023/08/14 05:24:56 wiz Exp $
+ 
+-DISTNAME=	libkate-0.4.1
+-PKGREVISION=	24
++DISTNAME=	libkate-0.4.3
+ CATEGORIES=	multimedia
+-MASTER_SITES=	http://libkate.googlecode.com/files/
++MASTER_SITES=	https://downloads.xiph.org/releases/kate/
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+-HOMEPAGE=	https://wiki.xiph.org/index.php/OggKate
++HOMEPAGE=	https://gitlab.xiph.org/xiph/kate
+ COMMENT=	Overlay codec, originally designed for karaoke and text
+ LICENSE=	modified-bsd
+ 
+@@ -20,6 +19,13 @@
+ PKGCONFIG_OVERRIDE+=	misc/pkgconfig/oggkate.pc.in
+ PKGCONFIG_OVERRIDE+=	misc/pkgconfig/kate.pc.in
+ 
++# The release includes HTML documentation. Doxygen can regenerate it with
++# additional pages. Keep the manual and index mandatory in both modes.
++GENERATE_PLIST+=	cd ${DESTDIR}${PREFIX};
++GENERATE_PLIST+=	${FIND} share/doc/libkate/html -type f \
++	! -path share/doc/libkate/html/HOWTO.html \
++	! -path share/doc/libkate/html/index.html | ${SORT};
++
+ .include "options.mk"
+ 
+ .include "../../mk/dlopen.buildlink3.mk"
+--- a/multimedia/libkate/distinfo
++++ b/multimedia/libkate/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.4 2021/10/26 11:01:09 nia Exp $
+ 
+-BLAKE2s (libkate-0.4.1.tar.gz) = dba3bcd147d0f580266adbf932c1fcfddc578fe234df9356ac5e44a777839a8e
+-SHA512 (libkate-0.4.1.tar.gz) = 2635237753abc0f6c43fc07bd0ecc57c2f3c893efa6c62ad08de9191045612477302ed45acd61cdfea7447efd654ebbe0ed2d6a2cbf867eb834581d7ee43377b
+-Size (libkate-0.4.1.tar.gz) = 906896 bytes
++BLAKE2s (libkate-0.4.3.tar.gz) = ee59586acbebb2c8fb9b5fbc503ba206284de931c4d28d11d088f88ebf77be32
++SHA512 (libkate-0.4.3.tar.gz) = dd4d87776e212f7e5c78f87b1bdd3c88046fe59eb1ede2124e716c0dfbba27d526c5130f8a877de8d3ab7ad3e7063118e546facde1ca85fba19001ed3d565979
++Size (libkate-0.4.3.tar.gz) = 989063
+--- a/multimedia/libkate/options.mk
++++ b/multimedia/libkate/options.mk
+@@ -1,8 +1,8 @@
+ # $NetBSD: options.mk,v 1.14 2025/06/21 15:08:19 wiz Exp $
+ 
+ PKG_OPTIONS_VAR=	PKG_OPTIONS.libkate
+-PKG_SUPPORTED_OPTIONS=	debug doc oggz valgrind vorbis
+-PKG_SUGGESTED_OPTIONS+=	oggz vorbis
++PKG_SUPPORTED_OPTIONS=	debug doc oggz valgrind
++PKG_SUGGESTED_OPTIONS+=	oggz
+ PLIST_VARS+=		doc
+ 
+ .include "../../mk/bsd.options.mk"
+@@ -27,7 +27,3 @@
+ .if !empty(PKG_OPTIONS:Mvalgrind)
+ TOOL_DEPENDS+=	valgrind-[0-9]*:../../devel/valgrind
+ .endif
+-
+-.if !empty(PKG_OPTIONS:Mvorbis)
+-TOOL_DEPENDS+=	vorbis-tools-[0-9]*:../../audio/vorbis-tools
+-.endif
+--- a/multimedia/libkate/PLIST
++++ b/multimedia/libkate/PLIST
+@@ -18,176 +18,5 @@
+ share/doc/libkate/ChangeLog
+ share/doc/libkate/README
+ share/doc/libkate/THANKS
+-share/doc/libkate/html/Format.html
+ share/doc/libkate/html/HOWTO.html
+-share/doc/libkate/html/Support.html
+-share/doc/libkate/html/annotated.html
+-share/doc/libkate/html/categories.html
+-share/doc/libkate/html/classes.html
+-${PLIST.doc}share/doc/libkate/html/clipboard.js
+-share/doc/libkate/html/config_8h-source.html
+-share/doc/libkate/html/config_8h_source.html
+-share/doc/libkate/html/decoding_8c-example.html
+-${PLIST.doc}share/doc/libkate/html/dir_25d902c24283ab8cfbac54dfa101ad31.html
+-${PLIST.doc}share/doc/libkate/html/dir_29ddc288099264c17b07baf44d3f0adc.html
+-${PLIST.doc}share/doc/libkate/html/dir_d436eb0fd9de10b54a828ce6435f7e81.html
+-share/doc/libkate/html/doxygen.css
+-share/doc/libkate/html/doxygen.png
+-${PLIST.doc}share/doc/libkate/html/doxygen.svg
+-${PLIST.doc}share/doc/libkate/html/doxygen_crawl.html
+-${PLIST.doc}share/doc/libkate/html/dynsections.js
+-share/doc/libkate/html/encoding_8c-example.html
+-share/doc/libkate/html/errors.html
+-share/doc/libkate/html/examples.html
+-share/doc/libkate/html/files.html
+-share/doc/libkate/html/format_0x00.html
+-share/doc/libkate/html/format_0x01.html
+-share/doc/libkate/html/format_0x7f.html
+-share/doc/libkate/html/format_0x80.html
+-share/doc/libkate/html/format_0x81.html
+-share/doc/libkate/html/format_0x82.html
+-share/doc/libkate/html/format_0x83.html
+-share/doc/libkate/html/format_0x84.html
+-share/doc/libkate/html/format_0x85.html
+-share/doc/libkate/html/format_0x86.html
+-share/doc/libkate/html/format_0x87.html
+-share/doc/libkate/html/format_0x88.html
+-share/doc/libkate/html/format_32v.html
+-share/doc/libkate/html/format_bitmap.html
+-share/doc/libkate/html/format_color.html
+-share/doc/libkate/html/format_curve.html
+-share/doc/libkate/html/format_font_range.html
+-share/doc/libkate/html/format_fp.html
+-share/doc/libkate/html/format_metadata.html
+-share/doc/libkate/html/format_motion.html
+-share/doc/libkate/html/format_palette.html
+-share/doc/libkate/html/format_region.html
+-share/doc/libkate/html/format_rle.html
+-share/doc/libkate/html/format_style.html
+-share/doc/libkate/html/format_warp.html
+-share/doc/libkate/html/functions.html
+-share/doc/libkate/html/functions_vars.html
+-share/doc/libkate/html/globals.html
+-share/doc/libkate/html/globals_0x63.html
+-share/doc/libkate/html/globals_0x64.html
+-share/doc/libkate/html/globals_0x65.html
+-share/doc/libkate/html/globals_0x66.html
+-share/doc/libkate/html/globals_0x67.html
+-share/doc/libkate/html/globals_0x68.html
+-share/doc/libkate/html/globals_0x69.html
+-share/doc/libkate/html/globals_0x6c.html
+-share/doc/libkate/html/globals_0x6d.html
+-share/doc/libkate/html/globals_0x6f.html
+-share/doc/libkate/html/globals_0x70.html
+-share/doc/libkate/html/globals_0x72.html
+-share/doc/libkate/html/globals_0x73.html
+-share/doc/libkate/html/globals_0x74.html
+-share/doc/libkate/html/globals_0x75.html
+-share/doc/libkate/html/globals_0x76.html
+-share/doc/libkate/html/globals_0x77.html
+-${PLIST.doc}share/doc/libkate/html/globals_c.html
+-${PLIST.doc}share/doc/libkate/html/globals_d.html
+-share/doc/libkate/html/globals_defs.html
+-${PLIST.doc}share/doc/libkate/html/globals_e.html
+-share/doc/libkate/html/globals_enum.html
+-share/doc/libkate/html/globals_eval.html
+-${PLIST.doc}share/doc/libkate/html/globals_f.html
+-share/doc/libkate/html/globals_func.html
+-${PLIST.doc}share/doc/libkate/html/globals_g.html
+-${PLIST.doc}share/doc/libkate/html/globals_h.html
+-${PLIST.doc}share/doc/libkate/html/globals_i.html
+-${PLIST.doc}share/doc/libkate/html/globals_l.html
+-${PLIST.doc}share/doc/libkate/html/globals_m.html
+-${PLIST.doc}share/doc/libkate/html/globals_o.html
+-${PLIST.doc}share/doc/libkate/html/globals_p.html
+-${PLIST.doc}share/doc/libkate/html/globals_r.html
+-${PLIST.doc}share/doc/libkate/html/globals_s.html
+-${PLIST.doc}share/doc/libkate/html/globals_t.html
+-${PLIST.doc}share/doc/libkate/html/globals_type.html
+-${PLIST.doc}share/doc/libkate/html/globals_u.html
+-${PLIST.doc}share/doc/libkate/html/globals_v.html
+-${PLIST.doc}share/doc/libkate/html/globals_w.html
+-share/doc/libkate/html/granule.html
+-share/doc/libkate/html/group__comments.html
+-share/doc/libkate/html/group__decoding.html
+-share/doc/libkate/html/group__encoding.html
+-share/doc/libkate/html/group__font.html
+-share/doc/libkate/html/group__granule.html
+-share/doc/libkate/html/group__high.html
+-share/doc/libkate/html/group__info.html
+-share/doc/libkate/html/group__metadata.html
+-share/doc/libkate/html/group__misc.html
+-share/doc/libkate/html/group__ogg__decode.html
+-share/doc/libkate/html/group__ogg__encode.html
+-share/doc/libkate/html/group__packet.html
+-share/doc/libkate/html/group__text.html
+-share/doc/libkate/html/group__tracker.html
+-share/doc/libkate/html/group__version.html
+-share/doc/libkate/html/high_8c-example.html
+ share/doc/libkate/html/index.html
+-${PLIST.doc}share/doc/libkate/html/jquery.js
+-share/doc/libkate/html/kate_8c_source.html
+-share/doc/libkate/html/kate_8h-source.html
+-share/doc/libkate/html/kate_8h.html
+-share/doc/libkate/html/kate_8h_source.html
+-share/doc/libkate/html/kate__bitwise_8c_source.html
+-share/doc/libkate/html/kate__bitwise_8h_source.html
+-share/doc/libkate/html/kate__comment_8c_source.html
+-share/doc/libkate/html/kate__config_8h-source.html
+-share/doc/libkate/html/kate__config_8h_source.html
+-share/doc/libkate/html/kate__decode_8c_source.html
+-share/doc/libkate/html/kate__decode__state_8c_source.html
+-share/doc/libkate/html/kate__decode__state_8h_source.html
+-share/doc/libkate/html/kate__encode_8c_source.html
+-share/doc/libkate/html/kate__encode__state_8c_source.html
+-share/doc/libkate/html/kate__encode__state_8h_source.html
+-share/doc/libkate/html/kate__event_8c_source.html
+-share/doc/libkate/html/kate__font_8c_source.html
+-share/doc/libkate/html/kate__fp_8c_source.html
+-share/doc/libkate/html/kate__fp_8h_source.html
+-share/doc/libkate/html/kate__granule_8c_source.html
+-share/doc/libkate/html/kate__high_8c_source.html
+-share/doc/libkate/html/kate__info_8c_source.html
+-share/doc/libkate/html/kate__internal_8h_source.html
+-share/doc/libkate/html/kate__motion_8c_source.html
+-share/doc/libkate/html/kate__ogg_8c_source.html
+-share/doc/libkate/html/kate__packet_8c_source.html
+-share/doc/libkate/html/kate__rle_8c_source.html
+-share/doc/libkate/html/kate__rle_8h_source.html
+-share/doc/libkate/html/kate__text_8c_source.html
+-share/doc/libkate/html/kate__tracker_8c_source.html
+-${PLIST.doc}share/doc/libkate/html/menu.js
+-${PLIST.doc}share/doc/libkate/html/menudata.js
+-share/doc/libkate/html/modules.html
+-${PLIST.doc}share/doc/libkate/html/navtree.css
+-share/doc/libkate/html/oggkate_8h-source.html
+-share/doc/libkate/html/oggkate_8h.html
+-share/doc/libkate/html/oggkate_8h_source.html
+-share/doc/libkate/html/pages.html
+-share/doc/libkate/html/structkate__active__event.html
+-share/doc/libkate/html/structkate__bitmap.html
+-share/doc/libkate/html/structkate__color.html
+-share/doc/libkate/html/structkate__comment.html
+-share/doc/libkate/html/structkate__curve.html
+-share/doc/libkate/html/structkate__decode__state.html
+-share/doc/libkate/html/structkate__encode__state.html
+-share/doc/libkate/html/structkate__event.html
+-share/doc/libkate/html/structkate__event__timing.html
+-share/doc/libkate/html/structkate__font__mapping.html
+-share/doc/libkate/html/structkate__font__range.html
+-share/doc/libkate/html/structkate__info.html
+-share/doc/libkate/html/structkate__memory__guard.html
+-share/doc/libkate/html/structkate__motion.html
+-share/doc/libkate/html/structkate__pack__buffer.html
+-share/doc/libkate/html/structkate__packet.html
+-share/doc/libkate/html/structkate__palette.html
+-share/doc/libkate/html/structkate__region.html
+-share/doc/libkate/html/structkate__state.html
+-share/doc/libkate/html/structkate__style.html
+-share/doc/libkate/html/structkate__tracker.html
+-share/doc/libkate/html/structkate__tracker__internal.html
+-share/doc/libkate/html/tab_b.gif
+-share/doc/libkate/html/tab_l.gif
+-share/doc/libkate/html/tab_r.gif
+-share/doc/libkate/html/tabs.css
+-${PLIST.doc}share/doc/libkate/html/topics.html
