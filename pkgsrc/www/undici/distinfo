@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (undici-8.14.0.tar.gz) = 4ee95ebf2dd653bc7a058fd9e1f565b9007d2b6f02a0c58630f5287e593dfafe
-SHA512 (undici-8.14.0.tar.gz) = f9b8a521b38c98cc3d84baedc57d41d90dfacf8893b73a83b62b5d98b405820112ec568365484f9560abd291ca42966c5e4282f1f2444e27edcc327d09e3af69
-Size (undici-8.14.0.tar.gz) = 1440935 bytes
+BLAKE2s (undici-8.14.1.tar.gz) = 3eb5e1e19bf5dcbfa15154b4d123a33884d87bc9b002c96231ece98964746c77
+SHA512 (undici-8.14.1.tar.gz) = 24c1db6238cd02042d9bb19b3ca3c18b4afb3c8c1f67fa8d824fd9c039ead9df55ec241a458aac3e2b56d54c6429bf181aef7de6d2dcf8b5704b64583383c9c3
+Size (undici-8.14.1.tar.gz) = 1472234 bytes

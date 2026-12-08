@@ -1,15 +1,8 @@
-# Common source identity for native and WASI llhttp artifacts.
-# Node's official source release carries the generated llhttp 9.4.4 source.
-# No independent 9.4.4 release archive is published; native and WASI use
-# this same upstream source and its original licenses.
-LLHTTP_VERSION= 9.4.4
-DISTNAME= node-v26.13.1
-PKGNAME= llhttp-${LLHTTP_VERSION}
+# Common generated release source for native and WASI llhttp artifacts.
+LLHTTP_VERSION= 9.5.0
+DISTNAME= llhttp-${LLHTTP_VERSION}
 CATEGORIES= www
-MASTER_SITES= https://nodejs.org/dist/v26.13.1/
-EXTRACT_SUFX= .tar.xz
-LLHTTP_SUBDIR= ${DISTNAME}/deps/llhttp
-EXTRACT_ELEMENTS= ${LLHTTP_SUBDIR}
-WRKSRC= ${WRKDIR}/${LLHTTP_SUBDIR}
+MASTER_SITES= -https://github.com/nodejs/llhttp/archive/refs/tags/release/v${LLHTTP_VERSION}.tar.gz
+WRKSRC= ${WRKDIR}/llhttp-release-v${LLHTTP_VERSION}
 HOMEPAGE= https://github.com/nodejs/llhttp
 LICENSE= mit

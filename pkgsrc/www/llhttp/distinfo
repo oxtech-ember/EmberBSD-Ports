@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (node-v26.13.1.tar.xz) = 9facf21ca8cbaad4483ba9a9e43226ab403039f27caf84dcea1eb44a3545097f
-SHA512 (node-v26.13.1.tar.xz) = 149fd201f1b99c67484daacdb2f6b0dbfc742c9f71f120b5b7160b389b04d6e0b1c17b228c5e27dd0194bc42076fb16909756d021ab0eb0054dacba1a589131a
-Size (node-v26.13.1.tar.xz) = 63411840 bytes
+BLAKE2s (llhttp-9.5.0.tar.gz) = 19b335eadc81c50a10f6c7440500920ad6e1662520d1ac80b9b5ff34ff19a91e
+SHA512 (llhttp-9.5.0.tar.gz) = 4b804780ad37364e7c2b58b6650d63a5b501cf15dbc85276e84ad7260620d5b94ea62fa355709d1a8246ddfd97b2bef25cacd82ffe50d09e5213cec5dd3f5ec8
+Size (llhttp-9.5.0.tar.gz) = 43107 bytes
