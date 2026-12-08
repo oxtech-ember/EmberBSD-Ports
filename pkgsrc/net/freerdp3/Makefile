@@ -1,7 +1,7 @@
 # $NetBSD$
 
-DISTNAME=	freerdp-3.10.3
-PKGNAME=	freerdp3-3.10.3
+DISTNAME=	freerdp-3.34.2
+PKGNAME=	freerdp3-3.34.2
 CATEGORIES=	net
 MASTER_SITES=	https://pub.freerdp.com/releases/
 
@@ -18,6 +18,7 @@ USE_TOOLS+=	pkg-config
 USE_LANGUAGES=	c c++
 
 CMAKE_CONFIGURE_ARGS+=	-DWITH_SERVER=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_RDTK=ON
 CMAKE_CONFIGURE_ARGS+=	-DWITH_CLIENT=ON
 CMAKE_CONFIGURE_ARGS+=	-DWITH_CLIENT_SDL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DWITH_MANPAGES=OFF
@@ -93,8 +94,5 @@ post-install:
 .include "../../x11/libXrender/buildlink3.mk"
 .include "../../x11/libxkbcommon/buildlink3.mk"
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"
