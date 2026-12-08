@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (qqc2-breeze-style-6.8.3.tar.xz) = 00d98910dd1c3de307e584313551575dcfaca1b20e3400c732b6e0cb3025c877
-SHA512 (qqc2-breeze-style-6.8.3.tar.xz) = 2e1d1695973e36198863ac561a2b627b8f182e7a62220bb94233ec2ef062ba052f2982c40905bd3e2626d056c4849791bfc2a536445582081b4ef93fbbb2fb2d
-Size (qqc2-breeze-style-6.8.3.tar.xz) = 66264 bytes
+BLAKE2s (qqc2-breeze-style-6.8.4.tar.xz) = 04ac2e590e03812d0b0894bdec1627f236e1218408b527227ee78fdeab68843f
+SHA512 (qqc2-breeze-style-6.8.4.tar.xz) = aac44c70e91b76c7efdec3ce6b75faf2bfa6e1c4978ff797c4ae493ebb46d1885874643e09cf3ea309c294a4c0ceb04e255afae7aa249e00ed400b4886606281
+Size (qqc2-breeze-style-6.8.4.tar.xz) = 66272 bytes

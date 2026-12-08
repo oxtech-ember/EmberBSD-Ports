@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:29 markd Exp $
 
-BLAKE2s (oxygen-6.8.3.tar.xz) = edac6b7b23215246fc5af99c837f39c5d7c05abd263326902aaf3ba4bb430c97
-SHA512 (oxygen-6.8.3.tar.xz) = 0da5851d3b19e40e7940dc7bb1f05fa075893775c1f1c499293a5097ff97843d03332ed10ed053179d180ba384bb42d9b9fdbbcafcb973fa66c32ca2c28da6fd
-Size (oxygen-6.8.3.tar.xz) = 34910688 bytes
+BLAKE2s (oxygen-6.8.4.tar.xz) = 334c27b17b70acd7129032da7c687b482ce3ed77140badbdad31ab1b17d2c481
+SHA512 (oxygen-6.8.4.tar.xz) = 17e70533728e47eea3316a5a89e61ad6b626bb9d09b152a50375d3ea38d9f469f039b5764b645b0277898bb61c771c4b08a53f91605b02a694a85b4a137a683f
+Size (oxygen-6.8.4.tar.xz) = 34912220 bytes

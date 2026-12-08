@@ -1,7 +1,6 @@
 # $NetBSD$
 
 DISTNAME=	kpipewire-${PLASMAVER}
-PKGREVISION=	1
 CATEGORIES=	multimedia
 
 HOMEPAGE=	https://invent.kde.org/plasma/kpipewire
@@ -22,7 +21,4 @@ USE_TOOLS+=	pkg-config
 .include "../../multimedia/pipewire/buildlink3.mk"
 .include "../../x11/libdrm/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"
