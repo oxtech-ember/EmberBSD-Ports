@@ -1,9 +1,9 @@
 # $NetBSD: Makefile,v 1.26 2026/05/12 16:09:35 gdt Exp $
 
-DISTNAME=	lcms2-2.19.1
-PKGREVISION=	2
+DISTNAME=	lcms2-2.20
 CATEGORIES=	graphics
-MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=lcms/}
+MASTER_SITES=	https://github.com/mm2/Little-CMS/releases/download/lcms${PKGVERSION_NOREV}/
+MASTER_SITES+=	${MASTER_SITE_SOURCEFORGE:=lcms/}
 
 MAINTAINER=	gdt@NetBSD.org
 HOMEPAGE=	http://www.littlecms.com/
@@ -39,9 +39,5 @@ post-install:
 .include "../../graphics/tiff/buildlink3.mk"
 .include "../../mk/jpeg.buildlink3.mk"
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	4	# Record the selected base zlib in the package requirements.
-.endif
 
 .include "../../mk/bsd.pkg.mk"
