@@ -15,6 +15,7 @@ ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPl
 ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegaudioinput_p.h
 ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegaudiorenderer_p.h
 ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegavaudioformat_p.h
+${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegcertificateutils_p.h
 ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegcodec_p.h
 ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegcodeccontext_p.h
 ${PLIST.ffmpeg}qt6/include/QtFFmpegMediaPluginImpl/${PKGVERSION}/QtFFmpegMediaPluginImpl/private/qffmpegcodecstorage_p.h
@@ -177,6 +178,7 @@ qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qsharedhandle_p.h
 qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qsoundeffect_p.h
 qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qsoundeffectsynchronous_p.h
 qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qsoundeffectwithplayer_p.h
+qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qscreencapture_p.h
 qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qsurfacecapturegrabber_p.h
 qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qtaggedtime_p.h
 qt6/include/QtMultimedia/${PKGVERSION}/QtMultimedia/private/qthreadlocalrhi_p.h
@@ -292,6 +294,7 @@ qt6/include/QtMultimediaQuick/qtmultimediaquickversion.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/audiogenerationutils_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/capturesessionfixture_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/formatutils_p.h
+qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/framegrabber_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/framegenerator_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/mediabackendutils_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/mediafileselector_p.h
@@ -304,9 +307,12 @@ qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qinteg
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qmessagespy_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qmockiodevice_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qmockresolvers_p.h
+qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qvideoframetestutils_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qscopedenvironmentvariable_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qsequentialfileadaptor_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/qsinewavevalidator_p.h
+qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/rhi_support_p.h
+qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/surfacecapturetestutils_p.h
 qt6/include/QtMultimediaTestLib/${PKGVERSION}/QtMultimediaTestLib/private/testvideosink_p.h
 qt6/include/QtMultimediaTestLib/QtMultimediaTestLib
 qt6/include/QtMultimediaTestLib/QtMultimediaTestLibDepends

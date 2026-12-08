@@ -21,6 +21,15 @@ PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6SpatialAudio.pc
 .if ${OPSYS} == "Darwin"
 BUILDLINK_API_DEPENDS.qt6-qtshadertools+= qt6-qtshadertools>=6.12.1nb4
 .endif
+# These private headers are installed only when Qt enables their features.
+.for _feature_ _header_ in egl qeglimagefunctions opengl qmultimedia_gl_support \
+    vaapi qmultimedia_va_support vulkan qmultimedia_vulkan_support
+GENERATE_PLIST+=	if ${GREP} -qx 'QT_FEATURE_${_feature_}:INTERNAL=ON' \
+			    ${WRKSRC}/CMakeCache.txt; then \
+			    ${ECHO} qt6/include/QtMultimedia/${PKGVERSION_NOREV}/QtMultimedia/private/${_header_}_p.h; \
+			fi;
+.endfor
+
 .include "../../graphics/qt6-qtshadertools/buildlink3.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
