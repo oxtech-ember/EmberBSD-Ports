@@ -1,0 +1,31 @@
+$NetBSD$
+
+Build only installed targets when packaging for a different system. Use the build host Python for the install symlink.
+
+--- GNUmakefile.orig
++++ GNUmakefile
+@@ -168,8 +168,15 @@
+ endif
+ 
+ 
++BUP_PACKAGE_ONLY ?= no
++BUP_INSTALL_PYTHON ?= $(CURDIR)/dev/python
++
++ifeq ($(BUP_PACKAGE_ONLY),yes)
++all: $(bup_deps) Documentation/all
++else
+ all: dev/bup-exec dev/bup-python dev/python $(bup_deps) Documentation/all \
+   $(issues) $(current_sampledata)
++endif
+ 
+ $(current_sampledata):
+ 	dev/configure-sampledata --setup
+@@ -212,7 +219,7 @@
+ 	$(INSTALL) -pm 0755 lib/cmd/bup "$(dest_libdir)/cmd/bup"
+ 	$(INSTALL) -pm 0755 $(bup_ext_cmds) "$(dest_libdir)/cmd/"
+ 	cd "$(dest_bindir)" && \
+-	  ln -sf "$$($(CURDIR)/dev/python -c 'import os; print(os.path.relpath("$(abspath $(dest_libdir))/cmd/bup"))')" \
++	  ln -sf "$$("$(BUP_INSTALL_PYTHON)" -c 'import os; print(os.path.relpath("$(abspath $(dest_libdir))/cmd/bup"))')" \
+ 	    .
+ 	set -e; \
+ 	$(INSTALL) -pm 0644 lib/bup/*.py $(dest_libdir)/bup/

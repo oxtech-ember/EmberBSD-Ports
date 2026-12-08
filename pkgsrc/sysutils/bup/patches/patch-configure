@@ -1,0 +1,44 @@
+$NetBSD$
+
+Select target linker conventions for cross-builds. The installed package requires target Git.
+
+--- configure.orig
++++ configure
+@@ -214,15 +214,18 @@
+ fi
+ 
+ config_ldflags_so=()
+-case "$OSTYPE" in
++case "${BUP_CROSS_OS:-$OSTYPE}" in
+     # For at least 10.3+ (2003+)
+-    darwin*) config_ldflags_so=(-bundle -undefined dynamic_lookup) ;;
++    Darwin|darwin*) config_ldflags_so=(-bundle -undefined dynamic_lookup) ;;
+     *) config_ldflags_so=(-shared) ;;
+ esac
+ 
+-bup_git="$(find-prog git '')"
+-if test -z "$bup_git"; then
+-    die 'error: unable to find git'
++if test -z "${BUP_CROSS_OS:-}"; then
++    bup_git="$(find-prog git '')"
++    if test -z "$bup_git"; then
++        die 'error: unable to find git'
++    fi
++    infop "found: git (%q, %s)\n" "$bup_git" "$("$bup_git" --version)"
+ fi
+ 
+ 
+@@ -446,12 +449,7 @@
+ bup_readline_ldflags = ${bup_readline_ldflags[@]}
+ EOF
+ 
+-infop "
+-found: python-config (%q)
+-found: git (%q, $("$bup_git" --version))
+-" \
+-       "$bup_python_config" \
+-       "$bup_git" \
++infop "found: python-config (%q)\n" "$bup_python_config"
+ 
+ summarize()
+ {

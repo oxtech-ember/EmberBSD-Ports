@@ -336,6 +336,7 @@ security/libassuan2
 security/libgpg-error
 security/polkit
 security/polkit-qt6
+sysutils/bup
 sysutils/gsettings-desktop-schemas
 textproc/docbook-xsl
 www/libproxy
