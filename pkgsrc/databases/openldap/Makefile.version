@@ -1,5 +1,4 @@
 # $NetBSD: Makefile.version,v 1.49 2026/09/09 09:44:40 adam Exp $
-# used by databases/lmdb/Makefile
 # used by databases/openldap/Makefile
 # used by databases/openldap/Makefile.common
 # used by databases/openldap-doc/Makefile

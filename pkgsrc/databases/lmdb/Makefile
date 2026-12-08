@@ -1,13 +1,19 @@
 # $NetBSD: Makefile,v 1.31 2026/09/09 09:44:39 adam Exp $
 
-.include "../../databases/openldap/Makefile.version"
-
-# get the version from libraries/liblmdb/lmdb.h
-PKGNAME=	lmdb-1.0.3
+# LMDB has its own release tags in the OpenLDAP project.
+LMDB_VERSION=	1.0.4
+DISTNAME=	openldap-LMDB_${LMDB_VERSION}
+PKGNAME=	lmdb-${LMDB_VERSION}
+MASTER_SITES=	${MASTER_SITE_GITHUB:=openldap/}
+GITHUB_PROJECT=	openldap
+GITHUB_TAG=	LMDB_${LMDB_VERSION}
 CATEGORIES=	databases
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://www.openldap.org/software/repo.html
 COMMENT=	Symas Lightning Memory-Mapped Database
+LICENSE=	oldap-2.8
+LICENSE_FILE=	${WRKSRC}/libraries/liblmdb/LICENSE
 
 USE_GCC_RUNTIME=	yes
 USE_TOOLS+=		gmake
@@ -18,10 +24,8 @@ MAKE_FLAGS+=		CC=${CC:Q}
 MAKE_FLAGS+=		XCFLAGS=${CFLAGS:Q}\ -D_SEM_SEMUN_UNDEFINED
 INSTALL_MAKE_FLAGS+=	prefix=${PREFIX}
 
-INSTALLATION_DIRS+=	lib/pkgconfig
+INSTALLATION_DIRS+=	lib/pkgconfig share/licenses/lmdb
 INSTALLATION_DIRS+=	${PKGMANDIR}/man1
-
-CHECK_PORTABILITY_SKIP=	configure
 
 SUBST_CLASSES+=		pc
 SUBST_STAGE.pc=		pre-configure
@@ -33,6 +37,8 @@ post-extract:
 	${CP} ${FILESDIR}/lmdb.pc ${WRKSRC}
 
 post-install:
+	${INSTALL_DATA} ${WRKSRC}/libraries/liblmdb/LICENSE ${DESTDIR}${PREFIX}/share/licenses/lmdb/
+	${INSTALL_DATA} ${WRKSRC}/libraries/liblmdb/COPYRIGHT ${DESTDIR}${PREFIX}/share/licenses/lmdb/
 	${INSTALL_DATA} ${WRKSRC}/lmdb.pc ${DESTDIR}${PREFIX}/lib/pkgconfig
 
 .include "../../mk/bsd.prefs.mk"
@@ -54,9 +60,5 @@ LDFLAGS+=	-lMacportsLegacySupport
 .endif
 
 .include "../../mk/pthread.buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	1	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.44 2026/09/09 09:44:39 adam Exp $
 
-BLAKE2s (openldap-2.7.2.tgz) = 28b334966b4380d3edb3e1b31c23d2a98bf9e6438b56484303117665eba65127
-SHA512 (openldap-2.7.2.tgz) = 3653a97a9fb987d2015a9c9316a86a24fcc1e8f455b752e69790e4d692daaab330cf361fc1869cf089d3de6a42e0f381658cea5bea110b54841f751b04551821
-Size (openldap-2.7.2.tgz) = 6513229 bytes
+BLAKE2s (openldap-LMDB_1.0.4.tar.gz) = cce8fbc4ea4ffeec8cb9b692218ce79ae2e2377b419919a7fb5ce7ee23dd38c7
+SHA512 (openldap-LMDB_1.0.4.tar.gz) = 76f59e8ce4c1491610ec3151c0dba2f2fb9b206acd0ca3767f47cb3cf9fde37f2f1ec92f926ef026cdc7f8e4dacd70de171430e19c1ca7a16f23100bfd56d116
+Size (openldap-LMDB_1.0.4.tar.gz) = 179672
 SHA1 (patch-libraries_liblmdb_Makefile) = 259eec0a50a7339a8e0c5a2baa3f5e6926ef2ca4

@@ -1,0 +1,36 @@
+Register the OpenLDAP Public License 2.8 in the source and binary tools.
+The Open Source Initiative lists this license as OLDAP-2.8.
+
+--- a/mk/license.mk
++++ b/mk/license.mk
+@@ -165,4 +165,5 @@
+ 	ooura-fft \
+ 	ofl-v1.0 ofl-v1.1 \
++	oldap-2.8 \
+ 	openssl \
+ 	original-bsd modified-bsd 2-clause-bsd 0-clause-bsd \
+--- a/pkgtools/pkg_install/files/lib/license.c
++++ b/pkgtools/pkg_install/files/lib/license.c
+@@ -87,4 +87,5 @@
+     "odbl-v1 "
+     "ofl-v1.0 ofl-v1.1 "
++    "oldap-2.8 "
+     "openssl "
+     "original-bsd modified-bsd 2-clause-bsd 0-clause-bsd "
+--- a/pkgtools/pkg_install/Makefile
++++ b/pkgtools/pkg_install/Makefile
+@@ -8,5 +8,5 @@
+ 
+ PKGNAME=		pkg_install-${VERSION}
+-PKGREVISION=		25	# Include the updated libfetch source.
++PKGREVISION=		27	# Recognize the OpenLDAP Public License 2.8.
+ CATEGORIES=		pkgtools
+ 
+@@ -59,7 +59,4 @@
+ .include "../../mk/bsd.prefs.mk"
+ 
+-.if ${OPSYS} == "Darwin"
+-PKGREVISION=		26	# Use stable defaults in relocatable host tools.
+-.endif
+ 
+ .if ${OS_VARIANT} == "SCOOSR5"
