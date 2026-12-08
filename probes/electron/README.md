@@ -122,7 +122,7 @@ execution, GUI, complete ABI and hardware acceptance remain pending.
 
 ## Ember Browser application package
 
-`scripts/prepare-pkgsrc.py` exports the shared Electron and Blanc recipes from
+The pkgsrc export stage (`scripts/pkgsrc-export-stage.py`) carries the shared Electron and Blanc recipes from
 `pkgsrc/devel/electron44` and `pkgsrc/www/blanc`. Select the
 common Clang cross configuration and matching target runtime, or an explicit
 GCC platform profile. Fetch and checksum need no selected Node, Python or SDK

@@ -61,8 +61,7 @@ then be a separately installed target root while the selected C foundation
 continues to supply compiler-rt and static libunwind. This route does not select
 a C++ runtime.
 
-Without an export input the producer exports pkgsrc into its temporary work
-directory on every run. `--pkgsrc-export DIR` selects a stage made by
+The producer needs one export input. `--pkgsrc-export DIR` selects a stage made by
 `scripts/pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT --patch PATCH`, which
 prints `ROOT/FINGERPRINT`. The fingerprint hashes the Git object ids of the
 pinned `upstream/pkgsrc` gitlink and of every input that

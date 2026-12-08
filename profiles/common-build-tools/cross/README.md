@@ -838,8 +838,8 @@ synthetic completed sysroot, then compiles assembly and links relocatable ELF
 objects for AArch64 and amd64 through the prepared assembler and linker routes.
 That fixture validates command composition only; it is not target-runtime or
 ABI acceptance. The test also checks missing/mismatched sysroot refusals and
-queries real pkgsrc package metadata with bmake. Supply an export produced by
-`scripts/prepare-pkgsrc.py` so the `cross.NetBSD.mk` overlay is applied, together
+queries real pkgsrc package metadata with bmake. Supply the `pkgsrc` tree of a stage made by
+`scripts/pkgsrc-export-stage.py prepare` so the `cross.NetBSD.mk` overlay is applied, together
 with the selected host prefix. The test creates a private synthetic OS TOOLDIR
 inside `NEW_WORK` and does not write into an installed OS TOOLDIR:
 

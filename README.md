@@ -867,8 +867,8 @@ This repository does not implement another package manager.
 
 `upstream/pkgsrc` pins the pkgsrc-2026Q3 base as a Git submodule. Local recipes
 under `pkgsrc/` use ordinary `Makefile`, `distinfo`, `DESCR`, and `PLIST` files.
-`scripts/prepare-pkgsrc.py` exports that pinned base and adds the local recipes
-to an independent working tree. A local recipe can replace an upstream
+`scripts/pkgsrc-export-stage.py` exports that pinned base and adds the local
+recipes to a stage that every task of one Ports state shares (see below). A local recipe can replace an upstream
 recipe only if `pkgsrc/replaces` names its path, one path on each line.
 `pkgsrc/defaults.mk.conf` holds package defaults for every build. The export
 copies it to `EMBERBSD-DEFAULTS-MK.CONF`; the common tools `mk.conf` files
@@ -917,8 +917,8 @@ the history below a pin that is not the upstream branch tip
 
 ```sh
 git submodule update --init --depth 1 upstream/pkgsrc
-python3 -B scripts/prepare-pkgsrc.py /absolute/new-pkgsrc \
-    --git /absolute/git --patch /absolute/patch
+python3 -B scripts/pkgsrc-export-stage.py prepare /absolute/stages \
+    --sdk-source /absolute/EmberBSD-SDK --git /absolute/git --patch /absolute/patch
 ```
 
 Use explicit executable paths for Git and patch. The installed control Python
@@ -928,17 +928,9 @@ Its packages use native Ports Clang/LLVM by default. GCC remains an explicit
 platform choice. The cross SDK consumes that same prefix.
 See [native tool selection](profiles/common-build-tools/cross/native-toolset.md).
 
-When an installed prefix exists, select only its source preparation tools:
-
-```sh
-python3 -B scripts/prepare-pkgsrc.py /absolute/new-pkgsrc \
-    --sdk-source /absolute/EmberBSD-SDK --host-prefix /absolute/host-pkg-llvm
-```
-
-This optional form selects only Git and patch through the shared SDK loader.
-It requires no compiler, producer receipt or prefix Python. Both forms call
-the same exporter. The compatibility shell and LXQt entries forward the same
-arguments. The shell entry also requires explicit `PY`.
+The stage runs the exporter `scripts/prepare-pkgsrc.py`, which selects only
+Git and patch through the shared SDK loader. It requires no compiler, producer
+receipt or prefix Python.
 Python uses its standard library for archives, hashes and copies.
 The subprocess PATH contains only the selected source-tool directories.
 
@@ -997,10 +989,9 @@ includes this receipt format, so a new stage does not collide with a retired one
 Update the SDK and Ports together; the stage CLI requires explicit `--sdk-source`.
 
 A task that only reads pkgsrc (a build, an order, a check of one recipe)
-should take its tree from such a stage instead of exporting a new copy with
-`scripts/prepare-pkgsrc.py`: each export is a full tree of about 0.8 GiB, and
-tasks that exported their own copies filled build disks with identical trees.
-Use one `ROOT` per host for all tasks, for example the SDK workspace's
+takes its tree from such a stage and never exports its own copy: each export is
+a full tree of about 0.8 GiB, and tasks that exported their own copies filled
+build disks with identical trees. Use one `ROOT` per host for all tasks, for example the SDK workspace's
 `stages/pkgsrc-export`; every task of one Ports state then reads the same
 `ROOT/FINGERPRINT/pkgsrc`. Runs that prepare the same fingerprint at once take
 `ROOT/.lock-FINGERPRINT` in turn, so only one of them exports
@@ -1041,7 +1032,7 @@ each link stays in the repository. A path that upstream already has must be in
 Builds must work on case-insensitive file systems, such as the default macOS
 file system. Put `WRKOBJDIR` on any local file system. A package that fails
 only on a case-insensitive file system has a defect in its recipe.
-`sh scripts/tests/prepare-pkgsrc.sh` tests the finite fixture checks.
+`sh scripts/tests/prepare-pkgsrc.sh` tests the finite fixture checks of the exporter.
 Set `EMBERBSD_SDK_SOURCE` to the explicit SDK API1 source for the typed
 `ProcessOwnershipError` control. `"$PY" -B scripts/tests/test_prepare_pkgsrc.py`
 tests real Git binary patches,

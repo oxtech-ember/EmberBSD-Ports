@@ -244,7 +244,7 @@ installation; a target Quick3D rendering result is still separate.
 
 ## Target package build
 
-Prepare a new pkgsrc export with `scripts/prepare-pkgsrc.py`. Use the existing
+Take the pkgsrc tree from the export stage (`scripts/pkgsrc-export-stage.py`). Use the existing
 [common cross configuration](../../../../profiles/common-build-tools/cross/README.md)
 and the fork's verified sysroot. Include the exported common graphics,
 common media and Plasma toolkit settings after the cross profile.
