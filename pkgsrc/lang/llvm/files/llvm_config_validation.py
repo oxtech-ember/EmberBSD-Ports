@@ -8,7 +8,7 @@ import re
 import shlex
 import subprocess
 
-VERSION = '23.1.6'
+VERSION = '23.1.7'
 
 
 def require(condition, message):

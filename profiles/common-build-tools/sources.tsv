@@ -48,7 +48,7 @@ sqlite-autoconf-3550000.tar.gz	1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6
 sqlite-src-3550000.zip	253298b330bb5c78035db3334610b7aad3f03f92f6079a667ab22d58e3c91a8f	https://www.sqlite.org/2026/sqlite-src-3550000.zip
 sqlite-doc-3550000.zip	f45c334b2aa3757769420d6a0144cdcacb84a3d30afcfb11b11ff44c6a87b858	https://www.sqlite.org/2026/sqlite-doc-3550000.zip
 pci.ids-27291dfc39398af90e6b7f6283855abb3e946f6a.tar.gz	11d597ceb5c1d0c1b44b1ca5da978c74dbf8198e214bb5568481a4832b5da5a6	https://github.com/pciutils/pciids/archive/27291dfc39398af90e6b7f6283855abb3e946f6a.tar.gz
-llvm-project-23.1.6.src.tar.xz	d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/llvm-project-23.1.6.src.tar.xz
+llvm-project-23.1.7.src.tar.xz	dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz
 LLVM-23.1.4-macOS-ARM64.tar.xz	5d3179db39adeca5b17a34d82708fe976bc60e055b05fe557878fb3fb64d39ef	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.4/LLVM-23.1.4-macOS-ARM64.tar.xz
 bmake-20240909.tar.gz	d4e019e26c64cc8ffcf1cae9bb04fbb13da8fa6f41fb30fd26e221f655d4e84d	https://distfiles.macports.org/bmake/bmake-20240909.tar.gz
 bmake-20260912.tar.gz	b6bd32964cbe451be2838822c9d200b7c7e76a2a5947c03feb71dc6bd72988bd	https://www.crufty.net/ftp/pub/sjg/bmake-20260912.tar.gz

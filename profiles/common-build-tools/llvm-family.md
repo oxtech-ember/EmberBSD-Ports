@@ -1,15 +1,15 @@
 # LLVM 23 common family
 
-The common profile uses LLVM, Clang, LLD and lit 23.1.6 for Mesa and TinyGo.
-The nine distinfo records identify the same 179,172,364-byte upstream archive.
-Its SHA256 is `d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da`.
-Upstream lit reports `23.1.6dev` and produces a `23.1.6.dev0` wheel.
+The common profile uses LLVM, Clang, LLD and lit 23.1.7 for Mesa and TinyGo.
+The nine distinfo records identify the same 179,158,188-byte upstream archive.
+Its SHA256 is `dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c`.
+Upstream lit reports `23.1.7dev` and produces a `23.1.7.dev0` wheel.
 [sources.tsv](sources.tsv) records the archive URL and the separate historical
-macOS binary pin. [LLVM 23.1.6 release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.6)
+macOS binary pin. [LLVM 23.1.7 release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7)
 
 The source checks use the SDK digest tool, apply the package patches and compare
 the Python, Mesa tooling and GCC inputs through the production export. The
-NetBSD worker-pool patch and the DWP repair apply to the 23.1.6 sources.
+NetBSD worker-pool patch and the DWP repair apply to the 23.1.7 sources.
 
 ## Previous runtime acceptance
 
@@ -58,8 +58,8 @@ default; recipes carry no GCC_REQD) and common Python.
 Native cache, RTTI, dependency and ELF evidence remains required.
 
 NetBSD cross builds now use the [runtime/SDK package split](cross/llvm-runtime.md).
-The execution-only image receives `llvm-23.1.6`; the build-host target sysroot
-also needs `llvm-devel-23.1.6nb1`. Native LLVM remains a full package.
+The execution-only image receives `llvm-23.1.7`; the build-host target sysroot
+also needs `llvm-devel-23.1.7`. Native LLVM remains a full package.
 ## Inherited patch decisions
 
 NetBSD RCS identifiers, authorship and licenses are preserved. These recipes,
@@ -144,7 +144,7 @@ disable native defaults. Projects retain -nostdinc++, -nostdlib, -nodefaultlibs,
 The new py-llvm-lit recipe uses upstream lit's module/setup.py and lit.py launcher,
 common Python315 and ordinary wheel machinery. LLVM no longer installs a
 source/build-tree-dependent stub. Build-tree lit remains for upstream tests.
-Upstream reports 23.1.6dev; expected wheel metadata is 23.1.6.dev0, not silently
+Upstream reports 23.1.7dev; expected wheel metadata is 23.1.7.dev0, not silently
 relabeled. Wheel payload, shebang and PLIST checks await native staging.
 
 ```sh
@@ -164,7 +164,7 @@ The generated-header gate is independently usable with the verified pristine tre
 
 ```sh
 sh profiles/common-build-tools/tests/llvm-generated-headers.sh \
-    /absolute/llvm-project-23.1.6.src \
+    /absolute/llvm-project-23.1.7.src \
     pkgsrc /absolute/new-header-check
 ```
 
@@ -182,10 +182,10 @@ See [native evidence](native-evidence.md) for its original tool versions and sco
 llvm-lit.sh stages actual upstream modules in a private Python315 environment,
 renames the source tree away and runs upstream shell-format PASS/XFAIL/FAIL without
 PYTHONPATH. FAIL must return 1. A missing or older interpreter is an error.
-LLVM 23.1.6 requires Python >=3.8 for its tests. Its lit package metadata has
+LLVM 23.1.7 requires Python >=3.8 for its tests. Its lit package metadata has
 no upper Python bound, and its resource-limit fixture handles Python 3.15.
 The earlier source passed this bounded launcher contract on host Python 3.15.0.
-The 23.1.6 launcher check requires the matching common Python315 producer.
+The 23.1.7 launcher check requires the matching common Python315 producer.
 This does not establish target wheel installation or the full LLVM test suite.
 
 `llvm-lit-selection.py` queries the complete recipe with real BSD make:

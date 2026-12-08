@@ -52,7 +52,7 @@ Build these tools and dependencies through the common Ports recipes.
 The native LLVM and Clang libraries and the generators need a compatible host
 C++ runtime. GCC16 remains an explicit host compiler alternative.
 
-The current inputs are Mesa 26.3.1, LLVM/Clang 23.1.6, Translator 23.1.3,
+The current inputs are Mesa 26.3.1, LLVM/Clang 23.1.7, Translator 23.1.3,
 SPIRV-Tools 2026.4 and SPIRV-Headers 1.4.363.0. Use the common Ports patches
 in both modes. `--test` additionally requires GoogleTest 1.18.0 from the external
 provider. The producer checks selected package predicates, Python module origins

@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory(prefix='fortran-metadata-') as tmp:
     root = Path(tmp)
     buildlink = root / 'lang/flang-rt/buildlink3.mk'
     buildlink.parent.mkdir(parents=True)
-    (buildlink.parent / 'toolchain.mk').write_text('FLANG_RT_API_DEPENDS= flang-rt>=23.1.6\n')
+    (buildlink.parent / 'toolchain.mk').write_text('FLANG_RT_API_DEPENDS= flang-rt>=23.1.7\n')
     buildlink.write_text('.include "${.PARSEDIR}/toolchain.mk"\n'
                          'BUILDLINK_API_DEPENDS.flang-rt+= ${FLANG_RT_API_DEPENDS}\n'
                          'DEPENDS+= ${FLANG_RT_API_DEPENDS}:../../lang/flang-rt\n')
@@ -54,21 +54,21 @@ fetch checksum build stage:
     for goal in ('show-var', 'show-vars', 'fetch', 'checksum'):
         result = run(goal)
         assert result.returncode == 0, (goal, result.stderr)
-        assert 'flang-rt>=23.1.6:../../lang/flang-rt' in result.stdout, result.stdout
-        assert 'flang>=23.1.6:../../lang/flang' in result.stdout, result.stdout
+        assert 'flang-rt>=23.1.7:../../lang/flang-rt' in result.stdout, result.stdout
+        assert 'flang>=23.1.7:../../lang/flang' in result.stdout, result.stdout
         assert 'fail=\n' in result.stdout, result.stdout
         assert not result.stderr, result.stderr
     for goals in (('show-vars', 'fetch'), ('show-var', 'checksum'), ('fetch', 'checksum')):
         result = run(*goals)
         assert result.returncode == 0 and 'fail=\n' in result.stdout, (goals, result.stdout, result.stderr)
     native = run('show-vars', extra=('TOOLS_USE_CROSS_COMPILE=no', 'EMBERBSD_HOST_COMPILER_FAMILY=clang'))
-    assert native.returncode == 0 and 'flang-rt>=23.1.6' in native.stdout and 'flang>=23.1.6:../../lang/flang' in native.stdout and not native.stderr, (native.stdout, native.stderr)
+    assert native.returncode == 0 and 'flang-rt>=23.1.7' in native.stdout and 'flang>=23.1.7:../../lang/flang' in native.stdout and not native.stderr, (native.stdout, native.stderr)
     fake = run('show-vars', extra=('USE_CROSS_COMPILE=no',))
     assert fake.returncode == 0 and not fake.stderr, (fake.stdout, fake.stderr)
     fields = dict(line.split('=', 1) for line in fake.stdout.splitlines())
     assert not fields['depends'] and not fields['build'], fields
-    assert fields['tools'].split() == ['flang>=23.1.6:../../lang/flang'], fields
-    assert fields['target_build'].split() == ['flang-rt>=23.1.6:../../lang/flang-rt'], fields
+    assert fields['tools'].split() == ['flang>=23.1.7:../../lang/flang'], fields
+    assert fields['target_build'].split() == ['flang-rt>=23.1.7:../../lang/flang-rt'], fields
     strict = run('show-vars', extra=('BUILDLINK_API_DEPENDS.flang-rt=flang-rt>=24.0',))
     assert strict.returncode == 0 and 'flang>=24.0:../../lang/flang' in strict.stdout, strict.stdout
     no_fortran = run('show-vars', extra=('USE_LANGUAGES=c',))
@@ -80,7 +80,7 @@ fetch checksum build stage:
     for goal in ('show-var', 'show-vars'):
         result = run(goal, family='gcc', compiler='gcc')
         assert result.returncode == 0, result.stderr
-        assert 'flang>=23.1.6:../../lang/flang' not in result.stdout, result.stdout
+        assert 'flang>=23.1.7:../../lang/flang' not in result.stdout, result.stdout
         assert 'gcc16-fortran-runtime-16.2.0nb1:../../lang/gcc16-fortran-runtime' in result.stdout, result.stdout
         assert 'gcc16-fortran-devel-16.2.0nb1:../../lang/gcc16-fortran-devel' in result.stdout, result.stdout
         assert '-gfortran' in result.stdout and 'fail=\n' in result.stdout, result.stdout

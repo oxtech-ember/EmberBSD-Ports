@@ -26,9 +26,9 @@ for package in ('lang/clang', 'devel/lld', 'devel/py-llvm-lit'):
     assert result.returncode == 0 and len(lines) == len(values) and not lines[-1], result.stdout + result.stderr
     assert lines[1] == lines[4] + '/bin/python3.15' and not re.search(r'python314|py314-', lines[2])
     if package == 'devel/py-llvm-lit':
-        assert lines[0] == 'py315-llvm-lit-23.1.6' and 'py[0-9]*-llvm-lit-[0-9]*' in lines[3].split()
+        assert lines[0] == 'py315-llvm-lit-23.1.7' and 'py[0-9]*-llvm-lit-[0-9]*' in lines[3].split()
     elif package == 'lang/clang':
-        assert 'py315-llvm-lit>=23.1.6:' in lines[2]
+        assert 'py315-llvm-lit>=23.1.7:' in lines[2]
         assert re.search(r'python315>=3\.15[^:]*:', lines[2])
     else:
         assert '-llvm-lit' not in lines[2]

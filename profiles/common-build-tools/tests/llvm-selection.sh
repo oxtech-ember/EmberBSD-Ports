@@ -18,8 +18,8 @@ cat > "$work/Makefile" <<'MAKE'
 all:
 	@if test -n '${PKG_FAIL_REASON:U}'; then \
 	    printf '%s\n' '${PKG_FAIL_REASON:U}'; exit 1; fi
-	@test '${LLVM_VERSION}' = 23.1.6
-	@test '${DISTNAME}' = llvm-project-23.1.6.src
+	@test '${LLVM_VERSION}' = 23.1.7
+	@test '${DISTNAME}' = llvm-project-23.1.7.src
 MAKE
 for path in lang/llvm lang/llvm-devel lang/clang devel/lld devel/py-llvm-lit \
     devel/lldb lang/compiler-rt lang/mlir lang/flang lang/flang-rt \

@@ -27,8 +27,8 @@ assert callable(actual_native_api.load_host_prefix)
 
 # Keep the optional environment compatible with other shared query callers.
 with mock.patch('emberbsd_sdk.process.capture',
-                return_value=types.SimpleNamespace(stdout=b'23.1.6\n')) as capture:
-    assert llvm_host.query(['/selected/tool'], env={'PATH': '/selected'}) == '23.1.6'
+                return_value=types.SimpleNamespace(stdout=b'23.1.7\n')) as capture:
+    assert llvm_host.query(['/selected/tool'], env={'PATH': '/selected'}) == '23.1.7'
     capture.assert_called_once_with(['/selected/tool'], env={'PATH': '/selected'})
     llvm_host.query(['/other/caller'])
     capture.assert_called_with(['/other/caller'], env=None)
@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-selection-') as temporary:
              mock.patch.object(llvm_host.sys, 'executable', controller_python if wrong_python else selection.tool('python')), \
              mock.patch.object(llvm_host, 'SOURCE_SHA', hashlib.sha256(archive.read_bytes()).hexdigest()), \
              mock.patch.object(llvm_host, 'extract_source'), \
-             mock.patch.object(llvm_host, 'query', return_value='LLVM version 23.1.6') as query, \
+             mock.patch.object(llvm_host, 'query', return_value='LLVM version 23.1.7') as query, \
              mock.patch.object(llvm_host, 'log_run') as producer:
             error = None
             try:
@@ -147,7 +147,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-selection-') as temporary:
              mock.patch.object(llvm_host.sys, 'executable', selection.tool('python')), \
              mock.patch.object(llvm_host, 'SOURCE_SHA', hashlib.sha256(archive.read_bytes()).hexdigest()), \
              mock.patch.object(llvm_host, 'extract_source'), \
-             mock.patch.object(llvm_host, 'query', return_value='23.1.6') as query, \
+             mock.patch.object(llvm_host, 'query', return_value='23.1.7') as query, \
              mock.patch.object(llvm_host, 'log_run', side_effect=producer):
             llvm_host.native('llvm', command(work))
         call = api.load_host_prefix.call_args
@@ -182,7 +182,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-selection-') as temporary:
              mock.patch.object(llvm_host.sys, 'executable', selection.tool('python')), \
              mock.patch.object(llvm_host, 'SOURCE_SHA', hashlib.sha256(archive.read_bytes()).hexdigest()), \
              mock.patch.object(llvm_host, 'extract_source'), \
-             mock.patch.object(llvm_host, 'query', return_value='23.1.6') as query, \
+             mock.patch.object(llvm_host, 'query', return_value='23.1.7') as query, \
              mock.patch.object(llvm_host, 'log_run', side_effect=producer):
             arguments = command(work)
             arguments.insert(1, llvm)

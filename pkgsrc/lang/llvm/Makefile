@@ -97,7 +97,7 @@ LDFLAGS.SunOS+=		-lsocket -lnsl
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
 PKGREVISION= 1
-DEPENDS+= libcxx>=23.1.6:../../lang/libcxx
+DEPENDS+= libcxx>=23.1.7:../../lang/libcxx
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
 
@@ -106,7 +106,6 @@ BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 PKG_FAIL_REASON+= "The LLVM SDK role belongs to lang/llvm-devel"
 .endif
 PKGNAME= llvm-devel-${LLVM_VERSION}
-PKGREVISION= 2	# The SDK tools depend on the target C++ runtime.
 COMMENT= LLVM target SDK for the development-host sysroot
 DISTINFO_FILE= ${EMBERBSD_LLVM_PKGDIR}/distinfo
 PATCHDIR= ${EMBERBSD_LLVM_PKGDIR}/patches

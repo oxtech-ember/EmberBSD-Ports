@@ -161,7 +161,7 @@ if tracked:
 values = json.loads((root / 'metadata.json').read_text())[package]
 values = dict(values)
 if settings.get('USE_CROSS_COMPILE') == 'yes':
-    values['_EMBER_GRAPH_CLANG_OBSERVED'] = '23.1.6'
+    values['_EMBER_GRAPH_CLANG_OBSERVED'] = '23.1.7'
 path_options = values.pop('_options_by_path_and_required', {})
 if path_options:
     selected = path_options.get(__import__('os').environ['PATH'], {})
@@ -313,7 +313,7 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertGreaterEqual(len(target), 2)
         self.assertEqual(target[0]['clang_driver'], str(driver))
         self.assertIsNone(target[0]['clang_version'])
-        self.assertTrue(any(call['clang_version'] == '23.1.6' for call in target[1:]))
+        self.assertTrue(any(call['clang_version'] == '23.1.7' for call in target[1:]))
         self.assertTrue(all(call['clang_driver'] is None for call in native))
         self.assertTrue(all(call['clang_version'] is None for call in native))
         self.assertTrue(all(call['verified_env'] is None for call in native))

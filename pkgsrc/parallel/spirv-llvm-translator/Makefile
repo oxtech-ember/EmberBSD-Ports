@@ -10,9 +10,9 @@ PKGNAME=	${DISTNAME:tl}
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
 PKGREVISION= 1
-DEPENDS+= libcxx>=23.1.6:../../lang/libcxx
-DEPENDS+= llvm>=23.1.6nb1:../../lang/llvm
-BUILD_DEPENDS+= clang>=23.1.6nb1<23.2:../../lang/clang
+DEPENDS+= libcxx>=23.1.7:../../lang/libcxx
+DEPENDS+= llvm>=23.1.7nb1:../../lang/llvm
+BUILD_DEPENDS+= clang>=23.1.7nb1<23.2:../../lang/clang
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
 CATEGORIES=	parallel

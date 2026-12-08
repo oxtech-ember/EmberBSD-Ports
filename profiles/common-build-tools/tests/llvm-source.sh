@@ -10,11 +10,11 @@ work=$(CDPATH= cd -- "$2" && pwd)
 case "$work:$distfiles" in *[!a-zA-Z0-9_./:-]*) echo 'Use safe absolute paths.' >&2; exit 2 ;; esac
 profile=$root/profiles/common-build-tools
 recipe_dir() { echo "$root/pkgsrc/$1"; }
-archive=llvm-project-23.1.6.src.tar.xz
-source=llvm-project-23.1.6.src
+archive=llvm-project-23.1.7.src.tar.xz
+source=llvm-project-23.1.7.src
 verifier=$root/upstream/pkgsrc/mk/checksum/checksum.awk
 [ "$(shasum -a 256 "$distfiles/$archive" | awk '{print $1}')" = \
-    d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da ]
+    dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c ]
 # Use the selected SDK checksum producer. Do not replace it with host OpenSSL.
 : "${DIGEST:?Set the selected SDK digest executable}"
 case "$DIGEST" in /*) ;; *) echo 'DIGEST must be absolute.' >&2; exit 2 ;; esac
@@ -46,8 +46,16 @@ if awk -f "$verifier" -- -p "$root/pkgsrc/lang/llvm/distinfo" \
 mkdir "$work/source"
 for project in llvm clang; do
     for delta in "$root/pkgsrc/lang/$project"/patches/patch-*; do
-        target=$(awk '/^\+\+\+/ {print $2; exit}' "$delta")
-        printf '%s\n' "$source/$project/$target" >> "$work/extract-list"
+        # A package patch can create a regression test. Extract its parent
+        # directory so an existing upstream copy also participates in the check.
+        awk -v prefix="$source/$project/" '
+            /^\+\+\+ / { target=$2; next }
+            /^@@ / && target != "" {
+                if ($2 == "-0,0") sub("/[^/]+$", "", target)
+                print prefix target
+                target=""
+            }
+        ' "$delta" >> "$work/extract-list"
     done
 done
 # Include the directly related generation/install declarations for the PLIST gate.
@@ -58,12 +66,21 @@ for input in llvm/include/llvm/Analysis/CMakeLists.txt clang/CMakeLists.txt \
     printf '%s\n' "$source/$input" >> "$work/extract-list"
 done
 # All payloads have safe pkgsrc patch paths; decompress the archive once.
-tar -xf "$distfiles/$archive" -C "$work/source" -T "$work/extract-list"
+# Both BSD and GNU tar recurse into directories named on the input list.
+# Request each path once, even when two patches touch the same subtree.
+sort -u "$work/extract-list" | awk '{
+    parent=$0
+    while (sub("/[^/]+$", "", parent)) if (parent in requested) next
+    print
+    requested[$0]=1
+}' > "$work/extract-sorted"
+tar -xf "$distfiles/$archive" -C "$work/source" -T "$work/extract-sorted"
 for project in llvm clang; do
     for delta in "$root/pkgsrc/lang/$project"/patches/patch-*; do
         patch -f -N -F 0 -p0 -d "$work/source/$source/$project" < "$delta"
     done
 done
+delta=$root/pkgsrc/lang/clang/patches/patch-lib_Driver_ToolChains_NetBSD.cpp
 if patch -f -N -F 0 -p0 -d "$work/source/$source/llvm" < "$delta" \
     > "$work/wrong-project.log" 2>&1; then exit 1; fi
 delta=$root/pkgsrc/lang/llvm/patches/patch-cmake_config-ix.cmake
@@ -86,7 +103,7 @@ done
 # Reuse the production export graph from HEAD. A private patch-name list
 # becomes stale when the common GCC provider gains a required patch.
 mkdir "$work/reference-ports"
-git -C "$root" archive HEAD pkgsrc profiles probes scripts | tar -xf - -C "$work/reference-ports"
+git -C "$root" archive HEAD pkgsrc profiles probes scripts licenses | tar -xf - -C "$work/reference-ports"
 mkdir -p "$work/reference-ports/upstream"
 ln -s "$root/upstream/pkgsrc" "$work/reference-ports/upstream/pkgsrc"
 git -C "$work/reference-ports" init -q
@@ -102,9 +119,8 @@ if "$PY" -B "$root/scripts/tests/export-fixture.py" "$root" "$work/pkgsrc" > "$w
 if "$PY" -B "$root/scripts/tests/export-fixture.py" "$root" "$work/unknown" bad > "$work/unknown.log" 2>&1; then exit 1; fi
 [ ! -e "$work/unknown" ]
 fixture=$work/fixture
-mkdir -p "$fixture/scripts" "$fixture/upstream"
-cp "$root/scripts/prepare-pkgsrc.sh" "$root/scripts/prepare-pkgsrc.py" "$fixture/scripts/"
-for item in profiles probes; do cp -R "$root/$item" "$fixture/$item"; done
+mkdir -p "$fixture/upstream"
+for item in scripts profiles probes licenses; do cp -R "$root/$item" "$fixture/$item"; done
 # Keep recipe links and their shared patch targets inside the fixture.
 cp -R "$root/pkgsrc" "$fixture/pkgsrc"
 ln -s "$root/upstream/pkgsrc" "$fixture/upstream/pkgsrc"

@@ -44,7 +44,6 @@ post-install:
 .include "../../lang/llvm/buildlink3.mk"
 # The native Darwin generators load both compression libraries directly.
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
-PKGREVISION=	1
 .include "../../archivers/zstd/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
 .endif

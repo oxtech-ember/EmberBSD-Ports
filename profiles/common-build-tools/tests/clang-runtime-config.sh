@@ -23,7 +23,8 @@ for arch in aarch64 x86_64; do
     sh "$helper" "$work/llvm-config-$arch" "$work/out-$arch"
     cfg=$work/out-$arch/$arch-unknown-netbsd11.0.cfg
     grep -v '^#' "$cfg" > "$work/options-$arch"
-    printf '%s\n' --rtlib=compiler-rt --unwindlib=libunwind -stdlib=libc++ | cmp - "$work/options-$arch"
+    printf '%s\n' --rtlib=compiler-rt --unwindlib=libunwind -stdlib=libc++ \
+        '-stdlib++-isystem /usr/include/c++' | cmp - "$work/options-$arch"
     ! grep -qi 'gcc' "$work/options-$arch"
     [ "$(cat "$work/out-$arch/PLIST")" = "etc/clang/$arch-unknown-netbsd11.0.cfg" ]
     if sh "$helper" "$work/llvm-config-$arch" "$work/out-$arch" 2>/dev/null; then exit 1; fi
