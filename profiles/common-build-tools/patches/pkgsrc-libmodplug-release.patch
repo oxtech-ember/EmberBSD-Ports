@@ -1,0 +1,56 @@
+Update libmodplug to the current release.
+
+--- a/audio/libmodplug/Makefile
++++ b/audio/libmodplug/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.20 2026/01/03 12:15:33 nia Exp $
+ 
+-DISTNAME=	libmodplug-0.8.9.0
++DISTNAME=	libmodplug-0.8.9.2
+ CATEGORIES=	audio
+-MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=modplug-xmms/}
++MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=modplug-xmms/libmodplug/0.8.9.2/}
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+@@ -19,7 +19,4 @@
+ .include "../../mk/oss.buildlink3.mk"
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/audio/libmodplug/patches/patch-configure
++++ /dev/null
+@@ -1,19 +0,0 @@
+-$NetBSD: patch-configure,v 1.1 2017/10/13 16:00:59 adam Exp $
+-
+-Do not force macosx version (needed for libc++).
+-
+---- configure.orig	2017-10-13 15:50:47.000000000 +0000
+-+++ configure
+-@@ -16728,12 +16728,6 @@ case "$host" in
+- esac
+- 
+- 
+--# require 10.5+ for osx/x86_64 builds
+--case "$host" in
+--	x86_64-*-darwin*)
+--		CXXFLAGS="$CXXFLAGS -mmacosx-version-min=10.5"
+--		LDFLAGS="$LDFLAGS -mmacosx-version-min=10.5" ;;
+--esac
+- 
+- # symbol visibility
+- ac_save_CXXFLAGS="$CXXFLAGS"
+--- a/audio/libmodplug/distinfo
++++ b/audio/libmodplug/distinfo
+@@ -1,6 +1,5 @@
+ $NetBSD: distinfo,v 1.11 2021/10/26 09:59:07 nia Exp $
+ 
+-BLAKE2s (libmodplug-0.8.9.0.tar.gz) = 499e57b7884952c3179a8ed157737439d67e68a47f1f030d7d24854049c1c38a
+-SHA512 (libmodplug-0.8.9.0.tar.gz) = 880e10154fd367ee24ace53ca7e32a5c1fee7dfff1f934e6499944c12779427da63e2f55f8d6ce25db0a42a5b4424053bf64305b31dbfc4ef6a8909924d655fd
+-Size (libmodplug-0.8.9.0.tar.gz) = 576566 bytes
+-SHA1 (patch-configure) = 4777387e92736d26543f7ec700c32bea56b01097
++BLAKE2s (libmodplug-0.8.9.2.tar.gz) = a0998665e3af2b9f9ef5614f849f93fb424fcea459f29dadbd8043b93d659995
++SHA512 (libmodplug-0.8.9.2.tar.gz) = 30b41ec5dedbbf844eaeca079f191394b5a1bfee2e63ab706fba4613993789d4e88e1d3c7fda5cb76125a97da62ebd95c0a316034fa70c1affdeecb6f0043845
++Size (libmodplug-0.8.9.2.tar.gz) = 623383 bytes
