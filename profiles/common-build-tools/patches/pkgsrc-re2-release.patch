@@ -1,0 +1,45 @@
+Update the shared sources to the published releases.
+
+--- a/devel/re2/Makefile
++++ b/devel/re2/Makefile
+@@ -1,19 +1,17 @@
+ # $NetBSD: Makefile,v 1.35 2026/08/26 10:19:05 adam Exp $
+ 
+ DISTNAME=	re2-${GITHUB_TAG:S/-//g}
+-PKGREVISION=	3
+ CATEGORIES=	devel
+ 
+ .include "../../mk/bsd.prefs.mk"
+ .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
+     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
+-PKGREVISION= 4
+ DEPENDS+= libcxx>=23.1.4nb1:../../lang/libcxx
+ DEPENDS+= abseil>=20260817.0nb4:../../devel/abseil
+ BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
+ .endif
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=google/}
+-GITHUB_TAG=	2025-11-05
++GITHUB_TAG=	2026-12-08
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+ HOMEPAGE=	https://github.com/google/re2
+@@ -39,8 +37,5 @@
+ 
+ .include "../../devel/abseil/buildlink3.mk"
+ .include "../../devel/cmake/build.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	4	# Record the base libc SONAME.
+-.endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/re2/distinfo
++++ b/devel/re2/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.27 2025/11/09 12:56:35 adam Exp $
+ 
+-BLAKE2s (re2-20251105.tar.gz) = 0ab4fd225285022e67435b94859b0ab1d62bd23ce64002fefd4d2f6062919285
+-SHA512 (re2-20251105.tar.gz) = d47f2507500ca7e004db49e30318f8713164cc3b8f28b0bdf5cdd6028985e7da4c9d0133c19fcd8f800bc666b86feb80a5c56e11fa962db72d561fb627272670
+-Size (re2-20251105.tar.gz) = 397504 bytes
++BLAKE2s (re2-20261208.tar.gz) = c5b37eac549587282303a7c6c415be56d85ea668272e221fda2720daec6bc7e9
++SHA512 (re2-20261208.tar.gz) = 9770b3b58290c6a7bf6339fb29b30f56713dea81d04769a11ebfb4f5ef12d3b16f888f1a54753e487fccf6bc7f05d50041324d0b4914c12f0840d323ab6ec927
++Size (re2-20261208.tar.gz) = 397225 bytes
