@@ -283,6 +283,16 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertTrue(all(call['verified_env'] is None for call in metadata))
         self.assertFalse((self.pkgsrc / 'native-verifier-count').exists())
 
+    def test_input_hash_queries_do_not_see_the_compiler_cache(self):
+        # The cross profile adds ccache to a build, not to a package's inputs.
+        self.run_export()
+        calls = [json.loads(line) for line in (self.pkgsrc / 'calls.jsonl').read_text().splitlines()]
+        metadata = [call for call in calls if 'show-vars' in call.get('targets', [])]
+        self.assertTrue(metadata)
+        self.assertTrue(all(call['settings'].get('EMBERBSD_KEY_QUERY') == 'yes' for call in metadata))
+        with self.assertRaises(graph.ExportError):
+            graph.make_variables(['EMBERBSD_KEY_QUERY=no'])
+
     def test_clang_probe_is_seeded_once_for_target_and_never_native(self):
         compiler = self.path / 'compiler'
         commands = compiler / 'commands'

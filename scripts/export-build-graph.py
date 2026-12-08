@@ -38,7 +38,7 @@ RESERVED_MAKE_VARIABLES = {
     '_EMBER_GRAPH_CLANG_DRIVER', '_EMBER_GRAPH_CLANG_VERSION', '_EMBER_GRAPH_CLANG_OBSERVED',
     'MAKECONF', 'USE_CROSS_COMPILE', 'MAKEFLAGS', 'MFLAGS', '.MAKEFLAGS',
     'MAKEFILE', 'MAKEOBJDIR', 'MAKEOBJDIRPREFIX', 'PKGNAME_REQD', '_MAKEVARS_MK',
-    'EMBERBSD_NATIVE_TOOLSET_VERIFIED',
+    'EMBERBSD_NATIVE_TOOLSET_VERIFIED', 'EMBERBSD_KEY_QUERY',
 }
 
 
@@ -261,7 +261,9 @@ class Exporter:
             query_environment['EMBERBSD_NATIVE_TOOLSET_VERIFIED'] = native
         command = [str(self.bmake), '-C', str(self.root / package),
                    'MAKECONF=' + str(self.makeconf),
-                   'USE_CROSS_COMPILE=' + cross, '_MAKEVARS_MK=defined']
+                   'USE_CROSS_COMPILE=' + cross, '_MAKEVARS_MK=defined',
+                   # The input hash must not see the compiler cache of the profile.
+                   'EMBERBSD_KEY_QUERY=yes']
         command += [key + '=' + value for key, value in self.make_variables.items()]
         # Native assignments stay off target queries. A Darwin SDK version that
         # satisfies a host compiler-rt guard must not enter NetBSD metadata.
