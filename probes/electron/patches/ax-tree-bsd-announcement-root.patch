@@ -1,0 +1,36 @@
+diff --git a/ui/accessibility/ax_tree.cc b/ui/accessibility/ax_tree.cc
+--- a/ui/accessibility/ax_tree.cc
++++ b/ui/accessibility/ax_tree.cc
+@@ -1773,19 +1773,19 @@
+   // Populate |update_state| with all of the changes that will be performed
+   // on the tree during the update.
+   int number_of_inline_textboxes = 0;
+-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+   bool root_in_update = false;
+-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
++#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+   for (const AXNodeData& new_data : update_state->pending_tree_update->nodes) {
+     if (new_data.id == kInvalidAXNodeID) {
+       RecordError(*update_state, "Node ID is invalid.");
+       return false;
+     }
+-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+     if (root_ && new_data.id == root_->id()) {
+       root_in_update = true;
+     }
+-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
++#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+     bool is_new_root =
+         update_state->root_will_be_created && new_data.id == update.root_id;
+     if (!ComputePendingChangesToNode(new_data, is_new_root, update_state)) {
+@@ -1836,7 +1836,7 @@
+       update_state->GetPendingDestroyNodeCount(root_->id()) > 0) {
+     update_state->should_clear_extra_announcement_nodes = true;
+   }
+-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
++#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_BSD)
+ 
+   return true;
+ }

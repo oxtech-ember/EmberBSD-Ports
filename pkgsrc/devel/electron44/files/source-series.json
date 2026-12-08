@@ -1364,6 +1364,11 @@
       "path": "blink-icu-79-1-case-comparison.patch",
       "root": "",
       "strip": 1
+    },
+    {
+      "path": "ax-tree-bsd-announcement-root.patch",
+      "root": "",
+      "strip": 1
     }
   ],
   "superseded": {
