@@ -13,6 +13,10 @@ BUILDLINK_INCDIRS.qt6-qtsvg+=	qt6/include
 BUILDLINK_LIBDIRS.qt6-qtsvg+=	qt6/lib
 BUILDLINK_LIBDIRS.qt6-qtsvg+=	qt6/plugins
 
+# CMake's Qt6::Svg and Qt6::SvgWidgets refer to these module files.
+BUILDLINK_CONTENTS_FILTER.qt6-qtsvg= \
+	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/metatypes/)'
+
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .endif	# QT6_QTSVG_BUILDLINK3_MK
 
