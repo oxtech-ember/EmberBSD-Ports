@@ -94,14 +94,20 @@ with tempfile.TemporaryDirectory(prefix='node-reuse-fixture-', dir=args.work_dir
     owner = root / 'scripts/source-inputs/node/source.py'
     command = [sys.executable, '-B', '-I', '-S', owner, '--sdk-source', args.sdk_source,
                '--git', args.git, 'prepare', '--archive', archive, '--patch', args.patch]
+    def export(name):
+        exported = work / name
+        run(sys.executable, '-B', root / 'scripts/prepare-pkgsrc.py', exported,
+            '--git', args.git, '--patch', args.patch)
+        return ['--pkgsrc-root', exported]
     old, new = work / 'old', work / 'new'
     recipe('gn one', 1)
-    run(*command, '--output', old)
+    run(*command, *export('export-one'), '--output', old)
     fixed_ns = 1100000000000000000
     for name in ('include/node.h', 'node.gyp'):
         os.utime(old / name, ns=(fixed_ns, fixed_ns))
     recipe('gn two', 2)
-    run(*command, '--output', new, '--previous-source', old)
+    second = export('export-two')
+    run(*command, *second, '--output', new, '--previous-source', old)
     assert (old / 'include/node.h').read_bytes() == (new / 'include/node.h').read_bytes()
     assert (new / 'include/node.h').stat().st_mtime_ns == fixed_ns
     assert (old / 'node.gyp').read_bytes() != (new / 'node.gyp').read_bytes()
@@ -115,16 +121,16 @@ with tempfile.TemporaryDirectory(prefix='node-reuse-fixture-', dir=args.work_dir
     previous_directory_mtime = old.stat().st_mtime_ns
     relative_output = work / 'relative-rejected'
     assert 'previous source must be absolute' in run(
-        *command, '--output', relative_output, '--previous-source', 'old', success=False).stderr
+        *command, *second, '--output', relative_output, '--previous-source', 'old', success=False).stderr
     assert not relative_output.exists()
     nested_output = old / 'nested-rejected'
     assert 'overlapping input/output paths' in run(
-        *command, '--output', nested_output, '--previous-source', old, success=False).stderr
+        *command, *second, '--output', nested_output, '--previous-source', old, success=False).stderr
     assert not nested_output.exists()
     assert sorted(p.name for p in old.iterdir()) == previous_entries
     assert old.stat().st_mtime_ns == previous_directory_mtime
     (old / 'include/node.h').write_text('tampered previous payload\n')
     rejected = work / 'rejected'
-    run(*command, '--output', rejected, '--previous-source', old, success=False)
+    run(*command, *second, '--output', rejected, '--previous-source', old, success=False)
     assert not rejected.exists()
 print('PASS: Node previous source preserves unchanged patched header mtime, not changed gyp mtime')

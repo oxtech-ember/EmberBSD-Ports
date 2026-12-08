@@ -57,10 +57,11 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
     owner = root / 'scripts/source-inputs/inspector-protocol/source.py'
     base = [sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source, '--git', a.git]
     output = Path(temp) / 'prepared'
-    run([*base, 'prepare', '--archive', a.archive, '--patch', a.patch, '--output', output])
-    assert (output / 'fixture-patch-marker').read_bytes() == b'fixture\n'
     exported = Path(temp) / 'exported'; exporter = root / 'scripts/prepare-pkgsrc.py'
     run([sys.executable, '-B', exporter, exported, '--git', a.git, '--patch', a.patch])
+    run([*base, 'prepare', '--pkgsrc-root', exported, '--archive', a.archive, '--patch', a.patch,
+         '--output', output])
+    assert (output / 'fixture-patch-marker').read_bytes() == b'fixture\n'
     current = [*base, 'verify-source', '--source', output, '--pkgsrc-root', exported]
     run(current)
     staged = Path(temp) / 'package-source'
@@ -75,7 +76,8 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
     assert package_record['tree_sha256'] == producer_record['tree_sha256']
     run([sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source,
          'verify-payload', '--source', output])
-    run([*base, 'prepare', '--archive', a.archive, '--patch', a.patch, '--output', output], success=False)
+    run([*base, 'prepare', '--pkgsrc-root', exported, '--archive', a.archive, '--patch', a.patch,
+         '--output', output], success=False)
     target = output / 'code_generator.py'; before = target.read_bytes()
     target.write_bytes(before + b'\n# changed\n')
     assert 'payload changed' in run(current, success=False).stderr

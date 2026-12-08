@@ -60,13 +60,14 @@ with tempfile.TemporaryDirectory(prefix='v8-export-test-', dir=a.work_dir) as di
     command = [sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source,
                '--git', a.git]
     output = work / 'prepared'
-    run([*command, 'prepare', '--archive', archive, '--patch', a.patch, '--output', output])
     def export(name):
         result = work / name
         run([sys.executable, '-B', root / 'scripts/prepare-pkgsrc.py', result,
              '--git', a.git, '--patch', a.patch])
         return result
     baseline = export('export-baseline')
+    run([*command, 'prepare', '--pkgsrc-root', baseline, '--archive', archive, '--patch', a.patch,
+         '--output', output])
     run([sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source,
          'verify-payload', '--source', output])
     run([*command, 'verify-source', '--source', output, '--pkgsrc-root', baseline])
@@ -87,7 +88,8 @@ with tempfile.TemporaryDirectory(prefix='v8-export-test-', dir=a.work_dir) as di
     assert 'V8 source producer changed' in run(
         [*command, 'verify-source', '--source', package_tree, '--pkgsrc-root', baseline], False).stderr
     receipt.write_bytes(saved)
-    run([*command, 'prepare', '--archive', archive, '--patch', a.patch, '--output', output], False)
+    run([*command, 'prepare', '--pkgsrc-root', baseline, '--archive', archive, '--patch', a.patch,
+         '--output', output], False)
     unrelated = root / 'pkgsrc/devel/unrelated/Makefile'
     unrelated.parent.mkdir(parents=True)
     unrelated.write_text('DISTNAME= unrelated-1\n')

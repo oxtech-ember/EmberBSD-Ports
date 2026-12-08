@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-for name in ('sdk-source', 'git', 'patch', 'archive', 'work-dir', 'lzip'):
+for name in ('sdk-source', 'git', 'patch', 'archive', 'work-dir', 'pkgsrc-export', 'lzip'):
     parser.add_argument('--' + name, type=Path, required=True)
 args = parser.parse_args()
 owner = Path(__file__).with_name('source.py')
@@ -18,7 +18,7 @@ base = [sys.executable, '-B', str(owner), '--sdk-source', str(args.sdk_source), 
 with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
     root = Path(directory) / 'prepared'
     def run(*words, success=True):
-        result = subprocess.run([*base, *map(str, words)], capture_output=True, text=True)
+        result = subprocess.run([*base, *map(str, words), '--pkgsrc-export', str(args.pkgsrc_export)], capture_output=True, text=True)
         if (result.returncode == 0) != success:
             raise AssertionError(result.stderr)
         return result

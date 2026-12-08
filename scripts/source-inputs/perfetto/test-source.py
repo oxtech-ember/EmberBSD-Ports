@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-for name in ('sdk-source', 'git', 'patch', 'archive', 'work-dir'):
+for name in ('sdk-source', 'git', 'patch', 'archive', 'work-dir', 'pkgsrc-export'):
     parser.add_argument('--' + name, type=Path, required=True)
 args = parser.parse_args()
 with tarfile.open(args.archive, 'r:gz') as archive:
@@ -22,7 +22,7 @@ base = [sys.executable, '-B', str(owner), '--sdk-source', str(args.sdk_source), 
 with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
     root = Path(directory) / 'prepared'
     def run(*words, success=True):
-        result = subprocess.run([*base, *map(str, words)], capture_output=True, text=True)
+        result = subprocess.run([*base, *map(str, words), '--pkgsrc-export', str(args.pkgsrc_export)], capture_output=True, text=True)
         if (result.returncode == 0) != success:
             raise AssertionError(result.stderr)
         return result

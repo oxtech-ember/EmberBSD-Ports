@@ -3,7 +3,6 @@
 # Origin: EmberBSD (AI-assisted).
 """Exercise the real Node producer and pkgsrc exporter with a small Git fixture."""
 import argparse
-import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -68,27 +67,20 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
     base = [sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source,
             '--git', a.git]
     output = Path(temp) / 'prepared'
-    run([*base, 'prepare', '--archive', a.archive, '--patch', a.patch, '--output', output])
     exported = Path(temp) / 'exported'
     exporter = root / 'scripts/prepare-pkgsrc.py'
     run([sys.executable, '-B', exporter, exported, '--git', a.git, '--patch', a.patch])
-    exported_output = Path(temp) / 'prepared-export'
-    direct_base = [sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source]
-    run([*direct_base, 'prepare', '--pkgsrc-root', exported, '--archive', a.archive,
-         '--patch', a.patch, '--output', exported_output])
+    run([*base, 'prepare', '--pkgsrc-root', exported, '--archive', a.archive,
+         '--patch', a.patch, '--output', output])
     assert not (output / 'deps/npm/node_modules/node-gyp/gyp').exists()
-    first = json.loads((output / 'emberbsd-prepared-source.json').read_text())
-    second = json.loads((exported_output / 'emberbsd-prepared-source.json').read_text())
-    assert first['tree_sha256'] == second['tree_sha256']
-    run([*direct_base, 'verify-source', '--source', exported_output, '--pkgsrc-root', exported])
-    run([*direct_base, 'prepare', '--pkgsrc-root', 'relative', '--archive', a.archive,
+    run([*base, 'prepare', '--pkgsrc-root', 'relative', '--archive', a.archive,
          '--patch', a.patch, '--output', Path(temp) / 'invalid'], success=False)
     current = ['verify-source', '--source', output, '--pkgsrc-root', exported]
     run([*base, *current])
     run([sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source,
          'verify-payload', '--source', output])
-    run([*base, 'prepare', '--archive', a.archive, '--patch', a.patch, '--output', output],
-        success=False)
+    run([*base, 'prepare', '--pkgsrc-root', exported, '--archive', a.archive, '--patch', a.patch,
+         '--output', output], success=False)
     target = output / 'src/node_version.h'
     before = target.read_bytes()
     target.write_bytes(before + b'\n/* changed */\n')

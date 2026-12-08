@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-for name in ('sdk-source', 'git', 'patch', 'archive', 'work-dir'):
+for name in ('sdk-source', 'git', 'patch', 'archive', 'work-dir', 'pkgsrc-export'):
     parser.add_argument('--' + name, type=Path, required=True)
 args = parser.parse_args()
 owner = Path(__file__).with_name('source.py')
@@ -18,24 +18,19 @@ base = [sys.executable, '-B', str(owner), '--sdk-source', str(args.sdk_source), 
 with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
     root = Path(directory) / 'prepared'
     def run(*words, success=True):
-        result = subprocess.run([*base, *map(str, words)], capture_output=True, text=True)
+        result = subprocess.run([*base, *map(str, words), '--pkgsrc-export', str(args.pkgsrc_export)], capture_output=True, text=True)
         if (result.returncode == 0) != success:
             raise AssertionError(result.stderr)
         return result
     run('prepare', '--archive', args.archive, '--patch', args.patch, '--output', root)
     run('verify-source', '--source', root, '--patch', args.patch)
-    # One shared export for the run replaces the owner's own export.
-    shared = Path(directory) / 'shared'
-    subprocess.run([sys.executable, '-B', str(owner.parents[2] / 'pkgsrc-shared-export.py'), str(shared),
-                    '--sdk-source', str(args.sdk_source), '--git', str(args.git), '--patch', str(args.patch)],
-                   check=True, capture_output=True)
-    run('verify-source', '--source', root, '--patch', args.patch, '--pkgsrc-export', shared)
-    receipt = shared / 'pkgsrc-export.json'
-    selected = receipt.read_text()
-    receipt.write_text('{}\n')
-    assert 'invalid shared pkgsrc export receipt' in run('verify-source', '--source', root, '--patch', args.patch,
-                                                         '--pkgsrc-export', shared, success=False).stderr
-    receipt.write_text(selected)
+    # A receipt that is not a stage receipt is refused.
+    invalid = Path(directory) / 'invalid-stage'
+    invalid.mkdir()
+    (invalid / 'pkgsrc-export.json').write_text('{}\n')
+    assert 'invalid shared pkgsrc export receipt' in subprocess.run(
+        [*base, 'verify-source', '--source', str(root), '--patch', str(args.patch),
+         '--pkgsrc-export', str(invalid)], capture_output=True, text=True).stderr
     assert (root / 'main.c').is_file()
     assert (root / 'defs.h').is_file()
     assert (root / 'yaccpar.skel').is_file()
