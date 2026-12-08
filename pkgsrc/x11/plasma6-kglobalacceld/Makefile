@@ -1,7 +1,5 @@
 # $NetBSD: Makefile,v 1.10 2026/09/06 10:23:32 markd Exp $
 
-PLASMAVER=	6.8.4
-
 DISTNAME=	kglobalacceld-${PLASMAVER}
 CATEGORIES=	x11
 
@@ -15,7 +13,7 @@ LICENSE=	gnu-lgpl-v2.1
 # ships the library, headers and the CMake export only.
 
 post-install:
-	ln -s libKGlobalAccelD.so.${PLASMAVER} ${DESTDIR}${PREFIX}/lib/libKGlobalAccelD.so
+	${LN} -sf libKGlobalAccelD.so.${PLASMAVER} ${DESTDIR}${PREFIX}/lib/libKGlobalAccelD.so
 
 .include "../../devel/kf6-kconfig/buildlink3.mk"
 .include "../../devel/kf6-kcoreaddons/buildlink3.mk"

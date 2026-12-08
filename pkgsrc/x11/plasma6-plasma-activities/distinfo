@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:33 markd Exp $
 
-BLAKE2s (plasma-activities-6.8.3.tar.xz) = aaa40ebbe3755020c0ac2c893c388577c9d33ba52a8faf752535dd847cc0cf40
-SHA512 (plasma-activities-6.8.3.tar.xz) = ce631e2edc36f0b9ed0be9768dbf588c77a2e4e2e306225ad1b7d74a0660efaa4b0010f18b3c0e4b0ecb72bd02aacaa2aad1876accdd9301355df397e005d291
-Size (plasma-activities-6.8.3.tar.xz) = 63620 bytes
+BLAKE2s (plasma-activities-6.8.4.tar.xz) = 27d1f6350d2752b4f1af6c90b5afe6c3714f2c92d041a579e7c329bfc94b7c8e
+SHA512 (plasma-activities-6.8.4.tar.xz) = 7dd7bd94d2da0ffbbce07d7d54f9ae1a829461bfa4b39c07040f93673149ca0bcdc0eb16ad9a30ffd6f5b0d57a385b6010edd2221d330aec78a94baf3faf76f2
+Size (plasma-activities-6.8.4.tar.xz) = 63600 bytes

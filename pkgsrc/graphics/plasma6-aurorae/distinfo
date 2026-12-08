@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:29 markd Exp $
 
-BLAKE2s (aurorae-6.8.3.tar.xz) = 7a49575a75631b40e29ae449d72c7d4e7f447b6c8c9f2e0e039cc990e7ae7a51
-SHA512 (aurorae-6.8.3.tar.xz) = fdb1c5c78071df8d9f763f5f43e444f91b4eef2a466cdb6a4810c49a0d771b73c2a4eb1972b6529623297dceac64746cd25bc07e9861833c6321c3316eb3f11a
-Size (aurorae-6.8.3.tar.xz) = 68596 bytes
+BLAKE2s (aurorae-6.8.4.tar.xz) = 1d88f6c3b8b11a727ea0a261a5edc1daa74d66366f37d312f9c52fc97a2f1a02
+SHA512 (aurorae-6.8.4.tar.xz) = c4b2155dbd33924e5616c170e8ecee6d2c658f329ba85638d582e96804e218292904e6285b78687385f99e0eb71eee79b9a0d17dfb5588fe24c4d96e72559217
+Size (aurorae-6.8.4.tar.xz) = 68544 bytes

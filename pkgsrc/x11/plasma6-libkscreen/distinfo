@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.4 2026/09/06 10:23:33 markd Exp $
 
-BLAKE2s (libkscreen-6.8.3.tar.xz) = dd832c5fa87a81164c60483e06f827fc79eb574bb2df699ab1ccb81b7bb01f81
-SHA512 (libkscreen-6.8.3.tar.xz) = ab4a8a412e46171cf5147ad90f62d4b3f142a76a012da50691de973631f6bbe5a40549820c63eff34c22b8541e646fc19bffe19170f176cbde37be285f36d20a
-Size (libkscreen-6.8.3.tar.xz) = 81424 bytes
+BLAKE2s (libkscreen-6.8.4.tar.xz) = caeb41c4a149301c2fd6537cf01bb8ee3c7dd8d3088ff700504a84c4e9bb2d7c
+SHA512 (libkscreen-6.8.4.tar.xz) = b72fc3a2907d6d2d7fee6baaadd7fce0281a60eae967cdd49d9738f807f1ae795add78baa9b959075e7e60b04ded5ea4c28cb3b2cf7adfed3db0c8182748a4d5
+Size (libkscreen-6.8.4.tar.xz) = 74060 bytes
