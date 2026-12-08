@@ -285,7 +285,8 @@ post-install: qt-target-metadata
 qt-target-metadata:
 	${EMBERBSD_CROSS_BUILD_PYTHON:Q} -B ${FILESDIR:Q}/target-metadata.py \
 	    ${_QTBASE_METADATA_ROOT:Q} ${CROSS_DESTDIR:Q} ${WRKDIR:Q} \
-	    ${PREFIX:Q} ${TOOLBASE:Q} ${QT_TARGET_CC:Q} ${QT_TARGET_CXX:Q} ${TOOLDIR:Q}
+	    ${PREFIX:Q} ${TOOLBASE:Q} ${QT_TARGET_CC:Q} ${QT_TARGET_CXX:Q} ${TOOLDIR:Q} \
+	    --runtime-root=${_EMBER_TARGET_RUNTIME_ROOT:U:Q}
 
 .endif
 

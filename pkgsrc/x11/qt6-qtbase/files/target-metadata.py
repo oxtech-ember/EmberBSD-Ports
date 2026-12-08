@@ -81,12 +81,17 @@ def native(args):
 
 
 def target(args):
+    runtime_root = None
+    if args and args[-1].startswith("--runtime-root="):
+        value = args.pop().removeprefix("--runtime-root=")
+        if value:
+            runtime_root = absolute_nonroot(value)
     mode = args[-1] if args[-1:] in (["--module"], ["--translations"]) else ""
     module = mode != ""
     if module:
         args = args[:-1]
     if len(args) != 8:
-        fail(f"usage: {sys.argv[0]} STAGED_QT SYSROOT WORKDIR PREFIX HOST_TOOLS_PREFIX TARGET_CC TARGET_CXX TARGET_TOOLDIR [--module|--translations]")
+        fail(f"usage: {sys.argv[0]} STAGED_QT SYSROOT WORKDIR PREFIX HOST_TOOLS_PREFIX TARGET_CC TARGET_CXX TARGET_TOOLDIR [--module|--translations] [--runtime-root=DIR]")
     root, sysroot, work, prefix, host_prefix, target_cc, target_cxx, tooldir = map(absolute_nonroot, args)
 
     if mode == "--translations":
@@ -155,7 +160,10 @@ def target(args):
 
             # CMake also records the link destination and its physical path.
             paths = {work / ".buildlink": str(prefix), host_prefix: "${SDK_NATIVE_PREFIX}"}
-            for selected, role in ((sysroot, "${SDK_TARGET_SYSROOT}"), (tooldir, "${SDK_TARGET_TOOLDIR}")):
+            roots = [(sysroot, "${SDK_TARGET_SYSROOT}"), (tooldir, "${SDK_TARGET_TOOLDIR}")]
+            if runtime_root is not None:
+                roots.insert(0, (runtime_root, "${SDK_TARGET_RUNTIME_ROOT}"))
+            for selected, role in roots:
                 physical = selected.resolve()
                 if physical == Path("/"):
                     fail(f"target path resolves to the filesystem root: {selected}")
