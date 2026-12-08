@@ -1,0 +1,14 @@
+$NetBSD$
+
+Build the Dutch translation from the catalog in the release tarball.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -141,6 +141,7 @@
+       translations/qtkeychain_de.ts
+       translations/qtkeychain_fr.ts
+       translations/qtkeychain_ka.ts
++      translations/qtkeychain_nl.ts
+       translations/qtkeychain_ro.ts
+       translations/qtkeychain_ru.ts
+       translations/qtkeychain_sv.ts
