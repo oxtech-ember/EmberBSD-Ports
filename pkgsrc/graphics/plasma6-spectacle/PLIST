@@ -6,6 +6,7 @@ lib/kconf_update_bin/spectacle-24.02.0-keep_old_save_location
 lib/kconf_update_bin/spectacle-24.02.0-rename_settings
 lib/kconf_update_bin/spectacle-24.02.0-video_format
 lib/systemd/user/app-org.kde.spectacle.service
+man/ar/man1/spectacle.1
 man/ca/man1/spectacle.1
 man/de/man1/spectacle.1
 man/es/man1/spectacle.1
@@ -23,6 +24,8 @@ share/config.kcfg/spectacle.kcfg
 share/dbus-1/interfaces/org.kde.Spectacle.xml
 share/dbus-1/services/org.kde.Spectacle.service
 share/dbus-1/services/org.kde.spectacle.service
+share/doc/HTML/ar/spectacle/index.cache.bz2
+share/doc/HTML/ar/spectacle/index.docbook
 share/doc/HTML/ca/spectacle/Annotate.png
 share/doc/HTML/ca/spectacle/ApplicationPreferences.png
 share/doc/HTML/ca/spectacle/MainWindow.png

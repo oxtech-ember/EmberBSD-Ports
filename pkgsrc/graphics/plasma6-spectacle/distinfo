@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (spectacle-6.8.3.tar.xz) = a041e40d15b4b32e862ce558d6092e2ad6f7195cd4322137a0561bbd7624c25e
-SHA512 (spectacle-6.8.3.tar.xz) = 3fef33b27e9042352bd6d80f23e52a96d4930f6731e05d56cea219970be5ce94b0065382e2687e19e8783eb2f5fda53153f79d1197384bbf1c3f3a98c8fd5e6b
-Size (spectacle-6.8.3.tar.xz) = 1631284 bytes
+BLAKE2s (spectacle-6.8.4.tar.xz) = ee15815036b9ee8a35352eb5f214b9131f7024231990413babf82aa49fa442d8
+SHA512 (spectacle-6.8.4.tar.xz) = 5c95e49f563a99d0b0ccea162865bfa2d725eb0117219af810f646ecd4d93a2c49bf888a7171db327a60c05c8fde303b54fec1440ebf70ac030242928670473d
+Size (spectacle-6.8.4.tar.xz) = 1637400 bytes
 SHA1 (patch-CMakeLists.txt) = efd49fef5f343a63fab395e1c374578fb91db743
 SHA1 (patch-src_CMakeLists.txt) = 94876a85d6433baaed6366a932bc77fb0feb01e8
 SHA1 (patch-src_OcrManager.h) = e13b95044e214a074f97cc5c3924f9f7c8dc17aa
