@@ -1,6 +1,6 @@
 # recipe	archive	sha256	upstream_url
 archivers/kf6-karchive	karchive-6.32.0.tar.xz	30687d9be0aea05a4ef887212abd91d7c4337cb9f166610f98eac2b01407fb1f	https://download.kde.org/stable/frameworks/6.32/karchive-6.32.0.tar.xz
-audio/plasma6-plasma-pa	plasma-pa-6.8.3.tar.xz	25ec7e4f2d8104adb4583a30b5d516c699109bc2631b100e549ab1ea5b2607ff	https://download.kde.org/stable/plasma/6.8.3/plasma-pa-6.8.3.tar.xz
+audio/plasma6-plasma-pa	plasma-pa-6.8.4.tar.xz	cef2bde2578c11c77fddeab47adb9c1328329aefda5c0974f0aeaab36d5a4ba5	https://download.kde.org/stable/plasma/6.8.4/plasma-pa-6.8.4.tar.xz
 audio/pulseaudio-qt	pulseaudio-qt-1.9.0.tar.xz	c2aace3ac1a9c8c9b9c57ba0ffc99a3d310737cc004db0491802e03536e27c69	https://download.kde.org/stable/pulseaudio-qt/pulseaudio-qt-1.9.0.tar.xz
 audio/qt6-qtspeech	qtspeech-everywhere-src-6.12.1.tar.xz	9df7bab664597abf09d5f3a012a487545125e2a2f8b585681ccfd184d9eacdbd	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtspeech-everywhere-src-6.12.1.tar.xz
 comms/qt6-qtconnectivity	qtconnectivity-everywhere-src-6.12.1.tar.xz	e0319d2f365bc128b45b051ac9de54240279d26188256bb9b1e89d3a99f3be62	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtconnectivity-everywhere-src-6.12.1.tar.xz
@@ -116,8 +116,8 @@ x11/plasma6-plasma-activities	plasma-activities-6.8.4.tar.xz	95b6b1c64b0d4f4d0af
 sysutils/consolekit	ConsoleKit2-2.0.0.tar.gz	f3f4a424f2a4fbb67696b4011caf2fd4c02e5e67c24ef1c86cecb2301bccdba4	https://github.com/ConsoleKit2/ConsoleKit2/archive/refs/tags/2.0.0.tar.gz
 sysutils/plasma6-milou	milou-6.8.4.tar.xz	92234f562f60a3020689ed23304efd9946fa0e44de5606c83051b5f5b76e0f17	https://download.kde.org/stable/plasma/6.8.4/milou-6.8.4.tar.xz
 sysutils/plasma6-libksysguard	libksysguard-6.8.4.tar.xz	3e74b305d1b6a649ccd1184d6c9222cc7f4365c1d01b0369114573b9b761fbea	https://download.kde.org/stable/plasma/6.8.4/libksysguard-6.8.4.tar.xz
-devel/plasma6-plasma5support	plasma5support-6.8.3.tar.xz	e97329a0b0d200df15ec30cbf14c8572c72869eef65629a96e8cb3706361d105	https://download.kde.org/stable/plasma/6.8.3/plasma5support-6.8.3.tar.xz
-x11/plasma6-plasma-activities-stats	plasma-activities-stats-6.8.3.tar.xz	88681ff26460d3498b966aa3d16f4b9ba60e5571408af6341b46f6da35ec141f	https://download.kde.org/stable/plasma/6.8.3/plasma-activities-stats-6.8.3.tar.xz
+devel/plasma6-plasma5support	plasma5support-6.8.4.tar.xz	85004fe6883270e3ed319c64671f81f5cb96d6adee6b7ef94f9f5e528ad03a1b	https://download.kde.org/stable/plasma/6.8.4/plasma5support-6.8.4.tar.xz
+x11/plasma6-plasma-activities-stats	plasma-activities-stats-6.8.4.tar.xz	3b5b8f8e2812bfb8144fcb4fc00a4180b24586760e8d58b619a9daf3a4bbb594	https://download.kde.org/stable/plasma/6.8.4/plasma-activities-stats-6.8.4.tar.xz
 geography/qt6-qtlocation	qtlocation-everywhere-src-6.12.1.tar.xz	2bf9c9f48550412b2d4d18f3fa7bacd9af9a236a88a1376dc5741be2f6f9eb7b	https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtlocation-everywhere-src-6.12.1.tar.xz
 x11/plasma6-plasma-workspace	plasma-workspace-6.8.3.tar.xz	3f984e2d960c252ee6353ef639807379c7d1bb2777fecedd047943209c52ffcb	https://download.kde.org/stable/plasma/6.8.3/plasma-workspace-6.8.3.tar.xz
 multimedia/pipewire	pipewire-1.6.12.tar.gz	73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3	https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.12/pipewire-1.6.12.tar.gz

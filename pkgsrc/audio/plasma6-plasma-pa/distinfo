@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
 
-BLAKE2s (plasma-pa-6.8.3.tar.xz) = 717b719f61b9725c918730799dcddf1b0ebc24860d694b8aa389643774db1975
-SHA512 (plasma-pa-6.8.3.tar.xz) = b141fddf99f275ef75ea3470355396ca1205c18cacb8c14dd16df786e5830ab1583dd9956de98f99d27e4683e9c23261585385ff4571e1e5c328d64fe82def3b
-Size (plasma-pa-6.8.3.tar.xz) = 226564 bytes
+BLAKE2s (plasma-pa-6.8.4.tar.xz) = bf9d0a7249f8ed2c70649e14277a4b2ef3a8eb05e626e8a9c18856a0d32b823c
+SHA512 (plasma-pa-6.8.4.tar.xz) = 33a711003ae730d8ba41688984197d0cd35513c92194cbb134b8303ecbdc54b1571bd7e15536271d540f7592267c4d8f4af4df0714f7d62041d0b65ed1263ae4
+Size (plasma-pa-6.8.4.tar.xz) = 227596 bytes
 SHA1 (patch-src_speakertest.cpp) = c1740f7d975edf56654cfac3d6e1fe33662e6818

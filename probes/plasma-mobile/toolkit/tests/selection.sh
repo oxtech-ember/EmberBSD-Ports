@@ -49,6 +49,7 @@ while IFS= read -r recipe; do
     esac
     case "$recipe" in
         audio/plasma6-ocean-sound-theme|audio/plasma6-oxygen-sounds|\
+        audio/plasma6-plasma-pa|devel/plasma6-plasma5support|x11/plasma6-plasma-activities-stats|\
         graphics/plasma6-plasma-workspace-wallpapers|x11/plasma6-kdecoration|\
         devel/plasma6-kwayland|time/plasma6-knighttime|x11/plasma6-kglobalacceld|x11/plasma6-layer-shell-qt|\
         graphics/plasma6-aurorae|graphics/plasma6-breeze|sysutils/plasma6-libksysguard|\
@@ -80,6 +81,7 @@ grep -q 'requires KF6VER=6.32.0' "$work/old-kf.log"
 if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-plasma-workspace PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/old-plasma.log"
 for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
+    audio/plasma6-plasma-pa devel/plasma6-plasma5support x11/plasma6-plasma-activities-stats \
     graphics/plasma6-plasma-workspace-wallpapers x11/plasma6-kdecoration \
     devel/plasma6-kwayland time/plasma6-knighttime x11/plasma6-kglobalacceld x11/plasma6-layer-shell-qt \
     graphics/plasma6-aurorae graphics/plasma6-breeze sysutils/plasma6-libksysguard \

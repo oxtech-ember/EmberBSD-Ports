@@ -3,6 +3,7 @@
 .include "../../mk/bsd.prefs.mk"
 # Keep the unqualified Plasma release on 6.8.3 during the 6.8.4 update.
 _EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
+    audio/plasma6-plasma-pa devel/plasma6-plasma5support x11/plasma6-plasma-activities-stats \
     graphics/plasma6-plasma-workspace-wallpapers x11/plasma6-kdecoration \
     devel/plasma6-kwayland time/plasma6-knighttime x11/plasma6-kglobalacceld x11/plasma6-layer-shell-qt \
     graphics/plasma6-aurorae graphics/plasma6-breeze sysutils/plasma6-libksysguard \
