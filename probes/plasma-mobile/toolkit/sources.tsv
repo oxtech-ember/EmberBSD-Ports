@@ -230,7 +230,7 @@ graphics/qt6-qt3d	qt3d-everywhere-src-6.12.1.tar.xz	e5f062d3c9ca492e1e2e172f7bf0
 audio/plasma6-ocean-sound-theme	ocean-sound-theme-6.8.4.tar.xz	a2751f8f9140de381422751d3407f812e1e7221800f227d05604337061ded63b	https://download.kde.org/stable/plasma/6.8.4/ocean-sound-theme-6.8.4.tar.xz
 audio/plasma6-oxygen-sounds	oxygen-sounds-6.8.4.tar.xz	158afc279cc4980901bbf0eeb6c6b4ef52bb942a8b34f76701d82bccf7da7d07	https://download.kde.org/stable/plasma/6.8.4/oxygen-sounds-6.8.4.tar.xz
 devel/plasma6-plasma-sdk	plasma-sdk-6.8.4.tar.xz	83bd05bb64d8daaaddf8cb99e09d551a84564b5d23a1bae44f6872fe211e763d	https://download.kde.org/stable/plasma/6.8.4/plasma-sdk-6.8.4.tar.xz
-graphics/plasma6-breeze-gtk	breeze-gtk-6.8.3.tar.xz	9b96db2c0dd1a6ca018f9bb1cea4ed0947f140cd30f2106d9652448202e47c50	https://download.kde.org/stable/plasma/6.8.3/breeze-gtk-6.8.3.tar.xz
+graphics/plasma6-breeze-gtk	breeze-gtk-6.8.4.tar.xz	1b5fbce74f5f651fd837a6cca390a406f7f794e3200d7980ab575b61cb79ea60	https://download.kde.org/stable/plasma/6.8.4/breeze-gtk-6.8.4.tar.xz
 graphics/plasma6-oxygen	oxygen-6.8.4.tar.xz	8648f1770dba40b48e03a3a5c6a3b18c14a981a62b67fd848bce5ea7342b463d	https://download.kde.org/stable/plasma/6.8.4/oxygen-6.8.4.tar.xz
 graphics/plasma6-plasma-workspace-wallpapers	plasma-workspace-wallpapers-6.8.4.tar.xz	49ae80af2ff660e9da764eae66c86e6bea6aab174da3951d1956d13735e97d69	https://download.kde.org/stable/plasma/6.8.4/plasma-workspace-wallpapers-6.8.4.tar.xz
 graphics/plasma6-qqc2-breeze-style	qqc2-breeze-style-6.8.4.tar.xz	a98c73fd3b958110c092a69094d87992bcb72a420d14ad778993d5727c0cdfd4	https://download.kde.org/stable/plasma/6.8.4/qqc2-breeze-style-6.8.4.tar.xz

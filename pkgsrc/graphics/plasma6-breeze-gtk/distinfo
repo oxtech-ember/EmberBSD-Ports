@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:29 markd Exp $
 
-BLAKE2s (breeze-gtk-6.8.3.tar.xz) = 1d5cc5a07637d07ee1d215615a754e383eb81c303ea79d812f42fab6336434fa
-SHA512 (breeze-gtk-6.8.3.tar.xz) = f9b0b54ef43ab942498fd11719b231727e58ec27766560a6fb208a982344c3ef63d0c65f47980c3ee4b2898b8eb306927f01f14b9c2d552976e4e91055207995
-Size (breeze-gtk-6.8.3.tar.xz) = 40832 bytes
+BLAKE2s (breeze-gtk-6.8.4.tar.xz) = 51c51db6c18ab06caa0cc3360496611b485bb6641553e025b2c166d4f731250e
+SHA512 (breeze-gtk-6.8.4.tar.xz) = 1d68ad08c6bf0b2296a420c4417518353e4e62de39ee373a094870d1c922de49ebbc2e085b68548a0325c1b249b18b864002b4888e7b55e4bcccc806eacecc25
+Size (breeze-gtk-6.8.4.tar.xz) = 40820 bytes
