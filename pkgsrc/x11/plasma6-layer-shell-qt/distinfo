@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.4 2026/09/06 10:23:32 markd Exp $
 
-BLAKE2s (layer-shell-qt-6.8.3.tar.xz) = edc5813932e35649dd67c4b0db1ec9509d409a4d79e6531b850d7683854ee1a2
-SHA512 (layer-shell-qt-6.8.3.tar.xz) = 907f8d8212fb42ba2f5e868edc12d65dd76157f0eaaa556c58aa9ac27a2d1dd75f7cd40bcfccaf5e926ed63413ed2b732cc8e66ff401d76f45c5a48404e968f0
-Size (layer-shell-qt-6.8.3.tar.xz) = 36492 bytes
+BLAKE2s (layer-shell-qt-6.8.4.tar.xz) = 3267e7ea82a97528f21abff6e473ef2ca5063f35e6bb629e2cf76d857b76ba28
+SHA512 (layer-shell-qt-6.8.4.tar.xz) = 13787ed047aaf6dcf899dc95f8e4a9a170e58e55654df07afaefb64575c0614c45dd646dc6bf3af0b8b34822431951dfdbcad03ccc2be88f97d486562dd33ee3
+Size (layer-shell-qt-6.8.4.tar.xz) = 36500 bytes
 SHA1 (patch-src_qwaylandlayersurface.cpp) = 5608c9e7720c48d5f7cbbd1a671e0f6c1a5d0dc0

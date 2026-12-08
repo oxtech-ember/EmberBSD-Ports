@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:32 markd Exp $
 
-BLAKE2s (kglobalacceld-6.8.3.tar.xz) = d3b2e73cd2e990467c1c92ce5468a46bf87d86209b6b0b6eb3ffd1390ce50df7
-SHA512 (kglobalacceld-6.8.3.tar.xz) = c0acf232b71589e9c2d249a4ccef6f8a5663be379a7a98fadc0d1d5552e87dd524706bd2a0cd9de053eeba062e995e61e313d50818b165a3b949fb0a6756432e
-Size (kglobalacceld-6.8.3.tar.xz) = 52060 bytes
+BLAKE2s (kglobalacceld-6.8.4.tar.xz) = 49a8679057b38c494767db41da98bb18921ab77db2bc6cb27ce9cfb9f8e7b85b
+SHA512 (kglobalacceld-6.8.4.tar.xz) = c57e4c223d60fe0a4af9322b5bd3a476fc7f6cc5bc2ce662b779a914c078b087df882b22be0eb499b980d591d8c4cd55dd522e99ed82532ad77642a7dabd6ddb
+Size (kglobalacceld-6.8.4.tar.xz) = 54036 bytes

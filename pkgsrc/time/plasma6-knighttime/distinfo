@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:31 markd Exp $
 
-BLAKE2s (knighttime-6.8.3.tar.xz) = a6052324609777d8b9ccdc962634a4c9b258a750bb8ba4813ae53b4444b5f44e
-SHA512 (knighttime-6.8.3.tar.xz) = 8a79f9ae46144c1262a8e6465a1df01780e3ffb437131ad78c429722387e6a2c037a7c36a29c7bcb7e8a39877d5416c655bee8355f63f92d2f4085273aac4a68
-Size (knighttime-6.8.3.tar.xz) = 40456 bytes
+BLAKE2s (knighttime-6.8.4.tar.xz) = 22087847b126afbc0003a8906a68a0cd8d84a338f37c75833f9a977827b5c982
+SHA512 (knighttime-6.8.4.tar.xz) = 5e5ed32111939adb32ee773b71378854b0f0096f54a0696dce7eed0d0f7b92b66a8e3cf18b2dbf0fc4b1cf8839191e59b5286014c73e5087b8b0aa4b69e2161a
+Size (knighttime-6.8.4.tar.xz) = 40448 bytes

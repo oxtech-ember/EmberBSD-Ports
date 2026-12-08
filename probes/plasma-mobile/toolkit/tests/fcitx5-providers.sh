@@ -70,7 +70,7 @@ for mode in no yes; do
         fi
         case $recipe in
         fcitx5)
-            require "$log" name=fcitx5-5.1.23
+            require "$log" name=fcitx5-5.1.25
             require "$log" -DENABLE_WAYLAND=ON
             require "$log" -DENABLE_TEST=OFF
             require "$log" -DENABLE_TESTING_ADDONS=ON
@@ -81,14 +81,14 @@ for mode in no yes; do
             fi
             ;;
         fcitx5-qt)
-            require "$log" name=fcitx5-qt-5.1.16
+            require "$log" name=fcitx5-qt-5.1.17
             require "$log" -DENABLE_QT5=OFF
             require "$log" -DENABLE_QT6=ON
             require "$log" -DENABLE_QT6_WAYLAND_WORKAROUND=ON
             require "$log" qt6-qtbase\>=6.12.1
             ;;
         fcitx5-configtool)
-            require "$log" name=fcitx5-configtool-5.1.16
+            require "$log" name=fcitx5-configtool-5.1.18
             require "$log" -DKDE_INSTALL_QTPLUGINDIR=qt6/plugins
             require "$log" -DENABLE_KCM=ON
             require "$log" -DENABLE_CONFIG_QT=ON
@@ -115,7 +115,7 @@ env MAKECONF="$makeconf" "$bmake" -C "$pkgsrc/inputmethod/fcitx5" \
     USE_CROSS_COMPILE=yes EMBERBSD_FCITX5_COMP_SPELL_DICT="$out/not-present" \
     -v PKG_FAIL_REASON -v TOOL_DEPENDS > "$out/native-generator.log"
 require "$out/native-generator.log" \
-    'fcitx5-comp-spell-dict-5.1.23{,nb[0-9]*}:../../inputmethod/fcitx5-comp-spell-dict'
+    'fcitx5-comp-spell-dict-5.1.25{,nb[0-9]*}:../../inputmethod/fcitx5-comp-spell-dict'
 if grep -F -q -e "$out/not-present" -e COMP_SPELL_DICT "$out/native-generator.log"; then
     echo "FAIL: the former native-generator path is still used" >&2
     failed=1
