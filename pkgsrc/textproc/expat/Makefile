@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.68.2.1 2026/10/01 18:53:09 bsiegert Exp $
 
-DISTNAME=	expat-2.10.0
-PKGREVISION=	1
+DISTNAME=	expat-2.11.0
 CATEGORIES=	textproc
 MASTER_SITES=	${MASTER_SITE_GITHUB:=libexpat/}
 GITHUB_PROJECT=	libexpat
@@ -33,18 +32,5 @@ post-install:
 	${INSTALL_DATA_DIR} ${DESTDIR}${DOCDIR}
 	${INSTALL_DATA} ${WRKSRC}/doc/reference.html ${DESTDIR}${DOCDIR}
 	${INSTALL_DATA} ${WRKSRC}/doc/style.css ${DESTDIR}${DOCDIR}
-
-.include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-.  if ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	3	# Rebuild with public host metadata.
-.  elif ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2	# Record the base libc SONAME.
-.  endif
-.endif
-
-.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
-PKGREVISION=	2	# Rebuild native package with portable provenance.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

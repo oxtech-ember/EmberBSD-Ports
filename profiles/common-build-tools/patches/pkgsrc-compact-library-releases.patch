@@ -1,0 +1,73 @@
+Update inherited compact libraries to their current releases.
+
+--- a/textproc/inih/Makefile
++++ b/textproc/inih/Makefile
+@@ -2,3 +2,3 @@
+ 
+-DISTNAME=	inih-r62
++DISTNAME=	inih-r63
+ PKGNAME=	${DISTNAME:S/-r/-/1}
+@@ -30,3 +30,2 @@
+     (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+ .endif
+--- a/textproc/inih/distinfo
++++ b/textproc/inih/distinfo
+@@ -1,5 +1,5 @@
+-$NetBSD: distinfo,v 1.10 2025/09/15 12:23:24 wiz Exp $
++$NetBSD: distinfo,v 1.11 2026/11/08 15:49:55 wiz Exp $
+ 
+-BLAKE2s (inih-r62.tar.gz) = 4370f729dfd1087254cdb9dda878586a8f5e4f8f737b06bc582d952bb1b6de43
+-SHA512 (inih-r62.tar.gz) = 206ddfaa55d29396c3a44f8d1dfcf578c5ebf892e81fe875cd6b4ec2af5cccf400ca13fc6585b6d8232bd122bd8aef7522bfc83898b5609b29c20bad9390ee02
+-Size (inih-r62.tar.gz) = 22145 bytes
++BLAKE2s (inih-r63.tar.gz) = 76c0296a8b1264ae030903485bd2e4213902e52d49097ad66fe449350f8f1a82
++SHA512 (inih-r63.tar.gz) = 0aede2f2dbb70e6ee855743045d423a0f399c6361f84813be5b912ca84b4dfe40013857b91390d9b156f8bc53067582ea66e6c7de339f4b0fb7436b10143a059
++Size (inih-r63.tar.gz) = 23021 bytes
+--- a/devel/editorconfig-core/Makefile
++++ b/devel/editorconfig-core/Makefile
+@@ -2,5 +2,4 @@
+ 
+-DISTNAME=	editorconfig-core-c-0.12.6
++DISTNAME=	editorconfig-core-c-0.12.11
+ PKGNAME=	${DISTNAME:S/c-//}
+-PKGREVISION=	3
+ CATEGORIES=	devel
+@@ -22,7 +21,2 @@
+ .include "../../devel/pcre2/buildlink3.mk"
+-.include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+-PKGREVISION=	4	# Require the libc SONAME on AArch64.
+-.endif
+-
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/editorconfig-core/distinfo
++++ b/devel/editorconfig-core/distinfo
+@@ -2,4 +2,4 @@
+ 
+-BLAKE2s (editorconfig-core-c-0.12.6.tar.gz) = 79086e4142b46e68d208b943e6656e233216bdb2caf9df0e0bd3233b9b284b80
+-SHA512 (editorconfig-core-c-0.12.6.tar.gz) = 7cf69ed48c0d28694fc1f54cd8ae89202a3f0a13b5302fd316f50d0f99a606f54af9709874f0da75ad11ab6f4cc36edacb4cd8639717d44842a309140be3a968
+-Size (editorconfig-core-c-0.12.6.tar.gz) = 76525 bytes
++BLAKE2s (editorconfig-core-c-0.12.11.tar.gz) = fd5229fecbd8c34cedcd862e07be6cd861d9db64cce33d72210005683b42ff9b
++SHA512 (editorconfig-core-c-0.12.11.tar.gz) = ce2fc2c0c6d87ad13ccf3b84e4bc3f56f4643d01d436b7854627eef20572ae8284c4f0153511a9b2a6cbf84fb4eaf8522a1da9575227c872bb97066241b1acc4
++Size (editorconfig-core-c-0.12.11.tar.gz) = 77800 bytes
+--- a/graphics/libdmtx/Makefile
++++ b/graphics/libdmtx/Makefile
+@@ -2,3 +2,3 @@
+ 
+-DISTNAME=	libdmtx-0.7.5
++DISTNAME=	libdmtx-0.7.8
+ CATEGORIES=	graphics
+@@ -29,3 +29,2 @@
+     (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+ .endif
+--- a/graphics/libdmtx/distinfo
++++ b/graphics/libdmtx/distinfo
+@@ -2,4 +2,4 @@
+ 
+-BLAKE2s (libdmtx-0.7.5.tar.gz) = 579e44b51bd9b81ecfefb50149303c353d2eb41d2651fedd7617352b3f3d564f
+-SHA512 (libdmtx-0.7.5.tar.gz) = c4bccc9eff4a93b6bb417ed23ed46e82cc98b650a94be40479d192af8537ee02a16700fbbd8f2271035ff8b804c40ab6461825d94bd80a3081d3a4b3988ea22a
+-Size (libdmtx-0.7.5.tar.gz) = 790944 bytes
++BLAKE2s (libdmtx-0.7.8.tar.gz) = e04eb6a14c12f5d2a775ebe12b150f9266100fdac30728397c117950241f5655
++SHA512 (libdmtx-0.7.8.tar.gz) = 2796b2a43d2e83732bd9e9c3d4c702c3b40f55453713d968cf8927534952af3891c8e1f650650e4d47e9c58f50b23f43e2653e2b9ea474359a00dcd097b6bf00
++Size (libdmtx-0.7.8.tar.gz) = 795008 bytes
