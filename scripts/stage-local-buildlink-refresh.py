@@ -88,7 +88,8 @@ def main():
         if other != cookie:
             require(regular(other), 'invalid other provider cookie')
             others.update(parse_cookie(other, live))
-    with tempfile.TemporaryDirectory(prefix='buildlink-plan-') as tmp:
+    # Plan links with the same filename semantics as their destination.
+    with tempfile.TemporaryDirectory(prefix='.buildlink-plan-', dir=live) as tmp:
         candidate = Path(tmp)
         plan_cmd = cmd + ['BUILDLINK_DIR=' + tmp, 'BUILDLINK_X11_DIR=' + tmp, 'buildlink-' + a.provider]
         subprocess.run(plan_cmd, check=True)

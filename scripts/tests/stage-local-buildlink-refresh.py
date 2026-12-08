@@ -37,6 +37,8 @@ if '-V' in args:
 def opt(n,default):
  return next((x.split('=',1)[1] for x in args if x.startswith(n+'=')),str(default))
 d=pathlib.Path(opt('BUILDLINK_DIR',live)); cookie=pathlib.Path(opt('_BLNK_COOKIE.demo',d/'.buildlink_demo_done'))
+if d != live and not d.is_relative_to(live):
+ raise RuntimeError('provider plan must use the buildlink filesystem')
 (d/'include').mkdir(parents=True,exist_ok=True);(d/'lib').mkdir(parents=True,exist_ok=True)
 common=d/'include/common.h';common.unlink(missing_ok=True)
 if d==live and (r/'fail').exists(): (r/'fail').unlink();sys.exit(1)
@@ -55,8 +57,10 @@ cookie.write_text(str(common)+' -> '+str(prefix/'include/common.h')+'\\n'+str(li
     (root/'fail').touch()
     interrupted = subprocess.run(cmd,capture_output=True)
     assert interrupted.returncode
+    assert not any(live.glob('.buildlink-plan-*'))
     assert 'old.h' in cookie.read_text() and not (live/'include/common.h').exists(), interrupted.stderr.decode()
     subprocess.run(cmd,check=True,capture_output=True)
+    assert not any(live.glob('.buildlink-plan-*'))
     assert not (live/'include/old.h').exists() and (live/'include/new.h').is_symlink() and (live/'include/common.h').is_symlink()
     assert (work/'retained.o').read_bytes()==b'object'
     assert ((live/'lib/demo.la').stat().st_ino, (live/'lib/demo.la').stat().st_mtime_ns) == (la_stat.st_ino, la_stat.st_mtime_ns)
