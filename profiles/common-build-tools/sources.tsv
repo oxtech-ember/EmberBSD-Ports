@@ -44,9 +44,9 @@ pkgsrc-libarchive-3.8.10.patch	a18d924b6f51f9ac6409856a7563d7281cd5017559021628a
 libarchive-3.8.11.tar.xz	a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2	https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz
 pkgsrc-libarchive-3.8.11.patch	40ae1caf7d20df18abf0dcea2bfc5791ae4cdabe6bffd1f406ecbb446e934c26	https://github.com/oxtech-ember/EmberBSD-Ports/blob/main/profiles/common-build-tools/patches/pkgsrc-libarchive-3.8.11.patch
 pkgsrc-gzip-1.15.patch	e8a190434b5debfa7e045d9c65f70b0688fe2b808c15deb81627e73f45d0a3a3	https://github.com/NetBSD/pkgsrc/commit/171d7b4ad9cf6d880db6340df4e239157725afd9.patch
-sqlite-autoconf-3540100.tar.gz	926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e	https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz
-sqlite-src-3540100.zip	387e7f6cad4797b17848c07d453dc6606917bb356a6cfe5a3abafd38c240c71b	https://sqlite.org/2026/sqlite-src-3540100.zip
-sqlite-doc-3540100.zip	e9f634ac28a4c7b48f5c389e4b08c039654ec1487512092b330ccfcfdc0816e0	https://sqlite.org/2026/sqlite-doc-3540100.zip
+sqlite-autoconf-3550000.tar.gz	1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8	https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz
+sqlite-src-3550000.zip	253298b330bb5c78035db3334610b7aad3f03f92f6079a667ab22d58e3c91a8f	https://www.sqlite.org/2026/sqlite-src-3550000.zip
+sqlite-doc-3550000.zip	f45c334b2aa3757769420d6a0144cdcacb84a3d30afcfb11b11ff44c6a87b858	https://www.sqlite.org/2026/sqlite-doc-3550000.zip
 pci.ids-27291dfc39398af90e6b7f6283855abb3e946f6a.tar.gz	11d597ceb5c1d0c1b44b1ca5da978c74dbf8198e214bb5568481a4832b5da5a6	https://github.com/pciutils/pciids/archive/27291dfc39398af90e6b7f6283855abb3e946f6a.tar.gz
 llvm-project-23.1.6.src.tar.xz	d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/llvm-project-23.1.6.src.tar.xz
 LLVM-23.1.4-macOS-ARM64.tar.xz	5d3179db39adeca5b17a34d82708fe976bc60e055b05fe557878fb3fb64d39ef	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.4/LLVM-23.1.4-macOS-ARM64.tar.xz

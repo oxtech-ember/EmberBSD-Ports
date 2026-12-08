@@ -20,7 +20,7 @@ common GCC 16.2.0 compiler. Use new output directories:
 
 ```sh
 sh probes/sqlite/build.sh --cross /absolute/gcc16-prefix /absolute/sysroot \
-    /absolute/sqlite-autoconf-3540100.tar.gz /absolute/new-sqlite-build
+    /absolute/sqlite-autoconf-3550000.tar.gz /absolute/new-sqlite-build
 sh probes/sqlite/check.sh --cross /absolute/gcc16-prefix /absolute/sysroot \
     /absolute/new-sqlite-build/stage/usr/pkg /absolute/new-sqlite-consumer
 ```
@@ -47,7 +47,7 @@ can also stage the same source with a native GCC16 compiler for memory checks:
 
 ```sh
 sh probes/sqlite/build.sh --native /absolute/private-prefix \
-    /absolute/sqlite-autoconf-3540100.tar.gz /absolute/new-native-build
+    /absolute/sqlite-autoconf-3550000.tar.gz /absolute/new-native-build
 mkdir -p /absolute/private-prefix
 ruby probes/pcl/cross/import-stage.rb \
     /absolute/new-native-build/stage/absolute/private-prefix /absolute/private-prefix
@@ -91,5 +91,5 @@ Run the portable helper guards without compiling another library:
 
 ```sh
 sh probes/sqlite/tests/input-guards.sh /absolute/gcc16-prefix /absolute/sysroot \
-    /absolute/sqlite-autoconf-3540100.tar.gz /absolute/new-guard-results
+    /absolute/sqlite-autoconf-3550000.tar.gz /absolute/new-guard-results
 ```

@@ -33,11 +33,11 @@ variables = ('PKGNAME', 'DISTNAME', 'DISTINFO_FILE', 'PATCHDIR', 'PATCH_ARGS', '
              'CONFIGURE_ENV', 'TOOLS_SCRIPT.native-cc',
              'NATIVE_MACHINE_GNU_PLATFORM', 'MACHINE_GNU_PLATFORM',
              'OPSYS', 'PKG_OPTIONS', 'DEPENDS')
-family = {'databases/sqlite3': ('sqlite3', 'sqlite-autoconf-3540100.tar.gz'),
-          'databases/sqlite3-tcl': ('sqlite3-tcl', 'sqlite-autoconf-3540100.tar.gz'),
-          'databases/sqlite3-diff': ('sqlite3-diff', 'sqlite-src-3540100.zip'),
-          'databases/sqlite3-docs': ('sqlite3-docs', 'sqlite-doc-3540100.zip'),
-          'devel/lemon': ('lemon-1.0', 'sqlite-src-3540100.zip')}
+family = {'databases/sqlite3': ('sqlite3', 'sqlite-autoconf-3550000.tar.gz'),
+          'databases/sqlite3-tcl': ('sqlite3-tcl', 'sqlite-autoconf-3550000.tar.gz'),
+          'databases/sqlite3-diff': ('sqlite3-diff', 'sqlite-src-3550000.zip'),
+          'databases/sqlite3-docs': ('sqlite3-docs', 'sqlite-doc-3550000.zip'),
+          'devel/lemon': ('lemon-1.0', 'sqlite-src-3550000.zip')}
 
 
 def require(ok, message):
@@ -65,11 +65,7 @@ try:
     rows = {}
     for package, (name, archive) in family.items():
         row = query(package)
-        expected_name = name + ('.' if package == 'devel/lemon' else '-') + '3.54.1'
-        if package == 'databases/sqlite3':
-            expected_name += 'nb2'
-        elif package in ('databases/sqlite3-diff', 'databases/sqlite3-tcl'):
-            expected_name += 'nb1'
+        expected_name = name + ('.' if package == 'devel/lemon' else '-') + '3.55.0'
         require(row['PKGNAME'] == expected_name, 'Wrong package version: ' + package)
         data = (args.distfiles / archive).read_bytes()
         distinfo = args.pkgsrc / package / row['DISTINFO_FILE']
@@ -90,7 +86,7 @@ try:
                 'SQLite family source metadata or patches differ: ' + package)
     patch_args = shlex.split(rows['databases/sqlite3-tcl']['PATCH_ARGS'])
     require('-d' in patch_args and patch_args.index('-d') + 1 < len(patch_args) and
-            patch_args[patch_args.index('-d') + 1].rstrip('/').endswith('/sqlite-autoconf-3540100'),
+            patch_args[patch_args.index('-d') + 1].rstrip('/').endswith('/sqlite-autoconf-3550000'),
             'Tcl patch directory does not select the archive root')
     if args.cross:
         for package in ('databases/sqlite3', 'databases/sqlite3-tcl',
@@ -128,7 +124,7 @@ try:
     require(tcl['TCL_SQLITE3_VERSION'] == '3.53.4', 'Bundled Tcl wrapper identity changed')
     require('TCL_SQLITE3_VERSION=3.53.4' in tcl['PLIST_SUBST'],
             'Bundled Tcl wrapper PLIST lost its private version')
-    with zipfile.ZipFile(args.distfiles / 'sqlite-doc-3540100.zip') as archive:
+    with zipfile.ZipFile(args.distfiles / 'sqlite-doc-3550000.zip') as archive:
         expected = sorted('share/doc/sqlite3/' + name.split('/', 1)[1]
                           for name in archive.namelist() if not name.endswith('/'))
     actual = sorted(line for line in (args.pkgsrc / 'databases/sqlite3-docs/PLIST')

@@ -21,12 +21,12 @@ def require(condition,message):
 owner.require=require
 metadata,patches=owner.recipe(a.pkgsrc.resolve(strict=True))
 data=a.archive.resolve(strict=True).read_bytes()
-assert metadata['archive']=='sqlite-src-3540100.zip' and metadata['archive_root']=='sqlite-src-3540100'
+assert metadata['archive']=='sqlite-src-3550000.zip' and metadata['archive_root']=='sqlite-src-3550000'
 assert metadata['size']==len(data) and metadata['sha512']==hashlib.sha512(data).hexdigest()
 assert metadata['blake2s']==hashlib.blake2s(data).hexdigest() and len(patches)==1
 with tempfile.TemporaryDirectory(prefix='sqlite-metadata-') as tmp:
     target=Path(tmp)/'databases/sqlite3'; shutil.copytree(a.pkgsrc/'databases/sqlite3',target)
-    common=target/'Makefile.common'; common.write_text(common.read_text().replace('SQLITE3_VERSION=\t3.54.1','SQLITE3_VERSION=\t3.54.2'))
+    common=target/'Makefile.common'; common.write_text(common.read_text().replace('SQLITE3_VERSION=\t3.55.0','SQLITE3_VERSION=\t3.54.2'))
     try: owner.recipe(Path(tmp))
     except ValueError as error: assert 'versions differ' in str(error)
     else: raise AssertionError('mismatched family version accepted')

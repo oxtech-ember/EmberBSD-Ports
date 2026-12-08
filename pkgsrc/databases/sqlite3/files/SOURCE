@@ -1,6 +1,6 @@
-SQLite 3.54.1, released 2026-10-16.
+SQLite 3.55.0, released 2026-12-07.
 Upstream: https://sqlite.org/
-Archive: https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz
-SHA256: 926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e
-Source ID: 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+Archive: https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz
+SHA256: 1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8
+Source ID: 2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985
 License: public domain.

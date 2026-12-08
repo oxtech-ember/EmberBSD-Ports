@@ -8,7 +8,6 @@ PATCHDIR=	${.CURDIR}/../../databases/sqlite3/patches
 
 DISTNAME=	sqlite-src-${SQLITE3_DISTVERSION}
 PKGNAME=	sqlite3-diff-${SQLITE3_VERSION}
-PKGREVISION=	1
 CATEGORIES=	databases
 EXTRACT_SUFX=	.zip
 
@@ -18,7 +17,11 @@ COMMENT=	Display content differences between SQLite databases
 HAS_CONFIGURE=	yes
 USE_TOOLS+=	gmake
 .include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD"
+PREFER.zlib=	pkgsrc
+.endif
 .include "../../databases/sqlite3/cross.mk"
+.include "../../devel/zlib/buildlink3.mk"
 
 BUILD_TARGET=	sqldiff
 

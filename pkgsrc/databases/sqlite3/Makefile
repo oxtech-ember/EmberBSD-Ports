@@ -4,7 +4,6 @@
 
 DISTNAME=	sqlite-autoconf-${SQLITE3_DISTVERSION}
 PKGNAME=	sqlite3-${SQLITE3_VERSION}
-PKGREVISION=	2
 CATEGORIES=	databases
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
@@ -32,9 +31,6 @@ MAKE_FLAGS+=		LDFLAGS=${LDFLAGS:Q}
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "NetBSD"
 PREFER.zlib=	pkgsrc
-PKGREVISION=	4
-.elif ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
-PKGREVISION=	3
 .endif
 .if ${OBJECT_FMT} == "ELF"
 CONFIGURE_ARGS+=	${SQLITE_ELF_CONFIGURE_ARGS}

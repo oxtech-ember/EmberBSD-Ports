@@ -10,7 +10,6 @@ PATCH_ARGS=	-d ${WRKDIR:Q}/${DISTNAME:Q} -E ${PATCH_STRIP}
 
 DISTNAME=	sqlite-autoconf-${SQLITE3_DISTVERSION}
 PKGNAME=	sqlite3-tcl-${SQLITE3_VERSION}
-PKGREVISION=	1
 CATEGORIES=	databases
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
@@ -32,7 +31,9 @@ INSTALL_TARGET=		install-core
 
 PLIST_SUBST+=		TCL_BASEVER=${TCL_BASEVER}
 
-BUILDLINK_API_DEPENDS.sqlite3+=	sqlite3>=3.54.1
+# The Tcl index advertises the version of this SQLite release.
+BUILDLINK_API_DEPENDS.sqlite3+=	sqlite3>=${SQLITE3_VERSION}
+BUILDLINK_ABI_DEPENDS.sqlite3+=	sqlite3>=${SQLITE3_VERSION}
 
 .include "../../mk/bsd.prefs.mk"
 
@@ -60,6 +61,7 @@ post-install:
 .endif
 
 .include "../../databases/sqlite3/buildlink3.mk"
+.include "../../devel/zlib/buildlink3.mk"
 .include "../../lang/tcl/buildlink3.mk"
 .include "../../mk/readline.buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

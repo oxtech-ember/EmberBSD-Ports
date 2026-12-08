@@ -1,4 +1,4 @@
-# Common SQLite 3.54.1
+# Common SQLite 3.55.0
 
 The common profiles export one SQLite provider as `databases/sqlite3`.
 The recipe replaces both pkgsrc 3.53.4 and the former
@@ -6,13 +6,10 @@ The recipe replaces both pkgsrc 3.53.4 and the former
 path and require 3.54.1 or later. RTABMap no longer requires an exact older
 SQLite version. The shared-library ABI remains `libsqlite3.so.0` on ELF.
 
-SQLite released [3.54.1](https://sqlite.org/releaselog/3_54_1.html) on
-2026-10-16. It fixes a possible heap-buffer overflow on 32-bit builds and
-other problems in 3.54.0. The original archives come from
-[SQLite downloads](https://sqlite.org/download.html). Their SHA3-256 values
-were checked against that page. The common `sources.tsv` records SHA256;
-pkgsrc `distinfo` records BLAKE2s, SHA512 and size. No core C source changes
-are carried for this update.
+SQLite released [3.55.0](https://sqlite.org/releaselog/3_55_0.html) on
+2026-12-07. The [SQLite download page](https://sqlite.org/download.html) lists the
+SHA3-256 of each archive. The common `sources.tsv` records SHA256. pkgsrc
+`distinfo` records BLAKE2s, SHA512 and size.
 
 The recipe derives from NetBSD pkgsrc
 `fff4deb639a1a640476203c80f752fb77b6cb14b`. It preserves the upstream platform
@@ -30,7 +27,7 @@ the option and the base libedit, so their content does not change.
 `features.mk` is the common package and source-probe feature contract.
 It retains serialized threads, FTS3/4/5, JSON, RTree, Geopoly, column metadata,
 DBSTAT, math, sessions, loadable extensions, statement-vtab and unlock-notify.
-Revision nb1 adds `SQLITE_ENABLE_RBU` for the common Node24 SQLite capability
+The shared feature contract enables `SQLITE_ENABLE_RBU` for the common Node24 SQLite capability
 contract. RBU is already part of the upstream amalgamation; no second SQLite
 provider or core-source patch is introduced. The package dependency minimum
 includes nb1 so future consumers receive that capability. Existing exported
@@ -95,7 +92,7 @@ FTS/JSON, transactions, readers and crash/reopen behavior.
 ```sh
 "$HOST_PREFIX/bin/python3.15" -B -I -S pkgsrc/databases/sqlite3/tests/rbu.py \
   --sdk-source "$SDK_SOURCE" --host-prefix "$HOST_PREFIX" \
-  --archive "$DISTDIR/sqlite-autoconf-3540100.tar.gz" --work "$NEW_WORK"
+  --archive "$DISTDIR/sqlite-autoconf-3550000.tar.gz" --work "$NEW_WORK"
 ```
 
 On Darwin, pass the selected host ABI SDK using `--abi-flag=-isysroot` and
