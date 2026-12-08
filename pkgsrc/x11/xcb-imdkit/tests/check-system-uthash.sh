@@ -41,21 +41,27 @@ project(UTHashIncludeContract NONE)
 list(PREPEND CMAKE_MODULE_PATH "${MODULE_SOURCE}/cmake")
 find_package(UTHash REQUIRED)
 get_target_property(actual UTHash::UTHash INTERFACE_INCLUDE_DIRECTORIES)
-if(EXPECT_VALID_INCLUDE)
-    if(NOT actual STREQUAL UTHash_INCLUDE_DIR)
-        message(FATAL_ERROR "UTHash imported '${actual}', expected '${UTHash_INCLUDE_DIR}'")
-    endif()
-else()
-    if(actual STREQUAL UTHash_INCLUDE_DIR)
-        message(FATAL_ERROR "The baseline no longer reproduces the include defect")
-    endif()
+if(NOT actual STREQUAL UTHash_INCLUDE_DIR)
+    message(FATAL_ERROR "UTHash imported '${actual}', expected '${UTHash_INCLUDE_DIR}'")
 endif()
 CMAKE
-"$cmake" -S "$work/fixture" -B "$work/upstream-include" \
-    -DMODULE_SOURCE="$upstream" -DUTHash_INCLUDE_DIR="$uthash/src" \
-    -DEXPECT_VALID_INCLUDE=OFF > "$work/upstream-include.log" 2>&1
-"$cmake" -S "$work/fixture" -B "$work/patched-include" \
-    -DMODULE_SOURCE="$patched" -DUTHash_INCLUDE_DIR="$uthash/src" \
-    -DEXPECT_VALID_INCLUDE=ON > "$work/patched-include.log" 2>&1
-printf '%s\n' 'PASS: upstream fallback reproduced; patched system requirement enforced.' \
-    'PASS: upstream include defect reproduced; patched import uses the supplied directory.'
+for variant in upstream patched; do
+    case "$variant" in upstream) source=$upstream ;; patched) source=$patched ;; esac
+    "$cmake" -S "$work/fixture" -B "$work/$variant-include" \
+        -DMODULE_SOURCE="$source" -DUTHash_INCLUDE_DIR="$uthash/src" \
+        > "$work/$variant-include.log" 2>&1
+done
+"$cmake" -S "$patched" -B "$work/patched-system" "$@" \
+    -DUSE_SYSTEM_UTHASH=ON -DUTHash_INCLUDE_DIR="$uthash/src" \
+    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > "$work/patched-system.log" 2>&1
+grep -F "$uthash/src" "$work/patched-system/compile_commands.json" > /dev/null
+if grep -F "$patched/uthash" "$work/patched-system/compile_commands.json" > /dev/null; then
+    echo 'The system build selected the bundled uthash directory' >&2
+    exit 1
+fi
+"$cmake" -S "$patched" -B "$work/patched-bundled" "$@" \
+    -DUSE_SYSTEM_UTHASH=OFF -DCMAKE_DISABLE_FIND_PACKAGE_UTHash=ON \
+    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > "$work/patched-bundled.log" 2>&1
+grep -F "$patched/uthash" "$work/patched-bundled/compile_commands.json" > /dev/null
+echo 'PASS: the system selection requires and uses the supplied uthash directory.'
+echo 'PASS: the bundled selection uses the upstream uthash directory.'

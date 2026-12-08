@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.5 2025/01/23 23:27:30 riastradh Exp $
 
-DISTNAME=	xcb-imdkit-1.0.9
-PKGREVISION=	1
+DISTNAME=	xcb-imdkit-1.0.11
 CATEGORIES=	x11
 MASTER_SITES=	https://download.fcitx-im.org/fcitx5/xcb-imdkit/
 EXTRACT_SUFX=	.tar.zst
@@ -30,10 +29,5 @@ BUILDLINK_API_DEPENDS.uthash+=	uthash>=2.4.0
 .include "../../x11/libxcb/buildlink3.mk"
 .include "../../x11/xcb-util/buildlink3.mk"
 .include "../../x11/xcb-util-keysyms/buildlink3.mk"
-.include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	2	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

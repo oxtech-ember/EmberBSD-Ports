@@ -1,9 +1,8 @@
 $NetBSD: distinfo,v 1.4 2024/02/10 08:55:26 ryoon Exp $
 
-BLAKE2s (xcb-imdkit-1.0.9.tar.zst) = 8c44ea1c3763fab66f2acd4218b3306153fc9cdbffd598e66985aa2a332b95bb
-SHA512 (xcb-imdkit-1.0.9.tar.zst) = b63e4698e4c6c918923e58f38aa096366025d960f362ef9c84d47cb3f4fc1e01f231342839552019ccf256b1de1e108bb395057ea2beb2d009c245954296b321
-Size (xcb-imdkit-1.0.9.tar.zst) = 580633 bytes
+BLAKE2s (xcb-imdkit-1.0.11.tar.zst) = f7707f928ef64e8106db694ac1d8cca8eed73a72b8c78ce9cd7c7b098065a683
+SHA512 (xcb-imdkit-1.0.11.tar.zst) = 0f5a98c028303f8be590047328ed417f21ae75cabc45016d5d90afa773c4ccf35d02b7f952f34466a9a171fe42268884cebe5336011730355fa0d180aeb43ec9
+Size (xcb-imdkit-1.0.11.tar.zst) = 612000 bytes
 
-SHA1 (patch-CMakeLists.txt) = 959f76f617775dc2f803db64ac75c2c12faef936
-SHA1 (patch-cmake_FindUTHash.cmake) = d800a7173f786aab14e603a882dcf15432b28ad7
+SHA1 (patch-CMakeLists.txt) = a1c391c904fe39eab6a3b4ba16d610af5ff9bc66
 SHA1 (patch-src_CMakeLists.txt) = 606cda17315f19415e0eb8e38853b407e08d7e6c
