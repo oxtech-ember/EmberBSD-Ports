@@ -1,0 +1,135 @@
+Select the paper command provided by libpaper 2.3.0.
+Origin: EmberBSD (AI-assisted).
+
+--- configure.ac.orig
++++ configure.ac
+@@ -15,28 +15,30 @@
+ AC_ARG_VAR([MKTEMP], [Name of the `mktemp' program.])
+ AC_CHECK_PROG([MKTEMP], [mktemp],, [mktemp])
+ 
+-AC_ARG_VAR([FIND], [Name of the GNU `find' program.])
+-AC_CHECK_PROG([FIND], [find],, [find] )
+-
+ AC_ARG_VAR([XMLTO_BASH_PATH], [Name and path of the GNU `bash' shell.])
+ AC_PATH_PROG([XMLTO_BASH_PATH], [bash], [/bin/bash])
+ 
+ AC_ARG_VAR([GETOPT], [Name of the `getopt' program (requires longopt support).])
+ AC_CHECK_PROG([GETOPT], [getopt],, [getopt])
+ 
+-AC_MSG_CHECKING([for long options support in $GETOPT])
+-opts=`$GETOPT --longoptions=help x -x`
+-if test x"$opts" != x" -x --"; then
+-       AC_MSG_RESULT([no])
+-       AC_MSG_ERROR([
+-You need getopt from <http://software.frodo.looijaard.name/getopt/>, or
+-else some other implementation that supports --longoptions.
++AC_CACHE_CHECK([for long options support in $GETOPT], [ac_cv_xmlto_getopt_long], [
++    AS_IF([test "$cross_compiling" = yes], [
++        AC_MSG_ERROR([set ac_cv_xmlto_getopt_long for the selected target getopt])
++    ], [
++        opts=`"$GETOPT" --longoptions=help x -x`
++        AS_IF([test x"$opts" = x" -x --"],
++              [ac_cv_xmlto_getopt_long=yes], [ac_cv_xmlto_getopt_long=no])
++    ])
+ ])
+-fi
+-AC_MSG_RESULT([yes])
++AS_IF([test "$ac_cv_xmlto_getopt_long" != yes], [
++    AC_MSG_ERROR([the selected getopt must support --longoptions])
++])
++AC_ARG_VAR([NATIVE_XSLTPROC], [Host xsltproc for manpage generation.])
++AC_ARG_VAR([NATIVE_DOCBOOK_STYLESHEET], [Host DocBook manpage stylesheet.])
++AM_CONDITIONAL([HOST_MANPAGES], [test -n "$NATIVE_XSLTPROC"])
+ 
+-AC_ARG_VAR([PAPER_CONF], [Name and path of the `paperconf' (libpaper) program.])
+-AC_PATH_PROG([PAPER_CONF], [paperconf], [paperconf])
++AC_ARG_VAR([PAPER_CONF], [Name and path of the `paper' (libpaper) program.])
++AC_PATH_PROG([PAPER_CONF], [paper], [paper])
+ 
+ AC_ARG_VAR([LOCALE], [Name and path of the `locale' program.])
+ AC_PATH_PROG([LOCALE], [locale], [locale])
+--- xmlto.in.orig
++++ xmlto.in
+@@ -17,7 +17,6 @@
+ # along with this program; if not, see <http://www.gnu.org/licenses/>.
+ 
+ # Utilities that we need that aren't everywhere
+-FIND=@FIND@               # This must be GNU find (need -maxdepth)
+ MKTEMP=@MKTEMP@           # See http://www.mktemp.org if missing on your system
+ BASH=@XMLTO_BASH_PATH@    # GNU bash, for running the format scripts
+ GETOPT=@GETOPT@           # a getopt that supports --longoptions
+@@ -40,7 +39,7 @@
+                   the current working directory
+   -p postprocopts pass option to postprocessor
+   --extensions    turn on stylesheet extensions for this tool chain
+-  --noautosize    do not autodetect paper size via locales or paperconf
++  --noautosize    do not autodetect paper size via locales or paper
+   --noclean       temp files are not deleted automatically
+                   (good for diagnostics)
+   --noextensions  do not use passivetex/fop extensions
+@@ -59,9 +58,9 @@
+ EOF
+   if [ -d "$FORMAT_DIR" ]
+   then
+-    for source in $(${FIND} "$FORMAT_DIR" -maxdepth 1 -type d)
++    for source in "$FORMAT_DIR"/*
+     do
+-      if [ "$source" = "$FORMAT_DIR" ]; then continue; fi
++      if [ ! -d "$source" ]; then continue; fi
+ 
+       cat << EOF
+ 
+@@ -139,17 +138,21 @@
+ 
+ XSLTOPTS=
+ SEARCHPATH=
+-PAPERCONF_PATH=@PAPER_CONF@
++PAPER_PATH=@PAPER_CONF@
+ LOCALE_PATH=@LOCALE@
+ XMLLINT_PATH=@XMLLINT@
+ XSLTPROC_PATH=@XSLTPROC@
+ 
+-# Try to setup papersize using libpaper first ...
+-if type "$PAPERCONF_PATH" >/dev/null 2>&1
+-then
+-  papername=`"$PAPERCONF_PATH" -n`
+-  paperheight=`"$PAPERCONF_PATH" -mh | sed 's/ //g'`
+-  paperwidth=`"$PAPERCONF_PATH" -mw | sed 's/ //g'`
++# Read the name and dimensions in millimetres from libpaper.
++if paperinfo=$(LC_NUMERIC=C "$PAPER_PATH" --unit mm 2>/dev/null) &&
++   case $paperinfo in *": "*x*" mm") true;; *) false;; esac
++then
++  papername=${paperinfo%: *}
++  papername=$(printf '%s' "$papername" | "$SED" 's/\&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
++  papersize=${paperinfo##*: }
++  paperwidth=${papersize%x*}mm
++  paperheight=${papersize#*x}
++  paperheight=${paperheight% mm}mm
+ 
+   if [ -n "$paperheight" -a -n "$paperwidth" ]
+   then
+--- doc/xmlto.xml.orig
++++ doc/xmlto.xml
+@@ -266,7 +266,7 @@
+ 	    <listitem>
+ 	       <para> By default, some XSL variables are overridden
+          by autodetection (<varname>page.width</varname> and
+-         <varname>page.height</varname> for <application>paperconf</application>
++         <varname>page.height</varname> for <application>paper</application>
+          (libpaper) use, <varname>paper.type</varname> for locale-based
+          (<envar>LC_PAPER</envar>) selection). With this
+          option, <command>xmlto</command> doesn’t use this autodetection
+--- Makefile.am.orig
++++ Makefile.am
+@@ -68,7 +68,11 @@
+ 	doc/xmlif.xml \
+ 	xmlto.mak
+ 
++if HOST_MANPAGES
++GEN_MANPAGE = $(AM_V_GEN) $(MKDIR_P) "$(@D)" && "$(NATIVE_XSLTPROC)" --nonet --output "$(@D)/" "$(NATIVE_DOCBOOK_STYLESHEET)" "$<"
++else
+ GEN_MANPAGE = FORMAT_DIR=$(top_srcdir)/format $(XMLTO_BASH_PATH) ./xmlto --skip-validation -o $(@D) man $<
++endif
+ man/man1/xmlto.1: doc/xmlto.xml ; $(GEN_MANPAGE)
+ man/man1/xmlif.1: doc/xmlif.xml ; $(GEN_MANPAGE)
+ 

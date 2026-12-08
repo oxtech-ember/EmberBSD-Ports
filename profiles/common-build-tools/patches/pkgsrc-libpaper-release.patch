@@ -1,0 +1,79 @@
+Update libpaper and migrate the xmlto consumer to paper.
+
+--- a/print/libpaper/Makefile
++++ b/print/libpaper/Makefile
+@@ -2,3 +2,3 @@
+ 
+-DISTNAME=	libpaper-2.2.8
++DISTNAME=	libpaper-2.3.0
+ CATEGORIES=	print
+@@ -35,8 +35,2 @@
+ 
+-.include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+-
+ .include "../../mk/bsd.pkg.mk"
+--- a/print/libpaper/distinfo
++++ b/print/libpaper/distinfo
+@@ -2,4 +2,4 @@
+ 
+-BLAKE2s (libpaper-2.2.8.tar.gz) = a683d37b168e33c6c27d3f0959af05969b806f5f542be94b7711bad73bd4ce42
+-SHA512 (libpaper-2.2.8.tar.gz) = f216c35624cc4d0a5f947880943028f03d3ecfe445b71630ab680ef4c63ee1ad8e6a8852ab469d9e416f5283db2468eb1f52ed82ae47600949d0312ce9250afd
+-Size (libpaper-2.2.8.tar.gz) = 1353814 bytes
++BLAKE2s (libpaper-2.3.0.tar.gz) = 4fce21e03b47c35cc774c88e57e6012d978d7b185d6e1ede99c069196ab99ba1
++SHA512 (libpaper-2.3.0.tar.gz) = e0b29d6356b43a9a5ea75313b343974ed39ecb3fd6703ed6f90e6e49ac274c444e83ba1b9f8abd4bcaecaa34603bff357056a69327fe9f499487c1299fae6487
++Size (libpaper-2.3.0.tar.gz) = 1340238 bytes
+--- a/print/libpaper/PLIST
++++ b/print/libpaper/PLIST
+@@ -2,3 +2,2 @@
+ bin/paper
+-bin/paperconf
+ include/paper.h
+--- a/textproc/xmlto/Makefile
++++ b/textproc/xmlto/Makefile
+@@ -3,3 +3,3 @@
+ DISTNAME=	xmlto-0.0.29
+-PKGREVISION=	3
++PKGREVISION=	4
+ CATEGORIES=	textproc
+@@ -14,4 +14,4 @@
+ DEPENDS+=	docbook-xsl>=1.67.0nb1:../../textproc/docbook-xsl
+-DEPENDS+=	getopt-[0-9]*:../../misc/getopt
+-DEPENDS+=	libpaper>=2.2.8:../../print/libpaper
++DEPENDS+=	getopt>=1.1.6:../../misc/getopt
++DEPENDS+=	libpaper>=2.3.0:../../print/libpaper
+ DEPENDS+=	libxml2>=2.6.2:../../textproc/libxml2
+@@ -23,7 +23,4 @@
+ GNU_CONFIGURE_ICONV=	no
+-CONFIGURE_ENV+=		GCP=${TOOLS_PATH.cp}
+ CONFIGURE_ENV+=		GETOPT=${PREFIX}/bin/getopt
+-CONFIGURE_ENV+=		PAPER_CONF=${PREFIX}/bin/paperconf
+-CONFIGURE_ENV+=		TAIL=${TOOLS_PATH.tail}
+-CONFIGURE_ENV+=		XMLTO_BASH_PATH=${TOOLS_PATH.sh}
++CONFIGURE_ENV+=		PAPER_CONF=${PREFIX}/bin/paper
+ 
+@@ -47,2 +44,21 @@
+ 
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++TOOL_DEPENDS+=		libxslt>=1.1.45:../../textproc/libxslt
++TOOL_DEPENDS+=		docbook-xsl>=1.79.2:../../textproc/docbook-xsl
++# The declared target getopt package provides --longoptions.
++CONFIGURE_ENV+=		ac_cv_xmlto_getopt_long=yes
++CONFIGURE_ENV+=		NATIVE_XSLTPROC=${TOOLBASE}/bin/xsltproc
++CONFIGURE_ENV+=		NATIVE_DOCBOOK_STYLESHEET=${TOOLBASE}/share/xsl/docbook/manpages/docbook.xsl
++MAKE_ENV+=		XML_CATALOG_FILES=${TOOLBASE}/share/xml/catalog
++CONFIGURE_ENV+=		ac_cv_path_SED=/usr/bin/sed ac_cv_path_GREP=/usr/bin/grep
++CONFIGURE_ENV+=		GCP=/bin/cp TAIL=/usr/bin/tail XMLTO_BASH_PATH=/bin/sh
++CONFIGURE_ENV+=		LOCALE=/usr/bin/locale MKTEMP=/usr/bin/mktemp
++CONFIGURE_ENV+=		XMLLINT=${PREFIX}/bin/xmllint XSLTPROC=${PREFIX}/bin/xsltproc
++.else
++CONFIGURE_ENV+=		GCP=${TOOLS_PATH.cp}
++CONFIGURE_ENV+=		TAIL=${TOOLS_PATH.tail}
++CONFIGURE_ENV+=		XMLTO_BASH_PATH=${TOOLS_PATH.sh}
++.endif
++
+ .include "../../textproc/libxslt/buildlink3.mk"

@@ -1,0 +1,95 @@
+Keep the existing papersize files in the default paper selection.
+Restore the file selectors from libpaper 2.2.8. The CLI uses the same API.
+Origin: EmberBSD (AI-assisted), based on libpaper 2.2.8.
+
+--- lib/libpaper.c.in.in.orig
++++ lib/libpaper.c.in.in
+@@ -46,6 +46,7 @@
+ char *paper_specsfile;
+ 
+ 
++static const char *PAPERSIZE_FILENAME = "papersize";
+ static const char *PAPERSPECS_FILENAME = "paperspecs";
+ static struct paper *papers = NULL;
+ static struct paper *default_paper = NULL;
+@@ -332,14 +333,52 @@
+     return NULL;
+ }
+ 
++/* Read an explicit default from an existing papersize file. */
++static const char *papernamefile(const char *file)
++{
++    static char papername[MAX_PAPERNAME_LEN + 1];
++    FILE *fp = fopen(file, "r");
++    if (fp == NULL)
++        return NULL;
++    char *line = getln(fp);
++    fclose(fp);
++    if (line == NULL)
++        return NULL;
++
++    char *saveptr;
++    char *name = gettok(line, &saveptr);
++    if (name != NULL)
++        strncpy(papername, name, MAX_PAPERNAME_LEN);
++    papername[MAX_PAPERNAME_LEN] = '\0';
++    free(line);
++    if (name == NULL)
++        return NULL;
++    free(name);
++    return papername;
++}
++
+ /* Return the default configured paper name, as per paper(1). */
+ const char *defaultpapername(void) {
+     if (paperinit() != PAPER_OK)
+         return NULL;
+ 
+     const char *paperstr = getenv("PAPERSIZE");
++    if (paperstr == NULL && xdg_config_home != NULL) {
++        char *papersize = file_join(xdg_config_home, PAPERSIZE_FILENAME);
++        if (papersize != NULL) {
++            paperstr = papernamefile(papersize);
++            free(papersize);
++        }
++    }
+     if (paperstr == NULL)
+         paperstr = localepapername();
++    if (paperstr == NULL) {
++        char *papersize = file_join(sysconfdir, PAPERSIZE_FILENAME);
++        if (papersize != NULL) {
++            paperstr = papernamefile(papersize);
++            free(papersize);
++        }
++    }
+     if (paperstr == NULL && default_paper != NULL)
+         paperstr = papername(default_paper);
+ 
+--- man/paper.1.in.orig
++++ man/paper.1.in
+@@ -38,7 +38,11 @@
+ .IP \[bu]
+ The \fBPAPERSIZE\fR environment variable
+ .IP \[bu]
++The configured size in the user's \fBpapersize\fR file
++.IP \[bu]
+ The current locale's default paper size (if supported by the system)
++.IP \[bu]
++The configured size in the system \fBpapersize\fR file
+ .IP \[bu]
+ The first paper size in the system list
+ .IP \[bu]
+--- man/paper.x.orig
++++ man/paper.x
+@@ -18,7 +18,11 @@
+ .IP \[bu]
+ The \fBPAPERSIZE\fR environment variable
+ .IP \[bu]
++The configured size in the user's \fBpapersize\fR file
++.IP \[bu]
+ The current locale's default paper size (if supported by the system)
++.IP \[bu]
++The configured size in the system \fBpapersize\fR file
+ .IP \[bu]
+ The first paper size in the system list
+ .IP \[bu]
