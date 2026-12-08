@@ -1,0 +1,23 @@
+$NetBSD$
+
+Allow explicitly selected desktop OpenGL shaders to use OpenGL SPIR-V input semantics.
+Do not emit OpenGL SPIR-V in Vulkan output slots.
+
+--- src/shadertools/qspirvcompiler.cpp.orig
++++ src/shadertools/qspirvcompiler.cpp
+@@ -137,8 +137,13 @@
+         shader.setPreamble(preamble.constData());
+     }
+ 
+-    shader.setEnvInput(glslang::EShSourceGlsl, stage, glslang::EShClientVulkan, 100);
+-    shader.setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_0);
++    if (flags.testFlag(QSpirvCompiler::OpenGLInput)) {
++        shader.setEnvInput(glslang::EShSourceGlsl, stage, glslang::EShClientOpenGL, 100);
++        shader.setEnvClient(glslang::EShClientOpenGL, glslang::EShTargetOpenGL_450);
++    } else {
++        shader.setEnvInput(glslang::EShSourceGlsl, stage, glslang::EShClientVulkan, 100);
++        shader.setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_0);
++    }
+     shader.setEnvTarget(glslang::EshTargetSpv, glslang::EShTargetSpv_1_0);
+ 
+     int messages = EShMsgDefault;

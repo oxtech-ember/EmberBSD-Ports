@@ -1,0 +1,83 @@
+$NetBSD$
+
+Build the CoreVideo rectangle texture shaders only for macOS OpenGL.
+iOS uses ordinary two-dimensional textures even with OpenGL ES.
+
+--- src/multimedia/CMakeLists.txt.orig
++++ src/multimedia/CMakeLists.txt
+@@ -599,38 +599,43 @@
+         QMM_OUTPUTSURFACE_LINEAR
+ )
+ 
+-qt_internal_add_shaders(Multimedia "qtmultimedia_shaders_gl_macos"
+-    SILENT
+-    BATCHABLE
+-    PRECOMPILE
+-    OPTIMIZED
+-    PREFIX
+-        "/qt-project.org/multimedia"
+-    GLSL
+-        "120,150"
+-    NOHLSL
+-    NOMSL
+-    FILES
+-        "shaders/rectsampler.vert"
+-        "shaders/rectsampler_bgra.frag"
+-)
+-
+-qt_internal_add_shaders(Multimedia "qtmultimedia_shaders_gl_macos_linear"
+-    SILENT
+-    BATCHABLE
+-    PRECOMPILE
+-    OPTIMIZED
+-    PREFIX
+-        "/qt-project.org/multimedia"
+-    GLSL
+-        "120,150"
+-    NOHLSL
+-    NOMSL
+-    FILES
+-        "shaders/rectsampler_bgra.frag"
+-    OUTPUTS
+-        "shaders/rectsampler_bgra_linear.frag.qsb"
+-)
++if(MACOS AND QT_FEATURE_opengl)
++    qt_internal_add_shaders(Multimedia "qtmultimedia_shaders_gl_macos"
++        OPENGL_ONLY
++        SILENT
++        BATCHABLE
++        PRECOMPILE
++        OPTIMIZED
++        PREFIX
++            "/qt-project.org/multimedia"
++        GLSL
++            "120,150"
++        NOHLSL
++        NOMSL
++        FILES
++            "shaders/rectsampler.vert"
++            "shaders/rectsampler_bgra.frag"
++    )
++
++    qt_internal_add_shaders(Multimedia "qtmultimedia_shaders_gl_macos_linear"
++        OPENGL_ONLY
++        SILENT
++        BATCHABLE
++        PRECOMPILE
++        OPTIMIZED
++        PREFIX
++            "/qt-project.org/multimedia"
++        GLSL
++            "120,150"
++        NOHLSL
++        NOMSL
++        FILES
++            "shaders/rectsampler_bgra.frag"
++        OUTPUTS
++            "shaders/rectsampler_bgra_linear.frag.qsb"
++    )
++endif()
++
+ 
+ if(DEFINED QT_DEFAULT_MEDIA_BACKEND)
+     target_compile_definitions(Multimedia

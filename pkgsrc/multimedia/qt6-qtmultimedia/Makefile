@@ -18,6 +18,9 @@ PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6Multimedia.pc
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6MultimediaWidgets.pc
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6SpatialAudio.pc
 
+.if ${OPSYS} == "Darwin"
+BUILDLINK_API_DEPENDS.qt6-qtshadertools+= qt6-qtshadertools>=6.12.1nb4
+.endif
 .include "../../graphics/qt6-qtshadertools/buildlink3.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"

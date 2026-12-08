@@ -2,7 +2,7 @@
 
 DISTNAME=	qtshadertools-everywhere-src-${QTVERSION}
 PKGNAME=	qt6-qtshadertools-${QTVERSION}
-PKGREVISION=	3
+PKGREVISION=	4
 COMMENT=	Qt6 shadertools
 CATEGORIES=	graphics
 LICENSE=	gnu-gpl-v3
@@ -22,7 +22,7 @@ BUILDLINK_ABI_DEPENDS.spirv-tools+=	spirv-tools>=2026.5
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	4	# Record the new SPIRV-Tools static code.
+PKGREVISION=	5	# Record the new SPIRV-Tools static code.
 .endif
 
 .include "../../mk/bsd.pkg.mk"
