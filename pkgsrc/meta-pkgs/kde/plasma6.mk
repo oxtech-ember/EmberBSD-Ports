@@ -8,6 +8,7 @@ _EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxy
     devel/plasma6-kwayland time/plasma6-knighttime x11/plasma6-kglobalacceld x11/plasma6-layer-shell-qt \
     graphics/plasma6-aurorae graphics/plasma6-breeze sysutils/plasma6-libksysguard \
     x11/plasma6-libkscreen x11/plasma6-libplasma x11/plasma6-plasma-activities \
+    x11/plasma6-kscreen \
     misc/plasma6-kwrited security/plasma6-ksshaskpass \
     sysutils/plasma6-milou x11/plasma6-kscreenlocker \
     x11/plasma6-plasma-workspace x11/plasma6-union \
