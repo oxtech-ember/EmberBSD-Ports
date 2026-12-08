@@ -53,12 +53,11 @@ def verify(source, sdk_source, git, patch=None, pkgsrc_export=None, export_patch
         return record
     if not patch or not os.path.isabs(patch):
         raise ValueError('changed recipe requires an explicit patch to compare the current libarchive source')
-    with tempfile.TemporaryDirectory(prefix='.libarchive-verify-') as work:
-        export = source_export.require_stage(shared, 'libarchive')
-        if selected_identity(sdk_source, git) != identity:
-            raise ValueError('Ports recipe inputs changed during verification')
-        if sourceprep._prepared_tree_digest(export / PACKAGE / 'files') != record['tree_sha256']:
-            raise ValueError('prepared libarchive differs from current effective source')
+    export = source_export.require_stage(shared, 'libarchive')
+    if selected_identity(sdk_source, git) != identity:
+        raise ValueError('Ports recipe inputs changed during verification')
+    if sourceprep._prepared_tree_digest(export / PACKAGE / 'files') != record['tree_sha256']:
+        raise ValueError('prepared libarchive differs from current effective source')
     return record
 
 

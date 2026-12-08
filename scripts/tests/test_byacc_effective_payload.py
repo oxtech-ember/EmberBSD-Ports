@@ -6,7 +6,6 @@ import importlib.util
 import io
 import os
 from pathlib import Path
-import shutil
 import sys
 import tarfile
 import tempfile
@@ -18,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'pkgsrc/lang/llvm/files'))
 sys.path.insert(0, str(Path(os.environ['EMBERBSD_SDK_SOURCE']) / 'src'))
 from emberbsd_sdk import sourceprep
 from emberbsd_sdk.errors import SDKError
+from stage_fixture import fixture_stage
 
 
 class EffectivePayloadTest(unittest.TestCase):
@@ -35,8 +35,9 @@ class EffectivePayloadTest(unittest.TestCase):
                 info.size = len(data)
                 info.mode = 0o644
                 tar.addfile(info, io.BytesIO(data))
-            recipe = root / 'recipe'
-            recipe.mkdir()
+            exported = root / 'export'
+            recipe = exported / owner.PACKAGE
+            recipe.mkdir(parents=True)
             (recipe / 'Makefile').write_text('DISTNAME=\tbyacc-20260126\nCOMMENT=before\n')
             hashes = sourceprep.archive_hashes(archive.read_bytes())
             def write_distinfo(patch_data=None):
@@ -48,14 +49,6 @@ class EffectivePayloadTest(unittest.TestCase):
                 (recipe / 'distinfo').write_text(text)
             write_distinfo()
             identity = {'export': {'upstream': '1' * 40}, 'owner_sha256': '3' * 64}
-            real_capture = owner.process.capture
-            def capture(command, **kwargs):
-                if len(command) > 3 and str(command[2]).endswith('prepare-pkgsrc.py'):
-                    destination = Path(command[3]) / owner.PACKAGE
-                    destination.parent.mkdir(parents=True)
-                    shutil.copytree(recipe, destination)
-                    return None
-                return real_capture(command, **kwargs)
             def git_identity(git):
                 # Stand in for the Git object ids of the fixture recipe.
                 rows = sorted((path.relative_to(recipe).as_posix(), path.read_bytes().hex())
@@ -66,18 +59,18 @@ class EffectivePayloadTest(unittest.TestCase):
             git = os.environ['EMBERBSD_TEST_GIT']
             output = root / 'prepared'
             with patch.object(owner, 'source_identity', return_value=identity), \
-                    patch.object(owner.process, 'capture', side_effect=capture), \
+                    fixture_stage(owner), \
                     patch.object(owner, 'git_effective_identity', side_effect=git_identity):
-                record = owner.prepare(str(archive), output, tool, git)
+                record = owner.prepare(str(archive), output, tool, git, exported=exported)
                 self.assertEqual(record, owner.verify(output, git))
                 (recipe / 'Makefile').write_text('DISTNAME=\tbyacc-20260126\nCOMMENT=after\n')
-                self.assertEqual(record, owner.verify(output, git, str(archive), tool))
+                self.assertEqual(record, owner.verify(output, git, str(archive), tool, str(exported)))
                 delta = b'--- main.c\n+++ main.c\n@@ -1 +1 @@\n-original\n+changed\n'
                 (recipe / 'patches').mkdir()
                 (recipe / 'patches/patch-main').write_bytes(delta)
                 write_distinfo(delta)
                 with self.assertRaisesRegex(SDKError, 'differs from current'):
-                    owner.verify(output, git, str(archive), tool)
+                    owner.verify(output, git, str(archive), tool, str(exported))
 
 
 if __name__ == '__main__':

@@ -4,7 +4,6 @@
 """Check a prepared libfetch payload and rejection of accidental changes."""
 import shutil
 import importlib.util
-import types
 import json
 import subprocess
 import sys
@@ -42,18 +41,17 @@ with tempfile.TemporaryDirectory(prefix='libfetch-test-') as temp:
         raise SystemExit('existing source output was overwritten')
     if len(sys.argv) == 6:
         patch = sys.argv[5]
-        shared = Path(temp) / 'shared'
         ports = script.resolve().parents[3]
-        subprocess.run([python, '-B', str(ports / 'scripts/pkgsrc-shared-export.py'),
-                        '--sdk-source', sdk, '--git', git, '--patch', patch, str(shared)],
-                       check=True, stdout=subprocess.DEVNULL)
+        shared = Path(subprocess.run(
+            [python, '-B', str(ports / 'scripts/pkgsrc-export-stage.py'), 'prepare', str(Path(temp) / 'stages'),
+             '--sdk-source', sdk, '--git', git, '--patch', patch],
+            check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1])
         command = base + ['prepare', '--patch', patch, '--pkgsrc-export', str(shared),
                           '--output', str(Path(temp) / 'from-shared')]
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
         subprocess.run(base + ['verify-source', '--source', command[-1], '--patch', patch,
                                '--pkgsrc-export', str(shared)],
                        check=True, stdout=subprocess.DEVNULL)
-        # A v2 selection must never invoke the expensive canonical exporter.
         sys.path.insert(0, str(ports / 'pkgsrc/lang/llvm/files'))
         import sdk_source
         sdk_source.load_sdk(['--sdk-source', sdk])
@@ -63,10 +61,7 @@ with tempfile.TemporaryDirectory(prefix='libfetch-test-') as temp:
         spec.loader.exec_module(owner)
         owner.SDK_SOURCE = Path(sdk)
         owner.SDKError = SDKError
-        def forbidden_export(*args, **kwargs):
-            raise AssertionError('v2 invoked the canonical exporter')
-        owner.process = types.SimpleNamespace(capture=forbidden_export)
-        owner.export_tree(Path(temp), git, patch, str(shared))
+        owner.export_tree(git, patch, str(shared))
         # A matching legacy v1 key selects the export without a canonical export.
         receipt_path = shared / 'pkgsrc-export.json'
         v2 = receipt_path.read_text()
@@ -74,7 +69,7 @@ with tempfile.TemporaryDirectory(prefix='libfetch-test-') as temp:
         legacy['version'] = 1
         del legacy['material']
         receipt_path.write_text(json.dumps(legacy))
-        owner.export_tree(Path(temp), git, patch, str(shared))
+        owner.export_tree(git, patch, str(shared))
         subprocess.run(command[:-1] + [str(Path(temp) / 'from-v1')],
                        check=True, stdout=subprocess.DEVNULL)
         receipt_path.write_text(v2)

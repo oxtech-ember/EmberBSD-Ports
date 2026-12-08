@@ -4,7 +4,6 @@
 import importlib.util
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,10 +45,8 @@ class CurrentIdentityTest(unittest.TestCase):
         self.assertNotIn('ModuleNotFoundError', result.stderr)
 
     def test_git_identity_receipt_needs_no_export(self):
-        with patch.object(owner, 'selected_identity', return_value=self.identity), \
-                patch.object(owner.subprocess, 'run') as run:
+        with patch.object(owner, 'selected_identity', return_value=self.identity):
             self.assertEqual(self.record, owner.verify(self.source, '/sdk', '/git'))
-            run.assert_not_called()
         changed = dict(self.identity, effective=dict(self.effective, effective_package_sha256='6' * 64))
         with patch.object(owner, 'selected_identity', return_value=changed):
             with self.assertRaisesRegex(ValueError, 'explicit patch'):
@@ -61,15 +58,17 @@ class CurrentIdentityTest(unittest.TestCase):
         files.mkdir(parents=True)
         (files / 'source.c').write_text('payload\n')
         changed = dict(self.identity, effective=dict(self.effective, effective_package_sha256='6' * 64))
-        def do_export(command, **kwargs):
-            shutil.copytree(export, Path(command[3]))
+        selector = owner.module(ROOT / 'scripts/pkgsrc-source-identity.py', 'test_selector')
         with patch.object(owner, 'selected_identity', return_value=changed), \
-                patch.object(owner.subprocess, 'run', side_effect=do_export):
-            self.assertEqual(self.record, owner.verify(self.source, '/sdk', '/git', '/patch'))
+                patch.object(owner, 'module', return_value=selector), \
+                patch.object(selector, 'shared_export', return_value=export):
+            self.assertEqual(self.record, owner.verify(self.source, '/sdk', '/git', '/patch', '/shared'))
             changed['owner_sha256'] = '5' * 64
-            self.assertEqual(self.record, owner.verify(self.source, '/sdk', '/git', '/patch'))
+            self.assertEqual(self.record, owner.verify(self.source, '/sdk', '/git', '/patch', '/shared'))
             (files / 'source.c').write_text('changed payload\n')
             with self.assertRaisesRegex(ValueError, 'differs from current effective source'):
+                owner.verify(self.source, '/sdk', '/git', '/patch', '/shared')
+            with self.assertRaisesRegex(ValueError, 'select --pkgsrc-export'):
                 owner.verify(self.source, '/sdk', '/git', '/patch')
 
     def test_preparation_has_one_identity_and_uses_shared_export(self):
@@ -80,13 +79,11 @@ class CurrentIdentityTest(unittest.TestCase):
         selector = owner.module(ROOT / 'scripts/pkgsrc-source-identity.py', 'test_selector')
         with patch.object(owner, 'selected_identity', return_value=self.identity), \
                 patch.object(owner, 'module', return_value=selector), \
-                patch.object(selector, 'shared_export', return_value=export) as shared, \
-                patch.object(owner.subprocess, 'run') as run:
+                patch.object(selector, 'shared_export', return_value=export) as shared:
             record = owner.prepare(self.root / 'new', '/sdk', '/git', '/patch', '/shared')
             self.assertEqual(record['identity'], self.identity)
             sourceprep.validate_prepared_tree(self.root / 'new', package=owner.PACKAGE, identity=self.identity)
             shared.assert_called_once_with('/shared', owner.ROOT, '/git', '/sdk', '/patch')
-            run.assert_not_called()
 
     def test_old_and_malformed_receipts_are_rejected(self):
         identities = [
@@ -102,12 +99,10 @@ class CurrentIdentityTest(unittest.TestCase):
             with self.subTest(identity=value):
                 (self.source / sourceprep.PREPARED_TREE_RECEIPT).unlink()
                 sourceprep.write_prepared_tree_receipt(self.source, package=owner.PACKAGE, identity=value)
-                with patch.object(owner, 'selected_identity', return_value=self.identity), \
-                        patch.object(owner.subprocess, 'run') as run:
+                with patch.object(owner, 'selected_identity', return_value=self.identity):
                     with self.assertRaisesRegex(SDKError, 'prepare the source again'):
                         owner.verify(self.source, '/sdk', '/git', '/patch')
-                    run.assert_not_called()
-
+        
     def test_current_identity_does_not_skip_payload_integrity(self):
         (self.source / 'source.c').write_text('tampered\n')
         with patch.object(owner, 'selected_identity', return_value=self.identity):

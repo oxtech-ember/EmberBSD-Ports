@@ -6,7 +6,6 @@ import importlib.util
 import io
 import os
 from pathlib import Path
-import shutil
 import sys
 import tarfile
 import tempfile
@@ -18,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'pkgsrc/lang/llvm/files'))
 sys.path.insert(0, str(Path(os.environ['EMBERBSD_SDK_SOURCE']) / 'src'))
 from emberbsd_sdk import sourceprep
 from emberbsd_sdk.errors import SDKError
+from stage_fixture import fixture_stage
 
 
 class RefreshTest(unittest.TestCase):
@@ -35,7 +35,8 @@ class RefreshTest(unittest.TestCase):
                     info.size = len(data)
                     info.mode = 0o644
                     tar.addfile(info, io.BytesIO(data))
-            recipe = root / 'recipe'
+            exported = root / 'export'
+            recipe = exported / owner.PACKAGE
             (recipe / 'files').mkdir(parents=True)
             (recipe / 'patches').mkdir()
             (recipe / 'files/heim_find_prime.h').write_text('header\n')
@@ -50,14 +51,6 @@ class RefreshTest(unittest.TestCase):
                 (recipe / 'distinfo').write_text(text)
             distinfo()
             identity = {'export': {'upstream': '1' * 40}, 'owner_sha256': '3' * 64}
-            real_capture = owner.process.capture
-            def capture(command, **kwargs):
-                if len(command) > 3 and str(command[2]).endswith('prepare-pkgsrc.py'):
-                    destination = Path(command[3]) / owner.PACKAGE
-                    destination.parent.mkdir(parents=True)
-                    shutil.copytree(recipe, destination)
-                    return None
-                return real_capture(command, **kwargs)
             def git_identity(git):
                 rows = sorted((p.relative_to(recipe).as_posix(), p.read_bytes().hex())
                               for p in recipe.rglob('*') if p.is_file())
@@ -67,9 +60,9 @@ class RefreshTest(unittest.TestCase):
             output = root / 'prepared'
             receipt = output / sourceprep.PREPARED_TREE_RECEIPT
             with patch.object(owner, 'source_identity', return_value=identity), \
-                    patch.object(owner.process, 'capture', side_effect=capture), \
+                    fixture_stage(owner), \
                     patch.object(owner, 'git_effective_identity', side_effect=git_identity):
-                original = owner.prepare(str(archive), output, tool, git)
+                original = owner.prepare(str(archive), output, tool, git, exported=exported)
                 (recipe / 'Makefile').write_text('DISTNAME=\theimdal-7.8.0\nCOMMENT=after\n')
                 real_verify = owner.verify
                 def verified(*args, **kwargs):
@@ -80,7 +73,7 @@ class RefreshTest(unittest.TestCase):
                 original_validate = owner.sourceprep.validate_prepared_tree
                 try:
                     with patch.object(owner, 'verify', side_effect=verified):
-                        refreshed = owner.refresh(output, git, str(archive), tool)
+                        refreshed = owner.refresh(output, git, str(archive), tool, str(exported))
                 finally:
                     owner.sourceprep.validate_prepared_tree = original_validate
                 self.assertEqual(refreshed['tree_sha256'], original['tree_sha256'])
@@ -94,7 +87,7 @@ class RefreshTest(unittest.TestCase):
                 with patch.object(owner, 'source_identity', side_effect=lambda git: next(calls)), \
                         patch.object(owner, 'verify', return_value=refreshed):
                     with self.assertRaisesRegex(SDKError, 'inputs changed'):
-                        owner.refresh(output, git, str(archive), tool)
+                        owner.refresh(output, git, str(archive), tool, str(exported))
                 self.assertEqual(receipt.read_bytes(), prior)
                 # Never overwrite a receipt concurrently replaced during verification.
                 def replace_receipt(*args, **kwargs):
@@ -103,22 +96,22 @@ class RefreshTest(unittest.TestCase):
                     return refreshed
                 with patch.object(owner, 'verify', side_effect=replace_receipt):
                     with self.assertRaisesRegex(SDKError, 'receipt changed'):
-                        owner.refresh(output, git, str(archive), tool)
+                        owner.refresh(output, git, str(archive), tool, str(exported))
                 self.assertNotEqual(receipt.read_bytes(), prior)
                 receipt.write_bytes(prior)
                 delta = b'--- main.c\n+++ main.c\n@@ -1 +1 @@\n-original\n+changed\n'
                 (recipe / 'patches/patch-main').write_bytes(delta)
                 distinfo(delta)
                 with self.assertRaisesRegex(SDKError, 'differs from current'):
-                    owner.refresh(output, git, str(archive), tool)
+                    owner.refresh(output, git, str(archive), tool, str(exported))
                 self.assertEqual(receipt.read_bytes(), prior)
                 (output / 'main.c').write_text('tampered\n')
                 with self.assertRaises(SDKError):
-                    owner.refresh(output, git, str(archive), tool)
+                    owner.refresh(output, git, str(archive), tool, str(exported))
                 self.assertEqual(receipt.read_bytes(), prior)
                 with patch.object(owner, 'verify', side_effect=SDKError('failure')):
                     with self.assertRaisesRegex(SDKError, 'failure'):
-                        owner.refresh(output, git, str(archive), tool)
+                        owner.refresh(output, git, str(archive), tool, str(exported))
                 self.assertEqual(receipt.read_bytes(), prior)
 
 

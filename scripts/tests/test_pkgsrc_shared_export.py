@@ -332,30 +332,9 @@ class OwnerTest(unittest.TestCase):
                 'version': 4, 'material': {'net/libfetch/files': expected}}))
             with patch.object(owner, 'identity_module', return_value=identity), \
                  patch.object(identity, 'shared_export', return_value=tree):
-                selected, snapshot = owner.export_tree(temp, sys.executable, '/patch', str(stage))
+                selected, snapshot = owner.export_tree(sys.executable, '/patch', str(stage))
             self.assertEqual(selected, tree)
             self.assertEqual(snapshot, expected)
-
-    def test_scoped_owners_keep_one_default_export(self):
-        for name in ('tdb', 'ppp', 'libpcap', 'tcp_wrappers'):
-            with self.subTest(owner=name):
-                owner = self.owner(name)
-                selector = load(ROOT / 'scripts/pkgsrc-source-identity.py', 'selector')
-                effective = {'api': 3, 'package': owner.PACKAGE,
-                             'effective_package_sha256': '4' * 64, 'upstream': '1' * 40}
-                old = {'effective': effective, 'owner_sha256': '2' * 64}
-                current = {'export': {'upstream': '1' * 40}, 'owner_sha256': '3' * 64}
-                with patch.object(owner, 'source_identity', return_value=current), \
-                     patch.object(owner.jsonio, 'read_json', return_value={'identity': old}), \
-                     patch.object(owner.sourceprep, 'validate_prepared_tree', return_value={'tree_sha256': '5' * 64}), \
-                     patch.object(owner, 'identity_module', return_value=selector), \
-                     patch.object(selector, 'effective_package_identity', return_value=dict(effective, api=1)), \
-                     patch.object(owner, 'git_effective_identity', return_value=dict(effective, effective_package_sha256='9' * 64)), \
-                     patch.object(owner.process, 'capture') as capture, \
-                     patch.object(owner, 'prepare', return_value={'tree_sha256': '5' * 64}) as prepare:
-                    owner.verify('/source', sys.executable, archive='/archive', patch='/patch')
-                    self.assertEqual(capture.call_count, 1)
-                    self.assertEqual(prepare.call_args.kwargs['exported'], Path(capture.call_args.args[0][3]))
 
     def test_git_identity_receipts_verify_without_an_export(self):
         """An current Git receipt naming the current Git objects needs no export."""
@@ -385,15 +364,20 @@ class OwnerTest(unittest.TestCase):
                     # A given shared export is still checked, once; nothing is exported or prepared.
                     self.assertEqual((capture.call_count, shared.call_count, prepare.call_count),
                                      (0, len(shared_args), 0))
-                    # A changed dependent Git object falls back to the payload comparison.
+                    # A changed dependent Git object compares the payload against the stage;
+                    # without a stage the owner refuses and never exports pkgsrc itself.
                     git_identity.return_value = dict(effective, effective_package_sha256='6' * 64)
-                    owner.verify('/source', sys.executable, archive='/archive', patch='/patch', **extra)
-                    self.assertEqual((capture.call_count, prepare.call_count), (1, 1))
+                    with self.assertRaisesRegex(ValueError, 'select --pkgsrc-export'):
+                        owner.verify('/source', sys.executable, archive='/archive', patch='/patch', **extra)
+                    owner.verify('/source', sys.executable, archive='/archive', patch='/patch',
+                                 pkgsrc_export='/export', **extra)
+                    self.assertEqual((capture.call_count, prepare.call_count), (0, 1))
                     # So does a changed owner.
                     git_identity.return_value = effective
                     current['owner_sha256'] = '7' * 64
-                    owner.verify('/source', sys.executable, archive='/archive', patch='/patch', **extra)
-                    self.assertEqual((capture.call_count, prepare.call_count), (2, 2))
+                    owner.verify('/source', sys.executable, archive='/archive', patch='/patch',
+                                 pkgsrc_export='/export', **extra)
+                    self.assertEqual((capture.call_count, prepare.call_count), (0, 2))
 
     def test_git_identity_receipts_refuse_a_broken_shared_export(self):
         """An unchanged current Git receipt does not let a broken shared export pass."""
@@ -548,8 +532,7 @@ class OwnerTest(unittest.TestCase):
                 patch.object(jsonio, 'read_json', return_value={'identity': old}), \
                 patch.object(sourceprep, 'validate_prepared_tree', return_value={'tree_sha256': '5' * 64}), \
                 patch.object(owner, 'module', return_value=selector), \
-                patch.object(selector, 'shared_export', return_value=Path('/unused/tree')) as select, \
-                patch.object(owner.subprocess, 'run', side_effect=AssertionError('owner exported pkgsrc itself')):
+                patch.object(selector, 'shared_export', return_value=Path('/unused/tree')) as select:
             record = owner.verify(str(Path(temp) / 'source'), str(SDK), sys.executable,
                                   '/selected/patch', str(Path(temp) / 'shared'))
         self.assertEqual(record, {'tree_sha256': '5' * 64})

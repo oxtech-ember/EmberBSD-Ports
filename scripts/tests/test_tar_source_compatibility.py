@@ -4,7 +4,6 @@
 import importlib.util
 import os
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 import unittest
@@ -15,6 +14,7 @@ sys.path.insert(0, str(ROOT / 'pkgsrc/lang/llvm/files'))
 sys.path.insert(0, str(Path(os.environ['EMBERBSD_SDK_SOURCE']) / 'src'))
 from emberbsd_sdk import sourceprep
 from emberbsd_sdk.errors import SDKError
+from stage_fixture import fixture_stage
 
 
 class CompatibilityTest(unittest.TestCase):
@@ -39,27 +39,25 @@ class CompatibilityTest(unittest.TestCase):
                 old = {'effective': effective, 'owner_sha256': '3' * 64}
                 record = sourceprep.write_prepared_tree_receipt(source, package=package, identity=old)
                 current = {'export': {'upstream': '2' * 40}, 'owner_sha256': '4' * 64}
-                def export(command, **kwargs):
-                    shutil.copytree(exported, Path(command[3]))
                 with patch.object(owner, 'source_identity', return_value=current), \
                         patch.object(owner, 'git_effective_identity', return_value=dict(effective, effective_package_sha256='8' * 64)), \
-                        patch.object(owner.process, 'capture', side_effect=export), \
+                        fixture_stage(owner), \
                         patch.object(owner, 'prepare', return_value={'tree_sha256': record['tree_sha256']}) as prepare:
-                    self.assertEqual(owner.verify(source, '/git', '/archive', '/patch'), record)
+                    self.assertEqual(owner.verify(source, '/git', '/archive', '/patch', str(exported)), record)
                     prepare.return_value = {'tree_sha256': '0' * 64}
                     with self.assertRaisesRegex(SDKError, 'differs from current'):
-                        owner.verify(source, '/git', '/archive', '/patch')
+                        owner.verify(source, '/git', '/archive', '/patch', str(exported))
                     with self.assertRaisesRegex(SDKError, 'require an explicit archive'):
-                        owner.verify(source, '/git', None, '/patch')
+                        owner.verify(source, '/git', None, '/patch', str(exported))
                     current['owner_sha256'] = old['owner_sha256']
                     (recipe / 'Makefile').write_text('recipe\nCOMMENT=changed\n')
                     prepare.return_value = {'tree_sha256': record['tree_sha256']}
-                    self.assertEqual(owner.verify(source, '/git', '/archive', '/patch'), record)
+                    self.assertEqual(owner.verify(source, '/git', '/archive', '/patch', str(exported)), record)
                     (recipe / 'patches').mkdir()
                     (recipe / 'patches/patch-source').write_text('changed patch\n')
                     prepare.return_value = {'tree_sha256': '0' * 64}
                     with self.assertRaisesRegex(SDKError, 'differs from current'):
-                        owner.verify(source, '/git', '/archive', '/patch')
+                        owner.verify(source, '/git', '/archive', '/patch', str(exported))
 
     def test_archive_checksum_is_not_skipped(self):
         for name, package, dist, recipe_name in (
@@ -75,22 +73,17 @@ class CompatibilityTest(unittest.TestCase):
                 suffix = '.tgz' if name == 'byacc' else '.tar.gz'
                 archive = root / (dist + suffix)
                 archive.write_bytes(b'bad')
-                recipe = root / 'recipe'
-                recipe.mkdir()
+                recipe = root / 'export' / package
+                recipe.mkdir(parents=True)
                 (recipe / 'Makefile').write_text('DISTNAME=\t' + dist + '\n')
                 (recipe / recipe_name).write_text('DISTNAME=\t' + dist + '\n')
                 (recipe / 'distinfo').write_text(
                     f'SHA512 ({archive.name}) = ' + '0' * 128 + '\n' +
                     f'BLAKE2s ({archive.name}) = ' + '0' * 64 + '\n' +
                     f'Size ({archive.name}) = 1 bytes\n')
-                def export(command, **kwargs):
-                    destination = Path(command[3]) / package
-                    destination.parent.mkdir(parents=True)
-                    shutil.copytree(recipe, destination)
-                with patch.object(owner, 'source_identity', return_value={'example': 'identity'}), \
-                        patch.object(owner.process, 'capture', side_effect=export):
+                with patch.object(owner, 'source_identity', return_value={'example': 'identity'}):
                     with self.assertRaisesRegex(SDKError, 'archive checksum differs'):
-                        owner.prepare(str(archive), root / 'output', '/patch', '/git')
+                        owner.prepare(str(archive), root / 'output', '/patch', '/git', exported=root / 'export')
 
     def test_retired_receipts_are_rejected_without_preparing(self):
         for name, package in (('byacc', 'devel/byacc'), ('libevent', 'devel/libevent')):
