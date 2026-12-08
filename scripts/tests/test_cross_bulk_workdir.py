@@ -11,7 +11,7 @@ import tempfile
 script = Path(__file__).resolve().parents[1] / 'cross-bulk.sh'
 classifier = script.parent / 'cross-bulk-workdir.py'
 text = script.read_text()
-fn = text[text.index('prepare_wrkdir()\n'):text.index('\n# Retire successful', text.index('prepare_wrkdir()\n'))]
+fn = text[text.index('prepare_wrkdir()\n'):text.index('\n# Retire a successful', text.index('prepare_wrkdir()\n'))]
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     work = root / 'work'
@@ -248,8 +248,8 @@ with tempfile.TemporaryDirectory() as temp:
     resolved.pop('FIXTURE_CMP', None)
     assert run('fixture-1.0nb2', 'fixture-2.0', '2.0').returncode == 0
     assert not work.exists() and (root / 'work.retired/kept.o').read_bytes() == b'object'
-    # A recorded build-input digest equal to the current one turns a
-    # revision-only change into metadata repackaging; nothing else does.
+    # A revision-only change never reuses the kept objects, whatever digest
+    # is recorded: the build stops for an explicit decision.
     meta = root / 'meta'
     meta.mkdir()
     for leaf in ('.extract_done', '.configure_done', '.build_done', '.package_done'):
@@ -268,8 +268,8 @@ with tempfile.TemporaryDirectory() as temp:
     record.write_text('cross-bulk-inputs-v1 ' + digest + '\n')
     saved[record] = (record.read_bytes(), record.stat().st_ino, record.stat().st_mtime_ns)
     same_inputs = meta_classify('meta-1.0nb2', digest)
-    assert same_inputs.returncode == 0 and same_inputs.stdout.strip() == 'metadata', same_inputs.stderr
-    assert meta_classify('meta-1.0', digest).stdout.strip() == 'metadata'
+    assert same_inputs.returncode != 0 and 'revision alone changed' in same_inputs.stderr, same_inputs.stderr
+    assert meta_classify('meta-1.0', digest).returncode != 0
     changed_inputs = meta_classify('meta-1.0nb2', other)
     assert changed_inputs.returncode != 0 and 'build inputs changed' in changed_inputs.stderr
     without = meta_classify('meta-1.0nb2')
@@ -326,7 +326,6 @@ with tempfile.TemporaryDirectory() as temp:
     assert finish_as('write', digest).returncode == 0
     assert stored.read_text() == 'cross-bulk-inputs-v1 ' + digest + '\n'
     assert record_as('same', digest).returncode == 0 and stored.exists()
-    assert record_as('keep', other).returncode == 0 and stored.exists()
     assert record_as('same', other).returncode == 0 and not stored.exists()
     assert finish_as('write', digest).returncode == 0 and stored.exists()
     assert record_as('same', '').returncode == 0 and not stored.exists()
@@ -335,4 +334,4 @@ with tempfile.TemporaryDirectory() as temp:
     assert record_as('write', digest).returncode == 0 and not stored.exists()
     assert finish_as('write', digest).returncode == 0 and stored.exists()
     assert record_as('', digest).returncode == 0 and not stored.exists()
-print('PASS: retry preserves objects, revision-only changes with recorded equal inputs repackage, other revision and unknown changes preserve and stop, dependency changes preserve and stop, incompatible upstream version retires')
+print('PASS: retry preserves objects, revision changes and unknown changes preserve and stop, dependency changes preserve and stop, incompatible upstream version retires')

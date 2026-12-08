@@ -5,9 +5,6 @@
 # package scheduling, refuses active writers before querying, and never runs
 # the build after a failed order pass.
 set -eu
-# Reuse of kept build evidence needs the WRKDIRs; keep successful WRKDIRs
-# (the default retires them). One case below opts back in.
-export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-selected-build.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
@@ -180,6 +177,8 @@ case "\$target" in
             fi
             echo "\$pkg" >> "$out/archive-generations"
         fi
+        # Fail once after the objects exist: the failed package keeps its WRKDIR.
+        if [ "\$pkg" = app ] && [ -f "$out/fail-app" ]; then rm "$out/fail-app"; exit 1; fi
         if [ -f "$out/prefix-busy-mode" ]; then
             rc=0
             "\$native_pkg_add" -K "$out/target-db" "$out/packages/All/\$pkg-1.0.tgz" || rc=\$?
@@ -357,9 +356,9 @@ env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
 
 # A retained pre-change provider list cannot vouch for existing objects.
 # An explicit, scoped clean and ordinary compile establishes both receipts.
+# A successful package retires its WRKDIR, so a failed build of app leaves the
+# retained objects (the fixture fails once after they exist).
 legacy_app=$out/work/cat/app
-rm "$legacy_app/.cross-bulk-providers" "$out/state/source-inputs/cat_app"
-printf 'pre-change object\n' > "$legacy_app/retained.o"
 build_existing_order()
 {
     env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
@@ -367,26 +366,41 @@ build_existing_order()
         "$selected_shell" "$ports/scripts/cross-bulk.sh" build "$out/state/order" "$out/state" \
         > "$out/legacy.log" 2>&1
 }
+retain_app_objects()
+{
+    rm "$out/state/source-inputs/cat_app"
+    : > "$out/fail-app"
+    if build_existing_order; then fail 'the failing app build succeeded'; fi
+    [ -d "$legacy_app" ] || fail 'a failed build lost the WRKDIR of app'
+}
+retain_app_objects
+rm "$legacy_app/.cross-bulk-providers"
+printf 'pre-change object\n' > "$legacy_app/retained.o"
 if build_existing_order; then fail 'unproven legacy objects were reused'; fi
 grep -q 'kept stage has no evidence' "$out/state/logs/cat_app.worker.log" || fail 'legacy refusal lost its reason'
 [ "$(cat "$legacy_app/retained.o")" = 'pre-change object' ] || fail 'legacy refusal removed objects'
 "$out/bmake" -C "$out/tree/cat/app" clean
 : > "$out/targets"
 build_existing_order || fail "ordinary legacy rebuild: $(cat "$out/legacy.log")"
-[ -s "$legacy_app/.cross-bulk-providers" ] && [ -s "$out/state/source-inputs/cat_app" ] ||
-    fail 'ordinary rebuild did not establish provider and archive evidence'
+read -r _ _ _ app_providers < "$out/state/source-inputs/cat_app" || app_providers=
+[ -n "$app_providers" ] || fail 'ordinary rebuild did not establish provider and archive evidence'
+[ ! -e "$legacy_app" ] || fail 'the successful rebuild kept its WRKDIR'
 grep -Fqx 'TARGET package-install' "$out/targets" || fail 'ordinary rebuild did not compile/package'
 : > "$out/targets"
-# Ordinary nodes also run with shared staging explicitly disabled. A reused
-# done package keeps its WRKDIR, also when successful builds clean theirs.
+# Ordinary nodes also run with shared staging explicitly disabled. Cleanup
+# leaves the WRKDIR of a reused done package alone.
+mkdir -p "$legacy_app"
 : > "$legacy_app/kept"
-(CROSS_BULK_SHARED_BUILD=no CROSS_BULK_CLEAN_SUCCESS=yes build_existing_order) ||
+(CROSS_BULK_SHARED_BUILD=no build_existing_order) ||
     fail "post-migration reuse: $(cat "$out/legacy.log")"
 [ ! -s "$out/targets" ] || fail 'post-migration run repeated package work'
 [ -f "$legacy_app/kept" ] || fail 'cleanup removed the WRKDIR of a reused package'
+rm -rf "$legacy_app"
 
 # The kept phase cache can still name the old provider after selection changed.
 # Both the completed archive and the retained objects must use a fresh resolver.
+retain_app_objects
+: > "$out/targets"
 mkdir "$out/target-db/replacement-1.0"
 echo '@name replacement-1.0' > "$out/target-db/replacement-1.0/+CONTENTS"
 echo 'OPSYS=NetBSD' > "$out/target-db/replacement-1.0/+BUILD_INFO"

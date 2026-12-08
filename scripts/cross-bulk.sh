@@ -50,15 +50,14 @@
 # WRKDIR path is free at once and pkgsrc's clean step has nothing left to
 # remove. One deleter per build removes the trash in the background, one
 # tree at a time and at the lowest priority, and stops with the build. A
-# build that runs to its end then empties the trash before it returns
-# (CROSS_BULK_TRASH_DRAIN=no leaves that to the next build); the next build
-# also removes what a stopped or crashed run left there. Without a
+# build that runs to its end then empties the trash before it returns; the
+# next build also removes what a stopped or crashed run left there. Without a
 # WRKOBJDIR, or for a WRKDIR on another file system, the clean step removes
 # the WRKDIR as before (CROSS_BULK_TRASH=no forces that).
 #
 # A successful package's WRKDIR goes to the trash too, once its archive is
-# written and its install or replace succeeded (CROSS_BULK_CLEAN_SUCCESS=no
-# keeps it). A failed package keeps its WRKDIR.
+# written and its install or replace succeeded. A failed package keeps its
+# WRKDIR for diagnosis and retry.
 #
 # A built package is recorded in STATE/done with its PKGNAME and SHA256.
 # Source reuse additionally checks current inputs, archive bytes, package
@@ -1260,9 +1259,7 @@ retire()
 # The build-input digest (scripts/cross-bulk-inputs.py) of package $1 with
 # bmake arguments $2..., in inputs_digest; empty when it cannot be computed
 # for the selected context. A shared stage binds the matched pair fields. A work directory
-# keeps the digest of the inputs it was built from in .cross-bulk-inputs:
-# a revision-only change (nbN) with the same digest repackages the kept
-# objects instead of compiling them (see prepare_wrkdir).
+# keeps the digest of the inputs it was built from in .cross-bulk-inputs.
 # The last name always has a value: command substitution drops trailing
 # empty lines.
 build_input_names='PKGPATH PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED .MAKE.MAKEFILES PKGNAME .CURDIR'
@@ -1315,7 +1312,6 @@ record_build_inputs()
             [ "$(cat "$rbi_file" 2>/dev/null)" != "cross-bulk-inputs-v1 $inputs_digest" ]; then
             rm -f "$rbi_file"
         fi ;;
-    keep) ;;
     *) rm -f "$rbi_file" ;;
     esac
     return 0
@@ -1354,28 +1350,24 @@ prepare_wrkdir()
 {
     clean=clean
     prepare_wrkdir_error=
-    prepare_wrkdir_metadata=no
+    repackage_work=no
     inputs_record=write
     if [ -e "$1" ] || [ -L "$1" ]; then
         work_identity=$("$host_python" -B -E -S "$(dirname "$0")/cross-bulk-workdir.py" "$1" "$base" "$version" "$name" ${inputs_digest:+"$inputs_digest"}) || return 1
         case "$work_identity" in
         fresh) clean=; return 0 ;;
         pre-extract) clean=clean; return 0 ;;
-        same|metadata)
+        same)
             # Dependency names alone cannot establish object compatibility.
             # Keep the stage and stop on changes or resolver errors.
             work_dependencies_current "$@"
             case $? in
             0)
                 clean=
-                if [ "$work_identity" = metadata ] || [ "${compatible_provider_change:-no}" = yes ]; then
-                    # Only package metadata changed and the recorded build inputs of the
-                    # kept objects are the current ones: repackage them.
-                    prepare_wrkdir_metadata=yes
-                    inputs_record=keep
-                else
-                    inputs_record=same
-                fi
+                inputs_record=same
+                # Dependency names changed but their providers are compatible:
+                # the objects stay and only the package is made again.
+                [ "${compatible_provider_change:-no}" != yes ] || repackage_work=yes
                 return 0 ;;
             1)
                 echo "$3: dependency metadata changed; WRKDIR preserved: $1" >&2
@@ -1484,12 +1476,11 @@ work_dependencies_current()
     rm -f "$wdc_check.depends" "$wdc_check.rdepends" "$wdc_check.log"
     return "$wdc_status"
 }
-# Retire a successful workdir unless CROSS_BULK_CLEAN_SUCCESS=no. If a rename to
-# the same-filesystem trash is unavailable, use pkgsrc's scoped clean target.
-# Cleanup trouble is diagnostic; it must not undo a completed installation.
+# Retire a successful workdir. If a rename to the same-filesystem trash is
+# unavailable, use pkgsrc's scoped clean target. Cleanup trouble is
+# diagnostic; it must not undo a completed installation.
 clean_success()
 {
-    [ "${CROSS_BULK_CLEAN_SUCCESS:-yes}" != no ] || return 0
     if retire "$wrkdir" "$job.$key.complete" &&
         [ ! -e "$wrkdir" ] && [ ! -L "$wrkdir" ]; then
         return 0
@@ -1846,7 +1837,7 @@ build_native()
         return 0
     fi
     stage_local_metadata_changed=no
-    prepare_wrkdir_metadata=no
+    repackage_work=no
     inputs_record=same
     inputs_digest=
     if [ "${stage_local:-no}" = yes ]; then
@@ -1901,9 +1892,9 @@ build_native()
         prepare_wrkdir "$wrkdir" "$job.$key" "$path" "$@" || { result "$key" "failed $nnode ${prepare_wrkdir_error:-incompatible-workdir}"; return 0; }
     fi
     [ "${stage_local:-no}" = yes ] || : > "$log"
-    if [ "$prepare_wrkdir_metadata" = yes ]; then
+    if [ "$repackage_work" = yes ]; then
         # The same stage-local metadata path as an explicit package-install.
-        echo "$nnode: only the package revision changed and the recorded build inputs match; repackaging $name from the kept WRKDIR without compiling" >> "$log"
+        echo "$nnode: resolved providers changed compatibly; repackaging $name from the kept WRKDIR without compiling" >> "$log"
         set -- "$@" _EMBER_STAGE_LOCAL_PACKAGE_INSTALL=yes \
             "_EMBER_STAGE_LOCAL_PKGPATH=$path" \
             "_EMBER_STAGE_LOCAL_WRKDIR=$wrkdir"
@@ -2360,7 +2351,6 @@ shared_pair_retire_producer()
     [ -n "$shared_pair" ] && [ "$1" = "$shared_consumer" ] || return 0
     shared_dir=$run/shared-$shared_pair
     [ "$(cat "$shared_dir/enabled" 2>/dev/null)" = yes ] && [ -f "$shared_dir/producer-ready" ] || return 0
-    [ "${CROSS_BULK_CLEAN_SUCCESS:-yes}" != no ] || return 0
     shared_wrkdir=$(cat "$shared_dir/wrkdir")
     if retire "$shared_wrkdir" "$job.$shared_pair-after-consumer" &&
         [ ! -e "$shared_wrkdir" ] && [ ! -L "$shared_wrkdir" ]; then
@@ -2554,7 +2544,7 @@ build_one()
         result "$key" "skipped $path $skip"
         return 0
     fi
-    prepare_wrkdir_metadata=no
+    repackage_work=no
     metadata_repackage=no
     inputs_record=same
     inputs_digest=
@@ -2668,20 +2658,20 @@ build_one()
         # This worker only deferred registration. Keep its exact completed bytes.
         if [ ! -f "$run/$key.archive" ] || [ -n "$clean" ] ||
             { [ "$pending_archive_loaded" != yes ] &&
-                { [ "$prepare_wrkdir_metadata" = yes ] || [ "$inputs_record" != same ]; }; } ||
+                { [ "$repackage_work" = yes ] || [ "$inputs_record" != same ]; }; } ||
             ! "$host_python" -B -E -S "$receipt_tool" "$run/$key" "$path" "$name" "$package_file" > /dev/null 2>> "$log"; then
             result "$key" "failed $path archive-integrity"
             return 0
         fi
     elif [ "$pending_archive_loaded" = yes ]; then
-        if [ -n "$clean" ] || { [ "$inputs_record" != same ] && [ "$inputs_record" != keep ]; }; then
+        if [ -n "$clean" ] || [ "$inputs_record" != same ]; then
             result "$key" "failed $path pending-archive-inputs"
             return 0
         fi
-    elif [ "$prepare_wrkdir_metadata" = yes ] || { [ "${stage_local:-no}" != yes ] && [ -f "$package_file" ] &&
+    elif [ "$repackage_work" = yes ] || { [ "${stage_local:-no}" != yes ] && [ -f "$package_file" ] &&
         [ -z "$clean" ] && [ "$inputs_record" != write ]; }; then
         # The same stage-local metadata path as an explicit package-install.
-        echo "$path: only the package revision changed and the recorded build inputs match; repackaging $name from the kept WRKDIR without compiling" >> "$log"
+        echo "$path: the kept WRKDIR has the same recorded build inputs; repackaging $name without compiling" >> "$log"
         if ! bmk -C "$PKGSRCDIR/$path" depends-clean _package-clean < /dev/null >> "$log" 2>&1; then
             result "$key" "failed $path package-clean"
             return 0
@@ -3522,11 +3512,10 @@ stop_deleter()
 
 # A build that ran to its end empties the trash before it returns, so the
 # workdirs retired by its last packages do not stay on disk until the next
-# build. CROSS_BULK_TRASH_DRAIN=no leaves them to the next build; a stopped
-# build always does.
+# build; a stopped build leaves them to the next one.
 drain_trash()
 {
-    [ -n "$trash" ] && [ "${CROSS_BULK_TRASH_DRAIN:-yes}" != no ] || return 0
+    [ -n "$trash" ] || return 0
     (set +e; trash_lowprio; trash_pass) < /dev/null > /dev/null 2>&1 || :
 }
 

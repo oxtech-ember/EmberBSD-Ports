@@ -1,18 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-# A bulk build records the build inputs of a new work directory. When only
-# PKGREVISION changes later, the kept objects are repackaged through the
-# stage-local metadata path without clean or compilation, for target and
-# native nodes. A revision change with changed inputs, or without a record,
-# still preserves the work directory and stops. A stage-local recovery
-# (package-install, patch-refresh) never writes a record and keeps only a
-# matching one: after a recovery from changed inputs, the next revision-only
-# change stops instead of repackaging stale objects.
+# A successful bulk build retires its work directory, so a package whose
+# PKGREVISION changes later compiles again. A failed or interrupted build keeps
+# its work directory with the inputs it started from: the retry resumes its
+# objects, and a revision change on it preserves the objects and stops. A
+# stage-local recovery (package-install, patch-refresh) works on such a kept
+# directory, never writes a build-input record and leaves the next revision
+# change stopped.
 set -eu
-# Revision-only repackaging reuses a kept WRKDIR; keep successful WRKDIRs
-# (the default retires them).
-export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-revision-metadata.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
@@ -195,31 +191,20 @@ if bulk interrupted; then fail 'expected the interrupted target to fail'; fi
     fail 'interruption did not leave the object and starting inputs'
 rm "$out/interrupt"
 bulk first || fail "first build: $(cat "$out/first.log")"
-[ "$(grep -c '^COMPILE demo-1.0nb1' "$out/targets")" -eq 2 ] || fail "retry did not keep the first target object: $(cat "$out/targets")"
-for w in "$target_work" "$native_work"; do
-    grep -Eq '^cross-bulk-inputs-v1 [0-9a-f]{64}$' "$w/.cross-bulk-inputs" || fail "no build-input record in $w"
-done
+[ "$(grep -c '^COMPILE demo-1.0nb1 no' "$out/targets")" -eq 1 ] || fail "retry did not keep the first target object: $(cat "$out/targets")"
 [ "$(done_row cat/demo)" = demo-1.0nb1 ] || fail 'target nb1 was not recorded done'
-target_record=$(cat "$target_work/.cross-bulk-inputs")
+# Both successful work directories were retired.
+[ ! -e "$target_work" ] && [ ! -e "$native_work" ] || fail 'a successful build kept its work directory'
 
-# Only PKGREVISION changes: repackage both kept stages without clean or compile.
+# Only PKGREVISION changes: no kept objects exist, so both roles compile again.
 revision 2
 : > "$out/targets"
-bulk metadata || fail "metadata build: $(cat "$out/metadata.log") $(cat "$out/state/logs/"*.log)"
-! grep -q '^COMPILE' "$out/targets" || fail "revision-only change compiled again: $(cat "$out/targets")"
-! grep -q '^TARGET clean' "$out/targets" || fail 'revision-only change cleaned a kept stage'
-grep -q '^TARGET depends-clean no$' "$out/targets" && grep -q '^TARGET _package-clean no$' "$out/targets" ||
-    fail "target metadata was not reset: $(cat "$out/targets")"
-grep -q '^TARGET package-install no stage=yes$' "$out/targets" || fail "target did not use the stage-local metadata path: $(cat "$out/targets")"
-grep -q '^TARGET depends-clean yes$' "$out/targets" || fail "native metadata was not reset: $(cat "$out/targets")"
-grep -q '^TARGET install yes stage=yes$' "$out/targets" || fail "native did not use the stage-local metadata path: $(cat "$out/targets")"
-[ "$(cat "$target_work/demo.o")" = 'object of demo-1.0nb1' ] || fail 'kept target objects changed'
-[ "$(cat "$native_work/demo.o")" = 'object of demo-1.0nb1' ] || fail 'kept native objects changed'
-[ "$(done_row cat/demo)" = demo-1.0nb2 ] || fail 'target nb2 was not recorded done'
-[ "$(done_row cat/demo@native)" = demo-1.0nb2 ] || fail 'native nb2 was not recorded done'
+bulk second || fail "revision build: $(cat "$out/second.log") $(cat "$out/state/logs/"*.log)"
+[ "$(grep -c '^COMPILE demo-1.0nb2' "$out/targets")" -eq 2 ] || fail "revision change did not compile both roles: $(cat "$out/targets")"
+! grep -q 'stage=yes' "$out/targets" || fail "an ordinary build used the stage-local path: $(cat "$out/targets")"
+[ "$(done_row cat/demo)" = demo-1.0nb2 ] && [ "$(done_row cat/demo@native)" = demo-1.0nb2 ] || fail 'nb2 was not recorded done'
 [ -f "$out/packages/All/demo-1.0nb2.tgz" ] || fail 'target nb2 package is missing'
-[ "$(cat "$target_work/.cross-bulk-inputs")" = "$target_record" ] || fail 'metadata path changed the input record'
-grep -q 'only the package revision changed' "$out/state/logs/cat_demo.log" || fail 'metadata path is not explained in the package log'
+[ ! -e "$target_work" ] && [ ! -e "$native_work" ] || fail 'the revision build kept its work directory'
 
 # Explicit stage-local recovery: package-install, or patch-refresh with a
 # stub for the stage patch transaction in a copy of the scripts.
@@ -240,9 +225,7 @@ recover()
 }
 no_records()
 {
-    for w in "$target_work" "$native_work"; do
-        [ ! -e "$w/.cross-bulk-inputs" ] || fail "$1 left a build-input record in $w"
-    done
+    [ ! -e "$target_work/.cross-bulk-inputs" ] || fail "$1 left a build-input record in $target_work"
 }
 stops()
 {
@@ -252,66 +235,50 @@ stops()
     [ "$rc" -ne 0 ] || fail "$1: a revision-only change after recovery did not stop: $(cat "$out/targets")"
     grep -q 'no recorded build inputs for this work directory' "$out/state/logs/"*worker.log ||
         fail "$1: the refusal is unclear: $(cat "$out/state/logs/"*worker.log)"
-    ! grep -q '^TARGET' "$out/targets" || fail "$1: stale objects were repackaged: $(cat "$out/targets")"
+    ! grep -Eq '^TARGET .* no( |$)' "$out/targets" || fail "$1: stale objects were repackaged: $(cat "$out/targets")"
 }
 
-# PKGREVISION and a patch change: the stage is preserved and the build stops.
+# An interrupted target build keeps its work directory (the native role
+# completes and is retired). A revision change then preserves the objects and
+# stops: only the starting inputs are recorded.
 revision 3
-printf '%s\n' '+changed' >> "$out/tree/cat/demo/patches/patch-demo.c"
 : > "$out/targets"
-rc=0
-bulk changed || rc=$?
-[ "$rc" -ne 0 ] || fail 'a revision change with changed inputs did not stop'
-grep -q 'build inputs changed since this work directory was built' "$out/state/logs/"*worker.log ||
-    fail "changed-input refusal is unclear: $(cat "$out/state/logs/"*worker.log)"
-! grep -q '^TARGET' "$out/targets" || fail "changed inputs ran package targets: $(cat "$out/targets")"
-[ "$(cat "$target_work/demo.o")" = 'object of demo-1.0nb1' ] || fail 'changed-input refusal touched target objects'
-
-# A package-install recovery repackages the objects of the older inputs: it
-# drops the stale record and writes none, so the next revision-only change
-# stops instead of repackaging stale objects.
-: > "$out/targets"
-recover recovery-changed package-install cat/demo cat/demo@native
-! grep -q '^COMPILE' "$out/targets" || fail 'package-install recovery compiled'
-no_records 'package-install after a patch change'
+: > "$out/interrupt"
+if bulk interrupted-again; then fail 'expected the interrupted target to fail'; fi
+rm "$out/interrupt"
+[ "$(cat "$target_work/demo.o")" = 'object of demo-1.0nb3' ] || fail 'interruption did not keep the target objects'
 revision 4
-stops after-changed-recovery
+stops after-interruption
+[ "$(cat "$target_work/demo.o")" = 'object of demo-1.0nb3' ] || fail 'the refusal touched the target objects'
 
-# A clean build compiles the objects from the current inputs and records them.
-rm -rf "$target_work" "$native_work"
+# A package-install recovery repackages the kept objects: it writes no record,
+# so the next revision change stops again.
 : > "$out/targets"
-bulk clean || fail "clean build: $(cat "$out/clean.log")"
-[ "$(grep -c '^COMPILE demo-1.0nb4' "$out/targets")" -eq 2 ] || fail "clean build did not compile both roles: $(cat "$out/targets")"
-target_record=$(cat "$target_work/.cross-bulk-inputs")
-native_record=$(cat "$native_work/.cross-bulk-inputs")
-
-# A metadata-only package-install keeps a matching record unchanged, and the
-# next revision-only bulk build repackages.
+recover recovery package-install cat/demo
+! grep -q '^COMPILE' "$out/targets" || fail 'package-install recovery compiled'
+grep -q '^TARGET package-install no stage=yes$' "$out/targets" || fail "recovery did not use the stage-local path: $(cat "$out/targets")"
+no_records 'package-install'
 revision 5
-: > "$out/targets"
-recover recovery-metadata package-install cat/demo cat/demo@native
-! grep -q '^COMPILE' "$out/targets" || fail 'metadata package-install compiled'
-[ "$(cat "$target_work/.cross-bulk-inputs")" = "$target_record" ] &&
-    [ "$(cat "$native_work/.cross-bulk-inputs")" = "$native_record" ] ||
-    fail 'metadata package-install changed a matching record'
-revision 6
-: > "$out/targets"
-bulk after-metadata-recovery || fail "build after metadata recovery: $(cat "$out/after-metadata-recovery.log") $(cat "$out/state/logs/"*.log)"
-grep -q '^TARGET package-install no stage=yes$' "$out/targets" &&
-    grep -q '^TARGET install yes stage=yes$' "$out/targets" ||
-    fail "revision-only change after metadata recovery did not repackage: $(cat "$out/targets")"
-! grep -q '^COMPILE' "$out/targets" || fail 'revision-only change after metadata recovery compiled'
+stops after-recovery
 
 # patch-refresh and package-install do not compile every object from the
-# current inputs: no record afterwards, and the next revision-only change stops.
+# current inputs: no record afterwards, and the next revision change stops.
 printf '%s\n' '+refreshed' >> "$out/tree/cat/demo/patches/patch-demo.c"
 : > "$out/targets"
-recover refresh patch-refresh cat/demo cat/demo@native
+recover refresh patch-refresh cat/demo
 no_records 'patch-refresh'
-recover refresh-install package-install cat/demo cat/demo@native
+recover refresh-install package-install cat/demo
 ! grep -q '^COMPILE' "$out/targets" || fail 'package-install after patch-refresh compiled'
 no_records 'package-install after patch-refresh'
-revision 7
+revision 6
 stops after-refresh-recovery
 
-echo 'PASS: revision-only changes repackage kept target/native stages; changed or unrecorded inputs preserve and stop; stage-local recovery never writes a record and keeps only a matching one'
+# Removing the kept directory is an explicit decision: the next build
+# compiles the target again and retires its work directory.
+rm -rf "$target_work"
+: > "$out/targets"
+bulk clean || fail "clean build: $(cat "$out/clean.log")"
+[ "$(grep -c '^COMPILE demo-1.0nb6 no' "$out/targets")" -eq 1 ] || fail "clean build did not compile the target: $(cat "$out/targets")"
+[ ! -e "$target_work" ] || fail 'the clean build kept its work directory'
+
+echo 'PASS: successful work directories are retired and a revision change compiles again; kept failed directories resume, stop on a revision change, and stage-local recovery writes no record'

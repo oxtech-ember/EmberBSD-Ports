@@ -11,9 +11,6 @@
 # parse the package again.
 # Usage: cross-bulk-trash.sh NEW_OUTPUT
 set -eu
-# This fixture checks old WRKDIRs and the new ones it built; keep successful
-# WRKDIRs (the default retires them, see cross-bulk-clean-success-default.sh).
-export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-trash.sh NEW_OUTPUT' >&2; exit 2; }
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
@@ -117,7 +114,12 @@ BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=
 [ ! -s "$out/errors" ] || fail "$(cat "$out/errors")"
 [ ! -s "$out/slow-rm" ] 2> /dev/null || fail "a worker waited for the removal of an old WRKDIR: $(cat "$out/slow-rm" | tr '\n' ' ')"
 [ "$(cut -d ' ' -f 1 "$out/state/done" | sort | tr '\n' ' ')" = 't/a t/b t/c ' ] || fail "done: $(cat "$out/state/done")"
-for p in a b c; do [ -f "$out/work/t-$p/new" ] || fail "t/$p has no new WRKDIR"; done
+# Each package built in a free WRKDIR, and its successful WRKDIR was retired
+# and removed with the trash.
+for p in a b c; do
+    grep -Eq "^$p package(-install)?$" "$out/calls" || fail "t/$p did not build"
+    [ ! -e "$out/work/t-$p" ] || fail "the WRKDIR of t/$p was kept"
+done
 grep -q ' clean$' "$out/calls" && fail "a clean step ran for a WRKDIR in the trash: $(grep ' clean$' "$out/calls" | tr '\n' ' ')"
 # The build ran its deleter: the trash, also what a crashed run left, is
 # gone, nothing outside it is, and no deleter outlives the build.

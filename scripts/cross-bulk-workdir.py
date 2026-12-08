@@ -6,19 +6,17 @@
 Arguments: DIRECTORY PKGBASE VERSION PKGNAME [BUILD_INPUTS]. Prints
 fresh (no retained work state), pre-extract (only recognized pkgsrc dependency
 metadata exists before the extract cookie), same (matching package identity and recorded inputs),
-incompatible (another upstream version) or metadata. metadata means that
-only the package revision (nbN) changed and that BUILD_INPUTS, the
-scripts/cross-bulk-inputs.py digest of the current recipe, equals the
-digest that cross-bulk recorded in RECORD after it built these objects: the
-objects can be repackaged with the new metadata without compiling them.
-Every other revision change stops for an explicit decision.
+incompatible (another upstream version) or preserve-and-stop. BUILD_INPUTS is
+the scripts/cross-bulk-inputs.py digest of the current recipe. A change of the
+package revision (nbN) alone is not a reason to reuse the objects: it stops
+for an explicit decision.
 
 --explain prints the same decision as read-only JSON, with the handling of
 the build-input record that a bulk build then applies (inputs_record):
 write (the objects are compiled from an empty or retired work directory and
 a successful build writes the record), same (a present record is kept only
-when it equals the current digest; none is written), keep (the metadata path
-keeps the matching record) or unchanged (the build stops). A bulk build still
+when it equals the current digest; none is written) or unchanged (the build
+stops). A bulk build still
 checks the dependency lists afterwards; --explain does not.
 """
 import json
@@ -48,7 +46,7 @@ report = {'schema': 'ports-workdir-explanation-v1', 'read_only': True,
 # How a bulk build handles WRKDIR/RECORD after each decision (prepare_wrkdir
 # and record_build_inputs in cross-bulk.sh).
 INPUTS_RECORD = {'fresh': 'write', 'pre-extract': 'write', 'incompatible': 'write', 'same': 'same',
-                 'metadata': 'keep', 'preserve-and-stop': 'unchanged'}
+                 'preserve-and-stop': 'unchanged'}
 
 PRE_EXTRACT_FILES = {
     '.barrier_cookie', '.cross-bulk-inputs', '.cross-bulk-providers',
@@ -139,11 +137,6 @@ else:
             report.update(recorded_package=latest, phase_cookie=name)
     if latest != current:
         changed = pattern.fullmatch(latest)
-        if changed and changed.group(1) == version and inputs and stored_inputs == inputs:
-            # Only the revision changed, and the recorded recipe inputs of
-            # these objects are the current ones.
-            finish('metadata', 'revision-only-inputs-match', 'revision changed with matching recorded build inputs',
-                   'continue dependency checks; only then repackage metadata from retained objects')
         # Selecting a source build does not prove that its objects are
         # incompatible. Preserve them for explicit scoped recovery.
         if not changed or changed.group(1) != version:
@@ -152,6 +145,8 @@ else:
             detail = 'no recorded build inputs for this work directory'
         elif not inputs:
             detail = 'current build inputs unavailable to compare with the record'
+        elif stored_inputs == inputs:
+            detail = 'the package revision alone changed'
         else:
             detail = 'build inputs changed since this work directory was built'
         fail('revision changed (' + detail + ')')

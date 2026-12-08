@@ -199,7 +199,7 @@ run_build()
         MAKECONF=$case_out/mk.conf \
         PKGSRCDIR=$case_out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
         CROSS_BULK_MAKE_JOBS=1 CROSS_BULK_TRASH=no CROSS_BULK_VARS_CACHE=no \
-        CROSS_BULK_CLEAN_SUCCESS=${CLEAN_SUCCESS:-yes} CROSS_BULK_SHARED_BUILD=yes \
+        CROSS_BULK_SHARED_BUILD=yes \
         sh "$ports/scripts/cross-bulk.sh" "$mode" "$requested_path" "$case_out/state" \
         > "$case_out/build.log" 2>&1
 }
@@ -213,8 +213,8 @@ grep -q "^package-install:$producer_dir:shared$" "$success/calls" || fail 'produ
 grep -q "^package-install:$consumer_dir:shared$" "$success/calls" || fail 'consumer did not consume producer shared stage'
 if grep -q "^compile:$consumer_dir$" "$success/calls"; then fail 'consumer compiled again after a matching producer build'; fi
 grep -q "^$consumer $consumer_name " "$success/state/done" || fail 'consumer package not recorded done'
-if [ -d "$success/work/$producer_dir" ]; then fail 'producer workdir survived successful consumer packaging with cleanup enabled'; fi
-[ ! -d "$success/work/$consumer_dir" ] || fail 'devel workdir survived requested cleanup'
+if [ -d "$success/work/$producer_dir" ]; then fail 'producer workdir survived successful consumer packaging'; fi
+[ ! -d "$success/work/$consumer_dir" ] || fail 'devel workdir survived a successful build'
 last_consumer=$(awk -v p="package-install:$consumer_dir:shared" '$0 == p { n = NR } END { print n + 0 }' "$success/calls")
 last_producer_clean=$(awk -v p="clean:$producer_dir" '$0 == p { n = NR } END { print n + 0 }' "$success/calls")
 [ "$last_producer_clean" -gt "$last_consumer" ] || fail 'producer stage was cleaned before consumer completed'
@@ -291,7 +291,7 @@ grep -q "^package-install:$consumer_dir:shared$" "$cached/calls" || fail 'consum
 # both stage locks. Keep the devel archive absent to exercise its handoff.
 retained_producer()
 {
-    CLEAN_SUCCESS=no run_build "$1" || fail "ordinary build: $(cat "$1/build.log")"
+    run_build "$1" || fail "ordinary build: $(cat "$1/build.log")"
     [ -s "$1/state/source-inputs/$(echo "$producer" | tr / _)" ] || fail 'no recorded producer proof'
     rm "$1/packages/All/$consumer_name.tgz"
     rm -r "$1/work/$producer_dir/.${pair}-shared-full-stage" "$1/work/$consumer_dir"
@@ -323,7 +323,7 @@ if [ "$stage_kind" = stale ]; then
     printf 'stale metadata\n' > "$cached_build/work/$producer_dir/.${pair}-shared-full-stage/stale-metadata"
 fi
 object_before=$("$CROSS_BULK_TEST_HOST_PYTHON" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_ino, s.st_mtime_ns)' "$cached_build/work/$producer_dir/objects/compiled.o")
-CLEAN_SUCCESS=no run_build "$cached_build" || fail "cached producer stage restore: $(cat "$cached_build/build.log")"
+run_build "$cached_build" || fail "cached producer stage restore: $(cat "$cached_build/build.log")"
 grep -q "^stage-install:$producer_dir:shared$" "$cached_build/calls" || fail 'cached producer did not restore its shared stage'
 grep -q "^package-install:$consumer_dir:shared$" "$cached_build/calls" || fail 'consumer did not use restored stage'
 if grep -Eq "^package-install:$producer_dir(:|$)" "$cached_build/calls"; then fail 'stage restore repackaged producer'; fi
@@ -342,7 +342,7 @@ printf '%s\n' "$producer_name" > "$cached_link/work/$producer_dir/.build_done"
 printf 'untouched\n' > "$cached_link/outside/sentinel"
 ln -s "$cached_link/outside" "$cached_link/work/$producer_dir/.${pair}-shared-full-stage"
 link_rc=0
-CLEAN_SUCCESS=no run_build "$cached_link" || link_rc=$?
+run_build "$cached_link" || link_rc=$?
 [ "$link_rc" = 1 ] || fail "symlinked stage must fail, got $link_rc"
 grep -q "^$consumer shared-stage-restore$" "$cached_link/state/failed" || fail 'symlinked stage failure not reported'
 [ "$(cat "$cached_link/outside/sentinel")" = untouched ] || fail 'stage symlink target was modified'
@@ -355,7 +355,7 @@ retained_producer "$cached_stale"
 mkdir -p "$cached_stale/work/$producer_dir/objects"
 printf 'other-package-1\n' > "$cached_stale/work/$producer_dir/.build_done"
 printf 'retained object\n' > "$cached_stale/work/$producer_dir/objects/compiled.o"
-CLEAN_SUCCESS=no run_build "$cached_stale" || fail "stale build fallback: $(cat "$cached_stale/build.log")"
+run_build "$cached_stale" || fail "stale build fallback: $(cat "$cached_stale/build.log")"
 if grep -q "^stage-install:$producer_dir" "$cached_stale/calls"; then fail 'stale producer build was reused'; fi
 grep -q "^compile:$consumer_dir$" "$cached_stale/calls" || fail 'stale producer did not fall back to consumer build'
 [ -f "$cached_stale/work/$producer_dir/objects/compiled.o" ] || fail 'stale producer objects were removed'
@@ -373,7 +373,7 @@ mkdir -p "$stage_local/work/$consumer_dir/.destdir"
 : > "$stage_local/work/$consumer_dir/.destdir/stale"
 : > "$stage_local/work/$consumer_dir/.install_done"
 : > "$stage_local/work/$consumer_dir/.package_done"
-CLEAN_SUCCESS=no run_build "$stage_local" package-install || fail "stage-local pair recovery: $(cat "$stage_local/build.log")"
+run_build "$stage_local" package-install || fail "stage-local pair recovery: $(cat "$stage_local/build.log")"
 grep -q "^package-install:$producer_dir:shared$" "$stage_local/calls" || fail 'stage-local producer did not receive shared stage'
 grep -q "^package-install:$consumer_dir:shared$" "$stage_local/calls" || fail 'stage-local producer recovery did not package its devel partner'
 grep -q "^$producer $producer_name " "$stage_local/state/done" || fail 'stage-local producer success was not recorded'
@@ -392,7 +392,7 @@ printf '%s\n' "$producer" > "$solo/state/order"
 : > "$solo/state/edges"
 mkdir -p "$solo/work/$producer_dir/objects"
 printf 'retained object\n' > "$solo/work/$producer_dir/objects/compiled.o"
-CLEAN_SUCCESS=no run_build "$solo" package-install || fail "producer-alone package-install: $(cat "$solo/build.log")"
+run_build "$solo" package-install || fail "producer-alone package-install: $(cat "$solo/build.log")"
 grep -q "^package-install:$producer_dir$" "$solo/calls" || fail 'producer-alone did not package normally'
 grep -q "^$producer $producer_name " "$solo/state/done" || fail 'producer-alone success was not recorded'
 [ "$(cat "$solo/work/$producer_dir/objects/compiled.o")" = 'retained object' ] || fail 'producer-alone lost build objects'
@@ -402,7 +402,7 @@ if grep -q 'No such file' "$solo/build.log"; then fail 'producer-alone accessed 
 stopped=$out/stopped-before-consumer
 setup "$stopped"
 rc=0
-FAKE_STOP_AFTER_PRODUCER=yes CLEAN_SUCCESS=no run_build "$stopped" package-install || rc=$?
+FAKE_STOP_AFTER_PRODUCER=yes run_build "$stopped" package-install || rc=$?
 [ "$rc" = 143 ] || fail "stage-local stop after producer exited $rc, expected 143"
 grep -q "^package-install:$producer_dir:shared$" "$stopped/calls" || fail 'stopped stage-local run did not finish producer'
 if grep -q "^package-install:$consumer_dir" "$stopped/calls"; then fail 'stage-local stop started the consumer after TERM'; fi
@@ -419,7 +419,7 @@ mkdir -p "$pack/work/$producer_dir/objects"
 printf 'retained object\n' > "$pack/work/$producer_dir/objects/compiled.o"
 : > "$pack/state/done"
 cp "$pack/state/done" "$pack/done-before"
-FAKE_STOP_AFTER_PRODUCER=no CLEAN_SUCCESS=yes run_build "$pack" package || fail "package-only pair recovery: $(cat "$pack/build.log")"
+FAKE_STOP_AFTER_PRODUCER=no run_build "$pack" package || fail "package-only pair recovery: $(cat "$pack/build.log")"
 grep -q "^package:$producer_dir:shared$" "$pack/calls" || fail 'package-only producer missing'
 grep -q "^package:$consumer_dir:shared$" "$pack/calls" || fail 'package-only consumer missing'
 if grep -Eq '^(package-install|install|replace):' "$pack/calls"; then fail 'package-only attempted install'; fi
@@ -453,7 +453,7 @@ while [ ! -f "$locked/ready" ]; do
     sleep .05
 done
 rc=0
-CLEAN_SUCCESS=no run_build "$locked" package || rc=$?
+run_build "$locked" package || rc=$?
 [ "$rc" != 0 ] || fail 'producer package entered while consumer lock held'
 if [ -f "$locked/calls" ] && grep -Eq '^(_package-clean|package|package-install):' "$locked/calls"; then
     fail 'cleanup or package ran while paired consumer was locked'
@@ -461,7 +461,7 @@ fi
 : > "$locked/release"
 wait "$holder"
 trap - EXIT HUP INT TERM
-CLEAN_SUCCESS=no run_build "$locked" package || fail "pair after consumer unlock: $(cat "$locked/build.log")"
+run_build "$locked" package || fail "pair after consumer unlock: $(cat "$locked/build.log")"
 grep -q "^package:$producer_dir:shared$" "$locked/calls" || fail 'unlocked producer did not package'
 grep -q "^package:$consumer_dir:shared$" "$locked/calls" || fail 'unlocked consumer did not package'
 [ -f "$locked/work/$producer_dir/.${pair}-shared-full-stage/full-stage" ] || fail 'unlocked pair lost full stage'
@@ -490,7 +490,7 @@ while [ ! -f "$reverse/ready" ]; do
     sleep .05
 done
 rc=0
-CLEAN_SUCCESS=no run_build "$reverse" package "$consumer" || rc=$?
+run_build "$reverse" package "$consumer" || rc=$?
 [ "$rc" != 0 ] || fail 'consumer package entered while producer lock held'
 if [ -f "$reverse/calls" ] && grep -Eq '^(_package-clean|package|package-install):' "$reverse/calls"; then
     fail 'cleanup or package ran while paired producer was locked'
@@ -498,6 +498,6 @@ fi
 : > "$reverse/release"
 wait "$holder"
 trap - EXIT HUP INT TERM
-CLEAN_SUCCESS=no run_build "$reverse" package "$consumer" || fail "consumer after producer unlock: $(cat "$reverse/build.log")"
+run_build "$reverse" package "$consumer" || fail "consumer after producer unlock: $(cat "$reverse/build.log")"
 grep -q "^package:$consumer_dir$" "$reverse/calls" || fail 'unlocked consumer did not package'
 echo 'PASS: held producer blocks single consumer before cleanup'

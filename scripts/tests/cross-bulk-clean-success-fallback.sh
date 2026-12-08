@@ -79,7 +79,7 @@ printf '%s\n' 't/native@native' > "$out/native-state/order"
 printf '%s\n' 't/native@native t/native' > "$out/native-state/edges"
 BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-    CROSS_BULK_VARS_CACHE=no CROSS_BULK_TRASH=no CROSS_BULK_CLEAN_SUCCESS=yes \
+    CROSS_BULK_VARS_CACHE=no CROSS_BULK_TRASH=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/native-state/order" "$out/native-state" \
     > "$out/native.log" 2>&1 || fail "native build: $(cat "$out/native.log")"
 grep -q '^t/native@native ' "$out/native-state/done" || fail "native node not done: $(cat "$out/native-state/done")"
@@ -92,7 +92,7 @@ printf '%s\n' t/default > "$out/default-state/order"
 printf '%s\n' 't/default t/default' > "$out/default-state/edges"
 BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-    CROSS_BULK_VARS_CACHE=no CROSS_BULK_CLEAN_SUCCESS=yes \
+    CROSS_BULK_VARS_CACHE=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/default-state/order" "$out/default-state" \
     > "$out/default.log" 2>&1 || fail "default build: $(cat "$out/default.log")"
 [ ! -e "$out/work/default" ] || fail 'successful target workdir was not retired to trash'
@@ -103,7 +103,7 @@ printf '%s\n' 't/fail t/fail' > "$out/fail-state/edges"
 rc=0
 BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-    CROSS_BULK_VARS_CACHE=no CROSS_BULK_TRASH=no CROSS_BULK_CLEAN_SUCCESS=yes \
+    CROSS_BULK_VARS_CACHE=no CROSS_BULK_TRASH=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/fail-state/order" "$out/fail-state" \
     > "$out/fail.log" 2>&1 || rc=$?
 [ "$rc" = 1 ] || fail "failed package scheduler exited $rc, expected 1"
@@ -115,7 +115,7 @@ printf '%s\n' t/cleanup-fail > "$out/cleanup-fail-state/order"
 printf '%s\n' 't/cleanup-fail t/cleanup-fail' > "$out/cleanup-fail-state/edges"
 BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-    CROSS_BULK_VARS_CACHE=no CROSS_BULK_TRASH=no CROSS_BULK_CLEAN_SUCCESS=yes \
+    CROSS_BULK_VARS_CACHE=no CROSS_BULK_TRASH=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/cleanup-fail-state/order" "$out/cleanup-fail-state" \
     > "$out/cleanup-fail.log" 2>&1 || fail "cleanup-failure scheduler: $(cat "$out/cleanup-fail.log")"
 grep -q '^t/cleanup-fail cleanup-fail-1.0 ' "$out/cleanup-fail-state/done" ||

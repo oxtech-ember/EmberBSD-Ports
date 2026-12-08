@@ -26,8 +26,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert report['decision'] == decision and report['reason'] == reason, report
         assert report['read_only'] and report['dependency_checks'] == 'not-performed'
         assert report['schema'] == 'ports-workdir-explanation-v1'
-        assert report['inputs_record'] == {'fresh': 'write', 'incompatible': 'write', 'same': 'same',
-                                           'metadata': 'keep', 'preserve-and-stop': 'unchanged'}[decision]
+        assert report['inputs_record'] == {'fresh': 'write', 'pre-extract': 'write', 'incompatible': 'write',
+                                           'same': 'same', 'preserve-and-stop': 'unchanged'}[decision]
         assert (shell.returncode != 0) == (decision == 'preserve-and-stop'), shell
         if decision != 'preserve-and-stop':
             assert shell.stdout.strip() == decision
@@ -37,15 +37,17 @@ with tempfile.TemporaryDirectory() as tmp:
         return report
     check('fresh', 'empty-directory')
     record.write_text('cross-bulk-inputs-v1 ' + digest + '\n')
-    assert check('fresh', 'empty-directory', inputs=digest)['build_inputs_recorded'] is None
+    # A directory with only a record has no objects: the clean step precedes the build.
+    assert check('pre-extract', 'pkgsrc-pre-extract-metadata', inputs=digest)['build_inputs_recorded'] is None
     (work / 'kept.o').write_bytes(b'object')
     check('preserve-and-stop', 'missing-extract-identity')
     (work / '.extract_done').write_text('demo-1.0nb1\n')
     for inputs in (None, ''):
         r = check('preserve-and-stop', 'package-revision-changed', inputs=inputs)
         assert not r['build_inputs_supplied'] and r['build_inputs_match'] is None
-    r = check('metadata', 'revision-only-inputs-match', inputs=digest)
-    assert r['build_inputs_match'] is True and 'dependency' in r['next_step']
+    # The recorded inputs equal the current ones, and a revision change alone still stops.
+    r = check('preserve-and-stop', 'package-revision-changed', inputs=digest)
+    assert r['build_inputs_match'] is True
     r = check('preserve-and-stop', 'package-revision-changed', inputs='b' * 64)
     assert r['build_inputs_match'] is False
     check('same', 'package-identity-matches', current='demo-1.0nb1', inputs=digest)

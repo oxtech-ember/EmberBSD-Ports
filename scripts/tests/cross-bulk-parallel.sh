@@ -12,9 +12,6 @@
 # a package gets one build run (package-install) after show-vars and clean.
 # Usage: cross-bulk-parallel.sh NEW_OUTPUT
 set -eu
-# This fixture counts each package's bmake runs; keep successful WRKDIRs so
-# no cleanup run is added (the default retires them).
-export CROSS_BULK_CLEAN_SUCCESS=no
 [ "$#" = 1 ] || { [ "$#" = 2 ] && { [ "$2" = --ninja-tail ] || [ "$2" = --ninja-replace ] || [ "$2" = --ninja-drain ]; }; } || {
     echo 'Usage: cross-bulk-parallel.sh NEW_OUTPUT [--ninja-tail|--ninja-replace|--ninja-drain]' >&2
     exit 2
@@ -202,6 +199,7 @@ case "\$target" in
             PACKAGES) echo \$out/packages ;;
             PKG_INFO) echo \$out/pkg_info ;;
             NATIVE_PKG_ADD_CMD) echo \$out/pkg_add ;;
+            WRKOBJDIR) echo \$out/work ;;
             *) echo ;;
         esac ;;
     show-vars)
@@ -513,7 +511,7 @@ grep -Fq "Package worker log: $out/state/logs/t_f.worker.log" "$out/bulk.log" ||
 grep -q 'selected SDK CPU capacity=6' "$out/bulk.log" || fail 'explicit CROSS_BULK_CPUS was not preserved'
 [ "$(cat "$out/selected-python-calls")" = "-B -E -S $out/sdk/scripts/resolve-jobs.py --jobs 6" ] || fail 'explicit CROSS_BULK_CPUS did not use the shared resolver'
 max=$(sort -n "$out/concurrency" | tail -n 1)
-[ "$(calls a)" = 2 ] || fail "package a ran bmake $(calls a) times, expected clean and package-install"
+[ "$(calls a)" = 1 ] || fail "package a ran bmake $(calls a) times, expected package-install only"
 [ "$max" -ge 2 ] || fail "at most $max package built at a time"
 [ "$max" -le 3 ] || fail "$max packages at once, more than CROSS_BULK_JOBS=3"
 grep -q 'MAKE_JOBS=2 ' "$out/calls" || fail 'MAKE_JOBS did not share the 6 CPU budget over 3 workers'
@@ -546,7 +544,7 @@ bulk_expected_failure
 for pkg in a b c d j; do
     [ "$(calls $pkg)" = 0 ] || fail "done package $pkg ran bmake $(calls $pkg) times"
 done
-[ "$(calls f)" = 1 ] || fail "failed package f ran $(calls f) build targets, expected one retry"
+[ "$(calls f)" = 2 ] || fail "failed package f ran $(calls f) build targets, expected the clean of its pre-extract metadata and one retry"
 [ "$(calls e)" = 0 ] || fail 'blocked package e ran bmake'
 for pkg in a b c d j; do
     grep -Fq "$out/packages/All/$pkg-1.0.tgz" "$out/shasum-calls" || fail "missed archive hash: $pkg"
@@ -567,7 +565,7 @@ rm "$out/packages/All/c-1.0.tgz"
 echo changed > "$out/packages/All/b-1.0.tgz"
 : > "$out/calls"
 bulk_expected_failure
-[ "$(calls a)" = 2 ] || fail "package a with a new PKGNAME ran bmake $(calls a) times, expected 2"
+[ "$(calls a)" = 1 ] || fail "package a with a new PKGNAME ran bmake $(calls a) times, expected 1: its old WRKDIR was retired"
 [ "$(calls c)" = 1 ] || fail "package c without its file ran bmake $(calls c) times, expected 1"
 [ "$(calls b)" = 0 ] || fail "package b with a changed file ran bmake $(calls b) times, expected 0"
 grep -q '^t/a a-1.1 ' "$out/state/done" || fail "no record of a-1.1: $(cat "$out/state/done")"
@@ -608,7 +606,8 @@ tsort "$out/long-edges" > "$out/long-state/order"
 : > "$out/long-state/blocked"
 : > "$out/long-state/skipped"
 : > "$out/sleep-requests"
-TRACE_SLEEP=yes WAIT_FOR_CAP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf \
+# The trash deleter sleeps too; trace only the scheduler's waits.
+CROSS_BULK_TRASH=no TRACE_SLEEP=yes WAIT_FOR_CAP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf \
     PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=1 \
     run_bulk build "$out/long-state/order" "$out/long-state" > "$out/long.log" 2>&1 ||
     fail "long-worker wait pass: $(cat "$out/long.log")"
