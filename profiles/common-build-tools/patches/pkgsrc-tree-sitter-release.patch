@@ -1,0 +1,24 @@
+Update the tree-sitter release.
+
+--- a/textproc/tree-sitter/Makefile
++++ b/textproc/tree-sitter/Makefile
+@@ -5,3 +5,3 @@
+ 
+-DISTNAME=	tree-sitter-0.27.0
++DISTNAME=	tree-sitter-0.27.2
+ CATEGORIES=	textproc
+@@ -25,4 +25,0 @@
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+--- a/textproc/tree-sitter/distinfo
++++ b/textproc/tree-sitter/distinfo
+@@ -2,4 +2,4 @@
+ 
+-BLAKE2s (tree-sitter-0.27.0.tar.gz) = 13236daed652e74dd092f84476e086e06db30b399d3c4b7b9de52ddd88440a83
+-SHA512 (tree-sitter-0.27.0.tar.gz) = 80b29a718fa58909c57537e2ecf8e4df52384bf86ef60c15671f87d10292dfb4a2115243a505e809f02d6370f4ba0e74da0993bbc201d58593abf4819d1373ce
+-Size (tree-sitter-0.27.0.tar.gz) = 1020259 bytes
++BLAKE2s (tree-sitter-0.27.2.tar.gz) = ad728a2fa1b2e133c7801f422cfedc653f7d29fe8a6960757c6596fe20723c1c
++SHA512 (tree-sitter-0.27.2.tar.gz) = 6df0885813d9f3e7d1e71703dec2eb223c15eb4ec360e9d8eb1458dc12d0ba582db8d164fb39d1bcadbe6c8d38ce3bb26895208afe6affe6d697640831ace333
++Size (tree-sitter-0.27.2.tar.gz) = 1030980 bytes
