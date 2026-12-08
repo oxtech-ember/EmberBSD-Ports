@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.43 2026/08/30 15:37:38 ryoon Exp $
 
-DISTNAME=	libaom-3.15.2
+DISTNAME=	libaom-3.15.3
 CATEGORIES=	multimedia
 MASTER_SITES=	https://storage.googleapis.com/aom-releases/
 
@@ -33,7 +33,6 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_WERROR:BOOL=OFF
   || !empty(MACHINE_PLATFORM:MNetBSD-*-powerpc*)
 CMAKE_CONFIGURE_ARGS+=	-DCONFIG_RUNTIME_CPU_DETECT=0
 .elif !empty(MACHINE_PLATFORM:MDarwin-*-aarch64)
-PKGREVISION=	1
 # Select Arm extensions at runtime for the current Apple CPU.
 CMAKE_CONFIGURE_ARGS+=	-DCONFIG_RUNTIME_CPU_DETECT=1
 .endif
@@ -68,10 +67,6 @@ BUILDLINK_TRANSFORM+=		opt:-Wl,--help:--dummy-error
 .endif
 
 .include "../../devel/cmake/build.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	1	# Record the base libc SONAME.
-.endif
 
 NASM_STATIC_ARCHIVES=	lib/libaom.a
 .include "../../devel/nasm/file-symbols.mk"
