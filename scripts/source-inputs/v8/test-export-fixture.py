@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix='v8-export-test-', dir=a.work_dir) as di
     run([a.git, '-C', root, 'add', 'pkgsrc/export.conf'])
     run([a.git, '-C', root, 'update-index', '--add', '--cacheinfo',
          f'160000,{revision},upstream/pkgsrc'])
-    archive = work / 'v8-15.6.75.57-5e51e9c6079c7fa65ca75e7919c81ea50734302e.tar.gz'
+    archive = work / 'v8-15.6.75.95-1e0dfc8fd4d004631d09f93281e39a96b57aa9c3.tar.gz'
     shutil.copyfile(a.archive, archive)
     owner = root / 'scripts/source-inputs/v8/source.py'
     command = [sys.executable, '-B', '-I', '-S', owner, '--sdk-source', a.sdk_source,

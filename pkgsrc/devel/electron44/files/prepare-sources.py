@@ -10,15 +10,15 @@ import subprocess
 import sys
 
 ELECTRON_URL = "https://github.com/electron/electron.git"
-ELECTRON_REVISION = "deaded07eebdfe9a3737884933b1acbe65971f64"
+ELECTRON_REVISION = "5be310e6f2e0fe786f6496fb7cfbf113f99c8139"
 CHROMIUM_URL = "https://chromium.googlesource.com/chromium/src.git"
-CHROMIUM_VERSION = "156.0.8078.100"
-CHROMIUM_REVISION = "46876a0c2df3492ed67a8846950ba6d37170b58c"
+CHROMIUM_VERSION = "156.0.8078.129"
+CHROMIUM_REVISION = "1a2e4e6fe632976b81792a677a258fff32de7c05"
 NODE_URL = "https://github.com/nodejs/node.git"
-NODE_BEFORE = "v24.22.3"
-NODE_VERSION = "v24.22.3"
-NODE_REVISION = "e63cab040c09d43ceef8cb35508c40044614e906"
-# Electron 45.4.1 already contains the current Node security roll.
+NODE_BEFORE = "v24.23.0"
+NODE_VERSION = "v24.23.0"
+NODE_REVISION = "77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5"
+# Electron 45.6.1 already contains the current Node security roll.
 PATCHES = ()
 
 

@@ -5,7 +5,7 @@ The application uses Electron and needs the native Electron runtime.
 
 ## Update in progress
 
-The recipe selects Electron 45.4.1 (`deaded07eebdfe9a3737884933b1acbe65971f64`), Chromium 156.0.8078.100 (`46876a0c2df3492ed67a8846950ba6d37170b58c`) and Node.js 24.22.3 (`e63cab040c09d43ceef8cb35508c40044614e906`). Electron 45.4.1 takes upstream backports in its Electron patch series. Target build and execution use the provider versions selected by the Ports producer. The 45.2.1 results below describe that earlier release.
+The recipe selects Electron 45.6.1 (`5be310e6f2e0fe786f6496fb7cfbf113f99c8139`), Chromium 156.0.8078.129 (`1a2e4e6fe632976b81792a677a258fff32de7c05`) and Node.js 24.23.0 (`77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5`). Electron 45.6.1 takes upstream backports in its Electron patch series. Target build and execution use the provider versions selected by the Ports producer. The 45.2.1 results below describe that earlier release.
 
 ## Previous source pins (45.2.1)
 

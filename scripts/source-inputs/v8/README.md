@@ -5,8 +5,8 @@ source-only package provides the tree, headers and tools; it does not provide
 a V8 library. Node and Chromium-based consumers build their own ABI-specific
 artifacts from this source.
 
-Electron 45.4.1's complete ordered V8 series is pinned to Electron commit
-`deaded07eebdfe9a3737884933b1acbe65971f64`. The numbered patches preserve its
+Electron 45.6.1's complete ordered V8 series is pinned to Electron commit
+`5be310e6f2e0fe786f6496fb7cfbf113f99c8139`. The numbered patches preserve its
 order and attribution. Embedded runtimes derive their V8 embedder string from
 the verified prepared tree hash and their upstream runtime identifier. Verify the series against the pinned
 Git object using `test-electron-series.py --git /path/to/git --electron-source
@@ -28,7 +28,7 @@ the appropriate workspace locks and drain writers before reuse.
 ```sh
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/v8/source.py \
   --sdk-source "$SDK_SOURCE" --git "$GIT" prepare \
-  --archive "$DISTFILES/v8-15.6.75.57-5e51e9c6079c7fa65ca75e7919c81ea50734302e.tar.gz" \
+  --archive "$DISTFILES/v8-15.6.75.95-1e0dfc8fd4d004631d09f93281e39a96b57aa9c3.tar.gz" \
   --patch "$HOST_PREFIX/bin/gpatch" --output "$WORK/v8-source"
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/v8/source.py \
   --sdk-source "$SDK_SOURCE" verify-source --source "$WORK/v8-source" \
