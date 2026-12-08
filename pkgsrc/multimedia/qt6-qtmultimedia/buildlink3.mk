@@ -9,6 +9,10 @@ BUILDLINK_API_DEPENDS.qt6-qtmultimedia+=	qt6-qtmultimedia>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qtmultimedia+=	qt6-qtmultimedia>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtmultimedia?=		../../multimedia/qt6-qtmultimedia
 
+# The Qt Multimedia CMake targets refer to the installed metatype files.
+BUILDLINK_CONTENTS_FILTER.qt6-qtmultimedia= \
+	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/metatypes/)'
+
 pkgbase := qt6-qtmultimedia
 .include "../../mk/pkg-build-options.mk"
 
