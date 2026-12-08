@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.16 2026/09/03 04:54:44 adam Exp $
 
-DISTNAME=	SDL3-3.4.20
+DISTNAME=	SDL3-3.4.22
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=libsdl-org/}
 GITHUB_PROJECT=	SDL
@@ -37,12 +37,4 @@ CMAKE_CONFIGURE_ARGS+=	-DSDL_OSS=OFF
 .include "../../converters/libiconv/buildlink3.mk"
 PTHREAD_OPTS?=	require
 .include "../../mk/pthread.buildlink3.mk"
-.include "../../mk/bsd.prefs.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1
-.endif
-
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"
