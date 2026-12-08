@@ -1,0 +1,75 @@
+Update the gsl release.
+
+--- a/math/gsl/Makefile
++++ b/math/gsl/Makefile
+@@ -2,3 +2,3 @@
+ 
+-DISTNAME=	gsl-2.8
++DISTNAME=	gsl-2.9
+ CATEGORIES=	math devel
+@@ -17,5 +17,0 @@
+-.include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+--- a/math/gsl/patches/patch-aa
++++ b/math/gsl/patches/patch-aa
+@@ -4,7 +4,5 @@
+ 
+---- configure.orig	2021-06-01 14:31:12.000000000 +0000
++--- configure.orig
+ +++ configure
+-@@ -13368,7 +13368,7 @@ fi
+- 
+- 
++@@ -13782,3 +13782,3 @@
+  GSL_CFLAGS="-I$includedir"
+@@ -13,3 +11 @@
+  LIBM=
+- case $host in
+- *-*-beos* | *-*-cegcc* | *-*-cygwin* | *-*-haiku* | *-*-pw32* | *-*-darwin*)
+--- a/math/gsl/distinfo
++++ b/math/gsl/distinfo
+@@ -2,6 +2,6 @@
+ 
+-BLAKE2s (gsl-2.8.tar.gz) = 808373d9923e603d372fd6a824d5607bef083b262ada1af90d137630581818fd
+-SHA512 (gsl-2.8.tar.gz) = 4427f6ce59dc14eabd6d31ef1fcac1849b4d7357faf48873aef642464ddf21cc9b500d516f08b410f02a2daa9a6ff30220f3995584b0a6ae2f73c522d1abb66b
+-Size (gsl-2.8.tar.gz) = 8997136 bytes
+-SHA1 (patch-aa) = 4fd5e5b42d78377fc12dbcd1deb050abee4560db
++BLAKE2s (gsl-2.9.tar.gz) = 72d01e7fcc3c945543ea2df73762b120c08dd3a86c3e67bf8509a062f1657c95
++SHA512 (gsl-2.9.tar.gz) = b6069ea081e11252523f2630e30d2c71d9af81ba97cf6b0ee613c580a94c18334085df27f186a216809ed094c7efd6f69223c0242920b232d244fd870d85a12a
++Size (gsl-2.9.tar.gz) = 9749406 bytes
++SHA1 (patch-aa) = d70c10008840cfd9f53dcb6e7ef5f8bb381164ca
+ SHA1 (patch-ae) = df7c4f8863a1b8c0dc598d6fccd6243406b7ba0d
+--- a/math/gsl/PLIST
++++ b/math/gsl/PLIST
+@@ -38,6 +38,11 @@
+ include/gsl/gsl_const_mksa.h
+ include/gsl/gsl_const_num.h
+ include/gsl/gsl_deriv.h
++include/gsl/gsl_deriv_constants.h
++include/gsl/gsl_deriv_jacobian.h
++include/gsl/gsl_deriv_params.h
++include/gsl/gsl_deriv_stencil.h
++include/gsl/gsl_deriv_step.h
+ include/gsl/gsl_dft_complex.h
+ include/gsl/gsl_dft_complex_float.h
+ include/gsl/gsl_dht.h
+@@ -229,6 +234,7 @@
+ include/gsl/gsl_spmatrix_long.h
+ include/gsl/gsl_spmatrix_long_double.h
+ include/gsl/gsl_spmatrix_short.h
++include/gsl/gsl_spmatrix_types.h
+ include/gsl/gsl_spmatrix_uchar.h
+ include/gsl/gsl_spmatrix_uint.h
+ include/gsl/gsl_spmatrix_ulong.h
+@@ -268,7 +274,7 @@
+ include/gsl/gsl_version.h
+ include/gsl/gsl_wavelet.h
+ include/gsl/gsl_wavelet2d.h
+-include/gsl/test_source.c
++include/gsl/gsl_wrstat.h
+ info/gsl-ref.info
+ lib/libgsl.la
+ lib/libgslcblas.la
