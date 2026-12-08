@@ -1,0 +1,145 @@
+Update zstd to 1.6.0 and retain the portable pkgsrc build.
+
+--- a/archivers/zstd/patches/patch-Makefile
++++ b/archivers/zstd/patches/patch-Makefile
+@@ -4,5 +4,5 @@
+ 
+---- Makefile.orig	2025-02-19 00:04:24.000000000 +0000
++--- Makefile.orig
+ +++ Makefile
+-@@ -147,7 +147,6 @@ clean:
++@@ -150,7 +150,6 @@
+  #------------------------------------------------------------------------------
+@@ -10,3 +10,3 @@
+  #------------------------------------------------------------------------------
+--ifneq (,$(filter Linux Darwin GNU/kFreeBSD GNU OpenBSD FreeBSD DragonFly NetBSD MSYS_NT% CYGWIN_NT% Haiku AIX,$(shell sh -c 'MSYSTEM="MSYS" uname') ))
++-ifneq (,$(filter $(INSTALL_OS_LIST),$(UNAME)))
+  
+@@ -14,5 +14,5 @@
+  
+-@@ -383,7 +382,6 @@ clang38install:
+- lz4install:
+- 	[ -e lz4 ] || git clone https://github.com/lz4/lz4 && sudo $(MAKE) -C lz4 install
++@@ -385,7 +384,6 @@
++ clang38install:
++ 	APT_PACKAGES="clang-3.8" $(MAKE) apt-install
+  
+--- a/archivers/zstd/patches/patch-lib_Makefile
++++ b/archivers/zstd/patches/patch-lib_Makefile
+@@ -7,8 +7,11 @@
+ 
+---- lib/Makefile.orig	2025-02-19 00:04:24.000000000 +0000
++--- lib/Makefile.orig
+ +++ lib/Makefile
+-@@ -71,6 +71,43 @@ decompress/zstd_decompress_block.o : CFL
+- endif
++@@ -68,6 +68,43 @@
+  
+- 
++ ifeq ($(findstring GCC,$(CCVER)),GCC)
++ decompress/zstd_decompress_block.o : CFLAGS+=-fno-tree-vectorize
+++endif
+++
+++
+ +VOID = /dev/null
+@@ -47,9 +50,6 @@
+ +LZ4LD = -llz4
+-+endif
+-+
+-+
+- # macOS linker doesn't support -soname, and use different extension
+- # see : https://developer.apple.com/library/mac/documentation/DeveloperTools/Conceptual/DynamicLibraries/100-Articles/DynamicLibraryDesignGuidelines.html
+- UNAME_TARGET_SYSTEM ?= $(UNAME)
+-@@ -268,7 +305,6 @@ clean:
++ endif
++ 
++ 
++@@ -268,7 +305,6 @@
+  #-----------------------------------------------------------------------------
+@@ -57,3 +57,3 @@
+  #-----------------------------------------------------------------------------
+--ifneq (,$(filter Linux Darwin GNU/kFreeBSD GNU OpenBSD FreeBSD NetBSD DragonFly SunOS Haiku AIX MSYS_NT% CYGWIN_NT%,$(UNAME)))
++-ifneq (,$(filter $(INSTALL_OS_LIST),$(UNAME)))
+  
+@@ -61,3 +61,3 @@
+  
+-@@ -307,11 +343,7 @@ else
++@@ -307,11 +343,7 @@
+    PCLIB := $(LDFLAGS_DYNLIB)
+@@ -68,4 +68,5 @@
+ -else
+-   PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
++-  PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
+ -endif
+++PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
+  
+@@ -73,6 +74,7 @@
+    INSTALL ?= ginstall
+-@@ -386,4 +418,3 @@ uninstall:
++@@ -385,5 +417,3 @@
++ 	$(RM) $(DESTDIR)$(INCLUDEDIR)/zstd_errors.h
+  	$(RM) $(DESTDIR)$(INCLUDEDIR)/zdict.h
+  	@echo zstd libraries successfully uninstalled
+- 
++-
+ -endif
+--- a/archivers/zstd/patches/patch-lib_decompress_huf__decompress__amd64.S
++++ b/archivers/zstd/patches/patch-lib_decompress_huf__decompress__amd64.S
+@@ -5,3 +5,3 @@
+ 
+---- lib/decompress/huf_decompress_amd64.S.orig	2025-02-19 00:04:24.000000000 +0000
++--- lib/decompress/huf_decompress_amd64.S.orig
+ +++ lib/decompress/huf_decompress_amd64.S
+@@ -15,10 +15,10 @@
+   * ref: https://wiki.gentoo.org/wiki/Hardened/GNU_stack_quickstart
+-@@ -38,8 +39,6 @@
++@@ -47,8 +48,6 @@
++ #else
++ #define LOCAL_LABEL(label) .L_ ## label
++ #endif
++-
++-#if ZSTD_ENABLE_ASM_X86_64_BMI2
+  
+- #endif
+- 
+--#if ZSTD_ENABLE_ASM_X86_64_BMI2
+--
+  /* Calling convention:
+   *
+-  * %rdi (or %rcx on Windows) contains the first argument: HUF_DecompressAsmArgs*.
+--- a/archivers/zstd/Makefile
++++ b/archivers/zstd/Makefile
+@@ -2,7 +2,6 @@
+ 
+-DISTNAME=	zstd-1.5.7
+-PKGREVISION=	1
++DISTNAME=	zstd-1.6.0
+ CATEGORIES=	archivers
+-MASTER_SITES=	${MASTER_SITE_GITHUB:=facebook/}
+-GITHUB_TAG=	v${PKGVERSION_NOREV}
++MASTER_SITES=	${MASTER_SITE_GITHUB:=meta/}
++GITHUB_RELEASE=	v${PKGVERSION_NOREV}
+ 
+@@ -30,5 +29,2 @@
+ PREFER.zlib=	pkgsrc
+-PKGREVISION=	3
+-.elif ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+-PKGREVISION=	2	# Rebuild with public host metadata.
+ .endif
+--- a/archivers/zstd/distinfo
++++ b/archivers/zstd/distinfo
+@@ -2,8 +2,8 @@
+ 
+-BLAKE2s (zstd-1.5.7.tar.gz) = eb293ab7578d2ce89a6b7de7c0aa57146d8005091e6e6f39c5eacb3a8d080431
+-SHA512 (zstd-1.5.7.tar.gz) = 26e441267305f6e58080460f96ab98645219a90d290a533410b1b0b1d2f870721c95f8384e342ee647c5e968385a5b7e30c2d04340c37f59b3e6d86762c3260c
+-Size (zstd-1.5.7.tar.gz) = 2451884 bytes
+-SHA1 (patch-Makefile) = 191425fc04c43161710c3bb03f34047e2827b327
+-SHA1 (patch-lib_Makefile) = 22ce3c9d44e230777075de29cc9f6d2cf110e027
+-SHA1 (patch-lib_decompress_huf__decompress__amd64.S) = 199d101b3ff03248c24aac662f7948820bf8e2b8
++BLAKE2s (zstd-1.6.0.tar.gz) = 242a7ea590ab01e0f6da2e2f9d3899d75d8bf94497d3633c5add98b5a6911196
++SHA512 (zstd-1.6.0.tar.gz) = 1f0cff634c27ab066621ceeed359479f7e8a7dfe70f23076c04adb03271704b89293f9f78f7ce94485e969bcb04270c2700eaeb12b3dd32ba957c000236b3c32
++Size (zstd-1.6.0.tar.gz) = 2564432 bytes
++SHA1 (patch-Makefile) = 8127803ed750867392e1259a657e50aec8a17006
++SHA1 (patch-lib_Makefile) = 568268e458e218094b0232b04562c80bcb414d25
++SHA1 (patch-lib_decompress_huf__decompress__amd64.S) = b490ef299bfef57e48566874fbae8af88b7c192d
+ SHA1 (patch-tests_Makefile) = b4aa7bd0bf1b3e7df231a32dadc6cce4ab78ac9e
