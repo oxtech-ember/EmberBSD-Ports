@@ -248,7 +248,7 @@ sysutils/plasma6-drkonqi	drkonqi-6.8.3.tar.xz	a2072dcfeaae0d948fab951876653ea003
 sysutils/plasma6-flatpak-kcm	flatpak-kcm-6.8.3.tar.xz	3433d819c8bd449625ce90012317e47f669f23f91cdfdf28d5328024209a77b5	https://download.kde.org/stable/plasma/6.8.3/flatpak-kcm-6.8.3.tar.xz
 sysutils/plasma6-kde-cli-tools	kde-cli-tools-6.8.3.tar.xz	2d702d018e895ecf879d5827d75944563a12ab27244f231bab6c5a40c7656c76	https://download.kde.org/stable/plasma/6.8.3/kde-cli-tools-6.8.3.tar.xz
 sysutils/plasma6-kinfocenter	kinfocenter-6.8.3.tar.xz	f14e80ce9c634ed5316dba727e3216ef734c7f0827dd2140596215009ba31a03	https://download.kde.org/stable/plasma/6.8.3/kinfocenter-6.8.3.tar.xz
-sysutils/plasma6-kmenuedit	kmenuedit-6.8.3.tar.xz	08a401cec5b0d0c8d918ff72b9e8f0af8f0fc1c72e71f095947f94c6bc2fc333	https://download.kde.org/stable/plasma/6.8.3/kmenuedit-6.8.3.tar.xz
+sysutils/plasma6-kmenuedit	kmenuedit-6.8.4.tar.xz	8610301bdbb5701478d3ebcf5d01e76360a4848c66122729a5b7ac4e235e6599	https://download.kde.org/stable/plasma/6.8.4/kmenuedit-6.8.4.tar.xz
 sysutils/plasma6-ksystemstats	ksystemstats-6.8.3.tar.xz	7126e4174d064e48652e95d2f534daffb03b439c78b16385ed350616efa812e0	https://download.kde.org/stable/plasma/6.8.3/ksystemstats-6.8.3.tar.xz
 sysutils/plasma6-plasma-disks	plasma-disks-6.8.3.tar.xz	56b112d35776a76fb42ab6fd7ad54328eacf5ed396e7342f2bc08744144b6d90	https://download.kde.org/stable/plasma/6.8.3/plasma-disks-6.8.3.tar.xz
 sysutils/plasma6-plasma-firewall	plasma-firewall-6.8.3.tar.xz	de78d3c92f8808c7765f072e361037351dc5f9b62f02db8c6f23f06f2d873230	https://download.kde.org/stable/plasma/6.8.3/plasma-firewall-6.8.3.tar.xz

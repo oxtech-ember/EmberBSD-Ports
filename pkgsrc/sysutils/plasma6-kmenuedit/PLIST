@@ -1,6 +1,8 @@
 @comment $NetBSD: PLIST,v 1.1 2025/12/23 09:03:05 markd Exp $
 bin/kmenuedit
 share/applications/org.kde.kmenuedit.desktop
+share/doc/HTML/ar/kmenuedit/index.cache.bz2
+share/doc/HTML/ar/kmenuedit/index.docbook
 share/doc/HTML/ca/kmenuedit/done.png
 share/doc/HTML/ca/kmenuedit/index.cache.bz2
 share/doc/HTML/ca/kmenuedit/index.docbook
