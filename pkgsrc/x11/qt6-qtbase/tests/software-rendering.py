@@ -102,8 +102,11 @@ cmake_families = (
 for family, features in cmake_families:
     require_rows(plist, ["qt6/lib/cmake/Qt6Gui/"+family], features,
                  family+" CMake files follow its plugin feature guard", 7)
-require_rows(plist, ["qt6/include/QtGui/${PKGVERSION}/QtGui/private/qxdgdesktopportalfiletransfer_p.h"],
-    ("dbus","wayland"), "QtGui portal transfer header remains declared for DBus and Wayland", 1)
+portal_header = "qt6/include/QtGui/${PKGVERSION}/QtGui/private/qxdgdesktopportalfiletransfer_p.h"
+require_rows(plist, [portal_header], ("xdgportalft",),
+             "Full QtBase portal transfer header follows the portal feature", 1)
+require_rows(devel_plist, [portal_header], ("xdgportalft",),
+             "QtBase SDK portal transfer header follows the same portal feature", 1)
 require("QT_FEATURE_xdg_desktop_portal_file_transfer:INTERNAL=" in stage_selector and
         "qxdgdesktopportalfiletransfer_p" in stage_selector,
         "QtGui portal header selection follows the generated CMake feature")
