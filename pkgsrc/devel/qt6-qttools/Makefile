@@ -22,7 +22,7 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON
 .include "options.mk"
 .if !empty(PKG_OPTIONS:Mhost-tools)
 # The host-tools package does not build Assistant and has no litehtml edge.
-PKGREVISION=	7
+PKGREVISION=	9
 .elif ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 # Only the regular native package builds Assistant against shared litehtml.
 CMAKE_CONFIGURE_ARGS+= -DQLITEHTML_USE_SYSTEM_LITEHTML=ON
@@ -52,4 +52,12 @@ PLIST.help=	yes
 .  endif
 .endif
 .include "../../x11/qt6-qtbase/buildlink3.mk"
+
+# QtTools builds UiPlugin and UiTools when QtBase provides Qt Widgets.
+.if !empty(PKG_OPTIONS:Mhost-tools)
+PLIST_VARS+=	hostwidgets
+.  if empty(PKG_BUILD_OPTIONS.qt6-qtbase:Mhost-tools)
+PLIST.hostwidgets=	yes
+.  endif
+.endif
 .include "../../mk/bsd.pkg.mk"
