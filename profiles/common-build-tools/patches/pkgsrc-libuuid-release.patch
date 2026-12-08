@@ -1,0 +1,39 @@
+Update libuuid to the published release.
+
+--- a/devel/libuuid/Makefile.common
++++ b/devel/libuuid/Makefile.common
+@@ -3,7 +3,7 @@
+ # used by devel/libuuid/Makefile
+ # used by x11/mcookie/Makefile
+ 
+-DISTNAME=	util-linux-2.42.3
++DISTNAME=	util-linux-2.42.4
+ MASTER_SITES=	https://www.kernel.org/pub/linux/utils/util-linux/v${PKGVERSION_NOREV:R}/
+ EXTRACT_SUFX=	.tar.xz
+ EXTRACT_USING=	bsdtar
+--- a/devel/libuuid/Makefile
++++ b/devel/libuuid/Makefile
+@@ -13,9 +13,5 @@
+ PKGCONFIG_OVERRIDE+=	libuuid/uuid.pc.in
+ 
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	1	# Record the base libc SONAME.
+-.endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/libuuid/distinfo
++++ b/devel/libuuid/distinfo
+@@ -1,8 +1,8 @@
+ $NetBSD: distinfo,v 1.30 2026/09/12 11:49:21 wiz Exp $
+ 
+-BLAKE2s (util-linux-2.42.3.tar.xz) = ba8e35d640d0322e480f823bfbee292359534d7100a4a007f32680dcf3236994
+-SHA512 (util-linux-2.42.3.tar.xz) = 2a307943d4fbb34ac02131e10ff7260f181dd706b21e68a891d25d6eb30476a612bcc19b674bb2256283c9c716146e0d79909f37324efc9aa9d45a44e0d58988
+-Size (util-linux-2.42.3.tar.xz) = 10716216 bytes
++BLAKE2s (util-linux-2.42.4.tar.xz) = 8856597c9e528483005c64d9958792bd0f25f7639290aed3b8f109fd59af050a
++SHA512 (util-linux-2.42.4.tar.xz) = 3aea9ebd835b353e0c73356f0e4543ba4c3ad448e4f50a386c35cfaac81cbf45425b1a6c7552ed5673580acf2b58f8af2792f5b3019ffe478edd77c7ebf444dc
++Size (util-linux-2.42.4.tar.xz) = 10729748 bytes
+ SHA1 (patch-Makefile.in) = db628b1b3161360cda1f995c9c13e44d775b7fa1
+ SHA1 (patch-configure) = 578db2e08fa28066732079d4efff3aa97837a7e5
+ SHA1 (patch-include_strutils.h) = e993e6a5665b759c596bd1a46217f4c05fdcb120
