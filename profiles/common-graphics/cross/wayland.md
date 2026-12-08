@@ -71,7 +71,7 @@ host the same recipe therefore builds only the scanner
 the executable, `wayland-scanner.pc`, the Autoconf and Make fragments, and
 the protocol XML and DTD. This host package keeps the name
 `wayland-1.26.0nb2` and satisfies the same tool dependencies. It does not
-use epoll-shim or libffi. NetBSD runtime packages link libffi 3.8.2.
+use epoll-shim or libffi. NetBSD runtime packages link libffi 3.8.3.
 
 The cross buildlink requires `wayland-devel` only during target compilation.
 Application runtime dependencies retain `wayland`. The build-host scanner

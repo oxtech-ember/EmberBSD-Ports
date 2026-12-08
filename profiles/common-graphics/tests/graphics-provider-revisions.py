@@ -11,15 +11,15 @@ def main():
     for name in ('pkgsrc', 'bmake', 'makeconf', 'awk'):
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args()
-    for package, identity, previous in [('devel/libffi', 'libffi 3.8.2', '1')]:
+    for package, identity, previous in [('devel/libffi', 'libffi 3.8.3', 'libffi-3.8.2')]:
         base = [str(args.bmake), '-C', str(args.pkgsrc / package),
                 'MAKECONF=' + str(args.makeconf), 'TOOLS_PLATFORM.awk=' + str(args.awk),
                 'show-vars', 'VARNAMES=PKG_FAIL_REASON']
         result = subprocess.run(base, capture_output=True, text=True, check=True, timeout=45)
         assert not result.stdout.strip(), (package, result.stdout)
-        result = subprocess.run(base + ['PKGREVISION=' + previous], capture_output=True, text=True, check=True, timeout=45)
+        result = subprocess.run(base + ['DISTNAME=' + previous], capture_output=True, text=True, check=True, timeout=45)
         assert identity in result.stdout, (package, result.stdout)
-        print('PASS:', identity, 'current provider accepted, previous revision refused')
+        print('PASS:', identity, 'current provider accepted, previous source version refused')
 
 
 
