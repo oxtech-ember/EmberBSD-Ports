@@ -3,3 +3,5 @@ $NetBSD: distinfo,v 1.25 2026/08/18 18:26:03 adam Exp $
 BLAKE2s (qtimageformats-everywhere-src-6.12.1.tar.xz) = de08df43da1aa0f1b3e69f4534e9b1551ec50f52f076548b1b6801e0d723603f
 SHA512 (qtimageformats-everywhere-src-6.12.1.tar.xz) = 33ee0b8706e487f8dc91778bee0b61c126daaf1a3fca39a701842936f4f56923f590d7439669013ee6462ffc1c266d0a67b941256af7dbcbbe98be72d40b944e
 Size (qtimageformats-everywhere-src-6.12.1.tar.xz) = 1847108 bytes
+SHA1 (patch-src_plugins_imageformats_webp_qwebphandler.cpp) = 65cfc22aa0e24eaf3f8fc125bd23b6103aba3f17
+SHA1 (patch-tests_auto_webp_tst__qwebp.cpp) = 8a319ad06174e8bb84a348fc6c34436c2a973f29
