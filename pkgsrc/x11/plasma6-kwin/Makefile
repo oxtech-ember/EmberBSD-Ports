@@ -1,6 +1,5 @@
 # $NetBSD: Makefile,v 1.25 2016/01/10 20:01:05 markd Exp $
 
-PKGREVISION=	3
 
 .include "Makefile.common"
 
@@ -24,6 +23,8 @@ CMAKE_CONFIGURE_ARGS+=	-DQTWAYLANDSCANNER_KDE_EXECUTABLE=${TOOLBASE}/bin/qtwayla
 # QtWaylandClient loads host-side CMake metadata that requires the Wayland scanner.
 TOOL_DEPENDS+=	wayland>=1.26.0nb2:../../devel/wayland
 CMAKE_CONFIGURE_ARGS+=	-DWaylandScanner_EXECUTABLE:FILEPATH=${TOOLBASE:Q}/bin/wayland-scanner
+# Xwayland is launched on the target. Keep its configure probe in the target sysroot.
+CMAKE_CONFIGURE_ARGS+=	-DXwayland_EXECUTABLE:FILEPATH=${TOOLS_CROSS_DESTDIR:Q}${PREFIX:Q}/bin/Xwayland
 .endif
 
 # std::ranges::to<QList>
@@ -71,6 +72,7 @@ SUBST_SED.fix-moc=	-e 's;"${PREFIX}/include",;;g'
 .include "../../security/kf6-kauth/buildlink3.mk"
 .include "../../sysutils/kf6-kdbusaddons/buildlink3.mk"
 .include "../../time/plasma6-knighttime/buildlink3.mk"
+.include "../../wayland/xwayland/buildlink3.mk"
 .include "../../x11/kf6-kconfigwidgets/buildlink3.mk"
 .include "../../x11/kf6-kglobalaccel/buildlink3.mk"
 .include "../../x11/kf6-kguiaddons/buildlink3.mk"
@@ -94,8 +96,5 @@ SUBST_SED.fix-moc=	-e 's;"${PREFIX}/include",;;g'
 .include "../../graphics/libepoxy/buildlink3.mk"
 .include "../../graphics/vulkan-headers/buildlink3.mk"
 .include "../../x11/libdrm/buildlink3.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	4
-.endif
 
 .include "../../mk/bsd.pkg.mk"

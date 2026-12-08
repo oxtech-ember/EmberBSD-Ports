@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (kwin-6.8.3.tar.xz) = 3ae40c9d94b1b174bfde483f220c2feb0353731f33e8f3b99c4fb15cbaf0c1a3
-SHA512 (kwin-6.8.3.tar.xz) = fcaa17b3d963785f7ec27b77009f8a5e6a11f032ada49f4905c7bc778c37b0dcaa80b2c7b6d5177ec4a6be0054973b117c49eeec39d677ae547ff86e76adaf0e
-Size (kwin-6.8.3.tar.xz) = 9020620 bytes
+BLAKE2s (kwin-6.8.4.tar.xz) = 4cfcf923e0a45bd43b34e541c98776c057328d2dafcd79d4a2337ff37762236b
+SHA512 (kwin-6.8.4.tar.xz) = 7545bb881175839fdbe8081240f1d3144c1f14dbebcb24639bccd7171e09095a1978c4dbedfa46927d6a75c91f5f37bd575c98b91eefb06353b408953bc3d56a
+Size (kwin-6.8.4.tar.xz) = 9038944 bytes
 SHA1 (patch-01-bsd-executable-path-source) = 70c474c5d6d50530be5ca2c0bf31eb7165098ac1
 SHA1 (patch-02-netbsd-executable-path) = ab35fbc7c5d26656f0069c5839fd33604f354365
 SHA1 (patch-07-vulkan-dynamic-dispatch) = 03ffa84646a5f4c556f141bc8626f398c14adf75

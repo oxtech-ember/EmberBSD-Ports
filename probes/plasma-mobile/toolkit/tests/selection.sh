@@ -53,7 +53,8 @@ while IFS= read -r recipe; do
         devel/plasma6-kwayland|time/plasma6-knighttime|x11/plasma6-kglobalacceld|x11/plasma6-layer-shell-qt|\
         graphics/plasma6-aurorae|graphics/plasma6-breeze|sysutils/plasma6-libksysguard|\
         x11/plasma6-libkscreen|x11/plasma6-libplasma|x11/plasma6-plasma-activities|\
-        sysutils/plasma6-milou|x11/plasma6-kscreenlocker)
+        sysutils/plasma6-milou|x11/plasma6-kscreenlocker|\
+        x11/plasma6-kwin|x11/plasma6-kwin-qtwaylandscanner)
             version=6.8.4 ;;
         *) version=6.8.3 ;;
     esac
@@ -76,18 +77,19 @@ if (cd "$work" && "$make" -r -m / FAMILY=qt PKGPATH=x11/qt6-qtbase QTVERSION=6.1
 grep -q 'requires QTVERSION=6.12.1' "$work/old-qt.log"
 if (cd "$work" && "$make" -r -m / FAMILY=kf PKGPATH=devel/kf6-kconfig KF6VER=6.30.0) > "$work/old-kf.log" 2>&1; then exit 1; fi
 grep -q 'requires KF6VER=6.32.0' "$work/old-kf.log"
-if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-kwin PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
+if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-plasma-workspace PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/old-plasma.log"
 for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     graphics/plasma6-plasma-workspace-wallpapers x11/plasma6-kdecoration \
     devel/plasma6-kwayland time/plasma6-knighttime x11/plasma6-kglobalacceld x11/plasma6-layer-shell-qt \
     graphics/plasma6-aurorae graphics/plasma6-breeze sysutils/plasma6-libksysguard \
     x11/plasma6-libkscreen x11/plasma6-libplasma x11/plasma6-plasma-activities \
-    sysutils/plasma6-milou x11/plasma6-kscreenlocker; do
+    sysutils/plasma6-milou x11/plasma6-kscreenlocker \
+    x11/plasma6-kwin x11/plasma6-kwin-qtwaylandscanner; do
     if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH="$recipe" PLASMAVER=6.8.3) > "$work/old-qualified-plasma.log" 2>&1; then exit 1; fi
     grep -q 'requires PLASMAVER=6.8.4' "$work/old-qualified-plasma.log"
 done
-if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-kwin PLASMAVER=6.8.4) > "$work/new-unqualified-plasma.log" 2>&1; then exit 1; fi
+if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-plasma-workspace PLASMAVER=6.8.4) > "$work/new-unqualified-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/new-unqualified-plasma.log"
 if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-unprepared) > "$work/unprepared-plasma.log" 2>&1; then exit 1; fi
 grep -q 'is not prepared' "$work/unprepared-plasma.log"
