@@ -1,0 +1,43 @@
+Update the openssl release.
+
+--- a/security/openssl/Makefile
++++ b/security/openssl/Makefile
+@@ -3,8 +3,7 @@
+ # Remember to upload-distfiles when updating OpenSSL -- otherwise it
+ # is not possible for users who have bootstrapped without OpenSSL
+ # to install it and enable HTTPS fetching.
+-DISTNAME=	openssl-4.1.0
+-PKGREVISION=	3
++DISTNAME=	openssl-4.1.1
+ CATEGORIES=	security
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=openssl/}
+ GITHUB_RELEASE=	${DISTNAME}
+@@ -40,7 +39,6 @@
+ SUBST_STAGE.ember-prefix=	pre-configure
+ SUBST_FILES.ember-prefix=	crypto/defaults.c
+ .if ${OPSYS} == "Darwin"
+-PKGREVISION=		4
+ # libcrypto resolves the standard paths relative to its installed image.
+ BUILD_MAKE_FLAGS+=	MODULESDIR=/usr/pkg/lib/ossl-modules
+ BUILD_MAKE_FLAGS+=	OPENSSLDIR=${PKG_SYSCONFDIR:S,^${PREFIX}/etc/openssl$,/usr/pkg/etc/openssl,}
+@@ -190,9 +188,5 @@
+ 		${DESTDIR}${PREFIX}/share/examples/openssl
+ 
+ .include "../../mk/dlopen.buildlink3.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
+-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
+-PKGREVISION=	4	# Record the base libc SONAME.
+-.endif
+ 
+ .include "../../mk/bsd.pkg.mk"
+--- a/security/openssl/distinfo
++++ b/security/openssl/distinfo
+@@ -2,5 +2,5 @@
+ 
+-BLAKE2s (openssl-4.1.0.tar.gz) = 2cd563796909379a598eb8874b44d258f5193d83a7e0b130aa2b929732001825
+-SHA512 (openssl-4.1.0.tar.gz) = bb8f3c47955735253c161b412bd916401afa713736ebe38f12419a1cac0af6ea6db3523853dbd3073b90ab1beec8e0465355801b228386f2027b4ba47adf4869
+-Size (openssl-4.1.0.tar.gz) = 55738000 bytes
++BLAKE2s (openssl-4.1.1.tar.gz) = 5e137cd1c9878fe1708cb4eb7b7918b50d3ce3237dc1237dd5038e2de73d91ea
++SHA512 (openssl-4.1.1.tar.gz) = 2199b86eb2a40b9b033645cb15e303da3f1618d21b146d9047e727b12ad4529615bb659edeaf43079d3921936c38247c3dd89b8a01171d2b70d9ef114ff85956
++Size (openssl-4.1.1.tar.gz) = 55863916 bytes
+ SHA1 (patch-Configurations_unix-Makefile.tmpl) = 499134197500952e033bdfad5ffe97616b403a8d
