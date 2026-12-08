@@ -15,7 +15,7 @@ mkdir "$out"
 for name in ruckig ffmpeg osqp libxml2; do
     case "$name" in
     ruckig) helper=$ports/probes/ruckig/cross-build.sh; archive=ruckig-0.19.4.tar.gz;;
-    ffmpeg) helper=$ports/profiles/common-media/cross/build-ffmpeg-cpu.sh; archive=ffmpeg-9.0.2.tar.xz;;
+    ffmpeg) helper=$ports/profiles/common-media/cross/build-ffmpeg-cpu.sh; archive=ffmpeg-9.1.tar.xz;;
     osqp) helper=$ports/probes/osqp/cross-build.sh; archive=osqp-1.0.0.tar.gz;;
     libxml2) helper=$ports/profiles/common-media/cross/build-libxml2.sh; archive=libxml2-2.15.4.tar.xz;;
     esac

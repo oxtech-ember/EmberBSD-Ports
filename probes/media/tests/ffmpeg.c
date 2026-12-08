@@ -204,7 +204,7 @@ main(int argc, char **argv)
 	alarm(30);
 	require(argc == 2 || (argc == 4 && strcmp(argv[1], "--read") == 0),
 	    "usage: ffmpeg-contract FILE | --read FILE TRUSTED_BYTE_LENGTH");
-	require(strcmp(av_version_info(), "9.0.2") == 0, "runtime version 9.0.2");
+	require(strcmp(av_version_info(), "9.1") == 0, "runtime version 9.1");
 	require(avcodec_version() == LIBAVCODEC_VERSION_INT &&
 	    avformat_version() == LIBAVFORMAT_VERSION_INT &&
 	    avutil_version() == LIBAVUTIL_VERSION_INT, "header/runtime agreement");

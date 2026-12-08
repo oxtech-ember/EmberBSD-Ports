@@ -6,7 +6,7 @@ The existing native `video(4)` framework supplies capture devices only.
 A CIX codec driver must own separate input/output queues, firmware,
 interrupts and DMA lifetimes before hardware acceptance can start.
 
-The common provider remains FFmpeg 9.0.2 and GStreamer 1.28.9.
+The common provider uses FFmpeg 9.1 and GStreamer 1.28.9.
 Their original archive URLs and hashes are in [sources.tsv](../sources.tsv).
 No older vendor fork or retired DKMS module replaces these providers.
 The changes and diagnostics are AI-assisted EmberBSD work.

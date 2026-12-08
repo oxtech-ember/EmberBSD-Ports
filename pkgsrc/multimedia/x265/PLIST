@@ -4,5 +4,5 @@ include/x265.h
 include/x265_config.h
 lib/libx265.a
 lib/libx265.so
-lib/libx265.so.216
+lib/libx265.so.217
 lib/pkgconfig/x265.pc

@@ -1,10 +1,9 @@
 # $NetBSD: Makefile,v 1.47 2026/06/27 22:53:56 he Exp $
 
-DISTNAME=	x265_4.2
+DISTNAME=	x265_4.3
 PKGNAME=	${DISTNAME:S/_/-/}
-PKGREVISION=	2
 CATEGORIES=	multimedia
-MASTER_SITES=	https://bitbucket.org/multicoreware/x265_git/downloads/
+MASTER_SITES=	https://github.com/Multicorewareinc/x265/releases/download/${PKGVERSION_NOREV}/
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://www.x265.org/
@@ -41,11 +40,6 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_SYSTEM_PROCESSOR:STRING=${MACHINE_ARCH}
 
 .include "../../devel/cmake/build.mk"
 .include "../../mk/atomic64.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	3	# Record the base libc SONAME.
-.endif
-
 NASM_STATIC_ARCHIVES=	lib/libx265.a
 .include "../../devel/nasm/file-symbols.mk"
 .include "../../mk/bsd.pkg.mk"

@@ -39,8 +39,5 @@ CONFIGURE_ARGS+=	--disable-asm
 CONFIGURE_ARGS+=	--arch=${MACHINE_ARCH}
 
 .include "../../multimedia/ffmpeg9/Makefile.common"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	16
-.endif
 
 .include "../../mk/bsd.pkg.mk"

@@ -20,9 +20,9 @@ Report feature and target options without producer paths in the installed librar
      sys_time_h
      sys_un_h
      sys_videoio_h
-@@ -2645,7 +2646,6 @@
-     inline_asm_labels
+@@ -2584,7 +2584,6 @@
      inline_asm_nonlocal_labels
+     loongson_mmi_mnemonics
      pragma_deprecated
 -    rsync_contimeout
      symver_asm_label

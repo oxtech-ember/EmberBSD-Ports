@@ -29,14 +29,20 @@ Complete [base/bad plugin packages](gstreamer-plugins.md) now pass bounded
 CM5 introspection, conversion and parser checks; other plugin packages remain separate.
 The complete [LAME 4.0 MP3 dependency](lame.md) cross-builds with GCC 16;
 encoding, Unicode tags and decoding passed a bounded installed check on CM5.
-The [x265 4.2 cross recipe](x265.md) also preserves its full package; CM5 NEON
+The [x265 4.3 cross recipe](x265.md) also preserves its full package; CM5 NEON
 and scalar streams decode independently to the exact source pixels.
 The complete [PulseAudio 17.0 package](pulseaudio.md), together with
 [TDB and libdaemon](audio-dependencies.md), now has cross-build and bounded CM5
 acceptance. PulseAudio passes locale/buffer regressions and exact null-sink PCM
 playback/capture; this does not validate physical audio output.
 
-This profile moves Plasma's media consumers to one **FFmpeg 9.0.2** package.
+This profile uses one **FFmpeg 9.1** package for Plasma media consumers.
+FFmpeg published the [9.1 source release](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz)
+on 2026-11-20. Verify its signature with the release key fingerprint from
+the [FFmpeg download page](https://ffmpeg.org/download.html).
+FFmpeg 9.1 includes the T.35, PSSH, empty-search, HDR saturation, and RTSP
+redirect changes previously carried as backports. Ports retains its audio,
+RTP, V4L2, and packaging changes.
 Qt Multimedia 6.12 and KFileMetadata both select `multimedia/ffmpeg9`.
 The complete Qt Multimedia package now passes an [installed CM5 player check](../../probes/plasma-mobile/toolkit/tests/qt-multimedia/README.md)
 with exact software-decoded pixels and failure controls.
@@ -104,8 +110,7 @@ VP8/VP9, MP3, Opus, Vorbis, Theora, Speex, subtitles, fonts, WebP, Blu-ray,
 GnuTLS and X11 options remain. Base bzip2/xz/zlib/XML support is explicit.
 Freetype also selects HarfBuzz, needed by current drawtext. The buildlink
 closure now follows the actual codec/SSL options, including aom/dav1d,
-rather than checking the nonexistent `av1` option. The existing `ffplay9`
-consumer explicitly enables its buildlinked SDL2 with autodetection disabled.
+rather than checking the nonexistent `av1` option. Ports uses SDL3. FFmpeg 9.1 still requires SDL2 for FFplay, so the export omits FFplay.
 
 The optional `rpi` option retains MMAL; FFmpeg9 removed OpenMAX and its old
 `--enable-omx-rpi` flag. This is not a Raspberry Pi hardware acceptance claim.

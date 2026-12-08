@@ -1,5 +1,5 @@
 # recipe	archive	sha256	original URL
-multimedia/ffmpeg9	ffmpeg-9.0.2.tar.xz	8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e	https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+multimedia/ffmpeg9	ffmpeg-9.1.tar.xz	1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433	https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
 multimedia/gstreamer1	gstreamer-1.28.9.tar.xz	6dbf744f583131a34845cc641e803843766a9ba80ce00378a9043fd6d8d5fb38	https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-1.28.9.tar.xz
 multimedia/gst-plugins1-base	gst-plugins-base-1.28.9.tar.xz	c1fda668b520e6aef763c0eb962c032c9fe52bce322e8b00c69b4e9e847bddc1	https://gstreamer.freedesktop.org/src/gst-plugins-base/gst-plugins-base-1.28.9.tar.xz
 multimedia/gst-plugins1-good	gst-plugins-good-1.28.9.tar.xz	e518cd97483706a252e95e60312a22d23dec6f5e7673af6f5bde719c3a9ca7f4	https://gstreamer.freedesktop.org/src/gst-plugins-good/gst-plugins-good-1.28.9.tar.xz
@@ -10,7 +10,7 @@ multimedia/gst-plugins1-editing-services	gst-editing-services-1.28.9.tar.xz	23ca
 multimedia/py-gstreamer1	gst-python-1.28.9.tar.xz	e6ad2658fad5b96d99af72ceec7e48995ff792fbda438d34486d189ce047718a	https://gstreamer.freedesktop.org/src/gst-python/gst-python-1.28.9.tar.xz
 net/gst-rtsp-server	gst-rtsp-server-1.28.9.tar.xz	b87ed564d857a226a3135bd2c42eae7b40eb64031cb9cbce124722af92cc8b9d	https://gstreamer.freedesktop.org/src/gst-rtsp-server/gst-rtsp-server-1.28.9.tar.xz
 audio/lame	lame-4.0.tar.gz	3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb	https://downloads.sourceforge.net/project/lame/lame/4.0/lame-4.0.tar.gz
-multimedia/x265	x265_4.2.tar.gz	40b1ea0453e0309f0eba934e0ddf533f8f6295966679e8894e8f1c1c8d5e1210	https://bitbucket.org/multicoreware/x265_git/downloads/x265_4.2.tar.gz
+multimedia/x265	x265_4.3.tar.gz	83c53e4c8bbb8f1e33ed59e10a7d621d1d7801ca853910c3eb41f038b8ffb121	https://github.com/Multicorewareinc/x265/releases/download/4.3/x265_4.3.tar.gz
 multimedia/libaom	libaom-3.15.2.tar.gz	67bb54b245f33ed98600e08269e6139986e48114e14042474ddd8885801dfddc	https://storage.googleapis.com/aom-releases/libaom-3.15.2.tar.gz
 audio/pulseaudio	pulseaudio-17.0.tar.xz	053794d6671a3e397d849e478a80b82a63cb9d8ca296bd35b73317bb5ceb87b5	https://freedesktop.org/software/pulseaudio/releases/pulseaudio-17.0.tar.xz
 multimedia/libvpx	libvpx-1.17.0.tar.gz	1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a	https://github.com/webmproject/libvpx/archive/v1.17.0.tar.gz

@@ -5,8 +5,8 @@ BUILDLINK_TREE+=	ffmpeg9
 .if !defined(FFMPEG9_BUILDLINK3_MK)
 FFMPEG9_BUILDLINK3_MK:=
 
-BUILDLINK_API_DEPENDS.ffmpeg9+=	ffmpeg9>=9.0.2
-BUILDLINK_ABI_DEPENDS.ffmpeg9?=	ffmpeg9>=9.0.2
+BUILDLINK_API_DEPENDS.ffmpeg9+=	ffmpeg9>=9.1
+BUILDLINK_ABI_DEPENDS.ffmpeg9?=	ffmpeg9>=9.1
 BUILDLINK_PKGSRCDIR.ffmpeg9?=	../../multimedia/ffmpeg9
 
 pkgbase := ffmpeg9

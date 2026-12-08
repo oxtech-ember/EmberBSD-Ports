@@ -58,7 +58,7 @@ run() {
         PKG_BUILD_OPTIONS.ffmpeg9='ass aom bluray freetype fontconfig gnutls lame libvpx libwebp opus speex theora vorbis x264 x265 xvid x11' \
         USE_BUILTIN.pthread=yes H_PTHREAD=/usr/include/pthread.h "$@"
 }
-for recipe in multimedia/ffmpeg9 multimedia/ffplay9 multimedia/qt6-qtmultimedia sysutils/kf6-kfilemetadata; do
+for recipe in multimedia/ffmpeg9 multimedia/qt6-qtmultimedia sysutils/kf6-kfilemetadata; do
     run "$recipe" show-depends > "$work/${recipe##*/}-depends.txt" 2>&1
     for variable in PKGNAME PKG_FAIL_REASON PKG_OPTIONS CONFIGURE_ARGS; do
         run "$recipe" show-var VARNAME="$variable" > "$work/${recipe##*/}-$variable.txt" 2>&1
@@ -73,10 +73,9 @@ recipe_version() {
 }
 ffmpeg=$(recipe_version multimedia/ffmpeg9)
 grep -x "ffmpeg9-$ffmpeg" "$work/ffmpeg9-PKGNAME.txt"
-grep -F -- '--enable-sdl2' "$work/ffplay9-CONFIGURE_ARGS.txt" >/dev/null
-grep -F -- '--enable-ffplay' "$work/ffplay9-CONFIGURE_ARGS.txt" >/dev/null
-for recipe in ffplay9 qt6-qtmultimedia kf6-kfilemetadata; do
-    grep -F 'ffmpeg9>=9.0.2:../../multimedia/ffmpeg9' "$work/$recipe-depends.txt"
+[ ! -d "$tree/multimedia/ffplay9" ]
+for recipe in qt6-qtmultimedia kf6-kfilemetadata; do
+    grep -F 'ffmpeg9>=9.1:../../multimedia/ffmpeg9' "$work/$recipe-depends.txt"
 done
 for option in ass aom bluray freetype fontconfig gnutls lame libvpx libwebp opus speex theora vorbis x264 x265 xvid x11; do
     grep -w "$option" "$work/ffmpeg9-PKG_OPTIONS.txt" >/dev/null

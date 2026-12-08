@@ -2,7 +2,7 @@
 
 Upstream stable release pages checked on 2026-10-07:
 
-- [FFmpeg 9.0.2](https://ffmpeg.org/download.html), released 2026-09-18.
+- [FFmpeg 9.1](https://ffmpeg.org/download.html), released 2026-11-20.
 - [GStreamer 1.28.7](https://gstreamer.freedesktop.org/releases/1.28/), released 2026-09-07.
 - [OpenCV 5.0.0](https://github.com/opencv/opencv/releases/tag/5.0.0),
   confirmed as the latest stable release on 2026-10-07.

@@ -23,7 +23,7 @@ e = importlib.util.module_from_spec(spec); spec.loader.exec_module(e)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp).resolve(); host = root/'host'; target = root/'sysroot'; buildlink = root/'buildlink'
     pkgpath = 'multimedia/ffmpeg9'; modules = ('libavcodec', 'libavformat', 'libavutil')
-    hp = host/'pkgdb/ffmpeg9-9.0.2nb7'; tp = target/'usr/pkg/pkgdb/ffmpeg9-9.0.2nb7'
+    hp = host/'pkgdb/ffmpeg9-9.1'; tp = target/'usr/pkg/pkgdb/ffmpeg9-9.1'
     for pkg, suffix in ((hp, '.dylib'), (tp, '.so')):
         pkg.mkdir(parents=True)
         entries = [entry for name in modules for entry in
@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     environments = []
     def capture(command, env):
         environments.append(env)
-        return SimpleNamespace(stdout=b'63.1\n63.1\n61.1\n')
+        return SimpleNamespace(stdout=b'63.24\n63.16\n61.19\n')
     sdk = {'paths':paths, 'process': SimpleNamespace(capture=capture)}
     native = SimpleNamespace(tool=lambda role: '/selected/'+role, host={'os':'Darwin'})
     options = SimpleNamespace(shared_ffmpeg=True, host_prefix=host, sysroot=target,

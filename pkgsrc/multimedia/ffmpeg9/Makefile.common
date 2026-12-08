@@ -2,12 +2,10 @@
 # used by multimedia/ffmpeg9/Makefile
 # used by multimedia/ffplay9/Makefile
 
-DISTNAME=	ffmpeg-9.0.2
-# nb8: the libav*.pc files no longer name the build sysroot (target-pkgconfig.sh).
-PKGREVISION=	12	# Report public feature and target options.
+DISTNAME=	ffmpeg-9.1
 # Both ffmpeg9 and ffplay9 include this after their early MAKECONF parsing.
-.if ${DISTNAME} != "ffmpeg-9.0.2"
-PKG_FAIL_REASON+= "The common media profile requires the FFmpeg 9.0.2 recipe"
+.if ${DISTNAME} != "ffmpeg-9.1"
+PKG_FAIL_REASON+= "The common media profile requires the FFmpeg 9.1 recipe"
 .endif
 CATEGORIES=	multimedia
 MASTER_SITES=	https://www.ffmpeg.org/releases/

@@ -223,19 +223,19 @@ install_notices = lambda do |base, source_base, payload|
   end
   dependencies = []
   if %w[gst-bad gst-libav].include?(name)
-    copy.call('dependencies/x265/COPYING', dependency_notice.call('x265_4.2.tar.gz', 'COPYING'))
-    dependencies << {'archive' => 'x265_4.2.tar.gz', 'sha256' => pins.fetch('x265_4.2.tar.gz').fetch('sha256'), 'url' => pins.fetch('x265_4.2.tar.gz').fetch('url')}
+    copy.call('dependencies/x265/COPYING', dependency_notice.call('x265_4.3.tar.gz', 'COPYING'))
+    dependencies << {'archive' => 'x265_4.3.tar.gz', 'sha256' => pins.fetch('x265_4.3.tar.gz').fetch('sha256'), 'url' => pins.fetch('x265_4.3.tar.gz').fetch('url')}
   end
   if name == 'gst-libav'
     %w[COPYING.GPLv2 COPYING.GPLv3 COPYING.LGPLv2.1 COPYING.LGPLv3 LICENSE.md].each do |file|
-      copy.call('dependencies/ffmpeg9/' + file, dependency_notice.call('ffmpeg-9.0.2.tar.xz', file))
+      copy.call('dependencies/ffmpeg9/' + file, dependency_notice.call('ffmpeg-9.1.tar.xz', file))
     end
-    dependencies << {'archive' => 'ffmpeg-9.0.2.tar.xz', 'sha256' => pins.fetch('ffmpeg-9.0.2.tar.xz').fetch('sha256'), 'url' => pins.fetch('ffmpeg-9.0.2.tar.xz').fetch('url')}
+    dependencies << {'archive' => 'ffmpeg-9.1.tar.xz', 'sha256' => pins.fetch('ffmpeg-9.1.tar.xz').fetch('sha256'), 'url' => pins.fetch('ffmpeg-9.1.tar.xz').fetch('url')}
   end
   notice = "Original source copyrights and licence texts are retained.\nSOURCE records the verified archive and selected patch inputs.\n"
-  notice += "The selected x265 module links x265 4.2 under GPL-2.0-or-later.\nThe upstream x265 plugin reports GPL for this linked module.\n" if name == 'gst-bad'
+  notice += "The selected x265 module links x265 4.3 under GPL-2.0-or-later.\nThe upstream x265 plugin reports GPL for this linked module.\n" if name == 'gst-bad'
   if name == 'gst-libav'
-    notice += "The wrapper retains its upstream LGPL COPYING text.\nThis profile links FFmpeg 9.0.2 built with --enable-gpl, --enable-version3 and x265.\nThe selected FFmpeg libraries are GPL-3.0-or-later; x265 is GPL-2.0-or-later.\nGST_LIBAV_ENABLE_GPL makes this linked plugin report GPL.\nThe upstream wrapper licence does not describe the complete linked profile.\nDependency COPYING texts are retained below dependencies/.\n"
+    notice += "The wrapper retains its upstream LGPL COPYING text.\nThis profile links FFmpeg 9.1 built with --enable-gpl, --enable-version3 and x265.\nThe selected FFmpeg libraries are GPL-3.0-or-later; x265 is GPL-2.0-or-later.\nGST_LIBAV_ENABLE_GPL makes this linked plugin report GPL.\nThe upstream wrapper licence does not describe the complete linked profile.\nDependency COPYING texts are retained below dependencies/.\n"
   end
   copy.call('NOTICE.emberbsd', notice)
   manifest = inputs.merge('component' => name, 'url' => pin.fetch('url'),

@@ -1,0 +1,20 @@
+$NetBSD$
+
+Retain strict error recognition for missing MOV metadata track references.
+Origin: EmberBSD. This preserves the behavior of the previous T.35 backport.
+
+--- libavformat/mov.c
++++ libavformat/mov.c
+@@ -12176,7 +12176,11 @@
+ 
+             st_ref = mov_find_reference_track(s, st, tag->id, tag->nb_id, 0);
+             if (!st_ref) {
+-                av_log(s, AV_LOG_WARNING, "Failed to find referenced stream\n");
++                const int strict = s->error_recognition & AV_EF_EXPLODE;
++                av_log(s, strict ? AV_LOG_ERROR : AV_LOG_WARNING,
++                       "Failed to find referenced stream\n");
++                if (strict)
++                    return AVERROR_INVALIDDATA;
+                 continue;
+             }
+ 

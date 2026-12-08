@@ -16,7 +16,11 @@ case "$jobs" in ''|0|*[!0-9]*) exit 2;; esac
 profile=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
 recipes=$(CDPATH= cd -- "$profile/../../pkgsrc" && pwd -P)
 recipe=$recipes/multimedia/x265
-archive=$archives/x265_4.2.tar.gz
+archive_name=$(awk '$1=="multimedia/x265"{print $2}' "$profile/sources.tsv")
+case "$archive_name" in x265_*.tar.gz) ;; *) exit 2;; esac
+version=${archive_name#x265_}
+version=${version%.tar.gz}
+archive=$archives/$archive_name
 hash=$(awk '$1=="multimedia/x265"{print $3}' "$profile/sources.tsv")
 [ "${#hash}" = 64 ]
 printf '%s  %s\n' "$hash" "$archive" | sha256sum -c -
@@ -76,7 +80,7 @@ cmake -S "$out/source/source" -B "$out/build" -G Ninja "$@" \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_INSTALL_LIBDIR=lib \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
     -DENABLE_PIC=ON -DENABLE_SHARED=ON -DENABLE_CLI=ON -DENABLE_TESTS=ON \
-    -DENABLE_LIBNUMA=OFF -DX265_VERSION=4.2 -DX265_LATEST_TAG=4.2 \
+    -DENABLE_LIBNUMA=OFF -DX265_VERSION="$version" -DX265_LATEST_TAG="$version" \
     > "$out/logs/configure.log" 2>&1
 cmake --build "$out/build" --parallel "$jobs" > "$out/logs/build.log" 2>&1
 DESTDIR="$out/stage" cmake --install "$out/build" > "$out/logs/install.log" 2>&1
@@ -88,4 +92,4 @@ if [ "$mode" = native ]; then
     mkdir -p "$prefix"
     cp -a "$stage/." "$prefix/"
 fi
-printf 'Staged x265 4.2 (%s): %s\n' "$mode" "$stage"
+printf 'Staged x265 %s (%s): %s\n' "$version" "$mode" "$stage"

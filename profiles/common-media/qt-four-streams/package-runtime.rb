@@ -126,8 +126,8 @@ external = {
   /\Alibpcre2-/ => 'pcre2-10.49',
   /\Alib(?:glib|gobject|gio|gmodule|gthread)-2\.0\.so/ => 'glib2-cpu-2.90.2',
   /\Alibffi\.so/ => 'libffi-3.8.3',
-  /\Alib(?:avcodec|avformat|avutil|avfilter|avdevice|swscale|swresample)\.so/ => 'ffmpeg9-9.0.2nb2',
-  /\Alibx265\.so/ => 'x265-4.2', /\Alibxml2\.so/ => 'libxml2-2.15.4nb1'
+  /\Alib(?:avcodec|avformat|avutil|avfilter|avdevice|swscale|swresample)\.so/ => 'ffmpeg9-9.1',
+  /\Alibx265\.so/ => 'x265-4.3', /\Alibxml2\.so/ => 'libxml2-2.15.4nb1'
 }
 providers = {}
 packages.each do |package|

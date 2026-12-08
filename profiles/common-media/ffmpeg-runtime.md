@@ -1,6 +1,6 @@
 # FFmpeg 9 software media on EmberBSD
 
-The full FFmpeg 9.0.2 package uses the selected SDK target compiler and
+The full FFmpeg 9.1 package uses the selected SDK target compiler and
 installs into the common EmberBSD sysroot. The AArch64 package uses Clang.
 Normal external codecs, filters, tools, headers and
 libraries remain enabled. CM5 acceptance covers short file-based software

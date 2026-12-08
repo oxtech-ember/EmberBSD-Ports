@@ -7,7 +7,7 @@ generated support retain their original licenses. See the [media profile](../../
 
 ## Clock and parser position
 
-Prerequisites are a configured GCC16 FFmpeg 9.0.2 build, its matching installed
+Prerequisites are a configured GCC16 FFmpeg 9.1 build, its matching installed
 prefix, Ruby on the development host, and Valgrind for native execution.
 `SOURCE` is the actual FFmpeg source tree and `BUILD` contains `config.h` and
 `ffbuild/config.mak`. `PREFIX` contains `include/ffmpeg9` and `lib/ffmpeg9`.

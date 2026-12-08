@@ -11,9 +11,9 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
 --- configure.orig
 +++ configure
 @@ -3566,7 +3566,8 @@
- vaapi_encode_deps="vaapi"
  vulkan_1_4_deps="vulkan"
  vulkan_encode_deps="vulkan"
+ vulkan_seg_gather_deps="vulkan spirv_compiler"
 -v4l2_m2m_deps="linux_videodev2_h sem_timedwait"
 +v4l2_m2m_deps="sem_timedwait"
 +v4l2_m2m_deps_any="linux_videodev2_h sys_videoio_h"

@@ -24,7 +24,7 @@ xmllint --noout "$out/invalid.xml" > "$out/xml-invalid.log" 2>&1 || status=$?
 [ "$status" = 4 ]
 grep -q 'Opening and ending tag mismatch' "$out/xml-invalid.log"
 pkg_add "$package"
-pkg_info -e ffmpeg9-9.0.2
+pkg_info -e ffmpeg9-9.1
 pkg_info -q -f ffmpeg9 > "$out/contents.txt"
 grep -qx '@pkgdep libxml2-2.15.4nb1' "$out/contents.txt"
 pkg_admin check ffmpeg9 > "$out/integrity.txt"
@@ -40,9 +40,9 @@ if pkg_delete libxml2-2.15.4nb1 > "$out/dependency-removal.log" 2>&1; then
     echo 'Required dependency was removed.' >&2; exit 1
 fi
 pkg_info -e libxml2-2.15.4nb1
-pkg_delete ffmpeg9-9.0.2
+pkg_delete ffmpeg9-9.1
 [ ! -e /usr/pkg/bin/ffmpeg9 ] && [ ! -e /usr/pkg/lib/ffmpeg9/libavcodec.so.63 ] || exit 1
-if pkg_info -e ffmpeg9-9.0.2; then exit 1; fi
+if pkg_info -e ffmpeg9-9.1; then exit 1; fi
 pkg_delete libxml2-2.15.4nb1
 [ ! -e /usr/pkg/lib/libxml2.so.16 ]
 pkg_add "$xml"

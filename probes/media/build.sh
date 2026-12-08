@@ -69,7 +69,7 @@ PATH="$work/build-tools:$prefix/bin:$PATH"
 export PKG_CONFIG_PATH LD_LIBRARY_PATH PATH
 mkdir "$work/ffmpeg-build"
 cd "$work/ffmpeg-build"
-run ffmpeg-configure "$work/src/ffmpeg-9.0.2/configure" \
+run ffmpeg-configure "$work/src/ffmpeg-9.1/configure" \
     --prefix="$prefix" --enable-shared --disable-static --enable-rpath --enable-pic \
     --disable-debug --disable-doc --disable-autodetect --disable-network \
     --disable-avdevice --disable-everything \
@@ -96,8 +96,8 @@ run gst-base-build ninja -C "$work/gst-base-build" -j "$jobs"
 run gst-base-install ninja -C "$work/gst-base-build" install
 mkdir -p "$prefix/share/ember-media/licenses"
 cp "$recipe/sources.tsv" "$recipe/PROVENANCE.md" "$prefix/share/ember-media/"
-cp "$work/src/ffmpeg-9.0.2/COPYING.LGPLv2.1" "$prefix/share/ember-media/licenses/FFmpeg-LGPLv2.1"
-cp "$work/src/ffmpeg-9.0.2/LICENSE.md" "$prefix/share/ember-media/licenses/FFmpeg-LICENSE.md"
+cp "$work/src/ffmpeg-9.1/COPYING.LGPLv2.1" "$prefix/share/ember-media/licenses/FFmpeg-LGPLv2.1"
+cp "$work/src/ffmpeg-9.1/LICENSE.md" "$prefix/share/ember-media/licenses/FFmpeg-LICENSE.md"
 cp "$work/src/gstreamer-1.28.7/COPYING" "$prefix/share/ember-media/licenses/GStreamer-COPYING"
 cp "$work/src/gst-plugins-base-1.28.7/COPYING" "$prefix/share/ember-media/licenses/Gst-base-COPYING"
 echo "Installed current media profile in $prefix; run test.sh next."

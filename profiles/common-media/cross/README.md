@@ -1,6 +1,6 @@
 # GCC16 FFmpeg CPU cross package
 
-Linux GCC 16.2.0 cross-builds FFmpeg 9.0.2 for EmberBSD AArch64. The installed
+Linux GCC 16.2.0 cross-builds FFmpeg 9.1 for EmberBSD AArch64. The installed
 package passes exact file-codec checks in QEMU on 2026-10-14. It includes both
 CLI programs, all seven library interfaces, static archives, headers, examples
 and non-HTML documentation. Its 252 files match the canonical FFmpeg9 PLIST.
@@ -35,7 +35,7 @@ existing-work preservation and corrupt-archive rejection for all four helpers.
     /absolute/cache/libxml2-2.15.4.tar.xz /absolute/new-xml-output
 # Copy new-xml-output/stage/usr/pkg into the selected task sysroot's usr/pkg.
 ./build-ffmpeg-cpu.sh /absolute/gcc16-prefix /absolute/emberbsd-sysroot \
-    /absolute/cache/ffmpeg-9.0.2.tar.xz /absolute/new-ffmpeg-output
+    /absolute/cache/ffmpeg-9.1.tar.xz /absolute/new-ffmpeg-output
 ```
 
 [sources.tsv](../sources.tsv) and [dependencies.tsv](dependencies.tsv) pin

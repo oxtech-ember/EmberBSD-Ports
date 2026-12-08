@@ -1,6 +1,6 @@
 # Native media developer profile
 
-Build **FFmpeg 9.0.2** and **GStreamer 1.28.7** as installed development
+Build **FFmpeg 9.1** and **GStreamer 1.28.7** as installed development
 libraries on EmberBSD. The C consumers encode and validate deterministic
 video, exchange timestamped application buffers, read a raw video file and
 handle end-of-stream and invalid input. An optional second stage enables
