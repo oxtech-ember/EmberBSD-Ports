@@ -38,7 +38,7 @@ TOOL_DEPENDS+= gperf-[0-9]*:../../devel/gperf
 # The selected native flatc generates target headers during the build.
 TOOL_DEPENDS+= flatbuffers>=25.12.19.1:../../devel/flatbuffers
 TOOL_DEPENDS+= crc32c>=1.1.2:../../devel/crc32c
-TOOL_DEPENDS+= libsrtp>=2.8.1:../../security/libsrtp
+TOOL_DEPENDS+= libsrtp>=2.8.3:../../security/libsrtp
 TOOL_DEPENDS+= libyuv>=0.0.1978:../../multimedia/libyuv
 
 TOOL_DEPENDS+= expat>=2.10.0nb1:../../textproc/expat
