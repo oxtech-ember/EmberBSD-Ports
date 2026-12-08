@@ -712,19 +712,14 @@ class ExportTests(unittest.TestCase):
         self.assertEqual((destination / 'plain').read_bytes(), b'one\ntwo\nthree\n')
         self.assertFalse(list(self.work.glob('.pkgsrc-export-*')))
 
-    def test_standalone_entries_refuse_unrelated_selectors(self):
-        root = HERE.parents[1]
-        entries = [[sys.executable, '-B', str(root / 'scripts/prepare-pkgsrc.py')],
-                   [sys.executable, '-B', str(root / 'probes/lxqt/prepare-pkgsrc.py')]]
-        for number, entry in enumerate(entries):
-            destination = self.work / ('refused-' + str(number))
-            argv = entry + [str(destination), '--sdk-source', '/not-opened',
-                            '--host-prefix', '/not-opened', '--descriptor', '/not-opened']
-            done = subprocess.run(argv, env=os.environ,
-                                  capture_output=True, text=True)
-            self.assertEqual(done.returncode, 2)
-            self.assertIn('unrecognized arguments: --descriptor', done.stderr)
-            self.assertFalse(destination.exists())
+    def test_entry_refuses_unrelated_selectors(self):
+        destination = self.work / 'refused'
+        argv = [sys.executable, '-B', str(HERE.parents[1] / 'scripts/prepare-pkgsrc.py'), str(destination),
+                '--sdk-source', '/not-opened', '--host-prefix', '/not-opened', '--descriptor', '/not-opened']
+        done = subprocess.run(argv, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('unrecognized arguments: --descriptor', done.stderr)
+        self.assertFalse(destination.exists())
 
     def test_real_git_archive_binary_apply_modes_and_links(self):
         git = self.selected.command('git')[0]

@@ -80,7 +80,7 @@ class StageLockCollectionTests(unittest.TestCase):
                     '_PKG_DBDIR': os.environ['TEST_TARGET_DB'],
                     '_HOST_PKG_DBDIR': os.environ['TEST_NATIVE_DB'],
                     'PACKAGES': os.environ['TEST_PACKAGES'],
-                    'WRKOBJDIR': os.environ['TEST_WORK'],
+                    'WRKOBJDIR': '',
                     'EMBERBSD_HOST_PYTHON': os.environ['TEST_HOST_PYTHON'],
                     'EMBERBSD_SDK_SOURCE': os.environ['TEST_SDK'],
                 }
@@ -179,7 +179,7 @@ class StageLockCollectionTests(unittest.TestCase):
             'BMAKE': str(self.fake_bmake), 'MAKECONF': str(self.makeconf),
             'PKGSRCDIR': str(self.pkgsrc), 'CROSS_BULK_CPUS': '2',
             'CROSS_BULK_JOBS': '2', 'CROSS_BULK_SHARED_BUILD': 'no',
-            'CROSS_BULK_VARS_CACHE': 'no', 'CROSS_BULK_TRASH': 'no',
+            'CROSS_BULK_VARS_CACHE': 'no',
             'TEST_HOST_PYTHON': str(self.host_python), 'TEST_SDK': str(self.sdk),
             'TEST_PKG_ADD': str(self.pkg_add), 'TEST_PKG_INFO': str(self.pkg_info),
             'TEST_TARGET_DB': str(self.target_db), 'TEST_NATIVE_DB': str(self.native_db),

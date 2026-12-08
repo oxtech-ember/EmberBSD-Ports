@@ -199,7 +199,7 @@ case "\$target" in
             PACKAGES) echo \$out/packages ;;
             PKG_INFO) echo \$out/pkg_info ;;
             NATIVE_PKG_ADD_CMD) echo \$out/pkg_add ;;
-            WRKOBJDIR) echo \$out/work ;;
+            WRKOBJDIR) [ "\${NO_WRKOBJ:-no}" = yes ] || echo \$out/work ;;
             *) echo ;;
         esac ;;
     show-vars)
@@ -606,8 +606,8 @@ tsort "$out/long-edges" > "$out/long-state/order"
 : > "$out/long-state/blocked"
 : > "$out/long-state/skipped"
 : > "$out/sleep-requests"
-# The trash deleter sleeps too; trace only the scheduler's waits.
-CROSS_BULK_TRASH=no TRACE_SLEEP=yes WAIT_FOR_CAP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf \
+# The trash deleter sleeps too; without a WRKOBJDIR trace only the scheduler's waits.
+NO_WRKOBJ=yes TRACE_SLEEP=yes WAIT_FOR_CAP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf \
     PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=1 \
     run_bulk build "$out/long-state/order" "$out/long-state" > "$out/long.log" 2>&1 ||
     fail "long-worker wait pass: $(cat "$out/long.log")"

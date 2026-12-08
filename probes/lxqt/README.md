@@ -12,12 +12,7 @@ It retains the target plugin paths and fixes the backlight helper defects
 described below.
 It is AI-assisted EmberBSD work and has not been submitted upstream.
 
-The SDK controller for the tracked LXQt source export is pending. The standalone
-entry refuses execution. `export_lxqt(root, destination, selection=selection,
-runner=runner, scratch=scratch)` reuses the canonical callable inside an exact
-controller. It checks that every overlay file is tracked by the selected Git.
-It copies the overlay and records the source inventory. The caller owns work,
-child drainage and scratch cleanup. The common source export includes the LXQt packages and selects its ordinary X11 metapackage defaults. The probe supplies the Wayland session policy in its metapackage options.
+The common source export includes the LXQt packages and selects its ordinary X11 metapackage defaults. The probe supplies the Wayland session policy in its metapackage options.
 Include the common cross, graphics and media configuration in that order.
 Use the shared EmberBSD sysroot and GCC16 toolchain.
 Build ordinary packages with `bmake package`.

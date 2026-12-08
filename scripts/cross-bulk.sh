@@ -53,7 +53,7 @@
 # build that runs to its end then empties the trash before it returns; the
 # next build also removes what a stopped or crashed run left there. Without a
 # WRKOBJDIR, or for a WRKDIR on another file system, the clean step removes
-# the WRKDIR as before (CROSS_BULK_TRASH=no forces that).
+# the WRKDIR as before.
 #
 # A successful package's WRKDIR goes to the trash too, once its archive is
 # written and its install or replace succeeded. A failed package keeps its
@@ -1235,7 +1235,6 @@ dev_of()
 trash_init()
 {
     trash=
-    [ "${CROSS_BULK_TRASH:-yes}" != no ] || return 0
     wrkobj=$(var pkgtools/pkg_install WRKOBJDIR)
     case "$wrkobj" in /?*) ;; *) return 0 ;; esac
     mkdir -p "$wrkobj/.cross-bulk-trash" 2> /dev/null || return 0

@@ -747,9 +747,8 @@ background deleter per build removes the trash, one tree at a time with
 `ionice -c 3` where present), never follows a symbolic link out of it and
 stops with the build. A build that runs to its end then empties the trash
 before it returns, so the workdirs of its last packages do not stay on disk;
-the next build removes what a stopped or crashed run left. Without a `WRKOBJDIR`, for a
-`WRKDIR` on another file system, or with `CROSS_BULK_TRASH=no`, the clean step
-removes the old `WRKDIR` as before.
+the next build removes what a stopped or crashed run left. Without a `WRKOBJDIR` or for a
+`WRKDIR` on another file system, the clean step removes the old `WRKDIR` as before.
 A package whose `WRKDIR` went to the trash gets no clean step: every
 target-mode bmake run parses the package again, which takes seconds.
 A successful package's workdir is retired once its archive is written and its
