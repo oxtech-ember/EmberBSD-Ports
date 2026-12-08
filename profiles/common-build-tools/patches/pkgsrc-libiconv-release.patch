@@ -1,0 +1,31 @@
+Update the libiconv release.
+
+--- a/converters/libiconv/Makefile
++++ b/converters/libiconv/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	libiconv-1.19
+-PKGREVISION=	1
++DISTNAME=	libiconv-1.19.1
+ CATEGORIES=	converters
+@@ -54,9 +53,2 @@
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+-.  if ${MACHINE_ARCH} == "aarch64"
+-PKGREVISION=	3	# Rebuild with public host metadata.
+-.  elif ${MACHINE_ARCH} == "x86_64"
+-PKGREVISION=	2	# Record the base libc SONAME.
+-.  endif
+-.endif
+ 
+--- a/converters/libiconv/distinfo
++++ b/converters/libiconv/distinfo
+@@ -2,5 +2,5 @@
+ 
+-BLAKE2s (libiconv-1.19.tar.gz) = 114c8ff0a8db32dae15608c4577ee9d8c8f8f33387a769f8162c1305e89b01f4
+-SHA512 (libiconv-1.19.tar.gz) = 1e8150f9bca907579330cd9c44ebbee46a260271fbe8f50d5ee24a39ef29c8d254505e85c3409324f7440596da711a8bd49e89f848a6be0cb3238a58c24aaecd
+-Size (libiconv-1.19.tar.gz) = 5921103 bytes
++BLAKE2s (libiconv-1.19.1.tar.gz) = 4f7d9115a0f4c9fa951754bcc591c9f60022b6bc8366cfc1e30949269197f278
++SHA512 (libiconv-1.19.1.tar.gz) = 6e737df70a7f75791bb2425078488a2a630d9deb705821326e106b935114d750ba3cb14e294e29a76c306fb3b5424ae41f4adf63060674130e67bc01b12be531
++Size (libiconv-1.19.1.tar.gz) = 5895620 bytes
+ SHA1 (patch-src_Makefile.in) = c99ea1eb7e9ed9b841bdc3984dad951ece0ff661
