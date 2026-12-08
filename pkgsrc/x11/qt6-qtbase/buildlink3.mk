@@ -32,17 +32,10 @@ BUILDLINK_INCDIRS.qt6-qtbase+=	qt6/include
 BUILDLINK_LIBDIRS.qt6-qtbase+=	qt6/lib
 BUILDLINK_LIBDIRS.qt6-qtbase+=	qt6/plugins
 
-# XXX This is wrong -- we should get build-time executables via
-# TOOL_DEPENDS, not via buildlink3.  See
-# https://mail-index.netbsd.org/tech-pkg/2025/01/12/msg030374.html for
-# details.  We do this anyway for now as an expedient workaround for a
-# bug unearthed by hiding files in LOCALBASE from cmake and limiting it
-# to buildlink3.
-BUILDLINK_FILES.qt6-qtbase+=	qt6/bin/*
-BUILDLINK_FILES.qt6-qtbase+=	qt6/libexec/*
-BUILDLINK_FILES.qt6-qtbase+=	qt6/plugins/*/*/*/*
-# referred to from qt6/lib/cmake/Qt6ExampleIconsPrivate/Qt6ExampleIconsPrivateTargets.cmake
-BUILDLINK_FILES.qt6-qtbase+=	qt6/lib/objects-Release/ExampleIconsPrivate_resources_1/.qt/rcc/qrc_example_icons_init.cpp.o
+# CMake imports Qt Base tools, plugins and the example icon resource object.
+# Other Qt modules install files in the same directories.
+BUILDLINK_CONTENTS_FILTER.qt6-qtbase= \
+	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/(bin|libexec|plugins)/|^qt6/lib/objects-Release/ExampleIconsPrivate_resources_1/\.qt/rcc/qrc_example_icons_init\.cpp\.o$$)'
 
 # \todo Fix duplication with prefix coded in Makefile.common
 QTDIR=		${BUILDLINK_PREFIX.qt6-qtbase}/qt6

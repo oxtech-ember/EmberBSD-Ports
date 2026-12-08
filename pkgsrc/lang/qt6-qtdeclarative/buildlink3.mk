@@ -13,14 +13,10 @@ BUILDLINK_INCDIRS.qt6-qtdeclarative+=	qt6/include
 BUILDLINK_LIBDIRS.qt6-qtdeclarative+=	qt6/lib
 BUILDLINK_LIBDIRS.qt6-qtdeclarative+=	qt6/plugins
 
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/metatypes/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*/*/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*/*/*/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*/*/*/*/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*/*/*/*/*/*
-BUILDLINK_FILES.qt6-qtdeclarative+=	qt6/qml/*/*/*/*/*/.qt/*/*
+# QML plugins and metatypes from other packages share these directories.
+# Select Qt Declarative files from its installed package manifest.
+BUILDLINK_CONTENTS_FILTER.qt6-qtdeclarative= \
+	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/(qml|metatypes)/)'
 
 pkgbase:= qt6-qtdeclarative
 .include "../../mk/pkg-build-options.mk"
