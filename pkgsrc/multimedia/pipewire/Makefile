@@ -1,7 +1,7 @@
 # $NetBSD$
 # Origin: EmberBSD (AI-assisted), first port for the KWin screencast plugin.
 
-DISTNAME=	pipewire-1.6.11
+DISTNAME=	pipewire-1.6.12
 CATEGORIES=	multimedia
 MASTER_SITES=	https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/${PKGVERSION_NOREV}/
 
@@ -47,7 +47,6 @@ MESON_ARGS+=	-Dsession-managers=
 # EmberBSD 11 images on these architectures ship different base libcrypto ABIs.
 # Link the installed RAOP module to the common package on both images.
 .if ${OPSYS} == "NetBSD" && (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	1
 PREFER.openssl=	pkgsrc
 BUILDLINK_ABI_DEPENDS.openssl+=	openssl>=4.1.0
 MESON_ARGS+=	-Draop=enabled
@@ -78,10 +77,4 @@ CPPFLAGS+=	-I${BUILDLINK_PREFIX.libepoll-shim}/include/libepoll-shim
 .include "../../devel/glib2/buildlink3.mk"
 .include "../../sysutils/dbus/buildlink3.mk"
 .include "../../devel/libudev-bsd/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	2	# Reissue the withdrawn AArch64 package.
-.endif
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"

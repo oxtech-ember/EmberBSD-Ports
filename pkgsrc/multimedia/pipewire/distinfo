@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (pipewire-1.6.11.tar.gz) = e179ebf96605f6177ea93ec2d5e8a6462174efce84820cdfd4a18c13e89551f0
-SHA512 (pipewire-1.6.11.tar.gz) = 61db8c92d7d250048b4a091ff8672a29ac7ac699f930978510bbdb48e250b2c92bf26d9970703639f4bc1fea2c384b5e76fb5538c3bbb640399d8dd420644b0e
-Size (pipewire-1.6.11.tar.gz) = 2753629 bytes
+BLAKE2s (pipewire-1.6.12.tar.gz) = b8ba484e5f310d8b6325ae3ddd77cbd6ae0c57a05b3eedde74aa6f98607b0c38
+SHA512 (pipewire-1.6.12.tar.gz) = 4dc757e8d7538f5d7845f85ba2267943c849f4acec4af049127f2f690b0a97b6c81802277782d548b9143511b4b24732e61bcdd867d0fc10fe7196b8eb999533
+Size (pipewire-1.6.12.tar.gz) = 2760131 bytes
 SHA1 (patch-meson.build) = ca11e66416e656752fb18e913378fcc9c17ca4b5
 SHA1 (patch-spa_include_spa_support_log.h) = 82b2a9215d1730dbb1aae5770686852d6124e663
 SHA1 (patch-spa_include_spa_utils_defs.h) = 0050c7526f3078b8a9d355ba192a79ca4d34be18
