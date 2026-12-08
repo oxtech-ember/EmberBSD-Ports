@@ -52,7 +52,8 @@ while IFS= read -r recipe; do
         graphics/plasma6-plasma-workspace-wallpapers|x11/plasma6-kdecoration|\
         devel/plasma6-kwayland|time/plasma6-knighttime|x11/plasma6-kglobalacceld|x11/plasma6-layer-shell-qt|\
         graphics/plasma6-aurorae|graphics/plasma6-breeze|sysutils/plasma6-libksysguard|\
-        x11/plasma6-libkscreen|x11/plasma6-libplasma|x11/plasma6-plasma-activities)
+        x11/plasma6-libkscreen|x11/plasma6-libplasma|x11/plasma6-plasma-activities|\
+        sysutils/plasma6-milou|x11/plasma6-kscreenlocker)
             version=6.8.4 ;;
         *) version=6.8.3 ;;
     esac
@@ -81,7 +82,8 @@ for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     graphics/plasma6-plasma-workspace-wallpapers x11/plasma6-kdecoration \
     devel/plasma6-kwayland time/plasma6-knighttime x11/plasma6-kglobalacceld x11/plasma6-layer-shell-qt \
     graphics/plasma6-aurorae graphics/plasma6-breeze sysutils/plasma6-libksysguard \
-    x11/plasma6-libkscreen x11/plasma6-libplasma x11/plasma6-plasma-activities; do
+    x11/plasma6-libkscreen x11/plasma6-libplasma x11/plasma6-plasma-activities \
+    sysutils/plasma6-milou x11/plasma6-kscreenlocker; do
     if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH="$recipe" PLASMAVER=6.8.3) > "$work/old-qualified-plasma.log" 2>&1; then exit 1; fi
     grep -q 'requires PLASMAVER=6.8.4' "$work/old-qualified-plasma.log"
 done

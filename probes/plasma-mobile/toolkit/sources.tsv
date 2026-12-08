@@ -108,13 +108,13 @@ security/qca2-qt6	qca-2.3.12.tar.xz	d4a2b3aa0272d73ea0c4cd2140960177fa34ddc2030e
 textproc/aspell	aspell-0.60.8.3.tar.gz	0534eae11132405120d11e46bf595bd5dd189bc124ba77a5dd6aae861b48a162	https://ftp.gnu.org/gnu/aspell/aspell-0.60.8.3.tar.gz
 graphics/plasma6-aurorae	aurorae-6.8.4.tar.xz	6d91de8d57fdbbc52848aeda4338a5f7b1cd08b674e586dd42b28cf4952fd526	https://download.kde.org/stable/plasma/6.8.4/aurorae-6.8.4.tar.xz
 graphics/plasma6-breeze	breeze-6.8.4.tar.xz	ebda867fc134719273291839ae05ea1e678989b5c822d724549d59612be907c5	https://download.kde.org/stable/plasma/6.8.4/breeze-6.8.4.tar.xz
-x11/plasma6-kscreenlocker	kscreenlocker-6.8.3.tar.xz	03c61481bb8934c6beaf8f8dd986d2679c0f59f8336e548d85f0872b767edf01	https://download.kde.org/stable/plasma/6.8.3/kscreenlocker-6.8.3.tar.xz
+x11/plasma6-kscreenlocker	kscreenlocker-6.8.4.tar.xz	e8fac565c4d97a2805ebb89991f8fc67329bad74f4999cb3c722fe5848875393	https://download.kde.org/stable/plasma/6.8.4/kscreenlocker-6.8.4.tar.xz
 x11/plasma6-kwin	kwin-6.8.3.tar.xz	fd5cb783f220ea4526a9afee2f72b582c3e87ef7f91b19bc5c7a6662ffe7fbdc	https://download.kde.org/stable/plasma/6.8.3/kwin-6.8.3.tar.xz
 x11/plasma6-libkscreen	libkscreen-6.8.4.tar.xz	e30322e2260f2d261aac6e52ed2178a6d252e193aa644f94d68819e3ba46e613	https://download.kde.org/stable/plasma/6.8.4/libkscreen-6.8.4.tar.xz
 x11/plasma6-libplasma	libplasma-6.8.4.tar.xz	2d935997e8475a825b7e47f48dfe47eee82e097c56f28e970951d46eb3e96254	https://download.kde.org/stable/plasma/6.8.4/libplasma-6.8.4.tar.xz
 x11/plasma6-plasma-activities	plasma-activities-6.8.4.tar.xz	95b6b1c64b0d4f4d0af56bffacf65477620d1320bc6ff2af8c41af93e71e5c01	https://download.kde.org/stable/plasma/6.8.4/plasma-activities-6.8.4.tar.xz
 sysutils/consolekit	ConsoleKit2-2.0.0.tar.gz	f3f4a424f2a4fbb67696b4011caf2fd4c02e5e67c24ef1c86cecb2301bccdba4	https://github.com/ConsoleKit2/ConsoleKit2/archive/refs/tags/2.0.0.tar.gz
-sysutils/plasma6-milou	milou-6.8.3.tar.xz	87706400f9f82277cba4aeffbcc8d67e74b89f33038a7d49c0e7db6db3138f86	https://download.kde.org/stable/plasma/6.8.3/milou-6.8.3.tar.xz
+sysutils/plasma6-milou	milou-6.8.4.tar.xz	92234f562f60a3020689ed23304efd9946fa0e44de5606c83051b5f5b76e0f17	https://download.kde.org/stable/plasma/6.8.4/milou-6.8.4.tar.xz
 sysutils/plasma6-libksysguard	libksysguard-6.8.4.tar.xz	3e74b305d1b6a649ccd1184d6c9222cc7f4365c1d01b0369114573b9b761fbea	https://download.kde.org/stable/plasma/6.8.4/libksysguard-6.8.4.tar.xz
 devel/plasma6-plasma5support	plasma5support-6.8.3.tar.xz	e97329a0b0d200df15ec30cbf14c8572c72869eef65629a96e8cb3706361d105	https://download.kde.org/stable/plasma/6.8.3/plasma5support-6.8.3.tar.xz
 x11/plasma6-plasma-activities-stats	plasma-activities-stats-6.8.3.tar.xz	88681ff26460d3498b966aa3d16f4b9ba60e5571408af6341b46f6da35ec141f	https://download.kde.org/stable/plasma/6.8.3/plasma-activities-stats-6.8.3.tar.xz

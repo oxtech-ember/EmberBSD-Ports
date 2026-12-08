@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.2 2026/09/06 10:23:32 markd Exp $
 
-BLAKE2s (kscreenlocker-6.8.3.tar.xz) = bf240c3f32cd2cb58aab48b745ad8ef8f43bc39c5461ca1322301dd9559180db
-SHA512 (kscreenlocker-6.8.3.tar.xz) = bff06e26968a66728540f310a6bfafcff0ae72bb37babd65539147fee686eb8691d658cc634e7ae11974aa1764e7c57d24ac72a8dec1215c447562e94dd36cc7
-Size (kscreenlocker-6.8.3.tar.xz) = 182004 bytes
+BLAKE2s (kscreenlocker-6.8.4.tar.xz) = de41c584d22c1a21b6ceac0043bc84b6c5699f0f4c99b37a6f497885352b1068
+SHA512 (kscreenlocker-6.8.4.tar.xz) = e592581c961708b2c8f3fb28af5673d496464a8970b72fb62e3ec11518d1e4edcc4a3c0afa91c748fe4efcec867faf9cbf0630c16baee0b9aa4097ee75682639
+Size (kscreenlocker-6.8.4.tar.xz) = 183024 bytes
 SHA1 (patch-autotests_CMakeLists.txt) = 4a8e820fc6a3677d4d9d2a33c400e95b68fe75f8
 SHA1 (patch-greeter_worker_prctls.h) = 0c58d3a446045b3d84bb0c761709e0251d9fc495
