@@ -32,7 +32,8 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_Qt6LanguageServerPrivate=TRU
 
 .if ${OPSYS} == "Darwin"
 TOOL_DEPENDS+=	ldid>=2.1.5.7:../../devel/ldid
-CMAKE_CONFIGURE_ARGS+=	-DEMBERBSD_LDID:FILEPATH=${PREFIX}/bin/ldid
+# The replacement stage retains the package prefix and isolates its payload.
+CMAKE_CONFIGURE_ARGS+=	-DEMBERBSD_LDID:FILEPATH=${EMBERBSD_NATIVE_STAGE_ROOT:U}${PREFIX}/bin/ldid
 .endif
 
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6LabsAnimation.pc
