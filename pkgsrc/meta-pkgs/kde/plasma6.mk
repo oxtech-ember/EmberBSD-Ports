@@ -24,6 +24,7 @@ _EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxy
     misc/plasma6-kde-gtk-config sysutils/plasma6-kde-cli-tools x11/plasma6-bluedevil \
     graphics/plasma6-spectacle \
     x11/plasma6-discover \
+    x11/plasma6-kdeplasma-addons \
     x11/plasma6-plasma-desktop \
     x11/plasma6-plasma-workspace x11/plasma6-union \
     sysutils/plasma6-systemsettings \
