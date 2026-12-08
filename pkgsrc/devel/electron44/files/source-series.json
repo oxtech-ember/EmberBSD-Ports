@@ -1359,6 +1359,11 @@
       "path": "gn-litert-runtime-windows-field-warning.patch",
       "root": "",
       "strip": 1
+    },
+    {
+      "path": "blink-icu-79-1-case-comparison.patch",
+      "root": "",
+      "strip": 1
     }
   ],
   "superseded": {

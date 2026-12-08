@@ -1,0 +1,29 @@
+diff --git a/third_party/blink/renderer/platform/wtf/text/string_impl.cc b/third_party/blink/renderer/platform/wtf/text/string_impl.cc
+--- a/third_party/blink/renderer/platform/wtf/text/string_impl.cc
++++ b/third_party/blink/renderer/platform/wtf/text/string_impl.cc
+@@ -61,15 +61,16 @@
+ 
+ namespace {
+ 
+-#if U_ICU_VERSION_MAJOR_NUM > 78 ||   \
+-    (U_ICU_VERSION_MAJOR_NUM == 78 && \
+-     (U_ICU_VERSION_MINOR_NUM > 2 ||  \
+-      (U_ICU_VERSION_MINOR_NUM == 2 && U_ICU_VERSION_PATCHLEVEL_NUM > 0)))
+-#error \
+-    "ICU has been updated past 78.2.0. Check if ICU-23485 (_cmpFold " \
+-    "surrogate rewind) is fixed; if so, remove the "                  \
+-    "DeprecatedEqualIgnoringCase unpaired-surrogate workaround "      \
+-    "(crbug.com/590586874), otherwise update this version check."
++// ICU 79.1.0 does not include the fix proposed in upstream PR 4116.
++// Keep the same fallback for this release and check subsequent ICU updates.
++#if !(U_ICU_VERSION_MAJOR_NUM == 79 && U_ICU_VERSION_MINOR_NUM == 1 && \
++      U_ICU_VERSION_PATCHLEVEL_NUM == 0) &&                         \
++    (U_ICU_VERSION_MAJOR_NUM > 78 ||                                 \
++     (U_ICU_VERSION_MAJOR_NUM == 78 &&                               \
++      (U_ICU_VERSION_MINOR_NUM > 2 ||                                \
++       (U_ICU_VERSION_MINOR_NUM == 2 && U_ICU_VERSION_PATCHLEVEL_NUM > 0))))
++#error "Check whether this ICU release fixes ICU-23485 before changing the " \
++       "DeprecatedEqualIgnoringCase fallback (crbug.com/590586874)."
+ #endif
+ 
+ // Workaround for ICU-23485 (crbug.com/590586874): avoid calling ICU
