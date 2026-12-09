@@ -938,52 +938,14 @@ Source preparers accepting `--pkgsrc-export` also accept `--export-patch`
 for the patch executable that produced that existing export. It defaults to
 `--patch`; the latter remains the tool used to apply new source patches.
 
-A shared export can refresh selected upstream packages, existing overlay
-recipes, or a selected upstream recipe moving into the common pkgsrc overlay and explicitly named
-`file` outputs without rebuilding the full tree. Stop all consumers and hold
-exclusive use of the export for the entire operation:
-
-```sh
-python3 -B scripts/pkgsrc-shared-export.py /absolute/shared-export \
-  --sdk-source /absolute/EmberBSD-SDK --git /absolute/git --patch /absolute/patch \
-  --update --package devel/bmake --package lang/clang \
-  --file EMBERBSD-SOURCE-IDENTITY/pkgsrc-source-identity.py
-```
-
-For a change to the shared cross profile, use
-`--update --file EMBERBSD-CROSS-MK.CONF`. Select each changed output.
-Package trees stay in place when the selection contains only files.
-
-The updater proves the previous input identity, replays the selected package's
-ordered overlays and checks their old contents before replacing changed files.
-For a plain patch shared by several packages, select the outputs whose hunks
-change. The updater compares the remaining sections and their application order.
-Repeat `--package` for every changed package in the same transaction; all
-changed inputs must be covered by the selected packages or named file outputs.
-It keeps unchanged bytes, modes and mtimes. The selected `--patch` can change:
-the updater replays the old selected outputs with that tool and refuses a
-mismatch before writing. The receipt records the original producer and current
-per-output overrides; untouched outputs retain their provenance. It never runs
-the previously recorded tool. A changed upstream pin, unrelated
-global input, opaque cross-package patch, removal or move of a recipe overlay,
-or an unsafe source link is refused. A new overlay replacing an upstream recipe
-requires its entry in `pkgsrc/replaces` and selection in the same transaction. This is not a full-export replacement.
-Safe source links are copied as regular files, as in the initial export.
-Historical targets come from the recorded Git revision or active input cache.
-Select every affected recipe when a shared target changes content or executable mode.
-A private active-input cache retains only uncommitted source bytes
-needed by the current receipt. It does not retain historical versions.
-
-An interrupted update leaves `.pkgsrc-update-incomplete`; readers refuse it.
-After inspecting and stopping users of the tree, rerun the same selection with
-`--resume`. The updater verifies both recorded states before finishing. A
-failed check leaves the marker and existing files for diagnosis.
+A stage is never updated in place: a changed input has a new fingerprint, so
+`prepare` publishes a new stage next to the old one and consumers select it.
 
 The SDK `scripts/pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT --patch PATCH`
 publishes one stage at `ROOT/FINGERPRINT`. Source owners accept that stage via
 their `--pkgsrc-export` option; the same stage can serve source preparation and
 the OS release builder's gettext input, avoiding a second full pkgsrc export.
-Stages and shared exports use the same version 4 `pkgsrc-export.json` receipt;
+A stage carries a version 4 `pkgsrc-export.json` receipt;
 older receipt formats and `pkgsrc-stage.json` are not accepted. The stage key
 includes this receipt format, so a new stage does not collide with a retired one.
 Update the SDK and Ports together; the stage CLI requires explicit `--sdk-source`.
