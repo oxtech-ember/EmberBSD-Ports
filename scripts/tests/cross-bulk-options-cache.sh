@@ -1,10 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
-# Origin: EmberBSD (AI-assisted). Order asks for the build options of each
-# dependency once per run, and its result is the same as without a cache.
+# Origin: EmberBSD (AI-assisted). A serial order reads each dependency's
+# build options once per role and produces the same graph as an uncached run.
 # Fetch reuses the cache only while the inputs of the order run are unchanged.
 # BMAKE, MAKECONF and PKGSRCDIR select a prepared cross tree as for
-# scripts/cross-bulk.sh. The PKGPATHs need dependencies with build options.
+# scripts/cross-bulk.sh. Select roots that share an uninstalled dependency
+# with build options.
 set -eu
 [ "$#" -ge 2 ] || { echo 'Usage: cross-bulk-options-cache.sh NEW_OUTPUT PKGPATH...' >&2; exit 2; }
 out=$1
@@ -17,12 +18,14 @@ ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 mkdir "$out" "$out/distfiles"
 printf '%s\n' "$@" > "$out/list"
 printf '.include "%s"\n' "$MAKECONF" > "$out/mk.conf"
-# The nested build options query runs ${MAKE}; count it per directory.
+# The nested build options query runs ${MAKE}; count it per role and directory.
 # A "nocache" file drops the cache from the command line, as before.
 # A fetch only parses the package; nothing is downloaded.
 cat > "$out/make" <<WRAP
 #!/bin/sh
-case " \$* " in *" VARNAME=PKG_OPTIONS "*) pwd -P >> "\$(cat $out/current)" ;; esac
+case " \$* " in *" VARNAME=PKG_OPTIONS "*)
+    printf '%s %s\n' "\${test_cache_role:-uncached}" "\$(pwd -P)" >> "\$(cat $out/current)" ;;
+esac
 exec "$BMAKE" "\$@"
 WRAP
 cat > "$out/bmake" <<WRAP
@@ -30,9 +33,11 @@ cat > "$out/bmake" <<WRAP
 for arg do
     shift
     case "\$arg" in
-        PBULK_CACHE_DIRECTORY=*) [ -e $out/nocache ] && continue
+        PBULK_CACHE_DIRECTORY=*) export test_cache_role=\${arg##*/}
+            [ -e $out/nocache ] && continue
             echo "\$arg" >> $out/cache-args ;;
-        fetch) set -- "\$@" show-var VARNAME=PKGNAME; continue ;;
+        fetch) echo fetch >> $out/fetch-calls
+            set -- "\$@" show-var VARNAME=PKGNAME; continue ;;
     esac
     set -- "\$@" "\$arg"
 done
@@ -42,13 +47,19 @@ chmod +x "$out/make" "$out/bmake"
 run()
 {
     echo "$out/$1.queries" > "$out/current"
+    : > "$out/fetch-calls"
+    # Parallel consumers can both query an empty cache before either writes it.
     MAKECONF=$out/mk.conf BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh \
-        CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+        CROSS_BULK_TEST_REAL_BMAKE=$out/bmake CROSS_BULK_JOBS=1 \
         sh "$ports/scripts/cross-bulk.sh" "$2" "$out/list" "$out/$3" > "$out/$1.log" 2>&1 || {
         cat "$out/$1.log" >&2
         echo "FAIL: $1" >&2
         exit 1
     }
+    if [ "$2" = fetch ]; then
+        [ -s "$out/fetch-calls" ] && [ ! -s "$out/$3/failed-fetch" ] || {
+            echo "FAIL: $1 did not complete the simulated fetch" >&2; exit 1; }
+    fi
     touch "$out/$1.queries"
 }
 touch "$out/nocache"
