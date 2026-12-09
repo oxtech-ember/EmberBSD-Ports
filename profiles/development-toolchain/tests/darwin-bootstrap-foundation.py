@@ -102,10 +102,11 @@ def revision_chain(recipe):
     current = current[1] if current else '0'
     steps = {}
     for patch in sorted((SOURCE / 'profiles/common-build-tools/patches').glob('*.patch')):
-        for section in re.split(r'(?m)^(?=--- a/)', patch.read_text())[1:]:
+        for section in re.split(r'(?m)^(?=--- a/)', patch.read_text(errors='surrogateescape'))[1:]:
             if not section.startswith('--- a/' + recipe + '/Makefile\n'):
                 continue
-            after = re.search(r'^\+PKGREVISION=\s*(\d+)', section, re.M)
+            # An assignment under an added OPSYS condition is not the common revision.
+            after = re.search(r'^(?!\+\.if .*\n)[^\n]*\n\+PKGREVISION=\s*(\d+)', section, re.M)
             if after:
                 before = re.search(r'^-PKGREVISION=\s*(\d+)', section, re.M)
                 steps.setdefault(before[1] if before else '0', set()).add(after[1])
@@ -137,9 +138,10 @@ def versions():
         values[recipe] += 'nb' + match(source(recipe + '/Makefile'), r'^PKGREVISION=\s*(\S+)')
     values['devel/wayland'] = match(source('devel/wayland/Makefile'), r'^WAYLAND_VERSION=\s*(\S+)')
     ca = 'security/mozilla-rootcerts-openssl'
-    revision_patch = (SOURCE / 'profiles/common-build-tools/patches/mozilla-rootcerts-prefix.patch').read_text()
-    values[ca] = match(source(ca + '/Makefile'), r'^PKGNAME=\s*mozilla-rootcerts-openssl-(\S+)')
-    values[ca] += 'nb' + match(revision_patch, r'^\+PKGREVISION=\s*(\S+)')
+    # The common update sets the release; its revisions are per architecture.
+    update = (SOURCE / 'profiles/common-build-tools/patches/mozilla-rootcerts-prefix.patch').read_text()
+    assert match(source(ca + '/Makefile'), r'^PKGNAME=\s*(\S+)') == match(update, r'^-PKGNAME=\s*(\S+)')
+    values[ca] = match(update, r'^\+PKGNAME=\s*mozilla-rootcerts-openssl-(\S+)')
     return values
 
 
