@@ -211,6 +211,24 @@ class SharedExportTest(unittest.TestCase):
         self.assertEqual(receipt['identity']['ports_commit'], 'a' * 40)
         self.assertEqual(self.select(directory), directory / 'pkgsrc')
 
+    def test_reader_holds_the_stage_lock(self):
+        import fcntl
+        directory = Path(self.temp.name) / 'export'
+        identity.create_shared_export(directory, self.root, sys.executable, SDK, str(self.tool))
+        held = list(identity._STAGE_HOLDS)
+        self.assertEqual(self.select(directory), directory / 'pkgsrc')
+        probe = os.open(identity.stage_lock(directory), os.O_RDONLY)
+        try:
+            # The reader's shared lock stops prune's exclusive one.
+            with self.assertRaises(BlockingIOError):
+                fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(probe, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        finally:
+            os.close(probe)
+            for descriptor in identity._STAGE_HOLDS[len(held):]:
+                os.close(descriptor)
+            del identity._STAGE_HOLDS[len(held):]
+
     def test_receipt_format_is_checked(self):
         directory = Path(self.temp.name) / 'export'
         identity.create_shared_export(directory, self.root, sys.executable, SDK, str(self.tool))

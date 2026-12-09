@@ -959,8 +959,16 @@ build disks with identical trees. Use one `ROOT` per host for all tasks, for exa
 `ROOT/.lock-FINGERPRINT` in turn, so only one of them exports
 (`profiles/common-build-tools/tests/pkgsrc-export-stage.py NEW_WORK GIT
 PATCH` checks this). A stage is never updated in place; a task that needs to
-change recipes commits them and prepares the new fingerprint. Stages of old
-fingerprints are not removed automatically: remove one only when no task uses it.
+change recipes commits them and prepares the new fingerprint.
+
+A reader holds the shared lock `ROOT/.lock-FINGERPRINT` while it uses a stage:
+the Python readers take it when they verify the stage, and `cross-bulk.sh`
+takes it for a `PKGSRCDIR` inside a stage, for the whole run and its children.
+`scripts/pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH`
+removes every stage except the current fingerprint, and the partial exports of
+ended processes, but only a stage whose lock it can take exclusively at once.
+A stage in use stays until a later prune. It prints the removed and busy
+stages and the bytes freed.
 
 Prepared-source identities retain only the current effective recipe and owner
 digest. Receipts carrying `legacy_api2_sha256` are retired too. For a one-time

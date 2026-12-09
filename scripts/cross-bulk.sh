@@ -225,6 +225,21 @@ fi
 unset CROSS_BULK_NATIVE
 [ -n "$native" ] || { echo 'The MAKECONF has no native host prefix selection' >&2; exit 2; }
 
+# A PKGSRCDIR of a shared export stage stays while this run reads it. The run
+# holds the stage's shared lock on descriptor 8, which every child inherits;
+# scripts/pkgsrc-export-stage.py prune skips a held stage. The stage is
+# checked again after the lock is held, in case a prune removed it first.
+stage_tree=$(cd "$PKGSRCDIR/.." && pwd -P)
+if [ -f "$stage_tree/pkgsrc-export.json" ]; then
+    exec 8>> "$(dirname "$stage_tree")/.lock-$(basename "$stage_tree")" || {
+        echo "The pkgsrc export stage $stage_tree has no lock" >&2; exit 2; }
+    stage_python=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" EMBERBSD_NATIVE_TOOLSET_VERIFIED="$native" \
+        show-var VARNAME=EMBERBSD_HOST_PYTHON < /dev/null) &&
+        "$stage_python" -B "$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py" hold-fd 8 &&
+        [ -f "$stage_tree/pkgsrc-export.json" ] || {
+        echo "Cannot hold the pkgsrc export stage $stage_tree" >&2; exit 2; }
+fi
+
 cache=$state/build-options
 cachearg=
 vars_cache=

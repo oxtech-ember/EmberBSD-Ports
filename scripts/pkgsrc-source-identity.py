@@ -644,14 +644,47 @@ def create_shared_export(directory, ports_root, git, sdk_source, patch):
     return receipt
 
 
+_STAGE_HOLDS = []
+
+
+def stage_lock(directory):
+    """Return the lock file of a stage: ROOT/.lock-NAME next to ROOT/NAME."""
+    directory = Path(directory)
+    return directory.parent / f'.lock-{directory.name}'
+
+
+def hold_stage(directory):
+    """Hold the stage's shared lock until this process and its children end.
+
+    scripts/pkgsrc-export-stage.py prune removes a stage only when it can
+    take this lock exclusively. The descriptor is inherited, so a bmake or
+    build started from this process keeps the stage too.
+    """
+    import fcntl
+    descriptor = os.open(stage_lock(directory), os.O_RDONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+    fcntl.flock(descriptor, fcntl.LOCK_SH)
+    os.set_inheritable(descriptor, True)
+    _STAGE_HOLDS.append(descriptor)
+
+
 def shared_export(directory, ports_root, git, sdk_source, patch):
     """Return the pkgsrc tree of a shared export made from current inputs.
 
-    The caller owns the directory for the duration of its run; this check
-    binds the export to the pkgsrc commit, overlay inputs and patch tool
-    selected now. The recorded Ports commit remains provenance; an unrelated
-    commit with identical export-producing inputs does not require re-export.
+    The caller reads the directory for the duration of its run and holds the
+    stage's shared lock for that time; this check binds the export to the
+    pkgsrc commit, overlay inputs and patch tool selected now. The recorded
+    Ports commit remains provenance; an unrelated commit with identical
+    export-producing inputs does not require re-export.
     """
+    directory = Path(directory)
+    if not directory.is_absolute() or directory.is_symlink():
+        raise ValueError('shared pkgsrc export must be an absolute real directory')
+    hold_stage(directory)
+    return verify_shared_export(directory, ports_root, git, sdk_source, patch)
+
+
+def verify_shared_export(directory, ports_root, git, sdk_source, patch):
+    """Check a shared export against the current inputs without holding it."""
     directory = Path(directory)
     if not directory.is_absolute() or directory.is_symlink() or not directory.is_dir():
         raise ValueError('shared pkgsrc export must be an absolute real directory')

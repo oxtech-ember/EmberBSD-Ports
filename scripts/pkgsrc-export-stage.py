@@ -16,6 +16,8 @@ exporter does not change the fingerprint.
 
   pkgsrc-export-stage.py fingerprint --sdk-source SDK --git GIT --patch PATCH
   pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT --patch PATCH
+  pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH
+  pkgsrc-export-stage.py hold-fd FD
 
 prepare prints the stage directory ROOT/FINGERPRINT. It creates the stage in
 a private directory and renames it into place, or verifies an existing one.
@@ -24,6 +26,15 @@ prepare the same fingerprint at once take ROOT/.lock-FINGERPRINT in turn:
 one exports, the others wait and reuse its stage instead of exporting the
 same tree again. Use one ROOT for all tasks on a host so that every task of
 one Ports state reads the same export.
+
+A reader holds the shared lock ROOT/.lock-FINGERPRINT while it uses a stage:
+pkgsrc-source-identity.shared_export takes it for Python readers, and
+hold-fd takes it on a descriptor that a shell opened on that file (as
+cross-bulk.sh does for PKGSRCDIR), so the lock lasts as long as the shell.
+prune removes every stage except the current fingerprint, and partial exports
+of ended processes, but only a stage whose lock it can take exclusively at
+once; a stage in use stays. It prints the removed and busy stages and the
+bytes freed.
 """
 import argparse
 import fcntl
@@ -36,6 +47,8 @@ import re
 import shutil
 import subprocess
 import sys
+
+FINGERPRINT = re.compile(r'[0-9a-f]{64}')
 
 PORTS = Path(__file__).resolve().parents[1]
 FORMAT = 'emberbsd-pkgsrc-export-stage'
@@ -156,7 +169,7 @@ def verify(directory, git, patch, sdk_source, root=PORTS):
     inputs = fingerprint_inputs(git, patch, root)
     if directory.name != fingerprint(inputs):
         raise ValueError('pkgsrc export stage was made from different inputs')
-    return _selector(root).shared_export(directory, root, git, sdk_source, patch)
+    return _selector(root).verify_shared_export(directory, root, git, sdk_source, patch)
 
 
 def prepare(root_directory, git, patch, sdk_source, root=PORTS):
@@ -204,23 +217,112 @@ def _create(stages, final, key, inputs, git, patch, sdk_source, root):
     return final, False
 
 
+def _size(path):
+    total = 0
+    for directory, _, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(directory, name)).st_blocks * 512
+            except OSError:
+                pass
+    return total
+
+
+def _remove_unheld(stages, key, path):
+    """Remove PATH if the stage lock of KEY is free; return the bytes freed or None."""
+    lock_path = stages / f'.lock-{key}'
+    lock = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+    try:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return None
+        size = 0
+        if os.path.lexists(path):
+            size = _size(path)
+            # Rename first, so no reader can open a half-removed tree.
+            doomed = stages / f'.prune-{key}-{os.getpid()}'
+            os.rename(path, doomed)
+            shutil.rmtree(doomed)
+        if not os.path.lexists(stages / key):
+            os.unlink(lock_path)
+        return size
+    finally:
+        os.close(lock)
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def prune(root_directory, git, patch, root=PORTS):
+    """Keep only the current stage; skip any stage that a reader holds."""
+    stages = Path(root_directory)
+    if not stages.is_absolute() or not stages.is_dir():
+        raise ValueError('pkgsrc export stage root must be an absolute directory')
+    current = fingerprint(fingerprint_inputs(git, patch, root))
+    removed, busy, freed = [], [], 0
+    for entry in sorted(stages.iterdir()):
+        name = entry.name
+        if FINGERPRINT.fullmatch(name):
+            if name == current:
+                continue
+            key, path = name, entry
+        elif name.startswith('.partial-') or name.startswith('.prune-'):
+            key, _, pid = name.split('-', 1)[1].rpartition('-')
+            if not FINGERPRINT.fullmatch(key) or not pid.isdigit() or _alive(int(pid)):
+                continue
+            path = entry
+        elif name.startswith('.lock-') and FINGERPRINT.fullmatch(name[6:]):
+            key, path = name[6:], stages / name[6:]
+            if key == current or os.path.lexists(path):
+                continue
+        else:
+            continue
+        size = _remove_unheld(stages, key, path)
+        if size is None:
+            busy.append(name)
+        else:
+            removed.append(name)
+            freed += size
+    return {'current': current, 'removed': removed, 'busy': busy, 'freed_bytes': freed}
+
+
+def hold_fd(descriptor):
+    """Take the shared stage lock on a descriptor that the caller keeps open."""
+    fcntl.flock(descriptor, fcntl.LOCK_SH)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('fingerprint', 'prepare'):
+    hold = commands.add_parser('hold-fd')
+    hold.add_argument('descriptor', type=int, help='open descriptor of ROOT/.lock-FINGERPRINT')
+    for name in ('fingerprint', 'prepare', 'prune'):
         command = commands.add_parser(name)
-        if name == 'prepare':
+        if name in ('prepare', 'prune'):
             command.add_argument('root', help='absolute directory holding the stages')
         command.add_argument('--sdk-source', required=True, help='absolute SDK source')
         command.add_argument('--git', required=True, help='absolute Git executable')
         command.add_argument('--patch', required=True, help='absolute patch tool')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'hold-fd':
+            hold_fd(args.descriptor)
+            return 0
         if not Path(args.sdk_source).is_absolute() or not Path(args.sdk_source).is_dir():
             raise ValueError('SDK source must be an absolute existing directory')
         if args.command == 'fingerprint':
             inputs = fingerprint_inputs(args.git, args.patch)
             result = {'fingerprint': fingerprint(inputs), 'inputs': inputs}
+        elif args.command == 'prune':
+            result = prune(args.root, args.git, args.patch)
         else:
             directory, reused = prepare(args.root, args.git, args.patch, args.sdk_source)
             result = {'directory': str(directory), 'fingerprint': directory.name, 'reused': reused}

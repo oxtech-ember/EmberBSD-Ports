@@ -7,6 +7,8 @@ A fixture Ports repository holds the real stage script and a small exporter
 that counts its runs. The stage must be reused for unrelated commits and
 rebuilt for a change of any export input or of the pinned pkgsrc gitlink.
 Two runs that prepare a new fingerprint at once export it once.
+Prune keeps the current stage and every stage a reader holds, and removes
+the other stages and the partial exports of ended processes.
 """
 import json
 import os
@@ -67,7 +69,7 @@ def create_shared_export(directory, root, git, sdk_source, patch):
     pin = subprocess.check_output([git, '-C', str(root), 'ls-files', '--stage', 'upstream/pkgsrc']).decode().split()[1]
     (directory / 'pkgsrc-export.json').write_text(json.dumps({'format':'canonical', 'version':4, 'upstream':pin}))
 
-def shared_export(directory, root, git, sdk_source, patch):
+def verify_shared_export(directory, root, git, sdk_source, patch):
     directory = Path(directory)
     record = json.loads((directory / 'pkgsrc-export.json').read_text())
     pin = subprocess.check_output([git, '-C', str(root), 'ls-files', '--stage', 'upstream/pkgsrc']).decode().split()[1]
@@ -183,4 +185,30 @@ for process in runs_at_once:
 assert count() == before + 1, f'{count() - before} exports for one fingerprint'
 assert results[0]['directory'] == results[1]['directory'], results
 assert sorted(result['reused'] for result in results) == [False, True], results
-print('pkgsrc export stage: reuse and invalidation checked')
+
+# Prune keeps the current stage and a held one; it removes the rest.
+current = results[0]['fingerprint']
+old = sorted(p.name for p in stages.iterdir() if len(p.name) == 64 and p.name != current)
+assert len(old) >= 3, old
+held = old[0]
+dead = stages / f'.partial-{old[1]}-999999'
+dead.mkdir()
+(dead / 'file').write_text('x' * 5000)
+holder = subprocess.Popen(['/bin/sh', '-c', 'exec 8>> "$1" && "$2" -B "$3" hold-fd 8 && echo held && read line',
+                           'holder', str(stages / f'.lock-{held}'), sys.executable,
+                           str(fixture / 'scripts/pkgsrc-export-stage.py')],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+assert holder.stdout.readline() == 'held\n'
+pruned = run(*stage, 'prune', str(stages), '--sdk-source', str(work), '--git', git, '--patch', patch, check=False)
+assert pruned.returncode == 0, pruned.stderr
+report = json.loads(pruned.stdout)
+assert report['current'] == current and report['busy'] == [held], report
+assert set(report['removed']) == set(old[1:]) | {dead.name} and report['freed_bytes'] > 0, report
+left = sorted(p.name for p in stages.iterdir())
+assert left == sorted([current, held, f'.lock-{current}', f'.lock-{held}']), left
+holder.communicate('\n', timeout=60)
+again = json.loads(run(*stage, 'prune', str(stages), '--sdk-source', str(work), '--git', git, '--patch', patch).stdout)
+assert again['removed'] == [held] and again['busy'] == [], again
+assert sorted(p.name for p in stages.iterdir()) == sorted([current, f'.lock-{current}'])
+assert prepare() == dict(results[0], reused=True)
+print('pkgsrc export stage: reuse, invalidation and prune checked')
