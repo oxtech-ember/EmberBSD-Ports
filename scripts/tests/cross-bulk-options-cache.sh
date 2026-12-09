@@ -20,10 +20,9 @@ case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2;; esac
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 for p in r/one r/two d/shared pkgtools/pkg_install mk; do mkdir -p "$out/tree/$p"; done
 mkdir -p "$out/distfiles"
-mkdir -p "$out/target-db" "$out/native-db" "$out/sdk/scripts"
+mkdir -p "$out/target-db" "$out/native-db"
 for p in r/one r/two d/shared pkgtools/pkg_install; do : > "$out/tree/$p/Makefile"; done
 : > "$out/mk.conf"
-printf 'print(1)\n' > "$out/sdk/scripts/resolve-jobs.py"
 printf '%s\n' r/one r/two > "$out/list"
 # ${MAKE} of pkg-build-options.mk: count the option queries per role and directory.
 cat > "$out/make" <<WRAP
@@ -43,7 +42,7 @@ for arg do
             export test_cache_role=\${cache##*/}
             [ -e \$out/nocache ] && cache=
             echo "\$arg" >> \$out/cache-args ;;
-        VARNAMES=*) varnames=\${arg#VARNAMES=} ;;
+        VARNAME=*|VARNAMES=*) varnames=\${arg#*=} ;;
         show-var|show-vars|fetch) target=\$arg ;;
     esac
     [ "\${next:-}" = dir ] && [ "\$arg" != -C ] && { dir=\$arg; next=; }
@@ -52,8 +51,9 @@ pkg=\${dir%/}; pkg=\${pkg##*/}
 # The consumer parses the buildlink of its uninstalled dependency, which
 # reads the dependency's build options (pkg-build-options.mk).
 options() {
+    case "\$pkg" in one|two) ;; *) return 0 ;; esac
     [ -n "\$cache" ] && [ -f "\$cache/build-options.shared" ] && return 0
-    ( cd \$out/tree/d/shared && \$out/make show-var VARNAME=PKG_OPTIONS )
+    ( cd \$out/tree/d/shared && \$out/make show-var VARNAME=PKG_OPTIONS ) || return 1
     [ -z "\$cache" ] || { mkdir -p "\$cache"; echo 'PKG_BUILD_OPTIONS.shared=' > "\$cache/build-options.shared"; }
 }
 value() {
@@ -74,10 +74,10 @@ value() {
 }
 case "\$target" in
     show-var|show-vars)
-        case " \$varnames " in *" DEPENDS "*) case "\$pkg" in one|two) options ;; esac ;; esac
-        if [ "\$target" = show-vars ]; then for n in \$varnames; do value "\$n"; done
-        else for arg do case "\$arg" in VARNAME=*) value "\${arg#VARNAME=}" ;; esac; done; fi ;;
-    fetch) echo fetch >> \$out/fetch-calls ;;
+        case " \$varnames " in *" DEPENDS "*|*" PKG_SKIP_REASON "*) options || exit 1 ;; esac
+        for n in \$varnames; do value "\$n"; done ;;
+    fetch) options || exit 1
+        echo "\${dir#"\$out/tree/"}" >> \$out/fetch-calls ;;
     *) echo "unexpected bmake target: \$target" >&2; exit 2 ;;
 esac
 WRAP
@@ -90,13 +90,14 @@ run()
     : > "$out/fetch-calls"
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh \
         CROSS_BULK_TEST_REAL_BMAKE=$out/bmake CROSS_BULK_JOBS=1 CROSS_BULK_VARS_CACHE=no \
-        CROSS_BULK_TEST_HOST_PYTHON=/usr/bin/python3 CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
         sh "$ports/scripts/cross-bulk.sh" "$2" "$out/list" "$out/$3" > "$out/$1.log" 2>&1 || {
         cat "$out/$1.log" >&2
         fail "$1"
     }
     if [ "$2" = fetch ]; then
-        [ -s "$out/fetch-calls" ] && [ ! -s "$out/$3/failed-fetch" ] || fail "$1 did not complete the simulated fetch"
+        [ ! -s "$out/$3/failed-fetch" ] || fail "$1 recorded a failed fetch"
+        sort "$out/fetch-calls" > "$out/fetched"
+        cmp -s "$out/expected-fetch" "$out/fetched" || fail "$1 did not fetch the three fixture packages"
     fi
     touch "$out/$1.queries"
 }
@@ -113,6 +114,7 @@ dirs=$(($(sort -u "$out/cached.queries" | wc -l)))
 [ "$plain" -gt "$cached" ] || fail "$plain queries without and $cached with the cache"
 [ "$cached" -eq "$dirs" ] || fail "$cached queries for $dirs packages with the cache"
 # Fetch in the same run reuses the cache and asks for nothing more.
+printf '%s\n' d/shared r/one r/two > "$out/expected-fetch"
 : > "$out/cache-args"
 run fetch fetch cached
 [ -s "$out/cache-args" ] || fail 'fetch did not reuse the order cache'
@@ -122,5 +124,9 @@ echo '# changed' >> "$out/mk.conf"
 : > "$out/cache-args"
 run changed fetch cached
 [ ! -s "$out/cache-args" ] || fail 'fetch reused the cache of an older MAKECONF'
+shared=$(CDPATH= cd "$out/tree/d/shared" && pwd -P)
+# Each consumer reads the options for the skip check and the fetch target.
+printf 'uncached %s\n' "$shared" "$shared" "$shared" "$shared" > "$out/expected-queries"
+cmp -s "$out/expected-queries" "$out/changed.queries" || fail 'missing uncached option queries after MAKECONF changed'
 grep -q 'not from this tree' "$out/changed.log" || fail 'no note about the unused cache'
 echo "PASS: $plain option queries without the cache, $cached with it, same order; fetch reuses it only unchanged"

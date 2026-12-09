@@ -584,8 +584,9 @@ handle a skipped package in a stale order.
 `scripts/tests/cross-bulk-options-cache.sh NEW_OUTPUT` checks that
 a serial order queries each dependency once per role and produces the same
 graph as an uncached order. Parallel workers can both query a cold entry
-before either writes it. The fixture also checks that fetch reuses the cache
-only while the MAKECONF is unchanged.
+before either writes it. With the same MAKECONF, fetch completes without a
+new option query. After MAKECONF changes, both consumers query the shared
+dependency during the skip check and again during fetch.
 It is a fixture: a recording bmake on a small tree of two roots with one
 shared uninstalled dependency stands in for pkgsrc, so the result does not
 depend on what the real sysroot has installed.
