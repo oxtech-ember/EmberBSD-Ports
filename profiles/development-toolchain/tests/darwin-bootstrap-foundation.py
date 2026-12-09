@@ -41,6 +41,7 @@ PROVIDERS = {
     'sysutils/checkperms': ('checkperms', ('bin/checkperms',)),
     'devel/diffutils': ('diffutils', ('bin/gcmp', 'bin/gdiff')),
     'devel/meson': ('meson', ('bin/meson',)),
+    'devel/wayland': ('wayland', ('bin/wayland-scanner',)),
     'devel/rpcsvc-proto': ('rpcsvc-proto', ('bin/rpcgen',)),
     'sysutils/dtc': ('dtc', ('bin/dtc',)),
     'devel/byacc': ('byacc', ('bin/yacc',)),
@@ -134,6 +135,7 @@ def versions():
     values['devel/byacc'] = match(source('devel/byacc/Makefile'), r'^DISTNAME=\s*byacc-(\S+)')
     for recipe in ('sysutils/bsdinstall', 'devel/rpcsvc-proto', 'devel/byacc'):
         values[recipe] += 'nb' + match(source(recipe + '/Makefile'), r'^PKGREVISION=\s*(\S+)')
+    values['devel/wayland'] = match(source('devel/wayland/Makefile'), r'^WAYLAND_VERSION=\s*(\S+)')
     ca = 'security/mozilla-rootcerts-openssl'
     revision_patch = (SOURCE / 'profiles/common-build-tools/patches/mozilla-rootcerts-prefix.patch').read_text()
     values[ca] = match(source(ca + '/Makefile'), r'^PKGNAME=\s*mozilla-rootcerts-openssl-(\S+)')
