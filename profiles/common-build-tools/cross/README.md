@@ -1055,7 +1055,8 @@ bytes, version or revision:
 
 - an ELF shared object by its SONAME and its exported dynamic symbols with
   their versions, types and bindings and the sizes of exported data;
-- a Mach-O dylib by its install name and compatibility version;
+- a Mach-O dylib by its install name, compatibility version and exported
+  symbols;
 - an ELF or Mach-O executable by its path only;
 - every other file (headers, pkg-config and CMake exports, libtool archives,
   `*-config` scripts, static libraries, objects, data) by its full content

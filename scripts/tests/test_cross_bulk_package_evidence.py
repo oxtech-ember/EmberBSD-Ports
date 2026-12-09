@@ -11,7 +11,8 @@ scripts = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(scripts))
 import hashlib
 import io
-from cross_bulk_provider import package_interface, provider_key
+import struct
+from cross_bulk_provider import macho_interface, package_interface, provider_key
 
 spec = importlib.util.spec_from_file_location('archive', scripts / 'cross-bulk-archive.py')
 archive = importlib.util.module_from_spec(spec)
@@ -90,6 +91,33 @@ assert interface('ft-1.0.1', files={'lib/libft.so.6': shared_object(
 assert interface('ft-1.0.1', files={'lib/libft.so.6': shared_object(
     'libft.so.7', [('FT_Init', 2, 0), ('ft_table', 1, 64)])}) != before
 assert interface('ft-1.0.1', scripts=b'#!/bin/sh\n') != before
+
+
+def dylib(symbols, compatibility=0x10000):
+    """A thin 64-bit Mach-O dylib: LC_ID_DYLIB and LC_SYMTAB of (name, n_type) pairs."""
+    name = b'@rpath/libft.6.dylib\0'.ljust(24, b'\0')
+    ident = struct.pack('<IIIIII', 0xd, 24 + len(name), 24, 0, 0x10000, compatibility) + name
+    strings = b'\0' + b''.join(symbol.encode() + b'\0' for symbol, _ in symbols)
+    symoff = 32 + len(ident) + 24
+    stroff = symoff + 16 * len(symbols)
+    table, position = b'', 1
+    for symbol, kind in symbols:
+        table += struct.pack('<IBBHQ', position, kind, 1, 0, 0)
+        position += len(symbol) + 1
+    symtab = struct.pack('<IIIIII', 0x2, 24, symoff, len(symbols), stroff, len(strings))
+    header = struct.pack('<IiiIIIII', 0xfeedfacf, 0x0100000c, 0, 6, 2, len(ident) + 24, 0, 0)
+    return io.BytesIO(header + ident + symtab + table + strings)
+
+
+# A Mach-O dylib: install name, compatibility version and exported symbols;
+# local, private external and undefined symbols are not part of it.
+exported = [('_FT_Init', 0x0f), ('_local', 0x0e), ('_hidden', 0x1f), ('_malloc', 0x01)]
+macho = macho_interface(dylib(exported))
+assert macho == ['macho-dylib', '@rpath/libft.6.dylib', 0x10000, ['_FT_Init']], macho
+assert macho_interface(dylib(exported + [('_FT_New', 0x0f)])) != macho
+assert macho_interface(dylib([('_local', 0x0e)])) != macho
+assert macho_interface(dylib(exported, 0x20000)) != macho
+assert macho_interface(dylib(exported[:1] + [('_other_local', 0x0e)])) == macho
 try:
     package_interface('ft-1.0.1', b'@name ft-1.0.1\ninclude/ft.h\n@comment MD5:' + b'0' * 32 + b'\n', build,
                       lambda relative: (io.BytesIO(b'x'), 0o644), lambda relative: None)
@@ -130,4 +158,4 @@ with tempfile.TemporaryDirectory() as folder:
         else:
             raise AssertionError('trusted changed installed file')
         assert set(cache.iterdir()) == before_cache
-print('PASS: exact Qt archive and installed requirements, a packaged-only leaf; provider interface of ELF, headers and static archives')
+print('PASS: exact Qt archive and installed requirements, a packaged-only leaf; provider interface of ELF, Mach-O, headers and static archives')

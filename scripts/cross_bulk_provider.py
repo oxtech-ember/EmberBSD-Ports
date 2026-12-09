@@ -9,7 +9,8 @@ an installed package is:
 
 * each ELF shared object: its SONAME and its exported dynamic symbols with
   their versions, types and bindings, and the sizes of exported data;
-* each Mach-O dylib: its install name and compatibility version;
+* each Mach-O dylib: its install name, compatibility version and exported
+  symbols;
 * each ELF or Mach-O executable: its path only;
 * every other file (headers, pkg-config and CMake exports, libtool archives,
   static libraries, objects, data): its full content and execute bits;
@@ -33,7 +34,7 @@ import struct
 import sys
 import tempfile
 
-SCHEMA = 'provider-interface-v1'
+SCHEMA = 'provider-interface-v2'
 ABI_FIELDS = ('ABI=', 'LOCALBASE=', 'OPSYS=', 'OS_VERSION=', 'MACHINE_ARCH=', 'OBJECT_FMT=', 'PKGPATH=',
               'PROVIDES=')
 DOCUMENTATION = ('share/doc/', 'share/man/', 'man/', 'share/info/', 'info/', 'share/gtk-doc/',
@@ -151,16 +152,29 @@ def macho_interface(stream):
     _, _, _, filetype, ncmds, _, _, _ = struct.unpack('<IiiIIIII', read(0, 32))
     if filetype != 6:
         return ['macho-image', filetype]
-    position = 32
+    position, identity, symtab = 32, None, None
     for _ in range(ncmds):
         command, size = struct.unpack('<II', read(position, 8))
         if command == 0xd:  # LC_ID_DYLIB
             body = read(position, size)
             offset, _, _, compatibility = struct.unpack_from('<IIII', body, 8)
-            return ['macho-dylib', body[offset:].split(b'\0', 1)[0].decode('utf-8', 'surrogateescape'),
-                    compatibility]
+            identity = [body[offset:].split(b'\0', 1)[0].decode('utf-8', 'surrogateescape'), compatibility]
+        elif command == 0x2:  # LC_SYMTAB
+            symtab = struct.unpack('<IIII', read(position + 8, 16))
         position += size
-    raise ValueError('Mach-O dylib without an install name')
+    if identity is None:
+        raise ValueError('Mach-O dylib without an install name')
+    symbols = []
+    if symtab is not None:
+        symoff, nsyms, stroff, strsize = symtab
+        table, block = read(stroff, strsize), read(symoff, nsyms * 16)
+        for index in range(nsyms):
+            name, kind = struct.unpack_from('<IB', block, index * 16)
+            # External, not private, not a debugging entry, defined in a section or absolute.
+            if kind & 0xe0 or not kind & 0x01 or kind & 0x10 or (kind & 0x0e) not in (0x0e, 0x02):
+                continue
+            symbols.append(_cstring(table, name))
+    return ['macho-dylib', *identity, sorted(symbols)]
 
 
 def file_interface(relative, stream, mode):
