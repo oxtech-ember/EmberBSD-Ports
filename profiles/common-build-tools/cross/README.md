@@ -1044,15 +1044,25 @@ repackages them. `patch-refresh` and `buildlink-refresh` invalidate the stage
 records.
 
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
-in `.rdepends`. Ordinary target builds also retain their registered provider
-inputs. A new version of the same provider can match when it declares a
-versioned target ELF library and the registered interface and actual files agree. This includes headers, static archives,
-ELF bytes and file modes, symlinks, generators and package metadata.
-A change to an installed `*-config` script matters even if the DSO and headers
-are identical. Native tools, unknown shapes and other dependency kinds keep
-their exact registered identities. An unchanged pattern with a compatible
-provider can refresh the retained stage's package metadata. A changed provider
-with insufficient evidence preserves the stage for explicit recovery.
+in `.rdepends`. Every resolved provider, target or native, enters the key of
+its consumer by its interface (`scripts/cross_bulk_provider.py`), never by its
+bytes, version or revision:
+
+- an ELF shared object by its SONAME and its exported dynamic symbols with
+  their versions, types and bindings and the sizes of exported data;
+- a Mach-O dylib by its install name and compatibility version;
+- an ELF or Mach-O executable by its path only;
+- every other file (headers, pkg-config and CMake exports, libtool archives,
+  `*-config` scripts, static libraries, objects, data) by its full content
+  and execute bits; documentation (`share/doc`, `man`, `info`, `share/gtk-doc`,
+  `share/locale`) not at all;
+- symbolic links by their targets, plus the package base name, the ABI fields
+  of `+BUILD_INFO` and the install scripts.
+
+So a provider that was only rebuilt, or updated without an interface change,
+rebuilds no consumer. Static libraries and header-only packages change their
+interface with their content. Every registered file is checked against its
+recorded checksum first; a difference is an error, not a rebuild.
 
 `STATE/done` retains the public package path, full name and SHA256. An
 ordinary source-build cache hit additionally requires the matching source and

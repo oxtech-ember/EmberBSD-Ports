@@ -5,7 +5,11 @@ import io
 from pathlib import Path
 import tarfile
 import tempfile
+import sys
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from elf_fixture import shared_object
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'compare-built-providers.py'
 spec = importlib.util.spec_from_file_location('compare_built_providers', SCRIPT)
@@ -18,7 +22,7 @@ class Archives(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
-        self.files = {'lib/libx.so.1': b'\x7fELFlibrary', 'lib/libx.a': b'static',
+        self.files = {'lib/libx.so.1': shared_object('libx.so.1', [('x', 2, 0)]), 'lib/libx.a': b'static',
                       'include/x.h': b'header', 'bin/generator': b'tool'}
 
     def archive(self, revision, *, changed=None, architecture='aarch64', checksum=None, link=None):

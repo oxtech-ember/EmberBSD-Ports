@@ -16,8 +16,6 @@ from cross_bulk_provider import package_interface
 def inspect(path):
     metadata = {}
     files = {}
-    digests = {}
-    elf_files = set()
     with tarfile.open(path, 'r|*') as archive:
         for item in archive:
             name = PurePosixPath(item.name)
@@ -34,17 +32,9 @@ def inspect(path):
             attributes = (item.mode, item.uid, item.gid, item.uname, item.gname)
             if item.isfile():
                 sha = hashlib.sha256()
-                registered = hashlib.md5(usedforsecurity=False)
                 stream = archive.extractfile(item)
-                first = stream.read(4)
-                if first == b'\x7fELF':
-                    elf_files.add(name)
-                sha.update(first)
-                registered.update(first)
                 for block in iter(lambda: stream.read(1 << 20), b''):
                     sha.update(block)
-                    registered.update(block)
-                digests[name] = (registered.hexdigest(), sha.hexdigest())
                 payload = ('file', sha.hexdigest())
             elif item.issym():
                 payload = ('symlink', item.linkname)
@@ -55,20 +45,17 @@ def inspect(path):
             files[key] = (attributes, payload, {k: v for k, v in item.pax_headers.items()
                                                 if k not in ('mtime', 'atime', 'ctime', 'path', 'linkpath')})
 
-    def registered_file(relative, expected):
-        if relative not in digests or digests[relative][0] != expected:
-            raise ValueError('archive file differs from registered contents: ' + str(relative))
-        return digests[relative][1]
+    def open_file(relative):
+        member = members.get(relative.as_posix())
+        if member is None or not member.isfile():
+            raise ValueError('archive lacks registered file: ' + str(relative))
+        return archive.extractfile(member), member.mode
 
-    def registered_elf(relative, expected):
-        if relative not in elf_files:
-            raise ValueError('declared provider is not an ELF file: ' + str(relative))
-        return registered_file(relative, expected)
-
-    def registered_link(relative, expected):
+    def read_link(relative):
         entry = files.get(str(relative))
-        if entry is None or entry[1] != ('symlink', expected):
+        if entry is None or entry[1][0] != 'symlink':
             raise ValueError('archive link differs from registered contents: ' + str(relative))
+        return entry[1][1]
 
     contents = metadata.get('+CONTENTS', b'')
     names = [line[6:] for line in contents.decode().splitlines() if line.startswith('@name ')]
@@ -76,8 +63,11 @@ def inspect(path):
         raise ValueError('missing or ambiguous package identity')
     if '+BUILD_INFO' not in metadata:
         raise ValueError('missing package build info')
-    identity = package_interface(names[0], contents, metadata['+BUILD_INFO'].decode(),
-                                 registered_elf, inspect_file=registered_file, inspect_link=registered_link)
+    scripts = b''.join(metadata.get(name, b'') for name in ('+INSTALL', '+DEINSTALL'))
+    with tarfile.open(path, 'r:*') as archive:
+        members = {PurePosixPath(item.name).as_posix(): item for item in archive.getmembers()}
+        identity = package_interface(names[0], contents, metadata['+BUILD_INFO'].decode(),
+                                     open_file, read_link, scripts)
     # Installation hooks and extra package administration records can affect
     # the installed payload even when every archived program is unchanged.
     informational = {'+CONTENTS', '+BUILD_INFO', '+BUILD_VERSION', '+COMMENT', '+DESC',

@@ -10,6 +10,7 @@ import tempfile
 scripts = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(scripts))
 import hashlib
+import io
 from cross_bulk_provider import package_interface, provider_key
 
 spec = importlib.util.spec_from_file_location('archive', scripts / 'cross-bulk-archive.py')
@@ -43,38 +44,63 @@ with tempfile.TemporaryDirectory() as temp:
     installed.write_text(binary.read_text())
     archive.validate(binary, name, required, [str(info)])
 
-build = 'OPSYS=NetBSD\nMACHINE_ARCH=aarch64\nLOCALBASE=/usr/pkg\nPKGPATH=graphics/freetype2\nPROVIDES=/usr/pkg/lib/libft.so.6\n'
-zero = '0' * 32
-def compare(name, *, header=zero, lib=zero, static=zero, read='identical-library', extra=''):
-    contents = (f'@cwd /usr/pkg\n@name {name}\n@blddep bzip2-1\n@pkgdep bzip2>=1\n'
-                f'include/ft.h\n@comment MD5:{header}\nlib/libft.a\n@comment MD5:{static}\n'
-                f'lib/libft.so.6\n@comment MD5:{lib}\n@cwd /usr/pkg\n@ignore\n+BUILD_INFO\n')
-    return package_interface(name, (contents + extra).encode(), build,
-                             lambda path, md5: read, inspect_file=lambda path, md5: md5,
-                             inspect_link=lambda path, target: None)
-before = compare('ft-1.0nb1')
-assert compare('ft-1.0nb2') == before
-assert compare('ft-1.0.1') == before
-assert compare('different-ft-1.0.1') != before
-assert compare('ft-1.0.1', header='1'*32) != before
-assert compare('ft-1.0nb2', static='1'*32) != before
-assert compare('ft-1.0nb2', read='unqualified-library') != before
+from elf_fixture import shared_object
+
+build = 'OPSYS=NetBSD\nMACHINE_ARCH=aarch64\nLOCALBASE=/usr/pkg\nPKGPATH=graphics/freetype2\nPROVIDES=/usr/pkg/lib/libft.so.6\nBUILD_DATE=@DATE@\n'
+LIBRARY = shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'build-1')
+
+
+def interface(name, *, files=None, date='1', extra='', scripts=b''):
+    payload = {'include/ft.h': b'header', 'lib/libft.a': b'static', 'lib/libft.so.6': LIBRARY,
+               'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-1'),
+               'share/doc/ft/README': b'docs'}
+    payload.update(files or {})
+    contents = f'@cwd /usr/pkg\n@name {name}\n@blddep bzip2-1\n@pkgdep bzip2>=1\n'
+    for path, data in payload.items():
+        contents += f'{path}\n@comment MD5:{hashlib.md5(data).hexdigest()}\n'
+    contents += '@cwd /usr/pkg\n@ignore\n+BUILD_INFO\n' + extra
+    def open_file(relative):
+        return io.BytesIO(payload[relative.as_posix()]), 0o644
+    return package_interface(name, contents.encode(), build.replace('@DATE@', date), open_file,
+                             lambda relative: None, scripts)
+
+
+before = interface('ft-1.0nb1')
+# A rebuild, a new revision or version and new documentation keep the interface.
+assert interface('ft-1.0nb2', date='2') == before
+assert interface('ft-1.0.1', files={
+    'lib/libft.so.6': shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'build-2'),
+    'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-2'),
+    'share/doc/ft/README': b'new docs'}) == before
+# The SONAME, exported symbols, exported data sizes, headers and static
+# libraries are the interface.
+assert interface('different-ft-1.0.1') != before
+assert interface('ft-1.0.1', files={'include/ft.h': b'new header'}) != before
+assert interface('ft-1.0.1', files={'lib/libft.a': b'new static'}) != before
+assert interface('ft-1.0.1', files={'lib/libft.so.6': shared_object(
+    'libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64), ('FT_New', 2, 0)])}) != before
+assert interface('ft-1.0.1', files={'lib/libft.so.6': shared_object(
+    'libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 128)])}) != before
+assert interface('ft-1.0.1', files={'lib/libft.so.6': shared_object(
+    'libft.so.7', [('FT_Init', 2, 0), ('ft_table', 1, 64)])}) != before
+assert interface('ft-1.0.1', scripts=b'#!/bin/sh\n') != before
 try:
-    compare('ft-1.0.1', extra='@exec record-install-state %D\n')
+    package_interface('ft-1.0.1', b'@name ft-1.0.1\ninclude/ft.h\n@comment MD5:' + b'0' * 32 + b'\n', build,
+                      lambda relative: (io.BytesIO(b'x'), 0o644), lambda relative: None)
 except ValueError as error:
-    assert 'unclassified package directive' in str(error)
+    assert 'differs from registered package' in str(error)
 else:
-    raise AssertionError('compared an unqualified installation command')
+    raise AssertionError('trusted a file that differs from its registration')
 
 with tempfile.TemporaryDirectory() as folder:
-    prefix = Path(folder)
-    db, cache = prefix / 'pkgdb', prefix / 'cache'
-    resolved = prefix / 'resolved'
+    prefix = Path(folder) / 'usr/pkg'
+    db, cache = prefix / 'pkgdb', Path(folder) / 'cache'
+    resolved = Path(folder) / 'resolved'
     dso = prefix / 'lib/libft.so.6'
-    dso.parent.mkdir()
-    dso.write_bytes(b'\x7fELFfile-bytes')
-    md5 = hashlib.md5(dso.read_bytes()).hexdigest()
-    def select(name):
+    dso.parent.mkdir(parents=True)
+    def install(name, library):
+        dso.write_bytes(library)
+        md5 = hashlib.md5(library).hexdigest()
         resolved.write_text('full ft>=1 ' + name + '\n')
         pkg = db / name
         pkg.mkdir(parents=True)
@@ -82,13 +108,13 @@ with tempfile.TemporaryDirectory() as folder:
         (pkg / '+BUILD_INFO').write_text(build)
     def current():
         return provider_key(resolved, db, db, cache=cache)
-    select('ft-1.0')
+    install('ft-1.0', LIBRARY)
     initial = current()
-    select('ft-1.0.1')
+    install('ft-1.0.1', shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'rebuilt'))
     assert current() == initial
-    dso.chmod(0o700)
+    install('ft-1.1', shared_object('libft.so.6', [('FT_Init', 2, 0)]))
     assert current() != initial
-    dso.write_bytes(b'\x7fELFdifferent')
+    dso.write_bytes(LIBRARY)
     before_cache = set(cache.iterdir())
     for _ in range(2):
         try:
@@ -98,4 +124,4 @@ with tempfile.TemporaryDirectory() as folder:
         else:
             raise AssertionError('trusted changed installed file')
         assert set(cache.iterdir()) == before_cache
-print('PASS: exact Qt archive and installed requirements, provider revision, ELF, headers and static archives')
+print('PASS: exact Qt archive and installed requirements; provider interface of ELF, headers and static archives')
