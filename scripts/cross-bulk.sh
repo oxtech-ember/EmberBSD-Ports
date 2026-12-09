@@ -2320,7 +2320,8 @@ shared_pair_restore_producer()
 
 shared_pair_retire_producer()
 {
-    [ "$mode" != package ] || return 0
+    # Stage-local recovery (package, package-install) keeps the WRKDIRs, as clean_success does.
+    [ "${stage_local:-no}" != yes ] || return 0
     shared_pair_for_path "$1"
     [ -n "$shared_pair" ] && [ "$1" = "$shared_consumer" ] || return 0
     shared_dir=$run/shared-$shared_pair

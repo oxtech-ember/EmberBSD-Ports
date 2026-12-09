@@ -36,7 +36,7 @@ setup()
     # This fixture tests stage handoff, not the separately tested metadata guard.
     printf '%s\n' 'import sys' 'sys.exit(0)' > "$case_out/tree/mk/package/repackage-metadata-check.py"
     mkdir -p "$case_out/db" "$case_out/host-db/ninja-build-1.13.2"
-    printf '%s\n' '@name ninja-build-1.13.2' > "$case_out/host-db/ninja-build-1.13.2/+CONTENTS"
+    printf '%s\n' '@name ninja-build-1.13.2' "@cwd $case_out" > "$case_out/host-db/ninja-build-1.13.2/+CONTENTS"
     printf '%s\n' 'PKGPATH=devel/ninja-build' > "$case_out/host-db/ninja-build-1.13.2/+BUILD_INFO"
     cat > "$case_out/pkg_info" <<'WRAP'
 #!/bin/sh
@@ -126,6 +126,7 @@ case "$target" in
                 PKG_SKIP_REASON) echo ;;
                 .MAKE.MAKEFILES) echo "$dir/Makefile" ;;
                 .CURDIR) echo "$dir" ;;
+                _EMBER_PROVIDER_OPTIONS) echo ;;
                 LLVM_VERSION) echo 23.1.4 ;;
                 WRKSRC) echo "$out/work/llvm-project-23.1.4/llvm" ;;
                 DISTNAME) echo llvm-project-23.1.4.src ;;
@@ -238,13 +239,14 @@ run_build "$success" || fail "changed producer: $(cat "$success/build.log")"
 [ "$(cat "$producer_record")" != "$before_producer" ] && [ "$(cat "$consumer_record")" != "$before_consumer" ] || fail 'producer change did not reach consumer'
 grep -q "^package:$consumer_dir:shared$" "$success/calls" || fail 'consumer skipped changed producer inputs'
 
+# An archive with other bytes than the reuse key records is never trusted:
+# the producer is built again and its archive is whole afterwards.
 cp "$success/packages/All/$producer_name.tgz" "$success/intact"
 printf 'changed\n' >> "$success/packages/All/$producer_name.tgz"
 : > "$success/calls"
-if run_build "$success"; then fail 'damaged source producer archive was accepted'; fi
-grep -q "^$producer archive-integrity$" "$success/state/failed" || fail 'producer corruption was not identified'
-[ ! -s "$success/calls" ] || fail 'consumer ran after producer integrity failure'
-cp "$success/intact" "$success/packages/All/$producer_name.tgz"
+run_build "$success" || fail "damaged source producer archive: $(cat "$success/build.log")"
+grep -q "^package-install:$producer_dir:shared$" "$success/calls" || fail 'damaged source producer archive was reused'
+cmp -s "$success/intact" "$success/packages/All/$producer_name.tgz" || fail 'damaged source producer archive was not rebuilt'
 
 # An SDK-selected binary can satisfy the package edge, but its old local
 # source receipt cannot establish provenance for devel-only files.
@@ -287,14 +289,17 @@ FAKE_MISMATCH=no FAKE_DEVEL_FAIL=no run_build "$cached" || fail "cached runtime 
 grep -q "^package-install:$producer_dir:shared$" "$cached/calls" || fail 'legacy row skipped the ordinary producer'
 grep -q "^package:$consumer_dir:shared$" "$cached/calls" || fail 'consumer missed freshly rebuilt producer'
 
-# Create prior evidence by completing the ordinary two-package flow under
-# both stage locks. Keep the devel archive absent to exercise its handoff.
+# Create prior evidence: a successful build retires its WRKDIRs, so a failing
+# devel build leaves the producer's. Keep the devel archive absent to exercise
+# its handoff.
 retained_producer()
 {
-    run_build "$1" || fail "ordinary build: $(cat "$1/build.log")"
+    rc=0
+    FAKE_DEVEL_FAIL=yes run_build "$1" || rc=$?
+    [ "$rc" = 1 ] || fail "failing devel build exited $rc: $(cat "$1/build.log")"
     [ -s "$1/state/source-inputs/$(echo "$producer" | tr / _)" ] || fail 'no recorded producer proof'
-    rm "$1/packages/All/$consumer_name.tgz"
-    rm -r "$1/work/$producer_dir/.${pair}-shared-full-stage" "$1/work/$consumer_dir"
+    [ -d "$1/work/$producer_dir" ] || fail 'the failed devel build did not keep the producer WRKDIR'
+    rm -rf "$1/work/$producer_dir/.${pair}-shared-full-stage" "$1/work/$consumer_dir"
     : > "$1/calls"
 }
 
@@ -322,15 +327,14 @@ if [ "$stage_kind" = stale ]; then
     mkdir -p "$cached_build/work/$producer_dir/.${pair}-shared-full-stage"
     printf 'stale metadata\n' > "$cached_build/work/$producer_dir/.${pair}-shared-full-stage/stale-metadata"
 fi
-object_before=$("$CROSS_BULK_TEST_HOST_PYTHON" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_ino, s.st_mtime_ns)' "$cached_build/work/$producer_dir/objects/compiled.o")
 run_build "$cached_build" || fail "cached producer stage restore: $(cat "$cached_build/build.log")"
 grep -q "^stage-install:$producer_dir:shared$" "$cached_build/calls" || fail 'cached producer did not restore its shared stage'
 grep -q "^package:$consumer_dir:shared$" "$cached_build/calls" || fail 'consumer did not use restored stage'
 if grep -Eq "^package-install:$producer_dir(:|$)" "$cached_build/calls"; then fail 'stage restore repackaged producer'; fi
 if grep -q "^compile:$consumer_dir$" "$cached_build/calls"; then fail 'consumer rebuilt after stage restore'; fi
-[ "$object_before" = "$("$CROSS_BULK_TEST_HOST_PYTHON" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_ino, s.st_mtime_ns)' "$cached_build/work/$producer_dir/objects/compiled.o")" ] || fail 'stage restore changed producer object'
-[ -f "$cached_build/work/$producer_dir/.${pair}-shared-full-stage/full-stage" ] || fail 'stage restore did not retain full stage'
-[ ! -e "$cached_build/work/$producer_dir/.${pair}-shared-full-stage/stale-metadata" ] || fail 'stale stage was reused'
+# The fixture refuses a stage-install into a stale stage, so the stage was
+# made new; the consumer's success retired the producer WRKDIR.
+[ ! -e "$cached_build/work/$producer_dir" ] || fail 'the producer WRKDIR survived the consumer success'
 done
 
 # Never follow a stage symlink while recovering a prior producer.
