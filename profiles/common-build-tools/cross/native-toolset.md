@@ -145,8 +145,10 @@ It does not create a report, certificate or toolset descriptor.
 The native Qt mapping is optional. When `qt6/bin/qtpaths` exists below the
 prefix, the file sets `EMBERBSD_QT_HOST_PATH` and `EMBERBSD_QT_HOST_LIBEXECS`.
 A `qtpaths` that cannot run, or that names a directory outside the prefix,
-is refused. Without `qtpaths` the file has no Qt variables. Cross Qt modules
-then stop in `x11/qt6-qtbase/host-tools.mk`; other cross packages build.
+is refused. Without `qtpaths` the file has no Qt variables. A cross Qt module
+then builds the native `x11/qt6-qtbase` through the `TOOL_DEPENDS` in
+`x11/qt6-qtbase/host-tools.mk`, and cross-bulk refreshes this file after
+that install.
 
 On a Darwin host the file also sets the Mach-O tools that native CMake
 recursion needs (see `../README.md`). `EMBERBSD_DARWIN_INSTALL_NAME_TOOL` and
