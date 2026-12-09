@@ -59,9 +59,10 @@
 # written and its install or replace succeeded. A failed package keeps its
 # WRKDIR for diagnosis and retry.
 #
-# A built package is recorded in STATE/done with its PKGNAME and SHA256.
-# Source reuse additionally checks current inputs, archive bytes, package
-# requirements and the installed registration (source_archive_current).
+# A built package is recorded in STATE/done with its PKGNAME and SHA256 and in
+# PACKAGES/reuse-keys by its reuse key. Source reuse looks the key up and
+# checks archive bytes, package requirements and the installed registration
+# (source_archive_current).
 # Failures go to STATE/failed. Packages with a failed dependency go to
 # STATE/blocked. Logs are in STATE/logs.
 set -eu
@@ -1276,7 +1277,7 @@ retire()
 # keeps the digest of the inputs it was built from in .cross-bulk-inputs.
 # The last name always has a value: command substitution drops trailing
 # empty lines.
-build_input_names='PKGPATH PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS GNU_CONFIGURE USE_LIBTOOL CONFIGURE_SCRIPT CONFIGURE_DIRS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS MAKE_ENV MAKE_FLAGS BUILD_DIRS BUILD_TARGET INSTALL_DIRS INSTALL_TARGET INSTALL_ENV INSTALLATION_DIRS PLIST_SRC PLIST_SUBST SUBST_CLASSES DEPENDS CONFLICTS PREFIX PKGMANDIR CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED .MAKE.MAKEFILES PKGNAME .CURDIR'
+build_input_names='PKGPATH PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS GNU_CONFIGURE USE_LIBTOOL CONFIGURE_SCRIPT CONFIGURE_DIRS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS MAKE_ENV MAKE_FLAGS BUILD_DIRS BUILD_TARGET INSTALL_DIRS INSTALL_TARGET INSTALL_ENV INSTALLATION_DIRS PLIST_SRC PLIST_SUBST SUBST_CLASSES DEPENDS CONFLICTS PREFIX PKGMANDIR CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED MACHINE_ARCH OPSYS OS_VERSION .MAKE.MAKEFILES PKGNAME .CURDIR'
 build_provider_options_arg='_EMBER_PROVIDER_OPTIONS=${MAKEVARS:MPKG_BUILD_OPTIONS.*:O:u:@o@${o}=${${o}:ts,}@}'
 
 build_inputs()
@@ -2443,36 +2444,39 @@ archive_metadata_matches()
         $target_pkg_info >> "$log" 2>&1
 )
 
-# Authenticate the ordinary local source-build fast path independently of
-# an SDK selection. Keep STATE/done's public three-column format. A receipt
-# is only written for objects produced by known inputs and owned pkgsrc's
-# actual dependency resolution. Old rows enter normal preparation once.
+# The reuse key of a source-built archive: the recipe digest of this
+# evaluation (cross-bulk-inputs.py) and the interface of the providers that
+# pkgsrc resolves now (cross_bulk_provider.py). The "Reuse key" section of
+# profiles/common-build-tools/cross/README.md lists every input.
+# PACKAGES/reuse-keys/KEY holds "PKGNAME SHA256" of the archive that these
+# inputs produced; the archive itself stays in PACKAGES/All.
+reuse_key()
+{
+    rk_hash=$(printf 'cross-bulk-reuse-key-v1\n%s\n%s\n' "$inputs_digest" "$1" | shasum -a 256) || return 1
+    printf '%s\n' "${rk_hash%% *}"
+}
+
+# An archive is current when the key store maps the current reuse key to
+# this PKGNAME and to the archive bytes, and the package is installed.
 source_archive_current()
 {
-    [ -f "$package_file" ] || return 1
-    sac_record=$state/source-inputs/$key
-    [ -f "$sac_record" ] && read -r sac_name sac_archive sac_recipe sac_deps < "$sac_record" || return 1
+    [ -n "$inputs_digest" ] && [ -f "$package_file" ] || return 1
+    target_stage_context "$path" stored-stage || return 1
+    sac_check=$run/$key.current
+    resolve_source_providers "$sac_check" || return 1
+    sac_deps=$(provider_inputs "$sac_check.rdepends") || return 1
+    sac_key=$(reuse_key "$sac_deps") || return 1
+    [ -f "$reuse_store/$sac_key" ] && read -r sac_name sac_archive < "$reuse_store/$sac_key" || return 1
     [ "$sac_name" = "$name" ] || return 1
-    awk -v p="$path" -v n="$name" -v h="$sac_archive" '
-        $1 == p { ok = ($2 == n && $3 == h) } END { exit !ok }' "$state/done" || return 1
     sac_actual=$(shasum -a 256 "$package_file") || return 1
-    if [ "${sac_actual%% *}" != "$sac_archive" ]; then
-        echo "$path: archive differs from the recorded SHA256: $package_file" >> "$log"
-        return 2
-    fi
-    [ -n "$inputs_digest" ] && [ "$sac_recipe" = "$inputs_digest" ] || return 1
+    [ "${sac_actual%% *}" = "$sac_archive" ] || return 1
     set -f
     $target_pkg_info -e "$name" > /dev/null || { set +f; return 1; }
     set +f
-    case "$sac_deps" in
-        stage-*) target_stage_context "$path" stored-stage || return 1 ;;
-        *) target_stage_context "$path" standalone || return 1 ;;
-    esac
-    sac_check=$run/$key.current
-    resolve_source_providers "$sac_check" || return 1
-    sac_actual=$(provider_inputs "$sac_check.rdepends") || return 1
-    [ "$sac_actual" = "$sac_deps" ] || return 1
     archive_metadata_matches "$sac_check.rdepends" || return 1
+    mkdir -p "$state/source-inputs" &&
+        printf '%s %s %s %s\n' "$name" "$sac_archive" "$inputs_digest" "$sac_deps" > "$state/source-inputs/$key.tmp" &&
+        mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key"
 }
 
 provider_inputs()
@@ -2507,9 +2511,12 @@ record_source_archive()
     fi
     # Record only the ordinary installed result that the next pass can validate.
     archive_metadata_matches "$wrkdir/.rdepends" || return 1
-    mkdir -p "$state/source-inputs" &&
+    rsa_key=$(reuse_key "$rsa_deps") || return 1
+    mkdir -p "$state/source-inputs" "$reuse_store" &&
         printf '%s %s %s %s\n' "$name" "$package_sha" "$inputs_digest" "$rsa_deps" > "$state/source-inputs/$key.tmp" &&
         mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key" &&
+        printf '%s %s\n' "$name" "$package_sha" > "$reuse_store/$rsa_key.tmp.$$" &&
+        mv "$reuse_store/$rsa_key.tmp.$$" "$reuse_store/$rsa_key" &&
         remember_source_producer
 }
 
@@ -2557,6 +2564,7 @@ build_one()
     base=$(printf '%s\n' "$vars" | sed -n 4p)
     version=$(printf '%s\n' "$vars" | sed -n 5p)
     package_file=$(printf '%s\n' "$vars" | sed -n 6p)
+    reuse_store=${package_file%/*/*}/reuse-keys
     if [ -n "$skip" ]; then
         result "$key" "skipped $path $skip"
         return 0
@@ -2621,15 +2629,8 @@ build_one()
             if source_archive_current; then
                 remember_source_producer || { result "$key" "failed $path source-input-record"; return 0; }
                 shared_pair_retire_producer "$path"
-                read -r stored_name archive_sha stored_inputs < "$state/source-inputs/$key" || return 1
-                result "$key" "archive-current $path $name $archive_sha"
+                result "$key" "archive-current $path $name $sac_archive"
                 return 0
-            else
-                source_status=$?
-                if [ "$source_status" = 2 ]; then
-                    result "$key" "failed $path archive-integrity"
-                    return 0
-                fi
             fi
         fi
     fi
@@ -3285,6 +3286,7 @@ build()
                         rm -f "$res"
                         continue
                     fi
+                    state_path_row "$state/done" "$path" "$path $*" || return 1
                     echo "$path done" >> "$run/status"
                     ;;
                 built) echo "$path $*" >> "$state/done"; echo "$path done" >> "$run/status" ;;

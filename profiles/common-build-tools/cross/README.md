@@ -990,14 +990,16 @@ layout and variables, the namespace following the compiler identity, and
 the key query seeing no ccache. `tests/ccache-no-docs.py` checks that the
 `devel/ccache` recipe builds and installs no documentation, and needs no Ruby
 or Perl.
-`scripts/tests/cross-bulk-revision-metadata.sh` also checks that the digest
+`scripts/tests/cross-bulk-kept-workdir.sh` also checks that the digest
 query carries `EMBERBSD_KEY_QUERY=yes`.
 
 ## Reuse key
 
 A package is built again only when its reuse key changed. The key has three
 parts: the recipe digest, the interfaces of the resolved providers (below) and
-the target ABI. `docs/reuse-key.md` in this repository lists every input.
+the target ABI (`MACHINE_ARCH`, `OPSYS`, `OS_VERSION` and the cross target,
+evaluated variables of the digest). This section is the one list of its
+inputs.
 
 Before a package builds, `scripts/cross-bulk-inputs.py` makes its recipe
 digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
@@ -1064,12 +1066,24 @@ rebuilds no consumer. Static libraries and header-only packages change their
 interface with their content. Every registered file is checked against its
 recorded checksum first; a difference is an error, not a rebuild.
 
-`STATE/done` retains the public package path, full name and SHA256. An
-ordinary source-build cache hit additionally requires the matching source and
-provider digests in `STATE/source-inputs`, a newly hashed archive, and current
-runtime requirements obtained from pkgsrc. The selected `pkg_info` checks
-those requirements against the archive and its installed registration. A
-legacy row without source evidence goes through normal package preparation.
+The key is `sha256("cross-bulk-reuse-key-v1", recipe digest, provider key)`.
+After a successful build, `PACKAGES/reuse-keys/KEY` records `PKGNAME SHA256`
+of the archive; the archive itself stays in `PACKAGES/All`, so the store adds
+no copies. Before a package builds, `cross-bulk.sh` computes its key from the
+current recipe and the providers pkgsrc resolves now. It reuses the archive
+when the record exists, names the same package and the archive has that
+SHA256, the package is installed, and the selected `pkg_info` finds the
+current runtime requirements in the archive and the same registration. Any
+state directory reuses the store. An archive with other bytes is never
+trusted: the package is built again. `STATE/done` retains the public package
+path, full name and SHA256; `STATE/source-inputs` keeps the producer receipt
+of a shared stage (below).
+
+An S3 publisher that shares this store uploads, for each key record, the
+record (`reuse-keys/KEY`: `PKGNAME SHA256`) next to the archive it names, and
+a consumer downloads the archive only after its SHA256 matches the record.
+Because host paths (the host prefix, the cross tools and their paths) are
+evaluated variables, hosts share keys only with the same layout.
 For split packages the dependency query uses the packaging role that produced
 the archive. A shared devel archive also binds the source producer's full
 package name, archive SHA256, recipe and resolved providers. A later pass can

@@ -6,8 +6,8 @@
 # installed, installs into one package database never overlap, a failure
 # blocks its dependents transitively, a skipped dependency blocks too,
 # MAKE_JOBS shares one SDK CPU budget over concurrent packages, a second run builds only the failure
-# again while checking the done package archives, a new PKGNAME or a missing
-# package file builds a done package again, SIGTERM lets the running
+# again while checking the done package archives, a new PKGNAME, a missing
+# or a changed package file builds a done package again, SIGTERM lets the running
 # packages finish but starts no new one, and
 # a package gets one build run (package-install) after show-vars and clean.
 # Usage: cross-bulk-parallel.sh NEW_OUTPUT
@@ -330,7 +330,7 @@ new_budget_state()
     while [ "$budget_index" -le "$budget_count" ]; do
         budget_pkg=p$budget_index
         # Each budget case measures compilation from its own fresh fixture.
-        rm -rf "$out/work/$budget_pkg" "$out/work/$budget_pkg.built"
+        rm -rf "$out/work/$budget_pkg" "$out/work/$budget_pkg.built" "$out/packages/All/$budget_pkg-1.0.tgz"
         mkdir -p "$out/tree/budget/$budget_pkg"
         echo "budget/$budget_pkg budget/$budget_pkg" >> "$out/budget-edges"
         budget_index=$((budget_index + 1))
@@ -519,6 +519,7 @@ budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
     $1 == "finish" { used -= $3 } END { print peak + 0 }' "$out/budget-events")
 [ "$budget_peak" -le 6 ] || fail "initial active MAKE_JOBS budget reached $budget_peak, over 6"
 [ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b c d j ' ] || fail "installed: $(ls "$out/target-db")"
+[ "$(ls "$out/packages/reuse-keys" | wc -l | tr -d ' ')" = 5 ] || fail "reuse keys: $(ls "$out/packages/reuse-keys")"
 [ "$(cut -d ' ' -f 1 "$out/state/done" | sort | tr '\n' ' ')" = 't/a t/b t/c t/d t/j ' ] ||
     fail "done: $(cat "$out/state/done")"
 [ "$(cat "$out/state/failed")" = 't/f build' ] || fail "failed: $(cat "$out/state/failed")"
@@ -559,7 +560,8 @@ bulk_auto_cpus || rc=$?
 grep -q 'selected SDK CPU capacity=10' "$out/bulk.log" || fail "SDK resolver result was not used: $(cat "$out/bulk.log")"
 
 # A done package whose PKGNAME changed, or whose package file is gone,
-# builds again; a changed archive for the recorded PKGNAME fails integrity.
+# builds again; an archive whose bytes differ from its reuse key record is
+# never trusted: it is built again too.
 echo 1.1 > "$out/tree/t/a/version"
 rm "$out/packages/All/c-1.0.tgz"
 echo changed > "$out/packages/All/b-1.0.tgz"
@@ -567,16 +569,21 @@ echo changed > "$out/packages/All/b-1.0.tgz"
 bulk_expected_failure
 [ "$(calls a)" = 1 ] || fail "package a with a new PKGNAME ran bmake $(calls a) times, expected 1: its old WRKDIR was retired"
 [ "$(calls c)" = 1 ] || fail "package c without its file ran bmake $(calls c) times, expected 1"
-[ "$(calls b)" = 0 ] || fail "package b with a changed file ran bmake $(calls b) times, expected 0"
+[ "$(calls b)" = 1 ] || fail "package b with a changed file ran bmake $(calls b) times, expected 1"
 grep -q '^t/a a-1.1 ' "$out/state/done" || fail "no record of a-1.1: $(cat "$out/state/done")"
-grep -q '^t/b archive-integrity$' "$out/state/failed" || fail 'changed archive was trusted'
+[ "$(cat "$out/packages/All/b-1.0.tgz")" = '@name b-1.0' ] || fail 'changed archive was trusted'
 rm "$out/tree/t/a/version"
 
 # A skipped prerequisite blocks its dependent even without a failed package.
 rm "$out/tree/t/f/fail"
 newstate
+: > "$out/calls"
 bulk_expected_failure
 [ ! -s "$out/state/failed" ] || fail "blocked-only pass recorded a failure: $(cat "$out/state/failed")"
+# A new state reuses every archive by its reuse key.
+for pkg in a b c d j; do
+    [ "$(calls $pkg)" = 0 ] || fail "new state rebuilt $pkg: $(calls $pkg) bmake runs"
+done
 [ "$(cat "$out/state/blocked")" = 't/i t/h' ] || fail "blocked-only state: $(cat "$out/state/blocked")"
 
 # Once the skipped prerequisite is restored, all work completes successfully.
@@ -632,6 +639,7 @@ reject_budget_case 6 '' 7 10 'CROSS_BULK_MAKE_JOBS=7 exceeds resolved CPU capaci
 
 # SIGTERM: the running packages finish, nothing new starts.
 for pkg in a b c d e f g h i j; do rm -rf "$out/work/$pkg" "$out/work/$pkg.built"; done
+rm -r "$out/packages/reuse-keys"
 newstate
 : > "$out/calls"
 FAKE_SLEEP=3 BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=3 \

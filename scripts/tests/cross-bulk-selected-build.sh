@@ -370,6 +370,8 @@ build_existing_order()
 retain_app_objects()
 {
     rm "$out/state/source-inputs/cat_app"
+    # Without its reuse key record the archive is not current.
+    grep -l '^app-1.0 ' "$out"/packages/reuse-keys/* | xargs rm
     : > "$out/fail-app"
     if build_existing_order; then fail 'the failing app build succeeded'; fi
     [ -d "$legacy_app" ] || fail 'a failed build lost the WRKDIR of app'
