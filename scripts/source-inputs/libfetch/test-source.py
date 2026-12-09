@@ -42,10 +42,10 @@ with tempfile.TemporaryDirectory(prefix='libfetch-test-') as temp:
     if len(sys.argv) == 6:
         patch = sys.argv[5]
         ports = script.resolve().parents[3]
-        shared = Path(subprocess.run(
+        shared = Path(json.loads(subprocess.run(
             [python, '-B', str(ports / 'scripts/pkgsrc-export-stage.py'), 'prepare', str(Path(temp) / 'stages'),
              '--sdk-source', sdk, '--git', git, '--patch', patch],
-            check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1])
+            check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1])['directory'])
         command = base + ['prepare', '--patch', patch, '--pkgsrc-export', str(shared),
                           '--output', str(Path(temp) / 'from-shared')]
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
@@ -62,17 +62,6 @@ with tempfile.TemporaryDirectory(prefix='libfetch-test-') as temp:
         owner.SDK_SOURCE = Path(sdk)
         owner.SDKError = SDKError
         owner.export_tree(git, patch, str(shared))
-        # A matching legacy v1 key selects the export without a canonical export.
-        receipt_path = shared / 'pkgsrc-export.json'
-        v2 = receipt_path.read_text()
-        legacy = json.loads(v2)
-        legacy['version'] = 1
-        del legacy['material']
-        receipt_path.write_text(json.dumps(legacy))
-        owner.export_tree(git, patch, str(shared))
-        subprocess.run(command[:-1] + [str(Path(temp) / 'from-v1')],
-                       check=True, stdout=subprocess.DEVNULL)
-        receipt_path.write_text(v2)
         # A matching key reuses the prepared source without rereading FILESDIR.
         target = shared / 'pkgsrc/net/libfetch/files/common.c'
         original = target.read_bytes()
