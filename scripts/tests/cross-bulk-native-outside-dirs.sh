@@ -18,7 +18,7 @@ case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
 [ ! -e "$out" ] || exit 2
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
-for p in t/a n/dbus; do mkdir -p "$out/tree/$p"; done
+for p in t/a t/b n/dbus; do mkdir -p "$out/tree/$p"; done
 mkdir -p "$out/packages/All" "$out/work" "$out/vars" "$out/prefix" "$out/target-db"
 db=$out/native-db
 old=$db/dbus-1.0nb1
@@ -39,11 +39,17 @@ echo x > "$out/target-db.refcount/dirs$out/outside/x/x-1.0"
 v() { printf '%s\n' "$4" > "$out/vars/$1.$2.$3"; }
 v a target PKGNAME a-1.0
 v a target PKGFILE "$out/packages/All/a-1.0.tgz"
+# b needs a, so a is installed into the target database; b is a leaf and only packaged.
+v b target PKGNAME b-1.0
+v b target PKGFILE "$out/packages/All/b-1.0.tgz"
+v b target DEPENDS 'a>=1.0:../../t/a'
 v a target TOOL_DEPENDS 'dbus>=1.0nb2:../../n/dbus'
 v dbus native PKGNAME dbus-1.0nb2
 cat > "$out/pkg_info" <<'WRAP'
 #!/bin/sh
 db=$2 pattern=$4
+# -q -Q PROVIDES: the packages provide no shared library.
+[ "$3" != -q ] || exit 0
 case "$pattern" in
     *'>='*) base=${pattern%%>=*} want=${pattern#*>=} ;;
     *) base=$pattern want= ;;
@@ -51,8 +57,8 @@ esac
 for f in "$db/$base"-[0-9]*; do
     [ -e "$f" ] || continue
     have=${f##*/}; have=${have#"$base"-}
-    [ -z "$want" ] && exit 0
-    [ "$(printf '%s\n%s\n' "$want" "$have" | sort -V | tail -n 1)" = "$have" ] && exit 0
+    [ -z "$want" ] && { echo "${f##*/}"; exit 0; }
+    [ "$(printf '%s\n%s\n' "$want" "$have" | sort -V | tail -n 1)" = "$have" ] && { echo "${f##*/}"; exit 0; }
 done
 exit 1
 WRAP
@@ -108,13 +114,15 @@ case "\$target" in
             *) value "\$varname" ;;
         esac ;;
     show-vars) for n in \$varnames; do value \$n; done ;;
-    clean|package) ;;
+    clean) ;;
+    package) mkdir -p \$out/packages/All; echo \$pkg > \$out/packages/All/\$(value PKGNAME).tgz ;;
     install|replace)
         [ -n "\$pkgadd" ] || { echo 'NATIVE_PKG_ADD_CMD was not passed'; exit 1; }
         "\$pkgadd" -K "\$out/target-db" -U x-1.0
         "\$pkgadd" -K "\$out/native-db" -U \$(value PKGNAME) ;;
     package-install)
-        mkdir -p \$out/packages/All; echo \$pkg > \$out/packages/All/\$(value PKGNAME).tgz ;;
+        mkdir -p \$out/packages/All; echo \$pkg > \$out/packages/All/\$(value PKGNAME).tgz
+        [ -z "\$pkgadd" ] || "\$pkgadd" -K "\$out/target-db" -U x-1.0 ;;
     *) echo "bmake: don't know how to make \$target. Stop"; exit 2 ;;
 esac
 WRAP
@@ -125,7 +133,7 @@ bulk() {
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
         CROSS_BULK_VARS_CACHE=no sh "$ports/scripts/cross-bulk.sh" "$@"
 }
-echo t/a > "$out/list"
+echo t/b > "$out/list"
 : > "$out/removed"
 bulk order "$out/list" "$out/state" > "$out/order.log" 2>&1 || fail "order: $(cat "$out/order.log")"
 bulk build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 || fail "build: $(cat "$out/build.log")"
