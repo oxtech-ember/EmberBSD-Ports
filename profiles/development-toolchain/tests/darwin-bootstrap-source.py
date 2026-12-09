@@ -99,8 +99,8 @@ def check(before, after, policy, recipe):
     require(ordinary == original_body, 'Ordinary Darwin native-tool bytes changed')
     require('xcrun' not in selected and '/usr/bin/' not in selected,
             'Selected native-tool branch contains host discovery')
-    require('TOOLS_PLATFORM.gmake= ${EMBERBSD_DARWIN_GMAKE}' in selected,
-            'Selected GNU make command was lost')
+    require('TOOLS_PLATFORM.gmake' not in selected,
+            'GNU make must come from the devel/gmake tool dependency')
     require('TOOLS_PLATFORM.ggrep?= ${TOOLS_PLATFORM.grep}\n' in selected,
             'GNU grep requests lost the selected grep; a Ports grep forms a cycle')
     require('TOOLS_PLATFORM.${_ember_tool}= ${EMBERBSD_DARWIN_TOOL.${_ember_tool}}' in selected,

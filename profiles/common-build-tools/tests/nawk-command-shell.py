@@ -129,7 +129,7 @@ def main():
             EMBERBSD_DARWIN_HOST_CPU='aarch64', EMBERBSD_DARWIN_HOST_KERNEL_VERSION='25.0',
             EMBERBSD_DARWIN_HOST_PRODUCT_VERSION='26.0', EMBERBSD_DARWIN_HOST_PKGSRC_OPSYS_VERSION='260000',
             EMBERBSD_DARWIN_SH='/selected/initial/mksh', EMBERBSD_DARWIN_MAKE='/selected/initial/bmake',
-            EMBERBSD_DARWIN_GMAKE='/selected/initial/gmake', EMBERBSD_DARWIN_UTILITY_BIN='/selected/utilities',
+            EMBERBSD_DARWIN_UTILITY_BIN='/selected/utilities',
             LOCALBASE='/output', WRKOBJDIR='/work', DISTDIR='/distfiles', PKG_DBDIR='/pkgdb', PACKAGES='/packages',
             OSX_SDK_PATH=str(abi), EMBERBSD_GCC16_DARWIN_SDK_VERSION='27.0', MACOSX_DEPLOYMENT_TARGET='26.0',
             EMBERBSD_DARWIN_JOBS='1', EMBERBSD_DARWIN_CPU_BUDGET='1', EMBERBSD_DARWIN_NATIVE_TOOLS=early,

@@ -139,7 +139,7 @@ not an admission report or a second package manager.
 | `EMBERBSD_DARWIN_INSTALL_NAME_TOOL` | Mach-O install-name command; defaults to `/usr/bin/install_name_tool` |
 | `EMBERBSD_DARWIN_SDK_VERSION`, `OSX_SDK_PATH` | Native ABI metadata and directory |
 | `EMBERBSD_DARWIN_HOST_*` | Actual host OS, CPU, kernel, product and pkgsrc OS versions |
-| `EMBERBSD_DARWIN_MAKE`, `GMAKE`, `SH` | Complete make commands and the selected shell |
+| `EMBERBSD_DARWIN_MAKE`, `SH` | Complete initial make command and the selected shell |
 | `EMBERBSD_DARWIN_NATIVE_TOOLS`, `TOOL.name` | Explicit utility names and executable paths |
 | `EMBERBSD_DARWIN_SOURCE_TOOLS` | Utilities to build through their common recipe dependencies |
 | `EMBERBSD_DARWIN_JOBS`, `CPU_BUDGET` | Jobs and the coordinator's available CPU budget |

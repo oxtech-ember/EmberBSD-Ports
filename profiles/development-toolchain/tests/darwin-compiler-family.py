@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix='darwin-family-') as temporary:
         'EMBERBSD_DARWIN_HOST_PKGSRC_OPSYS_VERSION': '270001',
         'MACOSX_DEPLOYMENT_TARGET': '26.0', 'EMBERBSD_DARWIN_JOBS': '1',
         'EMBERBSD_DARWIN_CPU_BUDGET': '1', 'EMBERBSD_DARWIN_SH': str(args.shell),
-        'EMBERBSD_DARWIN_MAKE': str(args.bmake), 'EMBERBSD_DARWIN_GMAKE': str(args.bmake),
+        'EMBERBSD_DARWIN_MAKE': str(args.bmake),
         'EMBERBSD_DARWIN_UTILITY_BIN': str(prefix / 'bin'),
         'WRKOBJDIR': str(work / 'obj'), 'DISTDIR': str(work / 'distfiles'),
         'PACKAGES': str(work / 'packages'), 'LOCALBASE': str(prefix),

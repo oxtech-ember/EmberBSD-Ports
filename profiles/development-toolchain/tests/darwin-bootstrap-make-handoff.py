@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 KINDS = ('BOOTSTRAP_DEPENDS', 'TOOL_DEPENDS', 'BUILD_DEPENDS', 'DEPENDS')
-NAMES = ('EMBERBSD_DARWIN_SEED_MAKE_RECIPES', 'EMBERBSD_DARWIN_SEED_GZIP_RECIPES', 'EMBERBSD_DARWIN_MAKE', 'EMBERBSD_DARWIN_GMAKE',
+NAMES = ('EMBERBSD_DARWIN_SEED_MAKE_RECIPES', 'EMBERBSD_DARWIN_SEED_GZIP_RECIPES', 'EMBERBSD_DARWIN_MAKE', 'TOOLS_PLATFORM.gmake',
          'LOCALBASE', 'OSX_SDK_PATH', 'MAKE', '_MAKE', 'LDFLAGS', 'EMBERBSD_COMPILER_FAMILY', *KINDS)
 NAMES += ('PKG_OPTIONS.libfetch', 'TOOLS_PLATFORM.bison-yacc', 'EMBERBSD_DARWIN_TOOL.bison',
           'TOOLS_PLATFORM.yacc', 'EMBERBSD_DARWIN_TOOL.yacc')
@@ -234,12 +234,6 @@ def policy_link_self_test():
                 raise AssertionError('A GCC runtime option entered the Clang route')
 
 
-def gmake_shells(value):
-    """Return the SHELL words of the gmake tuple. GNU make uses the last one."""
-    return [w.split('=', 1)[1] for w in shlex.split(value['EMBERBSD_DARWIN_GMAKE'])
-            if w.startswith('SHELL=')]
-
-
 def builtins(value, shell, helper):
     """Return the builtin commands that differ from SHELL HELPER NAME."""
     return {name: value[name] for name in BUILTINS
@@ -341,7 +335,6 @@ def phase_fixture(argv):
     seeds = first['EMBERBSD_DARWIN_SEED_MAKE_RECIPES'].split()
     gzip_seeds = first['EMBERBSD_DARWIN_SEED_GZIP_RECIPES'].split()
     initial_shell = first['EMBERBSD_DARWIN_SH']
-    initial_gmake = shlex.split(first['EMBERBSD_DARWIN_GMAKE'])
     initial_helper = str(args.tools_darwin.with_name('emberbsd-darwin-builtin.sh'))
     initial_gzip = initial_gzip_routes(first)
     require(GZIP_PROVIDER not in seeds, f'{GZIP_PROVIDER} must use the Ports make')
@@ -358,8 +351,7 @@ def phase_fixture(argv):
             make = str(prefix / 'bin/bmake') if handoff else value['EMBERBSD_DARWIN_MAKE']
             require(value['MAKE'] == value['_MAKE'] == make, f'{recipe}/{mode}: incomplete make selection')
             require({value[name] for name in SHELLS} == {shell}, f'{recipe}/{mode}: shell selection differs')
-            expected_gmake = initial_gmake + (['SHELL=' + shell] if handoff else [])
-            require(shlex.split(value['EMBERBSD_DARWIN_GMAKE']) == expected_gmake, f'{recipe}/{mode}: gmake tuple reset or accumulated')
+            require(not value['TOOLS_PLATFORM.gmake'], f'{recipe}/{mode}: selects an initial GNU make')
             require(os.path.normpath(value['EMBERBSD_DARWIN_BUILTIN_HELPER']) == helper and not builtins(value, shell, value['EMBERBSD_DARWIN_BUILTIN_HELPER']), f'{recipe}/{mode}: builtin route differs')
             words = [word for word in shlex.split(value['BOOTSTRAP_DEPENDS']) if word.endswith('../../' + ROOT)]
             require(len(words) == (0 if recipe in seeds else 1), f'{recipe}/{mode}: bmake edge changed')
@@ -521,8 +513,6 @@ def main():
         require(recipe == ROOT or ROOT not in edges, f'{recipe} depends on the make it seeds')
         require({value[name] for name in SHELLS} == {seed_shell},
                 f'{recipe} does not use the initial shell: {[value[n] for n in SHELLS]}')
-        require(set(gmake_shells(value)) <= {seed_shell},
-                f'{recipe} gives gmake {gmake_shells(value)}')
         helper = value['EMBERBSD_DARWIN_BUILTIN_HELPER']
         require(Path(os.path.normpath(helper)) == seed_helper,
                 f'{recipe} uses the builtin helper {helper}')
@@ -568,8 +558,6 @@ def main():
         require(len(words) == 1, f'{recipe} lacks one bootstrap edge on {ROOT}: {words}')
         require({value[name] for name in SHELLS} == {final_shell},
                 f'{recipe} does not use {final_shell}: {[value[n] for n in SHELLS]}')
-        require(gmake_shells(value)[-1:] == [final_shell],
-                f'{recipe} gives gmake {gmake_shells(value)}')
         require(not builtins(value, final_shell, final_helper),
                 f'{recipe} runs builtins {builtins(value, final_shell, final_helper)}')
         require(len(gzip_edges(value)) == 1, f'{recipe} lacks one bootstrap edge on {GZIP_PROVIDER}: {gzip_edges(value)}')

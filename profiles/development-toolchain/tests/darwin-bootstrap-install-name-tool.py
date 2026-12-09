@@ -61,7 +61,6 @@ def evaluate(bmake, work, install_name_tool):
         f'PKG_DBDIR= {work}/prefix/pkgdb',
         f'OSX_SDK_PATH= {sdk}',
         f'EMBERBSD_DARWIN_MAKE= {bmake}',
-        f'EMBERBSD_DARWIN_GMAKE= {work}/bin/gmake',
         f'EMBERBSD_DARWIN_SEED_CC= {work}/bin/clang',
         f'EMBERBSD_DARWIN_SEED_CXX= {work}/bin/clang++',
         f'EMBERBSD_DARWIN_SEED_CPP= {work}/bin/clang -E',
