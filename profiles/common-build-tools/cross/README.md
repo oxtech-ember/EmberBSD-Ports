@@ -92,7 +92,7 @@ Prepare these separate directories, outside Git:
   requires this package. The registered native package then satisfies the
   `cmake>=4.4.4` tool dependencies of cross packages. Do not use a CMake from
   another package manager.
-- `devel/ccache` in the native host prefix. `ember-sdk install --set sdk-c` installs it with the host Clang; a hand-built prefix gets it with `bmake -C export/devel/ccache MAKECONF=`*host*`/etc/mk.conf package-install`. Every Clang cross build uses it; without it the package fails with a clear message. See "ccache" below.
+- `devel/ccache` in the native host prefix. `ember-sdk install --set sdk-c` installs it with the host Clang. Every Clang cross build uses it; without it the package fails with a clear message. See "ccache" below.
 - A target sysroot with headers, complete base libraries and development
   files (including `libintl`), the selected compiler family's coherent runtime
   provider and target package database.
