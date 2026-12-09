@@ -1053,17 +1053,22 @@ inside the consumer's build. `python3 scripts/check-cross-revisions.py
 pkgsrc` checks these pins without bmake: an exact pin on a package with a
 conditional revision is an error, and a `>=` pin may not name a higher
 revision than the cross or native build that it applies to sets for the same
-version. It also checks an export when given its path.
+version. It also checks an export when given its path. With `--base REV` (the commit
+before the change, for example `origin/main`) it also rejects a bookkeeping
+revision bump, see below.
 `python3 scripts/tests/test_check_cross_revisions.py` tests it.
 
-A package revision (`PKGREVISION`, the `nbN` of the package name) causes a
-rebuild: the full package name is part of the reuse key. Change it only when the installed files of that package change for the
-role and architecture that are built: a patch or recipe change in the
-compiled source, new options, flags or configure arguments, a dependency
-whose ABI changed, or a changed `PLIST`, install script or file. When the
-change applies to one role (native or cross) or one architecture, change only
-the revision of that build with a conditional revision (see above).
-Do not change a revision for:
+A package revision (`PKGREVISION`, the `nbN` of the package name) is a new
+package: the full package name is part of the reuse key. Change it only when
+the installed files of that package change for the role and architecture that
+are built: a patch or recipe change in the compiled source, new options, flags
+or configure arguments, a changed `PLIST`, install script or file, or a
+provider whose SONAME or install name changed
+(`scripts/compare-built-providers.py` reports `consumer_revision_bump`). In
+the last case raise `BUILDLINK_ABI_DEPENDS` of the provider in its
+`buildlink3.mk` in the same change. When the change applies to one role
+(native or cross) or one architecture, change only the revision of that build
+with a conditional revision (see above). Do not change a revision for:
 
 - a test, documentation, comment or license-text change that is not installed;
 - the same number on all targets ("alignment") or a preserved number;
@@ -1071,9 +1076,16 @@ Do not change a revision for:
   a build that retired its work directory has no objects to repackage, so
   `cross-bulk.sh` compiles the package again. A new runtime dependency that
   the package needs is a package change;
-- an update of a consumer whose provider kept its ABI, or of each consumer
-  of a provider (no recursive consumer bumps);
+- a provider update that keeps every SONAME: the reuse key rebuilds exactly
+  the consumers whose providers' ABI changed, under their names;
 - a failed build, upload or cleanup.
+
+`check-cross-revisions.py --base REV` rejects a raised or added
+`PKGREVISION` when, since REV, nothing else changed in the directory of the
+file that sets it (comments, blank lines, `*.md`, `README` files and `tests/`
+do not count) and no `buildlink3.mk` that the package includes, directly or
+through other `buildlink3.mk` files, raised `BUILDLINK_ABI_DEPENDS`. Run it
+before each push that changes a revision.
 
 `cross-bulk.sh` reuses a package by its key: the recipe digest (evaluated
 build variables, the recipe's own files and the statements of shared

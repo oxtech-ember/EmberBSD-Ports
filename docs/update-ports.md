@@ -337,8 +337,10 @@ the package again. A successful build retires its work directory, so the package
 compiles again. Change a revision only when the installed files of that package
 change for the built role and architecture, and follow the
 [package revision rules](../README.md#package-revisions). Do not change the
-revisions of consumers when a provider keeps its ABI. Do not change a
-revision for test, documentation or alignment changes. See
+revisions of consumers when a provider keeps its SONAME. Do not change a
+revision for test, documentation or alignment changes. Before you push a
+revision change, run `python3 scripts/check-cross-revisions.py pkgsrc --base
+origin/main`; it rejects a bookkeeping bump. See
 [revision-only changes](../profiles/common-build-tools/cross/README.md#revision-only-changes).
 A local change that you only try does not need a revision change, a signed
 release or an upload: use the narrowest scoped recovery (`patch-refresh`,

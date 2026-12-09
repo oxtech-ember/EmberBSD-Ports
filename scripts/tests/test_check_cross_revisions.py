@@ -159,6 +159,65 @@ class CrossRevisionTest(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_bookkeeping_bump(self):
+        base = {
+            'devel/libfoo/Makefile': 'DISTNAME= libfoo-1.0\nPKGREVISION= 1\n'
+                                     '# The library.\n',
+            'devel/libfoo/buildlink3.mk': 'BUILDLINK_API_DEPENDS.libfoo+= libfoo>=1.0\n'
+                                          'BUILDLINK_ABI_DEPENDS.libfoo+= libfoo>=1.0\n',
+            'devel/libfoo/distinfo': 'SHA1 (libfoo-1.0.tar.gz) = 1\n',
+            'devel/libfoo/README.md': 'notes\n',
+            'x11/libbar/Makefile': 'DISTNAME= libbar-2.0\n.include "../../devel/libfoo/buildlink3.mk"\n',
+            'x11/libbar/buildlink3.mk': '.include "../../devel/libfoo/buildlink3.mk"\n',
+            'x11/app/Makefile': 'DISTNAME= app-3.0\nPKGREVISION= 4\n.include "../../x11/libbar/buildlink3.mk"\n',
+            'x11/other/Makefile': 'DISTNAME= other-1.0\n',
+        }
+
+        def since(changes):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / 'pkgsrc'
+                def write(files):
+                    for name, text in files.items():
+                        path = root / name
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(text)
+                write(base)
+                git = ['git', '-C', tmp, '-c', 'user.name=t', '-c', 'user.email=t@t']
+                subprocess.run(git + ['init', '-q'], check=True)
+                subprocess.run(git + ['add', '-A'], check=True)
+                subprocess.run(git + ['commit', '-q', '-m', 'base'], check=True)
+                write(changes)
+                result = subprocess.run([sys.executable, str(SCRIPT), str(root), '--base', 'HEAD'],
+                                        capture_output=True, text=True)
+                return result.returncode, result.stdout
+
+        rev = 'DISTNAME= libfoo-1.0\nPKGREVISION= 2\n# The library.\n'
+        status, out = since({'devel/libfoo/Makefile': rev})
+        self.assertEqual(status, 1, out)
+        self.assertIn('devel/libfoo/Makefile: PKGREVISION 2 is a bookkeeping bump', out)
+        # A conditional revision is still only a revision.
+        self.assertEqual(since({'devel/libfoo/Makefile': rev + '.if ${OPSYS} == "NetBSD"\nPKGREVISION= 3\n.endif\n'})[0], 1)
+        # A comment, documentation or a test is not a package change.
+        self.assertEqual(since({'devel/libfoo/Makefile': rev + '# More.\n', 'devel/libfoo/README.md': 'more\n',
+                                'devel/libfoo/tests/t.sh': 'true\n'})[0], 1)
+        # A patch, a distinfo or a statement change is.
+        self.assertEqual(since({'devel/libfoo/Makefile': rev, 'devel/libfoo/patches/patch-a': 'x\n'}), (0, ''))
+        self.assertEqual(since({'devel/libfoo/Makefile': rev, 'devel/libfoo/distinfo': 'SHA1 (x) = 2\n'}), (0, ''))
+        self.assertEqual(since({'devel/libfoo/Makefile': rev + 'CONFIGURE_ARGS+= --x\n'}), (0, ''))
+        # A lower or removed revision (a version update) is not a bump.
+        self.assertEqual(since({'devel/libfoo/Makefile': 'DISTNAME= libfoo-1.1\n'}), (0, ''))
+        # A consumer bump needs a raised BUILDLINK_ABI_DEPENDS of a provider
+        # that it includes, directly or through another buildlink3.mk.
+        app = 'DISTNAME= app-3.0\nPKGREVISION= 5\n.include "../../x11/libbar/buildlink3.mk"\n'
+        self.assertEqual(since({'x11/app/Makefile': app})[0], 1)
+        abi = {'devel/libfoo/buildlink3.mk': 'BUILDLINK_API_DEPENDS.libfoo+= libfoo>=1.0\n'
+                                             'BUILDLINK_ABI_DEPENDS.libfoo+= libfoo>=1.1\n',
+               'devel/libfoo/Makefile': 'DISTNAME= libfoo-1.1\n'}
+        self.assertEqual(since({**abi, 'x11/app/Makefile': app}), (0, ''))
+        status, out = since({**abi, 'x11/other/Makefile': 'DISTNAME= other-1.0\nPKGREVISION= 1\n'})
+        self.assertEqual(status, 1, out)
+        self.assertIn('x11/other/Makefile', out)
+
     def test_ports_tree(self):
         tree = SCRIPTS.parent / 'pkgsrc'
         result = subprocess.run([sys.executable, str(SCRIPT), str(tree)],

@@ -22,12 +22,25 @@ textproc/icu-devel sets before it includes the shared Makefile. The
 revision is compared when the pattern names the version that the static
 PKGNAME or DISTNAME of the provider gives; any other pattern is left to
 scripts/check-export-depends.py, which evaluates the real PKGNAME.
+
+With --base REV it also rejects a bookkeeping revision bump: a PKGREVISION
+that the change since REV (commits and the working tree) raises or adds is a
+new package, so the same change must change what the package installs. A
+bump is accepted when, in the directory of the file that sets it, another
+statement or file changes (a patch, distinfo, PLIST, files/, options, a
+dependency), or when the change raises BUILDLINK_ABI_DEPENDS in a
+buildlink3.mk that the package includes, directly or through other
+buildlink3.mk files: a provider whose SONAME changed (see
+scripts/compare-built-providers.py). Comments, blank lines, *.md, README
+files and tests/ are not package changes.
 """
 import argparse
 import functools
 import os
 from pathlib import Path
+import difflib
 import re
+import subprocess
 import sys
 
 DEP_RE = re.compile(r'^(BUILDLINK_(?:API|ABI)_DEPENDS\.[\w.+-]+?|DEPENDS|BUILD_DEPENDS|'
@@ -310,10 +323,112 @@ def check(tree):
     return findings
 
 
+ABI_RE = re.compile(r'^BUILDLINK_ABI_DEPENDS\.')
+BL3_RE = re.compile(r'^\.\s*include\s+"\.\./\.\./([^"$]+/buildlink3\.mk)"')
+
+
+def _git(root, *args):
+    return subprocess.run(['git', '-C', str(root), *args], check=True, capture_output=True).stdout
+
+
+def _statements(text):
+    """Logical lines without comments and blank lines."""
+    return [line for _, line in _logical(text) if line and not line.startswith('#')]
+
+
+def _logical(text):
+    lines, buf, start = [], '', 0
+    for number, line in enumerate(text.split('\n'), 1):
+        if not buf:
+            start = number
+        if line.endswith('\\'):
+            buf += line[:-1] + ' '
+            continue
+        lines.append((start, (buf + line).strip()))
+        buf = ''
+    return lines
+
+
+def _ignored(rel):
+    name = rel.rsplit('/', 1)[-1]
+    return name.endswith('.md') or name.startswith('README') or '/tests/' in '/' + rel
+
+
+def bookkeeping(tree, base):
+    """Return findings for revision bumps since BASE that change nothing installed."""
+    root = tree.roots[0]
+    top = Path(_git(root, 'rev-parse', '--show-toplevel').decode().strip()).resolve()
+    inside = root.resolve().relative_to(top).as_posix()
+    names = (_git(top, 'diff', '--name-only', '--no-renames', base, '--', inside or '.') +
+             _git(top, 'ls-files', '--others', '--exclude-standard', '--', inside or '.')).decode().split('\n')
+    changed = {}
+    for name in filter(None, names):
+        rel = Path(name).relative_to(inside).as_posix() if inside not in ('', '.') else name
+        try:
+            old = _git(top, 'show', '%s:%s' % (base, name)).decode('utf-8', 'replace')
+        except subprocess.CalledProcessError:
+            old = ''
+        path = top / name
+        new = path.read_text(encoding='utf-8', errors='replace') if path.is_file() else ''
+        changed[rel] = (old, new)
+    raised = set()
+    for rel, (old, new) in changed.items():
+        if rel.endswith('/buildlink3.mk') and \
+                [l for l in _statements(old) if ABI_RE.match(l)] != [l for l in _statements(new) if ABI_RE.match(l)]:
+            raised.add(rel)
+
+    def includes(rel, seen):
+        """The buildlink3.mk files that a recipe file includes, transitively."""
+        path = tree.resolve(rel)
+        if path is None:
+            return
+        for _, line in logical_lines(path):
+            m = BL3_RE.match(line)
+            if m and m.group(1) not in seen:
+                seen.add(m.group(1))
+                includes(m.group(1), seen)
+
+    findings = []
+    for rel, (old, new) in sorted(changed.items()):
+        if _ignored(rel):
+            continue
+        old_lines, new_lines = _statements(old), _statements(new)
+        removed, added = [], []
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes():
+            if tag != 'equal':
+                removed += old_lines[i1:i2]
+                added += new_lines[j1:j2]
+        old_rev = [m.group(1) for m in map(REV_RE.match, removed) if m]
+        new_rev = [m.group(1) for m in map(REV_RE.match, added) if m]
+        bumps = [value for i, value in enumerate(new_rev)
+                 if i >= len(old_rev) or not (value.isdigit() and old_rev[i].isdigit()) or int(value) > int(old_rev[i])]
+        if not bumps:
+            continue
+        directory = rel.rsplit('/', 1)[0]
+        # A conditional around a new revision is part of that revision.
+        if any(not REV_RE.match(line) and not COND_RE.match(line) for line in removed + added):
+            continue
+        if any(other != rel and (other + '/').startswith(directory + '/') and not _ignored(other) and
+               (not other.endswith(('Makefile', '.mk')) or _statements(changed[other][0]) != _statements(changed[other][1]))
+               for other in changed):
+            continue
+        seen = set()
+        for recipe in [rel] + [d + '/' + n for d in [directory] for n in ('Makefile', 'Makefile.common', 'options.mk')]:
+            includes(recipe, seen)
+        if seen & raised:
+            continue
+        findings.append('%s: PKGREVISION %s is a bookkeeping bump: nothing that the package installs changed '
+                        'since %s (no recipe change, no raised BUILDLINK_ABI_DEPENDS of a provider)'
+                        % (rel, bumps[0], base))
+    return findings
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('tree', nargs='+', type=Path,
                         help='pkgsrc trees, the first one overriding the next')
+    parser.add_argument('--base', metavar='REV',
+                        help='also reject revision bumps since this git revision that change nothing installed')
     args = parser.parse_args(argv)
     tree = Tree(args.tree)
     # A wrong path would otherwise be checked as an empty tree and pass.
@@ -326,10 +441,12 @@ def main(argv=None):
             parser.error('%s has no CATEGORY/PACKAGE/Makefile; '
                          'give the pkgsrc directory' % root)
     findings = check(tree)
+    if args.base:
+        findings += bookkeeping(tree, args.base)
     for finding in findings:
         print(finding)
     if findings:
-        print('FAIL: %d dependency revision findings' % len(findings), file=sys.stderr)
+        print('FAIL: %d revision findings' % len(findings), file=sys.stderr)
         return 1
     return 0
 
