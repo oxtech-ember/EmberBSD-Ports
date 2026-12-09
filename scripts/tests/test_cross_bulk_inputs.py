@@ -94,8 +94,7 @@ with tempfile.TemporaryDirectory() as temp:
         enabled = digest(root, conf, work, **values)
         assert enabled != cold
         assert digest(root, conf, work, **{**values, '.MAKE.MAKEFILES': makefiles}) == enabled
-        # The options cache file is a shared makefile: only the evaluated
-        # options count, not its assignments.
+        # The options cache file only mirrors the evaluated options.
         option_file.write_text('PKG_BUILD_OPTIONS.sqlite3=fts json\nOTHER_SETTING=yes\n')
         assert digest(root, conf, work, **values) == enabled
         observed.append((cold, enabled))
@@ -106,21 +105,27 @@ with tempfile.TemporaryDirectory() as temp:
     shutil.copytree(root, other)
     assert digest(other, conf, work) == base
 
-    # A comment, a blank line or a variable assignment in a shared makefile
-    # (infrastructure, a fragment of another recipe, MAKECONF) keeps the
-    # digest: a variable matters only through its evaluated value.
+    # A comment or a blank line in a shared makefile (infrastructure, a
+    # fragment of another recipe, MAKECONF) keeps the digest.
     (root / 'cat/lib').mkdir()
     (root / 'cat/lib/buildlink3.mk').write_text('# lib\nBUILDLINK_API_DEPENDS.lib+= lib>=1\n')
     shared_files = 'Makefile common.mk ../../mk/bsd.pkg.mk ../../cat/lib/buildlink3.mk ' + str(conf)
     shared = digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files})
-    assert shared == base
+    assert shared != base
     for path, old, new in ((root / 'mk/bsd.pkg.mk', '# infrastructure', '# infrastructure, reworded\n\n'),
-                           (root / 'mk/bsd.pkg.mk', 'PKGNAME?=', 'UNRELATED= yes\nPKGNAME?='),
                            (root / 'mk/bsd.pkg.mk', '\t# build step', '\t# the build step'),
-                           (root / 'cat/lib/buildlink3.mk', '>=1', '>=2'),
-                           (conf, 'MAKE_JOBS?=\t4', 'MAKE_JOBS?=\t8 # more')):
+                           (root / 'cat/lib/buildlink3.mk', '# lib', '# lib, reworded')):
         edit(path, old, new)
         assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) == shared, (path, new)
+        edit(path, new, old)
+    # An assignment or a conditional of a shared makefile is part of it: not
+    # every variable that a build reads is an evaluated input (SUBST_SED.*).
+    for path, old, new in ((root / 'mk/bsd.pkg.mk', 'PKGNAME?=', 'SUBST_SED.x= -e s,a,b,\nPKGNAME?='),
+                           (root / 'mk/bsd.pkg.mk', 'PKGNAME?=', '.if defined(X)\n.endif\nPKGNAME?='),
+                           (root / 'cat/lib/buildlink3.mk', '>=1', '>=2'),
+                           (conf, 'MAKE_JOBS?=\t4', 'MAKE_JOBS?=\t8')):
+        edit(path, old, new)
+        assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) != shared, (path, new)
         edit(path, new, old)
     # A shell command of a shared makefile is part of it.
     edit(root / 'mk/bsd.pkg.mk', '${MAKE}', '${MAKE} all')
@@ -220,5 +225,5 @@ with tempfile.TemporaryDirectory() as directory:
     assert ids['CC'] == ids['CPP']
     assert bulk_inputs.replace_root('-I/a/pkgsrc/mk:/a/pkgsrc/bin', '/a/pkgsrc') == '-I@PKGSRCDIR@/mk:@PKGSRCDIR@/bin'
     assert bulk_inputs.replace_root('/a/pkgsrc-other:/usr/a/pkgsrc', '/a/pkgsrc') == '/a/pkgsrc-other:/usr/a/pkgsrc'
-print('PASS: comments and assignments of shared makefiles keep the recipe digest; source, patch, file, '
-      'recipe, shared command, package name, option, variable and toolchain changes change it')
+print('PASS: comments of shared makefiles keep the recipe digest; source, patch, file, recipe, shared '
+      'statement, package name, option, variable and toolchain changes change it')

@@ -1012,17 +1012,20 @@ digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
   toolset selection), and the build options of each dependency;
 - every file of the recipe directory, `distinfo`, and the files under
   `PATCHDIR`, `FILESDIR` and `LOCALPATCHES`, byte for byte;
-- the shell commands (tab-indented lines, without comment lines) of every
+- the statements (every line except blank and comment-only lines) of every
   other makefile that the parse read: pkgsrc infrastructure, shared recipe
   fragments, `buildlink3.mk` files and `MAKECONF`;
 - the toolchain: for `CC`, `CXX`, `CPP`, `FC`, `NATIVE_CC`, `LD`, `AS`, `AR`,
   `NM`, `RANLIB`, `OBJCOPY` and `STRIP` the resolved program, its SHA256 and
   its `--version` output.
 
-Comments, blank lines and variable assignments of a shared makefile are not
-inputs: an assignment matters only through the evaluated variables. So a
-comment or an unrelated variable in `mk/`, in the cross `mk.conf` or in
-another recipe's `buildlink3.mk` rebuilds nothing. The pkgsrc root and the
+Comments and blank lines of a shared makefile are not inputs, so a comment in
+`mk/`, in the cross `mk.conf` or in another recipe's `buildlink3.mk` rebuilds
+nothing. Its assignments and conditionals are inputs: the evaluated variables
+are not every variable that a build reads (`SUBST_SED.*`,
+`BUILDLINK_TRANSFORM`, hardening and wrapper settings). pkgsrc's
+`build-options.*` cache files are skipped; the dependency build options are
+evaluated inputs. The pkgsrc root and the
 work directory are tokens. The package name is an input: a new `PKGREVISION`
 is a new package, so bump it only for a real payload, ABI or SONAME change.
 The digest does not include files outside the pkgsrc tree that a recipe does

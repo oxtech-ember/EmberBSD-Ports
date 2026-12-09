@@ -19,17 +19,20 @@ token:
 * the effective pkgsrc build options of each dependency;
 * every file of the recipe directory, the distinfo file and every file
   under PATCHDIR, FILESDIR and LOCALPATCHES, byte for byte;
-* the shell commands (the tab-indented lines, without comments) of every
+* the statements (every line except blank and comment-only lines) of every
   other makefile that the parse read: pkgsrc infrastructure, shared recipe
   fragments, buildlink3.mk files and MAKECONF;
 * the toolchain: for CC, CXX, CPP, FC, NATIVE_CC, LD, AS, AR, NM, RANLIB,
   OBJCOPY and STRIP, the resolved program, its SHA256 and its --version
   answer.
 
-Comments, blank lines and variable assignments of a shared makefile are not
-part of it: an assignment matters only through the evaluated variables, so a
-comment or an unrelated variable in a shared makefile rebuilds nothing.
-Files under the work directory (pkgsrc's generated makevars) are skipped.
+Comments and blank lines of a shared makefile are not part of it, so a comment
+in a shared makefile rebuilds nothing. Its assignments and conditionals are:
+the evaluated variables above are not every variable that a build reads
+(SUBST_SED.*, BUILDLINK_TRANSFORM, the hardening and wrapper settings, ...).
+Files under the work directory (pkgsrc's generated makevars) and pkgsrc's
+build-options.* cache files, whose values are the dependency build options
+above, are skipped.
 
 Usage: cross-bulk-inputs.py --pkgsrc DIR --wrkdir DIR --names 'NAME ...'
 The values follow on standard input, one line per name, in the same order.
@@ -73,16 +76,11 @@ def logical_lines(text):
     return lines
 
 
-def commands(text):
-    """The shell command lines of a makefile, without comment-only lines.
-
-    A command line starts with a tab. Its text goes to the shell as it is,
-    so only lines that are blank or a comment after the tab are dropped.
-    """
+def statements(text):
+    """The statements of a makefile: its logical lines without blank and
+    comment-only lines. A comment after a statement stays with it."""
     kept = []
     for line in logical_lines(text):
-        if not line.startswith('\t'):
-            continue
         body = line.strip()
         if body and not body.startswith('#'):
             kept.append(body)
@@ -206,18 +204,21 @@ def digest_inputs(pkgsrc, wrkdir, values):
     makefile_list = values['.MAKE.MAKEFILES'].split()
     if not makefile_list:
         raise InputError('bmake did not report loaded makefiles')
+    cache = values.get('PBULK_CACHE_DIRECTORY')
+    cache = Path(cache).resolve() if cache else None
     shared = {}
     for value in makefile_list:
         path = Path(value) if Path(value).is_absolute() else curdir / value
         resolved = path.resolve()
         key = key_of(resolved)
-        if key in own or (work is not None and inside(resolved, work)):
+        if key in own or (work is not None and inside(resolved, work)) or \
+                (cache is not None and resolved.parent == cache and resolved.name.startswith('build-options.')):
             continue
         if not resolved.is_file():
             shared[key] = 'missing'
             continue
         content = resolved.read_bytes().decode('utf-8', 'surrogateescape')
-        lines = commands(replace_root(content, str(pkgsrc), given))
+        lines = statements(replace_root(content, str(pkgsrc), given))
         if lines:
             shared[key] = hashlib.sha256('\n'.join(lines).encode('utf-8', 'surrogateescape')).hexdigest()
     root = str(pkgsrc)

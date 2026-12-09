@@ -274,7 +274,7 @@ to the separate cross-bulk resume contract.
 
 For successive groups that share a `WRKOBJDIR`, pass the same absolute
 `MAKECONF` path and reuse its `PACKAGES` directory. Cross-bulk includes the
-path and the shell commands of external makefiles, and the evaluated variables,
+path and the statements of external makefiles, and the evaluated variables,
 in the reuse key. Copying the configuration to each group's directory can change
 the key and recompile completed objects. Give each group its own roots file and state directory.
 Use that group's `packaged` receipts to select archives from the shared directory.
