@@ -42,6 +42,9 @@ to the selected initial Clang installation. Set the native SDK and deployment
 arguments explicitly. The mk fragment must retain the same compiler and ABI
 for the package builds that bootstrap starts. Keep inherited compiler and make
 flags out of the invocation. Read the actual bootstrap help before execution.
+Pass `--mk-fragment` and `--bootstrap-mk-fragment` one file that contains
+`.include "STAGE/pkgsrc/EMBERBSD-DEFAULTS-MK.CONF"`. The bootstrap builds
+nbpatch, whose license the shared defaults accept.
 
 Set `SDKROOT` to the absolute native SDK directory. The exported bootstrap
 keeps this directory even when the deployment target names a different release.
