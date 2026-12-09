@@ -42,7 +42,7 @@ this change rebuilds once, because the recipe digest includes the cross
 
 - [Codex-operated Ports update plans](docs/update-ports.md): native pkgsrc
   metadata exports host and target dependency roles to the shared Python SDK.
-  Input locks, impacted consumers, ordering, and evidence checks support existing
+  Input locks, changed packages, ordering, and evidence checks support existing
   producers. Subprocess contracts and a real native graph pass; complete cross
   graph and package-build acceptance remain separate.
 

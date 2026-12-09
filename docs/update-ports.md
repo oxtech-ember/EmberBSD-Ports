@@ -347,6 +347,25 @@ release or an upload: use the narrowest scoped recovery (`patch-refresh`,
 `buildlink-refresh`, reconfigure or `package-install`) on the work directory of
 a failed build.
 
+## Daily upstream wave
+
+Upstream releases enter Ports as recipe updates, one atomic commit per
+package, at any time of the day. A single update does not build its
+consumers. Once a day one wave builds the current main for the package list
+of the active profile:
+
+1. Pull Ports and the SDK, and prepare the pkgsrc export stage of that commit.
+2. Run `scripts/cross-bulk.sh order`, `fetch` and `build` for the profile
+   list with one new state directory for the wave.
+3. The reuse key builds each updated package once and rebuilds only the
+   consumers whose providers' ABI changed; every other package is reused
+   from `PACKAGES/reuse-keys` and the S3 store.
+4. Report the wave in three groups: reused from S3, built, and updated.
+   Repair a failure in the shared recipe before the next wave.
+
+A fix that cannot wait is built alone with `selected-build`; its consumers
+are built by the next wave.
+
 ## Checks and limits
 
 The libzip consumer `textproc/ebook-tools` uses CMake on the build host.
