@@ -304,7 +304,7 @@ from pathlib import Path
 from shutil import which
 import sys
 
-for tool in "env sort shasum rm mkdir rmdir printf tsort".split():
+for tool in "env sort shasum rm mkdir rmdir printf tsort dirname".split():
     executable = which(tool)
     if executable is None:
         sys.exit(f"test host lacks {tool}")
