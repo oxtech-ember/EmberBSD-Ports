@@ -1533,6 +1533,9 @@ deleter()
 link_launcher= link_list=
 link_launcher_args()
 {
+    case "$host_python$sdk_source" in
+        *[[:space:]]*) echo 'The SDK Python and source paths of the link launcher must not contain whitespace' >&2; exit 2 ;;
+    esac
     link_launcher="$host_python -B -E -S $sdk_source/scripts/link-launcher.py --"
     link_list="$host_python;-B;-E;-S;$sdk_source/scripts/link-launcher.py;--"
 }
