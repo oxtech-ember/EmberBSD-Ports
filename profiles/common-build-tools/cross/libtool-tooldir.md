@@ -31,8 +31,7 @@ directory, not a symlink, outside the target sysroot. Every `@cwd` line in
 every installed `+CONTENTS` must name that host prefix. A plist may repeat
 that same prefix; a later `@cwd` that names any other path is refused, as is
 a trailing space. The target sysroot database and a database from another
-prefix are refused. This still requires `--pkgsrc-tree` or
-`--pkgsrc-export`. The producer verifies that input before the query.
+prefix are refused. The producer verifies the export stage before the query.
 `--pkgsrc-export` is the stage directory; the query uses the inner `pkgsrc`
 tree from its receipt, not the stage directory itself. The selected path is
 locked with the host prefix before `depends`, in the same lock directory as
@@ -61,7 +60,7 @@ then be a separately installed target root while the selected C foundation
 continues to supply compiler-rt and static libunwind. This route does not select
 a C++ runtime.
 
-The producer needs one export input. `--pkgsrc-export DIR` selects a stage made by
+The only pkgsrc input is the required `--pkgsrc-export DIR`, a stage made by
 `scripts/pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT --patch PATCH`, which
 prints `ROOT/FINGERPRINT`. The fingerprint hashes the Git object ids of the
 pinned `upstream/pkgsrc` gitlink and of every input that
@@ -76,11 +75,7 @@ and only reads it: work directories stay under its temporary `WRKOBJDIR`, with
 no `work` links in the shared tree. Run the stage before the builds that read
 it; creating it is a separate step.
 
-`--pkgsrc-tree DIR` selects an existing read-only export tree already used by
-the package graph. Its recorded upstream revision must match the pinned Git
-submodule; the selected libtool recipe and patches are included in the context
-identity.
-
+The selected libtool recipe and patches are included in the context identity.
 
 The producer reuses a compatible context identified by effective recipe,
 compiler, wrapper, runtime and foundation inputs. An interrupted owned context

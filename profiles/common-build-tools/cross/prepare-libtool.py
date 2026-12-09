@@ -43,19 +43,17 @@ def recipe_digest(exported):
     return hashlib.sha256(json.dumps(entries, separators=(',', ':')).encode()).hexdigest()
 
 
-def verify_pkgsrc_tree(exported, ports, git, patcher, process, env):
-    """Check the selected graph export's pin and current cross-libtool rule patch."""
-    exported = Path(exported)
-    revision_file = exported / 'EMBERBSD-PKGSRC-REVISION'
-    pinned = process.capture([git, '-C', str(ports), 'rev-parse', 'HEAD:upstream/pkgsrc'],
-                             env=env).stdout.decode('ascii').strip() + '\n'
-    if (revision_file.is_symlink() or not revision_file.is_file() or
-            revision_file.read_text(encoding='ascii') != pinned):
-        raise ValueError('pkgsrc tree does not match the pinned upstream revision')
-    patch = Path(ports) / 'profiles/common-build-tools/patches/cross-libtool-tool-paths.patch'
-    process.capture([patcher, '--batch', '--fuzz=0', '-R', '--dry-run', '-p1', '-i', str(patch)],
-                    cwd=str(exported), env=env)
-    return exported
+def shared_export(ports, stage, git, sdk, native, paths, error_type):
+    """Verify the export stage against the current inputs; return its pkgsrc tree."""
+    spec = importlib.util.spec_from_file_location(
+        'emberbsd_pkgsrc_source_identity', ports / 'scripts/pkgsrc-source-identity.py')
+    identity = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(identity)
+    try:
+        return identity.shared_export(paths.canonical_existing(stage), ports, git, sdk,
+                                      native.tool('gpatch'))
+    except ValueError as error:
+        raise error_type(str(error)) from error
 
 
 def context_name(identity):
@@ -390,10 +388,8 @@ def main():
     parser.add_argument('--lock-directory', help='shared prefix/pkgdb lock directory')
     parser.add_argument('--native-makeconf',
                         help='selected native MAKECONF; its host PKG_DBDIR replaces pkg_admin config-var')
-    parser.add_argument('--pkgsrc-export',
+    parser.add_argument('--pkgsrc-export', required=True,
                         help='read-only stage from scripts/pkgsrc-export-stage.py prepare')
-    parser.add_argument('--pkgsrc-tree',
-                        help='read-only pkgsrc export already used by the package graph')
     parser.add_argument('--runtime-stage')
     parser.add_argument('--runtime-base')
     parser.add_argument('--c-foundation-result')
@@ -415,14 +411,12 @@ def main():
         raise SDKError('--c-foundation-base requires --c-foundation-result')
     if a.c_foundation_result and (a.runtime_stage or a.runtime_base):
         raise SDKError('--c-foundation-result cannot be combined with --runtime-stage or --runtime-base')
-    if a.pkgsrc_export and a.pkgsrc_tree:
-        raise SDKError('select only one of --pkgsrc-export or --pkgsrc-tree')
     if a.target == 'riscv32' and not a.c_foundation_result:
         raise SDKError('riscv32 cross-libtool requires --c-foundation-result')
     for value in (sdk, a.host_prefix, a.compiler, a.os_tools, a.sysroot,
                   a.output, a.work_parent, a.git, a.distdir, a.runtime_stage, a.runtime_base,
-                  a.c_foundation_result, a.c_foundation_base, a.lock_directory, a.pkgsrc_tree,
-                  a.pkgsrc_export, a.native_makeconf):
+                  a.c_foundation_result, a.c_foundation_base, a.lock_directory, a.pkgsrc_export,
+                  a.native_makeconf):
         if value is None:
             continue
         if not os.path.isabs(value) or any(c.isspace() or c in '\\"\'`$#;:' for c in value):
@@ -438,8 +432,6 @@ def main():
         query_env = process.sanitized_environment()
         query_env['PATH'] = os.pathsep.join((prefix + '/bin', prefix + '/sbin'))
         stage_sysroot = paths.canonical_existing(a.sysroot)
-        if a.native_makeconf and not (a.pkgsrc_tree or a.pkgsrc_export):
-            raise SDKError('explicit native database requires --pkgsrc-tree or --pkgsrc-export')
         # The compiled answer does not need the pkgsrc tree. An explicit MAKECONF
         # is resolved only after that tree has been verified below.
         pkgdb = None
@@ -467,28 +459,15 @@ def main():
         env['PATH'] = native_build_path(prefix)
         env['TMPDIR'] = work
         python = native.tool('python')
-        direct_export = None
-        verified_export = None
-        if a.pkgsrc_tree:
-            direct_export = verify_pkgsrc_tree(paths.canonical_existing(a.pkgsrc_tree),
-                                               ports, git, native.tool('gpatch'), process, env)
-        elif a.native_makeconf:
-            spec = importlib.util.spec_from_file_location(
-                'emberbsd_pkgsrc_source_identity', ports / 'scripts/pkgsrc-source-identity.py')
-            identity = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(identity)
-            try:
-                verified_export = identity.shared_export(paths.canonical_existing(a.pkgsrc_export), ports,
-                                                         git, sdk, native.tool('gpatch'))
-            except ValueError as error:
-                raise SDKError(str(error)) from error
+        # A stage keyed by the Git fingerprint of the export inputs.
+        # It is verified against the current inputs and only read.
+        exported = shared_export(ports, a.pkgsrc_export, git, sdk, native, paths, SDKError)
         if a.native_makeconf:
-            database_tree = direct_export if direct_export is not None else verified_export
             pkgdb = resolve_native_database(
                 pkg_admin=native.tool('pkg_admin'), process=process, env=query_env,
                 prefix=prefix, sysroot=stage_sysroot,
                 native_makeconf=paths.canonical_existing(a.native_makeconf),
-                make=native.tool('make'), pkgsrc=str(database_tree))
+                make=native.tool('make'), pkgsrc=str(exported))
             # Same prefix-parent lock as the compiled database. Do not retarget it.
             locks.enter_context(process.ContextLocks([pkgdb], lock_directory))
         try:
@@ -498,26 +477,6 @@ def main():
         with tempfile.TemporaryDirectory(prefix='.cross-libtool-', dir=work) as temporary:
             tmp = Path(temporary)
             native_conf = tmp / 'native.mk'
-            if a.pkgsrc_tree:
-                exported = direct_export
-            elif a.pkgsrc_export:
-                # A stage keyed by the Git fingerprint of the export inputs.
-                # It is verified against the current inputs and only read.
-                # --native-makeconf already resolved this to the inner pkgsrc tree.
-                if verified_export is not None:
-                    exported = verified_export
-                else:
-                    spec = importlib.util.spec_from_file_location(
-                        'emberbsd_pkgsrc_source_identity', ports / 'scripts/pkgsrc-source-identity.py')
-                    identity = importlib.util.module_from_spec(spec)
-                    spec.loader.exec_module(identity)
-                    try:
-                        exported = identity.shared_export(paths.canonical_existing(a.pkgsrc_export), ports,
-                                                          git, sdk, native.tool('gpatch'))
-                    except ValueError as error:
-                        raise SDKError(str(error)) from error
-            else:
-                raise SDKError('select --pkgsrc-export or --pkgsrc-tree')
             command = [python, '-B', str(cross / 'prepare-tools.py'), '--sdk-source', sdk,
                        '--target', a.target, '--compiler-family', a.compiler_family,
                        '--host-compiler-family', a.host_compiler_family, '--host-prefix', prefix,

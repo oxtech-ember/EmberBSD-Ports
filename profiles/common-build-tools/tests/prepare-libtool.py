@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
             '--host-prefix', a.host_prefix, '--compiler', a.host_prefix,
             '--os-tools', str(tools), '--sysroot', a.sysroot,
             '--work-parent', a.work_dir, '--git', a.git, '--target', 'aarch64']
+    without_export = subprocess.run(base, capture_output=True, text=True)
+    assert without_export.returncode and '--pkgsrc-export' in without_export.stderr
+    base += ['--pkgsrc-export', a.sysroot]
     def reject(*args):
         result = subprocess.run([*base, *map(str, args)], capture_output=True, text=True)
         assert result.returncode, result.stdout
@@ -70,13 +73,7 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
         '--output', invalid_runtime_mix, '--c-foundation-result', a.sysroot,
         '--runtime-stage', a.sysroot)
     assert not invalid_runtime_mix.exists()
-    invalid_export_mix = tools / 'export-input-conflict'
-    assert 'select only one of --pkgsrc-export or --pkgsrc-tree' in reject(
-        '--output', invalid_export_mix, '--pkgsrc-export', a.sysroot,
-        '--pkgsrc-tree', a.sysroot)
-    assert not invalid_export_mix.exists()
-    invalid_tree = tools / 'wrong-pkgsrc-tree'
-    assert 'pkgsrc tree does not match the pinned upstream revision' in reject(
-        '--output', invalid_tree, '--pkgsrc-tree', a.sysroot)
-    assert not invalid_tree.exists()
+    invalid_export = tools / 'not-an-export-stage'
+    assert 'export' in reject('--output', invalid_export)
+    assert not invalid_export.exists()
 print('cross-libtool producer destination/family boundaries: PASS')
