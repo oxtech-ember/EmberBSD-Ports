@@ -994,9 +994,10 @@ query carries `EMBERBSD_KEY_QUERY=yes`.
 
 A package is built again only when its reuse key changed. The key has three
 parts: the recipe digest, the interfaces of the resolved providers (below) and
-the target ABI (`MACHINE_ARCH`, `OPSYS`, `OS_VERSION` and the cross target,
-evaluated variables of the digest). This section is the one list of its
-inputs.
+the target ABI (`MACHINE_ARCH`, `OPSYS`, `OS_VERSION`, the cross target and
+the C++ runtime ABI namespace of a native Darwin build,
+`EMBERBSD_NATIVE_CXX_ABI_NAMESPACE`; evaluated variables of the digest). This
+section is the one list of its inputs.
 
 Before a package builds, `scripts/cross-bulk-inputs.py` makes its recipe
 digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:

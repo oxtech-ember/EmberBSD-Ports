@@ -14,8 +14,8 @@ token:
   path, distfiles, patches, options, languages and tools, configure, CMake
   and Meson arguments, make and install environment, targets and
   directories, compiler flags and programs, dependency patterns, the cross
-  context and the native toolset selection); PATH without directories in
-  the work directory;
+  context, the native toolset selection and its C++ runtime ABI namespace);
+  PATH without directories in the work directory;
 * the effective pkgsrc build options of each dependency;
 * every file of the recipe directory, the distinfo file and every file
   under PATCHDIR, FILESDIR and LOCALPATCHES, byte for byte;

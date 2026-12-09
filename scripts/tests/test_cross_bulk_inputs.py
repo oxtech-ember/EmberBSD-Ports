@@ -225,5 +225,11 @@ with tempfile.TemporaryDirectory() as directory:
     assert ids['CC'] == ids['CPP']
     assert bulk_inputs.replace_root('-I/a/pkgsrc/mk:/a/pkgsrc/bin', '/a/pkgsrc') == '-I@PKGSRCDIR@/mk:@PKGSRCDIR@/bin'
     assert bulk_inputs.replace_root('/a/pkgsrc-other:/usr/a/pkgsrc', '/a/pkgsrc') == '/a/pkgsrc-other:/usr/a/pkgsrc'
+# The target ABI is in the evaluated variables of every recipe digest: a
+# native Darwin build against the separate libc++ (__ember1) is another ABI.
+import re
+names = re.search(r"^build_input_names='(.*)'$", (script.parent / 'cross-bulk.sh').read_text(), re.M).group(1).split()
+for name in ('MACHINE_ARCH', 'OPSYS', 'OS_VERSION', 'EMBERBSD_CROSS_TARGET', 'EMBERBSD_NATIVE_CXX_ABI_NAMESPACE'):
+    assert name in names, name
 print('PASS: comments of shared makefiles keep the recipe digest; source, patch, file, recipe, shared '
       'statement, package name, option, variable and toolchain changes change it')
