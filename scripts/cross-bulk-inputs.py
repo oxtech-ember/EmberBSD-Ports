@@ -14,7 +14,8 @@ token:
   path, distfiles, patches, options, languages and tools, configure, CMake
   and Meson arguments, make and install environment, targets and
   directories, compiler flags and programs, dependency patterns, the cross
-  context, the native toolset selection and its C++ runtime ABI namespace);
+  context, the native toolset selection and its C++ runtime ABI namespace; a
+  target ABI field without a value is not part of the digest);
   PATH without directories in the work directory;
 * the effective pkgsrc build options of each dependency;
 * every file of the recipe directory, the distinfo file and every file
@@ -56,6 +57,10 @@ MAKEFILE_NAME = re.compile(r'^(?:Makefile.*|.*\.mk)$')
 # Compiler variables whose programs identify the toolchain.
 TOOL_VARIABLES = ('CC', 'CXX', 'CPP', 'FC', 'NATIVE_CC', 'LD', 'AS', 'AR', 'NM', 'RANLIB',
                   'OBJCOPY', 'STRIP')
+# The target ABI. A field without a value selects nothing and is not in the
+# digest, so adding such a field keeps the keys of builds that do not use it.
+TARGET_ABI_VARIABLES = ('MACHINE_ARCH', 'OPSYS', 'OS_VERSION', 'EMBERBSD_CROSS_TARGET',
+                        'EMBERBSD_NATIVE_CXX_ABI_NAMESPACE')
 
 
 class InputError(ValueError):
@@ -235,6 +240,8 @@ def digest_inputs(pkgsrc, wrkdir, values):
         if work is not None:
             for spelling in sorted({str(work), os.path.abspath(wrkdir)}, key=len, reverse=True):
                 value = value.replace(spelling, '@WRKDIR@')
+        if name in TARGET_ABI_VARIABLES and not value:
+            continue
         variables[name] = value
     document = {'schema': SCHEMA, 'files': files, 'commands': shared, 'variables': variables,
                 'tools': tool_identities(values, work, root),

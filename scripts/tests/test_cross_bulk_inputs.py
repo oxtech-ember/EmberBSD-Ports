@@ -231,5 +231,29 @@ import re
 names = re.search(r"^build_input_names='(.*)'$", (script.parent / 'cross-bulk.sh').read_text(), re.M).group(1).split()
 for name in ('MACHINE_ARCH', 'OPSYS', 'OS_VERSION', 'EMBERBSD_CROSS_TARGET', 'EMBERBSD_NATIVE_CXX_ABI_NAMESPACE'):
     assert name in names, name
+assert set(bulk_inputs.TARGET_ABI_VARIABLES) <= set(names)
+
+# A target ABI field without a value is not serialized: a build that does not
+# select it (AArch64 and the C++ runtime namespace) keeps its earlier digest.
+# A selected value (the separate libc++ on native Darwin) is another key.
+with tempfile.TemporaryDirectory() as temp:
+    temp = Path(temp)
+    root = temp / 'export/pkgsrc'
+    fixture(root)
+    conf = temp / 'mk.conf'
+    conf.write_text('MAKE_JOBS?=\t4\n')
+    (temp / 'tools/democc').parent.mkdir()
+    (temp / 'tools/democc').write_text('#!/bin/sh\necho "demo clang 1.0"\n')
+    (temp / 'tools/democc').chmod(0o755)
+    work = temp / 'obj/cat/demo/work'
+    work.mkdir(parents=True)
+    without = digest(root, conf, work)
+    NAMES += ' OS_VERSION EMBERBSD_NATIVE_CXX_ABI_NAMESPACE'
+    empty = digest(root, conf, work, OS_VERSION='', EMBERBSD_NATIVE_CXX_ABI_NAMESPACE='')
+    assert empty == without, (empty, without)
+    separate = digest(root, conf, work, OS_VERSION='', EMBERBSD_NATIVE_CXX_ABI_NAMESPACE='__ember1')
+    assert separate != without
+    assert digest(root, conf, work, OS_VERSION='11.0', EMBERBSD_NATIVE_CXX_ABI_NAMESPACE='') != without
 print('PASS: comments of shared makefiles keep the recipe digest; source, patch, file, recipe, shared '
-      'statement, package name, option, variable and toolchain changes change it')
+      'statement, package name, option, variable and toolchain changes change it; an empty target ABI '
+      'field keeps the digest, a selected one changes it')

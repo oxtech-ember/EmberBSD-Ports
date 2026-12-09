@@ -996,7 +996,9 @@ A package is built again only when its reuse key changed. The key has three
 parts: the recipe digest, the interfaces of the resolved providers (below) and
 the target ABI (`MACHINE_ARCH`, `OPSYS`, `OS_VERSION`, the cross target and
 the C++ runtime ABI namespace of a native Darwin build,
-`EMBERBSD_NATIVE_CXX_ABI_NAMESPACE`; evaluated variables of the digest). This
+`EMBERBSD_NATIVE_CXX_ABI_NAMESPACE`; evaluated variables of the digest). A
+target ABI field without a value selects nothing and is not written into the
+digest, so a new field keeps the keys of the builds that do not use it. This
 section is the one list of its inputs.
 
 Before a package builds, `scripts/cross-bulk-inputs.py` makes its recipe
