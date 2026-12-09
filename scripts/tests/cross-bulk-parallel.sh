@@ -9,7 +9,9 @@
 # again while checking the done package archives, a new PKGNAME, a missing
 # or a changed package file builds a done package again, SIGTERM lets the running
 # packages finish but starts no new one, and
-# a package gets one build run (package-install) after show-vars and clean.
+# a package gets one build run (package-install) after show-vars and clean,
+# a leaf of the order (j) is only packaged, and a later order that needs it
+# installs its verified archive.
 # Usage: cross-bulk-parallel.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { [ "$#" = 2 ] && { [ "$2" = --ninja-tail ] || [ "$2" = --ninja-replace ] || [ "$2" = --ninja-drain ]; }; } || {
@@ -237,7 +239,15 @@ case "\$target" in
     *.rdepends|*.depends) : > "\$depends"; : > "\$rdepends" ;;
     _package-clean|depends-clean) : ;;
     depends) ;;
-    package) work && stage_cookies "\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)" ;;
+    package)
+        work
+        name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
+        echo "@name \$name" > \$out/packages/All/\$name.tgz
+        stage_cookies "\$name" ;;
+    real-package-install)
+        name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
+        \$add -K \$out/target-db \$pkg || exit 1
+        cp \$out/packages/All/\$name.tgz \$out/registrations/\$name ;;
     replace) "\$CROSS_BULK_TEST_HOST_PYTHON" -B "\$CROSS_BULK_TEST_NINJA_PROBE" replace "\$pkg" "\$jobs" ;;
     package-install)
         work
@@ -518,7 +528,11 @@ grep -q 'MAKE_JOBS=2 ' "$out/calls" || fail 'MAKE_JOBS did not share the 6 CPU b
 budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
     $1 == "finish" { used -= $3 } END { print peak + 0 }' "$out/budget-events")
 [ "$budget_peak" -le 6 ] || fail "initial active MAKE_JOBS budget reached $budget_peak, over 6"
-[ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b c d j ' ] || fail "installed: $(ls "$out/target-db")"
+# j is a leaf: no package of the order needs it. It is only packaged.
+[ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b c d ' ] || fail "installed: $(ls "$out/target-db")"
+[ -f "$out/packages/All/j-1.0.tgz" ] || fail 'leaf j was not packaged'
+[ "$(awk -v d="$out/tree/t/j" 'index($0,"-C " d " ") && $NF ~ /^package(-install)?$/ { print $NF }' "$out/calls")" = package ] ||
+    fail 'leaf j did not run package alone'
 [ "$(ls "$out/packages/reuse-keys" | wc -l | tr -d ' ')" = 5 ] || fail "reuse keys: $(ls "$out/packages/reuse-keys")"
 [ "$(cut -d ' ' -f 1 "$out/state/done" | sort | tr '\n' ' ')" = 't/a t/b t/c t/d t/j ' ] ||
     fail "done: $(cat "$out/state/done")"
@@ -585,6 +599,22 @@ for pkg in a b c d j; do
     [ "$(calls $pkg)" = 0 ] || fail "new state rebuilt $pkg: $(calls $pkg) bmake runs"
 done
 [ "$(cat "$out/state/blocked")" = 't/i t/h' ] || fail "blocked-only state: $(cat "$out/state/blocked")"
+
+# A later order that needs the leaf j installs its verified archive and
+# builds nothing for it; the new leaf k is only packaged.
+mkdir "$out/tree/t/k"
+echo j > "$out/tree/t/k/deps"
+cp "$out/edges" "$out/edges.saved"
+printf '%s\n' 't/k t/k' 't/j t/k' >> "$out/edges"
+newstate
+: > "$out/calls"
+bulk_expected_failure
+[ "$(calls j)" = 0 ] || fail "the needed leaf j was built again: $(calls j) bmake runs"
+grep -q "/t/j .*real-package-install" "$out/calls" || fail 'the needed leaf j was not installed from its archive'
+[ -f "$out/target-db/j" ] || fail 'the needed leaf j is not installed'
+[ -f "$out/packages/All/k-1.0.tgz" ] && [ ! -e "$out/target-db/k" ] || fail 'the new leaf k was not only packaged'
+mv "$out/edges.saved" "$out/edges"
+rm -r "$out/tree/t/k"
 
 # Once the skipped prerequisite is restored, all work completes successfully.
 rm "$out/tree/t/h/skip"
@@ -703,8 +733,9 @@ grep -Fq 't_no-result exited without a result' "$out/lost.log" ||
 # A fresh target package must create its packaged receipt before pkg_add
 # changes target-db. This uses the generated STATE/run/pkg_add wrapper and
 # the archive passed by pkgsrc, rather than duplicating wrapper logic.
-mkdir -p "$out/tree/t/early" "$out/early-state"
-echo 't/early t/early' > "$out/early-edges"
+# early-user needs early, so early is installed, not only packaged.
+mkdir -p "$out/tree/t/early" "$out/tree/t/early-user" "$out/early-state"
+printf '%s\n' 't/early t/early' 't/early-user t/early-user' 't/early t/early-user' > "$out/early-edges"
 cp "$out/early-edges" "$out/early-state/edges"
 tsort "$out/early-edges" > "$out/early-state/order"
 : > "$out/early-state/done"

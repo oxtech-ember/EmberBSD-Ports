@@ -63,7 +63,7 @@ case "\$target" in
         echo "clean native=\$native args=\$all" >> \$out/clean-calls
         if [ \$pkg = cleanup-fail ] && [ -f \$w/built ]; then exit 1; fi
         rm -rf \$w ;;
-    install|package-install)
+    install|package|package-install)
         mkdir -p \$w; : > \$w/built
         [ \$pkg != fail ] || exit 1
         mkdir -p \$packages/All

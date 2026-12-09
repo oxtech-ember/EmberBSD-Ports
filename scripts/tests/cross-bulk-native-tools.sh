@@ -8,8 +8,9 @@
 # build installs each native tool once, before its users, with the target
 # settings only for the tools of target packages, skips a tool the native
 # prefix has, never builds a dependency in a package's depends step, lets
-# other packages build and install while one package spends long in its
-# depends step, and never runs two installs into one package database.
+# other packages build while one package spends long in its depends step,
+# only packages a leaf (a target package that no other package needs), and
+# never runs two installs into one package database.
 # A tool the native prefix has is a leaf, so the cycle between it and a
 # tool it needs (n/old and n/cyc) does not reach the graph; a cycle among
 # tools to build is refused.
@@ -150,12 +151,13 @@ case "\$target" in
         done ;;
     clean) rm -f \$out/work/\$kind-\$pkg.built ;;
     depends) needs ;;
-    package) work ;;
+    package) needs; work; : > \$out/packages/All/\$pkg-1.0.tgz ;;
     package-install)
         needs
         if [ "\$pkg" = b ]; then
             sleep 6
-            [ -e \$out/target-db/c ] || echo 'WAIT c was not installed during the long depends step of b' >> \$out/errors
+            # c is a leaf: it is only packaged.
+            [ -e \$out/packages/All/c-1.0.tgz ] || echo 'WAIT c was not packaged during the long depends step of b' >> \$out/errors
         fi
         work; \$add -K \$out/target-db \$pkg; : > \$out/packages/All/\$pkg-1.0.tgz ;;
     install)
@@ -220,7 +222,8 @@ fi
 [ "$(grep -c '^gen ' "$out/native-builds")" = 1 ] ||
     fail 'the retry rebuilt the already-installed native generator'
 grep -q ' n/old' "$out/state/progress" && fail 'the installed native tool n/old was built again'
-[ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b c d ' ] || fail "target installs: $(ls "$out/target-db")"
+# The leaves c and d are only packaged.
+[ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b ' ] || fail "target installs: $(ls "$out/target-db")"
 if [ "$retry_injection" = yes ]; then
     echo 'PASS: native refresh failure blocked the consumer and startup retry reused the installed generator'
     exit 0

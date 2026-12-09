@@ -96,8 +96,9 @@ case "\$target" in
             [ ! -e "\$w/old" ] || echo "OLD WRKDIR of \$pkg at build" >> \$out/errors
             mkdir -p "\$w"; : > "\$w/new"; sleep 2
         fi
+        : > \$out/packages/All/\$pkg-1.0.tgz
         [ "\$target" = package-install ] || exit 0
-        \$add -K \$out/target-db \$pkg; : > \$out/packages/All/\$pkg-1.0.tgz ;;
+        \$add -K \$out/target-db \$pkg ;;
     *) echo "UNKNOWN \$target" >> \$out/errors; exit 1 ;;
 esac
 WRAP

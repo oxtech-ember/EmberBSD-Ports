@@ -86,6 +86,9 @@ case "\$target" in
             esac
         done ;;
     clean) ;;
+    package)
+        depends || exit 1
+        : > \$out/packages/All/\$pkg-1.0.tgz ;;
     package-install)
         depends || exit 1
         \$add -K \$out/target-db \$pkg || exit 1

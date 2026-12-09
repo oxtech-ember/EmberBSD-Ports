@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors.
-"""Check runtime metadata when reusing an ordinary source-built archive."""
+"""Check runtime metadata when reusing an ordinary source-built archive.
+
+The archive must carry PKGNAME and the resolved runtime requirements. When
+the package is installed, its registration must be the archive's.
+"""
 import argparse
 from pathlib import Path
 import subprocess
@@ -38,7 +42,9 @@ def validate(archive, name, resolved, pkg_info):
     archived = read(str(archive))
     if archived[:2] != (name.encode(), sorted(expected)):
         raise ValueError('archive differs from expected runtime requirements')
-    if archived != read(name):
+    # A leaf is only packaged. An installed package must be this archive.
+    installed = subprocess.run([*pkg_info, '-e', name], stdout=subprocess.DEVNULL).returncode == 0
+    if installed and archived != read(name):
         raise ValueError('installed package differs from archive')
 
 

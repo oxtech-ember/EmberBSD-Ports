@@ -68,6 +68,9 @@ case "\$target" in
             esac
         done ;;
     clean) ;;
+    package)
+        mkdir -p \$packages/All
+        echo \$mode > \$packages/All/\$pkg-1.0.tgz ;;
     package-install|install)
         mkdir -p \$packages/All
         echo \$mode > \$packages/All/\$pkg-1.0.tgz

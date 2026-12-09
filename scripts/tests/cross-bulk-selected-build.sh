@@ -120,7 +120,12 @@ case "\$target" in
                 EMBERBSD_HOST_PYTHON) echo "$host_python" ;;
                 EMBERBSD_SDK_SOURCE) echo "$out/sdk" ;;
                 PKG_SKIP_REASON) echo ;;
-                DEPENDS) if [ "\$pkg" = app ]; then echo 'dep>=1:../../cat/dep'; else echo ; fi ;;
+                DEPENDS)
+                    case "\$pkg" in
+                        app) echo 'dep>=1:../../cat/dep' ;;
+                        other-user) echo 'other>=1:../../cat/other' ;;
+                        *) echo ;;
+                    esac ;;
                 TOOL_DEPENDS) if [ -f "$out/add-tool-dep" ] && { [ "\$pkg" = app ] || [ "\$pkg" = dep ] || [ "\$pkg" = source ]; }; then echo 'tool>=1:../../cat/tool'; elif [ -f "$out/add-native-parent" ] && [ "\$pkg" = tool ]; then echo 'toold>=1:../../cat/toold'; else echo ; fi ;;
                 BUILD_DEPENDS)
                     if [ -f "$out/add-target-build-dep" ] && { [ "\$pkg" = app ] || [ "\$pkg" = source ]; }; then
@@ -151,8 +156,8 @@ case "\$target" in
         fi ;;
     clean) rm -rf "$out/work/cat/\$pkg"; echo "TARGET clean" >> "$out/targets" ;;
     depends-clean|_package-clean) echo "TARGET \$target" >> "$out/targets" ;;
-    package|replace) echo "TARGET \$target" >> "$out/targets" ;;
-    install|package-install)
+    replace) echo "TARGET \$target" >> "$out/targets" ;;
+    install|package|package-install)
         if [ "\$pkg" = tool ] && [ -f "$out/break-tool" ]; then
             echo 'fixture: deliberately broken build-only tool' >&2
             exit 1
@@ -180,6 +185,8 @@ case "\$target" in
         fi
         # Fail once after the objects exist: the failed package keeps its WRKDIR.
         if [ "\$pkg" = app ] && [ -f "$out/fail-app" ]; then rm "$out/fail-app"; exit 1; fi
+        # A leaf is only packaged.
+        [ "\$target" != package ] || exit 0
         if [ -f "$out/prefix-busy-mode" ]; then
             rc=0
             "\$native_pkg_add" -K "$out/target-db" "$out/packages/All/\$pkg-1.0.tgz" || rc=\$?
@@ -388,7 +395,8 @@ build_existing_order || fail "ordinary legacy rebuild: $(cat "$out/legacy.log")"
 read -r _ _ _ app_providers < "$out/state/source-inputs/cat_app" || app_providers=
 [ -n "$app_providers" ] || fail 'ordinary rebuild did not establish provider and archive evidence'
 [ ! -e "$legacy_app" ] || fail 'the successful rebuild kept its WRKDIR'
-grep -Fqx 'TARGET package-install' "$out/targets" || fail 'ordinary rebuild did not compile/package'
+# app is a leaf of the order: it is only packaged.
+grep -Fqx 'TARGET package' "$out/targets" || fail 'ordinary rebuild did not compile/package'
 : > "$out/targets"
 # Ordinary nodes also run with shared staging explicitly disabled. Cleanup
 # leaves the WRKDIR of a reused done package alone.
@@ -431,15 +439,17 @@ env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
 # A foreign SDK reader makes pkg_add return EX_TEMPFAIL. Keep it through the
 # retry so build returns 75 without poisoning failed/blocked, then rerun the
 # saved selection after release. The independent package must still stage.
+# other-user needs other, so other is installed, not only packaged.
 rm -rf "$out/state" "$out/target-db" "$out/native-db" "$out/packages" "$out/work"
 mkdir -p "$out/state/logs" "$out/target-db" "$out/native-db" "$out/packages/All" "$out/work"
-mkdir -p "$out/tree/cat/other"
+mkdir -p "$out/tree/cat/other" "$out/tree/cat/other-user"
 : > "$out/tree/cat/other/Makefile"
+: > "$out/tree/cat/other-user/Makefile"
 : > "$out/prefix-busy-mode"
 : > "$out/targets"
 : > "$out/pkg-add-attempts"
 : > "$out/archive-generations"
-printf '%s\n' cat/app cat/other > "$out/roots"
+printf '%s\n' cat/app cat/other-user > "$out/roots"
 printf '#!/bin/sh\nexit 0\n' > "$out/pkg_add"
 chmod +x "$out/pkg_add"
 "$host_python" -B -E -S "$sdk_source/scripts/prefix-lock.py" read \
@@ -528,8 +538,11 @@ run_selected > "$out/prefix-recovered.log" 2>&1 || {
     cat "$out/prefix-recovered.log" >&2
     exit 1
 }
-for path in cat/dep cat/app cat/other; do
+for path in cat/dep cat/app cat/other cat/other-user; do
     grep -q "^$path " "$out/state/done" || fail "$path did not finish after release"
+done
+# The leaves app and other-user are only packaged.
+for path in cat/dep cat/other; do
     grep -q "^$path 0$" "$out/pkg-add-attempts" || fail "$path did not install after release"
 done
 [ "$(grep -c '^other$' "$out/archive-generations")" -eq 1 ] ||
@@ -552,7 +565,7 @@ rm -f "$out/reader-ready" "$out/release-reader"
 : > "$out/archive-generations"
 : > "$out/targets"
 : > "$out/release-on-defer"
-printf '%s\n' cat/other > "$out/roots"
+printf '%s\n' cat/other-user > "$out/roots"
 (
     "$host_python" -B -E -S "$sdk_source/scripts/prefix-lock.py" read \
         --database "$out/target-db" -- "$selected_shell" -c \
@@ -586,7 +599,7 @@ rm -f "$out/reader-ready" "$out/release-reader"
 : > "$out/archive-generations"
 : > "$out/targets"
 : > "$out/prefix-busy-mode"
-printf '%s\n' cat/other > "$out/roots"
+printf '%s\n' cat/other-user > "$out/roots"
 "$host_python" -B -E -S "$sdk_source/scripts/prefix-lock.py" read \
     --database "$out/target-db" -- "$selected_shell" -c \
     'touch "$1"; while [ ! -e "$2" ]; do sleep 0.05; done' \

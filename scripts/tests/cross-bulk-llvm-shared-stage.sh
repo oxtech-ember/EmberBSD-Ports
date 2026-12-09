@@ -210,12 +210,12 @@ success=$out/success
 setup "$success"
 run_build "$success" || fail "matching inputs: $(cat "$success/build.log")"
 grep -q "^package-install:$producer_dir:shared$" "$success/calls" || fail 'producer did not receive shared-stage path'
-grep -q "^package-install:$consumer_dir:shared$" "$success/calls" || fail 'consumer did not consume producer shared stage'
+grep -q "^package:$consumer_dir:shared$" "$success/calls" || fail 'consumer did not consume producer shared stage'
 if grep -q "^compile:$consumer_dir$" "$success/calls"; then fail 'consumer compiled again after a matching producer build'; fi
 grep -q "^$consumer $consumer_name " "$success/state/done" || fail 'consumer package not recorded done'
 if [ -d "$success/work/$producer_dir" ]; then fail 'producer workdir survived successful consumer packaging'; fi
 [ ! -d "$success/work/$consumer_dir" ] || fail 'devel workdir survived a successful build'
-last_consumer=$(awk -v p="package-install:$consumer_dir:shared" '$0 == p { n = NR } END { print n + 0 }' "$success/calls")
+last_consumer=$(awk -v p="package:$consumer_dir:shared" '$0 == p { n = NR } END { print n + 0 }' "$success/calls")
 last_producer_clean=$(awk -v p="clean:$producer_dir" '$0 == p { n = NR } END { print n + 0 }' "$success/calls")
 [ "$last_producer_clean" -gt "$last_consumer" ] || fail 'producer stage was cleaned before consumer completed'
 if [ -f "$success/work/$producer_dir/.${pair}-shared-full-stage/stale" ]; then fail 'prepare_wrkdir retained an old shared stage'; fi
@@ -236,7 +236,7 @@ printf '%s\n' 'CFLAGS+= -DNEW_HEADER' >> "$success/tree/$producer/Makefile"
 run_build "$success" || fail "changed producer: $(cat "$success/build.log")"
 [ "$(awk '{print $2}' "$producer_record")" = "$(echo "$before_producer" | awk '{print $2}')" ] || fail 'fixture runtime archive changed'
 [ "$(cat "$producer_record")" != "$before_producer" ] && [ "$(cat "$consumer_record")" != "$before_consumer" ] || fail 'producer change did not reach consumer'
-grep -q "^package-install:$consumer_dir:shared$" "$success/calls" || fail 'consumer skipped changed producer inputs'
+grep -q "^package:$consumer_dir:shared$" "$success/calls" || fail 'consumer skipped changed producer inputs'
 
 cp "$success/packages/All/$producer_name.tgz" "$success/intact"
 printf 'changed\n' >> "$success/packages/All/$producer_name.tgz"
@@ -257,7 +257,7 @@ mismatch=$out/mismatch
 setup "$mismatch"
 FAKE_MISMATCH=yes run_build "$mismatch" || fail "input mismatch fallback: $(cat "$mismatch/build.log")"
 if grep -q ':shared$' "$mismatch/calls"; then fail 'mismatched build inputs reused the shared stage'; fi
-grep -q "^package-install:$consumer_dir$" "$mismatch/calls" || fail 'consumer did not use ordinary build after input mismatch'
+grep -q "^package:$consumer_dir$" "$mismatch/calls" || fail 'consumer did not use ordinary build after input mismatch'
 grep -q "^compile:$consumer_dir$" "$mismatch/calls" || fail 'input mismatch did not fall back to consumer compilation'
 
 if [ "$pair" = icu ]; then
@@ -285,7 +285,7 @@ setup "$cached"
 printf '%s\n' "$producer $producer_name cached" > "$cached/state/done"
 FAKE_MISMATCH=no FAKE_DEVEL_FAIL=no run_build "$cached" || fail "cached runtime fallback: $(cat "$cached/build.log")"
 grep -q "^package-install:$producer_dir:shared$" "$cached/calls" || fail 'legacy row skipped the ordinary producer'
-grep -q "^package-install:$consumer_dir:shared$" "$cached/calls" || fail 'consumer missed freshly rebuilt producer'
+grep -q "^package:$consumer_dir:shared$" "$cached/calls" || fail 'consumer missed freshly rebuilt producer'
 
 # Create prior evidence by completing the ordinary two-package flow under
 # both stage locks. Keep the devel archive absent to exercise its handoff.
@@ -325,7 +325,7 @@ fi
 object_before=$("$CROSS_BULK_TEST_HOST_PYTHON" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_ino, s.st_mtime_ns)' "$cached_build/work/$producer_dir/objects/compiled.o")
 run_build "$cached_build" || fail "cached producer stage restore: $(cat "$cached_build/build.log")"
 grep -q "^stage-install:$producer_dir:shared$" "$cached_build/calls" || fail 'cached producer did not restore its shared stage'
-grep -q "^package-install:$consumer_dir:shared$" "$cached_build/calls" || fail 'consumer did not use restored stage'
+grep -q "^package:$consumer_dir:shared$" "$cached_build/calls" || fail 'consumer did not use restored stage'
 if grep -Eq "^package-install:$producer_dir(:|$)" "$cached_build/calls"; then fail 'stage restore repackaged producer'; fi
 if grep -q "^compile:$consumer_dir$" "$cached_build/calls"; then fail 'consumer rebuilt after stage restore'; fi
 [ "$object_before" = "$("$CROSS_BULK_TEST_HOST_PYTHON" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_ino, s.st_mtime_ns)' "$cached_build/work/$producer_dir/objects/compiled.o")" ] || fail 'stage restore changed producer object'

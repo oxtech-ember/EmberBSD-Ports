@@ -5,8 +5,8 @@
 # example ada-idna-0.7.0 from an earlier pass when the tree now builds
 # ada-idna-0.7.0nb1. pkg_add refuses to install over it ("A different
 # version of ... is already installed"), so build must make the package
-# and then replace the installed one (pkgsrc replace, pkg_add -U). A
-# package that the sysroot does not have yet still uses package-install.
+# and then replace the installed one (pkgsrc replace, pkg_add -U). The
+# leaf ada-url, which no package of the order needs, is only packaged.
 # Usage: cross-bulk-target-replace.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-target-replace.sh NEW_OUTPUT' >&2; exit 2; }
@@ -98,7 +98,10 @@ bulk build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 || fail "buil
 [ -e "$out/target-db/ada-idna-0.7.0nb1" ] && [ ! -e "$out/target-db/ada-idna-0.7.0" ] ||
     fail "the older ada-idna in the sysroot was not replaced: $(ls "$out/target-db")"
 grep -q '/d/ada-idna replace' "$out/calls" || fail 'ada-idna was not installed with pkgsrc replace'
-grep -q '/d/ada-url .*package-install' "$out/calls" || fail 'a new package did not use package-install'
+grep -Eq '/d/ada-url package( |$)' "$out/calls" || fail 'the leaf was not only packaged'
+! grep -q '/d/ada-url .*package-install' "$out/calls" || fail 'the leaf was installed'
+[ -f "$out/packages/All/ada-url-3.0.0.tgz" ] && [ ! -e "$out/target-db/ada-url-3.0.0" ] ||
+    fail "the leaf archive or registration: $(ls "$out/target-db")"
 grep -q '^d/ada-idna ada-idna-0.7.0nb1 ' "$out/state/done" || fail "d/ada-idna not done: $(cat "$out/state/done")"
 grep -q '^d/ada-url ada-url-3.0.0 ' "$out/state/done" || fail "d/ada-url not done: $(cat "$out/state/done")"
-echo 'PASS: a target package replaces another version in the sysroot; a new one is installed'
+echo 'PASS: a target package replaces another version in the sysroot; a leaf is only packaged'

@@ -1072,12 +1072,18 @@ of the archive; the archive itself stays in `PACKAGES/All`, so the store adds
 no copies. Before a package builds, `cross-bulk.sh` computes its key from the
 current recipe and the providers pkgsrc resolves now. It reuses the archive
 when the record exists, names the same package and the archive has that
-SHA256, the package is installed, and the selected `pkg_info` finds the
-current runtime requirements in the archive and the same registration. Any
+SHA256, and the selected `pkg_info` finds the current runtime requirements in
+the archive (and, when the package is installed, the same registration). Any
 state directory reuses the store. An archive with other bytes is never
 trusted: the package is built again. `STATE/done` retains the public package
 path, full name and SHA256; `STATE/source-inputs` keeps the producer receipt
 of a shared stage (below).
+
+Leaves of the build graph, target packages that no other package of the
+order needs, are only packaged (`package`, not `package-install`). When a
+later order needs one, its verified archive is installed (pkgsrc
+`real-package-install` with that archive) instead of being built. A package
+whose other version is installed is built and replaced as before.
 
 An S3 publisher that shares this store uploads, for each key record, the
 record (`reuse-keys/KEY`: `PKGNAME SHA256`) next to the archive it names, and

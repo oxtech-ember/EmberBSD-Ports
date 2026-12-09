@@ -54,7 +54,7 @@ case "\$target" in
             esac
         done ;;
     clean) rm -rf \$w ;;
-    install|package-install)
+    install|package|package-install)
         mkdir -p \$w/obj; : > \$w/obj/file.o
         [ \$pkg != fail ] || exit 1
         mkdir -p \$packages/All

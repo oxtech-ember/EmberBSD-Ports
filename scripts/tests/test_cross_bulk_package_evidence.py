@@ -30,7 +30,8 @@ with tempfile.TemporaryDirectory() as temp:
     manifest = '@name ' + name + '\n@pkgdep qt6-qtbase-6.12.0nb20\n'
     binary.write_text(manifest)
     installed.write_text(manifest)
-    info.write_text('#!/bin/sh\ncase "$3" in /*) cat "$3" ;; *) cat "' + str(installed) + '" ;; esac\n')
+    info.write_text('#!/bin/sh\n[ "$1" != -e ] || exec test -f "' + str(installed) + '"\n'
+                    'case "$3" in /*) cat "$3" ;; *) cat "' + str(installed) + '" ;; esac\n')
     required.write_text('full\tqt6-qtbase-6.12.0nb21\tqt6-qtbase-6.12.0nb21\n')
     def refuse():
         try:
@@ -43,6 +44,11 @@ with tempfile.TemporaryDirectory() as temp:
     refuse()
     installed.write_text(binary.read_text())
     archive.validate(binary, name, required, [str(info)])
+    # A leaf is only packaged: no registration is the archive's own state.
+    installed.unlink()
+    archive.validate(binary, name, required, [str(info)])
+    installed.write_text(manifest)
+    refuse()
 
 from elf_fixture import shared_object
 
@@ -124,4 +130,4 @@ with tempfile.TemporaryDirectory() as folder:
         else:
             raise AssertionError('trusted changed installed file')
         assert set(cache.iterdir()) == before_cache
-print('PASS: exact Qt archive and installed requirements; provider interface of ELF, headers and static archives')
+print('PASS: exact Qt archive and installed requirements, a packaged-only leaf; provider interface of ELF, headers and static archives')

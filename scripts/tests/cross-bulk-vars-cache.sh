@@ -145,7 +145,8 @@ case "\$target" in
                 *) echo ;;
             esac
         done ;;
-    clean|depends|package) ;;
+    clean|depends) ;;
+    package) echo "\$name" > \$out/packages/All/\$name.tgz ;;
     # The dependency query of cross-bulk: these packages have no dependencies.
     *.depends|*.rdepends) : > "\$depends"; : > "\$rdepends" ;;
     package-install)

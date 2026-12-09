@@ -61,8 +61,8 @@
 #
 # A built package is recorded in STATE/done with its PKGNAME and SHA256 and in
 # PACKAGES/reuse-keys by its reuse key. Source reuse looks the key up and
-# checks archive bytes, package requirements and the installed registration
-# (source_archive_current).
+# checks archive bytes and package requirements (source_archive_current).
+# Leaves of the order are only packaged.
 # Failures go to STATE/failed. Packages with a failed dependency go to
 # STATE/blocked. Logs are in STATE/logs.
 set -eu
@@ -2364,7 +2364,7 @@ shared_pair_restore_producer()
 
 shared_pair_retire_producer()
 {
-    [ "${package_only:-no}" != yes ] || return 0
+    [ "$mode" != package ] || return 0
     shared_pair_for_path "$1"
     [ -n "$shared_pair" ] && [ "$1" = "$shared_consumer" ] || return 0
     shared_dir=$run/shared-$shared_pair
@@ -2457,7 +2457,9 @@ reuse_key()
 }
 
 # An archive is current when the key store maps the current reuse key to
-# this PKGNAME and to the archive bytes, and the package is installed.
+# this PKGNAME and to the archive bytes. A leaf of the order (package_only)
+# is only packaged. A package that another package needs is installed from
+# that verified archive when it is not installed yet.
 source_archive_current()
 {
     [ -n "$inputs_digest" ] && [ -f "$package_file" ] || return 1
@@ -2470,10 +2472,19 @@ source_archive_current()
     [ "$sac_name" = "$name" ] || return 1
     sac_actual=$(shasum -a 256 "$package_file") || return 1
     [ "${sac_actual%% *}" = "$sac_archive" ] || return 1
-    set -f
-    $target_pkg_info -e "$name" > /dev/null || { set +f; return 1; }
-    set +f
     archive_metadata_matches "$sac_check.rdepends" || return 1
+    if [ "${package_only:-no}" != yes ]; then
+        set -f
+        if ! $target_pkg_info -e "$name" > /dev/null; then
+            # Another installed version is replaced by an ordinary build.
+            if [ -n "$base" ] && $target_pkg_info -e "$base" > /dev/null 2>&1; then set +f; return 1; fi
+            set +f
+            echo "$path: installing the verified archive $package_file" >> "$log"
+            target_install_bmake real-package-install -C "$PKGSRCDIR/$path" \
+                "STAGE_PKGFILE=$package_file" >> "$log" 2>&1 || return 1
+        fi
+        set +f
+    fi
     mkdir -p "$state/source-inputs" &&
         printf '%s %s %s %s\n' "$name" "$sac_archive" "$inputs_digest" "$sac_deps" > "$state/source-inputs/$key.tmp" &&
         mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key"
@@ -2509,7 +2520,7 @@ record_source_archive()
         echo "$path: resolved provider inputs changed during the build" >> "$log"
         return 1
     fi
-    # Record only the ordinary installed result that the next pass can validate.
+    # Record only the ordinary result that the next pass can validate.
     archive_metadata_matches "$wrkdir/.rdepends" || return 1
     rsa_key=$(reuse_key "$rsa_deps") || return 1
     mkdir -p "$state/source-inputs" "$reuse_store" &&
@@ -3233,6 +3244,11 @@ build()
     job=0
     # The native nodes that a target package needs as a tool.
     awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
+    # Leaves: target packages that no other package of this order needs.
+    # They are only packaged; an order that needs one installs its archive.
+    awk '$1 != $2 { needed[$1] = 1 } { node[$2] = 1 }
+        END { for (n in node) if (!(n in needed) && n !~ /@native$/) print n }' "$build_edges" |
+        sort > "$run/leaves"
     # Keep the results of an earlier run, but try its failures again.
     for list_name in failed blocked; do
         [ -s "$state/$list_name" ] && mv "$state/$list_name" "$state/$list_name.$stamp"
@@ -3446,6 +3462,8 @@ build()
                         make_jobs=$worker_make_jobs
                         node=$path
                         reported=
+                        package_only=no
+                        ! grep -qFx "$node" "$run/leaves" || package_only=yes
                         trap '[ -n "$reported" ] || result "$budget_key" "failed $node build"' EXIT
                         build_one "$node"
                     ) < /dev/null > "$worker_log" 2>&1 &
