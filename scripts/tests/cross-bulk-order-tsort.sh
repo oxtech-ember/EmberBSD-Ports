@@ -16,7 +16,7 @@ ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 tsort=$(command -v tsort) || { echo 'The test host needs tsort' >&2; exit 2; }
 sh=$(command -v sh)
 # The PATH without tsort keeps every other command of the test host.
-mkdir -p "$out/no-tsort" "$out/with-tsort"
+mkdir -p "$out/no-tsort" "$out/with-tsort" "$out/tree"
 for d in /bin /usr/bin; do
     for f in "$d"/*; do
         n=${f##*/}
