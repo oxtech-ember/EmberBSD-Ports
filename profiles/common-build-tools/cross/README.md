@@ -993,26 +993,41 @@ or Perl.
 `scripts/tests/cross-bulk-revision-metadata.sh` also checks that the digest
 query carries `EMBERBSD_KEY_QUERY=yes`.
 
-## Revision-only changes
+## Reuse key
 
-An ordinary bulk build checks the recorded recipe and resolved provider inputs
-before it reuses a compiled stage. With the same package name, a different
-recorded recipe digest restarts this package. Missing evidence preserves the
-stage for scoped recovery. Before a package builds,
-`scripts/cross-bulk-inputs.py` makes a digest of its build inputs. The digest
-includes the makefiles that the parse read, all files in the package
-directory, the `distinfo` file, the patch and file directories, local
-patches, the sources, options, tools, configure arguments and compiler flags.
-It also includes the toolchain: the cross tools context (`EMBERBSD_CROSS_TOOLS`,
-whose name is the context hash), the native toolset selection, the compiler
-families, and for `CC`, `CXX`, `CPP`, `FC`, `NATIVE_CC`, `LD`, `AS`, `AR`, `NM`,
-`RANLIB`, `OBJCOPY` and `STRIP` the resolved program, its SHA256 and its
-`--version` output. It ignores only the number in a line that sets
-`PKGREVISION`, or a number variable that gives its value, such as
-`MESA_PORT_REVISION`. A comment on that line or next to it is part of the
-digest. A revision assignment continued over several lines with `\` is kept
-whole, so each change of it compiles the package again.
-A fresh stage records its input digest in `.cross-bulk-start-inputs` before
+A package is built again only when its reuse key changed. The key has three
+parts: the recipe digest, the interfaces of the resolved providers (below) and
+the target ABI. `docs/reuse-key.md` in this repository lists every input.
+
+Before a package builds, `scripts/cross-bulk-inputs.py` makes its recipe
+digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
+
+- the evaluated values of the build-relevant variables named in
+  `build_input_names` of `scripts/cross-bulk.sh` (package name and path,
+  distfiles, patches, options, languages and tools, configure, CMake and Meson
+  arguments, make and install environment, targets and directories, compiler
+  flags and programs, dependency patterns, the cross context and the native
+  toolset selection), and the build options of each dependency;
+- every file of the recipe directory, `distinfo`, and the files under
+  `PATCHDIR`, `FILESDIR` and `LOCALPATCHES`, byte for byte;
+- the shell commands (tab-indented lines, without comment lines) of every
+  other makefile that the parse read: pkgsrc infrastructure, shared recipe
+  fragments, `buildlink3.mk` files and `MAKECONF`;
+- the toolchain: for `CC`, `CXX`, `CPP`, `FC`, `NATIVE_CC`, `LD`, `AS`, `AR`,
+  `NM`, `RANLIB`, `OBJCOPY` and `STRIP` the resolved program, its SHA256 and
+  its `--version` output.
+
+Comments, blank lines and variable assignments of a shared makefile are not
+inputs: an assignment matters only through the evaluated variables. So a
+comment or an unrelated variable in `mk/`, in the cross `mk.conf` or in
+another recipe's `buildlink3.mk` rebuilds nothing. The pkgsrc root and the
+work directory are tokens. The package name is an input: a new `PKGREVISION`
+is a new package, so bump it only for a real payload, ABI or SONAME change.
+The digest does not include files outside the pkgsrc tree that a recipe does
+not name, or the libraries that a compiler loads; when such a change needs new
+objects, change the recipe.
+
+A fresh stage records its digest in `.cross-bulk-start-inputs` before
 package compilation so that an interrupted build can resume at the same
 inputs. A successful ordinary build promotes that evidence to
 `.cross-bulk-inputs`, which the source-archive record and the shared stages
@@ -1020,28 +1035,13 @@ check before the workdir is retired. Explicit stage-local recovery never
 creates a completion record.
 The shared LLVM, Qtbase and ICU stages also bind the expanded pair build fields.
 
-The revision and the package name may go into package metadata without a
-change to the digest: dependency patterns (`DEPENDS`, `TOOL_DEPENDS`,
-`BUILDLINK_ABI_DEPENDS.*`), `CONFLICTS`, `PKGNAME`, `PKG_FAIL_REASON`, conditionals that
-set only these, and recipe variables that only feed them, such as
-`MESA_GENERATORS_VERSION`. When a recipe uses the revision, the package
-version or the package name for anything else, the digest includes the
-package name. This includes a bare `PKGVERSION`, `PKGNAME` or revision
-variable in `SUBST_VARS`: `subst.mk` substitutes its value into source files
-before the build, and the stage-local metadata path does not run that step again. Installed
-provider versions are checked separately from the recipe digest.
-
 Recipe and provider queries ignore pkgsrc’s generated phase makevars. An
 interrupted build compares the same inputs it evaluated before configure and
 resumes its retained objects when those inputs and the providers still match.
-
-Successful workdirs are retired (above), so a revision change compiles the
-package again: the objects of the earlier revision are gone. A kept `WRKDIR`
-(a failed or interrupted build) of the same upstream version with another
-package revision is not reused by a bulk build: it stops with its objects
-preserved, and only the owner's explicit scoped recovery (`package-install`)
-repackages them. `patch-refresh` and `buildlink-refresh` invalidate the stage
-records.
+A kept `WRKDIR` (a failed or interrupted build) of another package name is
+not reused by a bulk build: it stops with its objects preserved, and only the
+owner's explicit scoped recovery (`package-install`) repackages them.
+`patch-refresh` and `buildlink-refresh` invalidate the stage records.
 
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
 in `.rdepends`. Every resolved provider, target or native, enters the key of
@@ -1091,15 +1091,8 @@ code generator, Python or library), Ninja compiles the affected objects
 again, although the digest is the same. CMake builds skip this rebuild
 (`CMAKE_SKIP_INSTALL_ALL_DEPENDENCY`).
 
-The digest does not include files outside the pkgsrc tree that a recipe does
-not name, or the libraries that a compiler loads. When such a change requires
-new objects, add a comment on the revision line or next to it in the
-recipe: the comment changes the digest. After a manual edit in a `WRKDIR`, remove its
-`.cross-bulk-inputs`, `.cross-bulk-start-inputs` and `.cross-bulk-providers`.
-The digest normalizes pkgsrc path components and keeps external tool and SDK
-paths that may affect the result. Hard-linked driver aliases share the binary
-read within a calculation. Their separate invocation names retain their own
-version answers.
+After a manual edit in a `WRKDIR`, remove its `.cross-bulk-inputs`,
+`.cross-bulk-start-inputs` and `.cross-bulk-providers`.
 
 To see the decision for a kept `WRKDIR` without changing it, run:
 

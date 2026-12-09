@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-"""Check which recipe changes keep the cross-bulk build-input digest."""
+"""Check which recipe and shared makefile changes keep the cross-bulk recipe digest."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +15,8 @@ NAMES = ('PKGPATH PATCHDIR FILESDIR DISTINFO_FILE LOCALPATCHES CFLAGS CONFIGURE_
 
 def fixture(root):
     (root / 'mk').mkdir(parents=True)
-    (root / 'mk/bsd.pkg.mk').write_text('# infrastructure\nPKGNAME?= ${DISTNAME}\n')
+    (root / 'mk/bsd.pkg.mk').write_text('# infrastructure\nPKGNAME?= ${DISTNAME}\n'
+                                       'do-build:\n\t# build step\n\tcd ${WRKSRC} && ${MAKE}\n')
     recipe = root / 'cat/demo'
     (recipe / 'patches').mkdir(parents=True)
     (recipe / 'files').mkdir()
@@ -93,8 +94,10 @@ with tempfile.TemporaryDirectory() as temp:
         enabled = digest(root, conf, work, **values)
         assert enabled != cold
         assert digest(root, conf, work, **{**values, '.MAKE.MAKEFILES': makefiles}) == enabled
+        # The options cache file is a shared makefile: only the evaluated
+        # options count, not its assignments.
         option_file.write_text('PKG_BUILD_OPTIONS.sqlite3=fts json\nOTHER_SETTING=yes\n')
-        assert digest(root, conf, work, **values) != enabled
+        assert digest(root, conf, work, **values) == enabled
         observed.append((cold, enabled))
     assert observed[0] == observed[1]
 
@@ -103,60 +106,44 @@ with tempfile.TemporaryDirectory() as temp:
     shutil.copytree(root, other)
     assert digest(other, conf, work) == base
 
-    # A revision bump through the helper variable, or directly, keeps it.
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t4', 'DEMO_REVISION=\t5')
-    assert digest(root, conf, work, revision='5') == base
-    edit(recipe / 'Makefile', 'PKGREVISION=\t${DEMO_REVISION}\n', 'PKGREVISION=\t7\n')
-    direct = digest(root, conf, work, revision='7')
-    edit(recipe / 'Makefile', 'PKGREVISION=\t7\n', 'PKGREVISION=\t8\n')
-    assert digest(root, conf, work, revision='8') == direct
-    edit(recipe / 'Makefile', 'PKGREVISION=\t8\n', 'PKGREVISION=\t${DEMO_REVISION}\n')
-    assert digest(root, conf, work, revision='5') == base
+    # A comment, a blank line or a variable assignment in a shared makefile
+    # (infrastructure, a fragment of another recipe, MAKECONF) keeps the
+    # digest: a variable matters only through its evaluated value.
+    (root / 'cat/lib').mkdir()
+    (root / 'cat/lib/buildlink3.mk').write_text('# lib\nBUILDLINK_API_DEPENDS.lib+= lib>=1\n')
+    shared_files = 'Makefile common.mk ../../mk/bsd.pkg.mk ../../cat/lib/buildlink3.mk ' + str(conf)
+    shared = digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files})
+    assert shared == base
+    for path, old, new in ((root / 'mk/bsd.pkg.mk', '# infrastructure', '# infrastructure, reworded\n\n'),
+                           (root / 'mk/bsd.pkg.mk', 'PKGNAME?=', 'UNRELATED= yes\nPKGNAME?='),
+                           (root / 'mk/bsd.pkg.mk', '\t# build step', '\t# the build step'),
+                           (root / 'cat/lib/buildlink3.mk', '>=1', '>=2'),
+                           (conf, 'MAKE_JOBS?=\t4', 'MAKE_JOBS?=\t8 # more')):
+        edit(path, old, new)
+        assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) == shared, (path, new)
+        edit(path, new, old)
+    # A shell command of a shared makefile is part of it.
+    edit(root / 'mk/bsd.pkg.mk', '${MAKE}', '${MAKE} all')
+    assert digest(root, conf, work) != base
+    edit(root / 'mk/bsd.pkg.mk', '${MAKE} all', '${MAKE}')
+    assert digest(root, conf, work) == base
 
-    # A comment on the revision line names a rebuild reason: it changes the
-    # digest, and later number changes on that line keep it.
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t5\n', 'DEMO_REVISION=\t5 # compiler runtime library replaced\n')
-    commented = digest(root, conf, work, revision='5')
-    assert commented != base
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t5 #', 'DEMO_REVISION=\t6 #')
-    assert digest(root, conf, work, revision='6') == commented
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t6 # compiler runtime library replaced\n', 'DEMO_REVISION=\t5\n')
-    edit(recipe / 'Makefile', 'PKGREVISION=\t${DEMO_REVISION}\n', 'PKGREVISION=\t9\t# new runtime\n')
-    direct_commented = digest(root, conf, work, revision='9')
-    assert direct_commented != base and direct_commented != direct
-    edit(recipe / 'Makefile', 'PKGREVISION=\t9\t# new runtime\n', 'PKGREVISION=\t${DEMO_REVISION}\n')
-    # A continued revision assignment stays whole: its number counts.
-    edit(recipe / 'Makefile', 'PKGREVISION=\t${DEMO_REVISION}\n', 'PKGREVISION=\t\\\n\t9\n')
-    continued = digest(root, conf, work, revision='9')
-    edit(recipe / 'Makefile', '\t\\\n\t9\n', '\t\\\n\t10\n')
-    assert digest(root, conf, work, revision='10') != continued
-    edit(recipe / 'Makefile', 'PKGREVISION=\t\\\n\t10\n', 'PKGREVISION=\t${DEMO_REVISION}\n')
-    assert digest(root, conf, work, revision='5') == base
-
-    # Literal runtime patterns can change package metadata with the same
-    # compile inputs only when the recipe does not consume the pattern.
-    original = (recipe / 'Makefile').read_text()
-    literal = 'DEPENDS+=\tlibfoo>=1.0:../../devel/libfoo\n'
-    for observed in ('', 'post-configure:\n\t@echo ${DEPENDS} > generated.h\n'):
-        (recipe / 'Makefile').write_text(original + literal + observed)
-        lower = digest(root, conf, work)
-        edit(recipe / 'Makefile', 'libfoo>=1.0', 'libfoo>=1.1')
-        assert (digest(root, conf, work) == lower) == (not observed)
-    (recipe / 'Makefile').write_text(original)
+    # The package name is part of it: a new revision is a new package.
+    assert digest(root, conf, work, revision='5') != base
 
     # Generated makevars in the work directory do not count.
     (work / '.extract_makevars.mk').write_text('PKGNAME_CACHED=demo-1.0nb5\n')
-    assert digest(root, conf, work, revision='5', **{
+    assert digest(root, conf, work, **{
         '.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf) + ' ' +
         str(work / '.extract_makevars.mk')}) == base
 
     def changed(apply, revert, **override):
         apply()
         try:
-            assert digest(root, conf, work, revision='5', **override) != base
+            assert digest(root, conf, work, **override) != base
         finally:
             revert()
-        assert digest(root, conf, work, revision='5') == base
+        assert digest(root, conf, work) == base
 
     # Every other input change gives another digest.
     changed(lambda: edit(recipe / 'Makefile', '.include "common.mk"', '# nb6: provider ABI\n.include "common.mk"'),
@@ -166,125 +153,44 @@ with tempfile.TemporaryDirectory() as temp:
     changed(lambda: edit(recipe / 'distinfo', '= 00', '= 01'), lambda: edit(recipe / 'distinfo', '= 01', '= 00'))
     changed(lambda: edit(recipe / 'files/demo.sh', '#!/bin/sh', '#!/bin/ksh'),
             lambda: edit(recipe / 'files/demo.sh', '#!/bin/ksh', '#!/bin/sh'))
-    changed(lambda: edit(root / 'mk/bsd.pkg.mk', 'infrastructure', 'framework'),
-            lambda: edit(root / 'mk/bsd.pkg.mk', 'framework', 'infrastructure'))
-    changed(lambda: edit(conf, '4', '8'), lambda: edit(conf, '8', '4'))
     (recipe / 'PLIST').write_text('bin/demo\n')
-    plist = digest(root, conf, work, revision='5')
-    assert plist != base
+    assert digest(root, conf, work) != base
     (recipe / 'PLIST').unlink()
-    assert digest(root, conf, work, revision='5') == base
-    assert digest(root, conf, work, revision='5', CFLAGS='-O3') != base
-    # A conditional revision is a recipe change.
-    changed(lambda: edit(recipe / 'Makefile', 'PKGREVISION=\t${DEMO_REVISION}\n',
-                         '.if ${OPSYS} == "Darwin"\nPKGREVISION=\t${DEMO_REVISION}\n.endif\n'),
-            lambda: edit(recipe / 'Makefile', '.if ${OPSYS} == "Darwin"\nPKGREVISION=\t${DEMO_REVISION}\n.endif\n',
-                         'PKGREVISION=\t${DEMO_REVISION}\n'))
-    # A helper revision variable that the build also uses is a build input.
-    edit(recipe / 'Makefile', '.include "common.mk"', '.include "common.mk"\nCONFIGURE_ARGS+= --build-id=${DEMO_REVISION}')
-    used = digest(root, conf, work, revision='5')
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t5', 'DEMO_REVISION=\t6')
-    assert digest(root, conf, work, revision='6') != used
-    edit(recipe / 'Makefile', '.include "common.mk"\nCONFIGURE_ARGS+= --build-id=${DEMO_REVISION}', '.include "common.mk"')
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t6', 'DEMO_REVISION=\t5')
-    assert digest(root, conf, work, revision='5') == base
-    # A recipe that names PKGVERSION may compile the revision in.
-    edit(recipe / 'Makefile', '.include "common.mk"', '.include "common.mk"\nCPPFLAGS+= -DVERSION=\\"${PKGVERSION}\\"')
-    named = digest(root, conf, work, revision='5')
-    assert digest(root, conf, work, revision='6') != named
-    edit(recipe / 'Makefile', '.include "common.mk"\nCPPFLAGS+= -DVERSION=\\"${PKGVERSION}\\"', '.include "common.mk"')
-    # PKGVERSION_NOREV and PKGNAME_NOREV do not name the revision.
-    edit(recipe / 'Makefile', '.include "common.mk"', '.include "common.mk"\nDIST_SUBDIR= ${PKGNAME_NOREV}')
-    noref = digest(root, conf, work, revision='5')
-    assert digest(root, conf, work, revision='6') == noref
-    edit(recipe / 'Makefile', '.include "common.mk"\nDIST_SUBDIR= ${PKGNAME_NOREV}', '.include "common.mk"')
-    assert digest(root, conf, work, revision='5') == base
-
-    # The revision may reach package metadata: dependency patterns through
-    # an intermediate variable, and a guard that only sets a failure reason.
-    meta = ('.include "common.mk"\n'
-            'DEMO_TOOL_VERSION= 1.0nb${DEMO_REVISION}\n'
-            'TOOL_DEPENDS+= demo-tool-${DEMO_TOOL_VERSION}:../../cat/tool\n'
-            'DEPENDS+= demo-lib-${PKGVERSION}:../../cat/lib\n'
-            'CONFLICTS+= ${PKGNAME:C/-[0-9].*$/-[0-9]*/:S/demo/demo-old/}\n'
-            'BUILDLINK_ABI_DEPENDS.demo+= demo>=1.0nb${DEMO_REVISION}\n'
-            '.if ${PKGREVISION} != ${DEMO_REVISION}\n'
-            'PKG_FAIL_REASON+= "revision ${PKGREVISION}"\n'
-            '.endif\n'
-            '# ${PKGNAME} in a comment\n')
-    edit(recipe / 'Makefile', '.include "common.mk"\n', meta)
-    metadata = digest(root, conf, work, revision='5')
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t5', 'DEMO_REVISION=\t6')
-    assert digest(root, conf, work, revision='6') == metadata
-    # The same value in a build command, a build variable, or a conditional
-    # that sets one, reaches the build.
-    for use in ('post-install:\n\techo ${DEMO_TOOL_VERSION} > ${DESTDIR}/version\n',
-                'MAKE_ENV+= TOOLV=${DEMO_TOOL_VERSION}\n',
-                '.if ${DEMO_REVISION} > 5\nCONFIGURE_ARGS+= --new\n.endif\n'):
-        edit(recipe / 'Makefile', '# ${PKGNAME} in a comment\n', '# ${PKGNAME} in a comment\n' + use)
-        first = digest(root, conf, work, revision='6')
-        edit(recipe / 'common.mk', 'DEMO_REVISION=\t6', 'DEMO_REVISION=\t7')
-        assert digest(root, conf, work, revision='7') != first, use
-        edit(recipe / 'common.mk', 'DEMO_REVISION=\t7', 'DEMO_REVISION=\t6')
-        edit(recipe / 'Makefile', '# ${PKGNAME} in a comment\n' + use, '# ${PKGNAME} in a comment\n')
-    # subst.mk substitutes the value of each variable that SUBST_VARS names:
-    # a bare PKGVERSION, PKGNAME or revision helper there reaches the build.
-    # So does a PLIST_SUBST, FILES_SUBST or MESSAGE_SUBST value.
-    for use in ('SUBST_VARS.pc+= PREFIX PKGVERSION\n', 'SUBST_VARS.paths= PKGNAME\n',
-                'SUBST_VARS= DEMO_REVISION\n', 'PLIST_SUBST+= DEMOV=${PKGVERSION}\n',
-                'FILES_SUBST+= DEMOV=${PKGVERSION}\n', 'MESSAGE_SUBST+= DEMOV=${DEMO_TOOL_VERSION}\n'):
-        edit(recipe / 'Makefile', '# ${PKGNAME} in a comment\n', '# ${PKGNAME} in a comment\n' + use)
-        first = digest(root, conf, work, revision='6')
-        edit(recipe / 'common.mk', 'DEMO_REVISION=\t6', 'DEMO_REVISION=\t7')
-        assert digest(root, conf, work, revision='7') != first, use
-        edit(recipe / 'common.mk', 'DEMO_REVISION=\t7', 'DEMO_REVISION=\t6')
-        edit(recipe / 'Makefile', '# ${PKGNAME} in a comment\n' + use, '# ${PKGNAME} in a comment\n')
-    # PKGVERSION_NOREV in SUBST_VARS does not name the revision.
-    edit(recipe / 'Makefile', '# ${PKGNAME} in a comment\n', '# ${PKGNAME} in a comment\nSUBST_VARS.v= PKGVERSION_NOREV\n')
-    norev = digest(root, conf, work, revision='6')
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t6', 'DEMO_REVISION=\t7')
-    assert digest(root, conf, work, revision='7') == norev
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t7', 'DEMO_REVISION=\t6')
-    edit(recipe / 'Makefile', '# ${PKGNAME} in a comment\nSUBST_VARS.v= PKGVERSION_NOREV\n', '# ${PKGNAME} in a comment\n')
-    # A variable that the infrastructure reads is the build.
-    edit(root / 'mk/bsd.pkg.mk', '# infrastructure', '# infrastructure\n_X= ${DEMO_TOOL_VERSION}')
-    named_by_mk = digest(root, conf, work, revision='6')
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t6', 'DEMO_REVISION=\t7')
-    assert digest(root, conf, work, revision='7') != named_by_mk
-    edit(recipe / 'common.mk', 'DEMO_REVISION=\t7', 'DEMO_REVISION=\t5')
-    edit(root / 'mk/bsd.pkg.mk', '# infrastructure\n_X= ${DEMO_TOOL_VERSION}', '# infrastructure')
-    edit(recipe / 'Makefile', meta, '.include "common.mk"\n')
-    assert digest(root, conf, work, revision='5') == base
+    assert digest(root, conf, work) == base
+    assert digest(root, conf, work, CFLAGS='-O3') != base
+    # The work directory is a token in evaluated values.
+    assert digest(root, conf, work, CONFIGURE_ARGS='--prefix=/usr/pkg --with-objdir=' + str(work.resolve())) == \
+        digest(root, conf, temp / 'obj2', CONFIGURE_ARGS='--prefix=/usr/pkg --with-objdir=' + str(temp / 'obj2'))
 
     # The toolchain identity: the compiler program, its --version answer, and
     # the cross tools context. Wrapper directories in WRKDIR do not count.
     compiler = temp / 'tools/democc'
     changed(lambda: edit(compiler, 'echo', 'echo  '), lambda: edit(compiler, 'echo  ', 'echo'))
     changed(lambda: edit(compiler, 'clang 1.0', 'clang 1.1'), lambda: edit(compiler, 'clang 1.1', 'clang 1.0'))
-    assert digest(root, conf, work, revision='5', EMBERBSD_CROSS_TOOLS='/tools/context-2') != base
+    assert digest(root, conf, work, EMBERBSD_CROSS_TOOLS='/tools/context-2') != base
     (work / '.cwrapper/bin').mkdir(parents=True)
     (work / '.cwrapper/bin/democc').write_text('#!/bin/sh\necho wrapper\n')
     (work / '.cwrapper/bin/democc').chmod(0o755)
-    assert digest(root, conf, work, revision='5') == base
-    assert digest(root, conf, work, revision='5', CC='othercc') != base
+    assert digest(root, conf, work, ) == base
+    assert digest(root, conf, work, CC='othercc') != base
     # The linker and other binutils from the cross tools context count too.
     (temp / 'tools/demold').write_text('#!/bin/sh\necho "demo ld 1.0"\n')
     (temp / 'tools/demold').chmod(0o755)
-    linked = digest(root, conf, work, revision='5', LD=str(temp / 'tools/demold'))
+    linked = digest(root, conf, work, LD=str(temp / 'tools/demold'))
     edit(temp / 'tools/demold', '1.0', '1.1')
-    assert digest(root, conf, work, revision='5', LD=str(temp / 'tools/demold')) != linked
+    assert digest(root, conf, work, LD=str(temp / 'tools/demold')) != linked
     # pkgsrc names the cross tools context in PATH; its compilers are in bin.
     context = temp / 'context-1'
     (context / 'bin').mkdir(parents=True)
     (context / 'bin/crosscc').write_text('#!/bin/sh\necho "cross clang 1.0"\n')
     (context / 'bin/crosscc').chmod(0o755)
-    cross = digest(root, conf, work, revision='5', CC='crosscc', EMBERBSD_CROSS_TOOLS=str(context))
+    cross = digest(root, conf, work, CC='crosscc', EMBERBSD_CROSS_TOOLS=str(context))
     edit(context / 'bin/crosscc', '1.0', '1.1')
-    assert digest(root, conf, work, revision='5', CC='crosscc', EMBERBSD_CROSS_TOOLS=str(context)) != cross
+    assert digest(root, conf, work, CC='crosscc', EMBERBSD_CROSS_TOOLS=str(context)) != cross
 
     # Incomplete answers give no digest.
     for override in ({'.CURDIR': str(temp / 'elsewhere')},):
-        result = digest(root, conf, work, revision='5', expect_error=True, **override)
+        result = digest(root, conf, work, expect_error=True, **override)
         assert result.returncode == 1 and result.stdout == '', result
     result = subprocess.run([sys.executable, '-B', '-E', '-S', str(script), '--pkgsrc', str(root),
                              '--names', NAMES], input='one\n', capture_output=True, text=True)
@@ -314,5 +220,5 @@ with tempfile.TemporaryDirectory() as directory:
     assert ids['CC'] == ids['CPP']
     assert bulk_inputs.replace_root('-I/a/pkgsrc/mk:/a/pkgsrc/bin', '/a/pkgsrc') == '-I@PKGSRCDIR@/mk:@PKGSRCDIR@/bin'
     assert bulk_inputs.replace_root('/a/pkgsrc-other:/usr/a/pkgsrc', '/a/pkgsrc') == '/a/pkgsrc-other:/usr/a/pkgsrc'
-print('PASS: revision-only edits keep the build-input digest; source, patch, file, recipe, '
-      'infrastructure, configuration, option, toolchain and revision-dependent changes change it')
+print('PASS: comments and assignments of shared makefiles keep the recipe digest; source, patch, file, '
+      'recipe, shared command, package name, option, variable and toolchain changes change it')

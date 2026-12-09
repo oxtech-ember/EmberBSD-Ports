@@ -1071,16 +1071,15 @@ Do not change a revision for:
   of a provider (no recursive consumer bumps);
 - a failed build, upload or cleanup.
 
-`cross-bulk.sh` compares a digest of the recipe files without the revision
-numbers, and of the toolchain, to decide whether a kept work directory still
-matches its recipe. Successful work directories are always retired, so a
-revision change compiles the package again and only a kept (failed) work
-directory can be resumed. When another external change
-requires new objects, add a comment on the revision line or next to it
-that names the reason: the comment makes the digest different, so the package compiles
-again. Use `>=` dependency patterns where the ABI permits: an exact pattern
-with a revision changes the dependency lists and stops a kept work
-directory. See [revision-only changes](profiles/common-build-tools/cross/README.md#revision-only-changes).
+`cross-bulk.sh` reuses a package by its key: the recipe digest (evaluated
+build variables, the recipe's own files and the shell commands of shared
+makefiles), the interfaces of its providers and the target ABI. A comment or
+an unrelated variable in a shared makefile rebuilds nothing; a provider that
+was rebuilt or updated without an interface change rebuilds no consumer.
+When an external change that the key does not see requires new objects,
+change the recipe. Use `>=` dependency patterns where the ABI permits: the
+dependency patterns are part of the key. See
+[the reuse key](profiles/common-build-tools/cross/README.md#reuse-key).
 
 Preserve signed archives for publication recovery instead of rebuilding
 or resigning them under an immutable name. Check the evaluated selected graph
