@@ -945,7 +945,7 @@ The SDK `scripts/pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT 
 publishes one stage at `ROOT/FINGERPRINT`. Source owners accept that stage via
 their `--pkgsrc-export` option; the same stage can serve source preparation and
 the OS release builder's gettext input, avoiding a second full pkgsrc export.
-A stage carries a version 4 `pkgsrc-export.json` receipt;
+A stage carries a version 5 `pkgsrc-export.json` receipt;
 older receipt formats and `pkgsrc-stage.json` are not accepted. The stage key
 includes this receipt format, so a new stage does not collide with a retired one.
 Update the SDK and Ports together; the stage CLI requires explicit `--sdk-source`.
