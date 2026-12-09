@@ -36,30 +36,31 @@ target-device package installer.
 The generated root list is temporary and kept outside the state directory so
 selection does not overwrite the persistent full-build root list.
 
-### CPU allocation at the end of a build
+### Shared jobserver and link slots
 
-Cross-bulk divides the selected CPU budget among ready workers. If no new
-package can start, active jobserver clients share the available slots.
-This also applies while running packages finish after a stop request.
-A sole worker can receive slots before it starts its build tool. A worker waiting for
-an exclusive replacement returns its allocation. The scheduler restores the
-allocation before the replacement starts. The CMake Ninja generator and the
-Meson targets use the FIFO with Ninja 1.13 or newer. Standard pkgsrc
-`BUILD_MAKE_CMD` recipes that use GNU Make 4.4 or newer and `make-j` use
-the same FIFO. CMake Unix Makefiles also use the FIFO with the SDK BSD make.
-Recursive make processes inherit the allocation.
-Package completion and replacement requests trigger the grant.
-The package install and replacement locks still control access to shared files.
-Fresh KDE Frameworks, Plasma, KIO Extras and Kirigami Addons builds also use this budget.
-Existing CMake work directories keep their configured generator.
+Cross-bulk serves one GNU make jobserver FIFO for the whole build, with one
+token per selected CPU. Every package build tool takes one token for its own
+slot. GNU Make (the SDK `gmake`, standard `BUILD_MAKE_CMD` with `make-j`), the
+CMake Ninja generator and Meson's Ninja then take more tokens from the same
+FIFO while they have work and give them back when a job ends. So the packages
+that still compile, at the end of a build or while others wait for an install,
+use the CPUs that the others leave idle. Packages start deepest dependency
+chain first. Recursive make processes share their caller's slot.
 
-An explicit `CROSS_BULK_MAKE_JOBS` keeps the fixed allocation.
-`MAKE_JOBS_SAFE=no` stays serial. A package limit in `MAKE_JOBS.<PKGPATH>`
-or a numeric `-j` argument stays within the worker allocation.
-Older tool versions and other BSD make or custom build commands keep their numeric budgets.
-Concurrent jobserver clients in one worker share its lock.
-For work paths with whitespace, select a `TMPDIR` without whitespace for the FIFO.
-If both paths contain whitespace, the worker uses its numeric budget.
+BSD make (CMake Unix Makefiles), an explicit numeric `-j`, a
+`MAKE_JOBS.<PKGPATH>` limit and `MAKE_JOBS_SAFE=no` take up to their limit in
+tokens when they start and run with that numeric `-j`. BSD make does not join
+the FIFO because a failing BSD make drains it. Tools outside the jobserver
+(Go, Cargo, custom build commands) get `MAKE_JOBS`, the CPU count divided by
+`CROSS_BULK_JOBS`. The run directory path must not contain whitespace.
+[`cross-bulk-worker-tokens.py`](../scripts/tests/cross-bulk-worker-tokens.py)
+checks the tokens each case holds and that SIGTERM gives them back.
+
+Every link holds a host link slot (SDK `docs/link-launcher.md`): one per
+4 GiB of memory, so heavy links cannot together exhaust memory. lld links run
+with the CPU count divided by the slot count as threads. Target links take the
+slot in the SDK compiler bindings. Native links take it through the SDK link
+launcher, which cross-bulk passes to every build.
 
 The SDK selects Ninja for new LLVM, MLIR, Flang, Flang runtime, Protobuf,
 Assimp, KiCad, Open CASCADE Technology and libjxl builds.
@@ -71,8 +72,8 @@ real Ninja builds with the selected native Clang, a recording pkgsrc fixture
 and the cross-bulk scheduler. Pass `--sdk-source SDK --host-prefix PREFIX`
 to the SDK Python. The report includes total elapsed time, overlap of compiler
 processes across the whole run and after the four short builds finish,
-the time until their serialized fixture installations finish, and the maximum
-RSS of one compiler process. Increasing `--rounds` alternates the measurement order.
+the time until their packaging finishes, and the maximum
+RSS of one compiler process.
 Add `--waiting-replace` to measure a native CMake reader while a short package
 waits to replace its installed version. Both packages update an isolated pkgdb
 using real `pkg_add` before their two dependents start. The benchmark measures

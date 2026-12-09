@@ -590,17 +590,15 @@ The build resolves its logical-CPU capacity through the selected SDK;
 `CROSS_BULK_CPUS=N` passes an explicit capacity to that resolver. It runs
 `CROSS_BULK_JOBS` packages at once, by default half the selected CPU capacity.
 A package starts when every target dependency in `STATE/edges` is done; a
-failed, blocked or skipped dependency blocks it. By default, each ready
-package gets an integer share of one total CPU budget, with remainder CPUs
-assigned to earlier ready workers. The scheduler retains each worker's share
-until it reports its result; ready nodes can receive free capacity when fewer
-packages are ready than worker slots. Thus active default `MAKE_JOBS` values
-sum to no more than the selected CPU capacity. `CROSS_BULK_MAKE_JOBS=N` sets
-an explicit positive per-package override. `N` cannot exceed capacity; when
-the worker count is implicit, the default worker count is lowered as needed.
-When both counts are explicit, their product must fit capacity. Explicit
-`CROSS_BULK_JOBS` cannot exceed capacity. `MAKE_JOBS_SAFE=no` recipes stay
-serial. Order
+failed, blocked or skipped dependency blocks it; the deepest dependency
+chains start first. All running packages share one GNU make jobserver FIFO
+with one token per CPU: GNU make and Ninja builds take tokens while they have
+work, so the packages still compiling use the CPUs that others leave idle.
+BSD make, an explicit `-j`, `MAKE_JOBS.<PKGPATH>` and `MAKE_JOBS_SAFE=no`
+take their tokens when they start. Tools outside the jobserver get
+`MAKE_JOBS`, the CPU capacity divided by `CROSS_BULK_JOBS`. Every link holds
+a host link slot (SDK `docs/link-launcher.md`). Explicit `CROSS_BULK_JOBS`
+cannot exceed capacity. Order
 writes the native tools as graph nodes `PKGPATH@native`: `TOOL_DEPENDS` and
 `BOOTSTRAP_DEPENDS` of a target package, and every dependency of a native
 node. Planning completes the target closure before querying native nodes, so
@@ -725,8 +723,7 @@ Unsupported changes and mismatched live inputs remain errors.
 Normal builds and stage-local commands lock each selected work directory until
 their owned worker session has drained.
 An archive by itself is not treated as a completed build. The single package
-uses the selected SDK's full CPU budget for `MAKE_JOBS` by default; an explicit
-`CROSS_BULK_MAKE_JOBS=N` must fit that capacity. On TERM/INT/HUP it finishes
+uses the selected SDK's full CPU budget for `MAKE_JOBS`. On TERM/INT/HUP it finishes
 the active package before releasing the lock.
 `scripts/tests/cross-bulk-native-tools.sh NEW_OUTPUT` checks all four
 dependency classes, transitive native tools, installed native leaves,
@@ -736,8 +733,8 @@ state preservation on an unreadable dependency.
 The `scripts/tests/cross-bulk-*.sh` fixtures need the SDK Python and source in
 `CROSS_BULK_TEST_HOST_PYTHON` and `CROSS_BULK_TEST_SDK_SOURCE`; some also read
 `TEST_PYTHON` and `TEST_SHELL`. Without them a fixture stops at its first build.
-`scripts/tests/cross-bulk-parallel.sh NEW_OUTPUT` checks scheduling and
-database-install serialization on a small graph.
+`scripts/tests/cross-bulk-parallel.sh NEW_OUTPUT` checks scheduling, the shared
+jobserver and database-install serialization on a small graph.
 Removing an old work directory is not on a package's path either: before a
 package builds, the build renames its old `WRKDIR` into
 `WRKOBJDIR/.cross-bulk-trash`, one rename on the same file system, so the

@@ -5,7 +5,7 @@
 # packages overlap, a package starts only after its dependencies are
 # installed, installs into one package database never overlap, a failure
 # blocks its dependents transitively, a skipped dependency blocks too,
-# MAKE_JOBS shares one SDK CPU budget over concurrent packages, a second run builds only the failure
+# packages share one jobserver FIFO with a token per CPU, a second run builds only the failure
 # again while checking the done package archives, a new PKGNAME, a missing
 # or a changed package file builds a done package again, SIGTERM lets the running
 # packages finish but starts no new one, and
@@ -336,18 +336,12 @@ bulk_auto_cpus()
     PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS= CROSS_BULK_JOBS=3 \
         run_bulk build "$out/state/order" "$out/state" > "$out/bulk.log" 2>&1
 }
-bulk_makeconf_sentinel()
-{
-    PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree \
-        CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=3 CROSS_BULK_MAKE_JOBS=makeconf \
-        run_bulk build "$out/state/order" "$out/state" > "$out/sentinel.log" 2>&1
-}
 budget_bulk()
 {
-    budget_cpu=$1 budget_workers=$2 budget_jobs=$3 budget_resolved=$4 budget_state=$5
+    budget_cpu=$1 budget_workers=$2 budget_resolved=$3 budget_state=$4
     PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree \
         CROSS_BULK_CPUS="$budget_cpu" CROSS_BULK_JOBS="$budget_workers" \
-        CROSS_BULK_MAKE_JOBS="$budget_jobs" FAKE_CPU_COUNT="$budget_resolved" FAKE_SLEEP=0.4 \
+        FAKE_CPU_COUNT="$budget_resolved" FAKE_SLEEP=0.4 \
         run_bulk build "$budget_state/order" "$budget_state" > "$out/budget.log" 2>&1
 }
 new_budget_state()
@@ -369,43 +363,32 @@ new_budget_state()
     cp "$out/budget-edges" "$out/budget-state/edges"
     tsort "$out/budget-edges" > "$out/budget-state/order"
 }
-check_budget()
-{
-    budget_expected=$1 budget_expected_workers=$2 budget_expected_first=$3
-    budget_state=$4 budget_count=$5 budget_initial=$6
-    [ "$(grep -c '^start ' "$out/budget-events")" = "$budget_count" ] || fail 'budget graph did not run all packages'
-    [ "$(grep -c '^finish ' "$out/budget-events")" = "$budget_count" ] || fail 'budget graph did not finish all packages'
-    budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
-        $1 == "finish" { used -= $3 } END { print peak + 0 }' "$out/budget-events")
-    [ "$budget_peak" -le "$budget_expected" ] || fail "active MAKE_JOBS budget reached $budget_peak, over $budget_expected"
-    budget_first=$(awk '$1 == "start" { print $3; n++; if (n == want) exit }' want="$budget_initial" "$out/budget-events" | sort -n | tr '\n' ' ')
-    [ -n "$budget_first" ] || fail 'no initial worker allocations recorded'
-    [ "$budget_first" = "$budget_expected_first" ] ||
-        fail "initial shares were '$budget_first', expected '$budget_expected_first'"
-    grep -q "Building with $budget_expected_workers packages at once" "$out/budget.log" ||
-        fail "wrong worker count: $(cat "$out/budget.log")"
-}
+# Every package gets MAKE_JOBS, the CPU count divided by the worker count.
 run_budget_case()
 {
-    budget_cpu=$1 budget_workers=$2 budget_jobs=$3 budget_resolved=$4
-    budget_expected=$5 budget_expected_workers=$6 budget_expected_first=$7
-    budget_count=${8:-6}
-    budget_initial=${9:-$budget_expected_workers}
+    budget_cpu=$1 budget_workers=$2 budget_resolved=$3
+    budget_expected_workers=$4 budget_expected_share=$5 budget_count=${6:-6}
     new_budget_state "$budget_count"
     : > "$out/budget-events"
     : > "$out/concurrency"
     : > "$out/selected-python-calls"
-    budget_bulk "$budget_cpu" "$budget_workers" "$budget_jobs" "$budget_resolved" "$out/budget-state" ||
-        fail "budget case failed: cpu=$budget_cpu workers=$budget_workers jobs=$budget_jobs: $(cat "$out/budget.log")"
-    check_budget "$budget_expected" "$budget_expected_workers" "$budget_expected_first" "$out/budget-state" "$budget_count" "$budget_initial"
+    budget_bulk "$budget_cpu" "$budget_workers" "$budget_resolved" "$out/budget-state" ||
+        fail "budget case failed: cpu=$budget_cpu workers=$budget_workers: $(cat "$out/budget.log")"
+    [ "$(grep -c '^start ' "$out/budget-events")" = "$budget_count" ] || fail 'budget graph did not run all packages'
+    [ "$(grep -c '^finish ' "$out/budget-events")" = "$budget_count" ] || fail 'budget graph did not finish all packages'
+    budget_shares=$(awk '$1 == "start" { print $3 }' "$out/budget-events" | sort -u | tr '\n' ' ')
+    [ "$budget_shares" = "$budget_expected_share " ] ||
+        fail "package shares were '$budget_shares', expected '$budget_expected_share '"
+    grep -q "Building with $budget_expected_workers packages at once" "$out/budget.log" ||
+        fail "wrong worker count: $(cat "$out/budget.log")"
 }
 reject_budget_case()
 {
-    budget_cpu=$1 budget_workers=$2 budget_jobs=$3 budget_resolved=$4 budget_message=$5
+    budget_cpu=$1 budget_workers=$2 budget_resolved=$3 budget_message=$4
     new_budget_state
     : > "$out/calls"
     rc=0
-    budget_bulk "$budget_cpu" "$budget_workers" "$budget_jobs" "$budget_resolved" "$out/budget-state" || rc=$?
+    budget_bulk "$budget_cpu" "$budget_workers" "$budget_resolved" "$out/budget-state" || rc=$?
     [ "$rc" = 2 ] || fail "invalid CPU budget exited $rc, expected validation failure: $(cat "$out/budget.log")"
     grep -q "$budget_message" "$out/budget.log" || fail "unclear CPU budget refusal: $(cat "$out/budget.log")"
     ! grep -Eq '(^|[[:space:]])(clean|depends|package|package-install)([[:space:]]|$)' "$out/calls" ||
@@ -448,15 +431,10 @@ import time
 
 root = Path(os.environ['CROSS_BULK_TEST_OUT'])
 mode, package, jobs = sys.argv[1:]
-budget = Path(os.environ['EMBERBSD_BULK_WORKER_BUDGET'])
 if mode != 'worker':
     raise SystemExit('unknown fixture action')
-if package in ('long', 'peer'):
-    os.mkfifo(budget.with_suffix('.jobserver'))
 while not (root / 'release/all').exists() and not (root / 'release' / package).exists():
     time.sleep(0.025)
-if package in ('long', 'peer'):
-    budget.with_suffix('.jobserver').unlink()
 PY
         chmod +x "$drain_probe"
         mkdir -p "$out/release"
@@ -477,16 +455,22 @@ PY
         }
         trap 'drain_cleanup' EXIT HUP INT TERM
         n=0
-        while [ "$(grep -c '^start ' "$out/budget-events")" -lt 3 ] ||
-            [ ! -p "$out/state/run/t_long.jobserver" ] || [ ! -p "$out/state/run/t_peer.jobserver" ]; do
+        while [ "$(grep -c '^start ' "$out/budget-events")" -lt 3 ] || [ ! -p "$out/state/run/jobserver" ]; do
             n=$((n + 1)); [ "$n" -lt 400 ] || fail "live Ninja workers did not start: $(cat "$out/drain.log")"
             sleep 0.05
         done
         [ "$(cat "$out/state/build.lock/pid")" = "$drain_pid" ] || fail 'drain signal target is not the scheduler PID'
         [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started before the drain signal'
-        [ "$(cat "$out/state/run/t_long.jobs")" = 2 ] || fail 'long worker did not start with one-third of the CPU budget'
-        [ "$(cat "$out/state/run/t_peer.jobs")" = 2 ] || fail 'peer worker did not start with one-third of the CPU budget'
-        [ "$(cat "$out/state/run/t_short.jobs")" = 2 ] || fail 'short worker did not start with one-third of the CPU budget'
+        # The probe takes no tokens: the shared FIFO holds one per CPU.
+        tokens=$("$CROSS_BULK_TEST_HOST_PYTHON" -B -c 'import os, sys
+fd = os.open(sys.argv[1], os.O_RDWR | os.O_NONBLOCK)
+data = os.read(fd, 4096)
+os.write(fd, data)
+print(len(data), set(data.decode()))' "$out/state/run/jobserver")
+        [ "$tokens" = "$capacity {'+'}" ] || fail "shared jobserver held '$tokens', expected $capacity tokens"
+        for budget_key in t_long t_peer t_short; do
+            [ ! -e "$out/state/run/$budget_key.jobs" ] || fail 'a worker kept a private CPU allocation'
+        done
         kill -TERM "$drain_pid"
         n=0
         while [ ! -f "$out/state/build.lock/stop" ]; do
@@ -495,15 +479,12 @@ PY
         done
         : > "$out/release/short"
         n=0
-        while [ "$(cat "$out/state/run/t_long.jobs" 2>/dev/null || echo 0)" != 3 ] ||
-            [ "$(cat "$out/state/run/t_peer.jobs" 2>/dev/null || echo 0)" != 3 ]; do
+        while [ "$(grep -c '^finish short ' "$out/budget-events")" != 1 ]; do
             [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started after TERM'
-            n=$((n + 1)); [ "$n" -lt 200 ] || fail 'remaining workers did not receive the freed CPU budget'
+            n=$((n + 1)); [ "$n" -lt 200 ] || fail 'short worker has not completed'
             sleep 0.05
         done
-        [ "$(cat "$out/state/run/t_long.jobs")" = 3 ] || fail 'long worker did not receive its shared allocation'
-        [ "$(cat "$out/state/run/t_peer.jobs")" = 3 ] || fail 'peer worker did not receive its shared allocation'
-        [ "$(grep -c '^finish short ' "$out/budget-events")" = 1 ] || fail 'short worker has not completed'
+        sleep 0.5
         [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started while draining'
         : > "$out/release/long"
         : > "$out/release/peer"
@@ -514,7 +495,7 @@ PY
         [ "$(grep -c '^start ' "$out/budget-events")" = 3 ] || fail 'queued package started after TERM'
         [ ! -e "$out/state/build.lock" ] || fail 'drained Ninja build left its lock'
         trap - EXIT HUP INT TERM
-        echo 'PASS: workers reclaimed MAKE_JOBS slots after TERM: long=3 peer=3, no new package dispatch'
+        echo 'PASS: running workers drained after TERM on the shared jobserver, no new package dispatch'
         exit 0
     fi
     # The normal scheduler, package-install barrier and selected CPU resolver.
@@ -546,7 +527,7 @@ max=$(sort -n "$out/concurrency" | tail -n 1)
 grep -q 'MAKE_JOBS=2 ' "$out/calls" || fail 'MAKE_JOBS did not share the 6 CPU budget over 3 workers'
 budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
     $1 == "finish" { used -= $3 } END { print peak + 0 }' "$out/budget-events")
-[ "$budget_peak" -le 6 ] || fail "initial active MAKE_JOBS budget reached $budget_peak, over 6"
+[ "$budget_peak" -le 6 ] || fail "active MAKE_JOBS shares reached $budget_peak, over 6"
 # j is a leaf: no package of the order needs it. It is only packaged.
 [ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b c d ' ] || fail "installed: $(ls "$out/target-db")"
 [ -f "$out/packages/All/j-1.0.tgz" ] || fail 'leaf j was not packaged'
@@ -561,15 +542,6 @@ budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
 grep -q '^t/h not for this profile$' "$out/state/skipped" || fail 'h is not skipped'
 [ ! -e "$out/state/run" ] && [ ! -e "$out/state/build.lock" ] && [ ! -e "$out/state/locks" ] ||
     fail 'scheduler files left behind'
-
-# The removed sentinel fails before the scheduler creates worker state.
-: > "$out/calls"
-rc=0
-bulk_makeconf_sentinel || rc=$?
-[ "$rc" = 2 ] || fail "makeconf sentinel exited $rc, expected validation failure"
-grep -q 'CROSS_BULK_MAKE_JOBS must be a positive number: makeconf' "$out/sentinel.log" || fail 'sentinel refusal was unclear'
-! grep -Eq '(^|[[:space:]])(clean|depends|package|package-install)([[:space:]]|$)' "$out/calls" || fail 'makeconf sentinel started a package worker'
-[ ! -e "$out/state/run" ] && [ ! -e "$out/state/build.lock" ] || fail 'sentinel refusal created scheduler state'
 
 # A second run parses each done package once and builds the failure again.
 : > "$out/calls"
@@ -694,18 +666,15 @@ awk '$1 > 1 { bad = 1 }
      END { if (bad) exit 1 }' "$out/sleep-requests" ||
     fail "long-worker wait did not reach one-second cap: $(cat "$out/sleep-requests" | tr '\n' ' ')"
 
-# The default allocation is one selected-SDK budget, including replacement workers.
-run_budget_case 1 '' '' 1 1 1 '1 '
-run_budget_case '' '' '' 5 5 3 '1 2 2 '
+# Default workers are half the selected-SDK CPU count, rounded up.
+run_budget_case 1 '' 1 1 1
+run_budget_case '' '' 5 3 2
 [ "$(cat "$out/selected-python-calls")" = "-B -E -S $out/sdk/scripts/resolve-jobs.py" ] ||
     fail 'odd default capacity did not use selected SDK resolver'
-run_budget_case 6 3 '' 10 6 3 '2 2 2 '
-run_budget_case 6 '' 4 10 6 1 '4 '
-run_budget_case 6 2 3 10 6 2 '3 3 '
-run_budget_case 10 5 '' 10 10 5 '10 ' 1 1
-reject_budget_case 6 7 '' 10 'CROSS_BULK_JOBS=7 exceeds resolved CPU capacity=6'
-reject_budget_case 6 2 4 10 'CROSS_BULK_JOBS=2 with CROSS_BULK_MAKE_JOBS=4 exceeds resolved CPU capacity=6'
-reject_budget_case 6 '' 7 10 'CROSS_BULK_MAKE_JOBS=7 exceeds resolved CPU capacity=6'
+run_budget_case 6 3 10 3 2
+run_budget_case 6 2 10 2 3
+run_budget_case 10 5 10 5 2 1
+reject_budget_case 6 7 10 'CROSS_BULK_JOBS=7 exceeds resolved CPU capacity=6'
 
 # SIGTERM: the running packages finish, nothing new starts.
 for pkg in a b c d e f g h i j; do rm -rf "$out/work/$pkg" "$out/work/$pkg.built"; done

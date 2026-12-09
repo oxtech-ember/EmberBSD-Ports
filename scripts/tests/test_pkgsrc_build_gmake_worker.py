@@ -70,7 +70,7 @@ def check_plain(values, *, gmake=None):
         raise AssertionError('bmake package unexpectedly selected GNU Make')
 
 
-def check_recursive_bmake(tool, work, budget, env):
+def check_recursive_bmake(tool, work, budget, server, env):
     worker = work / 'worker.py'
     worker.write_text(
         'from pathlib import Path\nimport sys, time\n'
@@ -96,16 +96,18 @@ def check_recursive_bmake(tool, work, budget, env):
             assert started() == count, (count, started())
 
         try:
+            # BSD make takes the two free tokens when it starts, then keeps -j2.
             wait_for(2)
-            time.sleep(0.15)
+            os.write(server, b'++')
+            time.sleep(0.3)
             assert started() == 2
-            subprocess.run([sys.executable, RUNNER, 'grant', budget, '4'], check=True)
-            wait_for(4)
         finally:
             (work / 'release').touch()
             _, errors = build.communicate(timeout=10)
         assert build.returncode == 0, errors
         assert 'Invalid internal option' not in errors, errors
+        # Every token is back in the shared FIFO.
+        assert len(os.read(server, 64)) == 4
 
 
 def main():
@@ -126,8 +128,10 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix='pkgsrc-gmake-worker.') as temporary:
         work = Path(temporary)
-        budget = work / 'port.jobs'
-        budget.write_text('2\n')
+        budget = work / 'jobserver'
+        os.mkfifo(budget, 0o600)
+        server = os.open(budget, os.O_RDWR | os.O_NONBLOCK)
+        os.write(server, b'++')
         env = dict(os.environ, MAKECONF=str(args.makeconf), PKGSRCDIR=str(args.pkgsrc))
         env.pop('MAKEFLAGS', None)
         env.pop('MFLAGS', None)
@@ -181,8 +185,8 @@ def main():
         backend = ['bmake', *words(grpc['MAKE_PROGRAM'])]
         assert str(RUNNER) in tool and tool[-len(backend):] == backend, tool
         assert not grpc['CMAKE_BUILD_ARGS'] and not grpc['CMAKE_INSTALL_ARGS']
-        check_recursive_bmake(tool, work, budget, env)
-        print('PASS recursive BSD make grows from two to four jobs')
+        check_recursive_bmake(tool, work, budget, server, env)
+        print('PASS recursive BSD make takes the free tokens and returns them')
         plain = query_port('net/grpc', 'CMAKE_GENERATOR=make', 'MAKE_JOBS_METHOD=manual')
         assert words(plain['_CMAKE_BUILD_TOOL']) == words(plain['MAKE_PROGRAM'])
         assert words(plain['CMAKE_BUILD_ARGS']) == ['-j', plain['_MAKE_JOBS_N']]

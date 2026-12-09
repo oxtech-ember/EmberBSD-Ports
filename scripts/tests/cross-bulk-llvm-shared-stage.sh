@@ -198,7 +198,7 @@ run_build()
         BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$case_out/bmake \
         MAKECONF=$case_out/mk.conf \
         PKGSRCDIR=$case_out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-        CROSS_BULK_MAKE_JOBS=1 CROSS_BULK_VARS_CACHE=no \
+        CROSS_BULK_VARS_CACHE=no \
         CROSS_BULK_SHARED_BUILD=yes \
         sh "$ports/scripts/cross-bulk.sh" "$mode" "$requested_path" "$case_out/state" \
         > "$case_out/build.log" 2>&1

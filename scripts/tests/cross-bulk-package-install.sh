@@ -249,16 +249,6 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 run()
 {
     target_state=$1
-    make_override=${2:-}
-    if [ -n "$make_override" ]; then
-        env BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
-            CROSS_BULK_TEST_CPUS=6 \
-            CROSS_BULK_TEST_HOST_PYTHON=$host_python CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
-            MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_VARS_CACHE=no \
-            CROSS_BULK_MAKE_JOBS=$make_override \
-            sh "$ports/scripts/cross-bulk.sh" package-install cat/demo "$target_state"
-        return
-    fi
     BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         CROSS_BULK_TEST_CPUS=6 \
         CROSS_BULK_TEST_HOST_PYTHON=$host_python CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
@@ -461,38 +451,6 @@ grep -q '^package-install$' "$out/targets" || fail 'hash failure did not exercis
 grep -q '^cat/demo package-hash$' "$out/hash-failure-state/failed" || fail 'hash failure reason was not recorded'
 grep -q 'simulated shasum failure' "$out/hash-failure-state/logs/cat_demo.log" ||
     fail 'hash failure diagnostic was not logged'
-
-mkdir -p "$out/invalid-budget-state/logs"
-printf '%s\n' cat/demo > "$out/invalid-budget-state/order"
-printf '%s\n' 'cat/demo cat/demo' > "$out/invalid-budget-state/edges"
-: > "$out/invalid-budget-state/done"
-: > "$out/invalid-budget-state/failed"
-: > "$out/invalid-budget-state/blocked"
-: > "$out/targets"
-: > "$out/calls"
-rc=0
-run "$out/invalid-budget-state" 7 > "$out/invalid-budget.log" 2>&1 || rc=$?
-[ "$rc" = 2 ] || fail "stage-local oversized MAKE_JOBS exited $rc, expected validation failure"
-grep -q 'CROSS_BULK_MAKE_JOBS=7 exceeds resolved CPU capacity=6' "$out/invalid-budget.log" ||
-    fail "stage-local oversized MAKE_JOBS refusal was unclear: $(cat "$out/invalid-budget.log")"
-[ ! -s "$out/targets" ] || fail 'stage-local oversized MAKE_JOBS started a package target'
-[ ! -e "$out/invalid-budget-state/build.lock" ] || fail 'stage-local budget refusal left its lock'
-
-mkdir -p "$out/sentinel-state/logs"
-printf '%s\n' cat/demo > "$out/sentinel-state/order"
-printf '%s\n' 'cat/demo cat/demo' > "$out/sentinel-state/edges"
-: > "$out/sentinel-state/done"
-: > "$out/sentinel-state/failed"
-: > "$out/sentinel-state/blocked"
-: > "$out/targets"
-: > "$out/calls"
-rc=0
-run "$out/sentinel-state" makeconf > "$out/sentinel.log" 2>&1 || rc=$?
-[ "$rc" = 2 ] || fail "makeconf sentinel exited $rc, expected validation failure"
-grep -q 'CROSS_BULK_MAKE_JOBS must be a positive number: makeconf' "$out/sentinel.log" || fail 'sentinel refusal was unclear'
-[ ! -s "$out/targets" ] || fail 'makeconf sentinel started a package target'
-! grep -Eq '(^|[[:space:]])(clean|depends|package|package-install)([[:space:]]|$)' "$out/calls" || fail 'makeconf sentinel started a package worker'
-[ ! -e "$out/sentinel-state/build.lock" ] || fail 'sentinel refusal left a build lock'
 
 cp "$out/state/done" "$out/done.before"
 cp "$out/state/failed" "$out/failed.before"

@@ -1049,13 +1049,12 @@ stage_supervise()
 }
 
 # Package-level parallelism. CROSS_BULK_JOBS packages build at once (default:
-# half the selected SDK CPU capacity). Their MAKE_JOBS shares one total budget,
-# with remainder CPUs assigned to earlier ready workers; the scheduler keeps
-# allocations of running packages. A worker waiting for an exclusive replace
-# returns its slots until its turn. The final reader can use all idle slots.
-# MAKE_JOBS_SAFE=no recipes stay serial. An explicit CROSS_BULK_MAKE_JOBS
-# per-package value is checked against the total budget.
-# CROSS_BULK_CPUS overrides the SDK's detected CPU count.
+# half the selected SDK CPU capacity), deepest dependency chains first. All of
+# them share one GNU make jobserver FIFO with one token per CPU
+# (cross-bulk-worker.py): GNU make and Ninja take tokens while they have work,
+# so the packages still compiling use the CPUs that others leave idle. Tools
+# that cannot join the FIFO get MAKE_JOBS, the CPU count divided by
+# CROSS_BULK_JOBS. CROSS_BULK_CPUS overrides the SDK's detected CPU count.
 host_cpus()
 {
     set --
@@ -1526,38 +1525,25 @@ deleter()
     done
 }
 
-# Heavy links. CROSS_BULK_LINK_LAUNCHER is the SDK heavy-link launcher
-# prefix, as in the bootstrap mk.conf: "PYTHON SDK/scripts/link-launcher.py
-# --lock-root LOCKS --context CONTEXT --", absolute words without spaces.
-# Every build make gets it as EMBERBSD_DARWIN_LINKER_LAUNCHER and
-# EMBERBSD_GCC16_LINKER_LAUNCHER, and as the CMake list
-# EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER, so the recipes that honour them
-# link one heavy group at a time across all CROSS_BULK_JOBS packages and
-# every other build that shares CONTEXT. Unset: no launcher, as before.
-link_args= link_list=
+# Links. Every build make gets the selected SDK link launcher as
+# EMBERBSD_DARWIN_LINKER_LAUNCHER and EMBERBSD_GCC16_LINKER_LAUNCHER, and as
+# the CMake list EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER, so native links of the
+# recipes that honour them hold a host link slot (SDK docs/link-launcher.md).
+# Target links take the same slots in the SDK compiler bindings.
+link_launcher= link_list=
 link_launcher_args()
 {
-    link_args=
-    [ -n "${CROSS_BULK_LINK_LAUNCHER:-}" ] || return 0
-    set -f
-    set -- $CROSS_BULK_LINK_LAUNCHER
-    set +f
-    case "$1" in /*) ;; *) echo "CROSS_BULK_LINK_LAUNCHER must start with an absolute path" >&2; exit 2 ;; esac
-    eval "last=\${$#}"
-    [ "$last" = -- ] || { echo "CROSS_BULK_LINK_LAUNCHER must end with --" >&2; exit 2; }
-    link_list=$(printf '%s;' "$@"); link_list=${link_list%;}
-    link_args=yes
+    link_launcher="$host_python -B -E -S $sdk_source/scripts/link-launcher.py --"
+    link_list="$host_python;-B;-E;-S;$sdk_source/scripts/link-launcher.py;--"
 }
 
 # Build runs: see the DEPENDS_TARGET note above.
 bmk()
 {
-    if [ -n "$link_args" ]; then
-        set -- EMBERBSD_DARWIN_LINKER_LAUNCHER="$CROSS_BULK_LINK_LAUNCHER" \
-            EMBERBSD_GCC16_LINKER_LAUNCHER="$CROSS_BULK_LINK_LAUNCHER" \
-            EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER="$link_list" "$@"
-    fi
     mk MAKE_JOBS="$make_jobs" NATIVE_PKG_ADD_CMD="$run/pkg_add" \
+        EMBERBSD_DARWIN_LINKER_LAUNCHER="$link_launcher" \
+        EMBERBSD_GCC16_LINKER_LAUNCHER="$link_launcher" \
+        EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER="$link_list" \
         DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency "$@"
 }
 
@@ -1567,22 +1553,14 @@ stage_configure_preserve()
 {
     scp_path=$1 scp_work=$2
     shift 2
-    if [ -n "$link_args" ]; then
-        set -- --sdk-source "$sdk_source" --bmake "$BMAKE" --recipe "$PKGSRCDIR/$scp_path" \
-            --expected-work "$scp_work" --make-arg "EMBERBSD_NATIVE_TOOLSET_VERIFIED=$native" \
-            --make-arg "MAKE_JOBS=$make_jobs" --make-arg "NATIVE_PKG_ADD_CMD=$run/pkg_add" \
-            --make-arg DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency \
-            ${cachearg:+--make-arg "PBULK_CACHE_DIRECTORY=$cachearg"} \
-            --make-arg "EMBERBSD_DARWIN_LINKER_LAUNCHER=$CROSS_BULK_LINK_LAUNCHER" \
-            --make-arg "EMBERBSD_GCC16_LINKER_LAUNCHER=$CROSS_BULK_LINK_LAUNCHER" \
-            --make-arg "EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER=$link_list" -- "$@"
-    else
-        set -- --sdk-source "$sdk_source" --bmake "$BMAKE" --recipe "$PKGSRCDIR/$scp_path" \
-            --expected-work "$scp_work" --make-arg "EMBERBSD_NATIVE_TOOLSET_VERIFIED=$native" \
-            --make-arg "MAKE_JOBS=$make_jobs" --make-arg "NATIVE_PKG_ADD_CMD=$run/pkg_add" \
-            --make-arg DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency \
-            ${cachearg:+--make-arg "PBULK_CACHE_DIRECTORY=$cachearg"} -- "$@"
-    fi
+    set -- --sdk-source "$sdk_source" --bmake "$BMAKE" --recipe "$PKGSRCDIR/$scp_path" \
+        --expected-work "$scp_work" --make-arg "EMBERBSD_NATIVE_TOOLSET_VERIFIED=$native" \
+        --make-arg "MAKE_JOBS=$make_jobs" --make-arg "NATIVE_PKG_ADD_CMD=$run/pkg_add" \
+        --make-arg DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency \
+        ${cachearg:+--make-arg "PBULK_CACHE_DIRECTORY=$cachearg"} \
+        --make-arg "EMBERBSD_DARWIN_LINKER_LAUNCHER=$link_launcher" \
+        --make-arg "EMBERBSD_GCC16_LINKER_LAUNCHER=$link_launcher" \
+        --make-arg "EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER=$link_list" -- "$@"
     "$host_python" -B -E -S "$(dirname "$0")/stage-local-configure-preserve.py" "$@"
 }
 
@@ -2851,12 +2829,7 @@ package_install_one()
     job=1
     host_cpus > "$run/cpu-capacity"
     cpus=$(cat "$run/cpu-capacity")
-    make_jobs=${CROSS_BULK_MAKE_JOBS:-$cpus}
-    count CROSS_BULK_MAKE_JOBS "$make_jobs"
-    if [ "$make_jobs" -gt "$cpus" ]; then
-        echo "CROSS_BULK_MAKE_JOBS=$make_jobs exceeds resolved CPU capacity=$cpus" >&2
-        return 2
-    fi
+    make_jobs=$cpus
     # These selections share the same recipe and query context. Read them
     # in one parse per process instead of four, without persisting a cache.
     # PACKAGES is last and nonempty, so shell command substitution cannot
@@ -3111,14 +3084,10 @@ ready()
         }' "$run/status" "$build_edges" "$run/dispatch-order"
 }
 
-# Release a package worker's budget and any unfinished replacement request.
+# Release a package worker's result and any unfinished replacement request.
 finish_worker()
 {
-    if [ -s "$run/$1.jobs" ]; then
-        completed_jobs=$(cat "$run/$1.jobs")
-        jobs_in_use=$((jobs_in_use - completed_jobs))
-    fi
-    rm -f "$run/$1.jobs" "$run/$1.result" "$run/$1.replace" "$run/$1.replacing" "$run/$1.parked"
+    rm -f "$run/$1.result" "$run/$1.replace" "$run/$1.replacing"
     running=$((running - 1))
 }
 
@@ -3158,9 +3127,7 @@ build()
     host_cpus > "$cpu_file" || return 1
     cpus=$(cat "$cpu_file")
     rm -f "$cpu_file"
-    workers_explicit=no
     if [ -n "$scheduler_jobs" ]; then
-        workers_explicit=yes
         workers=$scheduler_jobs
     else
         workers=$(( (cpus + 1) / 2 ))
@@ -3170,33 +3137,10 @@ build()
         echo "CROSS_BULK_JOBS=$workers exceeds resolved CPU capacity=$cpus" >&2
         exit 2
     fi
-    if [ -n "${CROSS_BULK_MAKE_JOBS:-}" ]; then
-        make_jobs=$CROSS_BULK_MAKE_JOBS
-        count CROSS_BULK_MAKE_JOBS "$make_jobs"
-        if [ "$make_jobs" -gt "$cpus" ]; then
-            echo "CROSS_BULK_MAKE_JOBS=$make_jobs exceeds resolved CPU capacity=$cpus" >&2
-            exit 2
-        fi
-        if [ "$workers_explicit" = yes ]; then
-            max_workers=$((cpus / make_jobs))
-            if [ "$workers" -gt "$max_workers" ]; then
-                echo "CROSS_BULK_JOBS=$workers with CROSS_BULK_MAKE_JOBS=$make_jobs exceeds resolved CPU capacity=$cpus" >&2
-                exit 2
-            fi
-        else
-            max_workers=$((cpus / make_jobs))
-            [ "$workers" -le "$max_workers" ] || workers=$max_workers
-        fi
-    else
-        # Controller-side queries are serial; each package subshell gets its
-        # own allocation before it calls build_one.
-        make_jobs=1
-    fi
-    worker_runner=
-    if [ -z "${CROSS_BULK_MAKE_JOBS:-}" ] && [ "$workers" -gt 1 ] &&
-       [ -f "$sdk_source/src/emberbsd_sdk/jobserver.py" ] && [ -f "$sdk_source/src/emberbsd_sdk/profile_build.py" ]; then
-        worker_runner=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-worker.py
-    fi
+    # Controller-side queries are serial. Package workers get the share.
+    make_jobs=1
+    worker_make_jobs=$(((cpus + workers - 1) / workers))
+    worker_runner=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-worker.py
     receipt_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-package-receipt.py
     pending_archive_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-pending-archive.py
     run=$state/run
@@ -3204,6 +3148,9 @@ build()
     rm -rf "$run" "$state/install.lock"
     mkdir "$run"
     : > "$run/status"
+    case "$(cd "$run" && pwd -P)" in
+        *[[:space:]]*) echo "The jobserver FIFO path must not contain whitespace: $run" >&2; return 2 ;;
+    esac
     build_environment || return 1
     build_order=$state/order
     build_edges=$state/edges
@@ -3265,19 +3212,19 @@ build()
         deleter_pid=$!
     fi
     echo "Building with $workers packages at once (selected SDK CPU capacity=$cpus)"
-    if [ -n "${CROSS_BULK_MAKE_JOBS:-}" ]; then
-        echo "Explicit MAKE_JOBS=$make_jobs per package"
-    else
-        echo "Default MAKE_JOBS shares the $cpus CPU budget across ready packages"
-    fi
-    [ -z "$link_args" ] || echo "Heavy links through $CROSS_BULK_LINK_LAUNCHER"
+    echo "One jobserver shares $cpus CPUs; MAKE_JOBS=$worker_make_jobs for tools outside it"
+    # The open descriptor keeps the tokens in the FIFO while no client reads.
+    # Descriptor 8 holds the export stage lock.
+    jobserver=$(cd "$run" && pwd -P)/jobserver
+    mkfifo -m 600 "$jobserver" || return 1
+    exec 7<> "$jobserver"
+    printf "%${cpus}s" '' | tr ' ' + >&7
     dispatch_order > "$run/dispatch-order" || return 1
     stop=0
     stop_status=143
     trap 'stop=1' TERM INT HUP
     running=0
     worker_pids=
-    jobs_in_use=0
     changed=1
     prefix_deferred=no
     retried_prefix=no
@@ -3357,22 +3304,11 @@ build()
             [ -f "$req" ] || continue
             # exclusive() waits here after the package command has returned.
             # It can run again only after this scheduler grants its replace.
-            worker=${req%.replace}
-            if [ -n "$worker_runner" ] && [ -f "$worker.jobs" ]; then
-                held_jobs=$(cat "$worker.jobs")
-                mv "$worker.jobs" "$worker.parked"
-                jobs_in_use=$((jobs_in_use - held_jobs))
-            fi
             waiting=$((waiting + 1))
             [ -n "$first" ] || first=$req
         done
         if [ "$replacing" = 0 ] && [ "$waiting" -gt 0 ] && [ "$waiting" -ge "$running" ]; then
             worker=${first%.replace}
-            if [ -f "$worker.parked" ]; then
-                held_jobs=$(cat "$worker.parked")
-                mv "$worker.parked" "$worker.jobs"
-                jobs_in_use=$((jobs_in_use + held_jobs))
-            fi
             mv "$first" "$worker.replacing"
             replacing=1 waiting=$((waiting - 1))
             poll_delay=0.05
@@ -3395,7 +3331,7 @@ build()
             ready $((workers - running)) > "$run/ready"
             if [ -n "$binary_selection_file" ]; then
                 # Recompute the ready frontier after satisfying verified nodes,
-                # before dividing MAKE_JOBS among remaining source builds.
+                # before starting the remaining source builds.
                 binary_progress=no
                 while read -r kind path dep; do
                     if [ "$kind" = R ] && ready_binary "$path"; then
@@ -3405,7 +3341,6 @@ build()
                 done < "$run/ready"
                 if [ "$binary_progress" = yes ]; then changed=1; continue; fi
             fi
-            ready_left=$(awk '$1 == "R" { n++ } END { print n + 0 }' "$run/ready")
             while read -r kind path dep; do
                 if [ "$kind" = B ]; then
                     echo "$path $dep" >> "$state/blocked"
@@ -3413,18 +3348,6 @@ build()
                     changed=1
                     poll_delay=0.05
                 else
-                    worker_make_jobs=$make_jobs
-                    if [ -z "${CROSS_BULK_MAKE_JOBS:-}" ]; then
-                        available=$((cpus - jobs_in_use))
-                        if [ "$available" -le 0 ]; then
-                            ready_left=$((ready_left - 1))
-                            continue
-                        fi
-                        slots=$((workers - running))
-                        [ "$ready_left" -lt "$slots" ] && slots=$ready_left
-                        [ "$available" -lt "$slots" ] && slots=$available
-                        worker_make_jobs=$(((available + slots - 1) / slots))
-                    fi
                     # Remove a previous receipt before this worker can replace its archive.
                     budget_key=$(echo "$path" | tr / _)
                     if [ -f "$run/$budget_key.retry-archive" ]; then
@@ -3440,9 +3363,6 @@ build()
                     echo "$path running" >> "$run/status"
                     running=$((running + 1))
                     job=$((job + 1))
-                    printf '%s\n' "$worker_make_jobs" > "$run/$budget_key.jobs"
-                    jobs_in_use=$((jobs_in_use + worker_make_jobs))
-                    ready_left=$((ready_left - 1))
                     worker_log=$state/logs/$budget_key.worker.log
                     : > "$worker_log"
                     # Without errexit: every package reports a result.
@@ -3451,12 +3371,11 @@ build()
                     state_lock_release_safe=no
                     (
                         set +e
-                        if [ -n "$worker_runner" ]; then
-                            EMBERBSD_BULK_WORKER_BUDGET=$(cd "$run" && pwd -P)/$budget_key.jobs
-                            EMBERBSD_BULK_WORKER_RUNNER=$worker_runner
-                            EMBERBSD_BULK_WORKER_CAPACITY=$cpus
-                            export EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_CAPACITY
-                        fi
+                        # The recipes name the shared jobserver FIFO the worker budget.
+                        EMBERBSD_BULK_WORKER_BUDGET=$jobserver
+                        EMBERBSD_BULK_WORKER_RUNNER=$worker_runner
+                        EMBERBSD_BULK_WORKER_CAPACITY=$cpus
+                        export EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_CAPACITY
                         make_jobs=$worker_make_jobs
                         node=$path
                         reported=
@@ -3491,22 +3410,6 @@ build()
                 continue
             fi
             break
-        fi
-        # Give idle slots to readers when no new worker can start. A requested
-        # drain still finishes live compilations. Preserve failure recovery.
-        if [ -n "$worker_runner" ] && [ "$stop_status" != 1 ] && [ "$replacing" = 0 ] &&
-           [ "$running" -gt "$waiting" ] && [ "$jobs_in_use" -lt "$cpus" ] &&
-           { [ "$stop" = 1 ] || [ "$waiting" -gt 0 ] || ! grep -q '^R ' "$run/ready"; }; then
-            for fifo in "$run"/*.jobserver; do
-                [ "$running" -eq "$((waiting + 1))" ] || [ -p "$fifo" ] || continue
-                if allocated=$("$host_python" -B -E -S "$worker_runner" share "$run" "$cpus"); then
-                    jobs_in_use=$allocated
-                else
-                    echo 'Cannot grow worker allocations; draining the running workers' >&2
-                    stop=1 stop_status=1
-                fi
-                break
-            done
         fi
         # Poll promptly after progress, then back off while workers keep running.
         sleep "$poll_delay"

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
-"""Compare fixed and adaptive worker budgets on identical native C compilations."""
+"""Measure the shared jobserver on identical native C compilations."""
 
 import argparse
 import json
@@ -83,12 +83,9 @@ def trial(base, name, sdk, prefix, python, units, functions, waiting_replace):
                CROSS_BULK_TEST_HOST_PYTHON=str(python), CROSS_BULK_TEST_SDK_SOURCE=str(sdk),
                CROSS_BULK_TEST_NINJA_PROBE=str(HERE), TAIL_WORK=str(work),
                TAIL_BMAKE=str(tools / 'bmake'), TAIL_CC=str(tools / 'clang'), PYTHONDONTWRITEBYTECODE='1')
-    env.pop('CROSS_BULK_MAKE_JOBS', None)
     env.pop('TAIL_PKG_INFO', None)
     if waiting_replace:
         env['TAIL_PKG_INFO'] = str(prefix / 'sbin/pkg_info')
-    if name.startswith('fixed'):
-        env['CROSS_BULK_MAKE_JOBS'] = '2'
     bulk = work / 'bulk'
     start = time.monotonic()
     clock_offset = time.time() - start
@@ -107,22 +104,20 @@ def trial(base, name, sdk, prefix, python, units, functions, waiting_replace):
         requests = [c['request'] for c in compiles if c['request'] is not None]
         assert requests, 'No compiler started during the replacement wait. Increase --units.'
         cutoff = min(requests) - clock_offset
-        # The reader also requests replacement. Both jobs are parked before
-        # the first writer gets its allocation back. Their successors start a new wave.
+        # The reader also requests replacement. Both replacements run one at
+        # a time. Their successors start a new wave.
         first, second = sorted((e for e in data if e['kind'] == 'replaced'), key=lambda e: e['start'])
         assert long_end <= first['start'] <= first['end'] <= second['start'] <= second['end']
         assert second['end'] <= min(by_package[p]['start'] for p in ('next1', 'next2'))
         writers = {e['pkg']: e for e in (first, second)}
-        assert writers['short1']['allocation'] == 2
-        assert writers['long']['allocation'] == (2 if name.startswith('fixed') else 4)
         timing = dict(writer_wait_s=round(writers['short1']['start'] - cutoff, 3))
         capacity = 4
     else:
         assert len(compiles) == units + 16 and sorted(by_package) == sorted(PACKAGES)
         cutoff = max(worker['end'] for worker in workers if worker['pkg'] != 'long')
-        # Includes staging, waiting for the database lock, and the fixture installation.
-        installed = max((bulk / 'target-db' / pkg).stat().st_mtime for pkg in PACKAGES if pkg != 'long')
-        timing = dict(short_install_drain_s=round(installed - clock_offset - cutoff, 3))
+        # The short packages are leaves of this graph: they are only packaged.
+        packaged = max((bulk / 'packages/All' / f'{pkg}-1.0.tgz').stat().st_mtime for pkg in PACKAGES if pkg != 'long')
+        timing = dict(short_package_drain_s=round(packaged - clock_offset - cutoff, 3))
         capacity = 10
     report = dict(
         mode=name, units=len(compiles), elapsed_s=round(elapsed, 3),
@@ -132,10 +127,7 @@ def trial(base, name, sdk, prefix, python, units, functions, waiting_replace):
     )
     print(json.dumps(report, sort_keys=True), flush=True)
     assert report['compile_peak'] <= capacity
-    if name.startswith('fixed'):
-        assert report['tail_compile_peak'] <= 2
-    else:
-        assert report['tail_compile_peak'] > 2, 'No overlap above two jobs in the tail. Increase --units.'
+    assert report['tail_compile_peak'] > 2, 'No overlap above the MAKE_JOBS share in the tail. Increase --units.'
 
 
 def main():
@@ -145,11 +137,9 @@ def main():
         return compile_command(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == 'replace':
         start = time.monotonic()
-        pkg, jobs = sys.argv[2:]
-        budget = os.environ.get('EMBERBSD_BULK_WORKER_BUDGET')
-        allocation = int(Path(budget).read_text()) if budget else int(jobs)
+        pkg = sys.argv[2]
         replacement.replace(Path(os.environ['TAIL_WORK']), Path(os.environ['TAIL_PKG_INFO']).parents[1], pkg)
-        log(dict(kind='replaced', start=start, end=time.monotonic(), pkg=pkg, allocation=allocation))
+        log(dict(kind='replaced', start=start, end=time.monotonic(), pkg=pkg))
         return 0
     if len(sys.argv) > 1 and sys.argv[1] == 'worker':
         worker(sys.argv[2], sys.argv[3])
@@ -167,10 +157,8 @@ def main():
         parser.error('select positive rounds/functions and more than 16 long-package units')
     with tempfile.TemporaryDirectory(prefix='ember-tail-', dir='/tmp') as base:
         for run in range(args.rounds):
-            order = ('fixed', 'adaptive') if run % 2 == 0 else ('adaptive', 'fixed')
-            for mode in order:
-                trial(Path(base), mode + str(run + 1), args.sdk_source.resolve(), args.host_prefix.resolve(),
-                      Path(sys.executable).resolve(), args.units, args.functions, args.waiting_replace)
+            trial(Path(base), 'shared' + str(run + 1), args.sdk_source.resolve(), args.host_prefix.resolve(),
+                  Path(sys.executable).resolve(), args.units, args.functions, args.waiting_replace)
     return 0
 
 

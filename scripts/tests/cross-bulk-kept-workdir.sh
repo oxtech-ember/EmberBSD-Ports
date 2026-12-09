@@ -218,7 +218,7 @@ recover()
     for node do
         env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
             CROSS_BULK_TEST_HOST_PYTHON="$host_python" CROSS_BULK_TEST_SDK_SOURCE="$out/sdk" \
-            CROSS_BULK_VARS_CACHE=no CROSS_BULK_TEST_CPUS=2 CROSS_BULK_MAKE_JOBS=1 \
+            CROSS_BULK_VARS_CACHE=no CROSS_BULK_TEST_CPUS=2 \
             "$selected_shell" "$out/ports/scripts/cross-bulk.sh" "$rmode" "$node" "$out/state" \
             >> "$out/$rlog.log" 2>&1 || fail "$rmode of $node: $(cat "$out/$rlog.log") $(cat "$out/state/logs/"*.log)"
     done
