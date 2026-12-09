@@ -31,8 +31,8 @@ package or proof of a target application build.
 
 The Electron producer selects the generated output explicitly using
 `--sqlite-source`, `--sqlite-archive`, and `--sqlite-amalgamation`, together
-with its selected `--sqlite-patch` and optional `--sqlite-pkgsrc-export` and
-`--sqlite-export-patch`. It verifies the common
+with its selected `--sqlite-patch`; the common `--pkgsrc-export` stage and
+`--export-patch` select the pkgsrc export. It verifies the common
 source receipt, Chromium policy and extractor, generated file hashes, and generated file hashes. It does not require an installed SQLite library. The selected source view
 projects both amalgamations and the common source test directory; the rest of
 Chromium's SQLite wrapper is unchanged. Reconfiguration accepts a completed verified projection

@@ -1045,11 +1045,13 @@ are recorded in a write-on-change GN input.
 `--node-source` and `--node-pkgsrc` select a prepared common Node tree and its
 export; `--gyp-source` and `--gyp-pkgsrc` select the verified common GYP
 source and its export for Node configure and regeneration. `--perfetto-source`, `--perfetto-ports-source`, `--perfetto-archive`,
-and `--perfetto-patch` select common Perfetto. Set `--perfetto-pkgsrc-export`
-to the shared export root and `--perfetto-export-patch` to its patch tool; the
-corresponding profile variables are `EMBERBSD_ELECTRON_PERFETTO_PKGSRC_EXPORT`
-and `EMBERBSD_ELECTRON_PERFETTO_EXPORT_PATCH`. OTS accepts the same selection
-through `EMBERBSD_ELECTRON_OTS_PKGSRC_EXPORT` and `EMBERBSD_ELECTRON_OTS_EXPORT_PATCH`.
+and `--perfetto-patch` select common Perfetto. One `--pkgsrc-export STAGE` and
+its `--export-patch` (the patch tool the stage was prepared with, always given
+together; profile variables `EMBERBSD_ELECTRON_PKGSRC_EXPORT` and
+`EMBERBSD_ELECTRON_EXPORT_PATCH`) are the only stage selection: Perfetto, OTS,
+LevelDB, SPIRV-Tools, SQLite, the ML owners, the compression recipes and the
+sanitizer diagnostic all read that one stage. There are no per-provider
+export options.
 A stage is never written after it is published, so no lock is taken.
 Each producer verifies its source and recipe inputs; the local source view only
 connects the selected trees. Native generator actions may select the same runtime with
@@ -1147,9 +1149,8 @@ Chromium can use the common OpenType Sanitizer source with `--ots-source`,
 `--ots-archive` and `--ots-patch` (or their `EMBERBSD_ELECTRON_OTS_*`
 producer variables). Prepare the source with the
 [OpenType Sanitizer source owner](../../scripts/source-inputs/opentype-sanitizer/README.md)
-and select its verified directory, original archive and patch tool. Optional
-`--ots-pkgsrc-export` and `--ots-export-patch` bind a selected export when
-needed. The source view retains Chromium's GN integration and font policy,
+and select its verified directory, original archive and patch tool. The
+owner reads the common `--pkgsrc-export` stage. The source view retains Chromium's GN integration and font policy,
 adds the source files needed by the current common release, and tracks the
 prepared source receipt as a build input. Building the standalone OTS tools is
 not required for this source selection.

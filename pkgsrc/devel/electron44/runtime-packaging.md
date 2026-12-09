@@ -234,13 +234,14 @@ For the selected NetBSD amd64 serial gtest, configure a **new** diagnostic
 --sanitizer-package /absolute/compiler-rt-package.tgz
 --sanitizer-package-sha256 <sha256-of-that-package>
 --sanitizer-resource /absolute/staged/usr/pkg/lib/clang/23
---sanitizer-pkgsrc-export /absolute/shared-export
---sanitizer-export-patch /absolute/selected-patch
 ```
+
+The package recipe is read from the ordinary `--pkgsrc-export STAGE` and
+`--export-patch` selection; the diagnostic requires both.
 
 Select `--test-target //services/device/serial:netbsd_serial_refresh_unittests`
 on the initial configure together with `--test-fonts-source` pointing to the
-verified prepared test fonts. Repeat the five sanitizer options and the same
+verified prepared test fonts. Repeat the three sanitizer options and the same
 test-fonts source for `build-test`; that phase additionally requires a new
 `--diagnostic-output`. A diagnostic configuration refuses the ordinary
 production build and build-after-reconfigure. Initial resume/retry accepts only
