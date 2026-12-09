@@ -3510,10 +3510,15 @@ case "$stage_name" in
     *) if [ "${#stage_name}" -eq 64 ] && [ "${pkgsrc_path##*/}" = pkgsrc ]; then keyed_stage=yes; fi ;;
 esac
 if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
+    # A deps worker already has the controller's verified native selection.
+    # Use it for the bootstrap query as well as the package queries below.
+    stage_native=
+    if [ "$mode" = deps ]; then stage_native=${CROSS_BULK_NATIVE:-}; fi
     # Open descriptor 8 on the group so mksh passes it to the lock helper
     # and to the workers. With a separate exec redirection it is close-on-exec.
     {
         stage_python=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
+            ${stage_native:+"EMBERBSD_NATIVE_TOOLSET_VERIFIED=$stage_native"} \
             show-var VARNAME=EMBERBSD_HOST_PYTHON < /dev/null) &&
             "$stage_python" -B "$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py" hold-fd 8 &&
             [ -f "$stage_tree/pkgsrc-export.json" ] || {

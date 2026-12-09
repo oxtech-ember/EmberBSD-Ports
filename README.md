@@ -966,7 +966,8 @@ Python readers take it before verifying the stage. For a staged `PKGSRCDIR`,
 `cross-bulk.sh` asks the selected bmake for its Python. This bootstrap query
 can check the native tools. With the lock held, the controller checks the
 receipt, verifies the native tools and runs the package operation. Its workers
-inherit the lock.
+inherit the lock. Dependency workers use the controller's verified native
+selection when they query bmake for the lock helper's Python.
 If prune removed the selected stage before the lock was acquired, run
 `prepare` again and use the directory it returns.
 `scripts/pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH`
