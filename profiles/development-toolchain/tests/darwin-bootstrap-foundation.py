@@ -42,6 +42,8 @@ PROVIDERS = {
     'devel/diffutils': ('diffutils', ('bin/gcmp', 'bin/gdiff')),
     'devel/meson': ('meson', ('bin/meson',)),
     'devel/rpcsvc-proto': ('rpcsvc-proto', ('bin/rpcgen',)),
+    'sysutils/dtc': ('dtc', ('bin/dtc',)),
+    'devel/byacc': ('byacc', ('bin/yacc',)),
     'security/mozilla-rootcerts-openssl': ('mozilla-rootcerts-openssl',
         ('${MYETCDIR}/openssl/certs/ca-certificates.crt',)),
 }
@@ -128,7 +130,9 @@ def versions():
                          ('devel/rpcsvc-proto', 'rpcsvc-proto')):
         file = recipe + ('/Makefile.common' if recipe == 'sysutils/coreutils' else '/Makefile')
         values[recipe] = match(source(file), r'^DISTNAME=\s*' + name + r'-(\S+)')
-    for recipe in ('sysutils/bsdinstall', 'devel/rpcsvc-proto'):
+    values['sysutils/dtc'] = match(source('sysutils/dtc/Makefile.common'), r'^DTC_VERSION=\s*(\S+)')
+    values['devel/byacc'] = match(source('devel/byacc/Makefile'), r'^DISTNAME=\s*byacc-(\S+)')
+    for recipe in ('sysutils/bsdinstall', 'devel/rpcsvc-proto', 'devel/byacc'):
         values[recipe] += 'nb' + match(source(recipe + '/Makefile'), r'^PKGREVISION=\s*(\S+)')
     ca = 'security/mozilla-rootcerts-openssl'
     revision_patch = (SOURCE / 'profiles/common-build-tools/patches/mozilla-rootcerts-prefix.patch').read_text()
