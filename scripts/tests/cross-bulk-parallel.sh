@@ -208,6 +208,8 @@ case "\$target" in
             PACKAGES) echo \$out/packages ;;
             PKG_INFO) echo \$out/pkg_info ;;
             NATIVE_PKG_ADD_CMD) echo \$out/pkg_add ;;
+            DISTDIR) echo \$out/distfiles ;;
+            PKG_SKIP_REASON) cat "\$dir/skip" 2> /dev/null || echo ;;
             WRKOBJDIR) [ "\${NO_WRKOBJ:-no}" = yes ] || echo \$out/work ;;
             *) echo ;;
         esac ;;
@@ -510,6 +512,16 @@ print(len(data), set(data.decode()))' "$out/state/run/jobserver")
     exit 0
 fi
 
+# Recheck a skipped package from a stale order without using the host pkgsrc
+# tree. The recording bmake rejects a fetch target and logs every call.
+mkdir "$out/stale-fetch" "$out/distfiles"
+echo t/h > "$out/stale-fetch/order"
+: > "$out/stale-fetch/edges"
+BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree \
+    sh "$ports/scripts/cross-bulk.sh" fetch "$out/stale-fetch/order" "$out/stale-fetch"
+[ ! -s "$out/stale-fetch/failed-fetch" ] || fail 'fetch tried a skipped package'
+grep -Fxq 't/h not for this profile' "$out/stale-fetch/skipped" || fail 'fetch did not record the skipped package'
+
 newstate
 : > "$out/calls"
 bulk_expected_failure
@@ -540,6 +552,7 @@ budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
 [ "$(sort "$out/state/blocked" | tr '\n' ' ')" = 't/e t/f t/g t/e t/i t/h ' ] ||
     fail "blocked: $(cat "$out/state/blocked")"
 grep -q '^t/h not for this profile$' "$out/state/skipped" || fail 'h is not skipped'
+[ "$(calls h)" = 0 ] || fail 'build invoked a package target for skipped h'
 [ ! -e "$out/state/run" ] && [ ! -e "$out/state/build.lock" ] && [ ! -e "$out/state/locks" ] ||
     fail 'scheduler files left behind'
 

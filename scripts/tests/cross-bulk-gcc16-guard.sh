@@ -4,7 +4,7 @@
 # BMAKE, MAKECONF and PKGSRCDIR select a prepared Clang cross tree as for
 # scripts/cross-bulk.sh. PKGPATH is a package with target dependencies.
 # It also checks that no GCC16_* input or GCC16 reference reaches a Clang
-# parse, and that fetch and build skip GCC16 packages of a stale order.
+# parse. The scheduler fixture checks fetch and build on a stale order.
 set -eu
 [ "$#" = 2 ] || { echo 'Usage: cross-bulk-gcc16-guard.sh PKGPATH NEW_OUTPUT' >&2; exit 2; }
 path=$1 out=$2
@@ -84,22 +84,3 @@ gcc16_refs "$out/mk-ref.conf" > "$out/refs-injected" || {
 [ "$(wc -l < "$out/refs-injected")" -ge 2 ] || {
     echo 'FAIL: the scan misses an injected GCC16 reference' >&2; cat "$out/refs-injected" >&2; exit 1; }
 echo "PASS: no Clang variable of $path refers to GCC16; injected references are found"
-# An order from an older tree may still name GCC16 packages. Fetch and build
-# record them as skipped and never try them.
-mkdir "$out/stale"
-printf '%s\n' lang/gcc16-runtime lang/gcc16-fortran-runtime lang/gcc16-fortran-devel > "$out/stale/order"
-: > "$out/stale/edges"
-for mode in fetch build; do
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$BMAKE \
-        sh "$ports/scripts/cross-bulk.sh" "$mode" "$out/list" "$out/stale" > "$out/stale-$mode.log" 2>&1 || {
-        echo "FAIL: $mode of a stale order failed" >&2; cat "$out/stale-$mode.log" >&2; exit 1; }
-    for list_name in failed-fetch failed blocked; do
-        if [ -s "$out/stale/$list_name" ]; then
-            echo "FAIL: $mode tried GCC16 packages of a stale order:" >&2
-            cat "$out/stale/$list_name" >&2; exit 1
-        fi
-    done
-done
-[ "$(grep -c '^lang/gcc16' "$out/stale/skipped")" -ge 6 ] || {
-    echo 'FAIL: fetch and build do not record the skipped GCC16 packages' >&2; exit 1; }
-echo 'PASS: fetch and build skip the GCC16 packages of a stale order'

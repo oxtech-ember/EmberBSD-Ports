@@ -577,9 +577,10 @@ The GCC16 recipes themselves skip under the Clang family and do not ask
 for their `GCC16_*` build-host inputs there. Fetch and build check
 `PKG_SKIP_REASON` again, so an order written by an older tree cannot fetch
 or build a GCC16 package; it is recorded in `STATE/skipped` and its
-dependents are blocked. The guard also scans the compiler, dependency and
-flag variables of PKGPATH for any GCC16 reference, and runs fetch and build
-on a stale order that names the GCC16 packages.
+dependents are blocked. The guard scans the compiler, dependency and flag
+variables of PKGPATH for GCC16 references. `cross-bulk-parallel.sh` uses
+a recording bmake and private package databases to test how fetch and build
+handle a skipped package in a stale order.
 `scripts/tests/cross-bulk-options-cache.sh NEW_OUTPUT PKGPATH...` checks
 that order asks for the build options of each dependency once and writes
 the same order as without the cache, and that fetch reuses the cache only
@@ -728,9 +729,16 @@ dependency classes, transitive native tools, installed native leaves,
 cycles, and package scheduling with a recording bmake.
 `scripts/tests/cross-bulk-order-unreadable.sh NEW_OUTPUT` checks refusal and
 state preservation on an unreadable dependency.
-The `scripts/tests/cross-bulk-*.sh` fixtures need the SDK Python and source in
-`CROSS_BULK_TEST_HOST_PYTHON` and `CROSS_BULK_TEST_SDK_SOURCE`; some also read
-`TEST_PYTHON` and `TEST_SHELL`. Without them a fixture stops at its first build.
+Set `CROSS_BULK_TEST_HOST_PYTHON` and `CROSS_BULK_TEST_SDK_SOURCE` to the
+selected SDK Python and checkout. Set `TEST_PYTHON` and `TEST_SHELL` for
+fixtures that request them. Fixtures that use `cross-bulk-bmake-proxy.sh`
+set `CROSS_BULK_TEST_REAL_BMAKE` to their own bmake command.
+
+Fixtures that take a `PKGPATH` use the supplied `BMAKE`, `MAKECONF` and
+`PKGSRCDIR`. Give the test its own work, distfiles, packages and package
+databases. Use a disposable sysroot for operations that change target files.
+`NEW_OUTPUT` holds the test state. `MAKECONF` selects the paths pkgsrc uses.
+
 `scripts/tests/cross-bulk-parallel.sh NEW_OUTPUT` checks scheduling, the shared
 jobserver and database-install serialization on a small graph.
 Removing an old work directory is not on a package's path either: before a
