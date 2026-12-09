@@ -732,7 +732,7 @@ cycles, and package scheduling with a recording bmake.
 state preservation on an unreadable dependency.
 Set `CROSS_BULK_TEST_HOST_PYTHON` and `CROSS_BULK_TEST_SDK_SOURCE` to the
 selected SDK Python and checkout. Set `TEST_PYTHON` and `TEST_SHELL` for
-fixtures that request them. Fixtures that use `cross-bulk-bmake-proxy.sh`
+fixtures that request them. Fixtures that use `scripts/tests/lib/bmake-proxy.sh`
 set `CROSS_BULK_TEST_REAL_BMAKE` to their own bmake command.
 
 Fixtures that take a `PKGPATH` use the supplied `BMAKE`, `MAKECONF` and

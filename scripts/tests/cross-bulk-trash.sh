@@ -108,7 +108,7 @@ printf '%s\n' t/a t/b t/c > "$out/list"
 mkdir "$out/state"
 printf '%s\n' t/a t/b t/c > "$out/state/order"
 printf '%s\n' 't/a t/a' 't/b t/b' 't/c t/c' > "$out/state/edges"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=4 CROSS_BULK_JOBS=2 \
     sh "$ports/scripts/cross-bulk.sh" build "$out/list" "$out/state" > "$out/build.log" 2>&1 ||
     fail "build: $(cat "$out/build.log")"

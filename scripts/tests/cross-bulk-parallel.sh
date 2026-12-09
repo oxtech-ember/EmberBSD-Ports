@@ -502,7 +502,7 @@ print(len(data), set(data.decode()))' "$out/state/run/jobserver")
     fi
     # The normal scheduler, package-install barrier and selected CPU resolver.
     # The replacement case uses real pkg_add on its isolated database.
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=$capacity CROSS_BULK_JOBS=$jobs \
         run_bulk build "$out/state/order" "$out/state" > "$out/bulk.log" 2>&1 || {
             cat "$out/bulk.log" >&2

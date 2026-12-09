@@ -71,7 +71,7 @@ run() # STATE PKGPATH [VAR=VALUE...]
     mkdir "$state"
     printf '%s\n' "$path" > "$state/order"
     printf '%s\n' "$path $path" > "$state/edges"
-    env BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    env BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
         CROSS_BULK_VARS_CACHE=no "$@" \
         sh "$ports/scripts/cross-bulk.sh" build "$state/order" "$state" > "$state.log" 2>&1

@@ -190,7 +190,7 @@ WRAP
 chmod +x "$out/bmake" "$out/pkg_info"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 bulk() {
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         CROSS_BULK_TEST_HOST_PYTHON=$out/python-bin/python3.15 CROSS_BULK_TEST_SDK_SOURCE=$sdk \
         CROSS_BULK_TEST_PKG_ADMIN=$host/sbin/pkg_admin \
         CROSS_BULK_TEST_NATIVE_KEY=$native_key CROSS_BULK_TEST_TAR=/usr/bin/tar \

@@ -251,7 +251,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 run()
 {
     target_state=$1
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         CROSS_BULK_TEST_CPUS=6 \
         CROSS_BULK_TEST_HOST_PYTHON=$host_python CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_VARS_CACHE=no \
@@ -260,7 +260,7 @@ run()
 run_with_path()
 {
     test_path=$1 target_state=$2
-    env PATH="$test_path" BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh \
+    env PATH="$test_path" BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh \
         CROSS_BULK_TEST_REAL_BMAKE=$out/bmake CROSS_BULK_TEST_CPUS=6 \
         CROSS_BULK_TEST_HOST_PYTHON=$host_python CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_VARS_CACHE=no \
@@ -269,7 +269,7 @@ run_with_path()
 run_native()
 {
     target_state=$1
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         CROSS_BULK_TEST_CPUS=6 \
         CROSS_BULK_TEST_HOST_PYTHON=$host_python CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_VARS_CACHE=no \
@@ -466,7 +466,7 @@ printf '%s\n' 'cat/demo cat/demo' > "$out/signal-state/edges"
 : > "$out/signal-state/blocked"
 rm -f "$out/fail-replace"
 : > "$out/slow-package"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     CROSS_BULK_TEST_CPUS=6 \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_VARS_CACHE=no \
     sh "$ports/scripts/cross-bulk.sh" package-install cat/demo "$out/signal-state" \
@@ -505,7 +505,7 @@ cp "$out/package-state/blocked" "$out/package-blocked-before"
 rm -f "$out/slow-package" "$out/fail-package"
 : > "$out/targets"
 run_package() {
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         CROSS_BULK_TEST_CPUS=6 CROSS_BULK_TEST_HOST_PYTHON=$host_python CROSS_BULK_TEST_SDK_SOURCE=$out/sdk \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_VARS_CACHE=no \
         sh "$ports/scripts/cross-bulk.sh" package "$1" "$out/package-state"

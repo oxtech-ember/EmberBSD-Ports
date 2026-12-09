@@ -31,7 +31,7 @@ chmod +x "$out/python" "$out/bmake"
 echo "$path" > "$out/list"
 : > "$out/refresh-calls"
 : > "$out/verify-calls"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     sh "$ports/scripts/cross-bulk.sh" order "$out/list" "$out/state" > "$out/order.log"
 packages=$(($(wc -l < "$out/state/order")))
 refreshes=$(($(wc -l < "$out/refresh-calls")))
@@ -45,7 +45,7 @@ verifies=$(($(wc -l < "$out/verify-calls")))
 # A failed refresh stops the run before any package query. Keep the bootstrap
 # verifier and the shared stage lock helper working.
 : > "$out/fail-refresh"
-if BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+if BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     sh "$ports/scripts/cross-bulk.sh" order "$out/list" "$out/bad" 2> "$out/bad.err"; then
     echo 'FAIL: an unverified prefix was accepted' >&2; exit 1
 fi

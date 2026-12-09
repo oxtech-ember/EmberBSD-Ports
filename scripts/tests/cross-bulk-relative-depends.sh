@@ -121,7 +121,7 @@ before() {
         END { exit bad }' "$3") || fail "$1 is not ordered before $2"
 }
 bulk() {
-    BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_JOBS=1 \
         CROSS_BULK_VARS_CACHE=no CROSS_BULK_TEST_HOST_PYTHON="$python" \
         CROSS_BULK_TEST_SDK_SOURCE="$out/sdk" \

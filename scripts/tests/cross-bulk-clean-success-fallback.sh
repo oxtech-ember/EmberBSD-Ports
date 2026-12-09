@@ -76,7 +76,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 mkdir "$out/native-state"
 printf '%s\n' 't/native@native' > "$out/native-state/order"
 printf '%s\n' 't/native@native t/native' > "$out/native-state/edges"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
     CROSS_BULK_VARS_CACHE=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/native-state/order" "$out/native-state" \
@@ -89,7 +89,7 @@ grep -q 'clean native=yes args=.*USE_CROSS_COMPILE=no.*TARGET_SETTING=selected' 
 mkdir "$out/default-state"
 printf '%s\n' t/default > "$out/default-state/order"
 printf '%s\n' 't/default t/default' > "$out/default-state/edges"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
     CROSS_BULK_VARS_CACHE=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/default-state/order" "$out/default-state" \
@@ -100,7 +100,7 @@ mkdir "$out/fail-state"
 printf '%s\n' t/fail > "$out/fail-state/order"
 printf '%s\n' 't/fail t/fail' > "$out/fail-state/edges"
 rc=0
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
     CROSS_BULK_VARS_CACHE=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/fail-state/order" "$out/fail-state" \
@@ -112,7 +112,7 @@ grep -q '^t/fail ' "$out/fail-state/failed" || fail "failure was not recorded: $
 mkdir "$out/cleanup-fail-state"
 printf '%s\n' t/cleanup-fail > "$out/cleanup-fail-state/order"
 printf '%s\n' 't/cleanup-fail t/cleanup-fail' > "$out/cleanup-fail-state/edges"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
     MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
     CROSS_BULK_VARS_CACHE=no \
     sh "$ports/scripts/cross-bulk.sh" build "$out/cleanup-fail-state/order" "$out/cleanup-fail-state" \

@@ -49,7 +49,7 @@ run()
     echo "$out/$1.queries" > "$out/current"
     : > "$out/fetch-calls"
     # Parallel consumers can both query an empty cache before either writes it.
-    MAKECONF=$out/mk.conf BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh \
+    MAKECONF=$out/mk.conf BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh \
         CROSS_BULK_TEST_REAL_BMAKE=$out/bmake CROSS_BULK_JOBS=1 \
         sh "$ports/scripts/cross-bulk.sh" "$2" "$out/list" "$out/$3" > "$out/$1.log" 2>&1 || {
         cat "$out/$1.log" >&2

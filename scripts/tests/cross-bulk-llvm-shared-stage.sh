@@ -196,7 +196,7 @@ run_build()
         FAKE_PRODUCER_NAME=$producer_name FAKE_CONSUMER_NAME=$consumer_name \
         FAKE_STOP_AFTER_PRODUCER=${FAKE_STOP_AFTER_PRODUCER:-no} \
         FAKE_MISMATCH=${FAKE_MISMATCH:-no} FAKE_MISMATCH_FIELD=${FAKE_MISMATCH_FIELD:-} FAKE_DEVEL_FAIL=${FAKE_DEVEL_FAIL:-no} \
-        BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$case_out/bmake \
+        BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$case_out/bmake \
         MAKECONF=$case_out/mk.conf \
         PKGSRCDIR=$case_out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
         CROSS_BULK_VARS_CACHE=no \

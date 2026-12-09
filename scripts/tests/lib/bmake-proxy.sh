@@ -3,7 +3,7 @@
 # Proxy used by cross-bulk fixtures to supply the selected SDK job resolver.
 set -eu
 : "${CROSS_BULK_TEST_REAL_BMAKE:?set fixture bmake path}"
-ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
+ports=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd -P)
 # Existing package fixtures define these fields in their single-value tables.
 # Keep both query forms on those same fixture values.
 fixture_field()
@@ -40,7 +40,7 @@ for arg do
             printf '%s\n' "$CROSS_BULK_TEST_HOST_PYTHON" "$CROSS_BULK_TEST_SDK_SOURCE"
             exit 0
         fi
-        printf '%s\n' "$ports/scripts/tests/cross-bulk-resolve-jobs.sh" "$ports"
+        printf '%s\n' "$ports/scripts/tests/lib/resolve-jobs.sh" "$ports"
         exit 0
     fi
 done

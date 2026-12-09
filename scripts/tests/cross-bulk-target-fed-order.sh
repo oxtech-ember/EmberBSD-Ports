@@ -73,7 +73,7 @@ esac
 WRAP
 chmod +x "$out/bmake" "$out/pkg_info"
 printf '%s\n' 'cross/cross-libtool-base@native  ' "d/only@native$(printf '\t')" t/app > "$out/roots"
-BMAKE=$ports/scripts/tests/cross-bulk-bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
  MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=2 \
  CROSS_BULK_VARS_CACHE=no CROSS_BULK_TEST_HOST_PYTHON="${TEST_PYTHON:?}" CROSS_BULK_TEST_SDK_SOURCE="$out/sdk" \
  sh "$ports/scripts/cross-bulk.sh" order "$out/roots" "$out/state" > "$out/order.log" 2>&1
