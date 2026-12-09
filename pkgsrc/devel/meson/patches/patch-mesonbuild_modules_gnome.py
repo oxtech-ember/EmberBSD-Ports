@@ -5,7 +5,7 @@ introspection dependency itself selected for the target machine.
 
 --- mesonbuild/modules/gnome.py.orig
 +++ mesonbuild/modules/gnome.py
-@@ -323,4 +323,9 @@
+@@ -326,6 +326,11 @@ class GnomeModule(ExtensionModule):
          }
          depname = tool_map[tool]
          varname = tool.replace('-', '_')
@@ -15,3 +15,5 @@ introspection dependency itself selected for the target machine.
 +            return state.find_program(tool, required=required,
 +                                      for_machine=MachineChoice.BUILD)
          return state.find_tool(tool, depname, varname, required=required, native=depname != "gobject-introspection-1.0")
+ 
+     @staticmethod
