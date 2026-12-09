@@ -2,15 +2,17 @@ Meet REQUIRES of a versioned shared library by its SONAME and minor.
 
 pkgsrc records the full file name of a needed library, for example
 /lib/libc.so.12.224, while the dynamic linker loads its SONAME libc.so.12.
-A library lib*.so.MAJOR.MINOR is present when its SONAME link names a file
-of the same major with an equal or newer minor, in the root or below
-Destdir. The recorded file alone does not count. Other files must exist.
+A required file is present when it exists, in the root or below Destdir.
+A library lib*.so.MAJOR.MINOR is also present when its SONAME link
+lib*.so.MAJOR names a file of the same major with an equal or newer minor.
+The file name does not always give the SONAME (libLLVM.so.23.1 is its own,
+libsqlite3.so.3.54.1 declares libsqlite3.so.0), so the recorded file counts.
 The SDK applies the same rule (EmberBSD-SDK src/emberbsd_sdk/requires.py).
 Test: profiles/common-build-tools/tests/pkg-add-soname-requires.py.
 
 --- a/pkgtools/pkg_install/files/add/perform.c
 +++ b/pkgtools/pkg_install/files/add/perform.c
-@@ -1195,6 +1195,96 @@
+@@ -1195,6 +1195,95 @@
  	return 0;
  }
  
@@ -60,12 +62,12 @@ Test: profiles/common-build-tools/tests/pkg-add-soname-requires.py.
 +}
 +
 +/*
-+ * True when the REQUIRES file LIBPATH is present below ROOT ("" or Destdir).
-+ * pkgsrc records the full name of a needed shared library, for example
-+ * /lib/libc.so.12.224, while the dynamic linker loads its SONAME
-+ * libc.so.12. A minor version keeps the ABI of its major, so a versioned
-+ * library is present when its SONAME link names a file of the same major
-+ * with an equal or newer minor. Other files must exist.
++ * True when the REQUIRES file LIBPATH is present below ROOT ("" or Destdir):
++ * the file exists. pkgsrc records the full name of a needed shared library,
++ * for example /lib/libc.so.12.224, while the dynamic linker loads its
++ * SONAME libc.so.12. A minor version keeps the ABI of its major, so a
++ * versioned library is also present when its SONAME link names a file of
++ * the same major with an equal or newer minor.
 + */
 +static int
 +required_file_present(const char *root, const char *libpath)
@@ -76,16 +78,15 @@ Test: profiles/common-build-tools/tests/pkg-add-soname-requires.py.
 +	struct stat sb;
 +	size_t stable;
 +	ssize_t len;
-+	int present = 0;
++	int present;
 +
++	full = xasprintf("%s%s", root, libpath);
++	present = stat(full, &sb) == 0 && S_ISREG(sb.st_mode);
++	free(full);
 +	base = base != NULL ? base + 1 : libpath;
 +	stable = soname_length(base);
-+	if (stable == 0) {
-+		full = xasprintf("%s%s", root, libpath);
-+		present = stat(full, &sb) == 0 && S_ISREG(sb.st_mode);
-+		free(full);
++	if (present || stable == 0)
 +		return present;
-+	}
 +	link = xasprintf("%s%.*s", root, (int)(base - libpath + stable), libpath);
 +	len = readlink(link, buf, sizeof(buf) - 1);
 +	if (len > 0) {
@@ -107,7 +108,7 @@ Test: profiles/common-build-tools/tests/pkg-add-soname-requires.py.
  /* check if all REQUIRES files (usually libraries) are installed */
  static int
  check_requires(struct pkg_task *pkg)
-@@ -1212,7 +1302,6 @@
+@@ -1212,7 +1301,6 @@
  			next_line = eol + 1;
  
  		if (strncmp(data, "REQUIRES=", 9) == 0) {
@@ -115,7 +116,7 @@ Test: profiles/common-build-tools/tests/pkg-add-soname-requires.py.
  			int found = 0;
  			char *libpath = dup_value(data, eol);
  			/*
-@@ -1220,14 +1309,9 @@
+@@ -1220,14 +1308,9 @@
  			 * Destdir if enabled, as files may exist in either
  			 * (e.g. system libraries outside, pkgsrc inside).
  			 */

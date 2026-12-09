@@ -7,9 +7,9 @@ Usage: pkg-add-soname-requires.py PKGSRC_EXPORT CC NEW_WORK
 
 The test compiles required_file_present of the exported
 pkgtools/pkg_install/files/add/perform.c and checks it in NEW_WORK: a
-library lib*.so.MAJOR.MINOR is present when its SONAME link names a file of
-the same major with an equal or newer minor, also below a Destdir; the
-recorded file alone does not count; other files must exist.
+required file is present when it exists, also below a Destdir; a library
+lib*.so.MAJOR.MINOR is also present when its SONAME link names a file of the
+same major with an equal or newer minor.
 """
 from pathlib import Path
 import subprocess
@@ -61,12 +61,16 @@ cases = [('/lib/libz.so.1.3', True), ('/lib/libz.so.1.4', True), ('/lib/libz.so.
 for name, expected in cases:
     if present(name) != expected:
         sys.exit(f'FAIL: {name} present={not expected}, expected {expected}')
-# The recorded file alone does not count: the loader loads the SONAME link.
+# The recorded file counts: the file name does not always give the SONAME.
+(root / 'lib/libLLVM.so.23.1').write_bytes(b'lib')
+(root / 'lib/libsql.so.3.54.1').write_bytes(b'lib')
+(root / 'lib/libsql.so.0').symlink_to('libsql.so.3.54.1')
+for name, expected in [('/lib/libLLVM.so.23.1', True), ('/lib/libsql.so.3.54.1', True),
+                       ('/lib/libLLVM.so.23.0', False), ('/lib/libsql.so.3.54.0', False)]:
+    if present(name) != expected:
+        sys.exit(f'FAIL: {name} present={not expected}, expected {expected}')
+# Without the SONAME link only the recorded file counts.
 (root / 'lib/libz.so.1').unlink()
-(root / 'lib/libz.so.1').symlink_to('libz.so.1.2')
-if present('/lib/libz.so.1.4'):
-    sys.exit('FAIL: the exact file met REQUIRES although the SONAME link names an older minor')
-(root / 'lib/libz.so.1').unlink()
-if present('/lib/libz.so.1.2'):
-    sys.exit('FAIL: a library without its SONAME link met REQUIRES')
-print('PASS: REQUIRES of a versioned library is met by its SONAME link and an equal or newer minor')
+if present('/lib/libz.so.1.3') or not present('/lib/libz.so.1.2'):
+    sys.exit('FAIL: without its SONAME link a library is met only by its recorded file')
+print('PASS: REQUIRES is met by the recorded file, or a versioned library by its SONAME link and an equal or newer minor')
