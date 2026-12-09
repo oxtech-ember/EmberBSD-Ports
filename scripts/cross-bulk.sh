@@ -62,7 +62,7 @@
 # A built package is recorded in STATE/done with its PKGNAME and SHA256 and in
 # PACKAGES/reuse-keys by its reuse key. Source reuse looks the key up and
 # checks archive bytes and package requirements (source_archive_current).
-# Leaves of the order are only packaged.
+# Leaves of the order that are not installed yet are only packaged.
 # Failures go to STATE/failed. Packages with a failed dependency go to
 # STATE/blocked. Logs are in STATE/logs.
 set -eu
@@ -2592,6 +2592,13 @@ build_one()
     version=$(printf '%s\n' "$vars" | sed -n 5p)
     package_file=$(printf '%s\n' "$vars" | sed -n 6p)
     reuse_store=${package_file%/*/*}/reuse-keys
+    # A leaf with an installed version of its package is replaced like any
+    # other package, so the sysroot never keeps a stale build of it.
+    if [ "${package_only:-no}" = yes ] && [ "$mode" != package ] && [ -n "$base" ]; then
+        set -f
+        ! $target_pkg_info -e "$base" > /dev/null 2>&1 || package_only=no
+        set +f
+    fi
     if [ -n "$skip" ]; then
         result "$key" "skipped $path $skip"
         return 0

@@ -1083,7 +1083,9 @@ path, full name and SHA256; `STATE/source-inputs` keeps the producer receipt
 of a shared stage (below).
 
 Leaves of the build graph, target packages that no other package of the
-order needs, are only packaged (`package`, not `package-install`). When a
+order needs, are only packaged (`package`, not `package-install`), unless the
+sysroot already holds a version of the package: then the leaf is replaced like
+any other package, so no stale build of it stays installed. When a
 later order needs one, its verified archive is installed (pkgsrc
 `real-package-install` with that archive) instead of being built. When the
 sysroot holds another version of the package, the verified archive replaces it

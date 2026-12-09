@@ -11,8 +11,9 @@
 # packages finish but starts no new one, and
 # a package gets one build run (package-install) after show-vars and clean,
 # a leaf of the order (j) is only packaged, and a later order that needs it
-# installs its verified archive; a verified archive replaces another
-# installed version of its package.
+# installs its verified archive, a leaf installed from an earlier build is
+# replaced; a verified archive replaces another installed version of its
+# package.
 # Usage: cross-bulk-parallel.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { [ "$#" = 2 ] && { [ "$2" = --ninja-tail ] || [ "$2" = --ninja-replace ] || [ "$2" = --ninja-drain ]; }; } || {
@@ -259,7 +260,14 @@ case "\$target" in
         name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
         rm -f \$out/registrations/\$pkg-[0-9]*
         cp \$out/packages/All/\$name.tgz \$out/registrations/\$name ;;
-    replace) "\$CROSS_BULK_TEST_HOST_PYTHON" -B "\$CROSS_BULK_TEST_NINJA_PROBE" replace "\$pkg" "\$jobs" ;;
+    replace)
+        if [ -n "\${CROSS_BULK_TEST_NINJA_PROBE:-}" ]; then
+            "\$CROSS_BULK_TEST_HOST_PYTHON" -B "\$CROSS_BULK_TEST_NINJA_PROBE" replace "\$pkg" "\$jobs"
+        else
+            name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
+            rm -f \$out/registrations/\$pkg-[0-9]*
+            cp \$out/packages/All/\$name.tgz \$out/registrations/\$name
+        fi ;;
     package-install)
         work
         name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
@@ -636,6 +644,17 @@ grep -q "/t/j .*real-package-install" "$out/calls" || fail 'the needed leaf j wa
 [ -f "$out/packages/All/k-1.0.tgz" ] && [ ! -e "$out/target-db/k" ] || fail 'the new leaf k was not only packaged'
 mv "$out/edges.saved" "$out/edges"
 rm -r "$out/tree/t/k"
+
+# A leaf installed from an earlier build of the same PKGNAME is built and
+# replaced, not left stale beside its new archive.
+printf '@name j-1.0\n@comment an earlier build\n' > "$out/registrations/j-1.0"
+rm "$out/packages/All/j-1.0.tgz"
+newstate
+: > "$out/calls"
+BASE_PKG_INFO=yes bulk_expected_failure
+grep -q '^t/j j-1.0 ' "$out/state/done" || fail "the installed leaf j was not rebuilt: $(cat "$out/state/failed")"
+grep -q "/t/j .*replace" "$out/calls" || fail 'the installed leaf j was not replaced'
+cmp -s "$out/registrations/j-1.0" "$out/packages/All/j-1.0.tgz" || fail 'the installed leaf j stayed stale'
 
 # Once the skipped prerequisite is restored, all work completes successfully.
 rm "$out/tree/t/h/skip"
