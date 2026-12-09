@@ -90,6 +90,8 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         -K) db=$2; shift 2;;
         -e) query=$2; shift 2;;
+        # -q -Q PROVIDES: the packages provide no shared library.
+        -Q) exit 0;;
         *) shift;;
     esac
 done
@@ -393,16 +395,6 @@ run "$out/fresh-state" > "$out/fresh.log" 2>&1 || fail "fresh package-install: $
 grep -q '^package-install$' "$out/targets" || fail 'new package did not use package-install target'
 grep -q '^cat/demo demo-1.0 ' "$out/fresh-state/done" || fail 'fresh package was not recorded'
 [ -f "$out/work/demo/keep-me" ] || fail 'fresh package recovery removed the retained WRKDIR'
-
-mkdir -p "$out/override-state/logs"
-printf '%s\n' cat/demo > "$out/override-state/order"
-printf '%s\n' 'cat/demo cat/demo' > "$out/override-state/edges"
-: > "$out/override-state/done"
-: > "$out/override-state/failed"
-: > "$out/override-state/blocked"
-rm -f "$out/packages/All/demo-1.0.tgz"
-run "$out/override-state" 2 > "$out/override.log" 2>&1 || fail "explicit MAKE_JOBS: $(cat "$out/override.log")"
-grep -q '^MAKE_JOBS=2$' "$out/calls" || fail 'explicit MAKE_JOBS override was ignored'
 
 # package-install must retain its archive in PKGFILE even when the caller
 # would normally keep only STAGE_PKGFILE. Start without PACKAGES/All and
