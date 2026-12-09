@@ -21,7 +21,8 @@ from pathlib import Path
 
 # A later recipe that uses gmake, and one that uses the Ports bmake.
 RECIPES = {'lang/perl5': 'GNU Make', 'pkgtools/pkg_install': None}
-NAMES = ('MAKE_PROGRAM', 'TOOLS_PATH.make', 'TOOLS_ARGS.make', 'WRKDIR')
+NAMES = ('MAKE_PROGRAM', 'TOOLS_PATH.make', 'TOOLS_ARGS.make', 'WRKDIR',
+         'TOOLS_ARGS.gmake', 'EMBERBSD_DARWIN_SH')
 
 
 def require(value, message):
@@ -61,6 +62,13 @@ def main():
                                  env={'PATH': '/usr/bin:/bin'})
             require(out.returncode == 0 and out.stdout.startswith(banner),
                     f'{recipe} make tool fails: {out.returncode} {out.stderr.strip()}')
+        sh = values['EMBERBSD_DARWIN_SH']
+        require(values['TOOLS_ARGS.gmake'] == f'SHELL={sh}',
+                f'{recipe} runs gmake with {values["TOOLS_ARGS.gmake"]!r}, not SHELL={sh}')
+        if banner:
+            gmake = Path(values['WRKDIR']) / '.tools/bin/gmake'
+            require(not gmake.is_symlink() and f'SHELL={sh}' in gmake.read_text(),
+                    f'{recipe} gmake tool does not pass SHELL={sh}')
         result[recipe] = {'program': program, 'tool': 'symlink' if tool.is_symlink() else 'wrapper'}
     print(json.dumps({'recipes': result, 'result': 'PASS'}, sort_keys=True))
 
