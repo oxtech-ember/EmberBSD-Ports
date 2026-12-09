@@ -1,7 +1,7 @@
 # Cross libtool in an OS TOOLDIR
 
-`prepare-libtool.py` composes the selected cross tools, exports the common
-pkgsrc recipe and builds its `cross/cross-libtool-base` package. The package is
+`prepare-libtool.py` composes the selected cross tools, reads the common
+pkgsrc recipe from the export stage and builds its `cross/cross-libtool-base` package. The package is
 installed with its own package database inside the selected OS TOOLDIR. Its
 ordinary native build dependencies use the selected native Ports prefix and
 its package database. By default that database is the one
