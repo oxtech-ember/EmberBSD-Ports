@@ -15,11 +15,10 @@ python3 -B source.py --sdk-source "$SDK_SOURCE" --git "$GIT" verify-source \
 ```
 
 All three commands accept `--pkgsrc-export "$EXPORT_ROOT" --export-patch "$EXPORT_PATCH"`
-to use a shared export authenticated against current inputs. `EXPORT_ROOT` is
-the directory containing `pkgsrc-export.json` and `pkgsrc/`. The caller holds
-its `.pkgsrc-update.lock` shared for the entire access; an export writer takes
-that lock exclusively. The selector does not acquire this lock. Without a shared
-export, preparation creates an export.
+to use an export stage authenticated against current inputs. `EXPORT_ROOT` is
+the stage directory containing `pkgsrc-export.json` and `pkgsrc/`. A stage is
+never written after it is published, so readers take no lock. Without a stage,
+preparation is refused.
 
 Preparation and verification that replays a changed receipt check the archive
 hashes, patch inventory and checksums, and prepared tree. The current-receipt

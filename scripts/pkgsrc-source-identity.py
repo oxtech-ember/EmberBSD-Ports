@@ -30,8 +30,6 @@ def effective_package_identity(exported, package, upstream):
     from emberbsd_sdk import inventory
 
     root = Path(exported).resolve(strict=True)
-    if os.path.lexists(root.parent / '.pkgsrc-update-incomplete'):
-        raise ValueError('shared pkgsrc export update is incomplete')
     if not isinstance(package, str) or re.fullmatch(
             r'[A-Za-z0-9][A-Za-z0-9+_.-]*/[A-Za-z0-9][A-Za-z0-9+_.-]*', package) is None:
         raise ValueError('invalid package path')
@@ -532,9 +530,8 @@ def export_inputs(ports_root, git, sdk_source, package=None):
 
 
 SHARED_EXPORT_RECEIPT = 'pkgsrc-export.json'
-SHARED_EXPORT_DIRTY = '.pkgsrc-update-incomplete'
 SHARED_EXPORT_FORMAT = 'emberbsd-pkgsrc-shared-export'
-SHARED_EXPORT_VERSION = 4
+SHARED_EXPORT_VERSION = 5
 # These small source directories are consumed directly from the shared export.
 SHARED_EXPORT_MATERIAL = ('net/libfetch/files',)
 
@@ -614,123 +611,24 @@ def equivalent_export_inputs(left, right):
                 ('api', 'upstream', 'export_inputs_sha256', 'patch')))
 
 
-def validate_patch_provenance(value):
-    """Validate compact producer attribution for a mixed shared export."""
-    def descriptor(item):
-        return (isinstance(item, dict) and set(item) == {'path', 'sha256'} and
-                isinstance(item['path'], str) and os.path.isabs(item['path']) and
-                isinstance(item['sha256'], str) and
-                re.fullmatch(r'[0-9a-f]{64}', item['sha256']) is not None)
-
-    def relative(name):
-        return (isinstance(name, str) and bool(name) and '\\' not in name and
-                all(part not in ('', '.', '..') and
-                    not any(ord(c) < 32 or ord(c) == 127 for c in part)
-                    for part in name.split('/')))
-
-    if (not isinstance(value, dict) or set(value) != {'base', 'packages', 'files'} or
-            not descriptor(value['base'])):
-        raise ValueError('invalid shared export patch provenance')
-    for kind in ('packages', 'files'):
-        entries = value[kind]
-        if (not isinstance(entries, dict) or
-                any(not relative(name) or not descriptor(tool) for name, tool in entries.items())):
-            raise ValueError('invalid shared export patch provenance ' + kind)
-    if any(len(name.split('/')) != 2 for name in value['packages']):
-        raise ValueError('invalid shared export package provenance path')
-
-
 def validate_shared_receipt(receipt):
-    """Validate the sole current receipt before a read or scoped update."""
+    """Validate the sole current receipt before a read."""
     if (not isinstance(receipt, dict) or receipt.get('format') != SHARED_EXPORT_FORMAT or
             type(receipt.get('version')) is not int or receipt['version'] != SHARED_EXPORT_VERSION or
-            set(receipt) != {'format', 'version', 'identity', 'material', 'inputs', 'dirty_inputs', 'patch_provenance'} or
+            set(receipt) != {'format', 'version', 'identity', 'material', 'inputs'} or
             not isinstance(receipt['material'], dict) or set(receipt['material']) != set(SHARED_EXPORT_MATERIAL) or
-            not isinstance(receipt['dirty_inputs'], dict) or
             not equivalent_export_inputs(receipt['identity'], receipt['identity'])):
         raise ValueError('invalid shared pkgsrc export receipt')
-    validate_patch_provenance(receipt['patch_provenance'])
     encoded = json.dumps(receipt['inputs'], sort_keys=True, separators=(',', ':')).encode()
     if hashlib.sha256(encoded).hexdigest() != receipt['identity']['export_inputs_sha256']:
         raise ValueError('invalid shared pkgsrc export input snapshot')
-    for name, entry in receipt['dirty_inputs'].items():
-        if (not isinstance(name, str) or not name or '\\' in name or
-                any(ord(char) < 32 or ord(char) == 127 for char in name) or
-                any(x in ('', '.', '..') for x in name.split('/')) or
-                not isinstance(entry, dict) or set(entry) != {'sha256', 'mode'} or
-                not isinstance(entry['sha256'], str) or re.fullmatch('[0-9a-f]{64}', entry['sha256']) is None or
-                not valid_input_mode(entry['mode'])):
-            raise ValueError('invalid dirty input inventory')
-
-
-def valid_input_mode(mode):
-    """Copied inputs must be owner-readable, without special or public write bits."""
-    return type(mode) is int and mode & ~0o755 == 0 and bool(mode & 0o400)
-
-
-def input_mode_overrides(root, snapshot):
-    """Retain copied permissions that Git's executable bit cannot reconstruct."""
-    import stat
-
-    def overridden(mode):
-        return mode & ~0o022 != (0o755 if mode & 0o100 else 0o644)
-
-    names = {name for name in snapshot['files']
-             if overridden(stat.S_IMODE((Path(root) / name).stat().st_mode))}
-    for tree, rows in snapshot['trees'].items():
-        names.update(tree + '/' + name for name, row in rows.items()
-                     if row['kind'] == 'file' and overridden(row['mode']))
-    return names
-
-
-def _initial_dirty_inputs(root, git, snapshot):
-    """Retain exact current uncommitted export inputs for later scoped replay."""
-    import stat
-    from emberbsd_sdk import process
-    candidates = set()
-    for args in (('diff', '--name-only', '-z', 'HEAD', '--'),
-                 ('ls-files', '-z', '--others', '--exclude-standard'),
-                 ('ls-files', '-z', '--others', '-i', '--exclude-standard')):
-        data = subprocess.check_output([str(git), '-C', str(root), *args], env=process.sanitized_environment())
-        candidates.update(os.fsdecode(x) for x in data.split(b'\0') if x)
-    candidates.update(input_mode_overrides(root, snapshot))
-    expected = dict(snapshot['files'])
-    for tree, rows in snapshot['trees'].items():
-        for name, row in rows.items():
-            if row['kind'] in ('file', 'link'):
-                path = tree + '/' + name
-                expected[path] = row['target_sha256'] if row['kind'] == 'link' else row['sha256']
-                if row['kind'] == 'link':
-                    candidates.add(path)
-    records, contents = {}, {}
-    for name in sorted(candidates & expected.keys()):
-        path = root / name
-        if not path.is_file():
-            raise ValueError('dirty export input is not a regular file: ' + name)
-        resolved = path.resolve(strict=True)
-        if not resolved.is_relative_to(root):
-            raise ValueError('dirty export input leaves Ports: ' + name)
-        data = resolved.read_bytes()
-        sha = hashlib.sha256(data).hexdigest()
-        if sha != expected[name]:
-            raise ValueError('dirty export input changed while read: ' + name)
-        # Match prepare-pkgsrc's copied payload, not the checkout's umask.
-        mode = stat.S_IMODE(resolved.stat().st_mode) & ~0o022
-        if not valid_input_mode(mode):
-            raise ValueError('unsupported dirty export input mode: ' + name)
-        records[name] = {'sha256': sha, 'mode': mode}
-        contents[sha] = data
-    return records, contents
-
-
 def create_shared_export(directory, ports_root, git, sdk_source, patch):
-    """Export once with the current receipt and complete replay inputs."""
+    """Export once and write the receipt that binds the tree to its inputs."""
     directory = Path(directory)
     if not directory.is_absolute():
         raise ValueError('shared export directory must be absolute')
     root, _, snapshot, run = export_inputs(ports_root, git, sdk_source)
     before = export_identity_from_payload(snapshot, run(root, 'rev-parse', 'HEAD').decode('ascii'), patch)
-    dirty, contents = _initial_dirty_inputs(root, git, snapshot)
     directory.mkdir(mode=0o700)
     from emberbsd_sdk import process
     subprocess.run([sys.executable, '-B', str(root / 'scripts/prepare-pkgsrc.py'),
@@ -738,22 +636,9 @@ def create_shared_export(directory, ports_root, git, sdk_source, patch):
                    check=True, env=process.sanitized_environment(), stdout=sys.stderr)
     if not equivalent_export_inputs(before, export_identity(root, git, sdk_source, patch)):
         raise ValueError('pkgsrc export inputs changed during the shared export')
-    if _initial_dirty_inputs(root, git, snapshot) != (dirty, contents):
-        raise ValueError('dirty pkgsrc export inputs changed during the shared export')
-    if contents:
-        cache = directory / '.pkgsrc-update-inputs'
-        cache.mkdir(mode=0o700)
-        for sha, data in contents.items():
-            fd = os.open(cache / sha, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, 'wb') as output:
-                output.write(data)
-                output.flush()
-                os.fsync(output.fileno())
     receipt = {'format': SHARED_EXPORT_FORMAT, 'version': SHARED_EXPORT_VERSION, 'identity': before,
                'material': {name: material_snapshot(directory / 'pkgsrc' / name)
-                            for name in SHARED_EXPORT_MATERIAL}, 'inputs': snapshot,
-               'dirty_inputs': dirty,
-               'patch_provenance': {'base': before['patch'], 'packages': {}, 'files': {}}}
+                            for name in SHARED_EXPORT_MATERIAL}, 'inputs': snapshot}
     with open(directory / SHARED_EXPORT_RECEIPT, 'x', encoding='ascii') as output:
         output.write(json.dumps(receipt, sort_keys=True) + '\n')
     return receipt
@@ -770,8 +655,6 @@ def shared_export(directory, ports_root, git, sdk_source, patch):
     directory = Path(directory)
     if not directory.is_absolute() or directory.is_symlink() or not directory.is_dir():
         raise ValueError('shared pkgsrc export must be an absolute real directory')
-    if os.path.lexists(directory / SHARED_EXPORT_DIRTY):
-        raise ValueError('shared pkgsrc export update is incomplete')
     if os.path.lexists(directory / 'pkgsrc-stage.json'):
         raise ValueError('retired pkgsrc stage receipt is unsupported')
     path = directory / SHARED_EXPORT_RECEIPT

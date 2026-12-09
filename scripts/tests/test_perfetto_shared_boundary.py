@@ -61,14 +61,11 @@ class PerfettoBoundary(SharedExportTest):
                 cli('verify-source', '--source',source,*common)
                 badtool = Path(self.temp.name)/'other-patch'
                 badtool.write_text('different'); badtool.chmod(0o755)
-                for change in ('dirty', 'stale', 'wrongpatch'):
+                for change in ('stale', 'wrongpatch'):
                     with self.subTest(change=change):
-                        marker = export / identity.SHARED_EXPORT_DIRTY
-                        if change == 'dirty': marker.write_text('incomplete')
                         if change == 'stale': self.pins['upstream'] = b'2'*40
                         args = common if change != 'wrongpatch' else [*common[:-1],badtool]
                         with self.assertRaises(SystemExit): cli('verify-source','--source',source,*args)
-                        if change == 'dirty': marker.unlink()
                         if change == 'stale': self.pins['upstream'] = b'1'*40
             before = receipt.read_bytes()
             (source/'file.txt').write_text('tampered')

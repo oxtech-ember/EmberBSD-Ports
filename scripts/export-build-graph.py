@@ -189,8 +189,6 @@ class Exporter:
         self.export_digest = None
         if self.root.name == 'pkgsrc':
             directory = self.root.parent
-            if os.path.lexists(directory / '.pkgsrc-update-incomplete'):
-                raise ExportError('shared pkgsrc export update is incomplete')
             receipt = directory / 'pkgsrc-export.json'
             if receipt.exists():
                 from emberbsd_sdk.jsonio import read_json

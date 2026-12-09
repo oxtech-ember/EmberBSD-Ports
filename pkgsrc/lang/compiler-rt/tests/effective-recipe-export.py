@@ -31,7 +31,7 @@ def receipt(exported):
         require=lambda condition, message: None if condition else (_ for _ in ()).throw(ValueError(message)),
         shared_export_revision=lambda: source.shared_export_revision(),
     )
-    export = {'format': 'emberbsd-pkgsrc-shared-export', 'version': 4,
+    export = {'format': 'emberbsd-pkgsrc-shared-export', 'version': 5,
               'identity': {'api': 1, 'ports_commit': 'b' * 40}}
     source.EXPORTED = exported
     source.PKGSRC = pkgsrc

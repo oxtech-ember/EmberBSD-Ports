@@ -55,7 +55,7 @@ if __name__ == '__main__':
 ''')
 (fixture / 'scripts/pkgsrc-source-identity.py').write_text(r"""
 SHARED_EXPORT_FORMAT = 'emberbsd-pkgsrc-shared-export'
-SHARED_EXPORT_VERSION = 4
+SHARED_EXPORT_VERSION = 5
 import json, subprocess, sys
 from pathlib import Path
 

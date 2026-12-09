@@ -19,17 +19,6 @@ spec.loader.exec_module(identity)
 
 
 class IdentityTest(unittest.TestCase):
-    def test_direct_reader_refuses_interrupted_export(self):
-        sdk = Path(os.environ['EMBERBSD_SDK_SOURCE'])
-        sys.path.insert(0, str(sdk / 'src'))
-        with tempfile.TemporaryDirectory(dir=os.environ['EMBERBSD_TEST_WORK']) as temp:
-            root = Path(temp) / 'pkgsrc'
-            (root / 'cat/pkg').mkdir(parents=True)
-            (root / 'cat/pkg/Makefile').write_text('DISTNAME=fixture\n')
-            (root.parent / '.pkgsrc-update-incomplete').write_text('interrupted\n')
-            with self.assertRaisesRegex(ValueError, 'update is incomplete'):
-                identity.effective_package_identity(root, 'cat/pkg', '1' * 40)
-
     def test_effective_package_identity(self):
         sdk = Path(__import__('os').environ['EMBERBSD_SDK_SOURCE'])
         sys.path.insert(0, str(sdk / 'src'))

@@ -471,8 +471,7 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         checksum = hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         patch = {'path': '/fixture/patch', 'sha256': '2' * 64}
         revision = '3' * 40
-        receipt = dict(format='emberbsd-pkgsrc-shared-export', version=4, material={'net/libfetch/files': {}},
-                       dirty_inputs={}, patch_provenance=dict(base=patch, files={}, packages={}),
+        receipt = dict(format='emberbsd-pkgsrc-shared-export', version=5, material={'net/libfetch/files': {}},
                        inputs=snapshot, identity=dict(api=1, ports_commit=revision, upstream='1' * 40,
                                                       patch=patch, export_inputs_sha256=checksum))
         (self.pkgsrc.parent / 'pkgsrc-export.json').write_text(json.dumps(receipt))

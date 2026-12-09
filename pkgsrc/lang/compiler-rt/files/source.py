@@ -69,7 +69,7 @@ def shared_export_revision():
     export = jsonio.read_json(PKGSRC.parent / 'pkgsrc-export.json')
     require(isinstance(export, dict) and
             export.get('format') == 'emberbsd-pkgsrc-shared-export' and
-            type(export.get('version')) is int and export['version'] == 4 and
+            type(export.get('version')) is int and export['version'] == 5 and
             isinstance(export.get('identity'), dict),
             'invalid shared pkgsrc export identity')
     identity = export['identity']

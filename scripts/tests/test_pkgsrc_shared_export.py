@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from contextlib import nullcontext
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +25,17 @@ OWNERS = ('libevent', 'byacc', 'texinfo', 'rcs', 'diffutils', 'grep', 'ekermit',
 GIT_OWNERS = ('7zip', 'brotli', 'byacc', 'diffutils', 'ekermit', 'gettext', 'grep', 'iscsi', 'libevent',
               'libpcap', 'libxml2', 'ntp', 'nvi', 'ppp', 'protobuf', 'rcs', 'tcp_wrappers', 'tcpdump',
               'tdb', 'texinfo', 'top')
+
+
+# These owners hash their own file instead of asking source_identity().
+DIGEST_OWNERS = ('libevent', 'tcp_wrappers')
+
+
+def owner_digest(owner, name, current):
+    """Make the owner's own-file hash equal the current identity of the fixture."""
+    if name not in DIGEST_OWNERS:
+        return nullcontext()
+    return patch.object(owner, 'digest', side_effect=lambda data: current['owner_sha256'])
 
 
 def load(path, name):
@@ -115,10 +127,6 @@ class SharedExportTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'different inputs'):
                 owner.shared_tree(selected)
             producer.write_text('#!/bin/sh\n')
-            (directory / identity.SHARED_EXPORT_DIRTY).write_text('interrupted\n')
-            with self.assertRaisesRegex(ValueError, 'incomplete'):
-                owner.shared_tree(selected)
-            (directory / identity.SHARED_EXPORT_DIRTY).unlink()
             self.assertEqual(owner.shared_tree(selected), tree)
         self.assertEqual(stamps, [(path.stat().st_mtime_ns, path.stat().st_ino) for path in (receipt, tree)])
         work = Path(self.temp.name) / 'source'
@@ -135,55 +143,6 @@ class SharedExportTest(unittest.TestCase):
         finally:
             self.run.start()
         self.assertEqual((work / 'file').read_text(), 'after\n')
-
-    def test_incomplete_update_is_never_accepted(self):
-        directory = Path(self.temp.name) / 'export'
-        identity.create_shared_export(directory, self.root, sys.executable, SDK, str(self.tool))
-        (directory / identity.SHARED_EXPORT_DIRTY).write_text('interrupted\n')
-        with self.assertRaisesRegex(ValueError, 'update is incomplete'):
-            self.select(directory)
-
-    def test_private_link_targets_keep_their_permissions_in_replay_inputs(self):
-        files = self.root / 'pkgsrc/cat/pkg/files'
-        files.mkdir()
-        payload = files / 'payload'
-        payload.write_bytes(b'private source\n')
-        (files / 'link').symlink_to('payload')
-        for mode in (0o400, 0o444, 0o600, 0o640, 0o700, 0o750):
-            with self.subTest(mode=oct(mode)):
-                payload.chmod(mode)
-                directory = Path(self.temp.name) / ('export-' + oct(mode))
-                receipt = identity.create_shared_export(
-                    directory, self.root, sys.executable, SDK, str(self.tool))
-                entry = receipt['dirty_inputs']['pkgsrc/cat/pkg/files/link']
-                self.assertEqual(entry['mode'], mode)
-                self.assertEqual(payload.stat().st_mode & 0o777, mode)
-                self.assertEqual(
-                    (directory / '.pkgsrc-update-inputs' / entry['sha256']).read_bytes(),
-                    payload.read_bytes())
-                identity.validate_shared_receipt(receipt)
-                self.assertEqual(self.select(directory), directory / 'pkgsrc')
-
-    def test_dirty_input_receipt_rejects_write_and_special_bits(self):
-        source = self.root / 'pkgsrc/export.conf'
-        source.chmod(0o600)
-        receipt = identity.create_shared_export(
-            Path(self.temp.name) / 'unsafe-mode-export', self.root,
-            sys.executable, SDK, str(self.tool))
-        for mode in (0o666, 0o777, 0o4755, 0o000, True):
-            with self.subTest(mode=mode):
-                receipt['dirty_inputs']['pkgsrc/export.conf']['mode'] = mode
-                with self.assertRaisesRegex(ValueError, 'invalid dirty input inventory'):
-                    identity.validate_shared_receipt(receipt)
-
-    def test_clean_private_input_mode_is_recorded_for_replay(self):
-        source = self.root / 'pkgsrc/export.conf'
-        source.chmod(0o600)
-        directory = Path(self.temp.name) / 'clean-private-export'
-        receipt = identity.create_shared_export(
-            directory, self.root, sys.executable, SDK, str(self.tool))
-        self.assertEqual(receipt['dirty_inputs']['pkgsrc/export.conf']['mode'], 0o600)
-        self.assertEqual(source.stat().st_mode & 0o777, 0o600)
 
     def test_export_identity_covers_commits_overlays_and_patch_tool(self):
         before = identity.export_identity(self.root, sys.executable, SDK, str(self.tool))
@@ -329,7 +288,7 @@ class OwnerTest(unittest.TestCase):
             (files / 'fetch.c').write_text('common source')
             expected = identity.material_snapshot(files)
             (stage / 'pkgsrc-export.json').write_text(json.dumps({
-                'version': 4, 'material': {'net/libfetch/files': expected}}))
+                'version': 5, 'material': {'net/libfetch/files': expected}}))
             with patch.object(owner, 'identity_module', return_value=identity), \
                  patch.object(identity, 'shared_export', return_value=tree):
                 selected, snapshot = owner.export_tree(sys.executable, '/patch', str(stage))
@@ -355,15 +314,16 @@ class OwnerTest(unittest.TestCase):
                      patch.object(selector, 'effective_package_identity', return_value=dict(effective, api=1)), \
                      patch.object(selector, 'shared_export') as shared, \
                      patch.object(owner.process, 'capture') as capture, \
+                     owner_digest(owner, name, current), \
                      patch.object(owner, 'prepare', return_value=record) as prepare:
                     accepted = inspect.signature(owner.verify).parameters
                     extra = {'lzip': '/lzip'} if 'lzip' in accepted else {}
-                    shared_args = {'pkgsrc_export': '/export'} if 'pkgsrc_export' in accepted else {}
+                    shared_args = {'pkgsrc_export': '/export', 'export_patch': '/patch'} if 'pkgsrc_export' in accepted else {}
                     self.assertEqual(owner.verify('/source', sys.executable, **shared_args), record)
-                    git_identity.assert_called_once_with(sys.executable)
+                    self.assertEqual({call.args for call in git_identity.call_args_list}, {(sys.executable,)})
                     # A given shared export is still checked, once; nothing is exported or prepared.
                     self.assertEqual((capture.call_count, shared.call_count, prepare.call_count),
-                                     (0, len(shared_args), 0))
+                                     (0, 1 if shared_args else 0, 0))
                     # A changed dependent Git object compares the payload against the stage;
                     # without a stage the owner refuses and never exports pkgsrc itself.
                     git_identity.return_value = dict(effective, effective_package_sha256='6' * 64)
@@ -443,7 +403,9 @@ class OwnerTest(unittest.TestCase):
                         return Path(temp) / 'tree'
                     def capture(command, **kwargs):
                         raise AssertionError('owner exported pkgsrc itself: ' + ' '.join(map(str, command)))
-                    with patch.object(owner, 'source_identity', return_value={'export': {'upstream': '1' * 40}, 'owner_sha256': '3' * 64}), \
+                    current = {'export': {'upstream': '1' * 40}, 'owner_sha256': '3' * 64}
+                    with patch.object(owner, 'source_identity', return_value=current), \
+                            owner_digest(owner, name, current), \
                             patch.object(owner.jsonio, 'read_json', return_value={'identity': old}), \
                             patch.object(owner.sourceprep, 'validate_prepared_tree', return_value={'tree_sha256': '5' * 64}), \
                             patch.object(owner, 'identity_module', return_value=selector), \
@@ -452,7 +414,8 @@ class OwnerTest(unittest.TestCase):
                      patch.object(owner, 'git_effective_identity', return_value=effective), \
                             patch.object(owner.process, 'capture', side_effect=capture):
                         record = owner.verify(str(Path(temp) / 'source'), sys.executable,
-                                              patch='/selected/patch', pkgsrc_export=str(shared))
+                                              patch='/selected/patch', pkgsrc_export=str(shared),
+                                              export_patch='/selected/patch')
                     self.assertEqual(record, {'tree_sha256': '5' * 64})
                     self.assertEqual([call[0] for call in calls], [str(shared)])
                     self.assertEqual(calls[0][4], '/selected/patch')
