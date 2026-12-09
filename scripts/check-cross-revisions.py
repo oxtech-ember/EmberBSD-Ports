@@ -36,6 +36,7 @@ files and tests/ are not package changes.
 """
 import argparse
 import functools
+from itertools import zip_longest
 import os
 from pathlib import Path
 import difflib
@@ -91,12 +92,14 @@ DEFINED_RE = re.compile(r'\s*!?\s*defined\(([\w.]+)\)\s*')
 EXPR_RE = re.compile(r'\$\{([\w.]+)((?::[^:}]*)*)\}')
 
 
-def expand(text, values, depth=0):
+def expand(text, values, depth=0, *, symbolic=False):
     """Expand ${VAR} and ${VAR:S/old/new/} from static values, or None."""
     if text is None or depth > 8:
         return None
     def one(m):
-        value = expand(values.get(m.group(1)), values, depth + 1)
+        if symbolic and m.group(1) not in values and not m.group(2):
+            return m.group(0)
+        value = expand(values.get(m.group(1)), values, depth + 1, symbolic=symbolic)
         if value is None:
             raise KeyError(m.group(1))
         for mod in filter(None, m.group(2).split(':')):
@@ -120,7 +123,7 @@ def expand(text, values, depth=0):
         result = EXPR_RE.sub(one, text)
     except KeyError:
         return None
-    return None if '$' in result else result
+    return result if symbolic or '$' not in result else None
 
 
 def version_of(values):
@@ -323,7 +326,12 @@ def check(tree):
     return findings
 
 
-ABI_RE = re.compile(r'^BUILDLINK_ABI_DEPENDS\.')
+# Literal pkgsrc lower bounds, including exact-version patterns used by buildlink.
+MAKE_ASSIGN = re.compile(r'^([A-Za-z_][\w.+-]*?)\s*(\+=|\?=|:=|!=|=)\s*(.*)$')
+ABI_FLOOR = re.compile(r'((?:[\w.+-]|\$\{[A-Za-z_][\w.]*\})+?)(>=|>|-)([0-9][a-zA-Z0-9._+-]*)'
+                       r'(?:<=?[0-9][a-zA-Z0-9._+-]*|\{,nb\*\}|nb\*)?')
+DEWEY_PART = re.compile(r'nb[0-9]*|[0-9]+|alpha|beta|pre|rc|pl|[a-z._]')
+DEWEY_MODIFIER = {'alpha': -3, 'beta': -2, 'pre': -1, 'rc': -1, '.': 0, '_': 0, 'pl': 0}
 BL3_RE = re.compile(r'^\.\s*include\s+"\.\./\.\./([^"$]+/buildlink3\.mk)"')
 
 
@@ -333,7 +341,7 @@ def _git(root, *args):
 
 def _statements(text):
     """Logical lines without comments and blank lines."""
-    return [line for _, line in _logical(text) if line and not line.startswith('#')]
+    return [line for _, line in _logical(text) if line]
 
 
 def _logical(text):
@@ -344,9 +352,132 @@ def _logical(text):
         if line.endswith('\\'):
             buf += line[:-1] + ' '
             continue
-        lines.append((start, (buf + line).strip()))
+        raw = buf + line
+        statement = raw.strip()
+        if statement.startswith('#'):
+            statement = ''
+        elif not raw.startswith('\t'):
+            # Like bmake, skip escaped characters and the # in the :[#] modifier.
+            for token in re.finditer(r'\\.|(?<!\[)(#)', raw):
+                if token[1]:
+                    statement = raw[:token.start()].strip()
+                    break
+        lines.append((start, statement))
         buf = ''
     return lines
+
+
+def _abi_version(version):
+    """Read Dewey components and the nb revision as in pkg_install's lib/dewey.c."""
+    parts = []
+    nb = 0
+    for token in DEWEY_PART.findall(version.lower()):
+        if token.startswith('nb'):
+            nb = int(token[2:] or '0')
+        elif token.isdigit():
+            parts.append(int(token))
+        elif token in DEWEY_MODIFIER:
+            parts.append(DEWEY_MODIFIER[token])
+        else:
+            parts.extend((0, ord(token) - ord('a') + 1))
+    return parts, nb
+
+
+def _make_assignments(lines):
+    """Read assignments in file order with their enclosing make branches."""
+    stack = []
+    for line in lines:
+        cond = COND_RE.match(line)
+        if cond:
+            word, expr = cond[1], cond[2].strip()
+            if word in ('if', 'ifdef', 'ifndef'):
+                stack.append(((word, expr),))
+            elif word in ('elif', 'else') and stack:
+                stack[-1] += ((word, expr),)
+            elif word == 'endif' and stack:
+                stack.pop()
+        else:
+            assignment = MAKE_ASSIGN.match(line)
+            if assignment:
+                yield tuple(stack), *assignment.groups()
+
+
+def _bounds_in_scope(rows, scope, variable):
+    """Evaluate local assignments in this branch. None means no static proof."""
+    values = {}
+    immediate = set()
+    for branch, name, operator, rhs in rows:
+        if branch != scope[:len(branch)] or (operator == '?=' and name in values):
+            continue
+        if operator == '!=':
+            values[name] = None
+            immediate.discard(name)
+        elif operator == '+=':
+            previous = values.get(name, '')
+            extra = expand(rhs, values, symbolic=True) if name in immediate else rhs
+            values[name] = None if previous is None or extra is None else previous + ' ' + extra
+        elif operator == ':=':
+            values[name] = expand(rhs, values, symbolic=True)
+            immediate.add(name)
+        else:
+            values[name] = rhs
+            immediate.discard(name)
+    # An external package prefix can identify the same provider on both sides.
+    # ABI_FLOOR still requires a numeric version after expansion.
+    words = expand(values.get(variable, ''), values, symbolic=True)
+    if words is None:
+        return None
+    result = {}
+    for word in words.split():
+        match = ABI_FLOOR.fullmatch(word)
+        if not match:
+            return None
+        name, operator, version = match.groups()
+        parts, nb = _abi_version(version)
+        bound = (parts, nb, operator == '>')
+        if name not in result or _stricter(bound, result[name]):
+            result[name] = bound
+    return result
+
+
+def _stricter(left, right):
+    # Dewey compares missing components as zero, then nb. For equal versions
+    # an exclusive lower bound is stricter than an inclusive one.
+    for a, b in zip_longest(left[0], right[0], fillvalue=0):
+        if a != b:
+            return a > b
+    return left[1:] > right[1:]
+
+
+def _raised_abi_floor(old, new):
+    before, after = list(_make_assignments(old)), list(_make_assignments(new))
+    def abi_scopes(rows):
+        return {(path, name) for path, name, _, _ in rows if name.startswith('BUILDLINK_ABI_DEPENDS.')}
+
+    old_scopes, new_scopes = abi_scopes(before), abi_scopes(after)
+    scopes = old_scopes | new_scopes
+    covered = set()
+    for side in (old_scopes, new_scopes):
+        for path, name in side:
+            if not path or path[-1][-1][0] != 'else':
+                continue
+            arms = path[-1]
+            if all((path[:-1] + (arms[:i],), name) in side for i in range(1, len(arms) + 1)):
+                # Every arm assigns the variable. Compare the effective branches.
+                covered.add((path[:-1], name))
+    for scope, var in scopes - covered:
+        if any((scope, var) not in side and any(name == var and path != scope[:len(path)]
+                                                for path, name in side)
+               for side in (old_scopes, new_scopes)):
+            # A changed condition alone does not prove a higher floor.
+            continue
+        previous = _bounds_in_scope(before, scope, var)
+        current = _bounds_in_scope(after, scope, var)
+        if previous is not None and current is not None and any(
+                not previous or (name in previous and _stricter(bound, previous[name]))
+                for name, bound in current.items()):
+            return True
+    return False
 
 
 def _ignored(rel):
@@ -371,11 +502,32 @@ def bookkeeping(tree, base):
         path = top / name
         new = path.read_text(encoding='utf-8', errors='replace') if path.is_file() else ''
         changed[rel] = (old, new)
-    raised = set()
-    for rel, (old, new) in changed.items():
-        if rel.endswith('/buildlink3.mk') and \
-                [l for l in _statements(old) if ABI_RE.match(l)] != [l for l in _statements(new) if ABI_RE.match(l)]:
-            raised.add(rel)
+
+    @functools.lru_cache(maxsize=None)
+    def statements(rel, side):
+        if rel in changed:
+            return _statements(changed[rel][side])
+        path = tree.resolve(rel)
+        return _statements(path.read_text(encoding='utf-8', errors='replace')) if path else []
+
+    def provider_lines(rel, side, parents=()):
+        """Follow literal recipe includes in order, including shared version files."""
+        for line in statements(rel, side):
+            include = INC_RE.match(line)
+            if include:
+                target = os.path.normpath(os.path.join(os.path.dirname(rel), include[1]))
+                # Provider buildlinks have their own check. The shared mk/
+                # framework and paths outside the recipe tree are not inputs.
+                if (not target.startswith(('/', '../', 'mk/')) and target.count('/') >= 2
+                        and not target.endswith('/buildlink3.mk') and target not in (*parents, rel)):
+                    yield from provider_lines(target, side, (*parents, rel))
+            else:
+                yield line
+
+    @functools.lru_cache(maxsize=None)
+    def raised(rel):
+        old, new = list(provider_lines(rel, 0)), list(provider_lines(rel, 1))
+        return old != new and _raised_abi_floor(old, new)
 
     def includes(rel, seen):
         """The buildlink3.mk files that a recipe file includes, transitively."""
@@ -415,7 +567,7 @@ def bookkeeping(tree, base):
         seen = set()
         for recipe in [rel] + [d + '/' + n for d in [directory] for n in ('Makefile', 'Makefile.common', 'options.mk')]:
             includes(recipe, seen)
-        if seen & raised:
+        if any(raised(provider) for provider in seen):
             continue
         findings.append('%s: PKGREVISION %s is a bookkeeping bump: nothing that the package installs changed '
                         'since %s (no recipe change, no raised BUILDLINK_ABI_DEPENDS of a provider)'

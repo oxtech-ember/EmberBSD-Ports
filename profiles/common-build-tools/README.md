@@ -57,7 +57,7 @@ upstream or package-base change is refused before the work directory is touched.
 The normal build path still applies pkgsrc's ordinary version guard. A bulk
 `build` never takes this path by itself: it retires successful work
 directories and stops on a kept one whose revision changed; see
-[revision-only changes](cross/README.md#revision-only-changes).
+[the cross-bulk reuse key](cross/README.md#reuse-key).
 
 Pkgsrc `repackage` re-enters its build barrier after cleaning a work directory
 for a changed package revision. `tests/pkgsrc-repackage-revision.py` checks a

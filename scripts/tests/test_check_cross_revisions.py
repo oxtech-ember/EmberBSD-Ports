@@ -3,6 +3,7 @@
 # Origin: EmberBSD; AI-assisted dependency revision check regressions.
 """Subprocess checks for scripts/check-cross-revisions.py."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -173,7 +174,7 @@ class CrossRevisionTest(unittest.TestCase):
             'x11/other/Makefile': 'DISTNAME= other-1.0\n',
         }
 
-        def since(changes):
+        def since(changes, initial=base):
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp) / 'pkgsrc'
                 def write(files):
@@ -181,12 +182,16 @@ class CrossRevisionTest(unittest.TestCase):
                         path = root / name
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_text(text)
-                write(base)
+                write(initial)
                 git = ['git', '-C', tmp, '-c', 'user.name=t', '-c', 'user.email=t@t']
                 subprocess.run(git + ['init', '-q'], check=True)
-                subprocess.run(git + ['add', '-A'], check=True)
+                # The fixture contains .mk files a developer may ignore globally.
+                subprocess.run(git + ['add', '-f', '--', 'pkgsrc'], check=True)
                 subprocess.run(git + ['commit', '-q', '-m', 'base'], check=True)
                 write(changes)
+                # Make equal-length edits visible even on coarse-mtime file systems.
+                for name in changes:
+                    os.utime(root / name, (1000000000, 1000000000))
                 result = subprocess.run([sys.executable, str(SCRIPT), str(root), '--base', 'HEAD'],
                                         capture_output=True, text=True)
                 return result.returncode, result.stdout
@@ -214,6 +219,76 @@ class CrossRevisionTest(unittest.TestCase):
                                              'BUILDLINK_ABI_DEPENDS.libfoo+= libfoo>=1.1\n',
                'devel/libfoo/Makefile': 'DISTNAME= libfoo-1.1\n'}
         self.assertEqual(since({**abi, 'x11/app/Makefile': app}), (0, ''))
+        provider = 'devel/libfoo/buildlink3.mk'
+        api = 'BUILDLINK_API_DEPENDS.libfoo+= libfoo>=1.0\n'
+        floor = 'BUILDLINK_ABI_DEPENDS.libfoo+= libfoo>='
+        for label, contents in (
+            ('lower floor', api + floor + '0.9\n'),
+            ('trailing comment', api + floor + '1.0 # Same ABI floor.\n'),
+            ('removed floor', api),
+            ('equivalent version', api + floor + '1.0.0\n'),
+        ):
+            with self.subTest(label=label):
+                status, out = since({provider: contents, 'x11/app/Makefile': app})
+                self.assertEqual(status, 1, out)
+                self.assertIn('x11/app/Makefile: PKGREVISION 5 is a bookkeeping bump', out)
+        with self.subTest(label='raised nb floor of a transitive provider'):
+            self.assertEqual(since({
+                provider: api + floor + '1.0nb1\n',
+                'x11/app/Makefile': app,
+            }), (0, ''))
+        setting = 'BUILDLINK_ABI_DEPENDS.libfoo'
+        low = setting + '= libfoo>=1.0\n'
+        high = setting + '= libfoo>=2.0\n'
+        mask = '.if defined(TOOLS)\n' + low + '.else\n' + low + '.endif\n'
+        variable = setting + '+= libfoo>=${FLOOR}\n'
+        for label, old, new, expected in (
+                ('conditional raise', '.if defined(X)\n' + low + '.endif\n',
+                 '.if defined(X)\n' + high + '.endif\n', 0),
+                ('narrower condition', '.if defined(X) || defined(Y)\n' + high + '.endif\n',
+                 '.if defined(X)\n' + low + '.endif\n', 1),
+                ('overridden assignment', low + low, high + low, 1),
+                ('overridden in both branches', low + mask, high + mask, 1),
+                ('removed overriding branches', low + mask.replace('1.0', '3.0'), high, 1),
+                ('higher than both removed branches', low + mask, high, 0),
+                ('strongest appended bound', high, high + setting + '+= libfoo>=1.0\n', 1),
+                ('referenced literal', 'FLOOR=1.0\n' + variable, 'FLOOR=2.0\n' + variable, 0),
+                ('unresolved old bound', variable, low, 1),
+                ('prerelease to release', floor + '2.0rc1\n', floor + '2.0\n', 0),
+                ('same external package prefix', setting + '+= ${PYPKGPREFIX}-foo>=1.0nb1\n',
+                 setting + '+= ${PYPKGPREFIX}-foo>=1.0nb2\n', 0),
+                ('different external package prefix', setting + '+= ${OLD}-foo>=2.0\n',
+                 setting + '+= ${NEW}-foo>=1.0\n', 1),
+        ):
+            with self.subTest(label=label):
+                status, out = since({provider: api + new, 'x11/app/Makefile': app},
+                                    {**base, provider: api + old})
+                self.assertEqual(status, expected, out)
+        version = 'devel/libfoo-floor/Makefile.version'
+        for include, immediate in (
+            ('../../devel/libfoo/Makefile.version', 'devel/libfoo/Makefile.version'),
+            ('emberbsd-version.mk', 'devel/libfoo/emberbsd-version.mk'),
+        ):
+            initial = {
+                **base,
+                provider: f'.include "{include}"\n' + api + variable,
+                immediate: '.include "../../devel/libfoo-floor/Makefile.version"\n',
+                version: 'FLOOR=1.0\n',
+            }
+            for label, contents, expected in (
+                ('raised', 'FLOOR=1.1\n', 0),
+                ('lowered', 'FLOOR=0.9\n', 1),
+                ('comment only', 'FLOOR=1.0 # Same floor.\n', 1),
+            ):
+                with self.subTest(include=include, label=label):
+                    status, out = since({version: contents, 'x11/app/Makefile': app}, initial)
+                    self.assertEqual(status, expected, out)
+                    if expected:
+                        self.assertIn('x11/app/Makefile: PKGREVISION 5 is a bookkeeping bump', out)
+        config = 'CONFIGURE_ARGS+= --verbose'
+        self.assertEqual(since({'x11/app/Makefile': app + config + ' # documented\n'}, {
+            **base, 'x11/app/Makefile': base['x11/app/Makefile'] + config + '\n',
+        })[0], 1)
         status, out = since({**abi, 'x11/other/Makefile': 'DISTNAME= other-1.0\nPKGREVISION= 1\n'})
         self.assertEqual(status, 1, out)
         self.assertIn('x11/other/Makefile', out)

@@ -1084,8 +1084,13 @@ with a conditional revision (see above). Do not change a revision for:
 `PKGREVISION` when, since REV, nothing else changed in the directory of the
 file that sets it (comments, blank lines, `*.md`, `README` files and `tests/`
 do not count) and no `buildlink3.mk` that the package includes, directly or
-through other `buildlink3.mk` files, raised `BUILDLINK_ABI_DEPENDS`. Run it
-before each push that changes a revision.
+through other `buildlink3.mk` files, raised `BUILDLINK_ABI_DEPENDS`.
+The check compares numeric lower bounds in pkgsrc version order, including
+the `nb` revision. It can compare the same package prefix, such as
+`${PYPKGPREFIX}`, across both versions of the file. It follows literal
+includes of recipe files, such as `Makefile.version`, to resolve package
+versions. A version computed only during a build supplies no static ABI
+evidence. Run the check before each push that changes a revision.
 
 `cross-bulk.sh` reuses a package by its key: the recipe digest (evaluated
 build variables, the recipe's own files and the statements of shared
