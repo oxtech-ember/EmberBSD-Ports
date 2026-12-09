@@ -1773,6 +1773,9 @@ project_binary_graph()
         return 0
     fi
     [ "$stage_supervised" = yes ] || return 0
+    # An SDK wave keeps edges to consumers outside its order. Keep that
+    # context when no installed target can remove a build dependency.
+    [ -s "$run/binary-candidates.tsv" ] || return 0
     if ! "$host_python" -B -E -S "$binary_helper" project \
         --roots "$binary_roots" --order "$state/order" --edges "$state/edges" \
         --target-build-edges "$state/target-build-edges" \

@@ -19,7 +19,7 @@ cat > "$out/supervised-build" <<WRAP
 #!/bin/sh
 state=\$1
 selection=\$2
-list=\$state/order
+list=\${3:-\$state/order}
 manifest=\$state/stage-manifest
 locks=\$state/stage-locks.json
 printf '%s\\n' '$out/work/cat/app' '$out/work/cat/probe' '$out/work/cat/tool' '$out/work/cat/toold' > "\$manifest"
@@ -354,4 +354,25 @@ grep -q '^cat/app selected-binary-disappeared$' "$out/race-state/failed" || {
     echo 'Disappearing selected binary started a source package target' >&2
     exit 1
 }
+# An SDK wave schedules only ready nodes and retains the full dependency graph.
+# An earlier native binary can be in the selection but is never a target candidate.
+wave=$out/native-wave-state
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" order "$out/prune-roots" "$wave" \
+    > "$out/native-wave-order.log" 2>&1
+grep -qx 'cat/toold@native cat/tool@native' "$wave/edges"
+printf '%s\n' cat/toold@native > "$wave/order"
+rm -f "$wave/roots"
+cp "$wave/order" "$out/native-wave-roots"
+printf '%s\n' 'cat/tool@native tool-1.0' > "$out/native-wave-selection"
+env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$out/supervised-build" "$wave" "$out/native-wave-selection" "$out/native-wave-roots" \
+    > "$out/native-wave-build.log" 2>&1 || {
+        cat "$out/native-wave-build.log" >&2
+        exit 1
+    }
+grep -qx 'Binary graph candidates: 0 exact installed package identities' "$wave/logs/binary-projection.log"
+grep -qx 'cat/toold@native toold-1.0 native' "$wave/done"
 printf '%s\n' 'PASS: source graph identities and installed binary reuse'
