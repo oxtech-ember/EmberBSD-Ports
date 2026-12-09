@@ -6,8 +6,8 @@
 
 usage: darwin-bootstrap-make-tool.py EXPORTED_PKGSRC BMAKE MAKECONF WORK
 
-After the make handoff the gmake command has a SHELL= argument. Recursive
-builds run the created "make" tool, for example perl's cpan/Encode. Each
+Recursive builds run the created "make" tool, for example perl's
+cpan/Encode. A MAKE_PROGRAM with arguments gets a wrapper. Each
 recipe here runs its tools phase in WORK, which must not exist. The created
 tool must run the selected make with every argument of MAKE_PROGRAM.
 Use a MAKECONF whose LOCALBASE contains the recipe dependencies.

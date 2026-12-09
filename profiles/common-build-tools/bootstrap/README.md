@@ -296,18 +296,19 @@ The test checks the distinct make closure and gzip prerequisite lists.
 The make closure contains `shells/mksh`. Gzip prerequisites and
 `archivers/gzip` must have no gzip edge or undeclared initial compressor; the gzip
 package must install `bin/gzip`, `bin/gunzip` and `bin/zcat`. It also checks that later recipes such as `pkgtools/pkg_install`
-select the Ports bmake and give every shell consumer and the gmake tuple the
+select the Ports bmake and give every shell consumer the
 Ports mksh, and that they have one `archivers/gzip` edge and run its tools.
 Later recipes must run the builtins through the installed helper,
 and none of their checked values may name the exported tree. Use a MAKECONF
 whose `EMBERBSD_DARWIN_SH` is the initial shell, as the SDK writes it, and a
 `LOCALBASE` that contains the closure.
 
-Because the gmake tuple has arguments, `pkgsrc-make-program-args.patch` splits
-`MAKE_PROGRAM` for the created `make` tool. The first word is the tool path, and
-the other words become `TOOLS_ARGS.make`, so pkgsrc writes a wrapper instead of
-a symlink to the whole tuple. Recursive builds that run `make`, such as the
-`cpan/Encode` build of `lang/perl5`, need this.
+Before the handoff the make seeds run the initial bmake command with its
+`-m`, `SHELL=` and `MAKECONF=` arguments, so `pkgsrc-make-program-args.patch`
+splits `MAKE_PROGRAM` for the created `make` tool. The first word is the tool
+path, and the other words become `TOOLS_ARGS.make`, so pkgsrc writes a wrapper
+instead of a symlink to the whole command. A one-word `MAKE_PROGRAM`, such as
+the Ports `gmake` that `lang/perl5` runs, keeps the ordinary symlink.
 
 ```sh
 python3 profiles/development-toolchain/tests/darwin-bootstrap-make-tool.py \
