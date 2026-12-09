@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 parser = argparse.ArgumentParser()
-for name in ('cmake', 'codesign', 'linker', 'launcher', 'lock-root', 'context'):
+for name in ('cmake', 'codesign', 'linker', 'launcher'):
     parser.add_argument('--' + name, type=Path, required=True)
 args = parser.parse_args()
 for path in vars(args).values():
@@ -25,8 +25,7 @@ with tempfile.TemporaryDirectory(prefix='compiler-rt-codesign-', dir=os.environ[
     root = Path(temp)
     source, dylib = root / 'tiny.c', root / 'tiny.dylib'
     source.write_text('int compiler_rt_codesign_probe(void) { return 1; }\n')
-    subprocess.run([python, '-B', str(args.launcher), '--lock-root', str(args.lock_root),
-                    '--context', str(args.context), '--', cc, '-dynamiclib',
+    subprocess.run([python, '-B', str(args.launcher), '--', cc, '-dynamiclib',
                     '--ld-path=' + str(args.linker), str(source), '-o', str(dylib)], check=True)
     subprocess.run([str(args.codesign), '--force', '--sign', '-', str(dylib)], check=True)
     original = subprocess.run([str(args.codesign), '--sign', '-', str(dylib)],

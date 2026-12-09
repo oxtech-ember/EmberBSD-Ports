@@ -14,7 +14,7 @@ m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 native = SimpleNamespace(tool=lambda name: '/selected/' + name, host={'os':'NetBSD','cpu':'x86_64'})
 sdk = {'process':SimpleNamespace(capture=lambda *a, **k:SimpleNamespace(stdout=b'one\ntwo\nthree\n'))}
 opts = SimpleNamespace(work=Path('/work'), sdk_source=Path('/sdk'), lock_root=Path('/lock'),
-    link_context=Path('/context'), compiler_family='gcc', host_compiler_family='gcc',
+    compiler_family='gcc', host_compiler_family='gcc',
     sysroot=Path('/sysroot'), host_prefix=Path('/prefix'), workspace=Path('/workspace'),
     activate_common_providers=True)
 empty = lambda *a, **k: {}

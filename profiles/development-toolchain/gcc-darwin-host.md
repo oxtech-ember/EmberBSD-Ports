@@ -276,10 +276,8 @@ a new native Python provider.
 `LLINKER` inherits `LINKER`. This route covers the C, C++, Objective-C,
 Objective-C++, Fortran and LTO frontend links, GCC drivers and tools,
 native build generators, and `libgdiagnostics`. Keep GCC's optional local
-frontend mutex unchanged. The SDK launcher owns the common heavy-link
-resource for each foreground link. The outer parallel build must retain
-its source/input and work leases without holding this same exclusive
-resource. Otherwise the nested launcher cannot proceed.
+frontend mutex unchanged. The SDK launcher holds one host link slot for
+each foreground link; a link started inside it uses the same slot.
 
 Target runtime libraries, including `libgcc` and `libstdc++`, use separate
 make or libtool link rules. This hook does not serialize those smaller

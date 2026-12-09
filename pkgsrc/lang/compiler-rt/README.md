@@ -158,8 +158,8 @@ the affected division paths and narrows bounded exponent/count values explicitly
 
 `tests/builtins-portable-widths.sh` runs upstream builtins tests and boundary
 checks against the prepared sources. Run it with the selected SDK native-check
-environment, passing the prepared source, SDK link launcher, lock root and
-heavy-link context as its four arguments. It exercises integer division and
+environment, passing the prepared source and SDK link launcher as its two
+arguments. It exercises integer division and
 128-bit integer conversions; binary128 execution requires a supporting host.
 `tests/binary128-boundaries.c` uses the actual binary128 builtins and
 `fp_lib.h` with bit-pattern expectations; compile for a target with IEEE

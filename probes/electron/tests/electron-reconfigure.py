@@ -31,7 +31,7 @@ selected = []
 def controller_cli(extra):
     paths = {name: Path('/tmp/electron-cli-' + name) for name in (
         'workspace', 'ports-source', 'sdk-source', 'host-prefix', 'compiler-prefix',
-        'sysroot', 'work', 'git', 'lock-root', 'link-context')}
+        'sysroot', 'work', 'git', 'lock-root')}
     argv = [str(owner / '../../pkgsrc/devel/electron44/files/build-electron.py'), 'build']
     for name, path in paths.items(): argv.extend(('--' + name, str(path)))
     argv.extend(('--target', 'amd64', *extra))
@@ -48,7 +48,7 @@ selected.clear(); sdk_loads = []
 with patch.object(sys, 'argv', [str(owner / '../../pkgsrc/devel/electron44/files/build-electron.py'), 'build',
         '--workspace', '/tmp/w', '--ports-source', '/tmp/p', '--sdk-source', '/tmp/s',
         '--host-prefix', '/tmp/h', '--compiler-prefix', '/tmp/c', '--sysroot', '/tmp/t',
-        '--work', '/tmp/o', '--git', '/tmp/g', '--lock-root', '/tmp/l', '--link-context', '/tmp/k',
+        '--work', '/tmp/o', '--git', '/tmp/g', '--lock-root', '/tmp/l',
         '--target', 'amd64', '--keep-going', '-1']), \
      patch.object(b, 'load_sdk', side_effect=lambda *_: sdk_loads.append(True)), \
      redirect_stderr(io.StringIO()) as stderr:

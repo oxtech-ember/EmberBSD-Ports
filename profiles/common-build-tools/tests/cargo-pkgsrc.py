@@ -94,7 +94,7 @@ RUST_REQ= 1.100.1
                   'EMBER_CARGO_HOST_AR='+str(prefix/'bin/llvm-ar'),
                   'EMBER_CARGO_HOST_CFLAGS=-DHOST_ONLY','EMBER_CARGO_HOST_LDFLAGS=-L/host',
                   'RUSTFLAGS=-C opt-level=2']
-        launcher=shlex.join([sys.executable,'/explicit launcher script','--context','context with spaces','--'])
+        launcher=shlex.join([sys.executable,'/explicit launcher script','--'])
         selected.append('EMBER_CARGO_HOST_LINKER_LAUNCHER='+launcher)
         run(*selected,'ember-cargo-configure')
         native=tomllib.loads(config.read_text())

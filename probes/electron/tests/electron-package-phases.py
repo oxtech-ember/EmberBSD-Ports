@@ -49,7 +49,7 @@ plist-fixture:
       'SDK_SOURCE':str(root/'sdk source'), 'HOST_PREFIX':str(root/'host prefix'),
       'PYTHON':sys.executable,'COMPILER_PREFIX':str(root/'compiler prefix'),
       'SYSROOT':str(root/'target sysroot'),'WORK':str(work),'GIT':str(root/'git tool'),
-      'LOCK_ROOT':str(root/'locks root'),'LINK_CONTEXT':str(root/'link context'),
+      'LOCK_ROOT':str(root/'locks root'),
       'TARGET':'amd64','JOBS':'3','NODE_SOURCE':str(root/'node source'),
       'NODE_PKGSRC':str(root/'node pkgsrc'),'V8_SOURCE':str(root/'v8 source'),
       'V8_PORTS_SOURCE':str(root/'v8 ports'),'V8_PKGSRC':str(root/'v8 pkgsrc'),
@@ -76,7 +76,7 @@ plist-fixture:
     def rows():
         return [json.loads(x) for x in record.read_text().splitlines()] if record.exists() else []
     def expected(phase):
-        order=('WORKSPACE','PORTS_SOURCE','SDK_SOURCE','HOST_PREFIX','COMPILER_PREFIX','SYSROOT','WORK','GIT','LOCK_ROOT','LINK_CONTEXT','TARGET','NODE_SOURCE','NODE_PKGSRC','V8_SOURCE','V8_PORTS_SOURCE','V8_PKGSRC')
+        order=('WORKSPACE','PORTS_SOURCE','SDK_SOURCE','HOST_PREFIX','COMPILER_PREFIX','SYSROOT','WORK','GIT','LOCK_ROOT','TARGET','NODE_SOURCE','NODE_PKGSRC','V8_SOURCE','V8_PORTS_SOURCE','V8_PKGSRC')
         result=[phase]
         for key in order: result += ['--'+key.lower().replace('_','-'),variables[key]]
         result += ['--jobs', variables['JOBS']]

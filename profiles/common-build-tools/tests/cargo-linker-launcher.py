@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 EmberBSD contributors.
 # Origin: EmberBSD (AI-assisted).
-"""Exercise Cargo wrappers with the real SDK link lock and observed tool fixtures.
+"""Exercise Cargo wrappers with the real SDK link launcher and observed tool fixtures.
 
 This Darwin process test does not compile Rust/C/C++ or qualify target tools.
-It uses its own lock context; the production heavy-link resource is untouched.
+Each link holds one host link slot only for its own short fixture command.
 """
 import argparse
 import importlib.util
@@ -15,7 +15,6 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
-import time
 
 HELPER = Path(__file__).resolve().parents[1] / 'cargo-config.py'
 spec = importlib.util.spec_from_file_location('cargo_config', HELPER)
@@ -36,75 +35,44 @@ def main():
     rustc=args.work/'rustc'
     rustc.write_text('#!'+sys.executable+'\nprint("host: aarch64-apple-darwin")\n');rustc.chmod(0o755)
     driver=args.work/'driver.py'
-    driver.write_text('''import pathlib,sys,time
-state=pathlib.Path(sys.argv[1])
-if '-c' in sys.argv:
-    print('compiler wrapper bypassed linker lock')
-    raise SystemExit(0)
+    # The driver reports whether it runs inside a held link slot.
+    driver.write_text('''import os,sys
 if '--status' in sys.argv:
     raise SystemExit(29)
-active=state/'active'
-try: active.mkdir()
-except FileExistsError:
-    print('concurrent linker entered the shared resource',flush=True)
-    raise SystemExit(73)
-try:
-    deadline=time.monotonic()+15
-    while not (state/'release').exists():
-        if time.monotonic()>deadline: raise RuntimeError('fixture release timed out')
-        time.sleep(.02)
-finally: active.rmdir()
+print(('compile' if '-c' in sys.argv else 'link')+(' in slot' if os.environ.get('EMBERBSD_LINK_SLOT') else ' without slot'))
 ''')
     vendor=args.work/'vendor';vendor.mkdir()
-    lock=args.work/'locks';lock.mkdir()
-    prefix=shlex.join([sys.executable,'-B',str(script),'--lock-root',str(lock),'--context',str(args.work/'shared-context'),'--'])
+    prefix=shlex.join([sys.executable,'-B',str(script),'--'])
+    environment={k:v for k,v in os.environ.items() if k!='EMBERBSD_LINK_SLOT'}
     results=[]
-    for name,selected in (('serialized',prefix),('missing-launcher-control','')):
-        root=args.work/name;root.mkdir();state=root/'state';state.mkdir()
-        command=shlex.join([sys.executable,str(driver),str(state)])
+    for name,selected in (('launcher',prefix),('missing-launcher-control','')):
+        root=args.work/name;root.mkdir()
+        command=shlex.join([sys.executable,str(driver)])
         config=root/'config.toml'
         module.configure(config=config,vendor=vendor,output=root/'out',rustc=rustc,
                          shell=args.shell,tool_path=str(Path(sys.executable).parent),mode='cross',
                          target='x86_64-unknown-netbsd',host_cc=command,host_cxx=command,
                          host_ar=command,target_cc=command,target_cxx=command,target_ar=command,
                          host_linker_launcher=selected,target_linker_launcher=selected)
-        first=None;second=None
-        try:
-            first=subprocess.Popen([str(root/'cargo-tools/host-linker')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-            deadline=time.monotonic()+10
-            while not (state/'active').exists():
-                if first.poll() is not None:raise AssertionError(first.communicate())
-                if time.monotonic()>deadline:raise AssertionError('first linker did not start')
-                time.sleep(.02)
-            # C compilation must proceed even while a Rust link owns the lock.
-            cc=subprocess.run([str(root/'cargo-tools/host-cc'),'-c'],capture_output=True,text=True,timeout=2)
-            assert cc.returncode==0 and 'bypassed linker lock' in cc.stdout,(cc.stdout,cc.stderr)
-            second=subprocess.Popen([str(root/'cargo-tools/target-linker')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-            if selected:
-                time.sleep(.3)
-                assert second.poll() is None,'second linker bypassed the resource lock'
-            else:
-                out,err=second.communicate(timeout=5)
-                assert second.returncode==73 and 'concurrent linker entered' in out,(out,err)
-            (state/'release').touch()
-            first_out,first_err=first.communicate(timeout=10)
-            second_out,second_err=second.communicate(timeout=10)
-            assert first.returncode==0,(first_out,first_err)
-            assert second.returncode==(0 if selected else 73),(second_out,second_err)
-            (root/'output.log').write_text(first_out+first_err+second_out+second_err)
-            result=dict(case=name,first=first.returncode,second=second.returncode,compiler=cc.returncode)
-            if selected:
-                failure=subprocess.run([str(root/'cargo-tools/host-linker'),'--status'],capture_output=True,text=True,timeout=10)
-                assert failure.returncode==29,(failure.stdout,failure.stderr)
-                result['linker_failure']=failure.returncode
-            results.append(result)
-        finally:
-            (state/'release').touch()
-            for child in (first,second):
-                if child is not None and child.poll() is None:
-                    child.terminate();child.communicate(timeout=15)
+        def run(tool,*extra):
+            return subprocess.run([str(root/'cargo-tools'/tool),*extra],capture_output=True,text=True,
+                                  timeout=30,env=environment)
+        link='link in slot' if selected else 'link without slot'
+        result=dict(case=name)
+        for tool in ('host-linker','target-linker'):
+            done=run(tool)
+            assert done.returncode==0 and done.stdout.strip()==link,(tool,done.stdout,done.stderr)
+            result[tool]=done.stdout.strip()
+        # C compilation never goes through the linker launcher.
+        cc=run('host-cc','-c')
+        assert cc.returncode==0 and cc.stdout.strip()=='compile without slot',(cc.stdout,cc.stderr)
+        failure=run('host-linker','--status')
+        assert failure.returncode==29,(failure.stdout,failure.stderr)
+        result['linker_failure']=failure.returncode
+        (root/'output.log').write_text(json.dumps(result)+'\n')
+        results.append(result)
     (args.work/'result.json').write_text(json.dumps(results,indent=2)+'\n')
-    print('Shared SDK host/target link serialization, unblocked CC, failure status and missing-launcher concurrent control passed.')
+    print('Host and target Cargo links hold a link slot, CC does not, failure status passes, and the missing-launcher control links directly.')
 
 
 if __name__=='__main__':main()

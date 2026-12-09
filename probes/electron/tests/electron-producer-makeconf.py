@@ -13,7 +13,7 @@ owner = Path(__file__).resolve().parents[1] / '../../pkgsrc/devel/electron44'
 recipe = (owner / 'Makefile').read_text()
 assert recipe.index('.include "../../mk/bsd.prefs.mk"') < recipe.index('.include "producer.mk"')
 required = ('WORKSPACE PORTS_SOURCE SDK_SOURCE HOST_PREFIX COMPILER_PREFIX SYSROOT WORK GIT '
-            'LOCK_ROOT LINK_CONTEXT TARGET PYTHON NODE_SOURCE NODE_PKGSRC V8_SOURCE '
+            'LOCK_ROOT TARGET PYTHON NODE_SOURCE NODE_PKGSRC V8_SOURCE '
             'V8_PORTS_SOURCE V8_PKGSRC PERFETTO_SOURCE PERFETTO_PORTS_SOURCE '
             'PERFETTO_ARCHIVE PERFETTO_PATCH PROTOBUF_SOURCE PROTOBUF_PORTS_SOURCE '
             'PROTOBUF_ARCHIVE PROTOBUF_PATCH ML_RUY_SOURCE ML_PTHREADPOOL_SOURCE ML_GEMMLOWP_SOURCE '

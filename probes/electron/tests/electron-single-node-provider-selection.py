@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix='electron-provider-once-') as tmp:
     sdk = {'host_prefix': SimpleNamespace(load_host_prefix=lambda *a, **k: native), 'process': Process()}
     options = SimpleNamespace(host_prefix=root, host_compiler_family='clang', git=root / 'git',
         work=root / 'work', workspace=root / 'workspace', target='amd64', compiler_family='gcc',
-        sysroot=root / 'sysroot', sdk_source=root / 'sdk', lock_root=root / 'locks', link_context=root / 'link')
+        sysroot=root / 'sysroot', sdk_source=root / 'sdk', lock_root=root / 'locks')
     providers = {'environment': {'EMBERBSD_HOST_TYPESCRIPT': '/tsc', 'EMBERBSD_HOST_ROLLUP': '/rollup'},
                  'arguments': {'emberbsd_node_provider_inputs': ['/provider'], 'fixture_arg': 'value'}}
     calls = []

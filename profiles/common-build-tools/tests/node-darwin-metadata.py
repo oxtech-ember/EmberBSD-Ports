@@ -195,11 +195,9 @@ runpy.run_path(script,run_name="__main__")
         assert 'GYP_MACOS_SDK_PATH='+str(args.sdk_root) in assignments
         assert 'GYP_XCODE_VERSION_PLIST='+str(quoted_plist) in assignments
     # GYP's install target depends on all; both phases must carry the same
-    # selected native compiler wrapper and shared heavy-link launcher.
+    # selected native compiler wrapper and shared link launcher.
     link_words = [str(args.work/'tools with spaces/python3.15'),
-                str(args.work/'SDK with spaces/scripts/link-launcher.py'),
-                '--lock-root', str(args.work/'lock root'),
-                '--context', str(args.work/'heavy link'), '--']
+                str(args.work/'SDK with spaces/scripts/link-launcher.py'), '--']
     wrapper = args.work/'compiler wrapper/bin'
     link_bmake = bmake + ['EMBERBSD_DARWIN_LINKER_LAUNCHER='+shlex.join(link_words),
                           'EMBERBSD_GCC16_LINKER_LAUNCHER=/legacy/not-selected',

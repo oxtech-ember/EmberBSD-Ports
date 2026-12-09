@@ -18,7 +18,6 @@ env = dict(os.environ, PATH=str(a.host_prefix/'bin')+':'+str(a.host_prefix/'sbin
 common = ['OPSYS=Darwin', 'USE_CROSS_COMPILE=no', f'EMBERBSD_SDK_SOURCE={a.sdk_source}',
           'EMBERBSD_RUST_COMPILER_PREFIX=/compiler', 'EMBERBSD_RUST_TARGET_SYSROOT=/sysroot',
           'EMBERBSD_RUST_MACOS_SDK=/macsdk', 'EMBERBSD_RUST_MACOS_MINIMUM=26.0',
-          'EMBERBSD_RUST_LOCK_ROOT=/locks', 'EMBERBSD_RUST_LINK_CONTEXT=/context',
           'WRKDIR=/work']
 def query(package, options=()):
     recipe = a.ports/'pkgsrc/lang'/package/'Makefile'

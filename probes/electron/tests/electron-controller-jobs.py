@@ -22,7 +22,7 @@ class Locks:
     @staticmethod
     def ContextLocks(*args, **kwargs): return nullcontext()
 base=[str(owner),'configure']
-for key in ('workspace','ports-source','host-prefix','compiler-prefix','sysroot','work','git','lock-root','link-context'):
+for key in ('workspace','ports-source','host-prefix','compiler-prefix','sysroot','work','git','lock-root'):
     base += ['--'+key,'/tmp/electron-jobs-'+key]
 base += ['--sdk-source',str(sdk),'--target','amd64']
 for extra, expected in [([],11),(['--jobs','3'],3)]:

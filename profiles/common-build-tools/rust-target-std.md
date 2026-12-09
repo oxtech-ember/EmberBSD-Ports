@@ -21,7 +21,7 @@ EmberBSD adaptations with AI assistance, not accepted upstream.
 
 Export the common recipes, select the native MAKECONF, and build the package
 for the target. The SDK source, installed native compiler prefix, target sysroot,
-macOS SDK, deployment target, shared lock root and heavy-link context are
+macOS SDK and deployment target are
 explicit inputs. The sysroot must contain the selected LLVM runtime.
 
 The exporter uses pkgsrc's `show-vars` metadata goal, and source-only fetch or
@@ -37,8 +37,6 @@ MAKECONF=/absolute/native-mk.conf bmake -C /absolute/pkgsrc/lang/rust-std-x86_64
   EMBERBSD_RUST_COMPILER_PREFIX=/absolute/host-prefix \
   EMBERBSD_RUST_TARGET_SYSROOT=/absolute/target-sysroot \
   EMBERBSD_RUST_MACOS_SDK=/absolute/MacOSX.sdk EMBERBSD_RUST_MACOS_MINIMUM=26.0 \
-  EMBERBSD_RUST_LOCK_ROOT=/absolute/shared-object-root \
-  EMBERBSD_RUST_LINK_CONTEXT=/absolute/shared-object-root/coordination/heavy-link \
   EMBERBSD_RUST_BUILD_JOBS=4 package
 ```
 
@@ -53,7 +51,7 @@ longer matches its import record, so it cannot be selected by itself.
 
 The common producer selects native and target compiler bindings separately,
 checks the host compiler and Rust version, and routes both host and target links
-through the SDK link launcher. The build checks its target libstd and a real
+through the SDK link launcher, which holds a host link slot. The build checks its target libstd and a real
 static-std consumer linked with the selected target compiler; both must depend
 on LLVM libunwind and not libgcc_s. It does not execute target code or establish
 application runtime compatibility. Normal package checks and the exact Rust
@@ -80,17 +78,8 @@ Rust target-std dependency. For Clang it also selects
 the existing `EMBERBSD_RUST_GCC_REASON` requirement remains explicit. These
 defaults do not change native `CC` or `CXX`.
 
-Set `EMBERBSD_RUST_LOCK_ROOT` and `EMBERBSD_RUST_LINK_CONTEXT` explicitly in
-the shared MAKECONF. When cross-bulk serializes heavy links, point its launcher
-at the same lock root and context so Rust and package links share one lock:
-
-```sh
-CROSS_BULK_LINK_LAUNCHER="/absolute/host-prefix/bin/python3 /absolute/EmberBSD-SDK/scripts/link-launcher.py --lock-root /absolute/shared-object-root --context /absolute/shared-object-root/coordination/heavy-link --"
-```
-
-The Python executable is from the selected native prefix. The caller chooses
-the shared lock paths; the cross profile does not infer them from a package
-work directory.
+Rust, package and cross-bulk links share the same host link slots (SDK
+`docs/link-launcher.md`); no lock paths are configured.
 
 A source-built x86_64 std and a static Rust consumer were cross-linked using
 Clang/LLVM and verified for LLVM libunwind on a Darwin arm64 host and on a

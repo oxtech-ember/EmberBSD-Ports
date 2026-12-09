@@ -8,7 +8,7 @@ import subprocess
 
 parser = argparse.ArgumentParser(description=__doc__)
 for name in ('pkgsrc', 'cc', 'ld', 'readelf', 'awk', 'patch', 'sysroot', 'work',
-             'sdk-source', 'host-prefix', 'python', 'shell', 'lock-root', 'link-context', 'filter'):
+             'sdk-source', 'host-prefix', 'python', 'shell', 'filter'):
     parser.add_argument('--' + name, type=Path, required=True)
 args = parser.parse_args()
 for name, value in vars(args).items():
@@ -42,8 +42,7 @@ source = args.work / 'dependency.c'
 source.write_text('int diagnostic_dependency(void) { return 7; }\n')
 consumer = args.work / 'consumer.c'
 consumer.write_text('extern int diagnostic_dependency(void); int use(void) { return diagnostic_dependency(); }\n')
-launcher = [str(args.python), str(args.sdk_source / 'scripts/link-launcher.py'),
-            '--lock-root', str(args.lock_root), '--context', str(args.link_context), '--']
+launcher = [str(args.python), str(args.sdk_source / 'scripts/link-launcher.py'), '--']
 cc = [str(args.cc), '--target=x86_64-unknown-netbsd', '--sysroot=' + str(args.sysroot),
       '--ld-path=' + str(args.ld), '-shared', '-nostdlib', '-fPIC']
 

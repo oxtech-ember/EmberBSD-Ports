@@ -35,10 +35,10 @@ accept explicit command prefixes with shell quoting. They apply only to Rust
 linker wrappers, before that side's CC and LDFLAGS; C/C++ compilation and archive
 commands remain independent. Empty values preserve the original direct driver.
 Native mode uses the host launcher for its package and rejects a separate target
-launcher. Cross mode keeps both selections independent. For the SDK shared
-link lock, supply the selected Python and `scripts/link-launcher.py` command,
-its explicit `--lock-root`/`--context`, and the trailing `--`. The helper does
-not discover a launcher or hold the lock around an entire Cargo build.
+launcher. Cross mode keeps both selections independent. For the SDK link
+launcher, supply the selected Python and `scripts/link-launcher.py` command
+with a trailing `--`. The helper does not discover a launcher or hold a slot
+around an entire Cargo build.
 
 `EMBER_CARGO_CONFIG` and `EMBER_CARGO_OUTPUT` default inside WRKDIR. Configuration
 runs after ordinary build dependencies and wrappers have been prepared. Fetch
@@ -188,11 +188,11 @@ native Darwin with Rust 1.99.1 and Clang 23. Cross Rust execution, Cargo's skipp
 of a real shared-library build script, and Rollup/mimalloc ABI and loader behavior
 still require their own consumer checks.
 
-The launcher process regression uses the actual shared SDK lock and observed
-link-driver fixtures. Host and target links must serialize in one context,
-C compilation must proceed while the lock is held, and linker status is retained.
-Removing only the launchers must expose concurrent entry into the fixture's
-resource. Its context is isolated from production builds; no compiler runs.
+The launcher process regression uses the real SDK link launcher and observed
+link-driver fixtures. Host and target links must hold a host link slot for
+their short fixture command; C compilation does not. Linker status is retained.
+Removing only the launchers must leave the fixture linking without a slot.
+No compiler runs.
 
 ```sh
 python3.15 -B -I -S profiles/common-build-tools/tests/cargo-linker-launcher.py \
@@ -202,7 +202,7 @@ python3.15 -B -I -S profiles/common-build-tools/tests/cargo-linker-launcher.py \
 
 The actual `cargo-cc.py` test also accepts `--linker-launcher` with the same
 explicit command prefix, so its real Rust build scripts and final native link
-can use the common resource lock while the C/C++ build-script work stays separate.
+can use the host link slots while the C/C++ build-script work stays separate.
 
 The Windows link transition is checked against actual prepared registry
 sources with `tests/windows-link-calls.py --vendor /absolute/vendor` (repeat

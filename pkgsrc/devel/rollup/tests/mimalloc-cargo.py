@@ -25,7 +25,7 @@ def module(path, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('host-prefix', 'vendor', 'rollup-source', 'mimalloc-libdir', 'sdk-root',
-                 'sdk-source', 'utility-path', 'lock-root', 'link-context', 'work'):
+                 'sdk-source', 'utility-path', 'work'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--deployment-target', required=True)
     args = parser.parse_args()
@@ -62,8 +62,7 @@ def main():
                CMAKE='/unavailable-cmake-build-script-must-be-skipped')
     env.pop('DYLD_LIBRARY_PATH', None)
     env.pop('DYLD_INSERT_LIBRARIES', None)
-    launcher = [str(prefix / 'bin/python3.15'), '-B', str(args.sdk_source / 'scripts/link-launcher.py'),
-                '--lock-root', str(args.lock_root), '--context', str(args.link_context), '--']
+    launcher = [str(prefix / 'bin/python3.15'), '-B', str(args.sdk_source / 'scripts/link-launcher.py'), '--']
     results = []
     for name in ('shared-provider', 'missing-override'):
         directory = args.work / name

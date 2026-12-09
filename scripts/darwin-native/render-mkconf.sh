@@ -17,7 +17,7 @@ for t in awk basename cat cut date dirname env expr grep head id pwd sed sort ta
   p=$P/bin/$c; [ -x $p ] || p=$P/sbin/$c; a+=(--tool $t=$p); done
 for c in cc cxx cpp; do a+=(--$c-arg=-isysroot --$c-arg $S --$c-arg=-mmacosx-version-min=15.0); done
 for c in cc cxx; do a+=(--$c-arg=--start-no-unused-arguments --$c-arg=--ld-path=$P/bin/ld64.lld --$c-arg=--end-no-unused-arguments); done
-$PY -B $B/sources/EmberBSD-SDK/scripts/prepare-darwin-bootstrap.py --sdk-source $B/sources/EmberBSD-SDK  --tool-root $P  --pkgsrc $B/work/ports-export-26518bb3/pkgsrc --makefiles $W/bound-mk --macos-sdk $S --deployment 15.0  --prefix $P --pkgdb $P/pkgdb --work-root $W --distfiles $B/distfiles --packages $B/packages/native  --output $W/mk.conf --utility-bin $W/tools --jobs 16 --cpu-budget 16  --link-python $PY --lock-root $B/work/coord/locks --heavy-link-context $B/work/coord/heavy-link "${a[@]}"
+$PY -B $B/sources/EmberBSD-SDK/scripts/prepare-darwin-bootstrap.py --sdk-source $B/sources/EmberBSD-SDK  --tool-root $P  --pkgsrc $B/work/ports-export-26518bb3/pkgsrc --makefiles $W/bound-mk --macos-sdk $S --deployment 15.0  --prefix $P --pkgdb $P/pkgdb --work-root $W --distfiles $B/distfiles --packages $B/packages/native  --output $W/mk.conf --utility-bin $W/tools --jobs 16 --cpu-budget 16  --link-python $PY "${a[@]}"
 rc=$?; [ $rc = 0 ] || exit $rc
 # Always emit the Darwin archive/TAPI/install_name tools (SDK prefix only).
 lt() { for d in $P/bin; do [ -x $d/$1 ] && { echo $d/$1; return; }; done; echo "missing $1" >&2; exit 1; }

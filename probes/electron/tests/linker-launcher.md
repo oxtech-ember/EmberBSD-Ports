@@ -29,7 +29,7 @@ add these arguments:
 
 ```gn
 concurrent_links = 1
-unbundle_linker_launcher = "\"/absolute/host/python3\" \"/absolute/SDK/scripts/link-launcher.py\" --lock-root \"/absolute/obj\" --context \"/absolute/obj/coordination/heavy-link\" --"
+unbundle_linker_launcher = "\"/absolute/host/python3\" \"/absolute/SDK/scripts/link-launcher.py\" --"
 apple_linker_launcher = unbundle_linker_launcher
 ```
 
@@ -54,7 +54,7 @@ python3 probes/electron/tests/check-linker-launcher.py --self-test
 python3 probes/electron/tests/check-linker-launcher.py \
   --before /absolute/captured-before \
   --after /absolute/captured-after \
-  --launcher '"/absolute/host/python3" "/absolute/SDK/scripts/link-launcher.py" --lock-root "/absolute/obj" --context "/absolute/obj/coordination/heavy-link" --' \
+  --launcher '"/absolute/host/python3" "/absolute/SDK/scripts/link-launcher.py" --' \
   --wrap toolchain.ninja \
   --wrap clang_arm64/toolchain.ninja
 ```

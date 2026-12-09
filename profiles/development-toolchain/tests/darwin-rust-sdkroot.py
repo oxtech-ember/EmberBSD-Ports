@@ -19,7 +19,7 @@ BINDING='ALL_ENV+= SDKROOT=${OSX_SDK_PATH:Q}\n'
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ('pkgsrc','bmake','makeconf','shell','host-prefix','sdk-source','lock-root','link-context','work'):
+    for name in ('pkgsrc','bmake','makeconf','shell','host-prefix','sdk-source','work'):
         parser.add_argument('--'+name,type=Path,required=True)
     args=parser.parse_args()
     if sys.platform!='darwin':parser.error('this runtime check requires native Darwin')
@@ -32,8 +32,7 @@ def main():
     helper=PROFILE.parent/'common-build-tools/cargo-config.py'
     spec=importlib.util.spec_from_file_location('cargo_config',helper);cargo=importlib.util.module_from_spec(spec);spec.loader.exec_module(cargo)
     prefix=args.host_prefix
-    launcher=shlex.join([str(prefix/'bin/python3.15'),'-B',str(args.sdk_source/'scripts/link-launcher.py'),
-                        '--lock-root',str(args.lock_root),'--context',str(args.link_context),'--'])
+    launcher=shlex.join([str(prefix/'bin/python3.15'),'-B',str(args.sdk_source/'scripts/link-launcher.py'),'--'])
     results=[]
     for case in ('missing-binding','selected-sdk','poisoned-inherited-sdk'):
         root=args.work/case;root.mkdir();config=root/'mk.conf'

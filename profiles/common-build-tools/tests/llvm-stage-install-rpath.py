@@ -11,7 +11,7 @@ import tempfile
 p = argparse.ArgumentParser(description=__doc__)
 for name in ('cmake', 'ninja', 'cc', 'cxx', 'ar', 'ranlib', 'install-name-tool',
              'otool', 'llvm-modules', 'prefix', 'stage-root', 'linker-adapter',
-             'python', 'link-launcher', 'lock-root', 'link-context'):
+             'python', 'link-launcher'):
     p.add_argument('--'+name, type=Path, required=True)
 p.add_argument('--jobs', type=int, required=True)
 a = p.parse_args()
@@ -44,8 +44,7 @@ install(TARGETS rpath_check rpath_lib RUNTIME DESTINATION bin LIBRARY DESTINATIO
     (src/'lib.cpp').write_text('extern "C" int rpath_value() { return 42; }\n')
     staged_prefix = a.stage_root / str(a.prefix).lstrip('/')
     staged_lib = staged_prefix/'lib'; logical_lib = a.prefix/'lib'
-    launcher = ';'.join((str(a.python), str(a.link_launcher), '--lock-root',
-                         str(a.lock_root), '--context', str(a.link_context), '--'))
+    launcher = ';'.join((str(a.python), str(a.link_launcher), '--'))
     cfg = [a.cmake, '-S', src, '-B', build, '-G', 'Ninja',
            '-DCMAKE_MAKE_PROGRAM='+str(a.ninja), '-DCMAKE_C_COMPILER='+str(a.cc),
            '-DCMAKE_CXX_COMPILER='+str(a.cxx), '-DCMAKE_AR='+str(a.ar),

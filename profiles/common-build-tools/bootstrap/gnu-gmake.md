@@ -32,7 +32,7 @@ package or claim either optional feature. Eight finite cases check version,
 compiled shell, a spaced variable, recursion through the new make, parallel
 dependencies, question mode and two real failure statuses.
 The configure and bootstrap commands are sequential. The parallel semantic
-case uses two jobs. Keep the SDK heavy-link fence around the bootstrap step.
+case uses two jobs. Its links hold SDK host link slots like any other link.
 Compiler provenance, native output, runtime closure, all process groups and
 input revalidation need actual SDK checks before initial provisioning.
 This manifest and its source checks do not qualify an ordinary toolset.

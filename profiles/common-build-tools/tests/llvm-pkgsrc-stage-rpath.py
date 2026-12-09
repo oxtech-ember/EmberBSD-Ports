@@ -11,8 +11,7 @@ import tempfile
 
 p = argparse.ArgumentParser(description=__doc__)
 for name in ('bmake', 'pkgsrc', 'makeconf', 'cmake', 'ninja', 'cxx',
-             'wrapper-config', 'otool', 'prefix', 'stage-root', 'python', 'link-launcher',
-             'lock-root', 'link-context'):
+             'wrapper-config', 'otool', 'prefix', 'stage-root', 'python', 'link-launcher'):
     p.add_argument('--'+name, type=Path, required=True)
 a = p.parse_args()
 env = dict(os.environ)
@@ -53,8 +52,7 @@ install(TARGETS probe probe_lib RUNTIME DESTINATION bin LIBRARY DESTINATION lib)
         rpath, flags = query(extra)
         build, dest = root/label, root/(label+'-dest')
         child = dict(env, LDFLAGS=flags)
-        launcher = ';'.join(str(x) for x in (a.python, a.link_launcher, '--lock-root',
-                                              a.lock_root, '--context', a.link_context, '--'))
+        launcher = ';'.join(str(x) for x in (a.python, a.link_launcher, '--'))
         run([a.cmake, '-S', src, '-B', build, '-G', 'Ninja',
              '-DCMAKE_MAKE_PROGRAM='+str(a.ninja), '-DCMAKE_CXX_COMPILER='+str(a.cxx),
              '-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY',

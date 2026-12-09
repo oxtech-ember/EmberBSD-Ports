@@ -131,7 +131,7 @@ def check_graph(before, after, wrapped, launcher, pool_name):
 
 class InvariantTests(unittest.TestCase):
     def setUp(self):
-        self.launcher = '/host/python3 /host/SDK/scripts/link-launcher.py --lock-root /obj --context /obj/heavy --'
+        self.launcher = '/host/python3 /host/SDK/scripts/link-launcher.py --'
         self.before = 'rule cxx\n  command = cxx -c source.cc\nrule alink\n  command = ar rcs lib.a\n'
         self.before += 'rule rust_rlib\n  command = rustc --crate-type=rlib\nrule rust_staticlib\n  command = rustc --crate-type=staticlib\n'
         for kind in sorted(NATIVE_LINKS):

@@ -61,8 +61,6 @@ OSX_SDK_PATH=$work/macos.sdk
 MACOSX_DEPLOYMENT_TARGET=15.0
 CC=/host/cc
 CXX=/host/cxx
-EMBERBSD_RUST_LOCK_ROOT=$work/locks
-EMBERBSD_RUST_LINK_CONTEXT=$work/locks/coordination/heavy-link
 CPPFLAGS=target-cpp
 CXXFLAGS=target-cxx
 .undef LDFLAGS
@@ -130,8 +128,6 @@ clang_sdk=$(getvar EMBERBSD_RUST_MACOS_SDK USE_CROSS_COMPILE=no) || fail 'the na
 clang_minimum=$(getvar EMBERBSD_RUST_MACOS_MINIMUM USE_CROSS_COMPILE=no) || fail 'the native Clang minimum query failed'
 native_cc=$(getvar CC USE_CROSS_COMPILE=no) || fail 'the native CC query failed'
 native_cxx=$(getvar CXX USE_CROSS_COMPILE=no) || fail 'the native CXX query failed'
-lock_root=$(getvar EMBERBSD_RUST_LOCK_ROOT USE_CROSS_COMPILE=no) || fail 'the Rust lock-root query failed'
-link_context=$(getvar EMBERBSD_RUST_LINK_CONTEXT USE_CROSS_COMPILE=no) || fail 'the Rust link-context query failed'
 [ "$clang_family" = clang ] || fail "native Rust target family did not follow Clang: $clang_family"
 [ "$clang_prefix" = "$work/host" ] || fail "native Rust compiler prefix mismatch: $clang_prefix"
 [ "$clang_sysroot" = "$work/sysroot" ] || fail "native Rust sysroot mismatch: $clang_sysroot"
@@ -139,8 +135,6 @@ link_context=$(getvar EMBERBSD_RUST_LINK_CONTEXT USE_CROSS_COMPILE=no) || fail '
 [ "$clang_minimum" = 15.0 ] || fail "native Rust deployment minimum mismatch: $clang_minimum"
 [ "$native_cc" = /host/cc ] || fail "cross profile changed native CC: $native_cc"
 [ "$native_cxx" = /host/cxx ] || fail "cross profile changed native CXX: $native_cxx"
-[ "$lock_root" = "$work/locks" ] || fail "explicit Rust lock root changed: $lock_root"
-[ "$link_context" = "$work/locks/coordination/heavy-link" ] || fail "explicit Rust link context changed: $link_context"
 gcc_family=$(getvar EMBERBSD_RUST_TARGET_COMPILER_FAMILY USE_CROSS_COMPILE=no EMBERBSD_CROSS_COMPILER_FAMILY=gcc) || fail 'the native GCC family query failed'
 gcc_sysroot=$(getvar EMBERBSD_RUST_TARGET_SYSROOT USE_CROSS_COMPILE=no EMBERBSD_CROSS_COMPILER_FAMILY=gcc) || fail 'the native GCC sysroot query failed'
 gcc_tools=$(getvar EMBERBSD_RUST_CROSS_TOOLS USE_CROSS_COMPILE=no EMBERBSD_CROSS_COMPILER_FAMILY=gcc) || fail 'the native GCC tools query failed'

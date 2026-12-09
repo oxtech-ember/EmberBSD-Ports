@@ -18,7 +18,7 @@ import tarfile
 from dist_manifest import validate_component
 
 p = argparse.ArgumentParser()
-for name in ('source', 'work', 'host-prefix', 'compiler-prefix', 'sysroot', 'sdk-source', 'lock-root', 'link-context'):
+for name in ('source', 'work', 'host-prefix', 'compiler-prefix', 'sysroot', 'sdk-source'):
     p.add_argument('--' + name, type=Path, required=True)
 p.add_argument('--bootstrap-prefix', type=Path,
                help='host prefix that supplies the pinned Rust compiler and Cargo')
@@ -40,14 +40,13 @@ if darwin_host:
         p.error('macOS deployment version must be numeric')
 elif a.macos_sdk is not None or a.macos_minimum is not None:
     p.error('--macos-sdk and --macos-minimum apply to Darwin hosts only')
-for name in ('source','work','host_prefix','compiler_prefix','sysroot','sdk_source','lock_root') + (('macos_sdk',) if darwin_host else ()):
+for name in ('source','work','host_prefix','compiler_prefix','sysroot','sdk_source') + (('macos_sdk',) if darwin_host else ()):
     path = getattr(a, name)
     if not path.is_absolute(): p.error(name + ' must be absolute')
     setattr(a, name, path.resolve(strict=True))
 if a.bootstrap_prefix is not None:
     if not a.bootstrap_prefix.is_absolute(): p.error('bootstrap-prefix must be absolute')
     a.bootstrap_prefix = a.bootstrap_prefix.resolve(strict=True)
-if not a.link_context.is_absolute(): p.error('link_context must be absolute')
 if a.runtime_base and not a.runtime_stage: p.error('--runtime-base requires --runtime-stage')
 if a.runtime_stage and a.target == 'wasm32-wasip1': p.error('WASI std has no LLVM runtime stage')
 for name in ('runtime_stage', 'runtime_base'):
@@ -69,7 +68,6 @@ if emberbsd_sdk.API_VERSION != 1 or application_toolchain.APPLICATION_TOOLCHAIN_
     raise ValueError('incompatible selected SDK API')
 if any(not Path(module.__file__).resolve().is_relative_to(a.sdk_source/'src/emberbsd_sdk') for module in modules):
     raise ValueError('SDK module origin differs from the selected source')
-a.link_context = Path(paths.canonical_new(a.link_context))
 native = host_prefix.load_host_prefix(a.host_prefix, required_roles=('python','cc','cxx','cpp','ar','sh','readelf'), compiler_family='clang')
 bootstrap_prefix = a.bootstrap_prefix or a.host_prefix
 bootstrap = host_prefix.load_host_prefix(bootstrap_prefix, required_roles=('rustc','cargo'))
@@ -149,8 +147,7 @@ common_flags = {name:[] for name in ('cppflags','cflags','cxxflags','ldflags')}
 host_tools = compiler_bindings.bind_compilers(a.work/'host-commands', commands=commands, flags=common_flags,
     python=native.tool('python'), link_flags={role:['--ld-path='+native.tool('ld')] for role in ('cc','cxx')})
 def linker_binding(name, compiler_path):
-    command = [native.tool('python'), str(a.sdk_source/'scripts/link-launcher.py'),
-               '--lock-root', str(a.lock_root), '--context', str(a.link_context), '--', compiler_path]
+    command = [native.tool('python'), str(a.sdk_source/'scripts/link-launcher.py'), '--', compiler_path]
     identity = json.dumps(command, separators=(',', ':')).encode() + Path(compiler_bindings.__file__).read_bytes()
     directory = a.work/name
     directory.mkdir(exist_ok=True)

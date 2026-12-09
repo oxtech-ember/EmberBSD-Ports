@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory(prefix='electron-context-lock-') as temp:
           '--ports-source',str(canonical_workspace),'--sdk-source',str(sdk),
           '--host-prefix',str(root/'prefix'),'--compiler-prefix',str(root/'compiler'),
           '--sysroot',str(root/'sysroot'),'--git',str(root/'git'),
-          '--lock-root',str(locks),'--link-context',str(root/'link'), '--target','amd64']
+          '--lock-root',str(locks), '--target','amd64']
     with patch.object(sys,'argv',argv), patch.object(b,'load_sdk',return_value={'process':process, 'cpu_capacity':cpu_capacity}), patch.object(b,'configure',side_effect=configure):
         b.main()
     assert len(captured)==1 and not canonical_work.exists()

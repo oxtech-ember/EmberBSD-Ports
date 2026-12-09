@@ -27,7 +27,7 @@ trap '"$HOST_PREFIX/bin/grm" -rf "$work"' EXIT HUP INT TERM
   -DCMAKE_OSX_SYSROOT="$MACOS_SDK" \
   -DCMAKE_CXX_FLAGS="--ld-path=$HOST_PREFIX/bin/ld64.lld" \
   -DCMAKE_PREFIX_PATH="$LIEF_PREFIX;$HOST_PREFIX" \
-  -DCMAKE_CXX_LINKER_LAUNCHER="$HOST_PREFIX/bin/python3.15;$SDK_SOURCE/scripts/link-launcher.py;--lock-root;$LOCK_ROOT;--context;$LOCK_ROOT/coordination/heavy-link;--"
+  -DCMAKE_CXX_LINKER_LAUNCHER="$HOST_PREFIX/bin/python3.15;$SDK_SOURCE/scripts/link-launcher.py;--"
 "$HOST_PREFIX/bin/cmake" --build "$work/build"
 DYLD_LIBRARY_PATH="$LIEF_PREFIX/lib" "$work/build/lief_header_link"
 DYLD_LIBRARY_PATH="$LIEF_PREFIX/lib" "$work/build/lief_consumer" \

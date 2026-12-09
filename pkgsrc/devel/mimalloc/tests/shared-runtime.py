@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('host-prefix', 'sdk-root', 'sdk-source', 'lock-root', 'link-context',
+    for name in ('host-prefix', 'sdk-root', 'sdk-source',
                  'include', 'override-library', 'embedding-library', 'utility-path', 'work'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--deployment-target', required=True)
@@ -139,8 +139,7 @@ def main():
     commands = [
         ('compile', [str(prefix / 'bin/clang++'), *flags, '-O2', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                      '-I' + str(args.include), '-c', str(source), '-o', str(obj)]),
-        ('link', [str(prefix / 'bin/python3.15'), '-B', str(args.sdk_source / 'scripts/link-launcher.py'),
-                  '--lock-root', str(args.lock_root), '--context', str(args.link_context), '--',
+        ('link', [str(prefix / 'bin/python3.15'), '-B', str(args.sdk_source / 'scripts/link-launcher.py'), '--',
                   str(prefix / 'bin/clang++'), *flags, '--ld-path=' + str(prefix / 'bin/ld64.lld'),
                   str(obj), '-lpthread', '-o', str(executable)])]
     results = []

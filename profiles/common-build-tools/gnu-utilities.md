@@ -75,7 +75,7 @@ Use the selected GNU make tuple, including its CLI `SHELL` binding, for every
 listed target. Keep build and host triplets explicit. Preserve release mtimes
 so these targets do not regenerate Autoconf or Automake source files.
 The consumer owns fresh source/build/output paths, resource controls, process
-logs, deadlines, read leases, heavy-link serialization, and full child drainage.
+logs, deadlines, read leases, host link slots, and full child drainage.
 
 The diffutils sequence builds generated library headers, version/path headers,
 and only `src/diff`. The inherited installed-diff-path substitution is relevant

@@ -2409,8 +2409,7 @@ def producer_inputs(options, sdk):
             environment[name] = shlex.join(['--sysroot=' + str(options.sysroot)])
     verbose_rust = sdk['process'].capture([native.tool('rustc'), '-vV'], env=environment).stdout.decode()
     environment, rust = local_module('electron_rust_policy', 'rust-policy.py').apply(environment, verbose_rust)
-    launcher = shlex.join([native.tool('python'), str(options.sdk_source / 'scripts/link-launcher.py'),
-                          '--lock-root', str(options.lock_root), '--context', str(options.link_context), '--'])
+    launcher = shlex.join([native.tool('python'), str(options.sdk_source / 'scripts/link-launcher.py'), '--'])
     values = arguments(options, native, tools, rust, launcher, providers=providers)
     apply_sanitizer_gn_args(values, bool(getattr(options, 'sanitizer_package', None)))
     if getattr(options, 'node_source', None):
@@ -5107,7 +5106,7 @@ def main():
     for phase in ('configure', 'reconfigure', 'build', 'build-test'):
         command = sub.add_parser(phase)
         for name in ('workspace', 'ports-source', 'sdk-source', 'host-prefix', 'compiler-prefix',
-                     'sysroot', 'work', 'git', 'lock-root', 'link-context'):
+                     'sysroot', 'work', 'git', 'lock-root'):
             command.add_argument('--' + name, type=Path, required=True)
         command.add_argument('--target', choices=('amd64', 'aarch64'), required=True)
         command.add_argument('--compiler-family', choices=('clang', 'gcc'), default='clang')
