@@ -26,7 +26,7 @@ def shared_export(stage, owner, git, sdk, patch):
 ''')
     calls=lambda: counter.read_text()
     sdk={}; native=SimpleNamespace(tool=lambda name:'/selected/'+name)
-    o=SimpleNamespace(ports_source=root,work=work,git='/selected/git',ml_patch='/selected/patch',ml_pkgsrc_export=stage,sdk_source='/selected/sdk',phase='configure',shared_xml=True)
+    o=SimpleNamespace(ports_source=root,work=work,git='/selected/git',ml_patch='/selected/patch',pkgsrc_export=stage,export_patch='/selected/patch',sdk_source='/selected/sdk',phase='configure',shared_xml=True)
     with patch.object(e,'selected_control_git',return_value='/selected/git'):
         catalog=e.compression_recipe_catalog(o,sdk,native,{})
         assert set(catalog['recipes'])==set(names) and len(calls())==1

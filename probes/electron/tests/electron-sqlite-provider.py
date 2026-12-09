@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix='sqlite-provider-') as temp:
     sdk={'process':SimpleNamespace(capture=lambda *a,**k:SimpleNamespace(stdout=json.dumps({'package':'databases/sqlite3','tree_sha256':'a'*64}).encode()))}
     native=SimpleNamespace(tool=lambda _: '/selected/python'); env={}
     provider.select(controller,projection,options,sdk,native,env)
-    try: provider.select(controller,projection,SimpleNamespace(sqlite_pkgsrc_export=root/'export'),sdk,native,{})
+    try: provider.select(controller,projection,SimpleNamespace(sqlite_source=src),sdk,native,{})
     except ValueError: pass
     else: raise AssertionError('partial SQLite selection accepted')
     assert 'EMBERBSD_SQLITE_SELECTION' in env

@@ -7,8 +7,7 @@ from pathlib import Path
 
 def select(controller, view, options, sdk, native, environment):
     selected = [getattr(options, name, None) for name in ('spirv_source', 'spirv_archive', 'spirv_patch')]
-    controls = (getattr(options, 'spirv_pkgsrc_export', None), getattr(options, 'spirv_export_patch', None))
-    if not any(selected) and not any(controls):
+    if not any(selected):
         return {}
     controller.require(all(selected), 'common SPIRV requires source, archive and selected patch tool')
     source, archive, patch = (Path(path).resolve(strict=True) for path in selected)
@@ -16,10 +15,8 @@ def select(controller, view, options, sdk, native, environment):
     command = [native.tool('python'), '-B', str(owner), '--sdk-source', str(options.sdk_source),
                '--git', controller.git(options.git), 'verify-source', '--source', str(source),
                '--archive', str(archive), '--patch', str(patch)]
-    if getattr(options, 'spirv_pkgsrc_export', None):
-        command += ['--pkgsrc-export', str(options.spirv_pkgsrc_export)]
-    if getattr(options, 'spirv_export_patch', None):
-        command += ['--export-patch', str(options.spirv_export_patch)]
+    if getattr(options, 'pkgsrc_export', None):
+        command += ['--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
     record = json.loads(sdk['process'].capture(command, env=controller.source_environment(environment)).stdout)
     controller.require(record.get('package') == 'parallel/spirv-tools', 'wrong common SPIRV owner')
     selection = view.selection(controller.view, sdk['sourceprep'], source)

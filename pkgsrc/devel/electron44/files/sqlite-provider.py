@@ -12,8 +12,7 @@ def select(controller, view, options, sdk, native, environment):
     require = controller.require
     selected = [getattr(options, name, None) for name in
                 ('sqlite_source', 'sqlite_archive', 'sqlite_amalgamation', 'sqlite_patch')]
-    controls = (getattr(options, 'sqlite_pkgsrc_export', None), getattr(options, 'sqlite_export_patch', None))
-    if not any(selected) and not any(controls):
+    if not any(selected):
         return None
     require(all(selected),
             'common SQLite needs source, archive, amalgamation and selected patch tool')
@@ -22,10 +21,8 @@ def select(controller, view, options, sdk, native, environment):
     command = [native.tool('python'), '-B', str(owner), '--sdk-source', str(options.sdk_source),
                '--git', controller.git(options.git), 'verify-source', '--source', str(source),
                '--archive', str(archive), '--patch', str(patch)]
-    if getattr(options, 'sqlite_pkgsrc_export', None):
-        command += ['--pkgsrc-export', str(options.sqlite_pkgsrc_export)]
-    if getattr(options, 'sqlite_export_patch', None):
-        command += ['--export-patch', str(options.sqlite_export_patch)]
+    if getattr(options, 'pkgsrc_export', None):
+        command += ['--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
     record = json.loads(sdk['process'].capture(command, env=controller.source_environment(environment)).stdout)
     selection, receipt = view.selection(controller.view, output)
     identity = receipt['identity']

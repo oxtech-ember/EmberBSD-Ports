@@ -298,14 +298,12 @@ def select_target_runtime(options, sdk):
 def sanitizer_selection(options):
     return (getattr(options, 'sanitizer_package', None),
             getattr(options, 'sanitizer_package_sha256', None),
-            getattr(options, 'sanitizer_resource', None),
-            getattr(options, 'sanitizer_pkgsrc_export', None),
-            getattr(options, 'sanitizer_export_patch', None))
+            getattr(options, 'sanitizer_resource', None))
 
 
 def sanitizer_identity(options):
     selected = sanitizer_selection(options)
-    return {'selection': [str(x) for x in selected],
+    return {'selection': [str(x) for x in (*selected, options.pkgsrc_export, options.export_patch)],
             'validator_sha256': hashlib.sha256(Path(__file__).with_name('sanitizer-diagnostic.py').read_bytes()).hexdigest()}
 
 
@@ -357,13 +355,15 @@ def target_inputs(options, sdk, native, environment, work):
                 require(Path(module.__file__).resolve() == Path(options.sdk_source).resolve(strict=True) / 'src/emberbsd_sdk' / (name + '.py'),
                         'SDK diagnostic module origin differs: ' + name)
                 diagnostic_sdk[name] = module
-            resource, provenance = sanitizer.verify(*selection[:3], diagnostic_sdk, version=compiler['version'], target=options.target)
+            resource, provenance = sanitizer.verify(*selection, diagnostic_sdk, version=compiler['version'], target=options.target)
             options._sanitizer_llvm_version = compiler['version']
+            require(options.pkgsrc_export and options.export_patch,
+                    'diagnostic sanitizer needs the selected pkgsrc export stage and its patch tool')
             selector_spec = importlib.util.spec_from_file_location('sanitizer_pkgsrc_identity', options.ports_source / 'scripts/pkgsrc-source-identity.py')
             selector = importlib.util.module_from_spec(selector_spec)
             selector_spec.loader.exec_module(selector)
-            exported = selector.shared_export(str(selection[3]), str(options.ports_source), str(options.git),
-                                              str(options.sdk_source), str(selection[4]))
+            exported = selector.shared_export(str(options.pkgsrc_export), str(options.ports_source), str(options.git),
+                                              str(options.sdk_source), str(options.export_patch))
             owner = options.ports_source / 'pkgsrc/lang/compiler-rt'
             expected = recipe_source_metadata(owner)
             validate_package_source_data(provenance, expected, exported / 'lang/compiler-rt',
@@ -1283,10 +1283,8 @@ def common_embedder_sources(options, sdk, native, environment):
         command = [native.tool('python'), '-B', str(owner), '--sdk-source', str(options.sdk_source),
                    '--git', selected_control_git(options.git), 'verify-source', '--source', str(perfetto),
                    '--archive', str(perfetto_archive), '--patch', str(perfetto_patch)]
-        if getattr(options, 'perfetto_pkgsrc_export', None):
-            command += ['--pkgsrc-export', str(options.perfetto_pkgsrc_export)]
-        if getattr(options, 'perfetto_export_patch', None):
-            command += ['--export-patch', str(options.perfetto_export_patch)]
+        if getattr(options, 'pkgsrc_export', None):
+            command += ['--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
         commands.append(('PERFETTO', command))
     if node and perfetto:
         values['node_shared_perfetto'] = True
@@ -1356,15 +1354,14 @@ def common_ml_sources(options, sdk, native, environment):
              for name in ML_PROVIDERS}
     archives = {name: getattr(options, 'ml_' + name.replace('-', '_') + '_archive', None)
                 for name in ML_PROVIDERS}
-    controls = tuple(getattr(options, name, None) for name in
-                     ('ml_patch', 'ml_export_patch', 'ml_ports_source', 'ml_pkgsrc_export'))
-    bindings = tuple(getattr(options, 'ml_' + name.replace('-', '_') + '_' + role, None)
-                     for name in ML_PROVIDERS for role in ('ports_source', 'pkgsrc_export', 'export_patch'))
+    controls = tuple(getattr(options, name, None) for name in ('ml_patch', 'ml_ports_source'))
+    bindings = tuple(getattr(options, 'ml_' + name.replace('-', '_') + '_ports_source', None)
+                     for name in ML_PROVIDERS)
     if not any(paths.values()) and not any(archives.values()) and not any(controls) and not any(bindings) and getattr(options, 'activate_common_providers', False):
         return {}
     require(all(paths.values()) and all(archives.values()) and getattr(options, 'ml_patch', None) and
-            getattr(options, 'ml_pkgsrc_export', None) and getattr(options, 'ml_ports_source', None) and
-            getattr(options, 'ml_export_patch', None),
+            getattr(options, 'pkgsrc_export', None) and getattr(options, 'ml_ports_source', None) and
+            getattr(options, 'export_patch', None),
             'Electron requires all verified common ML sources and patch tool')
     identities = {}
     for name, selected in paths.items():
@@ -1372,12 +1369,6 @@ def common_ml_sources(options, sdk, native, environment):
         kind = name if name in ('litert', 'openxla') else 'ml-sources'
         key = 'ml_' + name.replace('-', '_')
         selected_owner = getattr(options, key + '_ports_source', None)
-        selected_export = getattr(options, key + '_pkgsrc_export', None)
-        selected_export_patch = getattr(options, key + '_export_patch', None)
-        if selected_export is None and selected_owner is None:
-            selected_export = options.ml_pkgsrc_export
-        require(selected_export is not None or selected_export_patch is None,
-                'common ML export patch requires an export: ' + name)
         owner = (selected_owner or options.ml_ports_source) / 'scripts/source-inputs' / kind / 'source.py'
         require(owner.is_file(), 'common ML source owner missing: ' + name)
         command = [native.tool('python'), '-B', str(owner)]
@@ -1385,18 +1376,9 @@ def common_ml_sources(options, sdk, native, environment):
             command += ['--package', 'devel/' + name]
         command += ['--sdk-source', str(options.sdk_source), '--git', selected_control_git(options.git),
                     'verify-source', '--source', str(selected), '--archive', str(archives[name]),
-                    '--patch', str(options.ml_patch)]
-        if selected_export is not None:
-            command += ['--pkgsrc-export', str(selected_export)]
-        try:
-            result = sdk['process'].capture(command, env=source_owner_environment(environment))
-        except sdk['process'].CommandError as error:
-            # A fast-path owner needs no export check. If it falls back to the
-            # shared export, select that export's distinct patch explicitly.
-            if selected_export is None or b'shared pkgsrc export was made from different inputs' not in error.stderr:
-                raise
-            result = sdk['process'].capture(command + ['--export-patch', str(selected_export_patch or options.ml_export_patch)],
-                                             env=source_owner_environment(environment))
+                    '--patch', str(options.ml_patch),
+                    '--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
+        result = sdk['process'].capture(command, env=source_owner_environment(environment))
         record = json.loads(result.stdout.decode('utf-8', 'strict'))
         digest = record.get('tree_sha256') if isinstance(record, dict) else None
         require(record.get('package') == 'devel/' + name and isinstance(digest, str) and
@@ -1660,10 +1642,9 @@ def compression_recipe_catalog(options, sdk, native, environment):
         return previous
     require(getattr(options, 'phase', '') != 'build',
             'common compression owner inputs changed; reconfigure required')
-    stage = getattr(options, 'ml_pkgsrc_export', None)
-    require(stage, 'common compression recipes read the shared pkgsrc export stage (--ml-pkgsrc-export)')
-    output = Path(selector.shared_export(stage, owner, git, options.sdk_source,
-                                         getattr(options, 'ml_export_patch', None) or options.ml_patch))
+    stage = getattr(options, 'pkgsrc_export', None)
+    require(stage and options.export_patch, 'common compression recipes read the shared pkgsrc export stage (--pkgsrc-export)')
+    output = Path(selector.shared_export(stage, owner, git, options.sdk_source, options.export_patch))
     recipes = {name: recipe_source_metadata(output/name, allow_empty_patches=True) for name in packages}
     return {'version': 1, 'identities': identities, 'recipes': recipes}
 
@@ -2581,14 +2562,14 @@ def producer_inputs(options, sdk):
     values.update(common_ml_sources(options, sdk, native, environment))
     if not getattr(options, 'activate_common_providers', False):
         common_boringssl_source(options, sdk, native, environment)
-        if any(getattr(options, name, None) for name in ('ots_source', 'ots_archive', 'ots_patch', 'ots_pkgsrc_export', 'ots_export_patch')):
+        if any(getattr(options, name, None) for name in ('ots_source', 'ots_archive', 'ots_patch')):
             ots_view = local_module('electron_ots_source_view', 'ots-source-view.py')
             values.update(local_module('electron_ots_provider', 'ots-provider.py').select(
                 types.SimpleNamespace(require=require, git=selected_control_git,
                                       source_environment=source_owner_environment,
                                       view=local_module('electron_protobuf_source_view', 'protobuf-source-view.py')),
                 ots_view, options, sdk, native, environment))
-        if any(getattr(options, name, None) for name in ('leveldb_source', 'leveldb_archive', 'leveldb_patch', 'leveldb_pkgsrc_export', 'leveldb_export_patch')):
+        if any(getattr(options, name, None) for name in ('leveldb_source', 'leveldb_archive', 'leveldb_patch')):
             leveldb_view = local_module('electron_leveldb_source_view', 'leveldb-source-view.py')
             values.update(local_module('electron_leveldb_provider', 'leveldb-provider.py').select(
                 types.SimpleNamespace(require=require, git=selected_control_git,
@@ -2604,7 +2585,7 @@ def producer_inputs(options, sdk):
                                       source_environment=source_owner_environment,
                                       view=local_module('electron_protobuf_source_view', 'protobuf-source-view.py')),
                 spirv_view, options, sdk, native, environment))
-        if any(getattr(options, name, None) for name in ('sqlite_source', 'sqlite_archive', 'sqlite_amalgamation', 'sqlite_patch', 'sqlite_pkgsrc_export', 'sqlite_export_patch')):
+        if any(getattr(options, name, None) for name in ('sqlite_source', 'sqlite_archive', 'sqlite_amalgamation', 'sqlite_patch')):
             sqlite_view = local_module('electron_sqlite_source_view', 'sqlite-source-view.py')
             local_module('electron_sqlite_provider', 'sqlite-provider.py').select(
                 types.SimpleNamespace(require=require, validate_package_source=validate_package_source,
@@ -5134,26 +5115,22 @@ def main():
         for name in ('macos-sdk', 'xcode-version-plist', 'gcc-os-tools', 'target-runtime-stage', 'target-runtime-base', 'host-runtime-root', 'protoc-runtime-view',
                      'host-buildlink-pkgsrc', 'host-buildlink-stage-root',
                      'host-buildlink-base-makeconf', 'host-buildlink-bmake-mk',
-                     'ots-source', 'ots-archive', 'ots-patch', 'ots-pkgsrc-export', 'ots-export-patch',
-                     'leveldb-source', 'leveldb-archive', 'leveldb-patch', 'leveldb-pkgsrc-export', 'leveldb-export-patch',
-                     'spirv-source', 'spirv-archive', 'spirv-patch', 'spirv-pkgsrc-export', 'spirv-export-patch',
+                     'ots-source', 'ots-archive', 'ots-patch',
+                     'leveldb-source', 'leveldb-archive', 'leveldb-patch',
+                     'spirv-source', 'spirv-archive', 'spirv-patch',
                      'sqlite-source', 'sqlite-archive', 'sqlite-amalgamation', 'sqlite-patch',
-                     'sqlite-pkgsrc-export', 'sqlite-export-patch',
                      'protobuf-source', 'protobuf-ports-source', 'protobuf-archive', 'protobuf-patch',
                      'node-source', 'node-pkgsrc', 'node-ports-source', 'gyp-source', 'gyp-pkgsrc', 'perfetto-source', 'perfetto-ports-source',
-                     'perfetto-archive', 'perfetto-patch', 'perfetto-pkgsrc-export', 'perfetto-export-patch', 'v8-source', 'v8-ports-source', 'v8-pkgsrc',
+                     'perfetto-archive', 'perfetto-patch', 'v8-source', 'v8-ports-source', 'v8-pkgsrc',
                      'v8-metagen-libclang-so', 'v8-metagen-bindings-dir', 'v8-metagen-runtime-view',
-                     'host-tool-runtime-view', 'boringssl-source', 'boringssl-archive', 'ml-patch', 'ml-pkgsrc-export', 'ml-ports-source', 'ml-export-patch', *( 'ml-' + name + '-' + role for name in ML_PROVIDERS for role in ('source', 'archive'))):
+                     'host-tool-runtime-view', 'boringssl-source', 'boringssl-archive', 'ml-patch', 'ml-ports-source', 'pkgsrc-export', 'export-patch', *( 'ml-' + name + '-' + role for name in ML_PROVIDERS for role in ('source', 'archive'))):
             command.add_argument('--' + name, type=Path)
         command.add_argument('--sanitizer-package', type=Path)
         command.add_argument('--sanitizer-package-sha256')
         command.add_argument('--sanitizer-resource', type=Path)
-        command.add_argument('--sanitizer-pkgsrc-export', type=Path)
-        command.add_argument('--sanitizer-export-patch', type=Path)
         command.add_argument('--v8-metagen-runtime-extra', type=Path, action='append', default=[])
         for provider in ML_PROVIDERS:
-            for role in ('ports-source', 'pkgsrc-export', 'export-patch'):
-                command.add_argument('--ml-' + provider + '-' + role, type=Path)
+            command.add_argument('--ml-' + provider + '-ports-source', type=Path)
         command.add_argument('--host-buildlink-host-toolchain', action='store_true')
         command.add_argument('--perfetto-scoped-runtime', action='store_true')
         command.add_argument('--node-scoped-runtime', action='store_true')
@@ -5223,6 +5200,8 @@ def main():
         if options.phase == 'prepare':
             print('Materialized source files:', prepare(options))
         else:
+            require(bool(options.pkgsrc_export) == bool(options.export_patch),
+                    '--pkgsrc-export and --export-patch (the stage\'s patch tool) are selected together')
             sdk = load_sdk(options.sdk_source)
             options.jobs = sdk['cpu_capacity'].resolve_jobs(options.jobs)
             options.build_test = options.phase == 'build-test'
@@ -5263,23 +5242,22 @@ def main():
                             options.protobuf_ports_source, options.protobuf_archive, options.protobuf_patch,
                             options.node_source, options.node_pkgsrc, options.node_ports_source, options.gyp_source, options.gyp_pkgsrc, options.perfetto_source,
                             options.perfetto_ports_source, options.perfetto_archive, options.perfetto_patch,
-                            options.perfetto_pkgsrc_export, options.perfetto_export_patch,
                             options.v8_source, options.v8_ports_source, options.v8_pkgsrc,
                             options.v8_metagen_libclang_so, options.v8_metagen_bindings_dir, options.v8_metagen_runtime_view,
                             options.target_runtime_stage, options.target_runtime_base, options.host_runtime_root, options.protoc_runtime_view,
                             options.sanitizer_package, options.sanitizer_resource,
-                            options.sanitizer_pkgsrc_export, options.sanitizer_export_patch,
+                            options.pkgsrc_export, options.export_patch,
                             options.host_prefix, options.sysroot, options.host_buildlink_pkgsrc,
                             getattr(options, 'test_fonts_source', None),
                             options.boringssl_source, options.boringssl_archive,
-                            options.ots_source, options.ots_archive, options.ots_patch, options.ots_pkgsrc_export, options.ots_export_patch,
-                            options.leveldb_source, options.leveldb_archive, options.leveldb_patch, options.leveldb_pkgsrc_export, options.leveldb_export_patch,
-                            options.spirv_source, options.spirv_archive, options.spirv_patch, options.spirv_pkgsrc_export, options.spirv_export_patch,
+                            options.ots_source, options.ots_archive, options.ots_patch,
+                            options.leveldb_source, options.leveldb_archive, options.leveldb_patch,
+                            options.spirv_source, options.spirv_archive, options.spirv_patch,
                             options.sqlite_source, options.sqlite_archive, options.sqlite_amalgamation,
-                            options.sqlite_patch, options.sqlite_pkgsrc_export, options.sqlite_export_patch,
-                            options.host_buildlink_stage_root, options.ml_patch, options.ml_pkgsrc_export, options.ml_ports_source, options.ml_export_patch,
+                            options.sqlite_patch,
+                            options.host_buildlink_stage_root, options.ml_patch, options.ml_ports_source,
                             *(getattr(options, 'ml_' + name.replace('-', '_') + '_' + role)
-                              for name in ML_PROVIDERS for role in ('source', 'archive', 'ports_source', 'pkgsrc_export', 'export_patch')))
+                              for name in ML_PROVIDERS for role in ('source', 'archive', 'ports_source')))
                 shared = [key for key in context_keys(*selected, *origin_roots) if key not in exclusive]
                 if options.build_test:
                     options.diagnostic_inputs = context_keys(

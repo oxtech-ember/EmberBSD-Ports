@@ -10,7 +10,7 @@ m.apply_sanitizer_gn_args(gn,True)
 assert gn['is_official_build'] is False and gn['is_asan'] is True and gn['is_ubsan'] is True
 assert 'use_allocator_shim' not in gn and 'use_partition_alloc_as_malloc' not in gn
 assert 'is_ubsan_vptr' not in gn
-opts=SimpleNamespace(sanitizer_package=Path('/package'),sanitizer_package_sha256='a'*64,sanitizer_resource=Path('/resource'),sanitizer_pkgsrc_export=Path('/export'),sanitizer_export_patch=Path('/patch'),compiler_family='clang',target='amd64',phase='build',build_test=False,build_after_reconfigure=False)
+opts=SimpleNamespace(sanitizer_package=Path('/package'),sanitizer_package_sha256='a'*64,sanitizer_resource=Path('/resource'),pkgsrc_export=Path('/export'),export_patch=Path('/patch'),compiler_family='clang',target='amd64',phase='build',build_test=False,build_after_reconfigure=False)
 sdk={'targets':SimpleNamespace(target_definition=lambda target:{})}
 def refused(fn):
  try:fn()
@@ -19,7 +19,7 @@ def refused(fn):
 refused(lambda:m.target_inputs(opts,sdk,None,{},Path('/work')))
 saved={'environment':{'EMBERBSD_DIAGNOSTIC_SANITIZER':json.dumps(m.sanitizer_identity(opts),sort_keys=True)}}
 m.require_sanitizer_continuation(saved,opts)
-omit=SimpleNamespace(sanitizer_package=None,sanitizer_package_sha256=None,sanitizer_resource=None,sanitizer_pkgsrc_export=None,sanitizer_export_patch=None)
+omit=SimpleNamespace(sanitizer_package=None,sanitizer_package_sha256=None,sanitizer_resource=None,pkgsrc_export=None,export_patch=None)
 refused(lambda:m.require_sanitizer_continuation(saved,omit))
 refused(lambda:m.require_sanitizer_continuation({'environment':{}},opts))
 with tempfile.TemporaryDirectory() as td:
@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as td:
  marker.write_text(json.dumps({'test_target':m.SERIAL_TEST_LABEL,'sanitizer':{'bad':True},'test_fonts_source':'/fonts'}))
  refused(lambda:m.initial_configuration_selection(opts))
  opts.sanitizer_package=None;opts.sanitizer_package_sha256=None;opts.sanitizer_resource=None
- opts.sanitizer_pkgsrc_export=None;opts.sanitizer_export_patch=None;opts.test_target=None;opts.test_fonts_source=None
+ opts.pkgsrc_export=None;opts.export_patch=None;opts.test_target=None;opts.test_fonts_source=None
  marker.unlink();assert m.initial_configuration_selection(opts)=={'test_target':None,'sanitizer':None,'test_fonts_source':None}
 with tempfile.TemporaryDirectory() as td:
  recipe=Path(td);(recipe/'patches').mkdir();(recipe/'patches/patch-one').write_text('patch');(recipe/'distinfo').write_text('dist')
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as td:
  m.validate_package_source_data(metadata,expected,recipe,distinfo=True,package_path='lang/compiler-rt')
  refused(lambda:m.validate_package_source_data(metadata.replace(expected['patches']['patch-one'],'0'*64),expected,recipe,distinfo=True,package_path='lang/compiler-rt'))
 opts.sanitizer_package=Path('/package');opts.sanitizer_package_sha256='a'*64;opts.sanitizer_resource=Path('/resource')
-opts.sanitizer_pkgsrc_export=Path('/export');opts.sanitizer_export_patch=Path('/patch')
+opts.pkgsrc_export=Path('/export');opts.export_patch=Path('/patch')
 opts.phase='reconfigure';opts.build_after_reconfigure=True
 refused(lambda:m.target_inputs(opts,sdk,None,{},Path('/work')))
 print('PASS: production build, omitted options and existing work rejected')
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as td:
                          sdk_source=root,host_prefix=root,target='amd64',test_target=m.SERIAL_TEST_LABEL,test_fonts_source=root/'fonts',
                          resume_configure=False,retry_configure=False,
                          sanitizer_package=None,sanitizer_package_sha256=None,sanitizer_resource=None,
-                         sanitizer_pkgsrc_export=None,sanitizer_export_patch=None)
+                         pkgsrc_export=None,export_patch=None)
  native=SimpleNamespace(tool=lambda name:'/selected/'+name)
  active=[];validations=[]
  @contextmanager
