@@ -584,8 +584,6 @@ on a stale order that names the GCC16 packages.
 that order asks for the build options of each dependency once and writes
 the same order as without the cache, and that fetch reuses the cache only
 while the MAKECONF is unchanged.
-`scripts/tests/cross-bulk-build-queries.sh NEW_OUTPUT PKGPATH...` counts
-the bmake runs of a serial build: three for a new package, one for a done one.
 The build resolves its logical-CPU capacity through the selected SDK;
 `CROSS_BULK_CPUS=N` passes an explicit capacity to that resolver. It runs
 `CROSS_BULK_JOBS` packages at once, by default half the selected CPU capacity.
