@@ -202,15 +202,10 @@ class InstallerPolicyTests(unittest.TestCase):
         exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
         originals = {name: (SOURCE / 'upstream/pkgsrc' / name).read_text()
                      for name in (module.RECIPE, module.PROGRAM)}
-        new = module.replay(originals, module.PATCH.read_text())[module.RECIPE]
-        old_patch = SOURCE / 'profiles/common-build-tools/patches/pkgsrc-bsdinstall-native-shell.patch'
-        old = module.replay(originals, old_patch.read_text())[module.RECIPE]
+        recipe = module.replay(originals, module.PATCH.read_text())[module.RECIPE]
         include = '.include "../../mk/bsd.prefs.mk"'
-        guard = '.if defined(EMBERBSD_BSDINSTALL_SHELL)'
-        self.assertLess(new.index(include), new.index(guard))
-        # This source check compares the former early placement with the repaired order.
-        if old != new:
-            self.assertLess(old.index(guard), old.index(include))
+        selection = '_EMBER_BSDINSTALL_SHELL= ${EMBERBSD_BSDINSTALL_SHELL:U${TOOLS_PLATFORM.sh}}'
+        self.assertLess(recipe.index(include), recipe.index(selection))
 
 
 if __name__ == '__main__':
