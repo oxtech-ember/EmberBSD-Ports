@@ -65,7 +65,8 @@ plist-fixture:
                'ML_ML_DTYPES_ARCHIVE','ML_NEON2SSE_ARCHIVE','ML_FXDIV_ARCHIVE','ML_FFT2D_ARCHIVE',
                'ML_LITERT_ARCHIVE','ML_OPENXLA_ARCHIVE', 'BORINGSSL_SOURCE', 'BORINGSSL_ARCHIVE',
                'ML_LITERT_PORTS_SOURCE')
-    variables.update({key:str(root/key.lower()) for key in ml_keys})
+    stage_keys = ('PKGSRC_EXPORT','EXPORT_PATCH')
+    variables.update({key:str(root/key.lower()) for key in (*ml_keys, *stage_keys)})
     env=dict(os.environ,PHASE_RECORD=str(record))
     env.pop('MAKE_JOBS',None)
     def run(target, values=variables, **extra):
@@ -82,7 +83,7 @@ plist-fixture:
         # These appear in the source-defined optional mapping order.
         for key in ('COMPILER_FAMILY','MACOS_SDK','PROTOBUF_SOURCE','PROTOBUF_PORTS_SOURCE',
                     'PROTOBUF_ARCHIVE','PROTOBUF_PATCH','PERFETTO_SOURCE','PERFETTO_PORTS_SOURCE',
-                    'PERFETTO_ARCHIVE','PERFETTO_PATCH','MACOS_MINIMUM',*ml_keys):
+                    'PERFETTO_ARCHIVE','PERFETTO_PATCH',*stage_keys,'MACOS_MINIMUM',*ml_keys):
             result += ['--'+key.lower().replace('_','-'),variables[key]]
         result += ['--shared-undici','--shared-abseil','--shared-icu','--shared-re2']
         if phase=='build': result += ['--keep-going','0']
