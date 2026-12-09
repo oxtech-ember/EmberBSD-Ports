@@ -3,6 +3,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 """Check parallel stage metadata collection before SDK stage locking."""
 
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -93,6 +94,19 @@ class StageLockCollectionTests(unittest.TestCase):
                 raise SystemExit(0)
             if not varnames:
                 print(''); raise SystemExit(0)
+            stage_lock = os.environ.get('TEST_EXPORT_LOCK')
+            if stage_lock:
+                with open(stage_lock, 'r+') as reader:
+                    if not os.path.samestat(os.fstat(8), os.fstat(reader.fileno())):
+                        raise RuntimeError('The child did not inherit the export lock')
+                    try:
+                        fcntl.flock(reader, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        pass
+                    else:
+                        raise RuntimeError('The child can take an exclusive stage lock')
+                    fcntl.flock(reader, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                    pathlib.Path(os.environ['TEST_EXPORT_OBSERVED']).touch()
             query_started = time.monotonic()
             counter = pathlib.Path(os.environ['TEST_COUNTER'])
             lock_path = pathlib.Path(str(counter) + '.lock')
@@ -173,7 +187,7 @@ class StageLockCollectionTests(unittest.TestCase):
             raise SystemExit(97)
         '''))
 
-    def run_build(self, fail_path='', package=None):
+    def run_build(self, fail_path='', package=None, shell=None, extra_env=None):
         env = dict(os.environ)
         env.update({
             'BMAKE': str(self.fake_bmake), 'MAKECONF': str(self.makeconf),
@@ -189,9 +203,44 @@ class StageLockCollectionTests(unittest.TestCase):
             'TEST_SLOW_PATHS': 'text/beta text/gamma', 'TEST_SLOW_QUERY_DELAY': '.40',
         })
         operation = ['package', package] if package else ['build', str(self.state / 'order')]
-        return subprocess.run([str(self.scripts / 'cross-bulk.sh'), *operation, str(self.state)], env=env,
+        command = [str(self.scripts / 'cross-bulk.sh'), *operation, str(self.state)]
+        if shell:
+            env['CROSS_BULK_SHELL'] = shell
+            command.insert(0, shell)
+        env.update(extra_env or {})
+        return subprocess.run(command, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                               timeout=60)
+
+    def test_holds_export_inode_during_child_queries_and_releases_it(self):
+        shell = os.environ.get('CROSS_BULK_TEST_SHELL') or shutil.which('mksh') or shutil.which('sh')
+        self.assertIsNotNone(shell)
+        stage = self.root / 'pkgsrc-stage' / ('a' * 64)
+        stage.mkdir(parents=True)
+        self.pkgsrc.rename(stage / 'pkgsrc')
+        self.pkgsrc = stage / 'pkgsrc'
+        (stage / 'pkgsrc-export.json').write_text('{}')
+        lock = stage.parent / ('.lock-' + stage.name)
+        lock.touch()
+        inode = lock.stat()
+        observed = self.root / 'export-lock-observed'
+        helper = SOURCE.with_name('pkgsrc-export-stage.py')
+        shutil.copy2(helper, self.scripts / helper.name)
+        result = self.run_build(shell=shell, extra_env={
+            'TEST_EXPORT_LOCK': str(lock),
+            'TEST_EXPORT_OBSERVED': str(observed),
+        })
+        self.assertEqual(result.returncode, 97, result.stdout)
+        self.assertTrue(observed.is_file(), result.stdout)
+        with lock.open('r+') as reader:
+            self.assertTrue(os.path.samestat(inode, os.fstat(reader.fileno())))
+            fcntl.flock(reader, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+        # A keyed tree that lost its receipt must not run as a plain tree.
+        (stage / 'pkgsrc-export.json').unlink()
+        result = self.run_build(shell=shell, extra_env={'PKGSRCDIR': str(self.pkgsrc) + '/.'})
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn('Cannot hold the pkgsrc export stage', result.stdout)
 
     def test_collects_independent_roles_in_parallel_and_preserves_lock_order(self):
         result = self.run_build()

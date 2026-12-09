@@ -181,14 +181,19 @@ def prepare(root_directory, git, patch, sdk_source, root=PORTS):
     inputs = fingerprint_inputs(git, patch, root)
     key = fingerprint(inputs)
     final = stages / key
+    open_lock = _selector(root).open_stage_lock
     if os.path.lexists(final):
-        verify(final, git, patch, sdk_source, root)
-        return final, True
+        lock = open_lock(final, fcntl.LOCK_SH)
+        try:
+            if os.path.lexists(final):
+                verify(final, git, patch, sdk_source, root)
+                return final, True
+        finally:
+            os.close(lock)
     # One exporter per fingerprint: a concurrent run waits here and then
     # finds the stage. The lock file stays; it holds no data.
-    lock = os.open(stages / f'.lock-{key}', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    lock = open_lock(final, fcntl.LOCK_EX, os.O_RDWR, 0o600)
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
         if os.path.lexists(final):
             verify(final, git, patch, sdk_source, root)
             return final, True
@@ -228,15 +233,14 @@ def _size(path):
     return total
 
 
-def _remove_unheld(stages, key, path):
+def _remove_unheld(stages, key, path, open_lock):
     """Remove PATH if the stage lock of KEY is free; return the bytes freed or None."""
     lock_path = stages / f'.lock-{key}'
-    lock = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o644)
     try:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return None
+        lock = open_lock(stages / key, fcntl.LOCK_EX | fcntl.LOCK_NB, os.O_RDWR)
+    except BlockingIOError:
+        return None
+    try:
         size = 0
         if os.path.lexists(path):
             size = _size(path)
@@ -267,6 +271,7 @@ def prune(root_directory, git, patch, root=PORTS):
     if not stages.is_absolute() or not stages.is_dir():
         raise ValueError('pkgsrc export stage root must be an absolute directory')
     current = fingerprint(fingerprint_inputs(git, patch, root))
+    open_lock = _selector(root).open_stage_lock
     removed, busy, freed = [], [], 0
     for entry in sorted(stages.iterdir()):
         name = entry.name
@@ -285,7 +290,7 @@ def prune(root_directory, git, patch, root=PORTS):
                 continue
         else:
             continue
-        size = _remove_unheld(stages, key, path)
+        size = _remove_unheld(stages, key, path, open_lock)
         if size is None:
             busy.append(name)
         else:
@@ -297,6 +302,8 @@ def prune(root_directory, git, patch, root=PORTS):
 def hold_fd(descriptor):
     """Take the shared stage lock on a descriptor that the caller keeps open."""
     fcntl.flock(descriptor, fcntl.LOCK_SH)
+    if not os.fstat(descriptor).st_nlink:
+        raise ValueError('pkgsrc export stage lock was removed before the reader acquired it')
 
 
 def main(argv=None):

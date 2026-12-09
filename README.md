@@ -961,9 +961,14 @@ build disks with identical trees. Use one `ROOT` per host for all tasks, for exa
 PATCH` checks this). A stage is never updated in place; a task that needs to
 change recipes commits them and prepares the new fingerprint.
 
-A reader holds the shared lock `ROOT/.lock-FINGERPRINT` while it uses a stage:
-the Python readers take it when they verify the stage, and `cross-bulk.sh`
-takes it for a `PKGSRCDIR` inside a stage, for the whole run and its children.
+A reader holds the shared lock `ROOT/.lock-FINGERPRINT` while it uses a stage.
+Python readers take it before verifying the stage. For a staged `PKGSRCDIR`,
+`cross-bulk.sh` asks the selected bmake for its Python. This bootstrap query
+can check the native tools. With the lock held, the controller checks the
+receipt, verifies the native tools and runs the package operation. Its workers
+inherit the lock.
+If prune removed the selected stage before the lock was acquired, run
+`prepare` again and use the directory it returns.
 `scripts/pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH`
 removes every stage except the current fingerprint, and the partial exports of
 ended processes, but only a stage whose lock it can take exclusively at once.

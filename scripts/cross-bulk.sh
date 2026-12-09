@@ -215,31 +215,6 @@ refresh_native_tools()
     "$@" -C "$PKGSRCDIR/pkgtools/pkg_install" EMBERBSD_NATIVE_TOOLSET_REFRESH=yes \
         show-var VARNAME=EMBERBSD_NATIVE_TOOLSET_VERIFIED < /dev/null
 }
-if [ "$mode" = deps ] && [ -n "${CROSS_BULK_NATIVE:-}" ]; then
-    native=$CROSS_BULK_NATIVE
-else
-    native=$(refresh_native_tools "$BMAKE") || {
-        echo 'The native host prefix selection failed verification' >&2
-        exit 2
-    }
-fi
-unset CROSS_BULK_NATIVE
-[ -n "$native" ] || { echo 'The MAKECONF has no native host prefix selection' >&2; exit 2; }
-
-# A PKGSRCDIR of a shared export stage stays while this run reads it. The run
-# holds the stage's shared lock on descriptor 8, which every child inherits;
-# scripts/pkgsrc-export-stage.py prune skips a held stage. The stage is
-# checked again after the lock is held, in case a prune removed it first.
-stage_tree=$(cd "$PKGSRCDIR/.." && pwd -P)
-if [ -f "$stage_tree/pkgsrc-export.json" ]; then
-    exec 8>> "$(dirname "$stage_tree")/.lock-$(basename "$stage_tree")" || {
-        echo "The pkgsrc export stage $stage_tree has no lock" >&2; exit 2; }
-    stage_python=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" EMBERBSD_NATIVE_TOOLSET_VERIFIED="$native" \
-        show-var VARNAME=EMBERBSD_HOST_PYTHON < /dev/null) &&
-        "$stage_python" -B "$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py" hold-fd 8 &&
-        [ -f "$stage_tree/pkgsrc-export.json" ] || {
-        echo "Cannot hold the pkgsrc export stage $stage_tree" >&2; exit 2; }
-fi
 
 cache=$state/build-options
 cachearg=
@@ -3579,26 +3554,65 @@ drain_trash()
     (set +e; trash_lowprio; trash_pass) < /dev/null > /dev/null 2>&1 || :
 }
 
-case "$mode" in
-    order) order ;;
-    selected-order) selected_order ;;
-    selected-build) selected_build ;;
-    deps)
-        native_info
-        case "$list" in
-            *'|'*) key=${list%%\|*}; path=${list#*\|} ;;
-            *) key=$(echo "$list" | tr / _); path=$list ;;
-        esac
-        if [ -n "${CROSS_BULK_VARS_CONTEXT:-}" ] &&
-            [ "${CROSS_BULK_VARS_CACHE:-yes}" != no ]; then
-            vars_cache=$(dirname "$state")/vars
-            mkdir -p "$vars_cache"
-            case "$path" in *@native) vars_context="$CROSS_BULK_VARS_CONTEXT|native" ;; *) vars_context="$CROSS_BULK_VARS_CONTEXT|target" ;; esac
-        fi
-        node_deps "$path" > "$state/$key.tmp" 2> "$state/$key.err" &&
-            mv "$state/$key.tmp" "$state/$key.deps" ;;
-    fetch) fetch ;;
-    build) build ;;
-    package|package-install|patch-refresh|buildlink-refresh) package_install_one ;;
-    *) echo "Unknown mode: $mode" >&2; exit 2 ;;
+run_bulk()
+{
+    if [ "$mode" = deps ] && [ -n "${CROSS_BULK_NATIVE:-}" ]; then
+        native=$CROSS_BULK_NATIVE
+    else
+        native=$(refresh_native_tools "$BMAKE") || {
+            echo 'The native host prefix selection failed verification' >&2
+            exit 2
+        }
+    fi
+    unset CROSS_BULK_NATIVE
+    [ -n "$native" ] || { echo 'The MAKECONF has no native host prefix selection' >&2; exit 2; }
+
+    case "$mode" in
+        order) order ;;
+        selected-order) selected_order ;;
+        selected-build) selected_build ;;
+        deps)
+            native_info
+            case "$list" in
+                *'|'*) key=${list%%\|*}; path=${list#*\|} ;;
+                *) key=$(echo "$list" | tr / _); path=$list ;;
+            esac
+            if [ -n "${CROSS_BULK_VARS_CONTEXT:-}" ] &&
+                [ "${CROSS_BULK_VARS_CACHE:-yes}" != no ]; then
+                vars_cache=$(dirname "$state")/vars
+                mkdir -p "$vars_cache"
+                case "$path" in *@native) vars_context="$CROSS_BULK_VARS_CONTEXT|native" ;; *) vars_context="$CROSS_BULK_VARS_CONTEXT|target" ;; esac
+            fi
+            node_deps "$path" > "$state/$key.tmp" 2> "$state/$key.err" &&
+                mv "$state/$key.tmp" "$state/$key.deps" ;;
+        fetch) fetch ;;
+        build) build ;;
+        package|package-install|patch-refresh|buildlink-refresh) package_install_one ;;
+        *) echo "Unknown mode: $mode" >&2; exit 2 ;;
+    esac
+}
+
+pkgsrc_path=$(CDPATH= cd -P "$PKGSRCDIR" && pwd -P)
+stage_tree=${pkgsrc_path%/*}
+stage_tree=${stage_tree:-/}
+stage_name=${stage_tree##*/}
+# A pruned ROOT/FINGERPRINT/pkgsrc must never enter the plain-tree path.
+keyed_stage=no
+case "$stage_name" in
+    *[!0123456789abcdef]*) ;;
+    *) if [ "${#stage_name}" -eq 64 ] && [ "${pkgsrc_path##*/}" = pkgsrc ]; then keyed_stage=yes; fi ;;
 esac
+if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
+    # Open descriptor 8 on the group so mksh passes it to the lock helper
+    # and to the workers. With a separate exec redirection it is close-on-exec.
+    {
+        stage_python=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
+            show-var VARNAME=EMBERBSD_HOST_PYTHON < /dev/null) &&
+            "$stage_python" -B "$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py" hold-fd 8 &&
+            [ -f "$stage_tree/pkgsrc-export.json" ] || {
+            echo "Cannot hold the pkgsrc export stage $stage_tree" >&2; exit 2; }
+        run_bulk
+    } 8>> "${stage_tree%/*}/.lock-$stage_name"
+else
+    run_bulk
+fi

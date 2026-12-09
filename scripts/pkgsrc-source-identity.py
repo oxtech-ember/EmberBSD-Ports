@@ -653,6 +653,23 @@ def stage_lock(directory):
     return directory.parent / f'.lock-{directory.name}'
 
 
+def open_stage_lock(directory, operation, access=os.O_RDONLY, mode=0o644):
+    """Return a locked descriptor for the current lock file of this stage."""
+    import fcntl
+    path = stage_lock(directory)
+    while True:
+        descriptor = os.open(path, access | os.O_CREAT | os.O_NOFOLLOW, mode)
+        try:
+            fcntl.flock(descriptor, operation)
+            if os.fstat(descriptor).st_nlink:
+                return descriptor
+        except BaseException:
+            os.close(descriptor)
+            raise
+        # Prune unlinked the file before we acquired its lock. Open it again.
+        os.close(descriptor)
+
+
 def hold_stage(directory):
     """Hold the stage's shared lock until this process and its children end.
 
@@ -661,8 +678,7 @@ def hold_stage(directory):
     build started from this process keeps the stage too.
     """
     import fcntl
-    descriptor = os.open(stage_lock(directory), os.O_RDONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)
-    fcntl.flock(descriptor, fcntl.LOCK_SH)
+    descriptor = open_stage_lock(directory, fcntl.LOCK_SH)
     os.set_inheritable(descriptor, True)
     _STAGE_HOLDS.append(descriptor)
 

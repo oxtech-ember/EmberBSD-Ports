@@ -10,12 +10,15 @@ Two runs that prepare a new fingerprint at once export it once.
 Prune keeps the current stage and every stage a reader holds, and removes
 the other stages and the partial exports of ended processes.
 """
+import fcntl
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
+from unittest.mock import patch as mock_patch
 
 if len(sys.argv) != 4:
     raise SystemExit(__doc__)
@@ -55,11 +58,10 @@ if __name__ == '__main__':
     with open({str(runs)!r}, 'a') as stream:
         stream.write('run\\n')
 ''')
-(fixture / 'scripts/pkgsrc-source-identity.py').write_text(r"""
-SHARED_EXPORT_FORMAT = 'emberbsd-pkgsrc-shared-export'
-SHARED_EXPORT_VERSION = 5
-import json, subprocess, sys
-from pathlib import Path
+identity = fixture / 'scripts/pkgsrc-source-identity.py'
+shutil.copy2(root / 'scripts/pkgsrc-source-identity.py', identity)
+with identity.open('a') as stream:
+    stream.write(r"""
 
 def create_shared_export(directory, root, git, sdk_source, patch):
     directory = Path(directory)
@@ -199,8 +201,17 @@ holder = subprocess.Popen(['/bin/sh', '-c', 'exec 8>> "$1" && "$2" -B "$3" hold-
                            str(fixture / 'scripts/pkgsrc-export-stage.py')],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 assert holder.stdout.readline() == 'held\n'
-pruned = run(*stage, 'prune', str(stages), '--sdk-source', str(work), '--git', git, '--patch', patch, check=False)
-assert pruned.returncode == 0, pruned.stderr
+queued_lock = stages / f'.lock-{old[1]}'
+with queued_lock.open('rb') as waiting:
+    pruned = run(*stage, 'prune', str(stages), '--sdk-source', str(work), '--git', git, '--patch', patch, check=False)
+    assert pruned.returncode == 0, pruned.stderr
+    # A later prepare can create a new lock with the same name.
+    with queued_lock.open('xb') as replacement:
+        assert not os.path.samestat(os.fstat(waiting.fileno()), os.fstat(replacement.fileno()))
+        stale = subprocess.run([*stage, 'hold-fd', str(waiting.fileno())], pass_fds=(waiting.fileno(),),
+                               capture_output=True, text=True, timeout=10)
+        assert stale.returncode == 1 and 'lock was removed' in stale.stderr, stale
+    queued_lock.unlink()
 report = json.loads(pruned.stdout)
 assert report['current'] == current and report['busy'] == [held], report
 assert set(report['removed']) == set(old[1:]) | {dead.name} and report['freed_bytes'] > 0, report
@@ -211,4 +222,24 @@ again = json.loads(run(*stage, 'prune', str(stages), '--sdk-source', str(work), 
 assert again['removed'] == [held] and again['busy'] == [], again
 assert sorted(p.name for p in stages.iterdir()) == sorted([current, f'.lock-{current}'])
 assert prepare() == dict(results[0], reused=True)
+
+# Prune may unlink a file between a reader's open and flock. A reader that
+# opens its own lock must retry on the file for the new generation.
+lock_path = stages / f'.lock-{current}'
+open_stage_lock = runpy.run_path(str(identity))['open_stage_lock']
+real_flock = fcntl.flock
+def replace_on_first_flock(descriptor, operation):
+    if os.path.samestat(os.fstat(descriptor), original_lock):
+        lock_path.unlink()
+        lock_path.touch()
+    return real_flock(descriptor, operation)
+
+original_lock = lock_path.stat()
+with mock_patch.object(fcntl, 'flock', replace_on_first_flock):
+    descriptor = open_stage_lock(stages / current, fcntl.LOCK_SH)
+try:
+    assert os.path.samestat(os.fstat(descriptor), lock_path.stat())
+    assert not os.path.samestat(os.fstat(descriptor), original_lock)
+finally:
+    os.close(descriptor)
 print('pkgsrc export stage: reuse, invalidation and prune checked')
