@@ -1050,8 +1050,7 @@ to the shared export root and `--perfetto-export-patch` to its patch tool; the
 corresponding profile variables are `EMBERBSD_ELECTRON_PERFETTO_PKGSRC_EXPORT`
 and `EMBERBSD_ELECTRON_PERFETTO_EXPORT_PATCH`. OTS accepts the same selection
 through `EMBERBSD_ELECTRON_OTS_PKGSRC_EXPORT` and `EMBERBSD_ELECTRON_OTS_EXPORT_PATCH`.
-The caller holds the export root's `.pkgsrc-update.lock` shared throughout use;
-the export writer holds it exclusively. The selector does not acquire this lock.
+A stage is never written after it is published, so no lock is taken.
 Each producer verifies its source and recipe inputs; the local source view only
 connects the selected trees. Native generator actions may select the same runtime with
 `--node-scoped-runtime` and `--perfetto-scoped-runtime` alongside

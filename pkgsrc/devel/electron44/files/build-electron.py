@@ -6,7 +6,6 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
-import fcntl
 import importlib
 import importlib.util
 import json
@@ -14,7 +13,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import stat
 import sys
 import types
 import tempfile
@@ -295,24 +293,6 @@ def select_target_runtime(options, sdk):
     else:
         runtime = sdk['application_toolchain'].load_clang_runtime(str(options.sysroot), target=options.target)
     return stage, base, runtime
-
-
-@contextmanager
-def sanitizer_export_guard(options):
-    export = getattr(options, 'sanitizer_pkgsrc_export', None)
-    if export is None:
-        yield
-        return
-    path = Path(export) / '.pkgsrc-update.lock'
-    fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
-    try:
-        require(stat.S_ISREG(os.fstat(fd).st_mode), 'invalid sanitizer export lock')
-        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        require(not os.path.lexists(Path(export) / '.pkgsrc-update-incomplete'),
-                'sanitizer pkgsrc export update incomplete')
-        yield
-    finally:
-        os.close(fd)
 
 
 def sanitizer_selection(options):
@@ -5307,8 +5287,7 @@ def main():
                         *(v for k, v in vars(options).items()
                           if isinstance(v, Path) and k != 'diagnostic_output'))
                 with sdk['process'].ContextLocks(shared, str(options.lock_root), shared=True):
-                    with sanitizer_export_guard(options):
-                        {'configure': configure, 'reconfigure': reconfigure, 'build': build}[options.phase](options)
+                    {'configure': configure, 'reconfigure': reconfigure, 'build': build}[options.phase](options)
     except Exception as error:
         parser.exit(1, 'Electron ' + options.phase + ' failed: ' + str(error) + '\n')
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check diagnostic selection and new-work guards before producer mutation."""
-import argparse, fcntl, importlib.util, json, tempfile, types
+import argparse, importlib.util, json, tempfile, types
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--owner',type=Path,required=True);a=p.parse_args()
 spec=importlib.util.spec_from_file_location('electron',a.owner/'build-electron.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -34,23 +34,13 @@ with tempfile.TemporaryDirectory() as td:
  opts.sanitizer_pkgsrc_export=None;opts.sanitizer_export_patch=None;opts.test_target=None;opts.test_fonts_source=None
  marker.unlink();assert m.initial_configuration_selection(opts)=={'test_target':None,'sanitizer':None,'test_fonts_source':None}
 with tempfile.TemporaryDirectory() as td:
- opts.sanitizer_pkgsrc_export=Path(td)
- lock=Path(td)/'.pkgsrc-update.lock';lock.touch()
- with lock.open('r') as handle:
-  fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
-  try:
-   with m.sanitizer_export_guard(opts):pass
-  except BlockingIOError:pass
-  else:raise AssertionError('concurrent export update accepted')
- with m.sanitizer_export_guard(opts):pass
- (Path(td)/'.pkgsrc-update-incomplete').touch()
- refused(lambda: m.sanitizer_export_guard(opts).__enter__())
-with tempfile.TemporaryDirectory() as td:
  recipe=Path(td);(recipe/'patches').mkdir();(recipe/'patches/patch-one').write_text('patch');(recipe/'distinfo').write_text('dist')
  expected=m.recipe_source_metadata(recipe)
  metadata='lang/compiler-rt/distinfo: '+expected['distinfo']+'\nlang/compiler-rt/patches/patch-one: '+expected['patches']['patch-one']+'\n'
  m.validate_package_source_data(metadata,expected,recipe,distinfo=True,package_path='lang/compiler-rt')
  refused(lambda:m.validate_package_source_data(metadata.replace(expected['patches']['patch-one'],'0'*64),expected,recipe,distinfo=True,package_path='lang/compiler-rt'))
+opts.sanitizer_package=Path('/package');opts.sanitizer_package_sha256='a'*64;opts.sanitizer_resource=Path('/resource')
+opts.sanitizer_pkgsrc_export=Path('/export');opts.sanitizer_export_patch=Path('/patch')
 opts.phase='reconfigure';opts.build_after_reconfigure=True
 refused(lambda:m.target_inputs(opts,sdk,None,{},Path('/work')))
 print('PASS: production build, omitted options and existing work rejected')
