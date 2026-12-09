@@ -11,7 +11,8 @@
 # packages finish but starts no new one, and
 # a package gets one build run (package-install) after show-vars and clean,
 # a leaf of the order (j) is only packaged, and a later order that needs it
-# installs its verified archive.
+# installs its verified archive; a verified archive replaces another
+# installed version of its package.
 # Usage: cross-bulk-parallel.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { [ "$#" = 2 ] && { [ "$2" = --ninja-tail ] || [ "$2" = --ninja-replace ] || [ "$2" = --ninja-drain ]; }; } || {
@@ -132,7 +133,12 @@ case "\${ref##*/}" in
         if [ -n "\${TAIL_PKG_INFO:-}" ]; then exec "\$TAIL_PKG_INFO" -K "\$TAIL_WORK/real-db" "\$@"; fi ;;
 esac
 case "\$1" in
-    -e) [ -f "$out/registrations/\$2" ] && echo "\$2" ;;
+    -e)
+        [ -f "$out/registrations/\$2" ] && { echo "\$2"; exit 0; }
+        # BASE_PKG_INFO=yes: a PKGBASE matches any installed version.
+        [ "\${BASE_PKG_INFO:-}" = yes ] || exit 1
+        for f in "$out/registrations/\$2"-[0-9]*; do [ -f "\$f" ] && { echo "\${f##*/}"; exit 0; }; done
+        exit 1 ;;
     -q) case "\$3" in /*) cat "\$3" ;; *) cat "$out/registrations/\$3" ;; esac ;;
     *) exit 1 ;;
 esac
@@ -247,6 +253,11 @@ case "\$target" in
     real-package-install)
         name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
         \$add -K \$out/target-db \$pkg || exit 1
+        cp \$out/packages/All/\$name.tgz \$out/registrations/\$name ;;
+    replace-names) ;;
+    replace-destdir)
+        name=\$pkg-\$(cat \$dir/version 2> /dev/null || echo 1.0)
+        rm -f \$out/registrations/\$pkg-[0-9]*
         cp \$out/packages/All/\$name.tgz \$out/registrations/\$name ;;
     replace) "\$CROSS_BULK_TEST_HOST_PYTHON" -B "\$CROSS_BULK_TEST_NINJA_PROBE" replace "\$pkg" "\$jobs" ;;
     package-install)
@@ -587,6 +598,16 @@ bulk_expected_failure
 grep -q '^t/a a-1.1 ' "$out/state/done" || fail "no record of a-1.1: $(cat "$out/state/done")"
 [ "$(cat "$out/packages/All/b-1.0.tgz")" = '@name b-1.0' ] || fail 'changed archive was trusted'
 rm "$out/tree/t/a/version"
+
+# Its verified a-1.0 archive replaces the other installed version a-1.1
+# (pkg_add -U) without a build.
+rm "$out/registrations/a-1.0"
+: > "$out/calls"
+BASE_PKG_INFO=yes bulk_expected_failure
+[ "$(calls a)" = 0 ] || fail "a-1.0 with a verified archive was built again over a-1.1: $(calls a) bmake runs"
+grep -q "/t/a .*replace-destdir" "$out/calls" || fail 'a-1.0 did not replace a-1.1 from its archive'
+[ -f "$out/registrations/a-1.0" ] && [ ! -e "$out/registrations/a-1.1" ] ||
+    fail "installed a: $(ls "$out/registrations")"
 
 # A skipped prerequisite blocks its dependent even without a failed package.
 rm "$out/tree/t/f/fail"

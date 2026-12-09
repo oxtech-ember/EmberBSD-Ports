@@ -2459,7 +2459,9 @@ reuse_key()
 # An archive is current when the key store maps the current reuse key to
 # this PKGNAME and to the archive bytes. A leaf of the order (package_only)
 # is only packaged. A package that another package needs is installed from
-# that verified archive when it is not installed yet.
+# that verified archive when it is not installed yet; another installed
+# version is replaced from it (pkgsrc replace-destdir, pkg_add -U), alone
+# (see exclusive), with the replace bookkeeping in a scratch WRKDIR.
 source_archive_current()
 {
     [ -n "$inputs_digest" ] && [ -f "$package_file" ] || return 1
@@ -2476,18 +2478,32 @@ source_archive_current()
     if [ "${package_only:-no}" != yes ]; then
         set -f
         if ! $target_pkg_info -e "$name" > /dev/null; then
-            # Another installed version is replaced by an ordinary build.
-            if [ -n "$base" ] && $target_pkg_info -e "$base" > /dev/null 2>&1; then set +f; return 1; fi
-            set +f
-            echo "$path: installing the verified archive $package_file" >> "$log"
-            target_install_bmake real-package-install -C "$PKGSRCDIR/$path" \
-                "STAGE_PKGFILE=$package_file" >> "$log" 2>&1 || return 1
+            if [ -n "$base" ] && $target_pkg_info -e "$base" > /dev/null 2>&1; then
+                set +f
+                echo "$path: replacing the installed $base with the verified archive $package_file" >> "$log"
+                exclusive "$key" archive_replace >> "$log" 2>&1 || return 1
+            else
+                set +f
+                echo "$path: installing the verified archive $package_file" >> "$log"
+                target_install_bmake real-package-install -C "$PKGSRCDIR/$path" \
+                    "STAGE_PKGFILE=$package_file" >> "$log" 2>&1 || return 1
+            fi
         fi
         set +f
     fi
     mkdir -p "$state/source-inputs" &&
         printf '%s %s %s %s\n' "$name" "$sac_archive" "$inputs_digest" "$sac_deps" > "$state/source-inputs/$key.tmp" &&
         mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key"
+}
+
+archive_replace()
+{
+    ar_work=$run/$key.replace-work
+    mkdir -p "$ar_work" &&
+        target_install_bmake replace-names -C "$PKGSRCDIR/$path" "WRKDIR=$ar_work" &&
+        target_install_bmake replace-destdir -C "$PKGSRCDIR/$path" "WRKDIR=$ar_work" \
+            "STAGE_PKGFILE=$package_file" &&
+        rm -rf "$ar_work"
 }
 
 provider_inputs()
