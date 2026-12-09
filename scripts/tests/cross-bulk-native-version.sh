@@ -42,6 +42,8 @@ v cmake native PKGNAME cmake-1.0
 cat > "$out/pkg_info" <<'WRAP'
 #!/bin/sh
 db=$2 pattern=$4
+# -q -Q PROVIDES: the packages provide no shared library.
+[ "$3" != -q ] || exit 0
 case "$pattern" in
     clang-23.1.4nb9) [ -f "$db/$pattern" ] || exit 1; echo "$pattern"; exit 0 ;;
     *'>='*) base=${pattern%%>=*} want=${pattern#*>=} ;;
@@ -103,8 +105,9 @@ case "\$target" in
         esac ;;
     show-vars) for n in \$varnames; do value \$n; done ;;
     clean) ;;
-    # build makes the package of a node to replace first (see exclusive).
-    package) ;;
+    # build makes the package of a node to replace first (see exclusive); a
+    # target leaf is only packaged.
+    package) mkdir -p \$out/packages/All; echo \$pkg > \$out/packages/All/\$(value PKGNAME).tgz ;;
     install|replace)
         name=\$(value PKGNAME)
         if [ \$target = replace ] && [ \$pkg = clang ]; then
