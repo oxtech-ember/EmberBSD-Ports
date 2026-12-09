@@ -581,11 +581,14 @@ dependents are blocked. The guard scans the compiler, dependency and flag
 variables of PKGPATH for GCC16 references. `cross-bulk-parallel.sh` uses
 a recording bmake and private package databases to test how fetch and build
 handle a skipped package in a stale order.
-`scripts/tests/cross-bulk-options-cache.sh NEW_OUTPUT PKGPATH...` checks that
+`scripts/tests/cross-bulk-options-cache.sh NEW_OUTPUT` checks that
 a serial order queries each dependency once per role and produces the same
 graph as an uncached order. Parallel workers can both query a cold entry
 before either writes it. The fixture also checks that fetch reuses the cache
 only while the MAKECONF is unchanged.
+It is a fixture: a recording bmake on a small tree of two roots with one
+shared uninstalled dependency stands in for pkgsrc, so the result does not
+depend on what the real sysroot has installed.
 The build resolves its logical-CPU capacity through the selected SDK;
 `CROSS_BULK_CPUS=N` passes an explicit capacity to that resolver. It runs
 `CROSS_BULK_JOBS` packages at once, by default half the selected CPU capacity.
