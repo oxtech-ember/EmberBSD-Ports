@@ -169,7 +169,8 @@ case "\$target" in
         : > "\$work/.depends"
         : > "\$work/.rdepends"
         if [ "\$had_package_cookie" = no ]; then
-            printf '@name %s-1.0\n' "\$pkg" > "$out/packages/All/\$pkg-1.0.tgz"
+            # A registration names its prefix, the parent of its database.
+            printf '@cwd %s\n@name %s-1.0\n' "$out" "\$pkg" > "$out/packages/All/\$pkg-1.0.tgz"
             if [ "\$pkg" = app ]; then
                 printf 'full\tdep>=1\t../../cat/dep\n' > "\$work/.depends"
                 printf 'full\tdep>=1\tdep-1.0\n' > "\$work/.rdepends"
@@ -191,7 +192,7 @@ case "\$target" in
         fi
         cp "$out/packages/All/\$pkg-1.0.tgz" "\$db/\$pkg-1.0/+CONTENTS"
         if [ "\$pkg" = toold ] && [ "\$cross" = yes ]; then
-            printf '@name %s-1.0\\nbin/toold\\n' "\$pkg" > "\$db/\$pkg-1.0/+CONTENTS"
+            printf '@cwd %s\\n@name %s-1.0\\nbin/toold\\n' "$out" "\$pkg" > "\$db/\$pkg-1.0/+CONTENTS"
         fi
         echo OPSYS=NetBSD > "\$db/\$pkg-1.0/+BUILD_INFO" ;;
     *) echo "unknown target: \$target" >&2; exit 2 ;;
@@ -402,7 +403,7 @@ rm -rf "$legacy_app"
 retain_app_objects
 : > "$out/targets"
 mkdir "$out/target-db/replacement-1.0"
-echo '@name replacement-1.0' > "$out/target-db/replacement-1.0/+CONTENTS"
+printf '@cwd %s\n@name replacement-1.0\n' "$out" > "$out/target-db/replacement-1.0/+CONTENTS"
 echo 'OPSYS=NetBSD' > "$out/target-db/replacement-1.0/+BUILD_INFO"
 : > "$legacy_app/.configure_makevars.mk"
 : > "$out/new-provider"
