@@ -37,6 +37,8 @@ v perl target PKGNAME perl-5.44.0nb10
 cat > "$out/pkg_info" <<'WRAP'
 #!/bin/sh
 db=$2 pattern=$4
+# -q -Q PROVIDES: the packages provide no shared library.
+[ "$3" != -q ] || exit 0
 case "$pattern" in
     *'>='*) base=${pattern%%>=*} want=${pattern#*>=} ;;
     *) base=$pattern want= ;;
@@ -44,8 +46,8 @@ esac
 for f in "$db/$base"-[0-9]*; do
     [ -e "$f" ] || continue
     have=${f##*/}; have=${have#"$base"-}
-    [ -z "$want" ] && exit 0
-    [ "$(printf '%s\n%s\n' "$want" "$have" | sort -V | tail -n 1)" = "$have" ] && exit 0
+    [ -z "$want" ] && { echo "${f##*/}"; exit 0; }
+    [ "$(printf '%s\n%s\n' "$want" "$have" | sort -V | tail -n 1)" = "$have" ] && { echo "${f##*/}"; exit 0; }
 done
 exit 1
 WRAP
@@ -112,6 +114,8 @@ case "\$target" in
     show-vars) for n in \$varnames; do value \$n; done ;;
     clean) ;;
     package)
+        # A leaf is only packaged: its build is the package target.
+        work build
         echo \$pkg > \$out/packages/All/\$(value PKGNAME).tgz ;;
     package-install|install)
         name=\$(value PKGNAME)
