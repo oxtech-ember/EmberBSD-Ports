@@ -1,0 +1,16 @@
+Bump pkg_install: pkg_add meets REQUIRES of a versioned library by its
+SONAME and minor (pkgsrc-pkg-install-soname-requires.patch).
+
+Origin: EmberBSD contributors (AI-assisted); not submitted upstream.
+
+--- a/pkgtools/pkg_install/Makefile
++++ b/pkgtools/pkg_install/Makefile
+@@ -7,7 +7,7 @@
+ # change in the pkg_* tools that pkgsrc relies on for proper operation.
+ 
+ PKGNAME=		pkg_install-${VERSION}
+-PKGREVISION=		27	# Recognize the OpenLDAP Public License 2.8.
++PKGREVISION=		28	# Meet REQUIRES of a library by its SONAME and minor.
+ CATEGORIES=		pkgtools
+ 
+ MAINTAINER=		agc@NetBSD.org
