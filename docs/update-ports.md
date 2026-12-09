@@ -266,16 +266,17 @@ status, logs, packages, and required regressions. The plan's waves express
 ordering; they do not allocate build resources or grant installation permission.
 
 The separate `scripts/cross-bulk.sh` helper has a different resume contract.
-Its `done` records compare package names and output hashes, without binding build
-inputs. Those records cannot qualify reuse under an update plan. Use the SDK
+It reuses an archive by its reuse key (`PACKAGES/reuse-keys`: recipe digest,
+provider interfaces and target ABI), not by an SDK receipt. Its records cannot
+qualify reuse under an update plan. Use the SDK
 receipts as success evidence for this workflow. Keep bulk `done` entries scoped
 to the separate cross-bulk resume contract.
 
 For successive groups that share a `WRKOBJDIR`, pass the same absolute
 `MAKECONF` path and reuse its `PACKAGES` directory. Cross-bulk includes the
-path and contents of external makefiles in the build-input key. Copying the
-configuration to each group's directory changes the key and can recompile
-completed objects. Give each group its own roots file and state directory.
+path and the shell commands of external makefiles, and the evaluated variables,
+in the reuse key. Copying the configuration to each group's directory can change
+the key and recompile completed objects. Give each group its own roots file and state directory.
 Use that group's `packaged` receipts to select archives from the shared directory.
 
 For a fresh control build, use cross-bulk directly; the graph exporter and SDK

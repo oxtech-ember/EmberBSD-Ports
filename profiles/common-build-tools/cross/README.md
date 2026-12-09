@@ -1082,8 +1082,10 @@ of a shared stage (below).
 Leaves of the build graph, target packages that no other package of the
 order needs, are only packaged (`package`, not `package-install`). When a
 later order needs one, its verified archive is installed (pkgsrc
-`real-package-install` with that archive) instead of being built. A package
-whose other version is installed is built and replaced as before.
+`real-package-install` with that archive) instead of being built. When the
+sysroot holds another version of the package, the verified archive replaces it
+(pkgsrc `replace-names` and `replace-destdir`, `pkg_add -U`), alone like every
+replace; nothing is built.
 
 An S3 publisher that shares this store uploads, for each key record, the
 record (`reuse-keys/KEY`: `PKGNAME SHA256`) next to the archive it names, and

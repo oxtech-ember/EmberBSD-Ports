@@ -1052,8 +1052,7 @@ version. It also checks an export when given its path.
 `python3 scripts/tests/test_check_cross_revisions.py` tests it.
 
 A package revision (`PKGREVISION`, the `nbN` of the package name) causes a
-rebuild: binary reuse and the `STATE/done` records compare the full package
-name. Change it only when the installed files of that package change for the
+rebuild: the full package name is part of the reuse key. Change it only when the installed files of that package change for the
 role and architecture that are built: a patch or recipe change in the
 compiled source, new options, flags or configure arguments, a dependency
 whose ABI changed, or a changed `PLIST`, install script or file. When the
