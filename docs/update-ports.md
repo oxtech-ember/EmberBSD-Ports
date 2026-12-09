@@ -164,7 +164,9 @@ supported case is a pkgsrc target shared-library package at a single prefix.
 An unknown format or installation hook leaves compatibility unqualified.
 
 `changed_files` distinguishes a change to a generator or a static archive
-from one confined to package administration data. A result of
+from one confined to package administration data. `abi` is the ABI diff that
+decides consumer rebuilds and revision bumps; see
+[the reuse key](../profiles/common-build-tools/cross/README.md#reuse-key). A result of
 `same_provider_inputs` still requires the consumer's version constraints to
 match and the ordinary producer state to refer to the actual archive.
 Distributing archives uses the signed release path.
@@ -267,7 +269,7 @@ ordering; they do not allocate build resources or grant installation permission.
 
 The separate `scripts/cross-bulk.sh` helper has a different resume contract.
 It reuses an archive by its reuse key (`PACKAGES/reuse-keys`: recipe digest,
-provider interfaces and target ABI), not by an SDK receipt. Its records cannot
+provider ABI and target ABI), not by an SDK receipt. Its records cannot
 qualify reuse under an update plan. Use the SDK
 receipts as success evidence for this workflow. Keep bulk `done` entries scoped
 to the separate cross-bulk resume contract.

@@ -1077,11 +1077,12 @@ Do not change a revision for:
 
 `cross-bulk.sh` reuses a package by its key: the recipe digest (evaluated
 build variables, the recipe's own files and the statements of shared
-makefiles), the interfaces of its providers and the target ABI. A comment in a
-shared makefile rebuilds nothing; a library provider that
-was rebuilt or updated without an interface change rebuilds no consumer. A new
-version or revision of a provider with an executable (a build tool such as
-`moc`) rebuilds its consumers.
+makefiles), the ABI of its providers and the target ABI. A comment in a
+shared makefile rebuilds nothing; a library provider that was rebuilt or
+updated without an ABI change (SONAME, exported symbols, header, pkg-config,
+libtool and CMake statements; its own version does not count) rebuilds no
+consumer. A new version or revision of a provider that runs on the build host
+(a build tool such as `moc`) rebuilds its consumers.
 When an external change that the key does not see requires new objects,
 change the recipe. Use `>=` dependency patterns where the ABI permits: the
 dependency patterns are part of the key. See

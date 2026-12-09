@@ -61,6 +61,20 @@ class Archives(unittest.TestCase):
                 self.assertFalse(result['same_provider_inputs'])
                 self.assertEqual(result['changed_files'], [name])
 
+    def test_abi_diff(self):
+        baseline = self.archive(1)
+        same = comparison.compare(baseline, self.archive(2))['abi']
+        self.assertEqual((same['changed'], same['consumers'], same['files']), (False, 'keep', []))
+        added = comparison.compare(baseline, self.archive(2, changed={
+            'lib/libx.so.1': shared_object('libx.so.1', [('x', 2, 0), ('y', 2, 0)])}))['abi']
+        self.assertEqual((added['consumers'], added['symbols_added'], added['symbols_removed'],
+                          added['consumer_revision_bump']), ('rebuild', 1, 0, False))
+        renamed = comparison.compare(baseline, self.archive(2, changed={
+            'lib/libx.so.1': shared_object('libx.so.2', [('x', 2, 0)])}))['abi']
+        self.assertEqual((renamed['removed_library_names'], renamed['consumer_revision_bump']), (['libx.so.1'], True))
+        header = comparison.compare(baseline, self.archive(2, changed={'include/x.h': b'header /* note */'}))['abi']
+        self.assertEqual(header['consumers'], 'keep')
+
     def test_registered_links_match_archived_links(self):
         baseline = self.archive(1, link='libx.so.1')
         self.assertTrue(comparison.compare(baseline, self.archive(2, link='libx.so.1'))['same_provider_inputs'])

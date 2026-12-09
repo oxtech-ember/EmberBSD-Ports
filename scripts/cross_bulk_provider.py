@@ -1,30 +1,38 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-"""Fingerprint the interface of the installed providers of one package.
+"""Fingerprint the application binary interface of the installed providers of one package.
 
-A consumer is built again only when the interface of a provider changed, not
-when the provider was merely rebuilt or got a new version. The interface of
-an installed package is:
+A consumer is built again only when the ABI of a provider changed, not when
+the provider was merely rebuilt or got a new version. The interface of an
+installed package is:
 
 * each ELF shared object: its SONAME and its exported dynamic symbols with
   their versions, types and bindings, and the sizes of exported data;
 * each Mach-O dylib: its install name, compatibility version and exported
   symbols;
-* each ELF or Mach-O executable: its path, and the full package name
-  (version and revision) of its package: a build tool such as moc can change
-  its output without an interface change;
-* every other file (headers, pkg-config and CMake exports, libtool archives,
-  static libraries, objects, data): its full content and execute bits;
-* documentation (share/doc, man, info, gtk-doc, locale): nothing;
+* each ELF or Mach-O executable: its path; for a provider that runs on the
+  build host (a tool, a bootstrap tool or any provider of a native build),
+  also the full package name (version and revision) of its package: a build
+  tool such as moc can change its output without an interface change;
+* public headers (include/ and *.h): their C tokens, without comments,
+  whitespace and the values of object-like version macros;
+* pkg-config files, libtool archives and CMake files: their statements,
+  without comment lines, and without the libtool current, age and revision;
+* every other file (static libraries, objects, data): its full content and
+  execute bits; documentation (share/doc, man, info, gtk-doc, locale):
+  nothing;
 * symbolic links: their targets;
 * the package base name, the ABI fields of +BUILD_INFO (ABI, OPSYS,
   OS_VERSION, MACHINE_ARCH, OBJECT_FMT, LOCALBASE, PKGPATH, PROVIDES) and
   the install scripts.
 
-For a package without executables, the version, PKGREVISION, dependency
-patterns, build dates and the bytes of shared objects are not part of it. Every registered file is checked against
-its recorded MD5 checksum first; a difference is an error.
+The package's own version is no part of the interface: in paths, link
+targets, PROVIDES and text content it is replaced by a token, and so are the
+minor numbers of a shared object file name after its major (libfoo.so.1.2.3
+is libfoo.so.1, libfoo.1.2.3.dylib is libfoo.1.dylib); the SONAME itself is
+kept. Every registered file is checked against its recorded MD5 checksum
+first; a difference is an error.
 """
 import argparse
 import hashlib
@@ -36,13 +44,58 @@ import struct
 import sys
 import tempfile
 
-SCHEMA = 'provider-interface-v2'
+SCHEMA = 'provider-interface-v3'
 ABI_FIELDS = ('ABI=', 'LOCALBASE=', 'OPSYS=', 'OS_VERSION=', 'MACHINE_ARCH=', 'OBJECT_FMT=', 'PKGPATH=',
               'PROVIDES=')
 DOCUMENTATION = ('share/doc/', 'share/man/', 'man/', 'share/info/', 'info/', 'share/gtk-doc/',
                  'share/locale/')
 METADATA = ('+COMMENT', '+DESC', '+BUILD_VERSION', '+BUILD_INFO', '+SIZE_PKG', '+SIZE_ALL',
             '+DISPLAY', '+MTREE_DIRS', '+INSTALL', '+DEINSTALL', '+REQUIRED_BY', '+PRESERVE', '+INSTALLED_INFO')
+
+
+DEVELOPMENT = ('.pc', '.la', '.cmake')
+HEADERS = ('.h', '.hh', '.hpp', '.hxx', '.inl')
+SHARED_MINOR = re.compile(rb'(\.so\.[0-9]+)(?:\.[0-9]+)+(?![0-9A-Za-z])|(\.[0-9]+)(?:\.[0-9]+)+(\.dylib)(?![0-9A-Za-z])')
+C_TOKEN = re.compile(rb'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+VERSION_MACRO = re.compile(rb'^(#\s*define\s+(\w+))(?:\s.*)?$', re.M)
+VERSION_NAME = re.compile(rb'(?i:version)|_VER(?:_|$)')
+LIBTOOL_NUMBERS = re.compile(rb'^(current|age|revision)=')
+TOKEN = b'@VERSION@'
+
+
+def own_version(name):
+    """The version of a package name without its nb revision, as bytes."""
+    return re.sub(r'nb[0-9]+$', '', name.rpartition('-')[2]).encode()
+
+
+def unversioned(data, version):
+    """Replace the package's own version and shared object minor numbers by tokens."""
+    data = SHARED_MINOR.sub(lambda m: m.group(1) or m.group(2) + m.group(3), data)
+    # A short number without a dot (a single release counter) would match
+    # unrelated numbers; such a version stays in the interface.
+    if b'.' in version or len(version) >= 4:
+        data = re.sub(rb'(?<![0-9A-Za-z.])' + re.escape(version) + rb'(?![0-9A-Za-z]|\.[0-9])', TOKEN, data)
+    return data
+
+
+def _statements(lines):
+    return b'\n'.join(line for line in (b' '.join(line.split()) for line in lines) if line)
+
+
+def text_interface(relative, data, version):
+    """The interface of a text file: development files by their statements."""
+    text = relative.as_posix()
+    if '/include/' in '/' + text or text.endswith(HEADERS):
+        data = C_TOKEN.sub(lambda m: b' ' if m.group(0)[:1] == b'/' else m.group(0), data)
+        data = _statements(data.split(b'\n'))
+        data = VERSION_MACRO.sub(lambda m: m.group(1) + b' ' + TOKEN
+                                 if VERSION_NAME.search(m.group(2)) and b'ABI' not in m.group(2).upper()
+                                 else m.group(0), data)
+    elif text.endswith(DEVELOPMENT):
+        data = _statements(line for line in data.split(b'\n')
+                           if not line.lstrip().startswith(b'#')
+                           and not (text.endswith('.la') and LIBTOOL_NUMBERS.match(line)))
+    return unversioned(data, version)
 
 
 def digest(value):
@@ -179,7 +232,7 @@ def macho_interface(stream):
     return ['macho-dylib', *identity, sorted(symbols)]
 
 
-def file_interface(relative, stream, mode):
+def file_interface(relative, stream, mode, version):
     """The interface of one regular file; the stream is checked by the caller."""
     text = relative.as_posix()
     if text.startswith(DOCUMENTATION):
@@ -193,18 +246,25 @@ def file_interface(relative, stream, mode):
     elif magic == b'\xcf\xfa\xed\xfe':
         return macho_interface(stream)
     stream.seek(0)
-    sha = hashlib.sha256()
-    for chunk in iter(lambda: stream.read(1 << 20), b''):
-        sha.update(chunk)
-    return ['content', sha.hexdigest(), mode & 0o111]
+    head = stream.read(1 << 16)
+    if b'\0' in head:
+        sha = hashlib.sha256(head)
+        for chunk in iter(lambda: stream.read(1 << 20), b''):
+            sha.update(chunk)
+        return ['content', sha.hexdigest(), mode & 0o111]
+    data = head + stream.read()
+    if b'\0' not in data:
+        data = text_interface(relative, data, version)
+    return ['content', digest(data), mode & 0o111]
 
 
-def package_interface(name, contents, build, open_file, read_link, scripts=b''):
-    """Return the interface fingerprint of a registered package.
+def package_records(name, contents, build, open_file, read_link, scripts=b'', *, runs):
+    """Return the interface records of a registered package.
 
     open_file(relative) returns a seekable binary stream and its mode;
     read_link(relative) returns a link target. The MD5 recorded for each
-    file is verified before the file is used.
+    file is verified before the file is used. RUNS is true for a provider
+    that runs on the build host.
     """
     base, separator, version = name.rpartition('-')
     if not base or not separator or not re.fullmatch(r'[0-9][A-Za-z0-9._+~]*', version):
@@ -212,6 +272,7 @@ def package_interface(name, contents, build, open_file, read_link, scripts=b''):
     lines = contents.decode().splitlines()
     if [line for line in lines if line.startswith('@name ')] != ['@name ' + name]:
         raise ValueError('different provider identity')
+    version = own_version(name)
     records = []
     ignored = False
     for i, item in enumerate(lines):
@@ -235,7 +296,8 @@ def package_interface(name, contents, build, open_file, read_link, scripts=b''):
             target = checksum.removeprefix('@comment Symlink:')
             if read_link(relative) != target:
                 raise ValueError('installed symlink differs from registered package: ' + item)
-            records.append([item, 'link', target])
+            records.append([unversioned(item.encode(), version).decode('utf-8', 'surrogateescape'), 'link',
+                            unversioned(target.encode(), version).decode('utf-8', 'surrogateescape')])
             continue
         if not re.fullmatch(r'@comment MD5:[0-9a-f]{32}', checksum):
             raise ValueError('package file has no recorded checksum: ' + item)
@@ -246,12 +308,22 @@ def package_interface(name, contents, build, open_file, read_link, scripts=b''):
                 md5.update(chunk)
             if md5.hexdigest() != checksum.removeprefix('@comment MD5:'):
                 raise ValueError('installed file differs from registered package: ' + item)
-            records.append([item, file_interface(relative, stream, mode)])
-    abi = sorted(line for line in build.splitlines() if line.startswith(ABI_FIELDS))
-    # A package with an executable is keyed by its full name as well.
-    tool = any(isinstance(record, list) and record[1] in (['elf-executable'], ['macho-image', 2])
-               for record in records)
-    return [base, digest(encoded([SCHEMA, name if tool else base, records, abi, digest(scripts)]))]
+            records.append([unversioned(item.encode(), version).decode('utf-8', 'surrogateescape'),
+                            file_interface(relative, stream, mode, version)])
+    abi = sorted(unversioned(line.encode(), version).decode('utf-8', 'surrogateescape')
+                 for line in build.splitlines() if line.startswith(ABI_FIELDS))
+    # A package with an executable that runs on the build host is keyed by its full name as well.
+    tool = runs and any(isinstance(record, list) and record[1] in (['elf-executable'], ['macho-image', 2])
+                        for record in records)
+    return dict(base=base, identity=name if tool else base, records=sorted(records, key=encoded), abi=abi,
+                scripts=digest(scripts))
+
+
+def package_interface(name, contents, build, open_file, read_link, scripts=b'', *, runs):
+    """Return the interface fingerprint of a registered package (see package_records)."""
+    record = package_records(name, contents, build, open_file, read_link, scripts, runs=runs)
+    return [record['base'], digest(encoded([SCHEMA, record['identity'], record['records'], record['abi'],
+                                            record['scripts']]))]
 
 
 def installed_stamps(prefix, contents):
@@ -278,7 +350,7 @@ def installed_stamps(prefix, contents):
     return stamps
 
 
-def installed_interface(db, name, cache=None):
+def installed_interface(db, name, cache=None, *, runs):
     """The interface of the package NAME installed in the database DB.
 
     The installed files are under the parent of DB, the prefix that the
@@ -309,11 +381,11 @@ def installed_interface(db, name, cache=None):
     stamps = installed_stamps(prefix, contents)
     memo = None
     if cache is not None:
-        memo = cache / digest(encoded([SCHEMA, str(prefix), name, digest(contents), digest(build.encode()),
+        memo = cache / digest(encoded([SCHEMA, str(prefix), name, runs, digest(contents), digest(build.encode()),
                                        digest(scripts), stamps]))
         if memo.is_file():
             return json.loads(memo.read_text())
-    interface = package_interface(name, contents, build, open_file, read_link, scripts)
+    interface = package_interface(name, contents, build, open_file, read_link, scripts, runs=runs)
     if stamps != installed_stamps(prefix, contents):
         raise ValueError('provider changed during input inspection')
     if memo is not None:
@@ -333,14 +405,15 @@ def provider_key(resolved, target_db, host_db, native=False, cache=None):
         if kind not in ('bootstrap', 'tool', 'build', 'full', 'indirect-build', 'indirect-full', 'test') or \
                 not re.fullmatch(r'[A-Za-z0-9_+.,@%-][A-Za-z0-9_+.,@%-]*', name):
             raise ValueError('invalid resolved provider')
-        db = host_db if native or kind in ('bootstrap', 'tool') else target_db
+        runs = native or kind in ('bootstrap', 'tool')
+        db = host_db if runs else target_db
         if not db.is_absolute():
             raise ValueError('missing selected pkgdb')
-        if (db, name) not in memo:
-            memo[db, name] = installed_interface(db, name, cache)
+        if (db, name, runs) not in memo:
+            memo[db, name, runs] = installed_interface(db, name, cache, runs=runs)
         # The resolver owns version patterns; archive validation compares
         # the required @pkgdep separately from the consumed provider files.
-        rows.add(encoded([kind, memo[db, name]]))
+        rows.add(encoded([kind, memo[db, name, runs]]))
     return digest(b'\n'.join(sorted(rows)))
 
 

@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
-"""Compare the consumer-visible payload of two locally built pkgsrc archives."""
+"""Compare the consumer-visible payload and the ABI of two locally built pkgsrc archives.
+
+The ABI diff uses the provider interface of the reuse key
+(cross_bulk_provider.py): when it is unchanged, no consumer is built again.
+A removed or renamed SONAME or install name also needs a PKGREVISION bump of
+each consumer; any other ABI change rebuilds consumers under their names.
+"""
 
 import argparse
 import hashlib
@@ -10,7 +16,7 @@ import sys
 import tarfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cross_bulk_provider import package_interface
+from cross_bulk_provider import package_records
 
 
 def inspect(path):
@@ -66,8 +72,8 @@ def inspect(path):
     scripts = b''.join(metadata.get(name, b'') for name in ('+INSTALL', '+DEINSTALL'))
     with tarfile.open(path, 'r:*') as archive:
         members = {PurePosixPath(item.name).as_posix(): item for item in archive.getmembers()}
-        identity = package_interface(names[0], contents, metadata['+BUILD_INFO'].decode(),
-                                     open_file, read_link, scripts)
+        identity = package_records(names[0], contents, metadata['+BUILD_INFO'].decode(),
+                                   open_file, read_link, scripts, runs=False)
     # Installation hooks and extra package administration records can affect
     # the installed payload even when every archived program is unchanged.
     informational = {'+CONTENTS', '+BUILD_INFO', '+BUILD_VERSION', '+COMMENT', '+DESC',
@@ -77,6 +83,36 @@ def inspect(path):
     return names[0], identity, files, controls
 
 
+def _libraries(records):
+    """Map each shared library path to its interface, and collect the library names."""
+    libraries = {}
+    for record in records:
+        if isinstance(record, list) and len(record) == 2 and record[1][0] in ('elf-shared', 'macho-dylib'):
+            libraries[record[0]] = record[1]
+    return libraries, {interface[1] for interface in libraries.values()}
+
+
+def abi_diff(old, new):
+    """Describe how the interface records of two packages differ."""
+    def by_path(records):
+        return {str(record[0]): record for record in records if isinstance(record, list)}
+    before, after = by_path(old['records']), by_path(new['records'])
+    files = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+    old_libraries, old_names = _libraries(old['records'])
+    new_libraries, new_names = _libraries(new['records'])
+    added, removed = set(), set()
+    for path in old_libraries.keys() & new_libraries.keys():
+        old_symbols = {repr(symbol) for symbol in old_libraries[path][-1]}
+        new_symbols = {repr(symbol) for symbol in new_libraries[path][-1]}
+        added |= {path + ' ' + symbol for symbol in new_symbols - old_symbols}
+        removed |= {path + ' ' + symbol for symbol in old_symbols - new_symbols}
+    # The same fields as the provider key, so a diff here is a rebuild there.
+    changed = any(old[key] != new[key] for key in ('base', 'identity', 'records', 'abi', 'scripts'))
+    return dict(changed=changed, files=files, symbols_added=len(added), symbols_removed=len(removed),
+                removed_library_names=sorted(old_names - new_names),
+                consumers='rebuild' if changed else 'keep', consumer_revision_bump=bool(old_names - new_names))
+
+
 def compare(before, after):
     old, old_interface, old_files, old_controls = inspect(before)
     new, new_interface, new_files, new_controls = inspect(after)
@@ -84,7 +120,7 @@ def compare(before, after):
                      if old_files.get(name) != new_files.get(name))
     same = old_interface == new_interface and not changed and old_controls == new_controls
     return dict(before=old, after=new, same_provider_inputs=same, changed_files=changed,
-                package_interface_changed=old_interface != new_interface,
+                abi=abi_diff(old_interface, new_interface),
                 installation_controls_changed=old_controls != new_controls)
 
 

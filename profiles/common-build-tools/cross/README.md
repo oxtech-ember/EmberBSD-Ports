@@ -1050,28 +1050,53 @@ owner's explicit scoped recovery (`package-install`) repackages them.
 
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
 in `.rdepends`. Every resolved provider, target or native, enters the key of
-its consumer by its interface (`scripts/cross_bulk_provider.py`), not by its
-bytes; by its version and revision only when it installs an executable:
+its consumer by its ABI (`scripts/cross_bulk_provider.py`), not by its bytes
+or version; by its version and revision only when it installs an executable
+that runs on the build host:
 
 - an ELF shared object by its SONAME and its exported dynamic symbols with
   their versions, types and bindings and the sizes of exported data;
 - a Mach-O dylib by its install name, compatibility version and exported
   symbols;
-- an ELF or Mach-O executable by its path, and its package by the full
-  package name: a build tool such as `moc` can change its output with no
-  interface change;
-- every other file (headers, pkg-config and CMake exports, libtool archives,
-  `*-config` scripts, static libraries, objects, data) by its full content
-  and execute bits; documentation (`share/doc`, `man`, `info`, `share/gtk-doc`,
-  `share/locale`) not at all;
+- an ELF or Mach-O executable by its path; a provider that runs on the build
+  host (a tool, a bootstrap tool, or any provider of a native build) also by
+  its full package name: a build tool such as `moc` can change its output with
+  no interface change. A target package's executable does not run in a cross
+  build;
+- public headers (`include/`, `*.h`) by their C tokens: without comments, whitespace
+  and the values of object-like version macros (a name with `VERSION` or
+  `_VER`, but not `ABI`);
+- pkg-config files, libtool archives and CMake files by their statements:
+  without comment lines, and without the libtool `current`, `age` and
+  `revision`;
+- every other file (`*-config` scripts, static libraries, objects, data) by
+  its full content and execute bits; documentation (`share/doc`, `man`,
+  `info`, `share/gtk-doc`, `share/locale`) not at all;
 - symbolic links by their targets, plus the package base name, the ABI fields
   of `+BUILD_INFO` and the install scripts.
 
-So a library provider that was only rebuilt, or updated without an interface
-change, rebuilds no consumer; a new version or revision of a package with an
-executable rebuilds its consumers. Static libraries and header-only packages change their
-interface with their content. Every registered file is checked against its
-recorded checksum first; a difference is an error, not a rebuild.
+The provider's own version is not part of its interface: in file names, link
+targets, `PROVIDES` and text it is replaced by a token, and so are the minor
+numbers of a shared object file name after its major (`libfoo.so.1.2.3` is
+`libfoo.so.1`, `libfoo.1.2.3.dylib` is `libfoo.1.dylib`). The SONAME stays.
+A version with no dot and fewer than four characters is not replaced.
+
+So a library provider that was only rebuilt, or updated without an ABI
+change, rebuilds no consumer; a new version or revision of a provider that
+runs on the build host rebuilds its consumers. Static libraries change their
+interface with their content. An ABI break must show in the interface: a
+SONAME, an exported symbol or data size, or a header statement. Every
+registered file is checked against its recorded checksum first; a difference
+is an error, not a rebuild.
+
+`scripts/compare-built-providers.py BEFORE.tgz AFTER.tgz` prints this ABI diff
+for two archives of one provider: the changed interface files, added and
+removed symbols, removed library names, `consumers` (`keep` or `rebuild`) and
+`consumer_revision_bump`. Only a removed or renamed SONAME or install name
+bumps the `PKGREVISION` of each consumer (see the revision rule in the
+[top README](../../../README.md)); together with that bump, raise
+`BUILDLINK_ABI_DEPENDS` of the provider in its `buildlink3.mk`. Any other ABI
+change rebuilds the consumers under their names.
 
 The key is `sha256("cross-bulk-reuse-key-v1", recipe digest, provider key)`.
 After a successful build, `PACKAGES/reuse-keys/KEY` records `PKGNAME SHA256`
