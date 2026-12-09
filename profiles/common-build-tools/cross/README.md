@@ -991,7 +991,7 @@ Every Clang cross build compiles through `ccache` from the host prefix
 
 `python3 -B tests/cross-ccache.py --bmake BMAKE --work-parent DIR` checks the
 block with bmake: the missing-ccache failure, the chain, the fixed cache
-layout and variables, the namespace following the compiler identity, and the
+layout and variables, the namespace following the compiler identity, and
 the key query seeing no ccache. `tests/ccache-no-docs.py` checks that the
 `devel/ccache` recipe builds and installs no documentation, and needs no Ruby
 or Perl.
