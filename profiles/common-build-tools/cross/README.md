@@ -1050,14 +1050,16 @@ owner's explicit scoped recovery (`package-install`) repackages them.
 
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
 in `.rdepends`. Every resolved provider, target or native, enters the key of
-its consumer by its interface (`scripts/cross_bulk_provider.py`), never by its
-bytes, version or revision:
+its consumer by its interface (`scripts/cross_bulk_provider.py`), not by its
+bytes; by its version and revision only when it installs an executable:
 
 - an ELF shared object by its SONAME and its exported dynamic symbols with
   their versions, types and bindings and the sizes of exported data;
 - a Mach-O dylib by its install name, compatibility version and exported
   symbols;
-- an ELF or Mach-O executable by its path only;
+- an ELF or Mach-O executable by its path, and its package by the full
+  package name: a build tool such as `moc` can change its output with no
+  interface change;
 - every other file (headers, pkg-config and CMake exports, libtool archives,
   `*-config` scripts, static libraries, objects, data) by its full content
   and execute bits; documentation (`share/doc`, `man`, `info`, `share/gtk-doc`,
@@ -1065,8 +1067,9 @@ bytes, version or revision:
 - symbolic links by their targets, plus the package base name, the ABI fields
   of `+BUILD_INFO` and the install scripts.
 
-So a provider that was only rebuilt, or updated without an interface change,
-rebuilds no consumer. Static libraries and header-only packages change their
+So a library provider that was only rebuilt, or updated without an interface
+change, rebuilds no consumer; a new version or revision of a package with an
+executable rebuilds its consumers. Static libraries and header-only packages change their
 interface with their content. Every registered file is checked against its
 recorded checksum first; a difference is an error, not a rebuild.
 

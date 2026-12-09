@@ -59,7 +59,6 @@ LIBRARY = shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], 
 
 def interface(name, *, files=None, date='1', extra='', scripts=b''):
     payload = {'include/ft.h': b'header', 'lib/libft.a': b'static', 'lib/libft.so.6': LIBRARY,
-               'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-1'),
                'share/doc/ft/README': b'docs'}
     payload.update(files or {})
     contents = f'@cwd /usr/pkg\n@name {name}\n@blddep bzip2-1\n@pkgdep bzip2>=1\n'
@@ -77,8 +76,16 @@ before = interface('ft-1.0nb1')
 assert interface('ft-1.0nb2', date='2') == before
 assert interface('ft-1.0.1', files={
     'lib/libft.so.6': shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'build-2'),
-    'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-2'),
     'share/doc/ft/README': b'new docs'}) == before
+# A package with an executable (a build tool such as moc) is keyed by its
+# full name: a rebuild keeps it, a new version or revision changes it.
+TOOL = {'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-1')}
+tool = interface('ft-1.0nb1', files=TOOL)
+assert tool != before
+assert interface('ft-1.0nb1', date='2', files={'bin/ftdump': shared_object(
+    None, [], executable=True, text=b'tool-2')}) == tool
+assert interface('ft-1.0nb2', files=TOOL) != tool
+assert interface('ft-1.0.1', files=TOOL) != tool
 # The SONAME, exported symbols, exported data sizes, headers and static
 # libraries are the interface.
 assert interface('different-ft-1.0.1') != before

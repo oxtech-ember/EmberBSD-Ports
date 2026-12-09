@@ -11,7 +11,9 @@ an installed package is:
   their versions, types and bindings, and the sizes of exported data;
 * each Mach-O dylib: its install name, compatibility version and exported
   symbols;
-* each ELF or Mach-O executable: its path only;
+* each ELF or Mach-O executable: its path, and the full package name
+  (version and revision) of its package: a build tool such as moc can change
+  its output without an interface change;
 * every other file (headers, pkg-config and CMake exports, libtool archives,
   static libraries, objects, data): its full content and execute bits;
 * documentation (share/doc, man, info, gtk-doc, locale): nothing;
@@ -20,8 +22,8 @@ an installed package is:
   OS_VERSION, MACHINE_ARCH, OBJECT_FMT, LOCALBASE, PKGPATH, PROVIDES) and
   the install scripts.
 
-The version, PKGREVISION, dependency patterns, build dates and the bytes of
-shared objects are not part of it. Every registered file is checked against
+For a package without executables, the version, PKGREVISION, dependency
+patterns, build dates and the bytes of shared objects are not part of it. Every registered file is checked against
 its recorded MD5 checksum first; a difference is an error.
 """
 import argparse
@@ -246,7 +248,10 @@ def package_interface(name, contents, build, open_file, read_link, scripts=b''):
                 raise ValueError('installed file differs from registered package: ' + item)
             records.append([item, file_interface(relative, stream, mode)])
     abi = sorted(line for line in build.splitlines() if line.startswith(ABI_FIELDS))
-    return [base, digest(encoded([SCHEMA, records, abi, digest(scripts)]))]
+    # A package with an executable is keyed by its full name as well.
+    tool = any(isinstance(record, list) and record[1] in (['elf-executable'], ['macho-image', 2])
+               for record in records)
+    return [base, digest(encoded([SCHEMA, name if tool else base, records, abi, digest(scripts)]))]
 
 
 def installed_stamps(prefix, contents):
