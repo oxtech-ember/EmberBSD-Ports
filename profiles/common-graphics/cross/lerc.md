@@ -1,7 +1,7 @@
 # Lerc Huffman padding and package validation
 
 The common graphics profile uses the canonical `graphics/lerc` provider,
-updated to 4.2.0nb1. It retains the upstream shared-library ABI and pkgsrc
+at version 4.3.1. It retains the upstream shared-library ABI and pkgsrc
 license, installation list and build options. [sources.tsv](../sources.tsv)
 pins the official Esri archive. This is also a dependency of the common TIFF
 provider used by OCCT image support.
@@ -41,7 +41,13 @@ match the selected package. The four samples check masked float data, RGB
 bytes, lossless multi-band floats and no-data values. The process returns
 nonzero on a numerical or metadata failure. No replacement test is used.
 
-## Current evidence
+## Package validation
+
+On EmberBSD amd64, the 4.3.1 package supplies `libLerc.so.4` to the installed
+TIFF tools. A 64×64 8-bit TIFF compresses with LERC and decodes losslessly.
+The Clang 23.1.7 cross-build passes the standard pkgsrc packaging checks.
+
+## Evidence for the 4.2.0nb1 padding correction
 
 On Linux amd64 with GCC16.2, all four original samples pass before and after
 the patch. Valgrind 3.24 reports one uninitialized conditional in the baseline
