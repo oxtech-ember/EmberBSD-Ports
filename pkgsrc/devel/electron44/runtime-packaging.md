@@ -29,6 +29,14 @@ settings default to `yes` and cannot select bundled copies. Undici is also a
 runtime package dependency. Use the controller's help and the [Electron README](../../../probes/electron/README.md) for those
 input contracts. No recipe path overrides the controller's identity checks.
 
+Set `EMBERBSD_ELECTRON_SYMBOL_LEVEL` to select the GN debug information level
+at configure or reconfigure time. The default comes from Electron's release profile.
+Level 0 reduces object storage and link time. It removes source-line and type
+information used for offline debugging. Level 1 keeps minimal information.
+Level 2 keeps full information for crash and sanitizer diagnostics. The build
+receipt records an explicit level. Use the same setting when building the
+configured output.
+
 When reusing a graph configured outside the exported recipe, keep the original
 controller location as well as its selected inputs. Set pkgsrc `FILESDIR` to
 that owner's `electron44/files` directory. The controller derives helper paths

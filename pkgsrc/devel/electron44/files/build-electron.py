@@ -446,6 +446,8 @@ def arguments(options, native, tools, rust_version, launcher, providers=None):
         # Type-aware ESLint/Stylelint WebUI checks ship no output and need the
         # eslint/stylelint npm stack, which Ports does not package yet.
         enable_webui_lint=False)
+    if getattr(options, 'symbol_level', None) is not None:
+        values['symbol_level'] = options.symbol_level
     go = Path(options.host_prefix) / 'go127' / 'bin' / 'go'
     require(go.is_file() and os.access(go, os.X_OK), 'selected host prefix has no lang/go127')
     values['dawn_host_go_path'] = str(go)
@@ -5114,6 +5116,8 @@ def main():
         command.add_argument('--target', choices=('amd64', 'aarch64'), required=True)
         command.add_argument('--compiler-family', choices=('clang', 'gcc'), default='clang')
         command.add_argument('--host-compiler-family', choices=('clang', 'gcc'), default='clang')
+        command.add_argument('--symbol-level', type=int, choices=(0, 1, 2),
+                             help='GN debug information level (default: Electron release setting)')
         for name in ('macos-sdk', 'xcode-version-plist', 'gcc-os-tools', 'target-runtime-stage', 'target-runtime-base', 'host-runtime-root', 'protoc-runtime-view',
                      'host-buildlink-pkgsrc', 'host-buildlink-stage-root',
                      'host-buildlink-base-makeconf', 'host-buildlink-bmake-mk',

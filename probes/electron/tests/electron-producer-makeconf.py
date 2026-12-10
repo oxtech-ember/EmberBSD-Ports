@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(prefix='electron-producer-makeconf-') as temp:
              'PKGSRC_COMPILER= clang', 'CLANGBASE= ' + str(prefix)]
     lines += ['EMBERBSD_ELECTRON_' + name + '= /selected/' + name.lower() for name in required]
     lines += ['EMBERBSD_ELECTRON_MACOS_MINIMUM= 14.0', 'EMBERBSD_ELECTRON_SHARED_ICU= yes',
+              'EMBERBSD_ELECTRON_SYMBOL_LEVEL= 0',
               'EMBERBSD_ELECTRON_ML_LITERT_PORTS_SOURCE= /selected/litert-owner',
               'EMBERBSD_ELECTRON_SHARED_FONT= yes']
     sqlite_keys = ('SQLITE_SOURCE', 'SQLITE_ARCHIVE', 'SQLITE_AMALGAMATION',
@@ -63,6 +64,7 @@ with tempfile.TemporaryDirectory(prefix='electron-producer-makeconf-') as temp:
     assert 'FAIL' in old_check and '--macos-minimum' not in old_args
     assert 'FAIL' not in new_check and '--macos-minimum' in new_args and '--shared-icu' in new_args
     assert '--shared-font' in new_args
+    assert '--symbol-level 0' in new_args
     assert '--ml-litert-ports-source /selected/litert-owner' in new_args
     assert '--pkgsrc-export /selected/pkgsrc_export' in new_args and '--export-patch /selected/export_patch' in new_args
     assert '--ml-pkgsrc-export' not in new_args and '--sqlite-pkgsrc-export' not in new_args
