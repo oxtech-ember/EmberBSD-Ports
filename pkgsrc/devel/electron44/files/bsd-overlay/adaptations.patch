@@ -183,55 +183,6 @@
 + #if !IS_MAS_BUILD()
       if (!config_watcher_.Watch(base::BindRepeating(&Watcher::OnConfigChanged,
 -                                                    base::Unretained(this)))) {
---- a/patch-ui_gtk_gtk__compat.cc
-+++ b/patch-ui_gtk_gtk__compat.cc
-@@ -4,9 +4,12 @@
- * Based on OpenBSD's chromium patches, and
-   pkgsrc's qt5-qtwebengine patches
- 
----- ui/gtk/gtk_compat.cc.orig	2026-10-19 20:07:21.000000000 +0000
-+* Adapted to Electron 45.1.0 Chromium patches, retaining their behavior.
-+* Origin: EmberBSD (AI-assisted), not submitted upstream.
-+
-+--- ui/gtk/gtk_compat.cc.orig
- +++ ui/gtk/gtk_compat.cc
--@@ -74,27 +74,47 @@ auto DlSym(void* library, const char* na
-+@@ -74,22 +74,38 @@
-  }
-  
-  void* GetLibGio() {
-@@ -16,15 +19,6 @@
-    static void* libgio = DlOpen("libgio-2.0.so.0");
- +#endif
-    return libgio;
-- }
-- 
-- void* GetLibGdkPixbuf() {
--+#if BUILDFLAG(IS_BSD)
--+  static void* libgdk_pixbuf = DlOpen("libgdk_pixbuf-2.0.so");
--+#else
--   static void* libgdk_pixbuf = DlOpen("libgdk_pixbuf-2.0.so.0");
--+#endif
--   return libgdk_pixbuf;
-  }
-  
-  void* GetLibGdk3() {
-@@ -54,3 +48,15 @@
-    return libgtk4;
-  }
-  
-+@@ -171,7 +187,11 @@
-+ }  // namespace
-+ 
-+ void* GetLibGdkPixbuf() {
-++#if BUILDFLAG(IS_BSD)
-++  static void* libgdk_pixbuf = DlOpen("libgdk_pixbuf-2.0.so");
-++#else
-+   static void* libgdk_pixbuf = DlOpen("libgdk_pixbuf-2.0.so.0");
-++#endif
-+   return libgdk_pixbuf;
-+ }
-+ 
 --- a/patch-third__party_blink_renderer_core_page_context__menu__controller.cc
 +++ b/patch-third__party_blink_renderer_core_page_context__menu__controller.cc
 @@ -4,12 +4,14 @@
@@ -579,3 +530,325 @@
 -   // If the root node has children added, clear the extra announcement nodes,
 -   // which should always have their indices as the last two children of the root
 -   // node. They will be recreated if needed, and given the correct indices.
+--- a/patch-chrome_browser_headless_headless__mode__init.cc
++++ b/patch-chrome_browser_headless_headless__mode__init.cc
+@@ -4,7 +4,10 @@
+ * Based on OpenBSD's chromium patches, and
+   pkgsrc's qt5-qtwebengine patches
+ 
+---- chrome/browser/headless/headless_mode_init.cc.orig	2026-10-19 20:07:21.000000000 +0000
++* Adapt the NetBSD changes to Electron 45.7.0.
++* Origin: EmberBSD (AI-assisted).
++
++--- chrome/browser/headless/headless_mode_init.cc.orig
+ +++ chrome/browser/headless/headless_mode_init.cc
+ @@ -11,7 +11,7 @@
+  // New headless mode is available on Linux, Windows and Mac platforms.
+@@ -21,10 +24,10 @@
+  
+ -#if BUILDFLAG(IS_LINUX)
+ +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_BSD)
+- #include "ui/gl/gl_switches.h"               // nogncheck
+- #include "ui/ozone/public/ozone_switches.h"  // nogncheck
+- #endif
+-@@ -93,7 +93,7 @@ class HeadlessModeHandleImpl : public He
++ #include "components/headless/gpu_util/headless_gpu_util.h"  // nogncheck
++ #include "ui/gl/gl_switches.h"                               // nogncheck
++ #include "ui/ozone/public/ozone_switches.h"                  // nogncheck
++@@ -94,7 +94,7 @@
+        command_line.AppendSwitchPath(switches::kUserDataDir, user_data_dir);
+      }
+  
+--- a/patch-content_utility_on__device__model_on__device__model__sandbox__init.cc
++++ b/patch-content_utility_on__device__model_on__device__model__sandbox__init.cc
+@@ -4,21 +4,32 @@
+ * Based on OpenBSD's chromium patches, and
+   pkgsrc's qt5-qtwebengine patches
+ 
+---- content/utility/on_device_model/on_device_model_sandbox_init.cc.orig	2026-10-19 20:07:21.000000000 +0000
++* Adapt the NetBSD changes to Electron 45.7.0.
++* Origin: EmberBSD (AI-assisted).
++
++--- content/utility/on_device_model/on_device_model_sandbox_init.cc.orig
+ +++ content/utility/on_device_model/on_device_model_sandbox_init.cc
+-@@ -18,16 +18,20 @@
++@@ -18,22 +18,28 @@
+  #include "services/on_device_model/ml/gpu_blocklist.h"  // nogncheck
+  #endif
+  
+ -#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+ +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_BSD)
++ #include <dlfcn.h>
+  #include <errno.h>
+++#if !BUILDFLAG(IS_BSD)
++ #include <sys/stat.h>
++ #include <sys/sysmacros.h>
+  
++ #include "base/files/file_enumerator.h"
++ #include "base/strings/stringprintf.h"
+++#endif
+  #include "content/common/gpu_pre_sandbox_hook_linux.h"
+  #include "gpu/config/gpu_info_collector.h"  // nogncheck
+ +#if BUILDFLAG(IS_BSD)
+ +#include "sandbox/policy/sandbox.h"
+ +#else
++ #include "sandbox/policy/features.h"
+  #include "sandbox/policy/linux/sandbox_linux.h"
+  #endif
+ +#endif
+@@ -29,7 +40,7 @@
+  #include "base/feature_list.h"
+  #include "third_party/dawn/include/dawn/dawn_proc.h"          // nogncheck
+  #include "third_party/dawn/include/dawn/native/DawnNative.h"  // nogncheck
+-@@ -38,7 +42,7 @@ namespace on_device_model {
++@@ -44,7 +50,7 @@
+  
+  namespace {
+  
+@@ -38,7 +49,17 @@
+  constexpr uint32_t kVendorIdAMD = 0x1002;
+  constexpr uint32_t kVendorIdIntel = 0x8086;
+  constexpr uint32_t kVendorIdNVIDIA = 0x10DE;
+-@@ -67,12 +71,12 @@ void UpdateSandboxOptionsForGpu(
++@@ -71,6 +77,9 @@
++   }
++ }
++ 
+++#endif
+++
+++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
++ // Permissions needed by Vulkan drivers after the sandbox is engaged, not
++ // granted by content::FilePermissionsForGpu() on non-ChromeOS Linux:
++ // - DRM render nodes, opened read-write by vkCreateDevice() (e.g. Mesa ANV
++@@ -100,12 +109,12 @@
+  #endif
+  
+  #if !BUILDFLAG(IS_FUCHSIA) && \
+@@ -53,7 +74,7 @@
+               base::FEATURE_ENABLED_BY_DEFAULT
+  #else
+               base::FEATURE_DISABLED_BY_DEFAULT
+-@@ -82,7 +86,7 @@ BASE_FEATURE(kOnDeviceModelWarmDrivers,
++@@ -115,7 +124,7 @@
+  
+  bool ShouldWarmDrivers() {
+  #if BUILDFLAG(IS_FUCHSIA) || \
+@@ -62,7 +83,7 @@
+    return false;
+  #else
+    bool is_gpu_not_blocklisted = true;
+-@@ -122,7 +126,7 @@ bool PreSandboxInit() {
++@@ -159,7 +168,7 @@
+      // good measure we initialize a device instance for any adapter with an
+      // appropriate backend on top of any integrated or discrete GPU.
+  #if !BUILDFLAG(IS_FUCHSIA) && \
+@@ -71,8 +92,17 @@
+      dawnProcSetProcs(&dawn::native::GetProcs());
+      auto instance = std::make_unique<dawn::native::Instance>();
+      const wgpu::RequestAdapterOptions adapter_options{
+-@@ -154,7 +158,7 @@ bool PreSandboxInit() {
+-   return true;
++@@ -186,7 +195,7 @@
++         }
++       }
++     }
++-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_NETBSD)
++     // Pin the Vulkan loader selected by Dawn. Must run while `instance` is in
++     // scope: it holds the loader via VulkanInstance::mVulkanLib, dlopen()ed
++     // with RTLD_NOW and dlclose()d on destruction
++@@ -205,7 +214,7 @@
++   return g_pre_sandbox_init_called;
+  }
+  
+ -#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+@@ -80,19 +110,33 @@
+  void AddSandboxLinuxOptions(sandbox::policy::SandboxLinux::Options& options) {
+    // Make sure any necessary vendor-specific options are set.
+    gpu::GPUInfo info;
+-@@ -166,6 +170,7 @@ void AddSandboxLinuxOptions(sandbox::pol
++@@ -215,6 +224,7 @@
++     UpdateSandboxOptionsForGpu(gpu, options);
++   }
++ 
+++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
++   // PreSandboxInit() loads GPU drivers which can open directories and leave
++   // background worker threads running. Skip checking for open directories which
++   // is only needed for the chroot layer.
++@@ -226,10 +236,12 @@
++     // Allow threads during sandbox init. Seccomp-BPF will be applied via TSYNC.
++     options.allow_threads_during_sandbox_init = true;
++   }
+++#endif
+  }
+  
+- bool PreSandboxHook(sandbox::policy::SandboxLinux::Options options) {
++ bool PreSandboxHook(bool run_pre_sandbox_init,
++                     sandbox::policy::SandboxLinux::Options options) {
+ +#if !BUILDFLAG(IS_BSD)
+    std::vector<sandbox::syscall_broker::BrokerFilePermission> file_permissions =
+        content::FilePermissionsForGpu(options);
+    file_permissions.push_back(
+-@@ -174,6 +179,7 @@ bool PreSandboxHook(sandbox::policy::San
++@@ -255,6 +267,8 @@
++     }
++   }
+  
+-   sandbox::policy::SandboxLinux::GetInstance()->StartBrokerProcess(
+-       content::CommandSetForGPU(options), file_permissions, options);
+-+#endif
+- 
+++#endif  // !BUILDFLAG(IS_BSD)
+++
+    if (!content::LoadLibrariesForGpu(options)) {
+      return false;
++   }
+--- a/patch-content_utility_on__device__model_on__device__model__sandbox__init.h
++++ b/patch-content_utility_on__device__model_on__device__model__sandbox__init.h
+@@ -4,20 +4,23 @@
+ * Based on OpenBSD's chromium patches, and
+   pkgsrc's qt5-qtwebengine patches
+ 
+---- content/utility/on_device_model/on_device_model_sandbox_init.h.orig	2026-10-19 20:07:21.000000000 +0000
++* Adapt the NetBSD changes to Electron 45.7.0.
++* Origin: EmberBSD (AI-assisted).
++
++--- content/utility/on_device_model/on_device_model_sandbox_init.h.orig
+ +++ content/utility/on_device_model/on_device_model_sandbox_init.h
+-@@ -11,6 +11,10 @@
++@@ -9,6 +9,10 @@
++ 
++ #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+  #include "sandbox/policy/linux/sandbox_linux.h"
+++#endif
+++
+++#if BUILDFLAG(IS_BSD)
+++#include "sandbox/policy/sandbox.h"
+  #endif
+  
+-+#if BUILDFLAG(IS_BSD)
+-+#include "sandbox/policy/sandbox.h"
+-+#endif
+-+
+  namespace on_device_model {
+- 
+- // Must be called in the service's process before sandbox initialization.
+-@@ -21,7 +25,7 @@ namespace on_device_model {
++@@ -35,7 +39,7 @@
+  // Must be called in the service's process after the run loop finished.
+  [[nodiscard]] bool Shutdown();
+  
+@@ -25,4 +28,4 @@
+ +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_BSD)
+  void AddSandboxLinuxOptions(sandbox::policy::SandboxLinux::Options& options);
+  
+- [[nodiscard]] bool PreSandboxHook(
++ // Starts the syscall broker and preloads GPU libraries. When
+--- a/patch-content_utility_utility__main.cc
++++ b/patch-content_utility_utility__main.cc
+@@ -4,9 +4,12 @@
+ * Based on OpenBSD's chromium patches, and
+   pkgsrc's qt5-qtwebengine patches
+ 
+---- content/utility/utility_main.cc.orig	2026-10-19 20:07:21.000000000 +0000
++* Adapt the NetBSD changes to Electron 45.7.0.
++* Origin: EmberBSD (AI-assisted).
++
++--- content/utility/utility_main.cc.orig
+ +++ content/utility/utility_main.cc
+-@@ -45,22 +45,31 @@
++@@ -45,21 +45,30 @@
+  #include "services/tracing/public/cpp/trace_startup.h"
+  #include "services/video_capture/public/mojom/video_capture_service.mojom.h"
+  
+@@ -30,15 +33,14 @@
+  #include "services/network/network_sandbox_hook_linux.h"
+  #include "services/screen_ai/buildflags/buildflags.h"
+  #include "services/shape_detection/shape_detection_sandbox_hook.h"
+- 
+++
+ +#if BUILDFLAG(IS_BSD)
+ +#include "sandbox/policy/sandbox.h"
+ +#include "content/common/gpu_pre_sandbox_hook_bsd.h"
+ +#endif
+-+
++ 
+  #if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
+  #include "gpu/config/gpu_info_collector.h"
+- #include "media/gpu/sandbox/hardware_video_encoding_sandbox_hook_linux.h"
+ @@ -92,7 +101,7 @@
+  
+  #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+@@ -48,7 +50,7 @@
+  #include "content/services/isolated_xr_device/xr_sandbox_hook_linux.h"
+  #endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(ENABLE_VR)
+  
+-@@ -127,7 +136,7 @@ sandbox::TargetServices* g_utility_targe
++@@ -127,7 +136,7 @@
+  #endif  // BUILDFLAG(IS_WIN)
+  
+  #if BUILDFLAG(ENABLE_ON_DEVICE_TRANSLATION) && \
+@@ -57,7 +59,7 @@
+  #include "components/on_device_translation/service/sandbox_hook.h"
+  #endif  // BUILDFLAG(ENABLE_ON_DEVICE_TRANSLATION) &&  (BUILDFLAG(IS_LINUX) ||
+          // BUILDFLAG(IS_CHROMEOS))
+-@@ -136,7 +145,7 @@ namespace content {
++@@ -136,7 +145,7 @@
+  
+  namespace {
+  
+@@ -66,16 +68,16 @@
+  std::vector<std::string> GetNetworkContextsParentDirectories() {
+    base::MemoryMappedFile::Region region;
+    base::ScopedFD read_pipe_fd = base::FileDescriptorStore::GetInstance().TakeFD(
+-@@ -301,7 +310,7 @@ int UtilityMain(MainFunctionParams param
+-     CHECK(on_device_model::PreSandboxInit());
++@@ -307,7 +316,7 @@
+    }
++ #endif
+  
+ -#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+ +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_BSD)
+  
+  #if BUILDFLAG(ENABLE_OOP_VIDEO_DECODER) && BUILDFLAG(USE_VAAPI)
+    // Regardless of the sandbox status, the VaapiWrapper needs to be initialized
+-@@ -316,7 +325,10 @@ int UtilityMain(MainFunctionParams param
++@@ -322,7 +331,10 @@
+    // thread type change in ChildProcess constructor. It also needs to be
+    // registered before the process has multiple threads, which may race with
+    // application of the sandbox.
+@@ -86,7 +88,7 @@
+  
+    // Initializes the sandbox before any threads are created.
+    // TODO(jorgelo): move this after GTK initialization when we enable a strict
+-@@ -348,13 +360,13 @@ int UtilityMain(MainFunctionParams param
++@@ -361,13 +373,13 @@
+        pre_sandbox_hook =
+            base::BindOnce(&speech::SpeechRecognitionPreSandboxHook);
+        break;
+@@ -102,7 +104,7 @@
+      case sandbox::mojom::Sandbox::kOnDeviceTranslation:
+        pre_sandbox_hook = base::BindOnce(
+            &on_device_translation::OnDeviceTranslationSandboxHook);
+-@@ -371,7 +383,7 @@ int UtilityMain(MainFunctionParams param
++@@ -384,7 +396,7 @@
+  #else
+        NOTREACHED();
+  #endif
+@@ -111,15 +113,13 @@
+      case sandbox::mojom::Sandbox::kShapeDetection:
+        pre_sandbox_hook =
+            base::BindOnce(&shape_detection::ShapeDetectionPreSandboxHook);
+-@@ -400,6 +412,7 @@ int UtilityMain(MainFunctionParams param
++@@ -413,11 +425,17 @@
+      default:
+        break;
+    }
+ +#if !BUILDFLAG(IS_BSD)
+    if (!sandbox::policy::IsUnsandboxedSandboxType(sandbox_type) &&
+        (parameters.zygote_child || !pre_sandbox_hook.is_null())) {
+-     sandbox_options.use_amd_specific_policies =
+-@@ -407,6 +420,11 @@ int UtilityMain(MainFunctionParams param
+      sandbox::policy::Sandbox::Initialize(
+          sandbox_type, std::move(pre_sandbox_hook), sandbox_options);
+    }

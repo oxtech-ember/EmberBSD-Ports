@@ -1,0 +1,14 @@
+Link the headless GPU helper on BSD hosts that use Ozone.
+Origin: EmberBSD (AI-assisted).
+
+--- a/chrome/browser/headless/BUILD.gn
++++ b/chrome/browser/headless/BUILD.gn
+@@ -43,7 +43,7 @@
+     "//ui/gfx",
+   ]
+ 
+-  if (is_linux) {
++  if (is_linux || is_bsd) {
+     deps += [
+       "//components/headless/gpu_util",
+       "//ui/gl",

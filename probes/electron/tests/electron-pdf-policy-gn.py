@@ -30,10 +30,10 @@ with tempfile.TemporaryDirectory(prefix='electron-pdf-policy-') as temp:
     run([git, 'apply', patch], root / 'patch-check')
     before = all_gn.read_text()
     after = target.read_text()
-    pattern = r'^enable_pdf_save_to_drive\s*=\s*(?:true|false)\s*$'
+    pattern = r'^enable_pdf_save_to_drive[ \t]*=[ \t]*(?:true|false)[ \t]*$'
     matches = re.findall(pattern, after, re.MULTILINE)
-    if re.search(pattern, before, re.MULTILINE) or len(matches) != 1:
-        raise SystemExit('expected one new literal PDF Drive assignment')
+    if len(matches) != 1 or re.findall(pattern, before, re.MULTILINE) != matches:
+        raise SystemExit('the BSD installer patch changed the Electron PDF Drive policy')
     assignment = matches[0]
     for name, extra, expected in [('control', '', 'true'),
                                   ('patched', assignment, 'false')]:
@@ -62,4 +62,4 @@ group("all") {
         # GN applies args before declare_args, matching Electron's all.gn use.
         flags = 'enable_pdf = true ' + extra
         run([gn, 'gen', fixture / 'out', '--fail-on-unused-args', '--args=' + flags], fixture)
-print('PASS: PDF remains enabled; patched Electron policy disables Save to Drive')
+print('PASS: PDF remains enabled and the upstream Save to Drive policy is preserved')

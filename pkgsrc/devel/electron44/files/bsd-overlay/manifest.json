@@ -2,7 +2,7 @@
   "adapted": [
     {
       "patch": "patch-chrome_browser_file__system__access_chrome__file__system__access__permission__context.cc",
-      "source_sha256": "fb9991d8528a2b7c00592801de8ae4ae7e8a979900ee8ce89c65e183d1849dd5",
+      "source_sha256": "2fa81d0bfa895373b1d9252acfc62c0fc2b722c5c95f285d866d569156ec2b34",
       "target": "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
     },
     {
@@ -21,11 +21,6 @@
       "target": "third_party/blink/renderer/core/page/context_menu_controller.cc"
     },
     {
-      "patch": "patch-ui_gtk_gtk__compat.cc",
-      "source_sha256": "9782a56a576d4c522a16686ab71527e26ea77919cabcd82e08de0c05a1e588dd",
-      "target": "ui/gtk/gtk_compat.cc"
-    },
-    {
       "patch": "patch-chrome_browser_chrome__content__browser__client.cc",
       "source_sha256": "039a2536501967c0cfb77d43860897b5716f25ec6d7dcf9890a22a5320b0d528",
       "target": "chrome/browser/chrome_content_browser_client.cc"
@@ -34,6 +29,26 @@
       "patch": "patch-ui_accessibility_ax__tree.cc",
       "source_sha256": "22d8f7328d8f6072e0d913ad2d00155d93a1ef61e48898f40f1d95f3193d88b6",
       "target": "ui/accessibility/ax_tree.cc"
+    },
+    {
+      "patch": "patch-chrome_browser_headless_headless__mode__init.cc",
+      "source_sha256": "46238d79cffe952bef961b1e7290ae1a6eee4f6d40ec44f06a118dd38e837809",
+      "target": "chrome/browser/headless/headless_mode_init.cc"
+    },
+    {
+      "patch": "patch-content_utility_on__device__model_on__device__model__sandbox__init.cc",
+      "source_sha256": "67aabefaa5d2215e7b0b453b8900bab45ed75617d096ea075dc99473286eb43b",
+      "target": "content/utility/on_device_model/on_device_model_sandbox_init.cc"
+    },
+    {
+      "patch": "patch-content_utility_on__device__model_on__device__model__sandbox__init.h",
+      "source_sha256": "d0b89b344fbe69a8bcbed34cc369a8a16d98f31cc10db129b0a9ba45838d28b0",
+      "target": "content/utility/on_device_model/on_device_model_sandbox_init.h"
+    },
+    {
+      "patch": "patch-content_utility_utility__main.cc",
+      "source_sha256": "b9a97243deb8d483168903b8af95c816290b5867f42d0cdb5b311bce651c8ebe",
+      "target": "content/utility/utility_main.cc"
     }
   ],
   "archive_root": "chromium-nb-154.0",

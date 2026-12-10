@@ -1011,11 +1011,6 @@
       "strip": 1
     },
     {
-      "path": "gn-electron-pdf-drive-policy.patch",
-      "root": "",
-      "strip": 1
-    },
-    {
       "path": "electron-shared-libuv-link.patch",
       "root": "",
       "strip": 1
@@ -1367,6 +1362,11 @@
     },
     {
       "path": "ax-tree-bsd-announcement-root.patch",
+      "root": "",
+      "strip": 1
+    },
+    {
+      "path": "chromium-headless-bsd-gpu-util.patch",
       "root": "",
       "strip": 1
     }

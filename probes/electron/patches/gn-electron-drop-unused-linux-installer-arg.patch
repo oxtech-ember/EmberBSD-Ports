@@ -4,9 +4,6 @@
 # (with gn --fail-on-unused-args) does not load that .gni on non-Linux targets,
 # so configure fails: "Build argument has no effect". Defaults already keep the
 # installer off when !is_linux; omit the assignment for EmberBSD NetBSD cross.
-# This historical source-layer step also removed the PDF policy. The later
-# gn-electron-pdf-drive-policy.patch restores Electron's upstream false value;
-# current pdf/features.gni declares it and otherwise defaults it to enable_pdf.
 # root_extra_deps is declared only in //BUILD.gn's declare_args(); with
 # --root-target=//electron that file is not part of the producer graph, so the
 # assignment is unused. Electron is already the root target; omit it.
@@ -19,16 +16,13 @@
  # The location of the Node.js source tree.
  node_path = "//third_party/electron_node"
  
-@@ -100,12 +98,6 @@
+@@ -100,9 +98,6 @@
  # Expose public V8 symbols for native modules.
  v8_expose_public_symbols = true
  
 -# We don't use anything from here, and it causes target collisions
 -enable_linux_installer = false
 -
--# Disable "Save to Drive" feature in PDF viewer
--enable_pdf_save_to_drive = false
--
- # Blink's crowdsourced V8 compile hints producer randomly selects 0.5% of
- # renderer processes (Windows only) to compile every http(s) script from
- # source -- deliberately not consuming an existing code cache, and neither
+ # Disable "Save to Drive" feature in PDF viewer
+ enable_pdf_save_to_drive = false
+ 
