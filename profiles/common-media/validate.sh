@@ -69,7 +69,7 @@ expected='devel/libdaemon libdaemon-0.14.tar.gz fd23eb5f6f986dcc7e708307355ba328
 actual=$(awk '$1=="devel/libdaemon" { if (NF != 4) exit 1; print $1, $2, $3, $4 }' "$profile/sources.tsv")
 [ "$actual" = "$expected" ] || { echo 'Incorrect libdaemon source pin.' >&2; exit 2; }
 
-expected='databases/tdb tdb-1.4.15.tar.gz fba09d8df1f1b9072aeae8e78b2bd43c5afef20b2f6deefa633aa14a377a8dd2 https://www.samba.org/ftp/tdb/tdb-1.4.15.tar.gz'
+expected='databases/tdb tdb-1.4.16.tar.gz 2e0482c4c8578f0b740bff6b849dbe8a0c79e601edbf4f8fe25f2bee58b98ec8 https://www.samba.org/ftp/tdb/tdb-1.4.16.tar.gz'
 actual=$(awk '$1=="databases/tdb" { if (NF != 4) exit 1; print $1, $2, $3, $4 }' "$profile/sources.tsv")
 [ "$actual" = "$expected" ] || { echo 'Incorrect TDB source pin.' >&2; exit 2; }
 
