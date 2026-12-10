@@ -17,13 +17,13 @@ p.add_argument('--work-parent', type=Path, required=True)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[3]
 recipe = root / 'pkgsrc/lang/python315'
-digest = re.search(r'^SHA256 \(Python-3\.15\.2\.tar\.xz\) = ([a-f0-9]+)$',
+digest = re.search(r'^SHA256 \(Python-3\.15\.3\.tar\.xz\) = ([a-f0-9]+)$',
                    (recipe / 'distinfo').read_text(), re.M)
 if not digest or hashlib.sha256(a.archive.read_bytes()).hexdigest() != digest.group(1):
     raise SystemExit('Python archive is not the selected distfile')
 with tarfile.open(a.archive) as archive:
-    make = archive.extractfile('Python-3.15.2/Makefile.pre.in').read().decode()
-    configure = archive.extractfile('Python-3.15.2/configure').read().decode()
+    make = archive.extractfile('Python-3.15.3/Makefile.pre.in').read().decode()
+    configure = archive.extractfile('Python-3.15.3/configure').read().decode()
 section = re.search(r'(?ms)^TESTSUBDIRS=\s*(.*?)(?=^[A-Za-z_][A-Za-z_0-9]*\s*[:?+]?=)', make)
 if not section or '--disable-test-modules' not in configure:
     raise SystemExit('upstream test module contract changed')

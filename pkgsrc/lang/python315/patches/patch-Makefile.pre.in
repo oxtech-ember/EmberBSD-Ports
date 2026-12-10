@@ -5,7 +5,7 @@ Origin: EmberBSD (AI-assisted), keep installed names stable for consumers.
 
 --- Makefile.pre.in.orig
 +++ Makefile.pre.in
-@@ -285,7 +285,7 @@
+@@ -286,7 +286,7 @@
  LDLIBRARY=      @LDLIBRARY@
  BLDLIBRARY=     @BLDLIBRARY@
  MODULE_LDFLAGS_SHARED=$(if $(LIBPYTHON),$(BLDLIBRARY))
@@ -14,7 +14,7 @@ Origin: EmberBSD (AI-assisted), keep installed names stable for consumers.
  DLLLIBRARY=	@DLLLIBRARY@
  LDLIBRARYDIR=   @LDLIBRARYDIR@
  INSTSONAME=	@INSTSONAME@
-@@ -2454,7 +2454,7 @@
+@@ -2467,7 +2467,7 @@
  
  .PHONY: commoninstall
  commoninstall:  check-clean-src @FRAMEWORKALTINSTALLFIRST@ \
@@ -23,7 +23,7 @@ Origin: EmberBSD (AI-assisted), keep installed names stable for consumers.
  		sharedinstall altmaninstall @FRAMEWORKALTINSTALLLAST@
  
  # Install shared libraries enabled by Setup
-@@ -2517,7 +2517,8 @@
+@@ -2530,7 +2530,8 @@
  			if test -n "$(PY3LIBRARY)"; then \
  				$(INSTALL_SHARED) $(PY3LIBRARY) $(DESTDIR)$(LIBDIR)/$(PY3LIBRARY); \
  			fi; \
@@ -33,7 +33,7 @@ Origin: EmberBSD (AI-assisted), keep installed names stable for consumers.
  		fi; \
  	fi
  	if test "x$(LIPO_32BIT_FLAGS)" != "x" ; then \
-@@ -2902,8 +2903,8 @@
+@@ -2914,8 +2915,8 @@
  			esac; \
  		done; \
  	done
@@ -44,19 +44,18 @@ Origin: EmberBSD (AI-assisted), keep installed names stable for consumers.
  	$(INSTALL_DATA) `cat pybuilddir.txt`/_missing_stdlib_info.py $(DESTDIR)$(LIBDEST); \
  	$(INSTALL_DATA) $(srcdir)/LICENSE $(DESTDIR)$(LIBDEST)/LICENSE.txt
  	@ # If app store compliance has been configured, apply the patch to the
-@@ -2917,12 +2918,12 @@
+@@ -2929,12 +2930,12 @@
  	@ # Build PYC files for the 3 optimization levels (0, 1, 2)
- 	-PYTHONPATH=$(DESTDIR)$(LIBDEST) $(RUNSHARED) \
+ 	-PYTHONPATH=$(DESTDIR)$(LIBDEST) $(RUNSHARED_FOR_BUILD) \
  		$(PYTHON_FOR_BUILD) -Wi $(DESTDIR)$(LIBDEST)/compileall.py \
 -		-o 0 -o 1 -o 2 $(COMPILEALL_OPTS) -d $(LIBDEST) -f \
 +		-o 0 -o 1 $(COMPILEALL_OPTS) -d $(LIBDEST) -f \
  		-x 'bad_coding|badsyntax|site-packages' \
  		$(DESTDIR)$(LIBDEST)
- 	-PYTHONPATH=$(DESTDIR)$(LIBDEST) $(RUNSHARED) \
+ 	-PYTHONPATH=$(DESTDIR)$(LIBDEST) $(RUNSHARED_FOR_BUILD) \
  		$(PYTHON_FOR_BUILD) -Wi $(DESTDIR)$(LIBDEST)/compileall.py \
 -		-o 0 -o 1 -o 2 $(COMPILEALL_OPTS) -d $(LIBDEST)/site-packages -f \
 +		-o 0 -o 1 $(COMPILEALL_OPTS) -d $(LIBDEST)/site-packages -f \
  		-x badsyntax $(DESTDIR)$(LIBDEST)/site-packages
  
  # bpo-21536: Misc/python-config.sh is generated in the build directory
-

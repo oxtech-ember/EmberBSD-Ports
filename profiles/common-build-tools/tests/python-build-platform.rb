@@ -48,8 +48,12 @@ File.write(work + '/generator.log', out)
 abort 'FAIL: actual generator did not receive target platform from MAKE_ENV: ' + out unless status.success?
 details = JSON.parse(File.read(work + '/build-details.json'))
 abort 'incorrect target runtime platform' unless platform == 'netbsd-11.0-amd64' && details.fetch('platform') == platform
-abort 'target version changed' unless details.dig('language', 'version_info').values_at('major', 'minor', 'micro') == [3, 15, 0]
-abort 'target loader suffixes changed' unless details.dig('suffixes', 'extensions') == %w[.cpython-315.so .abi3.so .so]
+header = File.read(File.join(source, 'Include/patchlevel.h'))
+expected_version = %w[MAJOR MINOR MICRO].map do |part|
+  Integer(header.match(/^#define\s+PY_#{part}_VERSION\s+(\d+)/).captures.first)
+end
+abort 'target version changed' unless details.dig('language', 'version_info').values_at('major', 'minor', 'micro') == expected_version
+abort 'target loader suffixes changed' unless details.dig('suffixes', 'extensions') == %w[.cpython-315.so .abi3.so .abi3t.so .so]
 abort 'target static path changed' unless details.dig('libpython', 'static') == '/usr/pkg/lib/python3.15/config-3.15/libpython3.15.a'
 puts 'PASS: real pkgsrc MAKE_ENV supplies NetBSD11 amd64 runtime platform to actual generator'
 puts 'PASS: target source version, loader suffixes and installed static path retained'

@@ -16,16 +16,16 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
 
 --- configure.orig
 +++ configure
-@@ -3796,7 +3796,7 @@
+@@ -3800,7 +3800,7 @@
      fi
          ac_cv_prog_PYTHON_FOR_REGEN=$with_build_python
      PYTHON_FOR_FREEZE="$with_build_python"
--    PYTHON_FOR_BUILD='_PYTHON_PROJECT_BASE=$(abs_builddir) _PYTHON_HOST_PLATFORM=$(_PYTHON_HOST_PLATFORM) PYTHONPATH=$(srcdir)/Lib _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata_$(ABIFLAGS)_$(MACHDEP)_$(MULTIARCH) _PYTHON_SYSCONFIGDATA_PATH=$(shell test -f pybuilddir.txt && echo $(abs_builddir)/`cat pybuilddir.txt`) '$with_build_python
-+    PYTHON_FOR_BUILD='_PYTHON_PROJECT_BASE=$(abs_builddir) _PYTHON_HOST_PLATFORM=$(_PYTHON_HOST_PLATFORM) PYTHONPATH=$(srcdir)/Lib _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata_$(MACHDEP) _PYTHON_SYSCONFIGDATA_PATH=$(shell test -f pybuilddir.txt && echo $(abs_builddir)/`cat pybuilddir.txt`) '$with_build_python
-     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $with_build_python" >&5
- printf "%s\n" "$with_build_python" >&6; }
- 
-@@ -4149,6 +4149,9 @@
+-    PYTHON_FOR_BUILD='_PYTHON_PROJECT_BASE=$(abs_builddir) PYTHONPATH=$(srcdir)/Lib _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata_$(ABIFLAGS)_$(MACHDEP)_$(MULTIARCH) _PYTHON_SYSCONFIGDATA_PATH=$(shell test -f pybuilddir.txt && echo $(abs_builddir)/`cat pybuilddir.txt`) '$with_build_python
++    PYTHON_FOR_BUILD='_PYTHON_PROJECT_BASE=$(abs_builddir) PYTHONPATH=$(srcdir)/Lib _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata_$(MACHDEP) _PYTHON_SYSCONFIGDATA_PATH=$(shell test -f pybuilddir.txt && echo $(abs_builddir)/`cat pybuilddir.txt`) '$with_build_python
+         if test "x$cross_compiling" = xyes
+ then :
+   PYTHON_FOR_BUILD='_PYTHON_HOST_PLATFORM=$(_PYTHON_HOST_PLATFORM) '"$PYTHON_FOR_BUILD"
+@@ -4174,6 +4174,9 @@
         # a lot of different things including 'define_xopen_source'
         # in the case statement below.
  	case "$host" in
@@ -35,7 +35,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  	*-*-linux-android*)
  		ac_sys_system=Linux-android
  		;;
-@@ -4628,6 +4631,9 @@
+@@ -4653,6 +4656,9 @@
  
  if test "$cross_compiling" = yes; then
  	case "$host" in
@@ -45,7 +45,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  	*-*-linux*)
  		case "$host_cpu" in
  		arm*)
-@@ -10579,7 +10585,7 @@
+@@ -10690,7 +10696,7 @@
  
      fi
  
@@ -54,7 +54,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  
  
  
-@@ -11269,9 +11269,9 @@
+@@ -11378,9 +11384,9 @@
  
          { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking which MACOSX_DEPLOYMENT_TARGET to use" >&5
  printf %s "checking which MACOSX_DEPLOYMENT_TARGET to use... " >&6; }
@@ -66,7 +66,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
                  sed 's/\([0-9]*\)\.\([0-9]*\).*/\2/'`
          cur_target="${cur_target_major}.${cur_target_minor}"
          if test ${cur_target_major} -eq 10 && \
-@@ -15173,14 +15179,6 @@
+@@ -15312,14 +15318,6 @@
  
  fi
  
@@ -81,7 +81,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  
  if test "x$have_uuid" = xmissing
  then :
-@@ -15870,7 +15868,7 @@
+@@ -16006,7 +16004,7 @@
  
  
  have_libffi=missing
@@ -90,7 +90,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  then :
  
    save_CFLAGS=$CFLAGS
-@@ -27621,7 +27619,7 @@
+@@ -27927,7 +27925,7 @@
  fi
  
  
@@ -99,7 +99,7 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  
  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking LDVERSION" >&5
  printf %s "checking LDVERSION... " >&6; }
-@@ -27689,11 +27687,7 @@
+@@ -27995,11 +27993,7 @@
  BINLIBDEST='${exec_prefix}/${PLATLIBDIR}/python$(VERSION)$(ABI_THREAD)'
  
  
@@ -111,4 +111,3 @@ Query the Darwin OS version through its fixed system path with a prefix-only PAT
  
  
  # Check for --with-wheel-pkg-dir=PATH
-

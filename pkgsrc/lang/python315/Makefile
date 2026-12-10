@@ -3,21 +3,17 @@
 .include "dist.mk"
 
 PKGNAME=	python315-${PY_DISTVERSION}
-PKGREVISION=	7
 
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     ${MACHINE_ARCH} == "aarch64"
 # Supported NetBSD 11 base sets have different OpenSSL SONAMEs.
-PKGREVISION=	9
 PREFER.openssl=	pkgsrc
 BUILDLINK_ABI_DEPENDS.openssl+=	openssl>=4.1.0
-.elif ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	8	# Rebuild with public host metadata.
 .elif ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD"
 # Native NetBSD publishes plain tool names in its installed sysconfig. Stay
 # above the cross revisions: a native build must not reuse their names.
-PKGREVISION=	10
+PKGREVISION=	1
 .endif
 CATEGORIES=	lang python
 
@@ -160,7 +156,6 @@ PLIST_SUBST+=	PY_PLATNAME=${PY_PLATNAME:Q}
 .if ${OPSYS} == "Darwin"
 .  if ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 # Keep compiler defaults and traceback names independent of the producer.
-PKGREVISION=	8
 MAKE_FLAGS+=	host_prefix=/usr/pkg host_exec_prefix=/usr/pkg
 MAKE_FLAGS+=	COMPILEALL_OPTS=-j${MAKE_JOBS:U1}
 

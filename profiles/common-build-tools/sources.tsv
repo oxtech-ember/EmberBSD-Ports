@@ -11,7 +11,7 @@ rust-bin/rust-1.100.1-i686-unknown-linux-gnu.tar.gz	1b27023e907f08ffb6730f262814
 rust-bin/rust-1.100.1-x86_64-apple-darwin.tar.gz	ff43997697fd874b04bdf0fc07eeaeb849da8f311a09801a5e40a97080b1585b	https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-apple-darwin.tar.gz
 rust-bin/rust-1.100.1-x86_64-unknown-linux-gnu.tar.gz	0b9af2dbe8d25733adcaac2da452fbe3e43cf4300255102d20d4d1c2e386935d	https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-unknown-linux-gnu.tar.gz
 rust-bin/rust-1.100.1-x86_64-unknown-linux-musl.tar.gz	6eaa7d05e600627ee1e8aadb219cd5ce05340a20ad2b94ebf0b2a8f6a92e6090	https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-unknown-linux-musl.tar.gz
-Python-3.15.2.tar.xz	8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de	https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz
+Python-3.15.3.tar.xz	56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8	https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz
 meson-1.12.1.tar.gz	ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743	https://github.com/mesonbuild/meson/releases/download/1.12.1/meson-1.12.1.tar.gz
 ninja-build/ninja-1.13.2.tar.gz	974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17	https://github.com/ninja-build/ninja/archive/v1.13.2.tar.gz
 llvm-project-23.1.2.src.tar.xz	c98bbef08a2b4c2613cd50e9aa9ae7b69b1fe6c16b2c40373bc0ab6116fdf78a	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.2/llvm-project-23.1.2.src.tar.xz
