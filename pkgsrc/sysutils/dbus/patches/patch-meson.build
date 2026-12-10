@@ -1,50 +1,24 @@
 $NetBSD: patch-meson.build,v 1.2 2025/08/07 09:33:05 jperkin Exp $
 
-Handle Illumos like Solaris.
+Select the required Solaris and illumos interfaces and disable Linux epoll there.
 
 --- meson.build.orig
 +++ meson.build
-@@ -171,14 +171,14 @@
- # See https://gitlab.freedesktop.org/dbus/dbus/-/issues/4
- compile_args += ['-fno-strict-aliasing']
- 
--if host_os.contains('solaris')
-+if host_os.contains('sunos')
-     compile_args += [
-         # Solaris' C library apparently needs these runes to be threadsafe...
-         '-D_POSIX_PTHREAD_SEMANTICS',
+@@ -181,7 +181,7 @@
          # ... this opt-in to get sockaddr_in6 and sockaddr_storage...
          '-D__EXTENSIONS__',
          # ... and this opt-in to get file descriptor passing support
--        ' -D_XOPEN_SOURCE=500',
+-        '-D_XOPEN_SOURCE=500',
 +        '-D_XOPEN_SOURCE=600',
      ]
  endif
  
-@@ -445,7 +445,7 @@
+@@ -448,7 +448,7 @@
      endif
  endif
  
 -if get_option('epoll').disabled() or (get_option('epoll').auto() and (host_os != 'linux'))
-+if get_option('epoll').disabled() or host_os.contains('sunos') or (get_option('epoll').auto() and (host_os != 'linux'))
++if get_option('epoll').disabled() or platform_sunos or (get_option('epoll').auto() and (host_os != 'linux'))
      use_linux_epoll = false
  else
      use_linux_epoll = (
-@@ -548,7 +548,7 @@
- have_console_owner_file = false
- console_owner_file = get_option('solaris_console_owner_file')
- if console_owner_file != ''
--  if not host_os.contains('solaris')
-+  if not host_os.contains('sunos')
-     error('solaris_console_owner_file is only supported on Solaris)')
-   endif
-   have_console_owner_file = true
-@@ -1395,7 +1395,7 @@
-     'Tests socket dir':         test_socket_dir,
- }
- 
--if host_os.contains('solaris')
-+if host_os.contains('sunos')
-   summary_dict += {
-       'Console owner file': console_owner_file,
-   }

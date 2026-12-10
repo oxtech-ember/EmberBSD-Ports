@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.146 2026/09/02 19:04:25 wiz Exp $
 
-DISTNAME=	dbus-1.16.4
+DISTNAME=	dbus-1.16.6
 CATEGORIES=	sysutils
 MASTER_SITES=	https://dbus.freedesktop.org/releases/dbus/
 EXTRACT_SUFX=	.tar.xz
@@ -33,7 +33,7 @@ CHECK_PORTABILITY_SKIP+=	tools/cmake-format
 BUILDLINK_PASSTHRU_RPATHDIRS+=	@loader_path/../dbus
 .endif
 
-# Select the build-host XSLT processor and XML catalog for DocBook probes.
+# Use the build-host XSLT processor and XML catalog for DocBook.
 # Meson's xsltproc --nonet check needs a resolvable catalog; without it,
 # html/manpages are disabled while PLIST still requires them (native and cross).
 # Origin: EmberBSD (AI-assisted).
@@ -66,11 +66,6 @@ MESON_ARGS+=		-Dsystem_pid_file=${VARBASE}/run/dbus/pid
 MESON_ARGS+=		-Ddoxygen_docs=disabled
 
 LDFLAGS.SunOS+=		-lsocket -lnsl
-
-SUBST_CLASSES+=		docbook
-SUBST_STAGE.docbook=	pre-configure
-SUBST_FILES.docbook=	doc/*.xml*
-SUBST_SED.docbook=	-e 's,http://www.oasis-open.org/docbook/xml,${PREFIX}/share/xml/docbook,g'
 
 .if ${OPSYS} == "SunOS"
 MESON_ARGS+=		-Dinotify=disabled
