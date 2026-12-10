@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.180 2026/09/07 05:19:50 adam Exp $
 
-DISTNAME=	gnupg-2.5.24
+DISTNAME=	gnupg-2.5.25
 PKGNAME=	${DISTNAME:S/gnupg-/gnupg2-/}
 CATEGORIES=	security
 MASTER_SITES=	${MASTER_SITE_GNUPG:=gnupg/}
@@ -36,9 +36,6 @@ CPPFLAGS.SunOS+=	-D_XOPEN_SOURCE=600	# socklen_t
 LDFLAGS.Darwin+=	-lintl
 
 .include "options.mk"
-.if ${OPSYS} == "NetBSD" && !empty(PKG_OPTIONS:Mgnutls)
-PKGREVISION=	1	# Updated GnuTLS shared-library requirement.
-.endif
 
 BUILDLINK_API_DEPENDS.sqlite3+=		sqlite3>=3.27.0
 .include "../../databases/sqlite3/buildlink3.mk"
@@ -46,7 +43,7 @@ BUILDLINK_API_DEPENDS.sqlite3+=		sqlite3>=3.27.0
 BUILDLINK_API_DEPENDS.npth+=		npth>=1.2
 .include "../../devel/npth/buildlink3.mk"
 .include "../../devel/readline/buildlink3.mk"
-BUILDLINK_API_DEPENDS.libgcrypt+=	libgcrypt>=1.11.0
+BUILDLINK_API_DEPENDS.libgcrypt+=	libgcrypt>=1.12.0
 .include "../../security/libgcrypt/buildlink3.mk"
 # As of 2.5.21, configure script requests libgpg-error>=1.56
 # but we need a fix for NetBSD
@@ -54,9 +51,6 @@ BUILDLINK_API_DEPENDS.libgpg-error+=	libgpg-error>=1.58nb2
 .include "../../security/libgpg-error/buildlink3.mk"
 BUILDLINK_API_DEPENDS.libassuan+=	libassuan>=3.0.0
 .include "../../security/libassuan2/buildlink3.mk"
-BUILDLINK_API_DEPENDS.libksba+=		libksba>=1.6.3
+BUILDLINK_API_DEPENDS.libksba+=		libksba>=1.8.0
 .include "../../security/libksba/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"
