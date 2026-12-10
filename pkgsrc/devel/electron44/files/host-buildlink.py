@@ -656,7 +656,7 @@ def main():
     for module in (darwin_makeconf, host_prefix, process, paths, jsonio):
         if Path(module.__file__).resolve() != sdk_root / 'src/emberbsd_sdk' / (module.__name__.split('.')[-1] + '.py'):
             raise SDKError('selected SDK module origin differs')
-    native = host_prefix.load_host_prefix(args.host_prefix, required_roles=('make', 'python', 'cc', 'cxx', 'cpp'),
+    native = host_prefix.load_host_prefix(args.host_prefix, required_roles=('make', 'python', 'cc', 'cxx', 'cpp', 'awk'),
                                          compiler_family='clang')
     if Path(sys.executable).resolve() != Path(native.tool('python')).resolve():
         raise SDKError('run with the selected host Python')
@@ -724,11 +724,14 @@ def main():
             lock_inputs.append(str(args.stage_root))
         with process.ContextLocks(lock_inputs,
                                   str(args.lock_root), shared=True):
+            makeconf = work / 'make.conf'
+            env = process.sanitized_environment()
+            # Darwin pkgsrc queries its platform version before it reads MAKECONF.
+            env.update(PATH=native.path, MAKECONF=str(makeconf), EMBERBSD_SDK_SOURCE=str(sdk_root),
+                       EMBERBSD_NATIVE_AWK=str(Path(native.tool('awk')).resolve(strict=True)))
             if args.check or args.migrate_selection or candidate_arg:
                 consumer = work / 'pkgsrc/devel/electron-host-context'
                 view = work / 'objects/devel/electron-host-context/work/.buildlink'
-                env = process.sanitized_environment()
-                env.update(PATH=native.path, MAKECONF=str(work / 'make.conf'), EMBERBSD_SDK_SOURCE=str(sdk_root))
                 command = [native.tool('make'), '-m', str(args.bmake_mk), '-C', str(consumer),
                            *native_stage_mode(args.stage_root, args.host_toolchain),
                            'DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency',
@@ -838,7 +841,6 @@ def main():
             consumer = devel / 'electron-host-context'; consumer.mkdir()
             (consumer / 'Makefile').symlink_to(inputs[1])
             (consumer / 'PLIST').symlink_to(inputs[2])
-            makeconf = work / 'make.conf'
             if args.stage_root:
                 darwin_makeconf.write_native_stage_makeconf(
                     base=str(args.base_makeconf), output=str(makeconf), stage_root=str(args.stage_root),
@@ -866,8 +868,6 @@ def main():
                     '\nWRKOBJDIR= ' + str(work / 'objects') + '\nPACKAGES= ' + str(work / 'packages') +
                     '\nCCPATH= ' + str(adapters / 'cc') + '\nCXXPATH= ' + str(adapters / 'cxx') +
                     '\nCPPPATH= ' + str(adapters / 'cpp') + '\n')
-            env = process.sanitized_environment()
-            env.update(PATH=native.path, MAKECONF=str(makeconf), EMBERBSD_SDK_SOURCE=str(sdk_root))
             command = [native.tool('make'), '-m', str(args.bmake_mk), '-C', str(consumer),
                        *native_stage_mode(args.stage_root, args.host_toolchain),
                            'DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency',
