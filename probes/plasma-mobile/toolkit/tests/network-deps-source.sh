@@ -42,7 +42,7 @@ while read -r recipe archive; do
 done <<'DEPS'
 devel/libidn2 libidn2-2.3.8.tar.gz
 sysutils/gsettings-desktop-schemas gsettings-desktop-schemas-51.0.tar.xz
-www/curl curl-8.23.0.tar.xz
+www/curl curl-8.24.0.tar.xz
 www/libproxy libproxy-0.5.12.tar.gz
 DEPS
 cmp "$work/pkgsrc/www/libproxy/options.mk" "$prepared/www/libproxy/options.mk"

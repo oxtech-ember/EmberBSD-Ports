@@ -3,9 +3,6 @@
 PREFER.openssl=	pkgsrc
 
 .include "Makefile.common"
-PKGREVISION=	2
-
-CONFIGURE_ARGS+=	--with-ssl=${_CROSS_DESTDIR:U}${BUILDLINK_PREFIX.openssl}
 
 SUBST_CLASSES+=		rpath
 SUBST_FILES.rpath+=	curl-config.in
@@ -36,12 +33,6 @@ ember-curl-cross-metadata:
 		    "$$file" > "$$file.ember"; \
 		${MV} -f "$$file.ember" "$$file"; \
 	done
-.endif
-
-.include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	5	# Record the base libc SONAME.
 .endif
 
 .include "../../mk/bsd.pkg.mk"

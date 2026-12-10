@@ -1,8 +1,10 @@
 # $NetBSD: options.mk,v 1.32 2026/07/25 20:58:53 wiz Exp $
 
 PKG_OPTIONS_VAR=		PKG_OPTIONS.curl
-PKG_SUPPORTED_OPTIONS=		inet6 openssl libssh2 gssapi ldap idn http2
+PKG_SUPPORTED_OPTIONS=		inet6 openssl wolfssl libssh2 gssapi ldap idn http2
 PKG_SUPPORTED_OPTIONS+=		brotli zstd
+PKG_OPTIONS_OPTIONAL_GROUPS+=	tls
+PKG_OPTIONS_GROUP.tls=		openssl wolfssl
 PKG_SUGGESTED_OPTIONS=		http2 inet6 idn
 .if ${OPSYS} != "QNX"
 PKG_SUGGESTED_OPTIONS+=		openssl
@@ -20,6 +22,23 @@ CONFIGURE_ARGS+=	--disable-ipv6
 .if !empty(PKG_OPTIONS:Mopenssl)
 BUILDLINK_API_DEPENDS.openssl+=	openssl>=3.0
 .include "../../security/openssl/buildlink3.mk"
+CONFIGURE_ARGS+=	--with-ssl=${_CROSS_DESTDIR:U}${BUILDLINK_PREFIX.openssl}
+.elif !empty(PKG_OPTIONS:Mwolfssl)
+# The previous RV32 package used the single-threaded wolfSSL RNG layout.
+.  if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "riscv32"
+.    if ${PKGREVISION:U0} < 5
+PKGREVISION=	5
+.    endif
+BUILDLINK_ABI_DEPENDS.wolfssl+=	wolfssl>=5.9.4nb3
+.    if ${EMBERBSD_CROSS_LIBC_MODE:U} == "static"
+# The static TLS provider publishes its thread libraries in Libs.private.
+USE_TOOLS+=	pkg-config
+CONFIGURE_ARGS+=	PKG_CONFIG="pkg-config --static"
+.    endif
+.  endif
+
+.include "../../security/wolfssl/buildlink3.mk"
+CONFIGURE_ARGS+=	--with-wolfssl=${_CROSS_DESTDIR:U}${BUILDLINK_PREFIX.wolfssl}
 .else
 CONFIGURE_ARGS+=	--without-ssl
 .endif
@@ -50,6 +69,7 @@ CONFIGURE_ARGS+=	--disable-ldap
 .endif
 
 .if !empty(PKG_OPTIONS:Midn)
+.include "../../textproc/libunistring/buildlink3.mk"
 .include "../../devel/libidn2/buildlink3.mk"
 CONFIGURE_ARGS+=	--with-libidn2
 .else
