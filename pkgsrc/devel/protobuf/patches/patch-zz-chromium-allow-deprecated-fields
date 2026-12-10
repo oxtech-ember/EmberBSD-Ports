@@ -5,11 +5,10 @@ Chromium's bundled protoc does; consumers still see proto deprecation
 in descriptors.
 Origin: Chromium third_party/protobuf/patches/0022-Allow-deprecated-fields.patch.
 
-diff --git src/google/protobuf/compiler/cpp/enum.cc src/google/protobuf/compiler/cpp/enum.cc
-index 4caecc9..39ea5cf 100644
---- src/google/protobuf/compiler/cpp/enum.cc
+
+--- src/google/protobuf/compiler/cpp/enum.cc.orig
 +++ src/google/protobuf/compiler/cpp/enum.cc
-@@ -147,7 +147,7 @@ void EnumGenerator::GenerateDefinition(io::Printer* p) {
+@@ -153,7 +153,7 @@
                             .AnnotatedAs(value),
                         {"kNumber", Int32ToString(value->number())},
                         {"DEPRECATED",
@@ -18,7 +17,7 @@ index 4caecc9..39ea5cf 100644
                     },
                     R"cc(
                       $Msg_Enum_VALUE$$ DEPRECATED$ = $kNumber$,
-@@ -323,7 +323,7 @@ void EnumGenerator::GenerateSymbolImports(io::Printer* p) const {
+@@ -341,7 +341,7 @@
      p->Emit(
          {
              Sub("VALUE", EnumValueName(enum_->value(j))).AnnotatedAs(value),
@@ -27,11 +26,9 @@ index 4caecc9..39ea5cf 100644
              // The alias initializer references the deprecated enumerator, so
              // wrap it to avoid triggering -Wdeprecated-declarations in code the
              // user does not control. See protocolbuffers/protobuf#18205.
-diff --git src/google/protobuf/compiler/cpp/helpers.h src/google/protobuf/compiler/cpp/helpers.h
-index 42e145f..d6c03f2 100644
---- src/google/protobuf/compiler/cpp/helpers.h
+--- src/google/protobuf/compiler/cpp/helpers.h.orig
 +++ src/google/protobuf/compiler/cpp/helpers.h
-@@ -63,12 +63,12 @@ inline FieldDescriptor::CppRepeatedType CalculateFieldDescriptorRepeatedType(
+@@ -63,12 +63,12 @@
  
  inline std::string DeprecatedAttribute(const Options&,
                                         const FieldDescriptor* d) {

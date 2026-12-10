@@ -11,6 +11,8 @@ require 'timeout'
 abort 'Usage: protobuf-package-split.rb PKGSRC MAKECONF PRISTINE_PROTOBUF NEW_WORK' unless ARGV.size == 4
 source, makeconf, pristine = ARGV.first(3).map { |p| File.realpath(p) }
 work = File.expand_path(ARGV.last)
+version = '37.0'
+soname_version = version + '.0'
 abort 'New absolute output directory required.' unless ARGV.last.start_with?('/') && !File.exist?(work)
 profile = File.expand_path('..', __dir__)
 FileUtils.mkdir_p(work + '/pkgsrc/devel')
@@ -23,11 +25,12 @@ Dir.children(source + '/devel').reject { |n| %w[protobuf protobuf-devel protobuf
 end
 commands = []
 run = lambda do |label, argv, expected = true|
-  output = ''
+  output = diagnostics = ''
   status = nil
-  Open3.popen2e(*argv, pgroup: true) do |input, stream, process|
+  Open3.popen3(*argv, pgroup: true) do |input, stdout, stderr, process|
     input.close
-    reader = Thread.new { stream.read }
+    reader = Thread.new { stdout.read }
+    error_reader = Thread.new { stderr.read }
     begin
       status = Timeout.timeout(30) { process.value }
     rescue Timeout::Error
@@ -35,13 +38,14 @@ run = lambda do |label, argv, expected = true|
       process.value
     ensure
       output = reader.value
+      diagnostics = error_reader.value
     end
   end
-  File.write(work + '/' + label + '.log', output)
+  File.write(work + '/' + label + '.log', output + diagnostics)
   commands << { label: label, argv: argv, status: status&.exitstatus }
   File.write(work + '/commands.json', JSON.pretty_generate(commands) + "\n")
   abort label + ': query exceeded 30 seconds' unless status
-  abort label + ': unexpected status: ' + output unless status.success? == expected
+  abort label + ': unexpected status: ' + output + diagnostics unless status.success? == expected
   output
 end
 %w[protobuf protobuf-devel].each do |name|
@@ -66,24 +70,39 @@ runtime = plist.call('runtime', 'protobuf', cross)
 sdk = plist.call('sdk', 'protobuf-devel', cross)
 owner = tree + '/devel/protobuf'
 full = plist.call('full', 'protobuf', cross + ['PLIST_SRC=' + owner + '/PLIST'])
-native = plist.call('native', 'protobuf', ['USE_CROSS_COMPILE=no'])
 licenses = %w[share/licenses/protobuf/LICENSE share/licenses/protobuf/utf8_range-LICENSE]
-expected_runtime = %w[protobuf-lite protobuf protoc utf8_range utf8_validity].flat_map { |name|
-  ["lib/lib#{name}.so", "lib/lib#{name}.so.36.2.0"]
+libraries = %w[protobuf-lite protobuf protoc utf8_range utf8_validity]
+expected_runtime = libraries.flat_map { |name|
+  ["lib/lib#{name}.so", "lib/lib#{name}.so.#{soname_version}"]
 } + licenses
 abort 'Wrong runtime ownership.' unless runtime.sort == expected_runtime.sort
 abort 'Partitions overlap or omit full entries.' unless (runtime & sdk).empty? && (runtime + sdk).sort == full.sort
-abort 'Native full manifest changed.' unless native.size == 351 && (native + licenses).sort == full.sort
+native_args = ['USE_CROSS_COMPILE=no']
+native_expected = full - licenses
+shlib_type, native_prefix = query.call('native-platform', 'protobuf',
+  native_args + ['-V', '${SHLIB_TYPE}', '-V', '${PREFIX}']).lines.map(&:strip)
+if shlib_type == 'dylib'
+  # pkgsrc adds Darwin dylib entries only when the staged files exist.
+  abort 'Native prefix is not absolute.' unless native_prefix.start_with?('/')
+  native_dest = work + '/native-dest'
+  dylibs = libraries.flat_map { |name| ["lib/lib#{name}.dylib", "lib/lib#{name}.#{soname_version}.dylib"] }
+  FileUtils.mkdir_p(native_dest + native_prefix + '/lib')
+  dylibs.each { |path| File.write(native_dest + native_prefix + '/' + path, "Darwin PLIST fixture: #{path}\n") }
+  native_args << 'DESTDIR=' + native_dest
+  native_expected = sdk + dylibs
+end
+native = plist.call('native', 'protobuf', native_args)
+abort 'Native full manifest changed.' unless native.sort == native_expected.sort
 %w[bin/protoc bin/protoc-gen-upb include/google/protobuf/message.h lib/libupb.a lib/cmake/protobuf/protobuf-config.cmake lib/pkgconfig/protobuf.pc].each do |path|
   abort 'SDK lost required interface: ' + path unless sdk.include?(path)
 end
 %w[protobuf protobuf-devel].each do |name|
   identity = query.call(name + '-identity', name, cross + ['-V', '${PKGNAME}', '-V', '${PKG_FAIL_REASON}']).lines
-  abort 'Wrong package identity or failure reason.' unless identity[0].strip == name + '-36.2nb4' && identity.drop(1).join.strip.empty?
+  abort 'Wrong package identity or failure reason.' unless identity[0].strip == "#{name}-#{version}" && identity.drop(1).join.strip.empty?
 end
-abort 'Native identity changed.' unless query.call('native-name', 'protobuf', ['USE_CROSS_COMPILE=no', '-V', '${PKGNAME}']).strip == 'protobuf-36.2nb3'
+abort 'Native identity changed.' unless query.call('native-name', 'protobuf', ['USE_CROSS_COMPILE=no', '-V', '${PKGNAME}']).strip == "protobuf-#{version}"
 sdk_fields = query.call('sdk-metadata', 'protobuf-devel', cross + ['-V', '${DEPENDS}', '-V', '${DISTINFO_FILE}', '-V', '${PATCHDIR}', '-V', '${FILESDIR}'])
-abort 'SDK lost exact runtime or source owner.' unless sdk_fields.include?('protobuf-36.2nb4:../../devel/protobuf') && %w[distinfo patches files].all? { |p| sdk_fields.include?(owner + '/' + p) }
+abort 'SDK lost exact runtime or source owner.' unless sdk_fields.include?("protobuf-#{version}:../../devel/protobuf") && %w[distinfo patches files].all? { |p| sdk_fields.include?(owner + '/' + p) }
 FileUtils.mkdir_p(tree + '/devel/protobuf-split-consumer')
 File.write(tree + '/devel/protobuf-split-consumer/Makefile', <<~MAKE)
   DISTNAME= protobuf-split-contract-1
@@ -97,11 +116,10 @@ File.write(tree + '/devel/protobuf-split-consumer/Makefile', <<~MAKE)
   .include "../../mk/bsd.pkg.mk"
 MAKE
 fields = query.call('consumer-dependencies', 'protobuf-split-consumer', cross + ['-V', '${BUILD_DEPENDS}', '-V', '${DEPENDS}', '-V', '${TOOL_DEPENDS}']).lines
-abort 'SDK is not target build-only.' unless fields[0].include?('protobuf-devel>=36.2nb4:') && !fields[1].include?('protobuf-devel') && fields[1].include?('protobuf>=36.2nb4:')
-abort 'Default native generator dependency changed.' unless fields[2].include?('protobuf-36.2{,nb[0-9]*}:../../devel/protobuf') && !fields[2].include?('protobuf-devel')
+abort 'SDK is not target build-only.' unless fields[0].include?("protobuf-devel>=#{version}:") && !fields[1].include?('protobuf-devel') && fields[1].include?("protobuf>=#{version}:")
+abort 'Default native generator dependency changed.' unless fields[2].include?("protobuf-#{version}{,nb[0-9]*}:../../devel/protobuf") && !fields[2].include?('protobuf-devel')
 negatives = [
   ['wrong-part', 'protobuf', cross + ['PROTOBUF_PACKAGE_PART=devel']],
-  ['wrong-revision', 'protobuf', cross + ['PKGREVISION=5']],
   ['wrong-role', 'protobuf', cross + ['EMBERBSD_PROTOBUF_DEVEL=yes']],
   ['wrong-sdk-role', 'protobuf-devel', cross + ['EMBERBSD_PROTOBUF_DEVEL=no']],
   ['unsupported-architecture', 'protobuf', cross + ['CROSS_MACHINE_ARCH=i386']],
@@ -129,9 +147,9 @@ end
 %w[protobuf-lite protobuf protoc utf8_range utf8_validity].each do |name|
   path = prefix + "/lib/lib#{name}.so"
   File.unlink(path)
-  File.symlink("lib#{name}.so.36.2.0", path)
+  File.symlink("lib#{name}.so.#{soname_version}", path)
 end
-File.chmod(0555, prefix + '/lib/libprotobuf.so.36.2.0')
+File.chmod(0555, prefix + "/lib/libprotobuf.so.#{soname_version}")
 fingerprint = lambda do |directory|
   files = {}
   Find.find(directory) do |path|

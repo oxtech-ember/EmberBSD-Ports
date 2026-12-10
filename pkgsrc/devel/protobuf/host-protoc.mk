@@ -19,7 +19,7 @@ PROTOC_FOR_BUILD=	${EMBERBSD_BUILD_PROTOC}
 .  if defined(EMBERBSD_BUILD_PROTOC_SHA256)
 PKG_FAIL_REASON+= "EMBERBSD_BUILD_PROTOC_SHA256 requires EMBERBSD_BUILD_PROTOC"
 .  endif
-TOOL_DEPENDS+=	protobuf-36.2{,nb[0-9]*}:../../devel/protobuf
+TOOL_DEPENDS+=	protobuf-37.0{,nb[0-9]*}:../../devel/protobuf
 PROTOC_FOR_BUILD=	${TOOLBASE}/bin/protoc
 .endif
 
@@ -36,7 +36,7 @@ protobuf-host-tool-check:
 .endif
 	${RUN} test -x ${PROTOC_FOR_BUILD:Q} && \
 	    ember_protoc_version=$$(${PROTOC_FOR_BUILD:Q} --version) && \
-	    test "$$ember_protoc_version" = 'libprotoc 36.2'
+	    test "$$ember_protoc_version" = 'libprotoc 37.0'
 
 CONFIGURE_ENV+=	PROTOC=${PROTOC_FOR_BUILD:Q}
 MAKE_ENV+=	PROTOC=${PROTOC_FOR_BUILD:Q}

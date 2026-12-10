@@ -1,19 +1,14 @@
 $NetBSD$
 
-BLAKE2s (protobuf-36.2.tar.gz) = 8c91bd9cf441dfe8898beb76418bdbf48ef76f5df12ea5c61326f39dd64871b5
-SHA512 (protobuf-36.2.tar.gz) = ce1fbb9f9a6b1856e6dd8485847bb4ac9a59d51dcbd052e023ec9c3c6f843e6a0c27006992ae15dda92aa30652a698a27a69b63d1ffb3cfa7be0b4d5171a7c7c
-Size (protobuf-36.2.tar.gz) = 7339736 bytes
-SHA1 (patch-src_file__lists.cmake) = 0b693792cefcff5bed559c6abbe9092e4fb1efdc
+BLAKE2s (protobuf-37.0.tar.gz) = 48cf564da496dcc6ac331ef8880e245f19f19c920a8478acdf70d1ce492a283b
+SHA512 (protobuf-37.0.tar.gz) = c59d1ca75bb98f7e85082c542de41b9150b427ccb306e8320aa8824ee669d0fc70c5b87d7c953308f3df3fa93b089a425387aa0227ac6f116ca7d6701b1a48ab
+Size (protobuf-37.0.tar.gz) = 7686705 bytes
+SHA1 (patch-absl-mutex-reference) = 3b69b9308730ba1fc6e9fed4f8a067a4e6149084
+SHA1 (patch-message-lite-string-resize) = 091c0645ff609be7b504ece52d72089de7c952d4
+SHA1 (patch-src_file__lists.cmake) = 3e80efefddba1a8c2dd1fc8dd87b3239dcb3b1ea
 SHA1 (patch-src_google_protobuf_compiler_main.cc) = bf52d2ef77bb35557f7604296ffb68ed57967cdb
-SHA1 (patch-src_google_protobuf_io_zero_copy_stream_impl.cc) = 379eeacfd54d4d3ad577844449d44e29d16ce254
-SHA1 (patch-upb_message_array_oom) = 3ceabd7d215ca69eacfa248cf7e77815b2f1884e
-SHA1 (patch-upb_message_copy.c) = 03245837ddeca66de800a0fb2ed346965baf8254
-SHA1 (patch-upb_message_string_oom) = a0bef25f81c13cdf403e85060b3b72e7c872233f
-SHA1 (patch-absl-mutex-reference) = ed90fa5501b27172a5b0b352501ea6848ffc1799
-SHA1 (patch-message-lite-string-resize) = 68d8d268558914296279aa59b774b998ee4e75ca
-SHA1 (patch-absl-rw-lock-reference) = 3c2c717ad0326164a8006011b535821e2dda9471
-SHA1 (patch-unknown-fields-string-resize) = add2946e88f8bcf6d9ad9054ff984c4c4158c3c0
-SHA1 (patch-enum-reflection-compat) = 84eb15faec1ff89813bde4950057c03e72bc7f50
-SHA1 (patch-zz-chromium-allow-deprecated-fields) = e411e4272103a86027544bcce828df9f180c39ef
-SHA1 (patch-zz-chromium-get-enum-not-deprecated) = 94c150aaa3f59b2a211f37a2a163c71ceda3e143
-SHA1 (patch-zz-chromium-descriptor-no-log-include) = 8a1029bdf925a14c6c861c4d8d1a0d51da362a1b
+SHA1 (patch-src_google_protobuf_io_zero_copy_stream_impl.cc) = 8b47adbd368f9bd7e4a63834a229266b8e33177f
+SHA1 (patch-unknown-fields-string-resize) = 7bc1f2e79b8a23da714217cb3daf017a20fc2d9a
+SHA1 (patch-upb_message_array_oom) = b451d90188836a420696bab673523852025c9fac
+SHA1 (patch-zz-chromium-allow-deprecated-fields) = 065d38069e491042031727fbbcc603208d535df9
+SHA1 (patch-zz-chromium-get-enum-not-deprecated) = 7938fd50c0ee00841f8ebb0d42af2da4a2843724

@@ -21,7 +21,7 @@ Use the shared protobuf generator check and permit a staged host Lua compiler.
  
  DISTNAME=		vlc-3.0.24
 -PKGREVISION=		3
-+PKGREVISION=		4
++PKGREVISION=		5
  CATEGORIES=		multimedia
  MASTER_SITES=		https://download.videolan.org/pub/videolan/vlc/${PKGVERSION_NOREV}/
  EXTRACT_SUFX=		.tar.xz

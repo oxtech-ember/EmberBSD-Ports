@@ -7,14 +7,14 @@ PROTOBUF_BUILDLINK3_MK:=
 
 USE_CXX_FEATURES+=	c++14
 
-BUILDLINK_API_DEPENDS.protobuf+=	protobuf>=36.2nb3
-BUILDLINK_ABI_DEPENDS.protobuf+=	protobuf>=36.2nb1
+BUILDLINK_API_DEPENDS.protobuf+=	protobuf>=37.0
+BUILDLINK_ABI_DEPENDS.protobuf+=	protobuf>=37.0
 BUILDLINK_PKGSRCDIR.protobuf?=		../../devel/protobuf
 
 .include "../../mk/bsd.fast.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-BUILDLINK_API_DEPENDS.protobuf+=	protobuf>=36.2nb6
-BUILDLINK_ABI_DEPENDS.protobuf+=	protobuf>=36.2nb2
+BUILDLINK_API_DEPENDS.protobuf+=	protobuf>=37.0
+BUILDLINK_ABI_DEPENDS.protobuf+=	protobuf>=37.0
 .include "../../devel/protobuf-devel/buildlink3.mk"
 .else
 BUILDLINK_FILES.protobuf+=	bin/protoc

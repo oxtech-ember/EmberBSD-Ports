@@ -28,9 +28,9 @@ CMAKE_CONFIGURE_ARGS+=	-DREGENERATE_METADATA:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DUSE_BOOST:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DUSE_STDMUTEX:BOOL=ON
 CMAKE_CONFIGURE_ARGS+=	-DUSE_RE2:BOOL=OFF
-# The sysroot protoc is a NetBSD binary. The metadata compiler must run here.
-TOOL_DEPENDS+=	protobuf>=36.2:../../devel/protobuf
-CMAKE_CONFIGURE_ARGS+=	-DPROTOC_BIN:FILEPATH=${TOOLBASE}/bin/protoc
+# Generate C++ sources with the Protobuf version used by the target SDK.
+.include "../../devel/protobuf/host-protoc.mk"
+CMAKE_CONFIGURE_ARGS+=	-DPROTOC_BIN:FILEPATH=${PROTOC_FOR_BUILD:Q}
 
 .include "../../devel/abseil/buildlink3.mk"
 .include "../../devel/protobuf/buildlink3.mk"

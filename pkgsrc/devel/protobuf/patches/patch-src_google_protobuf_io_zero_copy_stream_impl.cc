@@ -5,8 +5,9 @@ It is only used to bring in posix_close which is not available
 on most platforms, so make Linux-only:
 https://www.gnu.org/software/gnulib/manual/html_node/posix_005fclose.html
 
---- src/google/protobuf/io/zero_copy_stream_impl.cc.orig	2026-07-02 16:27:56.892638162 +0000
-+++ src/google/protobuf/io/zero_copy_stream_impl.cc	2026-07-03 14:15:11.882956200 +0000
+
+--- src/google/protobuf/io/zero_copy_stream_impl.cc.orig
++++ src/google/protobuf/io/zero_copy_stream_impl.cc
 @@ -10,7 +10,9 @@
  //  Sanjay Ghemawat, Jeff Dean, and others.
  

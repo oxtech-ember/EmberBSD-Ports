@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official ONNX Runtime release.
 DISTNAME=	onnxruntime-1.32.0
+PKGREVISION=	1
 CATEGORIES=	math
 MASTER_SITES=	-https://codeload.github.com/microsoft/onnxruntime/tar.gz/refs/tags/v1.32.0
 DISTFILES=	${DISTNAME}${EXTRACT_SUFX}

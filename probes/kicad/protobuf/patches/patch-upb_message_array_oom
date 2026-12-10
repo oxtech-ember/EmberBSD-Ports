@@ -7,9 +7,10 @@ The installed C contract has a bounded --array-oom allocator-failure case.
 Origin: EmberBSD local adaptation. Prepared with AI assistance.
 Upstream status: not submitted.
 
+
 --- upb/message/copy.c.orig
 +++ upb/message/copy.c
-@@ -169,6 +169,7 @@
+@@ -225,6 +225,7 @@
  
    // Clear out upb_Array* due to parent memcpy.
    upb_Message_SetBaseField(clone, field, &cloned_array);

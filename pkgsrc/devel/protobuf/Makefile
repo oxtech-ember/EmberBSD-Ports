@@ -10,8 +10,7 @@
 
 # Origin: EmberBSD (AI-assisted); current common provider with reviewed fixes.
 EMBERBSD_PROTOBUF_PKGDIR:= ${.PARSEDIR:tA}
-PKGREVISION=	5
-PROTOBUF_VERSION=	36.2
+PROTOBUF_VERSION=	37.0
 DISTNAME=	protobuf-${PROTOBUF_VERSION}
 WRKSRC=		${WRKDIR}/${DISTNAME}
 CATEGORIES=	devel
@@ -69,11 +68,6 @@ PLIST_VARS+=	runtime_split
 .if ${MACHINE_ARCH} != "aarch64" && ${MACHINE_ARCH} != "x86_64"
 PKG_FAIL_REASON+= "The protobuf runtime/SDK split requires the common aarch64 or amd64 cross target"
 .endif
-_PROTOBUF_SPLIT_REVISION=	7	# Record the base libc SONAME.
-PKGREVISION=	${_PROTOBUF_SPLIT_REVISION}
-.if ${PKGREVISION} != ${_PROTOBUF_SPLIT_REVISION}
-PKG_FAIL_REASON+= "The protobuf runtime/SDK split requires package revision ${_PROTOBUF_SPLIT_REVISION}"
-.endif
 PLIST.runtime_split=	yes
 PROTOBUF_FULL_PLIST_SRC=	${EMBERBSD_PROTOBUF_PKGDIR}/PLIST
 PROTOBUF_RUNTIME_PLIST_SRC=	${EMBERBSD_PROTOBUF_PKGDIR}/PLIST.runtime
@@ -84,8 +78,8 @@ PROTOBUF_PACKAGE_PART=	devel
 PKG_FAIL_REASON+= "The protobuf SDK recipe must select the devel partition"
 .endif
 PLIST_SRC=	${PROTOBUF_DEVEL_PLIST_SRC}
-DEPENDS+=	protobuf-${PROTOBUF_VERSION}nb${_PROTOBUF_SPLIT_REVISION}:../../devel/protobuf
-CONFLICTS+=	protobuf<${PROTOBUF_VERSION}nb${_PROTOBUF_SPLIT_REVISION}
+DEPENDS+=	protobuf-${PROTOBUF_VERSION}:../../devel/protobuf
+CONFLICTS+=	protobuf<${PROTOBUF_VERSION}
 .else
 PROTOBUF_PACKAGE_PART=	runtime
 .if ${PROTOBUF_PACKAGE_PART} != "runtime"
