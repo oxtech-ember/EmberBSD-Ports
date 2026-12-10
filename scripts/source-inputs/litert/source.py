@@ -19,6 +19,7 @@ PORTS = Path(__file__).resolve().parents[3]
 PACKAGE = 'devel/litert'
 LABEL = 'LiteRT'
 MAX_EXTRACTED_BYTES = 512 * 1024 * 1024
+NEW_FILE_PATCHES = {'patch-tflite_op_shim_compat'}
 sys.path.insert(0, str(PORTS / 'pkgsrc/lang/llvm/files'))
 import sdk_source
 sys.path.insert(0, str(PORTS / 'scripts/source-inputs/common'))
@@ -113,7 +114,7 @@ def source_context(previous_root=None):
         PREPARED_TREE_RECEIPT=sourceprep.PREPARED_TREE_RECEIPT,
         validate_prepared_tree=sourceprep.validate_prepared_tree,
         archive_hashes=sourceprep.archive_hashes,
-        apply_patch=partial(sourceprep.apply_patch, allow_dev_null=True),
+        apply_patch=sourceprep.apply_patch,
         extract_archive=partial(sourceprep.extract_archive, max_bytes=MAX_EXTRACTED_BYTES))
     receipt = SimpleNamespace(write=partial(prepared_receipt.write, previous_root=previous_root),
                               require_current_identity=prepared_receipt.require_current_identity)

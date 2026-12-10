@@ -33,9 +33,12 @@ with patch.object(owner.sourceprep, 'extract_archive') as extract:
     context.sourceprep.extract_archive('archive', 'directory', 'root', 'LiteRT')
     assert extract.call_args.kwargs == {'max_bytes': 512 * 1024 * 1024}
     assert context.sourceprep.archive_hashes is owner.sourceprep.archive_hashes
-with patch.object(owner.sourceprep, 'apply_patch') as apply:
-    owner.source_context().sourceprep.apply_patch('patch', 'path', b'delta', 'cwd', 'LiteRT', patch_args=())
-    assert apply.call_args.kwargs['allow_dev_null'] is True
+patch_dir = ports / 'pkgsrc' / owner.PACKAGE / 'patches'
+creation_patches = {path.name for path in patch_dir.glob('patch-*')
+                    if b'--- /dev/null' in path.read_bytes().splitlines()}
+assert creation_patches == {'patch-tflite_op_shim_compat'}
+assert context.NEW_FILE_PATCHES == creation_patches
+assert context.sourceprep.apply_patch is owner.sourceprep.apply_patch
 with patch.object(owner.prepared_receipt, 'write') as write:
     owner.source_context('/previous').prepared_receipt.write(
         '/new', package='devel/litert', identity={'recipe': 'test'})
