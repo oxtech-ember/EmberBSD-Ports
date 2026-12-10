@@ -1,5 +1,5 @@
 # $NetBSD$
-DISTNAME= merve-1.2.2
+DISTNAME= merve-1.2.3
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=nodejs/}
 GITHUB_TAG= v${PKGVERSION_NOREV}
@@ -14,19 +14,17 @@ TEST_TARGET= test
 .include "../../mk/bsd.prefs.mk"
 .include "../../mk/emberbsd-native-cxx-runtime.mk"
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
-PKGREVISION= 3 # Rebuild for the simdutf 9.5.0 ABI.
-.else
-PKGREVISION= 2 # Rebuild for the simdutf 9.5.0 ABI.
+PKGREVISION= 1 # Select the EmberBSD native C++ ABI.
 .endif
 
 .if ${OPSYS} == "Darwin"
 MERVE_LIB= libmerve.dylib
 MERVE_SOVERSION= libmerve.1.dylib
-MERVE_VERSIONED= libmerve.1.2.2.dylib
+MERVE_VERSIONED= libmerve.${PKGVERSION_NOREV}.dylib
 .else
 MERVE_LIB= libmerve.so
 MERVE_SOVERSION= libmerve.so.1
-MERVE_VERSIONED= libmerve.so.1.2.2
+MERVE_VERSIONED= libmerve.so.${PKGVERSION_NOREV}
 .endif
 PLIST_SUBST+= MERVE_LIB=${MERVE_LIB} MERVE_SOVERSION=${MERVE_SOVERSION} MERVE_VERSIONED=${MERVE_VERSIONED}
 GENERATE_PLIST+= cd ${DESTDIR}${PREFIX}; ${FIND} lib/cmake/merve -name "merve_targets-*.cmake" -type f -print | ${SORT};

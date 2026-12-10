@@ -7,7 +7,7 @@ Update the shared sources to the published releases.
  
 -DISTNAME=	zxing-cpp-3.1.1
 -PKGREVISION=	1
-+DISTNAME=	zxing-cpp-3.2.1
++DISTNAME=	zxing-cpp-3.2.2
  CATEGORIES=	graphics
 -MASTER_SITES=	${MASTER_SITE_GITHUB:=nu-book/}
 +MASTER_SITES=	${MASTER_SITE_GITHUB:=zxing-cpp/}
@@ -38,6 +38,6 @@ Update the shared sources to the published releases.
 -BLAKE2s (zxing-cpp-3.1.1.tar.gz) = 3664408a8bb374db26201518a965b3aebddc58c19494d19b71d511da07930926
 -SHA512 (zxing-cpp-3.1.1.tar.gz) = 4e05755e1c509b1c9bc09d733af9131cb0198ff09b514ef2d6504a4ad4f9f3a9d8740f9b50ac0fcc044bb63f2e87bfde9ca4f9f67d3240a238cf99e50799056c
 -Size (zxing-cpp-3.1.1.tar.gz) = 1106218 bytes
-+BLAKE2s (zxing-cpp-3.2.1.tar.gz) = b7fe8c7aeee53d677b9129fe8aaa66dcc57e41e30f7c1563764f23ab9aeb0fe5
-+SHA512 (zxing-cpp-3.2.1.tar.gz) = 90b118be6d91f9ffde299033108618a935e0396de90988f9854a299efb3715a9935a27ff795cce9dc36449ba19b603b261ccd6a9cbf379e884409fb1122a32a3
-+Size (zxing-cpp-3.2.1.tar.gz) = 1126828 bytes
++BLAKE2s (zxing-cpp-3.2.2.tar.gz) = 7837510fa3141ead53593c1fadaa78fcbb64d46f692cf79c07cca788934354d1
++SHA512 (zxing-cpp-3.2.2.tar.gz) = 915d68efd53f15985ac7b0412abd26f5400b07043c95611d0a6503093a829e40810d70de6dc511f9feca2d5a5fbfc47a2bbf0f92453d09571fc4c9cd506e7b2b
++Size (zxing-cpp-3.2.2.tar.gz) = 1127884 bytes

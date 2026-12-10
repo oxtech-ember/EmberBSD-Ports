@@ -1,8 +1,8 @@
 # $NetBSD: Makefile,v 1.30 2024/07/15 10:26:47 adam Exp $
 
-DISTNAME=	libupnp-22.3.0
+DISTNAME=	libupnp-22.4.0
 CATEGORIES=	net
-MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=pupnp/release-${PKGVERSION_NOREV}/}
+MASTER_SITES=	https://github.com/pupnp/pupnp/releases/download/release-${PKGVERSION_NOREV}/
 EXTRACT_SUFX=	.tar.bz2
 
 MAINTAINER=	pkgsrc-users@NetBSD.org

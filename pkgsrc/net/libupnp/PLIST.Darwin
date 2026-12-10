@@ -1,7 +1,7 @@
 @comment $NetBSD$
 lib/libixml.dylib
 lib/libixml.22.dylib
-lib/libixml.22.3.0.dylib
+lib/libixml.22.4.0.dylib
 lib/libupnp.dylib
 lib/libupnp.22.dylib
-lib/libupnp.22.3.0.dylib
+lib/libupnp.22.4.0.dylib
