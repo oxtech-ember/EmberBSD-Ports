@@ -1,15 +1,14 @@
 # $NetBSD: Makefile,v 1.62 2026/06/22 19:27:18 wiz Exp $
 
-DISTNAME=		xkeyboard-config-2.48
-PKGREVISION=	4
+DISTNAME=		xkeyboard-config-xkeyboard-config-2.49
+PKGNAME=		${DISTNAME:S/xkeyboard-config-x/x/}
 CATEGORIES=		x11
-MASTER_SITES=		${MASTER_SITE_XORG:=data/${PKGBASE}/}
-EXTRACT_SUFX=		.tar.xz
+MASTER_SITES=		https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-${PKGVERSION_NOREV}/
 
 MAINTAINER=		pkgsrc-users@NetBSD.org
 HOMEPAGE=		https://www.freedesktop.org/wiki/Software/XKeyboardConfig
 COMMENT=		X Keyboard Configuration Database
-LICENSE=		xkeyboard-config-2.48
+LICENSE=		xkeyboard-config-2.49
 
 # Origin: EmberBSD (AI-assisted). Options fnmedia:* swap the layers of a
 # laptop function row whose firmware has no Fn lock (patch-rules_base.xml).
@@ -22,10 +21,6 @@ post-install:
 	${INSTALL_DATA} ${WRKSRC}/COPYING ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/COPYING
 
 .include "../../mk/bsd.prefs.mk"
-
-.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	6	# Record the current AArch64 build dependencies.
-.endif
 
 # Origin: EmberBSD (AI-assisted). Meson uses xkbcomp only in the optional
 # tests/test_xkb_symbols.py suite; cross data generation does not execute it.

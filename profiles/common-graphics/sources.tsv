@@ -10,7 +10,7 @@ devel/wayland-protocols	wayland-protocols-1.50.tar.xz	4460c20cfcf68b994a5ee206ed
 x11/xorgproto	xorgproto-2026.1.tar.xz	f9bfe4a9ed8c8ab9d2a3b0d49797f046052dadd06b7a8b45dbffaffb137e8290	https://xorg.freedesktop.org/archive/individual/proto/xorgproto-2026.1.tar.xz
 devel/libudev-bsd	libudev-bsd-0.7.0.1.tar.gz	c4a8c30781438a76720f77876ca362b7a5ecd41d15cd603d52097c2cb10425f0	https://github.com/kikadf/libudev-bsd/archive/v0.7.0.1.tar.gz
 wayland/wlroots	wlroots-0.20.2.tar.gz	972c7ac44b17828f4702bfae7cd8347346a3fb5b2c1076cfa2c3fcedac5ec343	https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/0.20.2/wlroots-0.20.2.tar.gz
-x11/xkeyboard-config	xkeyboard-config-2.48.tar.xz	b77041324f0109f77161ee43743fe04baa485866af8460d31e476ad3f7648fd5	https://xorg.freedesktop.org/archive/individual/data/xkeyboard-config/xkeyboard-config-2.48.tar.xz
+x11/xkeyboard-config	xkeyboard-config-xkeyboard-config-2.49.tar.gz	deda99f75a41532db85661cac01793c9b48b5e68a78ecd259fe8b3a7d8fddd61	https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-2.49/xkeyboard-config-xkeyboard-config-2.49.tar.gz
 devel/input-headers	libopeninput-1.31.3-10995219206280da0f1a3ba124abe4c8ef89e021.tar.gz	fbba09ed60a9a411b9ae7ee5c92daf069a3b4926ad052ac8cbcfb7c3ff82abbf	https://github.com/sizeofvoid/libopeninput/archive/10995219206280da0f1a3ba124abe4c8ef89e021.tar.gz
 devel/libevdev-chunk	libevdev-openbsd-20231112.tar.gz	2689f7bc4c11d3d40dd06ed7f8ca528fb92a24966a8a0031ac3f64956988d319	https://code.tetaneutral.net/mherrb/libevdev-openbsd/archive/20231112.tar.gz
 x11/libxkbcommon	xkbcommon-1.13.3.tar.gz	b50339154ec5351fe985cfa874cd3367e1e656b2688a1f23f3ed856fbb94d6f2	https://github.com/xkbcommon/libxkbcommon/archive/xkbcommon-1.13.3.tar.gz
