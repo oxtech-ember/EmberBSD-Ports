@@ -956,7 +956,7 @@
       "strip": 1
     },
     {
-      "path": "electron-linux-bsd-unused-helpers.patch",
+      "path": "isolated-xr-bsd-unused-helpers.patch",
       "root": "",
       "strip": 1
     },

@@ -48,16 +48,3 @@
  
  #if !BUILDFLAG(IS_BSD)
  std::vector<BrokerFilePermission> GetOpenXrFilePermissions(
---- a/content/utility/utility_main.cc
-+++ b/content/utility/utility_main.cc
-@@ -170,7 +170,9 @@
- 
-   return dirs;
- }
--
-+#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_BSD)
-+
-+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
- bool ShouldUseAmdGpuPolicy(sandbox::mojom::Sandbox sandbox_type) {
- #if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-   bool obtain_gpu_info =
