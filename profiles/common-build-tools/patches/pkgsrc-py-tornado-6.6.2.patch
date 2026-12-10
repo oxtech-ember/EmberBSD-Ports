@@ -1,0 +1,71 @@
+--- a/www/py-tornado/Makefile
++++ b/www/py-tornado/Makefile
+@@ -1,6 +1,6 @@
+-# $NetBSD: Makefile,v 1.50 2026/08/07 08:28:01 adam Exp $
++# $NetBSD: Makefile,v 1.55 2026/12/03 08:37:04 adam Exp $
+ 
+-DISTNAME=	tornado-6.5.8
++DISTNAME=	tornado-6.6.2
+ PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
+ CATEGORIES=	www python
+ MASTER_SITES=	${MASTER_SITE_PYPI:=t/tornado/}
+@@ -10,7 +10,7 @@
+ COMMENT=	Fast and non-blocking web framework
+ LICENSE=	apache-2.0
+ 
+-TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=78:../../devel/py-setuptools
++TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=84.2:../../devel/py-setuptools
+ 
+ .include "../../lang/python/wheel.mk"
+ .include "../../mk/bsd.pkg.mk"
+--- a/www/py-tornado/PLIST
++++ b/www/py-tornado/PLIST
+@@ -1,4 +1,4 @@
+-@comment $NetBSD: PLIST,v 1.20 2025/12/11 15:22:58 adam Exp $
++@comment $NetBSD: PLIST,v 1.22 2026/10/26 08:11:35 adam Exp $
+ ${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+ ${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+ ${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+@@ -104,6 +104,10 @@
+ ${PYSITELIB}/tornado/test/__main__.py
+ ${PYSITELIB}/tornado/test/__main__.pyc
+ ${PYSITELIB}/tornado/test/__main__.pyo
++${PYSITELIB}/tornado/test/api.txt
++${PYSITELIB}/tornado/test/api_test.py
++${PYSITELIB}/tornado/test/api_test.pyc
++${PYSITELIB}/tornado/test/api_test.pyo
+ ${PYSITELIB}/tornado/test/asyncio_test.py
+ ${PYSITELIB}/tornado/test/asyncio_test.pyc
+ ${PYSITELIB}/tornado/test/asyncio_test.pyo
+@@ -173,6 +177,9 @@
+ ${PYSITELIB}/tornado/test/process_test.py
+ ${PYSITELIB}/tornado/test/process_test.pyc
+ ${PYSITELIB}/tornado/test/process_test.pyo
++${PYSITELIB}/tornado/test/property_test.py
++${PYSITELIB}/tornado/test/property_test.pyc
++${PYSITELIB}/tornado/test/property_test.pyo
+ ${PYSITELIB}/tornado/test/queues_test.py
+ ${PYSITELIB}/tornado/test/queues_test.pyc
+ ${PYSITELIB}/tornado/test/queues_test.pyo
+@@ -185,6 +192,9 @@
+ ${PYSITELIB}/tornado/test/runtests.py
+ ${PYSITELIB}/tornado/test/runtests.pyc
+ ${PYSITELIB}/tornado/test/runtests.pyo
++${PYSITELIB}/tornado/test/security_corpus_test.py
++${PYSITELIB}/tornado/test/security_corpus_test.pyc
++${PYSITELIB}/tornado/test/security_corpus_test.pyo
+ ${PYSITELIB}/tornado/test/simple_httpclient_test.py
+ ${PYSITELIB}/tornado/test/simple_httpclient_test.pyc
+ ${PYSITELIB}/tornado/test/simple_httpclient_test.pyo
+--- a/www/py-tornado/distinfo
++++ b/www/py-tornado/distinfo
+@@ -1,5 +1,5 @@
+-$NetBSD: distinfo,v 1.38 2026/08/07 08:28:01 adam Exp $
++$NetBSD: distinfo,v 1.42 2026/12/03 08:37:04 adam Exp $
+ 
+-BLAKE2s (tornado-6.5.8.tar.gz) = 9c09a9e07f2a8269cb8cded525642be74b1797eeac875bd9a51447c3abbfb100
+-SHA512 (tornado-6.5.8.tar.gz) = 88c096ca30357644c07b6013cd514b5e64135b26a77d9ff17640951632d6f68c9a68d7fa80224743f7900fbf5ddde838088bd9838395651d87d876c8d1d1a2fe
+-Size (tornado-6.5.8.tar.gz) = 520493 bytes
++BLAKE2s (tornado-6.6.2.tar.gz) = 72b75ab82f366041ac3c9a0631e4d630061d6e32357f8862021937365289071f
++SHA512 (tornado-6.6.2.tar.gz) = a56c126a0570791a51d8cf3ab77ecc11775af42266ef386bb0ddc473209799fce2f03ba64b6d25107a0ed8912fdd115d8bbf4aa17559251a7d1b0a437be3d594
++Size (tornado-6.6.2.tar.gz) = 633019 bytes

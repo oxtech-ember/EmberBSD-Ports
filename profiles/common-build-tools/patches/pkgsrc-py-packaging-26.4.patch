@@ -1,0 +1,39 @@
+--- a/devel/py-packaging/Makefile
++++ b/devel/py-packaging/Makefile
+@@ -1,6 +1,6 @@
+-# $NetBSD: Makefile,v 1.29 2026/08/07 09:10:00 adam Exp $
++# $NetBSD: Makefile,v 1.30 2026/11/24 06:40:10 adam Exp $
+ 
+-DISTNAME=	packaging-26.3
++DISTNAME=	packaging-26.4
+ PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
+ CATEGORIES=	devel python
+ MASTER_SITES=	${MASTER_SITE_PYPI:=p/packaging/}
+@@ -10,11 +10,11 @@
+ COMMENT=	Core utilities for Python packages
+ LICENSE=	modified-bsd OR apache-2.0
+ 
+-TEST_DEPENDS+=	${PYPKGPREFIX}-pretend-[0-9]*:../../devel/py-pretend
++TEST_DEPENDS+=	${PYPKGPREFIX}-pretend>=0:../../devel/py-pretend
+ # cyclic dependency
+-#TEST_DEPENDS+=	${PYPKGPREFIX}-test-[0-9]*:../../devel/py-test
+-#TEST_DEPENDS+=	${PYPKGPREFIX}-hypothesis-[0-9]*:../../devel/py-hypothesis
+-TEST_DEPENDS+=	${PYPKGPREFIX}-tomli_w-[0-9]*:../../textproc/py-tomli_w
++#TEST_DEPENDS+=	${PYPKGPREFIX}-test>=0:../../devel/py-test
++#TEST_DEPENDS+=	${PYPKGPREFIX}-hypothesis>=0:../../devel/py-hypothesis
++TEST_DEPENDS+=	${PYPKGPREFIX}-tomli_w>=0:../../textproc/py-tomli_w
+ 
+ USE_LANGUAGES=	# none
+ 
+--- a/devel/py-packaging/distinfo
++++ b/devel/py-packaging/distinfo
+@@ -1,5 +1,5 @@
+-$NetBSD: distinfo,v 1.24 2026/08/07 09:10:01 adam Exp $
++$NetBSD: distinfo,v 1.25 2026/11/24 06:40:10 adam Exp $
+ 
+-BLAKE2s (packaging-26.3.tar.gz) = 1637ad18989f72e2eb3e921c1ba01daac708ac11b38f3b910f2a290c959f4013
+-SHA512 (packaging-26.3.tar.gz) = 6a649d40efe6e6e9a7aaa1c4be9dc9e5eac40c35c57834407f9e610cda9f7c9c74d42bd2d5d86d3a7637cfa0201ad534997da8697acd7e5261f2fa18be478a95
+-Size (packaging-26.3.tar.gz) = 313412 bytes
++BLAKE2s (packaging-26.4.tar.gz) = 0cc928d86acba858f5562fa2c0d5f33d3fef8d7509496d8a1e028c54225d060f
++SHA512 (packaging-26.4.tar.gz) = 0f21b314cc6b48ea0d788734ce3af38bbce4e7cdbfaa7c3c2d7bf4ce6be6a4eaf497f50f71ca293d6bc51bb9995514795fee7ca179201607a1a5d3a853a545eb
++Size (packaging-26.4.tar.gz) = 355877 bytes
