@@ -72,7 +72,11 @@ def main():
         raise ValueError("Use a new absolute work directory")
     recipe = Path(__file__).resolve().parent.parent
     distinfo = (recipe / "distinfo").read_text()
-    expected = re.findall(r"^SHA512 \(mesa-26\.2\.5\.tar\.xz\) = (\w+)$",
+    source_version = re.search(r"^MESA_SOURCE_VERSION=\s*([0-9.]+)$",
+                               (recipe / "mesa-source.mk").read_text(), re.M).group(1)
+    source_dir = "mesa-" + source_version
+    archive_name = re.escape(source_dir + ".tar.xz")
+    expected = re.findall(r"^SHA512 \(" + archive_name + r"\) = (\w+)$",
                           distinfo, re.M)
     if len(expected) != 1 or digest(archive, "sha512") != expected[0]:
         raise ValueError("Archive does not match the canonical Mesa distinfo")
@@ -87,7 +91,7 @@ def main():
         for name in FILES:
             target = before / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(bundle.extractfile("mesa-26.3.1/" + name).read())
+            target.write_bytes(bundle.extractfile(source_dir + "/" + name).read())
     shutil.copytree(before, after)
     for name in PATCHES:
         result = subprocess.run([str(tool), "-f", "-p0", "-F0", "-d", str(after),

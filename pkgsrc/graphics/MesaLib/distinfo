@@ -1,13 +1,13 @@
 $NetBSD: distinfo,v 1.168 2025/03/07 07:00:33 wiz Exp $
 
-BLAKE2s (mesa-26.3.1.tar.xz) = fc011f0c8dda9d33b2d606e624c187cc6b1d6f15dcaa0df72fac6bd919cb0682
-SHA512 (mesa-26.3.1.tar.xz) = 9d56fe98a0b3199f671363c1e3c195eaf5a7465cff6b4fddf6663ca2272537f950b666c466468f5e94318d660f6ef503c4e523feda42c0d1ef89b31392a26272
-Size (mesa-26.3.1.tar.xz) = 91661844 bytes
+BLAKE2s (mesa-26.3.2.tar.xz) = 8d73b8d58e3681936cfc8dffafb0094efa400935cc0de9d3f273000822312425
+SHA512 (mesa-26.3.2.tar.xz) = 5310730e3f3e4b8c258667dc0d38cb363da9ba29898ab20f47616e229817ca023ba6b2e660abf4392f72911e3211320d36ead699d09a615b3316060cbfd3b31a
+Size (mesa-26.3.2.tar.xz) = 91730320 bytes
 SHA1 (patch-bin_symbols-check.py) = 6ee3bfe5ab0a032fddd8970fb8eace06d9caae8c
 SHA1 (patch-dso-lifetime) = f1339bfd3b84ed5d248846084b194830a7d3bdb6
 SHA1 (patch-include_c99__alloca.h) = a98743f28b91057b07681cfc3693e45bd88b69d5
 SHA1 (patch-include_drm-uapi_pvr__drm.h) = 40e3a8b6ef7f6b75307f7432ad3db869da82d2aa
-SHA1 (patch-include_meson.build) = 7878b90b3c2746fd6394029849534d037c26db67
+SHA1 (patch-include_meson.build) = b2587ce7093910d74e7bbefe2d77709f29d63ebf
 SHA1 (patch-meson-python-selection) = d78cce68cb46b4f8c6d8800847dd5a2c59917273
 SHA1 (patch-meson-tls-dialect) = 990e10cf0bae86d953e22ce1328c2077e855dc49
 SHA1 (patch-meson-xcb-pkgconfig) = 0dfb114df847c21d68357669d177225ff13b2597
@@ -16,7 +16,7 @@ SHA1 (patch-src_amd_common_ac_gpu_info.c) = dd3212faa0d751b63e514e43a1f0236e178a
 SHA1 (patch-src_egl_drivers_dri2_platform__wayland.c) = cf5fb241e32e2d9d407d93ba87b674e3ad8fb6a5
 SHA1 (patch-src_etnaviv_isa_meson.build) = 9735fd28661763c3b86cf38af6f229aa10cb0c50
 SHA1 (patch-src_gallium_auxiliary_vl_vl__csc.c) = 8e90db120005fb45644593e7d8b5df8d4bce48ee
-SHA1 (patch-src_gallium_drivers_llvmpipe_lp__texture.c) = 4b534eb5db0be46312b44f1f476a4f763dfa17aa
+SHA1 (patch-src_gallium_drivers_llvmpipe_lp__texture.c) = 31ba982e5d66a8992f12e72a3b4ca47a9276ccc6
 SHA1 (patch-src_gallium_drivers_radeonsi_mm_si__mm__screen.c) = 0839468799d71794eb7a1d9e3fe2e799e4d17f0e
 SHA1 (patch-src_gallium_drivers_v3d_v3d__bufmgr.c) = b07b34f61d593e272638336f77f68e7306f57357
 SHA1 (patch-src_gallium_drivers_v3d_v3d__screen.c) = 8b44e63dd9c26572b384f1b4097f0ec3d14862e9
