@@ -2,7 +2,7 @@
 #
 
 .include "../../net/wpa_supplicant/Makefile.common"
-PKGREVISION=	12
+PKGREVISION=	13
 CATEGORIES=	net
 
 MAINTAINER=	reed@reedmedia.net
