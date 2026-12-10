@@ -7,6 +7,7 @@
 
 DISTNAME=	blanc-1.56.0
 PKGNAME=	ember-browser-1.56.0
+PKGREVISION=	1
 CATEGORIES=	www
 BLANC_SOURCE=	v1.56.0${EXTRACT_SUFX}
 MASTER_SITES=	https://github.com/bnfy/blanc/archive/refs/tags/
@@ -30,8 +31,8 @@ LICENSE=	mit AND apache-2.0 AND cc-by-sa-v3.0 AND ofl-v1.1 AND isc AND mpl-2.0
 NO_SRC_ON_FTP=	Unfiltered upstream archive includes reserved identity artwork and third-party imagery.
 NO_SRC_ON_CDROM=	${NO_SRC_ON_FTP}
 
-BLANC_ELECTRON_RUNTIME_VERSION=	45.6.1
-BLANC_ELECTRON_MIN_PKG_VERSION=	45.5.0
+BLANC_ELECTRON_RUNTIME_VERSION=	45.7.0
+BLANC_ELECTRON_MIN_PKG_VERSION=	45.7.0
 BLANC_ELECTRON_PKGDIR=	../../devel/electron44
 BLANC_ELECTRON_DEPENDS=	electron>=${BLANC_ELECTRON_MIN_PKG_VERSION}<46:${BLANC_ELECTRON_PKGDIR}
 BLANC_NODE_VERSION=	26.13.1

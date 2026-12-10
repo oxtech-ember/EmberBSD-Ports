@@ -5,7 +5,7 @@ The application uses Electron and needs the native Electron runtime.
 
 ## Update in progress
 
-The recipe selects Electron 45.6.1 (`5be310e6f2e0fe786f6496fb7cfbf113f99c8139`), Chromium 156.0.8078.129 (`1a2e4e6fe632976b81792a677a258fff32de7c05`) and Node.js 24.23.0 (`77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5`). Electron 45.6.1 takes upstream backports in its Electron patch series. Target build and execution use the provider versions selected by the Ports producer. The 45.2.1 results below describe that earlier release.
+The recipe selects Electron 45.7.0 (`e3346b5878e1ca426eb1b5d3ea235584d8eb694c`), Chromium 156.0.8078.129 (`1a2e4e6fe632976b81792a677a258fff32de7c05`) and Node.js 24.23.0 (`77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5`). Electron 45.7.0 applies the upstream backports from [PR 56260](https://github.com/electron/electron/pull/56260). Target build and execution use the provider versions selected by the Ports producer. The 45.2.1 results below describe that earlier release.
 
 ## Previous source pins (45.2.1)
 
@@ -143,7 +143,7 @@ The recipe fetches the upstream source archive and extracts only allowlisted
 files. Its runtime JavaScript comes from installed common Ports providers; no
 NPM installation or application-local downloader runs. The SBOM records each
 provider's package origin and source metadata. The package selects Electron
-45.6.1 and accepts versions from 45.5.0 through the end of the 45.x series.
+45.7.0 and accepts versions from 45.7.0 through the end of the 45.x series.
 Blanc 1.56.0 specifies `^45.5.0` for development. The ASAR retains
 upstream notices while excluding reserved product artwork. NetBSD uses system
 package updates; upstream-only sync, handoff and usage telemetry remain gated.

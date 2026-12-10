@@ -5,8 +5,8 @@ source-only package provides the tree, headers and tools; it does not provide
 a V8 library. Node and Chromium-based consumers build their own ABI-specific
 artifacts from this source.
 
-Electron 45.6.1's complete ordered V8 series is pinned to Electron commit
-`5be310e6f2e0fe786f6496fb7cfbf113f99c8139`. The numbered patches preserve its
+Electron 45.7.0's complete ordered V8 series is pinned to Electron commit
+`e3346b5878e1ca426eb1b5d3ea235584d8eb694c`. The numbered patches preserve its
 order and attribution. Embedded runtimes derive their V8 embedder string from
 the verified prepared tree hash and their upstream runtime identifier. Verify the series against the pinned
 Git object using `test-electron-series.py --git /path/to/git --electron-source

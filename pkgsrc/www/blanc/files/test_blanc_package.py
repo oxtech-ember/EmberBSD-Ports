@@ -53,9 +53,9 @@ class BlancPackageTests(unittest.TestCase):
                           source_files_sha256='fixture', source=str(self.source),
                           archive=None, distdir=str(self.distdir), work=str(work),
                           node=BUILD_OPTIONS.node, host_prefix=BUILD_OPTIONS.host_prefix,
-                          asar_min_version='4.3.1', projection='/tmp/projection.py', electron_version='45.5.0',
+                          asar_min_version='4.3.1', projection='/tmp/projection.py', electron_version='45.7.0',
                           electron_package_path='../../devel/electron44',
-                          electron_depends='electron>=45.5.0<46:../../devel/electron44')
+                          electron_depends='electron>=45.7.0<46:../../devel/electron44')
             names = ('parse_args', 'load_sdk', 'select_host_tools', 'resolve_asar_provider',
                      'run_host_tool', 'check_source_files', 'validate_runtime_dependency',
                      'run_node_tests', 'test_asar_pack_roundtrip', 'run_python_tests',
@@ -256,16 +256,16 @@ class BlancPackageTests(unittest.TestCase):
             self.assertFalse(bad_destination.exists())
 
     def test_runtime_dependency_supports_qualified_major(self):
-        dependency = 'electron>=45.5.0<46:../../devel/electron44'
-        for version in ('45.5.0', '45.6.1', '45.9.0'):
+        dependency = 'electron>=45.7.0<46:../../devel/electron44'
+        for version in ('45.7.0', '45.7.1', '45.9.0'):
             self.assertEqual(builder.validate_runtime_dependency(version, '../../devel/electron44', dependency),
                              ('devel/electron44', dependency))
         for version, path, depends in (
-            ('45.4.9', '../../devel/electron44', dependency),
+            ('45.6.1', '../../devel/electron44', dependency),
             ('46.0.0', '../../devel/electron44', dependency),
-            ('45.5.0', '../../www/electron44', dependency),
-            ('45.5.0', '../../devel/electron44', 'electron>=45.4.0<46:../../devel/electron44'),
-            ('45.5.0', '../../devel/electron44', 'electron>=45.5.0<47:../../devel/electron44'),
+            ('45.7.0', '../../www/electron44', dependency),
+            ('45.7.0', '../../devel/electron44', 'electron>=45.6.1<46:../../devel/electron44'),
+            ('45.7.0', '../../devel/electron44', 'electron>=45.7.0<47:../../devel/electron44'),
             ('invalid', '../../devel/electron44', dependency),
         ):
             with self.subTest(version=version, package_path=path, depends=depends):
@@ -285,7 +285,7 @@ class BlancPackageTests(unittest.TestCase):
             (work / 'tmp').mkdir()
             (work / 'home').mkdir()
             rows = builder.project_runtime(self.stream, self.jsonio, self.native, work,
-                                           BUILD_OPTIONS.projection, '45.5.0', work / 'modules')
+                                           BUILD_OPTIONS.projection, '45.7.0', work / 'modules')
             names = {row['name'] for row in rows}
             self.assertIn('@ghostery/adblocker-electron', names)
             self.assertIn('@mozilla/readability', names)
@@ -299,19 +299,19 @@ class BlancPackageTests(unittest.TestCase):
                       'sourceArchiveSha256': 'a' * 64, 'packageLockSha256': 'b' * 64,
                       'allowlistSha256': 'c' * 64}
             asar = {'name': '@electron/asar', 'version': '4.3.1'}
-            bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.5.0',
-                      '../../devel/electron44', 'electron>=45.5.0<46:../../devel/electron44',
+            bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.7.0',
+                      '../../devel/electron44', 'electron>=45.7.0<46:../../devel/electron44',
                       asar, 'd' * 64, '3.15.0', 'e' * 64)
             serialized = json.dumps(bom)
             self.assertNotIn(str(work), serialized)
             self.assertNotIn(BUILD_OPTIONS.host_prefix, serialized)
             self.assertIn('emberbsd:distinfoSha256', serialized)
             self.assertIn('ember-browser-1.56.0', serialized)
-            self.assertIn('pkgsrc:devel/electron44@45.5.0', serialized)
-            current_bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.6.1',
-                      '../../devel/electron44', 'electron>=45.5.0<46:../../devel/electron44',
+            self.assertIn('pkgsrc:devel/electron44@45.7.0', serialized)
+            current_bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.7.1',
+                      '../../devel/electron44', 'electron>=45.7.0<46:../../devel/electron44',
                       asar, 'd' * 64, '3.15.0', 'e' * 64)
-            self.assertIn('pkgsrc:devel/electron44@45.6.1', json.dumps(current_bom))
+            self.assertIn('pkgsrc:devel/electron44@45.7.1', json.dumps(current_bom))
 
     def test_installed_asar_provider_rejects_missing_old_and_outside_prefix(self):
         with tempfile.TemporaryDirectory(prefix='blanc-asar-provider-') as temporary:

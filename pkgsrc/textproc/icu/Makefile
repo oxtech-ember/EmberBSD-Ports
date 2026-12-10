@@ -3,6 +3,9 @@
 EMBERBSD_ICU_PKGDIR:= ${.PARSEDIR:tA}
 
 DISTNAME=	icu4c-79.1-sources
+# ICU 79.1 includes upstream 45aa949774f8ed3ccd1c8e62a90ceceab66872d9.
+# That commit is the source of Electron 45.7.0's ICU backport 3cae385c20a1.
+# Its source diff reverse-checks against the archive pinned in distinfo.
 PKGNAME=	${DISTNAME:S/4c//:S/-sources//}
 CATEGORIES=	textproc
 MASTER_SITES=	${MASTER_SITE_GITHUB:=unicode-org/}

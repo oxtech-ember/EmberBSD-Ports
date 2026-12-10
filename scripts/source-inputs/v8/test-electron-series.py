@@ -8,7 +8,7 @@ import subprocess
 p=argparse.ArgumentParser();p.add_argument('--git',required=True);p.add_argument('--electron-source',required=True);a=p.parse_args()
 repo=Path(a.electron_source).resolve(strict=True)
 patchdir=Path(__file__).resolve().parents[3]/'pkgsrc/lang/v8/patches'
-revision='5be310e6f2e0fe786f6496fb7cfbf113f99c8139'
+revision='e3346b5878e1ca426eb1b5d3ea235584d8eb694c'
 def show(path):
     return subprocess.run([a.git,'-C',str(repo),'show',revision+':'+path],check=True,stdout=subprocess.PIPE).stdout
 names=[x for x in show('patches/v8/.patches').decode().splitlines() if x and not x.startswith('#')]

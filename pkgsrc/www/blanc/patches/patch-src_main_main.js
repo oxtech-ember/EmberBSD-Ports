@@ -51,8 +51,8 @@ Origin: EmberBSD contributors (AI-assisted).
 -});
 +if (acceptanceTestMode) {
 +  const runtime = /^45\.(\d+)\.\d+$/.exec(process.versions.electron);
-+  if (!runtime || Number(runtime[1]) < 5) {
-+    throw new Error('Ember Browser requires system Electron >=45.5.0 and <46');
++  if (!runtime || Number(runtime[1]) < 7) {
++    throw new Error('Ember Browser requires system Electron >=45.7.0 and <46');
 +  }
 +}
  // Test-only: the most recent forced fill decision's resolution, so the

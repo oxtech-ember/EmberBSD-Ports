@@ -11,7 +11,7 @@ explicit Git executable for this source operation.
 For example, obtain the pinned Electron source and prepare an arm64 workspace:
 
 ```sh
-/absolute/git clone --depth 1 --branch v45.6.1 \
+/absolute/git clone --depth 1 --branch v45.7.0 \
     https://github.com/electron/electron.git /absolute/electron-pristine
 /absolute/control-python -B \
     pkgsrc/devel/electron44/files/prepare-sources.py \
@@ -21,13 +21,13 @@ For example, obtain the pinned Electron source and prepare an arm64 workspace:
 ```
 
 The checkout's actual commit must equal
-`5be310e6f2e0fe786f6496fb7cfbf113f99c8139`; a matching tag name is insufficient.
+`e3346b5878e1ca426eb1b5d3ea235584d8eb694c`; a matching tag name is insufficient.
 The destination parent must exist and the destination must be new and outside
 the input checkout. `x64` is the other supported source selection. This selects
 dependency source conditions, not the compiler's target ABI.
 
 The helper checks the original Chromium 156.0.8078.129 and Node 24.23.0 DEPS
-values and repository URLs without executing DEPS. The current 45.6.1 recipe
+values and repository URLs without executing DEPS. The current 45.7.0 recipe
 has an empty recipe-local `patch-*` set; the helper applies any future declared
 patches through Git with full context and in order. Adding a recipe patch without
 adding it to the order is an error.

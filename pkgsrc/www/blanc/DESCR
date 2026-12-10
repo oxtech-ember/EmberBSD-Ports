@@ -3,7 +3,7 @@ The ASAR contains the allowlisted application files and shared JavaScript
 providers selected by Ports. The selected host Node.js runs the tests,
 the adblock seed generator, and the shared @electron/asar tool.
 
-The application uses the system Electron 45 runtime, version 45.5.0 or later.
+The application uses the system Electron 45 runtime, version 45.7.0 or later.
 The launcher selects packaged application mode and preserves the Chromium
 sandbox. On NetBSD, pkgsrc handles updates.
 

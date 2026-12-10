@@ -287,9 +287,9 @@ def validate_runtime_dependency(version, package_path, dependency):
     require(expected_path == 'devel/electron44',
             f'Electron package path does not resolve from www/blanc: {package_path}')
     require(VERSION.fullmatch(version) is not None, f'invalid Electron version: {version}')
-    require((45, 5, 0) <= tuple(map(int, version.split('.'))) < (46, 0, 0),
-            'Electron runtime must be at least 45.5.0 and below 46')
-    expected = f'electron>=45.5.0<46:{package_path}'
+    require((45, 7, 0) <= tuple(map(int, version.split('.'))) < (46, 0, 0),
+            'Electron runtime must be at least 45.7.0 and below 46')
+    expected = f'electron>=45.7.0<46:{package_path}'
     require(dependency == expected,
             f'SBOM runtime version and pkgsrc dependency disagree: expected {expected}')
     return expected_path, expected
