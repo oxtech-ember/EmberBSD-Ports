@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-"""Exercise first and repeated common ML source/header activation ordering."""
+"""Check source-view transitions and the common BoringSSL owner invocation."""
+import json
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import tempfile
 owner=Path(__file__).resolve().parents[3]/'pkgsrc/devel/electron44/files/build-electron.py'
 spec=importlib.util.spec_from_file_location('electron',owner); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 with tempfile.TemporaryDirectory() as tmp:
-    root=Path(tmp); work=root/'work'; (work/'source-view').mkdir(parents=True)
+    root=Path(tmp).resolve(); work=root/'work'; (work/'source-view').mkdir(parents=True)
     calls=[]
     def verify(*args, **kwargs): calls.append(('verify',tuple(kwargs.get('ml_names',())))); return work/'source-view/src'
     view=SimpleNamespace(verify=verify, _refresh_leaves=lambda *args: calls.append(('leaf-refresh',)) or work/'source-view/src')
@@ -27,12 +28,12 @@ with tempfile.TemporaryDirectory() as tmp:
     o=SimpleNamespace(workspace=root/'workspace',work=work,protobuf_source=root/'protobuf',host_prefix=root/'host',
         ml_identities={'litert':'a'},ml_sources={},ml_sdk={'inventory':object(),'sourceprep':object()},
         ml_headers={name:{'identity':'a'} for name in hdr.NAMES}, media_header_selections={},
-        old_media_header_identities={'libyuv':'a','libsrtp':'a'}, boringssl_identity='b'*64, old_boringssl_identity='b'*64, compression_identity='x', old_compression_identity='x', phase='reconfigure',activate_common_ml=True)
+        old_media_header_identities={'libyuv':'a','libsrtp':'a'}, boringssl_identity='b'*64, old_boringssl_identity='b'*64, compression_identity='x', old_compression_identity='x', old_expat_identity='expat', phase='reconfigure',activate_common_ml=True)
     with patch.object(m,'local_module',side_effect=lambda name,path:modules[name]):
         m.gn_source(o)
     assert [x[0] for x in calls if x[0] in ('ml','headers')]==['ml','headers']
-    assert ('verify',('litert','tflite','libyuv','libsrtp','boringssl','brotli','zstd')) in calls
-    assert ('verify',('litert','tflite','eigen3','flatbuffers','fp16','libyuv','libsrtp','boringssl','brotli','zstd')) in calls
+    assert ('verify',('libyuv','libsrtp','boringssl','expat','brotli','zstd')) in calls
+    assert ('verify',('litert','tflite','eigen3','flatbuffers','fp16','libyuv','libsrtp','boringssl','expat','brotli','zstd')) in calls
     calls.clear(); o.refresh_source_view=True
     o.old_ml_identities={'litert':'old'}; o.old_header_identities={name:'old' for name in hdr.NAMES}
     with patch.object(m,'local_module',side_effect=lambda name,path:modules[name]):
@@ -64,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
     calls.clear(); o.phase='build'; o.refresh_source_view=False
     with patch.object(m,'local_module',side_effect=lambda name,path:modules[name]):
         m.gn_source(o)
-    assert calls == [('verify',('litert','tflite','eigen3','flatbuffers','fp16','libyuv','libsrtp','boringssl','brotli','zstd'))]
+    assert calls == [('verify',('litert','tflite','eigen3','flatbuffers','fp16','libyuv','libsrtp','boringssl','expat','brotli','zstd'))]
     # Initial configure retry may complete the additive media transaction.
     calls.clear(); o.phase='configure'; o.retry_configure=True
     o.old_media_header_identities=None
@@ -93,5 +94,46 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.object(m,'local_module',side_effect=lambda name,path:modules[name]):
         m.gn_source(o)
     assert [c[0] for c in calls if c[0] in ('compression','boring')] == ['compression','boring']
-    assert calls[-1] == ('verify',('litert','tflite','eigen3','flatbuffers','fp16','libyuv','libsrtp','boringssl','brotli','zstd'))
-print('PASS: ML and header transitions are ordered before view verification')
+    assert calls[-1] == ('verify',('litert','tflite','eigen3','flatbuffers','fp16','libyuv','libsrtp','boringssl','expat','brotli','zstd'))
+    # The archive owner checks the recipe from the same immutable Ports stage.
+    source = root / 'boringssl'
+    source.mkdir()
+    archive = root / 'boringssl.tar.gz'
+    archive.touch()
+    script = root / 'scripts/source-inputs/boringssl/source.py'
+    script.parent.mkdir(parents=True)
+    script.touch()
+    o = SimpleNamespace(boringssl_source=source, boringssl_archive=archive,
+                        ports_source=root, sdk_source=root / 'sdk', git='/usr/bin/git',
+                        ml_patch=root / 'source.patch', pkgsrc_export=root / 'stage',
+                        export_patch=root / 'export.patch')
+    digest = 'b' * 64
+    capture = Mock(return_value=SimpleNamespace(stdout=json.dumps(
+        {'package': 'security/boringssl', 'tree_sha256': digest}).encode()))
+    sdk = {'process': SimpleNamespace(capture=capture)}
+    native = SimpleNamespace(tool=lambda role: '/selected/bin/' + role)
+    environment = {}
+    m.common_boringssl_source(o, sdk, native, environment)
+    capture.assert_called_once_with(
+        ['/selected/bin/python', '-B', str(script), '--sdk-source', str(o.sdk_source),
+         '--git', str(Path(o.git).resolve()), 'verify-source', '--source', str(source),
+         '--archive', str(archive), '--patch', str(o.ml_patch),
+         '--pkgsrc-export', str(o.pkgsrc_export), '--export-patch', str(o.export_patch)],
+        env=m.source_owner_environment({}))
+    assert o.boringssl_selected == source
+    assert o.boringssl_identity == environment['EMBERBSD_BORINGSSL_SOURCE_SHA256'] == digest
+
+    capture.reset_mock()
+    for attribute in ('pkgsrc_export', 'export_patch'):
+        saved = getattr(o, attribute)
+        delattr(o, attribute)
+        try:
+            m.common_boringssl_source(o, sdk, native, {})
+        except ValueError as error:
+            assert '--pkgsrc-export and --export-patch' in str(error)
+        else:
+            raise AssertionError('verification accepted missing ' + attribute)
+        finally:
+            setattr(o, attribute, saved)
+    capture.assert_not_called()
+print('PASS: source-view transitions and common BoringSSL stage verification')

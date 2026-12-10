@@ -18,6 +18,7 @@ with tempfile.TemporaryDirectory(prefix='electron-common-sources-') as tmp:
     options = SimpleNamespace(ports_source=ports, sdk_source=root/'sdk', git=Path('/usr/bin/git'),
         protobuf_source=root/'protobuf', node_source=root/'node', node_pkgsrc=root/'node-export',
         perfetto_source=root/'perfetto', perfetto_ports_source=perfetto,
+        pkgsrc_export=root/'stage', export_patch=root/'export-patch',
         perfetto_archive=root/'perfetto.tar.gz', perfetto_patch=root/'patch',
         v8_source=root/'v8', v8_ports_source=v8_owner, v8_pkgsrc=root/'v8-export')
     state = {'node': 'first', 'perfetto': 'first', 'v8': '0123456789abcdef' * 4}
@@ -26,6 +27,9 @@ with tempfile.TemporaryDirectory(prefix='electron-common-sources-') as tmp:
         @staticmethod
         def capture(cmd, *, env):
             name = next(name for name in state if name + '/source.py' in ' '.join(cmd))
+            if name == 'perfetto':
+                assert cmd[cmd.index('--pkgsrc-export') + 1] == str(options.pkgsrc_export)
+                assert cmd[cmd.index('--export-patch') + 1] == str(options.export_patch)
             source_environments.append(dict(env))
             return SimpleNamespace(stdout=json.dumps({'tree_sha256': state[name]}).encode())
     env = {}

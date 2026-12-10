@@ -45,6 +45,7 @@ with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
     (selection / 'selection.json').write_text(json.dumps({'identity': {'inputs': {str(host_package / '+BUILD_INFO'): 'sha'}}}))
     options = SimpleNamespace(protobuf_source=source, protobuf_ports_source=repo,
         protobuf_archive=root/'archive', protobuf_patch=root/'patch', sdk_source=root/'sdk',
+        pkgsrc_export=root/'stage', export_patch=root/'export-patch',
         git=Path('/usr/bin/git'), sysroot=root/'target', host_prefix=host, host_buildlink_pkgsrc=root/'export')
     native = SimpleNamespace(tool=lambda name: '/selected/' + name, host={'os': 'Darwin'}, path='/selected')
     state = dict(identity={'tree_sha256': 'a', 'identity': {'patches': ['first']}},
@@ -54,6 +55,8 @@ with tempfile.TemporaryDirectory(prefix='electron-protobuf-selection-') as tmp:
         @staticmethod
         def capture(command, *, env):
             if 'verify-source' in command:
+                assert command[command.index('--pkgsrc-export') + 1] == str(options.pkgsrc_export)
+                assert command[command.index('--export-patch') + 1] == str(options.export_patch)
                 Process.source_environments.append(dict(env))
                 output = json.dumps(state['identity'])
             elif '--modversion' in command:

@@ -118,6 +118,12 @@ def source_owner_environment(environment):
     return captured
 
 
+def source_export_arguments(options):
+    require(getattr(options, 'pkgsrc_export', None) and getattr(options, 'export_patch', None),
+            'archive source verification requires --pkgsrc-export and --export-patch')
+    return ['--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
+
+
 def native_required_roles(platform):
     roles = ('python', 'gn', 'ninja', 'node', 'rustc', 'rustfmt', 'bindgen', 'wayland-scanner',
              'pkg-config', 'rollup', 'tsc', 'clang', 'cc', 'cxx', 'cpp', 'ar', 'nm', 'strip', 'objcopy', 'readelf',
@@ -963,7 +969,7 @@ def common_protobuf(options, sdk, native, environment, buildlink, runtime_view):
         require(owner.is_file(), 'common protobuf source owner is missing')
         verified = sdk['process'].capture([native.tool('python'), '-B', str(owner), '--sdk-source', str(options.sdk_source),
             '--git', selected_control_git(options.git), 'verify-source', '--source', str(common),
-            '--archive', str(common_inputs[1]), '--patch', str(common_inputs[2])],
+            '--archive', str(common_inputs[1]), '--patch', str(common_inputs[2]), *source_export_arguments(options)],
             env=source_owner_environment(environment))
         source_identity = json.loads(verified.stdout.decode('utf-8', 'strict'))
         environment['EMBERBSD_PROTOBUF_SOURCE_SHA256'] = hashlib.sha256(
@@ -1282,9 +1288,7 @@ def common_embedder_sources(options, sdk, native, environment):
         require(owner.is_file(), 'common Perfetto source owner is missing')
         command = [native.tool('python'), '-B', str(owner), '--sdk-source', str(options.sdk_source),
                    '--git', selected_control_git(options.git), 'verify-source', '--source', str(perfetto),
-                   '--archive', str(perfetto_archive), '--patch', str(perfetto_patch)]
-        if getattr(options, 'pkgsrc_export', None):
-            command += ['--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
+                   '--archive', str(perfetto_archive), '--patch', str(perfetto_patch), *source_export_arguments(options)]
         commands.append(('PERFETTO', command))
     if node and perfetto:
         values['node_shared_perfetto'] = True
@@ -1376,8 +1380,7 @@ def common_ml_sources(options, sdk, native, environment):
             command += ['--package', 'devel/' + name]
         command += ['--sdk-source', str(options.sdk_source), '--git', selected_control_git(options.git),
                     'verify-source', '--source', str(selected), '--archive', str(archives[name]),
-                    '--patch', str(options.ml_patch),
-                    '--pkgsrc-export', str(options.pkgsrc_export), '--export-patch', str(options.export_patch)]
+                    '--patch', str(options.ml_patch), *source_export_arguments(options)]
         result = sdk['process'].capture(command, env=source_owner_environment(environment))
         record = json.loads(result.stdout.decode('utf-8', 'strict'))
         digest = record.get('tree_sha256') if isinstance(record, dict) else None
@@ -1403,7 +1406,7 @@ def common_boringssl_source(options, sdk, native, environment):
     require(owner.is_file(), 'common BoringSSL source owner is missing')
     command = [native.tool('python'), '-B', str(owner), '--sdk-source', str(options.sdk_source),
                '--git', selected_control_git(options.git), 'verify-source', '--source', str(selected),
-               '--archive', str(archive), '--patch', str(options.ml_patch)]
+               '--archive', str(archive), '--patch', str(options.ml_patch), *source_export_arguments(options)]
     result = sdk['process'].capture(command, env=source_owner_environment(environment))
     record = json.loads(result.stdout.decode('utf-8', 'strict'))
     digest = record.get('tree_sha256') if isinstance(record, dict) else None
