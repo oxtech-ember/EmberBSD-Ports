@@ -1,0 +1,1264 @@
+Origin: EmberBSD (AI-assisted).
+Ark drops arkrc and adds an Arabic manual. Dragon requires KF6Declarative.
+Dolphin builds its metadata panel with the same release of Baloo Widgets.
+Update the package lists for new manuals, translations, and application modules.
+
+--- a/archivers/ark/Makefile
++++ b/archivers/ark/Makefile
+@@ -13,16 +13,6 @@
+ 
+ USE_TOOLS+=	msgmerge
+ 
+-SUBST_CLASSES+=		xdg
+-SUBST_STAGE.xdg=	pre-configure
+-SUBST_MESSAGE.xdg=	Install via examples dir.
+-SUBST_FILES.xdg=	app/CMakeLists.txt
+-SUBST_SED.xdg=		-e 's:{KDE_INSTALL_CONFDIR}:{KDE_INSTALL_XDG_EX_DIR}:'
+-
+-MAKE_DIRS+=	${PKG_SYSCONFDIR}/xdg
+-CONF_FILES+=	${PREFIX}/share/examples/kde-xdg/arkrc \
+-		${PKG_SYSCONFDIR}/xdg/arkrc
+-
+ .include "../../archivers/bzip2/buildlink3.mk"
+ BUILDLINK_API_DEPENDS.libarchive+=	libarchive>=3.3.3
+ .include "../../archivers/libarchive/buildlink3.mk"
+--- a/archivers/ark/PLIST
++++ b/archivers/ark/PLIST
+@@ -2,6 +2,7 @@
+ bin/ark
+ lib/libkerfuffle.so.26
+ lib/libkerfuffle.so.${PKGVERSION}
++man/ar/man1/ark.1
+ man/ca/man1/ark.1
+ man/de/man1/ark.1
+ man/es/man1/ark.1
+@@ -32,6 +33,8 @@
+ qt6/plugins/kf6/parts/arkpart.so
+ share/applications/org.kde.ark.desktop
+ share/config.kcfg/ark.kcfg
++share/doc/HTML/ar/ark/index.cache.bz2
++share/doc/HTML/ar/ark/index.docbook
+ share/doc/HTML/ca/ark/index.cache.bz2
+ share/doc/HTML/ca/ark/index.docbook
+ share/doc/HTML/de/ark/ark-mainwindow.png
+@@ -86,7 +89,6 @@
+ share/doc/HTML/uk/ark/extract-dialog.png
+ share/doc/HTML/uk/ark/index.cache.bz2
+ share/doc/HTML/uk/ark/index.docbook
+-share/examples/kde-xdg/arkrc
+ share/icons/hicolor/128x128/apps/ark.png
+ share/icons/hicolor/48x48/apps/ark.png
+ share/icons/hicolor/64x64/apps/ark.png
+--- a/multimedia/dragon/Makefile
++++ b/multimedia/dragon/Makefile
+@@ -13,6 +13,7 @@
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
++.include "../../devel/kf6-kdeclarative/buildlink3.mk"
+ .include "../../devel/kf6-kio/buildlink3.mk"
+ .include "../../devel/kf6-kparts/buildlink3.mk"
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
+--- a/sysutils/dolphin/Makefile
++++ b/sysutils/dolphin/Makefile
+@@ -29,6 +29,7 @@
+ .include "../../misc/kf6-kuserfeedback/buildlink3.mk"
+ .include "../../net/kf6-knewstuff/buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
++BUILDLINK_API_DEPENDS.baloo-widgets+=	baloo-widgets>=${KAPPSVER}
+ .include "../../sysutils/baloo-widgets/buildlink3.mk"
+ .include "../../sysutils/kf6-baloo/buildlink3.mk"
+ .include "../../sysutils/kf6-kdbusaddons/buildlink3.mk"
+--- a/x11/konsole/PLIST
++++ b/x11/konsole/PLIST
+@@ -7,6 +7,9 @@
+ qt6/plugins/konsoleplugins/konsole_quickcommandsplugin.so
+ qt6/plugins/konsoleplugins/konsole_sshmanagerplugin.so
+ share/applications/org.kde.konsole.desktop
++share/config.kcfg/konsole.kcfg
++share/doc/HTML/ar/konsole/index.cache.bz2
++share/doc/HTML/ar/konsole/index.docbook
+ share/doc/HTML/ca/konsole/draganddrop-contextmenu.png
+ share/doc/HTML/ca/konsole/index.cache.bz2
+ share/doc/HTML/ca/konsole/index.docbook
+--- a/editors/kate/PLIST
++++ b/editors/kate/PLIST
+@@ -3,6 +3,7 @@
+ bin/kate
+ bin/kwrite
+ lib/libkateprivate.so.${PKGVERSION}
++man/ar/man1/kate.1
+ man/ca/man1/kate.1
+ man/de/man1/kate.1
+ man/eo/man1/kate.1
+@@ -24,11 +25,12 @@
+ qt6/plugins/kf6/ktexteditor/eslintplugin.so
+ qt6/plugins/kf6/ktexteditor/externaltoolsplugin.so
+ qt6/plugins/kf6/ktexteditor/formatplugin.so
+-qt6/plugins/kf6/ktexteditor/katebacktracebrowserplugin.so
++qt6/plugins/kf6/ktexteditor/gitdecorationsplugin.so
+ qt6/plugins/kf6/ktexteditor/katebuildplugin.so
+ qt6/plugins/kf6/ktexteditor/katecloseexceptplugin.so
+ qt6/plugins/kf6/ktexteditor/katecolorpickerplugin.so
+ qt6/plugins/kf6/ktexteditor/katectagsplugin.so
++qt6/plugins/kf6/ktexteditor/katedeploymentplugin.so
+ qt6/plugins/kf6/ktexteditor/katefilebrowserplugin.so
+ qt6/plugins/kf6/ktexteditor/katefiletreeplugin.so
+ qt6/plugins/kf6/ktexteditor/kategdbplugin.so
+@@ -56,6 +58,25 @@
+ qt6/plugins/kf6/ktexteditor/textfilterplugin.so
+ share/applications/org.kde.kate.desktop
+ share/applications/org.kde.kwrite.desktop
++share/doc/HTML/ar/kate/configuring.docbook
++share/doc/HTML/ar/kate/development.docbook
++share/doc/HTML/ar/kate/fundamentals.docbook
++share/doc/HTML/ar/kate/index.cache.bz2
++share/doc/HTML/ar/kate/index.docbook
++share/doc/HTML/ar/kate/menus.docbook
++share/doc/HTML/ar/kate/plugins.docbook
++share/doc/HTML/ar/katepart/advanced.docbook
++share/doc/HTML/ar/katepart/configuring.docbook
++share/doc/HTML/ar/katepart/development.docbook
++share/doc/HTML/ar/katepart/fundamentals.docbook
++share/doc/HTML/ar/katepart/index.cache.bz2
++share/doc/HTML/ar/katepart/index.docbook
++share/doc/HTML/ar/katepart/menus.docbook
++share/doc/HTML/ar/katepart/part.docbook
++share/doc/HTML/ar/katepart/regular-expressions.docbook
++share/doc/HTML/ar/katepart/vi.docbook
++share/doc/HTML/ar/kwrite/index.cache.bz2
++share/doc/HTML/ar/kwrite/index.docbook
+ share/doc/HTML/ca/kate/backtrace-settings.png
+ share/doc/HTML/ca/kate/build-output.png
+ share/doc/HTML/ca/kate/close-except-like.png
+@@ -451,12 +472,12 @@
+ share/locale/ar/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ar/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ar/LC_MESSAGES/kate.mo
+-share/locale/ar/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ar/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ar/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ar/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ar/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ar/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ar/LC_MESSAGES/katedeployment.mo
+ share/locale/ar/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ar/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ar/LC_MESSAGES/katefiletree.mo
+@@ -483,7 +504,6 @@
+ share/locale/ast/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ast/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ast/LC_MESSAGES/kate.mo
+-share/locale/ast/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ast/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ast/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ast/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -509,7 +529,6 @@
+ share/locale/az/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/az/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/az/LC_MESSAGES/kate.mo
+-share/locale/az/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/az/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/az/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/az/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -541,19 +560,24 @@
+ share/locale/bg/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/bg/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/bg/LC_MESSAGES/kate.mo
+-share/locale/bg/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/bg/LC_MESSAGES/katebookmarksplugin.mo
++share/locale/bg/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/bg/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/bg/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/bg/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/bg/LC_MESSAGES/katedeployment.mo
+ share/locale/bg/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/bg/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/bg/LC_MESSAGES/katefiletree.mo
++share/locale/bg/LC_MESSAGES/kategdbplugin.mo
++share/locale/bg/LC_MESSAGES/kategitblameplugin.mo
++share/locale/bg/LC_MESSAGES/kategpgplugin.mo
+ share/locale/bg/LC_MESSAGES/katekeyboardmacros.mo
+ share/locale/bg/LC_MESSAGES/katekonsoleplugin.mo
+ share/locale/bg/LC_MESSAGES/kateproject.mo
+ share/locale/bg/LC_MESSAGES/katesearch.mo
+ share/locale/bg/LC_MESSAGES/kateshownonprintableplugin.mo
++share/locale/bg/LC_MESSAGES/katesnippetsplugin.mo
+ share/locale/bg/LC_MESSAGES/katesql.mo
+ share/locale/bg/LC_MESSAGES/katesymbolviewer.mo
+ share/locale/bg/LC_MESSAGES/katetextfilter.mo
+@@ -570,7 +594,6 @@
+ share/locale/br/LC_MESSAGES/katexmltools.mo
+ share/locale/bs/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/bs/LC_MESSAGES/kate.mo
+-share/locale/bs/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/bs/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/bs/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/bs/LC_MESSAGES/katefilebrowserplugin.mo
+@@ -589,12 +612,12 @@
+ share/locale/ca/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ca/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ca/LC_MESSAGES/kate.mo
+-share/locale/ca/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ca/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ca/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ca/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ca/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ca/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ca/LC_MESSAGES/katedeployment.mo
+ share/locale/ca/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ca/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ca/LC_MESSAGES/katefiletree.mo
+@@ -621,12 +644,12 @@
+ share/locale/ca@valencia/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/kate.mo
+-share/locale/ca@valencia/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ca@valencia/LC_MESSAGES/katedeployment.mo
+ share/locale/ca@valencia/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ca@valencia/LC_MESSAGES/katefiletree.mo
+@@ -653,7 +676,6 @@
+ share/locale/cs/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/cs/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/cs/LC_MESSAGES/kate.mo
+-share/locale/cs/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/cs/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/cs/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/cs/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -689,7 +711,6 @@
+ share/locale/da/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/da/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/da/LC_MESSAGES/kate.mo
+-share/locale/da/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/da/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/da/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/da/LC_MESSAGES/kateexternaltoolsplugin.mo
+@@ -712,12 +733,12 @@
+ share/locale/de/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/de/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/de/LC_MESSAGES/kate.mo
+-share/locale/de/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/de/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/de/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/de/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/de/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/de/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/de/LC_MESSAGES/katedeployment.mo
+ share/locale/de/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/de/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/de/LC_MESSAGES/katefiletree.mo
+@@ -744,7 +765,6 @@
+ share/locale/el/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/el/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/el/LC_MESSAGES/kate.mo
+-share/locale/el/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/el/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/el/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/el/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -770,7 +790,6 @@
+ share/locale/en_GB/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/en_GB/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/en_GB/LC_MESSAGES/kate.mo
+-share/locale/en_GB/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/en_GB/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/en_GB/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/en_GB/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -799,7 +818,6 @@
+ share/locale/eo/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/eo/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/eo/LC_MESSAGES/kate.mo
+-share/locale/eo/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/eo/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/eo/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/eo/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -828,12 +846,12 @@
+ share/locale/es/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/es/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/es/LC_MESSAGES/kate.mo
+-share/locale/es/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/es/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/es/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/es/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/es/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/es/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/es/LC_MESSAGES/katedeployment.mo
+ share/locale/es/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/es/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/es/LC_MESSAGES/katefiletree.mo
+@@ -859,7 +877,6 @@
+ share/locale/et/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/et/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/et/LC_MESSAGES/kate.mo
+-share/locale/et/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/et/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/et/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/et/LC_MESSAGES/kateexternaltoolsplugin.mo
+@@ -882,7 +899,6 @@
+ share/locale/eu/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/eu/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/eu/LC_MESSAGES/kate.mo
+-share/locale/eu/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/eu/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/eu/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/eu/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -912,7 +928,6 @@
+ share/locale/eu/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/fa/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/fa/LC_MESSAGES/kate.mo
+-share/locale/fa/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/fa/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/fa/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/fa/LC_MESSAGES/katefilebrowserplugin.mo
+@@ -924,12 +939,12 @@
+ share/locale/fi/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/fi/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/fi/LC_MESSAGES/kate.mo
+-share/locale/fi/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/fi/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/fi/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/fi/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/fi/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/fi/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/fi/LC_MESSAGES/katedeployment.mo
+ share/locale/fi/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/fi/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/fi/LC_MESSAGES/katefiletree.mo
+@@ -956,12 +971,12 @@
+ share/locale/fr/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/fr/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/fr/LC_MESSAGES/kate.mo
+-share/locale/fr/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/fr/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/fr/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/fr/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/fr/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/fr/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/fr/LC_MESSAGES/katedeployment.mo
+ share/locale/fr/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/fr/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/fr/LC_MESSAGES/katefiletree.mo
+@@ -992,7 +1007,6 @@
+ share/locale/ga/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ga/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ga/LC_MESSAGES/kate.mo
+-share/locale/ga/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ga/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ga/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ga/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -1023,7 +1037,6 @@
+ share/locale/gl/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/gl/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/gl/LC_MESSAGES/kate.mo
+-share/locale/gl/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/gl/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/gl/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/gl/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1052,12 +1065,12 @@
+ share/locale/he/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/he/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/he/LC_MESSAGES/kate.mo
+-share/locale/he/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/he/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/he/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/he/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/he/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/he/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/he/LC_MESSAGES/katedeployment.mo
+ share/locale/he/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/he/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/he/LC_MESSAGES/katefiletree.mo
+@@ -1084,7 +1097,6 @@
+ share/locale/hi/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/hi/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/hi/LC_MESSAGES/kate.mo
+-share/locale/hi/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/hi/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/hi/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/hi/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1125,7 +1137,6 @@
+ share/locale/hu/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/hu/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/hu/LC_MESSAGES/kate.mo
+-share/locale/hu/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/hu/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/hu/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/hu/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1151,12 +1162,12 @@
+ share/locale/ia/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ia/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ia/LC_MESSAGES/kate.mo
+-share/locale/ia/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ia/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ia/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ia/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ia/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ia/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ia/LC_MESSAGES/katedeployment.mo
+ share/locale/ia/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ia/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ia/LC_MESSAGES/katefiletree.mo
+@@ -1182,7 +1193,6 @@
+ share/locale/id/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/id/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/id/LC_MESSAGES/kate.mo
+-share/locale/id/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/id/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/id/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/id/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1225,12 +1235,12 @@
+ share/locale/it/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/it/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/it/LC_MESSAGES/kate.mo
+-share/locale/it/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/it/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/it/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/it/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/it/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/it/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/it/LC_MESSAGES/katedeployment.mo
+ share/locale/it/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/it/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/it/LC_MESSAGES/katefiletree.mo
+@@ -1257,7 +1267,6 @@
+ share/locale/ja/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ja/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ja/LC_MESSAGES/kate.mo
+-share/locale/ja/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ja/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ja/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ja/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -1288,12 +1297,12 @@
+ share/locale/ka/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ka/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ka/LC_MESSAGES/kate.mo
+-share/locale/ka/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ka/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ka/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ka/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ka/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ka/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ka/LC_MESSAGES/katedeployment.mo
+ share/locale/ka/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ka/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ka/LC_MESSAGES/katefiletree.mo
+@@ -1318,7 +1327,6 @@
+ share/locale/ka/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/kk/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/kk/LC_MESSAGES/kate.mo
+-share/locale/kk/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/kk/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/kk/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/kk/LC_MESSAGES/katefilebrowserplugin.mo
+@@ -1333,7 +1341,6 @@
+ share/locale/kk/LC_MESSAGES/katexmltools.mo
+ share/locale/km/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/km/LC_MESSAGES/kate.mo
+-share/locale/km/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/km/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/km/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/km/LC_MESSAGES/kategdbplugin.mo
+@@ -1347,12 +1354,12 @@
+ share/locale/ko/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ko/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ko/LC_MESSAGES/kate.mo
+-share/locale/ko/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ko/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ko/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ko/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ko/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ko/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ko/LC_MESSAGES/katedeployment.mo
+ share/locale/ko/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ko/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ko/LC_MESSAGES/katefiletree.mo
+@@ -1380,7 +1387,6 @@
+ share/locale/lt/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/lt/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/lt/LC_MESSAGES/kate.mo
+-share/locale/lt/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/lt/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/lt/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/lt/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -1412,7 +1418,6 @@
+ share/locale/lv/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/lv/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/lv/LC_MESSAGES/kate.mo
+-share/locale/lv/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/lv/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/lv/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/lv/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -1448,7 +1453,6 @@
+ share/locale/ml/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ml/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ml/LC_MESSAGES/kate.mo
+-share/locale/ml/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ml/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ml/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ml/LC_MESSAGES/kateexternaltoolsplugin.mo
+@@ -1469,7 +1473,6 @@
+ share/locale/ml/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/mr/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/mr/LC_MESSAGES/kate.mo
+-share/locale/mr/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/mr/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/mr/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/mr/LC_MESSAGES/katefilebrowserplugin.mo
+@@ -1484,7 +1487,6 @@
+ share/locale/mr/LC_MESSAGES/katexmltools.mo
+ share/locale/ms/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ms/LC_MESSAGES/kate.mo
+-share/locale/ms/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ms/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ms/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ms/LC_MESSAGES/kategdbplugin.mo
+@@ -1495,7 +1497,6 @@
+ share/locale/my/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/my/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/my/LC_MESSAGES/kate.mo
+-share/locale/my/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/my/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/my/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/my/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1520,7 +1521,6 @@
+ share/locale/nb/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/nb/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/nb/LC_MESSAGES/kate.mo
+-share/locale/nb/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/nb/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/nb/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/nb/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -1550,7 +1550,6 @@
+ share/locale/nb/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/nds/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/nds/LC_MESSAGES/kate.mo
+-share/locale/nds/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/nds/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/nds/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/nds/LC_MESSAGES/katefilebrowserplugin.mo
+@@ -1570,12 +1569,12 @@
+ share/locale/nl/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/nl/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/nl/LC_MESSAGES/kate.mo
+-share/locale/nl/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/nl/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/nl/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/nl/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/nl/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/nl/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/nl/LC_MESSAGES/katedeployment.mo
+ share/locale/nl/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/nl/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/nl/LC_MESSAGES/katefiletree.mo
+@@ -1601,7 +1600,6 @@
+ share/locale/nn/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/nn/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/nn/LC_MESSAGES/kate.mo
+-share/locale/nn/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/nn/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/nn/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/nn/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1633,7 +1631,6 @@
+ share/locale/oc/LC_MESSAGES/katexmltools.mo
+ share/locale/pa/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/pa/LC_MESSAGES/kate.mo
+-share/locale/pa/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/pa/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/pa/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/pa/LC_MESSAGES/katefilebrowserplugin.mo
+@@ -1652,12 +1649,12 @@
+ share/locale/pl/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/pl/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/pl/LC_MESSAGES/kate.mo
+-share/locale/pl/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/pl/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/pl/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/pl/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/pl/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/pl/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/pl/LC_MESSAGES/katedeployment.mo
+ share/locale/pl/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/pl/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/pl/LC_MESSAGES/katefiletree.mo
+@@ -1683,7 +1680,6 @@
+ share/locale/pt/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/pt/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/pt/LC_MESSAGES/kate.mo
+-share/locale/pt/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/pt/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/pt/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/pt/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1709,12 +1705,12 @@
+ share/locale/pt_BR/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/pt_BR/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/pt_BR/LC_MESSAGES/kate.mo
+-share/locale/pt_BR/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/pt_BR/LC_MESSAGES/katedeployment.mo
+ share/locale/pt_BR/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/pt_BR/LC_MESSAGES/katefiletree.mo
+@@ -1739,7 +1735,6 @@
+ share/locale/pt_BR/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/ro/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ro/LC_MESSAGES/kate.mo
+-share/locale/ro/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ro/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ro/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ro/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -1766,12 +1761,12 @@
+ share/locale/ru/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ru/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ru/LC_MESSAGES/kate.mo
+-share/locale/ru/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ru/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ru/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ru/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/ru/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/ru/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/ru/LC_MESSAGES/katedeployment.mo
+ share/locale/ru/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/ru/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/ru/LC_MESSAGES/katefiletree.mo
+@@ -1798,7 +1793,6 @@
+ share/locale/sa/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sa/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sa/LC_MESSAGES/kate.mo
+-share/locale/sa/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/sa/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sa/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/sa/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -1842,12 +1836,12 @@
+ share/locale/sk/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sk/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sk/LC_MESSAGES/kate.mo
+-share/locale/sk/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/sk/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sk/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sk/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/sk/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/sk/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/sk/LC_MESSAGES/katedeployment.mo
+ share/locale/sk/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/sk/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sk/LC_MESSAGES/katefiletree.mo
+@@ -1874,12 +1868,12 @@
+ share/locale/sl/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sl/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sl/LC_MESSAGES/kate.mo
+-share/locale/sl/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/sl/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sl/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sl/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/sl/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/sl/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/sl/LC_MESSAGES/katedeployment.mo
+ share/locale/sl/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/sl/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sl/LC_MESSAGES/katefiletree.mo
+@@ -1904,25 +1898,33 @@
+ share/locale/sl/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/sq/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sq/LC_MESSAGES/kate.mo
+-share/locale/sq/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/sq/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sq/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sq/LC_MESSAGES/katekonsoleplugin.mo
+ share/locale/sq/LC_MESSAGES/katesymbolviewer.mo
+ share/locale/sq/LC_MESSAGES/katetextfilter.mo
+ share/locale/sq/LC_MESSAGES/katexmltools.mo
++share/locale/sr/LC_MESSAGES/formatplugin.mo
+ share/locale/sr/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sr/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sr/LC_MESSAGES/kate.mo
+-share/locale/sr/LC_MESSAGES/katebacktracebrowserplugin.mo
++share/locale/sr/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sr/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sr/LC_MESSAGES/katecloseexceptplugin.mo
++share/locale/sr/LC_MESSAGES/katecolorpickerplugin.mo
++share/locale/sr/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/sr/LC_MESSAGES/katedeployment.mo
++share/locale/sr/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/sr/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sr/LC_MESSAGES/katefiletree.mo
+ share/locale/sr/LC_MESSAGES/kategdbplugin.mo
++share/locale/sr/LC_MESSAGES/kategitblameplugin.mo
++share/locale/sr/LC_MESSAGES/kategpgplugin.mo
++share/locale/sr/LC_MESSAGES/katekeyboardmacros.mo
+ share/locale/sr/LC_MESSAGES/katekonsoleplugin.mo
+ share/locale/sr/LC_MESSAGES/kateproject.mo
+ share/locale/sr/LC_MESSAGES/katesearch.mo
++share/locale/sr/LC_MESSAGES/kateshownonprintableplugin.mo
+ share/locale/sr/LC_MESSAGES/katesnippetsplugin.mo
+ share/locale/sr/LC_MESSAGES/katesql.mo
+ share/locale/sr/LC_MESSAGES/katesymbolviewer.mo
+@@ -1930,19 +1932,31 @@
+ share/locale/sr/LC_MESSAGES/katexmlcheck.mo
+ share/locale/sr/LC_MESSAGES/katexmltools.mo
+ share/locale/sr/LC_MESSAGES/ktexteditorpreviewplugin.mo
++share/locale/sr/LC_MESSAGES/lspclient.mo
++share/locale/sr/LC_MESSAGES/rainbowparens.mo
++share/locale/sr/LC_MESSAGES/rbqlplugin.mo
+ share/locale/sr/LC_MESSAGES/tabswitcherplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/formatplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kate.mo
+-share/locale/sr@ijekavian/LC_MESSAGES/katebacktracebrowserplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katecloseexceptplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/katecolorpickerplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/sr@ijekavian/LC_MESSAGES/katedeployment.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katefiletree.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kategdbplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kategitblameplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kategpgplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/katekeyboardmacros.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katekonsoleplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kateproject.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katesearch.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kateshownonprintableplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katesnippetsplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katesql.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katesymbolviewer.mo
+@@ -1950,19 +1964,31 @@
+ share/locale/sr@ijekavian/LC_MESSAGES/katexmlcheck.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/katexmltools.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/ktexteditorpreviewplugin.mo
++share/locale/sr@ijekavian/LC_MESSAGES/lspclient.mo
++share/locale/sr@ijekavian/LC_MESSAGES/rainbowparens.mo
++share/locale/sr@ijekavian/LC_MESSAGES/rbqlplugin.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/tabswitcherplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/formatplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kate.mo
+-share/locale/sr@ijekavianlatin/LC_MESSAGES/katebacktracebrowserplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katecloseexceptplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/katecolorpickerplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/katedeployment.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katefiletree.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kategdbplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kategitblameplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kategpgplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/katekeyboardmacros.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katekonsoleplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kateproject.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katesearch.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kateshownonprintableplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katesnippetsplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katesql.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katesymbolviewer.mo
+@@ -1970,19 +1996,31 @@
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katexmlcheck.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/katexmltools.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/ktexteditorpreviewplugin.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/lspclient.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/rainbowparens.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/rbqlplugin.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/tabswitcherplugin.mo
++share/locale/sr@latin/LC_MESSAGES/formatplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sr@latin/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sr@latin/LC_MESSAGES/kate.mo
+-share/locale/sr@latin/LC_MESSAGES/katebacktracebrowserplugin.mo
++share/locale/sr@latin/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sr@latin/LC_MESSAGES/katecloseexceptplugin.mo
++share/locale/sr@latin/LC_MESSAGES/katecolorpickerplugin.mo
++share/locale/sr@latin/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/sr@latin/LC_MESSAGES/katedeployment.mo
++share/locale/sr@latin/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/katefiletree.mo
+ share/locale/sr@latin/LC_MESSAGES/kategdbplugin.mo
++share/locale/sr@latin/LC_MESSAGES/kategitblameplugin.mo
++share/locale/sr@latin/LC_MESSAGES/kategpgplugin.mo
++share/locale/sr@latin/LC_MESSAGES/katekeyboardmacros.mo
+ share/locale/sr@latin/LC_MESSAGES/katekonsoleplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/kateproject.mo
+ share/locale/sr@latin/LC_MESSAGES/katesearch.mo
++share/locale/sr@latin/LC_MESSAGES/kateshownonprintableplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/katesnippetsplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/katesql.mo
+ share/locale/sr@latin/LC_MESSAGES/katesymbolviewer.mo
+@@ -1990,12 +2028,14 @@
+ share/locale/sr@latin/LC_MESSAGES/katexmlcheck.mo
+ share/locale/sr@latin/LC_MESSAGES/katexmltools.mo
+ share/locale/sr@latin/LC_MESSAGES/ktexteditorpreviewplugin.mo
++share/locale/sr@latin/LC_MESSAGES/lspclient.mo
++share/locale/sr@latin/LC_MESSAGES/rainbowparens.mo
++share/locale/sr@latin/LC_MESSAGES/rbqlplugin.mo
+ share/locale/sr@latin/LC_MESSAGES/tabswitcherplugin.mo
+ share/locale/sv/LC_MESSAGES/formatplugin.mo
+ share/locale/sv/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/sv/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/sv/LC_MESSAGES/kate.mo
+-share/locale/sv/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/sv/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/sv/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/sv/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -2025,7 +2065,6 @@
+ share/locale/ta/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ta/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ta/LC_MESSAGES/kate.mo
+-share/locale/ta/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ta/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ta/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ta/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -2065,12 +2104,12 @@
+ share/locale/tr/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/tr/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/tr/LC_MESSAGES/kate.mo
+-share/locale/tr/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/tr/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/tr/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/tr/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/tr/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/tr/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/tr/LC_MESSAGES/katedeployment.mo
+ share/locale/tr/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/tr/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/tr/LC_MESSAGES/katefiletree.mo
+@@ -2097,7 +2136,6 @@
+ share/locale/ug/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/ug/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/ug/LC_MESSAGES/kate.mo
+-share/locale/ug/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/ug/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/ug/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/ug/LC_MESSAGES/katecloseexceptplugin.mo
+@@ -2129,12 +2167,12 @@
+ share/locale/uk/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/uk/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/uk/LC_MESSAGES/kate.mo
+-share/locale/uk/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/uk/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/uk/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/uk/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/uk/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/uk/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/uk/LC_MESSAGES/katedeployment.mo
+ share/locale/uk/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/uk/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/uk/LC_MESSAGES/katefiletree.mo
+@@ -2164,7 +2202,6 @@
+ share/locale/vi/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/vi/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/vi/LC_MESSAGES/kate.mo
+-share/locale/vi/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/vi/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/vi/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/vi/LC_MESSAGES/katecolorpickerplugin.mo
+@@ -2195,12 +2232,12 @@
+ share/locale/zh_CN/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/zh_CN/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/zh_CN/LC_MESSAGES/kate.mo
+-share/locale/zh_CN/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katecloseexceptplugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katecolorpickerplugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katecompilerexplorer.mo
++share/locale/zh_CN/LC_MESSAGES/katedeployment.mo
+ share/locale/zh_CN/LC_MESSAGES/kateexternaltoolsplugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katefilebrowserplugin.mo
+ share/locale/zh_CN/LC_MESSAGES/katefiletree.mo
+@@ -2227,7 +2264,6 @@
+ share/locale/zh_TW/LC_MESSAGES/kate-ctags-plugin.mo
+ share/locale/zh_TW/LC_MESSAGES/kate-replicode-plugin.mo
+ share/locale/zh_TW/LC_MESSAGES/kate.mo
+-share/locale/zh_TW/LC_MESSAGES/katebacktracebrowserplugin.mo
+ share/locale/zh_TW/LC_MESSAGES/katebookmarksplugin.mo
+ share/locale/zh_TW/LC_MESSAGES/katebuild-plugin.mo
+ share/locale/zh_TW/LC_MESSAGES/katecloseexceptplugin.mo
+--- a/devel/kio-extras/PLIST
++++ b/devel/kio-extras/PLIST
+@@ -35,16 +35,43 @@
+ qt6/plugins/kf6/thumbcreator/textthumbnail.so
+ qt6/plugins/kf6/thumbcreator/windowsexethumbnail.so
+ qt6/plugins/kf6/thumbcreator/windowsimagethumbnail.so
+-qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_netpref.so
+-qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_proxy.so
++qt6/plugins/plasma/kcms/systemsettings/kcm_proxy.so
+ qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_webshortcuts.so
+-share/applications/kcm_netpref.desktop
+ share/applications/kcm_proxy.desktop
+ share/applications/kcm_trash.desktop
+ share/applications/kcm_webshortcuts.desktop
+ share/config.kcfg/jpegcreatorsettings5.kcfg
+-share/doc/HTML/ca/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/ca/kcontrol6/netpref/index.docbook
++share/config.kcfg/kioslave.kcfg
++share/doc/HTML/ar/kcontrol6/proxy/index.cache.bz2
++share/doc/HTML/ar/kcontrol6/proxy/index.docbook
++share/doc/HTML/ar/kcontrol6/trash/index.cache.bz2
++share/doc/HTML/ar/kcontrol6/trash/index.docbook
++share/doc/HTML/ar/kcontrol6/webshortcuts/index.cache.bz2
++share/doc/HTML/ar/kcontrol6/webshortcuts/index.docbook
++share/doc/HTML/ar/kioworker6/bzip2/index.cache.bz2
++share/doc/HTML/ar/kioworker6/bzip2/index.docbook
++share/doc/HTML/ar/kioworker6/fish/index.cache.bz2
++share/doc/HTML/ar/kioworker6/fish/index.docbook
++share/doc/HTML/ar/kioworker6/gzip/index.cache.bz2
++share/doc/HTML/ar/kioworker6/gzip/index.docbook
++share/doc/HTML/ar/kioworker6/info/index.cache.bz2
++share/doc/HTML/ar/kioworker6/info/index.docbook
++share/doc/HTML/ar/kioworker6/man/index.cache.bz2
++share/doc/HTML/ar/kioworker6/man/index.docbook
++share/doc/HTML/ar/kioworker6/nfs/index.cache.bz2
++share/doc/HTML/ar/kioworker6/nfs/index.docbook
++share/doc/HTML/ar/kioworker6/sftp/index.cache.bz2
++share/doc/HTML/ar/kioworker6/sftp/index.docbook
++share/doc/HTML/ar/kioworker6/smb/index.cache.bz2
++share/doc/HTML/ar/kioworker6/smb/index.docbook
++share/doc/HTML/ar/kioworker6/tar/index.cache.bz2
++share/doc/HTML/ar/kioworker6/tar/index.docbook
++share/doc/HTML/ar/kioworker6/thumbnail/index.cache.bz2
++share/doc/HTML/ar/kioworker6/thumbnail/index.docbook
++share/doc/HTML/ar/kioworker6/xz/index.cache.bz2
++share/doc/HTML/ar/kioworker6/xz/index.docbook
++share/doc/HTML/ar/kioworker6/zstd/index.cache.bz2
++share/doc/HTML/ar/kioworker6/zstd/index.docbook
+ share/doc/HTML/ca/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/ca/kcontrol6/proxy/index.docbook
+ share/doc/HTML/ca/kcontrol6/trash/index.cache.bz2
+@@ -75,8 +102,6 @@
+ share/doc/HTML/ca/kioworker6/xz/index.docbook
+ share/doc/HTML/ca/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/ca/kioworker6/zstd/index.docbook
+-share/doc/HTML/ca@valencia/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/ca@valencia/kcontrol6/netpref/index.docbook
+ share/doc/HTML/ca@valencia/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/ca@valencia/kcontrol6/proxy/index.docbook
+ share/doc/HTML/ca@valencia/kcontrol6/trash/index.cache.bz2
+@@ -107,8 +132,6 @@
+ share/doc/HTML/ca@valencia/kioworker6/xz/index.docbook
+ share/doc/HTML/ca@valencia/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/ca@valencia/kioworker6/zstd/index.docbook
+-share/doc/HTML/de/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/de/kcontrol6/netpref/index.docbook
+ share/doc/HTML/de/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/de/kcontrol6/proxy/index.docbook
+ share/doc/HTML/de/kcontrol6/trash/index.cache.bz2
+@@ -139,8 +162,6 @@
+ share/doc/HTML/de/kioworker6/xz/index.docbook
+ share/doc/HTML/de/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/de/kioworker6/zstd/index.docbook
+-share/doc/HTML/en/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/en/kcontrol6/netpref/index.docbook
+ share/doc/HTML/en/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/en/kcontrol6/proxy/index.docbook
+ share/doc/HTML/en/kcontrol6/trash/index.cache.bz2
+@@ -171,8 +192,6 @@
+ share/doc/HTML/en/kioworker6/xz/index.docbook
+ share/doc/HTML/en/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/en/kioworker6/zstd/index.docbook
+-share/doc/HTML/es/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/es/kcontrol6/netpref/index.docbook
+ share/doc/HTML/es/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/es/kcontrol6/proxy/index.docbook
+ share/doc/HTML/es/kcontrol6/trash/index.cache.bz2
+@@ -225,8 +244,6 @@
+ share/doc/HTML/et/kioworker6/thumbnail/index.docbook
+ share/doc/HTML/et/kioworker6/xz/index.cache.bz2
+ share/doc/HTML/et/kioworker6/xz/index.docbook
+-share/doc/HTML/fr/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/fr/kcontrol6/netpref/index.docbook
+ share/doc/HTML/fr/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/fr/kcontrol6/proxy/index.docbook
+ share/doc/HTML/fr/kcontrol6/trash/index.cache.bz2
+@@ -273,8 +290,6 @@
+ share/doc/HTML/gl/kioworker6/tar/index.docbook
+ share/doc/HTML/gl/kioworker6/xz/index.cache.bz2
+ share/doc/HTML/gl/kioworker6/xz/index.docbook
+-share/doc/HTML/it/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/it/kcontrol6/netpref/index.docbook
+ share/doc/HTML/it/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/it/kcontrol6/proxy/index.docbook
+ share/doc/HTML/it/kcontrol6/trash/index.cache.bz2
+@@ -311,8 +326,6 @@
+ share/doc/HTML/nb/kioworker6/man/index.docbook
+ share/doc/HTML/nb/kioworker6/thumbnail/index.cache.bz2
+ share/doc/HTML/nb/kioworker6/thumbnail/index.docbook
+-share/doc/HTML/nl/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/nl/kcontrol6/netpref/index.docbook
+ share/doc/HTML/nl/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/nl/kcontrol6/proxy/index.docbook
+ share/doc/HTML/nl/kcontrol6/trash/index.cache.bz2
+@@ -343,8 +356,6 @@
+ share/doc/HTML/nl/kioworker6/xz/index.docbook
+ share/doc/HTML/nl/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/nl/kioworker6/zstd/index.docbook
+-share/doc/HTML/pt/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/pt/kcontrol6/netpref/index.docbook
+ share/doc/HTML/pt/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/pt/kcontrol6/proxy/index.docbook
+ share/doc/HTML/pt/kcontrol6/trash/index.cache.bz2
+@@ -373,8 +384,6 @@
+ share/doc/HTML/pt/kioworker6/thumbnail/index.docbook
+ share/doc/HTML/pt/kioworker6/xz/index.cache.bz2
+ share/doc/HTML/pt/kioworker6/xz/index.docbook
+-share/doc/HTML/pt_BR/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/pt_BR/kcontrol6/netpref/index.docbook
+ share/doc/HTML/pt_BR/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/pt_BR/kcontrol6/proxy/index.docbook
+ share/doc/HTML/pt_BR/kcontrol6/trash/index.cache.bz2
+@@ -405,8 +414,6 @@
+ share/doc/HTML/pt_BR/kioworker6/xz/index.docbook
+ share/doc/HTML/pt_BR/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/pt_BR/kioworker6/zstd/index.docbook
+-share/doc/HTML/ru/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/ru/kcontrol6/netpref/index.docbook
+ share/doc/HTML/ru/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/ru/kcontrol6/proxy/index.docbook
+ share/doc/HTML/ru/kcontrol6/trash/index.cache.bz2
+@@ -437,8 +444,6 @@
+ share/doc/HTML/ru/kioworker6/xz/index.docbook
+ share/doc/HTML/ru/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/ru/kioworker6/zstd/index.docbook
+-share/doc/HTML/sl/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/sl/kcontrol6/netpref/index.docbook
+ share/doc/HTML/sl/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/sl/kcontrol6/proxy/index.docbook
+ share/doc/HTML/sl/kcontrol6/trash/index.cache.bz2
+@@ -467,8 +472,6 @@
+ share/doc/HTML/sl/kioworker6/xz/index.docbook
+ share/doc/HTML/sl/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/sl/kioworker6/zstd/index.docbook
+-share/doc/HTML/sr/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/sr/kcontrol6/netpref/index.docbook
+ share/doc/HTML/sr/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/sr/kcontrol6/proxy/index.docbook
+ share/doc/HTML/sr/kcontrol6/webshortcuts/index.cache.bz2
+@@ -495,8 +498,6 @@
+ share/doc/HTML/sr/kioworker6/thumbnail/index.docbook
+ share/doc/HTML/sr/kioworker6/xz/index.cache.bz2
+ share/doc/HTML/sr/kioworker6/xz/index.docbook
+-share/doc/HTML/sr@latin/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/sr@latin/kcontrol6/netpref/index.docbook
+ share/doc/HTML/sr@latin/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/sr@latin/kcontrol6/proxy/index.docbook
+ share/doc/HTML/sr@latin/kcontrol6/webshortcuts/index.cache.bz2
+@@ -523,8 +524,6 @@
+ share/doc/HTML/sr@latin/kioworker6/thumbnail/index.docbook
+ share/doc/HTML/sr@latin/kioworker6/xz/index.cache.bz2
+ share/doc/HTML/sr@latin/kioworker6/xz/index.docbook
+-share/doc/HTML/sv/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/sv/kcontrol6/netpref/index.docbook
+ share/doc/HTML/sv/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/sv/kcontrol6/proxy/index.docbook
+ share/doc/HTML/sv/kcontrol6/trash/index.cache.bz2
+@@ -555,8 +554,6 @@
+ share/doc/HTML/sv/kioworker6/xz/index.docbook
+ share/doc/HTML/sv/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/sv/kioworker6/zstd/index.docbook
+-share/doc/HTML/tr/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/tr/kcontrol6/netpref/index.docbook
+ share/doc/HTML/tr/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/tr/kcontrol6/proxy/index.docbook
+ share/doc/HTML/tr/kcontrol6/trash/index.cache.bz2
+@@ -587,8 +584,6 @@
+ share/doc/HTML/tr/kioworker6/xz/index.docbook
+ share/doc/HTML/tr/kioworker6/zstd/index.cache.bz2
+ share/doc/HTML/tr/kioworker6/zstd/index.docbook
+-share/doc/HTML/uk/kcontrol6/netpref/index.cache.bz2
+-share/doc/HTML/uk/kcontrol6/netpref/index.docbook
+ share/doc/HTML/uk/kcontrol6/proxy/index.cache.bz2
+ share/doc/HTML/uk/kcontrol6/proxy/index.docbook
+ share/doc/HTML/uk/kcontrol6/trash/index.cache.bz2
+@@ -1463,45 +1458,57 @@
+ share/locale/sq/LC_MESSAGES/kio6_thumbnail.mo
+ share/locale/sr/LC_MESSAGES/kio-extras_kcms.mo
+ share/locale/sr/LC_MESSAGES/kio6_activities.mo
++share/locale/sr/LC_MESSAGES/kio6_afc.mo
+ share/locale/sr/LC_MESSAGES/kio6_archive.mo
++share/locale/sr/LC_MESSAGES/kio6_filenamesearch.mo
+ share/locale/sr/LC_MESSAGES/kio6_fish.mo
+ share/locale/sr/LC_MESSAGES/kio6_info.mo
+ share/locale/sr/LC_MESSAGES/kio6_man.mo
+ share/locale/sr/LC_MESSAGES/kio6_mtp.mo
+ share/locale/sr/LC_MESSAGES/kio6_nfs.mo
++share/locale/sr/LC_MESSAGES/kio6_recentlyused.mo
+ share/locale/sr/LC_MESSAGES/kio6_sftp.mo
+ share/locale/sr/LC_MESSAGES/kio6_smb.mo
+ share/locale/sr/LC_MESSAGES/kio6_thumbnail.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio-extras_kcms.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_activities.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kio6_afc.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_archive.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kio6_filenamesearch.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_fish.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_info.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_man.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_mtp.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_nfs.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kio6_recentlyused.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_sftp.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_smb.mo
+ share/locale/sr@ijekavian/LC_MESSAGES/kio6_thumbnail.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio-extras_kcms.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_activities.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_afc.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_archive.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_filenamesearch.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_fish.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_info.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_man.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_mtp.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_nfs.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_recentlyused.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_sftp.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_smb.mo
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kio6_thumbnail.mo
+ share/locale/sr@latin/LC_MESSAGES/kio-extras_kcms.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_activities.mo
++share/locale/sr@latin/LC_MESSAGES/kio6_afc.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_archive.mo
++share/locale/sr@latin/LC_MESSAGES/kio6_filenamesearch.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_fish.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_info.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_man.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_mtp.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_nfs.mo
++share/locale/sr@latin/LC_MESSAGES/kio6_recentlyused.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_sftp.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_smb.mo
+ share/locale/sr@latin/LC_MESSAGES/kio6_thumbnail.mo
+--- a/sysutils/dolphin/PLIST
++++ b/sysutils/dolphin/PLIST
+@@ -4,7 +4,6 @@
+ include/Dolphin/KVersionControlPlugin
+ include/Dolphin/dolphinvcs_version.h
+ include/Dolphin/kversioncontrolplugin.h
+-include/dolphin_export.h
+ include/dolphinvcs_export.h
+ lib/cmake/DolphinVcs/DolphinVcsConfig.cmake
+ lib/cmake/DolphinVcs/DolphinVcsConfigVersion.cmake
+@@ -25,6 +24,7 @@
+ qt6/plugins/kf6/kfileitemaction/setfoldericonitemaction.so
+ qt6/plugins/kf6/parts/dolphinpart.so
+ share/applications/org.kde.dolphin.desktop
++share/config.kcfg/dolphin_columnsmodesettings.kcfg
+ share/config.kcfg/dolphin_compactmodesettings.kcfg
+ share/config.kcfg/dolphin_contextmenusettings.kcfg
+ share/config.kcfg/dolphin_detailsmodesettings.kcfg
+@@ -34,6 +34,8 @@
+ share/config.kcfg/dolphin_versioncontrolsettings.kcfg
+ share/dbus-1/interfaces/org.freedesktop.FileManager1.xml
+ share/dbus-1/services/org.kde.dolphin.FileManager1.service
++share/doc/HTML/ar/dolphin/index.cache.bz2
++share/doc/HTML/ar/dolphin/index.docbook
+ share/doc/HTML/ca/dolphin/default-ui.png
+ share/doc/HTML/ca/dolphin/grouping-view.png
+ share/doc/HTML/ca/dolphin/index.cache.bz2
+@@ -66,8 +68,6 @@
+ share/doc/HTML/de/dolphin/toolbar-navigation.png
+ share/doc/HTML/de/dolphin/toolbar-view-appearance.png
+ share/doc/HTML/de/dolphin/viewproperties-dialog.png
+-share/doc/HTML/en/dolphin/baloo-search-more-options.png
+-share/doc/HTML/en/dolphin/baloo-search.png
+ share/doc/HTML/en/dolphin/default-ui.png
+ share/doc/HTML/en/dolphin/grouping-view.png
+ share/doc/HTML/en/dolphin/index.cache.bz2
+@@ -75,19 +75,19 @@
+ share/doc/HTML/en/dolphin/locationbar-breadcrumb.png
+ share/doc/HTML/en/dolphin/locationbar-context-menu.png
+ share/doc/HTML/en/dolphin/locationbar-editable.png
+-share/doc/HTML/en/dolphin/locationbar-kioslaves-menu.png
++share/doc/HTML/en/dolphin/locationbar-kio-workers-menu.png
+ share/doc/HTML/en/dolphin/locationbar-places-icon.png
+ share/doc/HTML/en/dolphin/preferences-context-menu.png
+-share/doc/HTML/en/dolphin/preferences-general-behavior.png
+-share/doc/HTML/en/dolphin/preferences-navigation.png
+-share/doc/HTML/en/dolphin/preferences-startup.png
++share/doc/HTML/en/dolphin/preferences-interface-folders-and-tabs.png
+ share/doc/HTML/en/dolphin/preferences-trash.png
+ share/doc/HTML/en/dolphin/preferences-user-feedback.png
+-share/doc/HTML/en/dolphin/preferences-viewmodes-icons.png
++share/doc/HTML/en/dolphin/preferences-view-general.png
++share/doc/HTML/en/dolphin/search-bar.png
++share/doc/HTML/en/dolphin/search-filter.png
+ share/doc/HTML/en/dolphin/toolbar-navigation.png
+-share/doc/HTML/en/dolphin/toolbar-view-appearance.png
++share/doc/HTML/en/dolphin/toolbar-view-settings.png
+ share/doc/HTML/en/dolphin/toolbar.png
+-share/doc/HTML/en/dolphin/viewproperties-dialog.png
++share/doc/HTML/en/dolphin/view-display-style.png
+ share/doc/HTML/es/dolphin/index.cache.bz2
+ share/doc/HTML/es/dolphin/index.docbook
+ share/doc/HTML/id/dolphin/index.cache.bz2
+@@ -138,20 +138,35 @@
+ share/doc/HTML/pt_BR/dolphin/locationbar-editable.png
+ share/doc/HTML/pt_BR/dolphin/locationbar-kioslaves-menu.png
+ share/doc/HTML/pt_BR/dolphin/locationbar-places-icon.png
+-share/doc/HTML/pt_BR/dolphin/nepomuk-search-more-options.png
+-share/doc/HTML/pt_BR/dolphin/nepomuk-search.png
+-share/doc/HTML/pt_BR/dolphin/preferences-general-behavior.png
+-share/doc/HTML/pt_BR/dolphin/preferences-navigation.png
+-share/doc/HTML/pt_BR/dolphin/preferences-services.png
+-share/doc/HTML/pt_BR/dolphin/preferences-startup.png
++share/doc/HTML/pt_BR/dolphin/preferences-context-menu.png
++share/doc/HTML/pt_BR/dolphin/preferences-interface-folders-and-tabs.png
+ share/doc/HTML/pt_BR/dolphin/preferences-trash.png
+-share/doc/HTML/pt_BR/dolphin/preferences-viewmodes-icons.png
+-share/doc/HTML/pt_BR/dolphin/toolbar-navigation.png
+-share/doc/HTML/pt_BR/dolphin/toolbar-view-appearance.png
++share/doc/HTML/pt_BR/dolphin/preferences-user-feedback.png
++share/doc/HTML/pt_BR/dolphin/preferences-view-general.png
++share/doc/HTML/pt_BR/dolphin/search-bar.png
++share/doc/HTML/pt_BR/dolphin/search-filter.png
++share/doc/HTML/pt_BR/dolphin/toolbar-view-settings.png
+ share/doc/HTML/pt_BR/dolphin/toolbar.png
+-share/doc/HTML/pt_BR/dolphin/viewproperties-dialog.png
++share/doc/HTML/pt_BR/dolphin/view-display-style.png
++share/doc/HTML/ru/dolphin/default-ui.png
++share/doc/HTML/ru/dolphin/grouping-view.png
+ share/doc/HTML/ru/dolphin/index.cache.bz2
+ share/doc/HTML/ru/dolphin/index.docbook
++share/doc/HTML/ru/dolphin/locationbar-breadcrumb.png
++share/doc/HTML/ru/dolphin/locationbar-editable.png
++share/doc/HTML/ru/dolphin/locationbar-kio-workers-menu.png
++share/doc/HTML/ru/dolphin/locationbar-places-icon.png
++share/doc/HTML/ru/dolphin/preferences-context-menu.png
++share/doc/HTML/ru/dolphin/preferences-interface-folders-and-tabs.png
++share/doc/HTML/ru/dolphin/preferences-trash.png
++share/doc/HTML/ru/dolphin/preferences-user-feedback.png
++share/doc/HTML/ru/dolphin/preferences-view-general.png
++share/doc/HTML/ru/dolphin/search-bar.png
++share/doc/HTML/ru/dolphin/search-filter.png
++share/doc/HTML/ru/dolphin/toolbar-navigation.png
++share/doc/HTML/ru/dolphin/toolbar-view-settings.png
++share/doc/HTML/ru/dolphin/toolbar.png
++share/doc/HTML/ru/dolphin/view-display-style.png
+ share/doc/HTML/sl/dolphin/index.cache.bz2
+ share/doc/HTML/sl/dolphin/index.docbook
+ share/doc/HTML/sr/dolphin/index.cache.bz2
+--- a/multimedia/dragon/PLIST
++++ b/multimedia/dragon/PLIST
+@@ -1,6 +1,7 @@
+ @comment $NetBSD: PLIST,v 1.6 2025/12/21 14:50:32 markd Exp $
+ bin/dragon
+ libexec/dragon-bin
++qt6/qml/org/kde/dragon/AlbumArt.qml
+ qt6/qml/org/kde/dragon/AboutPage.qml
+ qt6/qml/org/kde/dragon/ControlsBar.qml
+ qt6/qml/org/kde/dragon/IconToolButton.qml

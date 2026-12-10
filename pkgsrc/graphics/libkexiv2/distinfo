@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (libkexiv2-26.08.3.tar.xz) = bd3c476277cf806fd82c5079041c7c472e2ad154d242e1eae070195712b1317e
-SHA512 (libkexiv2-26.08.3.tar.xz) = 68e6cf9c1b749c6047d176fc00013ac0d9cf735093cedbdeceb6aef12144f3a412a6107f0ece7530d7b4a7cbe438355ff7b10edb285b2d75040d41df1ff3dfbd
-Size (libkexiv2-26.08.3.tar.xz) = 50604 bytes
+BLAKE2s (libkexiv2-26.12.0.tar.xz) = 3201f574ca3165d538af81f4ba83100bc05c147d762d07e6be64b20558bd4e62
+SHA512 (libkexiv2-26.12.0.tar.xz) = 50d4dee254959e263aa7b83d19404d80074e83ca42a862f00d7f374facfd9be93c6b0e793edf4ec8ebd8e9201a6c45661cedbe8d3f52cc8b09cddcf4124b9908
+Size (libkexiv2-26.12.0.tar.xz) = 51116 bytes

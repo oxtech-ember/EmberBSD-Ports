@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.10 2026/09/06 11:02:44 markd Exp $
 
-BLAKE2s (kio-extras-26.08.3.tar.xz) = 746c33d948954d1cbab3dc12db595ceaad322794f9f19bd0cfef6dedd4a27cc1
-SHA512 (kio-extras-26.08.3.tar.xz) = 1a7ed5d4dcdf911d066ecc5b575dee9e55c2e308ea1c6ca211950f2bc4f2cf1b9e6f411b21d88fbec90d63c8c20f7b0a04d7af90ebcb3ba81726e78306a3dd61
-Size (kio-extras-26.08.3.tar.xz) = 5629728 bytes
+BLAKE2s (kio-extras-26.12.0.tar.xz) = b694a9c2d9fa733947edfb750fb3cbf2431fb7fc8abf190bdd8c08b17de2a8ce
+SHA512 (kio-extras-26.12.0.tar.xz) = 09e3c0cc0d60029606ad606f8aa9f769cca58448cfc876910fb056a7757fef4b6dc916097d7860d612ad0d1f6bfddd21b000969f345dbc9f91fbae81114ed86d
+Size (kio-extras-26.12.0.tar.xz) = 5949592 bytes
 SHA1 (patch-info_kde-info2html.conf) = cad6874771fc5862b2bde6e3f2d49f9dcaf48924

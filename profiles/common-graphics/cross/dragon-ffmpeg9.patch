@@ -10,20 +10,10 @@ Qt Multimedia prefers the GStreamer plugin. On EmberBSD that plugin
 segfaults in QMediaPlayer::setAudioOutput when gst-plugins1-good is
 absent (no autoaudiosink). Install a thin wrapper that selects the
 FFmpeg Qt media backend, which already links the shared ffmpeg9.
-Bump PKGREVISION so pkg_add replaces the crashing binary package.
 
 --- a/multimedia/dragon/Makefile
 +++ b/multimedia/dragon/Makefile
-@@ -7,6 +7,8 @@
- COMMENT=	Simple video player for KDE
- LICENSE=	gnu-gpl-v2
- 
-+PKGREVISION=	1
-+
- .include "../../meta-pkgs/kde/applications.mk"
- 
- TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
-@@ -16,9 +18,23 @@
+@@ -16,9 +16,23 @@
  .include "../../devel/kf6-kio/buildlink3.mk"
  .include "../../devel/kf6-kparts/buildlink3.mk"
  .include "../../graphics/hicolor-icon-theme/buildlink3.mk"

@@ -1,8 +1,10 @@
 # $NetBSD$
 
-DISTNAME=	kdeconnect-kde-26.08.3
+.include "../../meta-pkgs/kde/applications-version.mk"
+
+DISTNAME=	kdeconnect-kde-${KAPPSVER}
 CATEGORIES=	net
-MASTER_SITES=	https://download.kde.org/stable/release-service/26.08.3/src/
+MASTER_SITES=	https://download.kde.org/stable/release-service/${KAPPSVER}/src/
 EXTRACT_SUFX=	.tar.xz
 
 HOMEPAGE=	https://kdeconnect.kde.org/

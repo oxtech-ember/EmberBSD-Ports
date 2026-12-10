@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (kdeconnect-kde-26.08.3.tar.xz) = d9ef13f71ac435c812e9c653e0e2d986ec1f975cfcf8374cb147d56a518f2478
-SHA512 (kdeconnect-kde-26.08.3.tar.xz) = aba49be2c2378598982995fb79ce54437dd91eb9e4ce01eda4daee3e4d0b0fa0a2d61015c52eeb66d20bcfe248dab3c614c416c3407d4e7f43b7bbc341f2ce60
-Size (kdeconnect-kde-26.08.3.tar.xz) = 708672 bytes
+BLAKE2s (kdeconnect-kde-26.12.0.tar.xz) = e172dea69cfd215d75bf7fa3adfddc986c0ac243a9e598ff21c25bb94e51111f
+SHA512 (kdeconnect-kde-26.12.0.tar.xz) = 6f525e2d7af7f9f2919e5adbb764f848e62b020ae99b869d15e76fcee6e07ecc3962966f06ebfae390cd327d0c3de0304c7fa9fc4d2072c4a3a03484e8915bc2
+Size (kdeconnect-kde-26.12.0.tar.xz) = 734588 bytes
