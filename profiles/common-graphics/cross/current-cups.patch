@@ -1,10 +1,10 @@
 From: EmberBSD (AI-assisted)
-Subject: Select CUPS 2.4.20 for the common Qt printing provider
+Subject: Select CUPS 2.4.21 for the common Qt printing provider
 
-Upstream: https://github.com/OpenPrinting/cups/releases/tag/v2.4.20
-Released: 2026-10-05
-Archive: https://github.com/OpenPrinting/cups/releases/download/v2.4.20/cups-2.4.20-source.tar.gz
-SHA256: ab4d9cd7f3e58060091d2b24972223d6401675f11c49b65abf4f6ef31dea22ff
+Upstream: https://github.com/OpenPrinting/cups/releases/tag/v2.4.21
+Released: 2026-12-08
+Archive: https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz
+SHA256: 7ec48cf2a818266a31f8c38cb4c986c689f7776605de83b352a55e7281bea70f
 
 Preserve the pinned pkgsrc recipes and portability patches.
 
@@ -15,7 +15,7 @@ Preserve the pinned pkgsrc recipes and portability patches.
  # used by print/libcups/Makefile
  
 -CUPS_VERS=	2.4.19
-+CUPS_VERS=	2.4.20
++CUPS_VERS=	2.4.21
  DISTNAME=	cups-${CUPS_VERS}-source
  CATEGORIES=	print
  
@@ -46,15 +46,6 @@ Preserve the pinned pkgsrc recipes and portability patches.
  .endif
  
  .include "../../converters/libiconv/buildlink3.mk"
---- a/print/libcups/Makefile
-+++ b/print/libcups/Makefile
-@@ -1,6 +1,5 @@
- # $NetBSD: Makefile,v 1.51 2026/09/02 19:04:09 wiz Exp $
- 
--PKGREVISION= 2
- .include "../../print/cups/Makefile.common"
- 
- PKGNAME=	libcups-${CUPS_VERS}
 --- a/print/cups-base/distinfo
 +++ b/print/cups-base/distinfo
 @@ -1,8 +1,8 @@
@@ -63,9 +54,9 @@ Preserve the pinned pkgsrc recipes and portability patches.
 -BLAKE2s (cups-2.4.19-source.tar.gz) = 4e7e7745a71c8b2d5554e2177ca698a34fff2ecfcdd219bc364afcc4fea85368
 -SHA512 (cups-2.4.19-source.tar.gz) = 3d7f7bd448afc54011e98cc3f6a6cfe704bdae58a1e0cdde19f95ed0b4956b518c6e0a64277c99daa38b26d3ddf23033a4135cc21c3e5d7602731789024fa287
 -Size (cups-2.4.19-source.tar.gz) = 7950335 bytes
-+BLAKE2s (cups-2.4.20-source.tar.gz) = 806705e9e81cd6aa3ac028d87e609b67131f1caf31c13fb31d1413e1b3e93079
-+SHA512 (cups-2.4.20-source.tar.gz) = 50be40e33662b32514ef7026a86c80970b2122fd187f32f4b704293468e615c1fcd6eb6575992f84856012a01b0e599a524ac6dd8630d073144b50cc5d6bd683
-+Size (cups-2.4.20-source.tar.gz) = 8164882 bytes
++BLAKE2s (cups-2.4.21-source.tar.gz) = 0b5ef753868bd66bf8fa5239ac9988b0e1b7baee7cba68babd45de24c87afbe0
++SHA512 (cups-2.4.21-source.tar.gz) = 146968ec9c9c6c281c796a949f6520ec03d16f823c368f0b4c4fb0877a3d8bc8fb1ccd053dcf266a9c0dcd441af355e62a87f3c0f576962628e224a823de026a
++Size (cups-2.4.21-source.tar.gz) = 8173615 bytes
  SHA1 (patch-ae) = 7f12aa886208f9e634d5c3fd3bc1fd4a385f22a6
  SHA1 (patch-ai) = d4aa1b59c77fa2cbf614eb661d9a791311b399c2
  SHA1 (patch-at) = 9517bff0bf2c892f0723a25f243ba188f7781393

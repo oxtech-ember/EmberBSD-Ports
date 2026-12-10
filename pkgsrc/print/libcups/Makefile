@@ -1,11 +1,9 @@
 # $NetBSD: Makefile,v 1.51 2026/09/02 19:04:09 wiz Exp $
 
-PKGREVISION= 2
 .include "../../print/cups/Makefile.common"
 
 PKGNAME=	libcups-${CUPS_VERS}
 MASTER_SITES=	${MASTER_SITE_GITHUB:=OpenPrinting/}
-PKGREVISION=	2
 
 MAINTAINER=	sbd@NetBSD.org
 COMMENT=	Common UNIX Printing System library
@@ -41,11 +39,6 @@ CONFIGURE_ENV+=		DSOFLAGS=${LDFLAGS:M*:Q}
 PREFER.gettext=	pkgsrc
 PREFER.iconv=	pkgsrc
 .include "../../mk/bsd.prefs.mk"
-.if ${OPSYS} == "NetBSD"
-_LIBCUPS_ABI_REVISION.aarch64=	4
-_LIBCUPS_ABI_REVISION.x86_64=	3
-PKGREVISION=	${_LIBCUPS_ABI_REVISION.${MACHINE_ARCH}:U3}	# Replace withdrawn producer-path package on AArch64.
-.endif
 .include "options.mk"
 
 BUILD_DEFS+=		VARBASE
@@ -94,7 +87,4 @@ MAKE_ENV+=		INSTALL_STRIP_LIB=
 .include "../../mk/curses.buildlink3.mk"
 .include "../../mk/jpeg.buildlink3.mk"
 .include "../../mk/pthread.buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	4	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"
