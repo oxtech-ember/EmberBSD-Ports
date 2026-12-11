@@ -219,6 +219,20 @@ class CrossRevisionTest(unittest.TestCase):
                                              'BUILDLINK_ABI_DEPENDS.libfoo+= libfoo>=1.1\n',
                'devel/libfoo/Makefile': 'DISTNAME= libfoo-1.1\n'}
         self.assertEqual(since({**abi, 'x11/app/Makefile': app}), (0, ''))
+        # Electron selects its buildlinks in a separate recipe fragment.
+        split = 'DISTNAME= app-3.0\nPKGREVISION= 4\n.include "runtime-dependencies.mk"\n'
+        fragments = {
+            **base, 'x11/app/Makefile': split,
+            'x11/app/runtime-dependencies.mk': '.include "./common.mk"\n',
+            'x11/app/common.mk': '.include "runtime-dependencies.mk"\n'
+                                 '.include "../../x11/libbar/buildlink3.mk"\n',
+        }
+        bump = {'x11/app/Makefile': split.replace('= 4', '= 5')}
+        self.assertEqual(since({**abi, **bump}, fragments), (0, ''))
+        self.assertEqual(since(bump, fragments)[0], 1)
+        unrelated = {**fragments, 'x11/app/common.mk': '.include "../../mk/bsd.pkg.mk"\n',
+                     'mk/bsd.pkg.mk': '.include "../devel/libfoo/buildlink3.mk"\n'}
+        self.assertEqual(since({**abi, **bump}, unrelated)[0], 1)
         provider = 'devel/libfoo/buildlink3.mk'
         api = 'BUILDLINK_API_DEPENDS.libfoo+= libfoo>=1.0\n'
         floor = 'BUILDLINK_ABI_DEPENDS.libfoo+= libfoo>='

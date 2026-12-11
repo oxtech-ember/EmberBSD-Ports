@@ -29,8 +29,8 @@ new package, so the same change must change what the package installs. A
 bump is accepted when, in the directory of the file that sets it, another
 statement or file changes (a patch, distinfo, PLIST, files/, options, a
 dependency), or when the change raises BUILDLINK_ABI_DEPENDS in a
-buildlink3.mk that the package includes, directly or through other
-buildlink3.mk files: a provider whose SONAME changed (see
+buildlink3.mk that the package includes directly or through literal
+recipe includes. This covers a provider whose SONAME changed (see
 scripts/compare-built-providers.py). Comments, blank lines, *.md, README
 files and tests/ are not package changes.
 """
@@ -332,7 +332,14 @@ ABI_FLOOR = re.compile(r'((?:[\w.+-]|\$\{[A-Za-z_][\w.]*\})+?)(>=|>|-)([0-9][a-z
                        r'(?:<=?[0-9][a-zA-Z0-9._+-]*|\{,nb\*\}|nb\*)?')
 DEWEY_PART = re.compile(r'nb[0-9]*|[0-9]+|alpha|beta|pre|rc|pl|[a-z._]')
 DEWEY_MODIFIER = {'alpha': -3, 'beta': -2, 'pre': -1, 'rc': -1, '.': 0, '_': 0, 'pl': 0}
-BL3_RE = re.compile(r'^\.\s*include\s+"\.\./\.\./([^"$]+/buildlink3\.mk)"')
+
+
+def _recipe_include(rel, include):
+    """Resolve a literal include inside a package. Exclude the pkgsrc framework."""
+    target = os.path.normpath(os.path.join(os.path.dirname(rel), include[1]))
+    if target.startswith(('/', '../', 'mk/')) or target.count('/') < 2:
+        return None
+    return target
 
 
 def _git(root, *args):
@@ -515,11 +522,9 @@ def bookkeeping(tree, base):
         for line in statements(rel, side):
             include = INC_RE.match(line)
             if include:
-                target = os.path.normpath(os.path.join(os.path.dirname(rel), include[1]))
-                # Provider buildlinks have their own check. The shared mk/
-                # framework and paths outside the recipe tree are not inputs.
-                if (not target.startswith(('/', '../', 'mk/')) and target.count('/') >= 2
-                        and not target.endswith('/buildlink3.mk') and target not in (*parents, rel)):
+                target = _recipe_include(rel, include)
+                # Check each provider buildlink separately.
+                if target and not target.endswith('/buildlink3.mk') and target not in (*parents, rel):
                     yield from provider_lines(target, side, (*parents, rel))
             else:
                 yield line
@@ -530,15 +535,16 @@ def bookkeeping(tree, base):
         return old != new and _raised_abi_floor(old, new)
 
     def includes(rel, seen):
-        """The buildlink3.mk files that a recipe file includes, transitively."""
-        path = tree.resolve(rel)
-        if path is None:
+        """Collect the recipe fragments and buildlinks reachable from REL."""
+        if rel in seen:
             return
-        for _, line in logical_lines(path):
-            m = BL3_RE.match(line)
-            if m and m.group(1) not in seen:
-                seen.add(m.group(1))
-                includes(m.group(1), seen)
+        seen.add(rel)
+        for line in statements(rel, 1):
+            include = INC_RE.match(line)
+            if include:
+                target = _recipe_include(rel, include)
+                if target:
+                    includes(target, seen)
 
     findings = []
     for rel, (old, new) in sorted(changed.items()):
@@ -567,7 +573,7 @@ def bookkeeping(tree, base):
         seen = set()
         for recipe in [rel] + [d + '/' + n for d in [directory] for n in ('Makefile', 'Makefile.common', 'options.mk')]:
             includes(recipe, seen)
-        if any(raised(provider) for provider in seen):
+        if any(raised(path) for path in seen if path.endswith('/buildlink3.mk')):
             continue
         findings.append('%s: PKGREVISION %s is a bookkeeping bump: nothing that the package installs changed '
                         'since %s (no recipe change, no raised BUILDLINK_ABI_DEPENDS of a provider)'
