@@ -699,8 +699,8 @@ def shared_export(directory, ports_root, git, sdk_source, patch):
     return verify_shared_export(directory, ports_root, git, sdk_source, patch)
 
 
-def verify_shared_export(directory, ports_root, git, sdk_source, patch):
-    """Check a shared export against the current inputs without holding it."""
+def read_shared_export(directory):
+    """Read the receipt and check the tree pin while the caller holds the lock."""
     directory = Path(directory)
     if not directory.is_absolute() or directory.is_symlink() or not directory.is_dir():
         raise ValueError('shared pkgsrc export must be an absolute real directory')
@@ -711,12 +711,18 @@ def verify_shared_export(directory, ports_root, git, sdk_source, patch):
         raise ValueError('shared pkgsrc export has no receipt')
     receipt = json.loads(path.read_text(encoding='ascii'))
     validate_shared_receipt(receipt)
-    if not equivalent_export_inputs(receipt['identity'],
-                                    export_identity(ports_root, git, sdk_source, patch)):
-        raise ValueError('shared pkgsrc export was made from different inputs')
     exported = directory / 'pkgsrc'
     revision = exported / 'EMBERBSD-PKGSRC-REVISION'
     if (exported.is_symlink() or not exported.is_dir() or revision.is_symlink() or not revision.is_file() or
             revision.read_text(encoding='ascii') != receipt['identity']['upstream'] + '\n'):
         raise ValueError('shared pkgsrc export tree differs from its receipt')
-    return exported
+    return receipt
+
+
+def verify_shared_export(directory, ports_root, git, sdk_source, patch):
+    """Check a shared export against the current inputs without holding it."""
+    receipt = read_shared_export(directory)
+    if not equivalent_export_inputs(receipt['identity'],
+                                    export_identity(ports_root, git, sdk_source, patch)):
+        raise ValueError('shared pkgsrc export was made from different inputs')
+    return Path(directory) / 'pkgsrc'

@@ -16,6 +16,7 @@ exporter does not change the fingerprint.
 
   pkgsrc-export-stage.py fingerprint --sdk-source SDK --git GIT --patch PATCH
   pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT --patch PATCH
+  pkgsrc-export-stage.py retire CURRENT PREVIOUS
   pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH
   pkgsrc-export-stage.py hold-fd FD
 
@@ -31,6 +32,9 @@ A reader holds the shared lock ROOT/.lock-FINGERPRINT while it uses a stage:
 pkgsrc-source-identity.shared_export takes it for Python readers, and
 hold-fd takes it on a descriptor that a shell opened on that file (as
 cross-bulk.sh does for PKGSRCDIR), so the lock lasts as long as the shell.
+retire removes only the specified previous stage next to the current one.
+Pass absolute stage paths after switching all configurations that use PREVIOUS.
+It keeps a busy stage and accepts an already removed stage on retry.
 prune removes every stage except the current fingerprint, and partial exports
 of ended processes, but only a stage whose lock it can take exclusively at
 once; a stage in use stays. It prints the removed and busy stages and the
@@ -45,6 +49,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -233,26 +238,82 @@ def _size(path):
     return total
 
 
-def _remove_unheld(stages, key, path, open_lock):
-    """Remove PATH if the stage lock of KEY is free; return the bytes freed or None."""
+def _retirement_size(path, selector):
+    """Check for local changes during the size pass, under the exclusive lock."""
+    for entry in path.parent.iterdir():
+        if entry.name.startswith(f'.prune-{path.name}-') and entry.name.rsplit('-', 1)[1].isdigit():
+            raise ValueError(f'inspect interrupted removal before retrying: {entry}')
+    try:
+        original = path.lstat()
+    except FileNotFoundError:
+        return None
+    if original.st_dev != path.parent.stat().st_dev:
+        raise ValueError(f'cannot retire a mounted stage: {path}')
+    selector.read_shared_export(path)
+    if set(os.listdir(path)) != {selector.SHARED_EXPORT_RECEIPT, 'pkgsrc'}:
+        raise ValueError(f'unexpected files in the previous stage: {path}')
+    receipt = (path / selector.SHARED_EXPORT_RECEIPT).stat()
+    total = receipt.st_blocks * 512
+    pending = [path / 'pkgsrc']
+    while pending:
+        item = pending.pop()
+        info = os.lstat(item)
+        if info.st_dev != original.st_dev or max(info.st_mtime_ns, info.st_ctime_ns) > receipt.st_mtime_ns:
+            raise ValueError(f'pkgsrc tree changed after export: {item}')
+        if stat.S_ISDIR(info.st_mode):
+            with os.scandir(item) as entries:
+                pending.extend(entry.path for entry in entries)
+        else:
+            total += info.st_blocks * 512
+    if not os.path.samestat(original, path.lstat()):
+        raise ValueError(f'previous stage changed during retirement: {path}')
+    return total
+
+
+def _remove_unheld(stages, key, path, open_lock, *, retiring=None):
+    """Return (removed, size) under an exclusive stage lock, or None if busy."""
     lock_path = stages / f'.lock-{key}'
     try:
         lock = open_lock(stages / key, fcntl.LOCK_EX | fcntl.LOCK_NB, os.O_RDWR)
     except BlockingIOError:
         return None
     try:
-        size = 0
-        if os.path.lexists(path):
-            size = _size(path)
+        if retiring is not None:
+            size = _retirement_size(path, retiring)
+        else:
+            size = _size(path) if os.path.lexists(path) else None
+        if size is not None:
             # Rename first, so no reader can open a half-removed tree.
             doomed = stages / f'.prune-{key}-{os.getpid()}'
             os.rename(path, doomed)
             shutil.rmtree(doomed)
         if not os.path.lexists(stages / key):
             os.unlink(lock_path)
-        return size
+        return size is not None, size or 0
     finally:
         os.close(lock)
+
+
+def retire(current, previous, root=PORTS):
+    """Retire a single replaced export without scanning other profiles."""
+    current, previous = Path(current), Path(previous)
+    for path in (current, previous):
+        if not path.is_absolute() or not FINGERPRINT.fullmatch(path.name):
+            raise ValueError(f'expected an absolute fingerprinted stage: {path}')
+    if current.name == previous.name or not current.parent.samefile(previous.parent):
+        raise ValueError('the previous stage must be a different sibling of the current stage')
+    selector = _selector(root)
+
+    lock = selector.open_stage_lock(current, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    try:
+        selector.read_shared_export(current)
+        result = _remove_unheld(current.parent, previous.name, current.parent / previous.name,
+                                selector.open_stage_lock, retiring=selector)
+    finally:
+        os.close(lock)
+    removed, size = result or (False, 0)
+    return {'current': current.name, 'removed': [previous.name] if removed else [],
+            'busy': [previous.name] if result is None else [], 'freed_bytes': size}
 
 
 def _alive(pid):
@@ -290,12 +351,12 @@ def prune(root_directory, git, patch, root=PORTS):
                 continue
         else:
             continue
-        size = _remove_unheld(stages, key, path, open_lock)
-        if size is None:
+        result = _remove_unheld(stages, key, path, open_lock)
+        if result is None:
             busy.append(name)
         else:
             removed.append(name)
-            freed += size
+            freed += result[1]
     return {'current': current, 'removed': removed, 'busy': busy, 'freed_bytes': freed}
 
 
@@ -311,6 +372,9 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     hold = commands.add_parser('hold-fd')
     hold.add_argument('descriptor', type=int, help='open descriptor of ROOT/.lock-FINGERPRINT')
+    retire_command = commands.add_parser('retire')
+    retire_command.add_argument('current', help='absolute stage used by the successful build')
+    retire_command.add_argument('previous', help='absolute sibling stage to retire')
     for name in ('fingerprint', 'prepare', 'prune'):
         command = commands.add_parser(name)
         if name in ('prepare', 'prune'):
@@ -323,9 +387,11 @@ def main(argv=None):
         if args.command == 'hold-fd':
             hold_fd(args.descriptor)
             return 0
-        if not Path(args.sdk_source).is_absolute() or not Path(args.sdk_source).is_dir():
+        if args.command == 'retire':
+            result = retire(args.current, args.previous)
+        elif not Path(args.sdk_source).is_absolute() or not Path(args.sdk_source).is_dir():
             raise ValueError('SDK source must be an absolute existing directory')
-        if args.command == 'fingerprint':
+        elif args.command == 'fingerprint':
             inputs = fingerprint_inputs(args.git, args.patch)
             result = {'fingerprint': fingerprint(inputs), 'inputs': inputs}
         elif args.command == 'prune':

@@ -970,6 +970,27 @@ inherit the lock. Dependency workers use the controller's verified native
 selection when they query bmake for the lock helper's Python.
 If prune removed the selected stage before the lock was acquired, run
 `prepare` again and use the directory it returns.
+
+To replace one stage, switch its consumers to the new stage first.
+Check saved configurations too. An idle profile holds no reader lock.
+For the first `cross-bulk.sh build` or `selected-build` with the new stage,
+set `CROSS_BULK_RETIRE_STAGE` to the absolute path of the previous stage.
+The controller retires that stage only after the build succeeds.
+It keeps all other stages. A busy stage stays in place.
+To retry after the last reader exits, run
+`scripts/pkgsrc-export-stage.py retire CURRENT PREVIOUS`.
+Both arguments name fingerprint directories under the same root.
+The command checks both receipts and the pinned revisions under lock.
+It refuses an ordinary source directory. It also refuses an old tree
+with a file or directory changed after the receipt was written.
+Check for local changes before retirement. Timestamps alone cannot prove
+that a tree is unchanged.
+Its JSON report lists removed and busy stages. A retry after removal succeeds.
+If a removal stops after the rename, the next attempt identifies the
+remaining `.prune-KEY-PID` directory and stops. Confirm that the remover
+has stopped and inspect that directory for files to keep. Remove only
+that verified remainder, then retry `retire`.
+
 `scripts/pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH`
 removes every stage except the current fingerprint, and the partial exports of
 ended processes, but only a stage whose lock it can take exclusively at once.

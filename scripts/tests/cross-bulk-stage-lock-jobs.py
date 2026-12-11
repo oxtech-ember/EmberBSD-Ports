@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-"""Check parallel stage metadata collection before SDK stage locking."""
+"""Check parallel stage metadata collection, locking, and retirement."""
 
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,8 @@ class StageLockCollectionTests(unittest.TestCase):
         (self.scripts / 'cross-bulk.sh').chmod(0o755)
         shutil.copy2(SOURCE.with_name('native-package-current.sh'),
                      self.scripts / 'native-package-current.sh')
+        for name in ('pkgsrc-export-stage.py', 'pkgsrc-source-identity.py'):
+            shutil.copy2(SOURCE.with_name(name), self.scripts / name)
         self.pkgsrc = self.root / 'pkgsrc'
         for path in ('pkgtools/pkg_install', 'tools/echo', 'text/alpha', 'text/beta', 'text/gamma'):
             directory = self.pkgsrc / path
@@ -84,6 +87,9 @@ class StageLockCollectionTests(unittest.TestCase):
                     'WRKOBJDIR': '',
                     'EMBERBSD_HOST_PYTHON': os.environ['TEST_HOST_PYTHON'],
                     'EMBERBSD_SDK_SOURCE': os.environ['TEST_SDK'],
+                    'OPSYS': 'NetBSD',
+                    'MACHINE_ARCH': 'x86_64',
+                    'MACHINE_GNU_PLATFORM': 'x86_64--netbsd',
                 }
                 if varname:
                     print(values.get(varname, '')); raise SystemExit(0)
@@ -178,17 +184,20 @@ class StageLockCollectionTests(unittest.TestCase):
         self.counter.write_text('{"running":0,"maximum":0,"started":[],"finished":[]}')
         self.supervisor = self.scripts / 'stage-context-supervisor.py'
         self.supervisor.write_text(textwrap.dedent('''\
-            import json, os, pathlib, sys
+            import json, os, pathlib, signal, sys
             args=sys.argv[1:]
             lock=pathlib.Path(args[args.index('--locks')+1])
             pathlib.Path(os.environ['TEST_LOCKS']).write_text(lock.read_text())
             databases = [args[i + 1] for i, arg in enumerate(args) if arg == '--prefix-database']
             lock.with_name('observed-databases.json').write_text(json.dumps(databases))
-            raise SystemExit(97)
+            if os.environ.get('TEST_STOP_CONTROLLER') == 'yes':
+                os.kill(os.getppid(), signal.SIGTERM)
+            raise SystemExit(int(os.environ.get('TEST_SUPERVISOR_STATUS', '97')))
         '''))
 
-    def run_build(self, fail_path='', package=None, shell=None, extra_env=None):
+    def run_build(self, fail_path='', package=None, shell=None, extra_env=None, selected=False):
         env = dict(os.environ)
+        env.pop('CROSS_BULK_RETIRE_STAGE', None)
         env.update({
             'BMAKE': str(self.fake_bmake), 'MAKECONF': str(self.makeconf),
             'PKGSRCDIR': str(self.pkgsrc), 'CROSS_BULK_CPUS': '2',
@@ -202,8 +211,14 @@ class StageLockCollectionTests(unittest.TestCase):
             'TEST_FAIL_PATH': fail_path, 'TEST_FAIL_QUERY_DELAY': '.40',
             'TEST_SLOW_PATHS': 'text/beta text/gamma', 'TEST_SLOW_QUERY_DELAY': '.40',
         })
-        operation = ['package', package] if package else ['build', str(self.state / 'order')]
+        if selected:
+            roots = self.root / 'roots'
+            roots.write_text('text/alpha\n')
+            operation = ['selected-build', str(roots)]
+        else:
+            operation = ['package', package] if package else ['build', str(self.state / 'order')]
         command = [str(self.scripts / 'cross-bulk.sh'), *operation, str(self.state)]
+        shell = shell or os.environ.get('CROSS_BULK_TEST_SHELL')
         if shell:
             env['CROSS_BULK_SHELL'] = shell
             command.insert(0, shell)
@@ -224,8 +239,6 @@ class StageLockCollectionTests(unittest.TestCase):
         lock.touch()
         inode = lock.stat()
         observed = self.root / 'export-lock-observed'
-        helper = SOURCE.with_name('pkgsrc-export-stage.py')
-        shutil.copy2(helper, self.scripts / helper.name)
         result = self.run_build(shell=shell, extra_env={
             'TEST_EXPORT_LOCK': str(lock),
             'TEST_EXPORT_OBSERVED': str(observed),
@@ -241,6 +254,153 @@ class StageLockCollectionTests(unittest.TestCase):
         result = self.run_build(shell=shell, extra_env={'PKGSRCDIR': str(self.pkgsrc) + '/.'})
         self.assertEqual(result.returncode, 2, result.stdout)
         self.assertIn('Cannot hold the pkgsrc export stage', result.stdout)
+
+    def export_stage(self, key, parent=None):
+        stage = (parent or self.root / 'pkgsrc-stage') / (key * 64)
+        pkgsrc = stage / 'pkgsrc'
+        (pkgsrc / 'net/libfetch/files').mkdir(parents=True)
+        upstream = key * 40
+        (pkgsrc / 'EMBERBSD-PKGSRC-REVISION').write_text(upstream + '\n')
+        inputs = {'api': 1, 'upstream': upstream, 'files': {}, 'trees': {}}
+        digest = hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(',', ':')).encode())
+        receipt = {
+            'format': 'emberbsd-pkgsrc-shared-export',
+            'version': 5,
+            'identity': {
+                'api': 1, 'ports_commit': key * 40, 'upstream': upstream,
+                'export_inputs_sha256': digest.hexdigest(),
+                'patch': {'path': str(self.fake_bmake), 'sha256': '0' * 64},
+            },
+            'inputs': inputs,
+            'material': {'net/libfetch/files': {}},
+        }
+        (stage / 'pkgsrc-export.json').write_text(json.dumps(receipt))
+        return stage
+
+    def retirement_stages(self):
+        current = self.export_stage('a')
+        for path in self.pkgsrc.iterdir():
+            path.rename(current / 'pkgsrc' / path.name)
+        self.pkgsrc.rmdir()
+        self.pkgsrc = current / 'pkgsrc'
+        return current, self.export_stage('b'), self.export_stage('c')
+
+    def run_retire(self, current, previous):
+        return subprocess.run(
+            [str(self.host_python), '-B', str(self.scripts / 'pkgsrc-export-stage.py'),
+             'retire', str(current), str(previous)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10)
+
+    def test_plain_tree_refuses_retirement_before_starting_build(self):
+        previous = self.export_stage('b')
+        result = self.run_build(extra_env={'CROSS_BULK_RETIRE_STAGE': str(previous)})
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn('CROSS_BULK_RETIRE_STAGE', result.stdout)
+        self.assertFalse((self.root / 'locks.json').exists(), result.stdout)
+        self.assertEqual(json.loads(self.counter.read_text())['started'], [])
+        self.assertTrue(previous.is_dir())
+
+    def test_success_retires_only_the_requested_export(self):
+        current, previous, unrelated = self.retirement_stages()
+        env = {'TEST_SUPERVISOR_STATUS': '0', 'CROSS_BULK_RETIRE_STAGE': str(previous)}
+        result = self.run_build(extra_env=env)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(current.is_dir())
+        self.assertFalse(previous.exists())
+        self.assertTrue(unrelated.is_dir())
+
+    def test_selected_build_retires_the_requested_export(self):
+        current, previous, unrelated = self.retirement_stages()
+        env = {'TEST_SUPERVISOR_STATUS': '0', 'CROSS_BULK_RETIRE_STAGE': str(previous)}
+        result = self.run_build(extra_env=env, selected=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(current.is_dir())
+        self.assertFalse(previous.exists())
+        self.assertTrue(unrelated.is_dir())
+
+    def test_failure_and_busy_reader_keep_the_previous_export(self):
+        current, previous, unrelated = self.retirement_stages()
+        env = {'CROSS_BULK_RETIRE_STAGE': str(previous)}
+        failed = self.run_build(extra_env=env)
+        self.assertEqual(failed.returncode, 97, failed.stdout)
+        self.assertTrue(previous.is_dir())
+
+        env['TEST_SUPERVISOR_STATUS'] = '0'
+        lock = previous.with_name('.lock-' + previous.name)
+        with lock.open('a') as reader:
+            fcntl.flock(reader, fcntl.LOCK_SH)
+            busy = self.run_build(extra_env=env)
+            self.assertEqual(busy.returncode, 0, busy.stdout)
+            self.assertTrue(previous.is_dir())
+
+        retry = self.run_build(extra_env=env)
+        self.assertEqual(retry.returncode, 0, retry.stdout)
+        self.assertFalse(previous.exists())
+        self.assertTrue(current.is_dir())
+        self.assertTrue(unrelated.is_dir())
+        repeat = self.run_build(extra_env=env)
+        self.assertEqual(repeat.returncode, 0, repeat.stdout)
+
+    def test_stopped_controller_keeps_the_previous_export(self):
+        current, previous, unrelated = self.retirement_stages()
+        result = self.run_build(extra_env={
+            'CROSS_BULK_RETIRE_STAGE': str(previous),
+            'TEST_SUPERVISOR_STATUS': '0', 'TEST_STOP_CONTROLLER': 'yes',
+        })
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertTrue((self.root / 'locks.json').is_file(), result.stdout)
+        for stage in (current, previous, unrelated):
+            self.assertTrue(stage.is_dir())
+
+    def test_retire_refuses_the_current_export_a_foreign_export_and_invalid_receipts(self):
+        current, previous, unrelated = self.retirement_stages()
+        foreign = self.export_stage('d', self.root / 'other-root')
+        (previous / 'pkgsrc-export.json').write_text('{}')
+        cases = ((current, 'different sibling'), (foreign, 'different sibling'),
+                 (previous, 'invalid shared pkgsrc export receipt'))
+        for candidate, diagnostic in cases:
+            with self.subTest(candidate=candidate):
+                result = self.run_retire(current, candidate)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(diagnostic, result.stdout)
+                for stage in (current, previous, unrelated, foreign):
+                    self.assertTrue(stage.is_dir())
+
+    def test_retire_reports_only_the_requested_exports_interrupted_removal(self):
+        current, previous, unrelated = self.retirement_stages()
+        other_residue = unrelated.with_name(f'.prune-{unrelated.name}-1234')
+        other_residue.mkdir()
+        residue = previous.with_name(f'.prune-{previous.name}-1234')
+        previous.rename(residue)
+        result = self.run_retire(current, previous)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn(residue.name, result.stdout)
+        self.assertNotIn(other_residue.name, result.stdout)
+        self.assertTrue(residue.is_dir())
+        self.assertTrue(other_residue.is_dir())
+        self.assertTrue(current.is_dir())
+        self.assertTrue(unrelated.is_dir())
+
+        residue.rename(previous)
+        shutil.rmtree(previous)
+        retry = self.run_retire(current, previous)
+        self.assertEqual(retry.returncode, 0, retry.stdout)
+        self.assertTrue(other_residue.is_dir())
+
+    def test_retire_preserves_locally_changed_exports(self):
+        current, previous, unrelated = self.retirement_stages()
+        receipt = previous / 'pkgsrc-export.json'
+        local_file = previous / 'pkgsrc/net/libfetch/local.txt'
+        local_file.write_text('Local change\n')
+        later = receipt.stat().st_mtime_ns + 2_000_000_000
+        os.utime(local_file, ns=(later, later))
+
+        result = self.run_retire(current, previous)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('changed after export', result.stdout)
+        self.assertEqual(local_file.read_text(), 'Local change\n')
+        self.assertTrue(current.is_dir())
+        self.assertTrue(unrelated.is_dir())
 
     def test_collects_independent_roles_in_parallel_and_preserves_lock_order(self):
         result = self.run_build()

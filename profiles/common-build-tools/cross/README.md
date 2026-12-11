@@ -571,6 +571,17 @@ Independent dependency queries in each order frontier run up to
 process); the graph files are merged in sorted order. The pkgsrc build-options
 cache is separated by target and native node role because both roles can
 contain the same `PKGBASE`.
+
+After switching the last profile that used an old export, set
+`CROSS_BULK_RETIRE_STAGE` for one `build` or `selected-build` invocation.
+Use the absolute path of the old fingerprint directory. The controller
+passes it to [stage retirement](../../../README.md#package-integration)
+after a successful build and writes the cleanup report to standard error.
+The option stays out of workers and package cache keys.
+The controller requires a fingerprinted `PKGSRCDIR` for this option.
+Cancellation before cleanup keeps the previous stage. Once removal
+starts, follow the recovery steps in the stage retirement instructions.
+
 `scripts/tests/cross-bulk-gcc16-guard.sh PKGPATH NEW_OUTPUT` checks both with
 a list that names the GCC16 recipes and with an injected GCC16 dependency.
 The GCC16 recipes themselves skip under the Clang family and do not ask

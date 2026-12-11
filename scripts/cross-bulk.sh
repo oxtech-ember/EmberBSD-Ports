@@ -76,6 +76,13 @@ umask 022
 mode=$1
 list=$2
 state=$3
+# Only the outer build may retire the export that its caller replaced.
+unset retire_stage
+retire_stage=
+case "$mode" in
+    build|selected-build) retire_stage=${CROSS_BULK_RETIRE_STAGE:-} ;;
+esac
+unset CROSS_BULK_RETIRE_STAGE
 # Only the scheduler reads the SDK selection. Keep its path out of the
 # package environment and the cache identity derived from that environment.
 unset binary_selection_file
@@ -3509,21 +3516,32 @@ case "$stage_name" in
     *[!0123456789abcdef]*) ;;
     *) if [ "${#stage_name}" -eq 64 ] && [ "${pkgsrc_path##*/}" = pkgsrc ]; then keyed_stage=yes; fi ;;
 esac
+if [ -n "$retire_stage" ] && [ "$keyed_stage" != yes ]; then
+    echo 'CROSS_BULK_RETIRE_STAGE requires a fingerprinted PKGSRCDIR' >&2
+    exit 2
+fi
 if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
     # A deps worker already has the controller's verified native selection.
     # Use it for the bootstrap query as well as the package queries below.
     stage_native=
     if [ "$mode" = deps ]; then stage_native=${CROSS_BULK_NATIVE:-}; fi
+    stage_tool=$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py
     # Open descriptor 8 on the group so mksh passes it to the lock helper
     # and to the workers. With a separate exec redirection it is close-on-exec.
     {
         stage_python=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
             ${stage_native:+"EMBERBSD_NATIVE_TOOLSET_VERIFIED=$stage_native"} \
             show-var VARNAME=EMBERBSD_HOST_PYTHON < /dev/null) &&
-            "$stage_python" -B "$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py" hold-fd 8 &&
+            "$stage_python" -B "$stage_tool" hold-fd 8 &&
             [ -f "$stage_tree/pkgsrc-export.json" ] || {
             echo "Cannot hold the pkgsrc export stage $stage_tree" >&2; exit 2; }
         run_bulk
+        if [ -n "$retire_stage" ] && [ "$stage_supervised" = no ]; then
+            # The supervisor has drained. Do not start cleanup after cancellation.
+            trap 'exit 143' HUP INT TERM
+            [ "${stop:-0}" = 0 ] && [ ! -f "$state/build.lock/stop" ] || exit 143
+            "$stage_python" -B "$stage_tool" retire "$stage_tree" "$retire_stage" >&2
+        fi
     } 8>> "${stage_tree%/*}/.lock-$stage_name"
 else
     run_bulk
