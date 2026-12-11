@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: print/poppler
-package: poppler-26.11.0
+package: poppler-26.12.0
 program: Poppler-0.18
 types-sha256: 3bd47aa8de1f1ffd52f59281c822b2db4cd988d47f3234a4d7b9af6a3649b5f7
 dump-sha256: d8409132667003795c65f1622d59ca65035a13dbe7be36cb4eb78cbb95012208
