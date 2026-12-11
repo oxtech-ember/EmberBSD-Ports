@@ -9,12 +9,14 @@ BUILDLINK_API_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qttools?=	../../devel/qt6-qttools
 
+# Every Linguist tool that Qt6LinguistTools exports as an imported target.
+BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lcheck
 BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lconvert
 BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lrelease
+BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lrelease-pro
+BUILDLINK_FILES.qt6-qttools+=		qt6/bin/ltext2id
 BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lupdate
-BUILDLINK_FILES.qt6-qttools+=		qt6/libexec/lprodump
-BUILDLINK_FILES.qt6-qttools+=		qt6/libexec/lrelease-pro
-BUILDLINK_FILES.qt6-qttools+=		qt6/libexec/lupdate-pro
+BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lupdate-pro
 
 pkgbase := qt6-qttools
 .include "../../mk/pkg-build-options.mk"
