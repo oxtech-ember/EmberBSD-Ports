@@ -1012,6 +1012,16 @@ plugins (protozero, cppgen, ipc) inherit that path, so the view must hold
 their closure too, including every stage Abseil library; a partial view lets
 the loader mix stage and installed libraries.
 
+GN links its host `protoc` to the selected SDK executable. This preserves
+the path to libraries that the loader finds relative to the executable.
+For a host with the standard platform runtime, check the generated tool
+after Ninja builds it. Use the output directory of the selected host toolchain.
+
+```sh
+"$HOST_PREFIX/bin/python3.15" -B probes/electron/tests/electron-protoc-runtime.py \
+  --sdk-protoc "$HOST_PREFIX/bin/protoc" --gn-protoc "$WORK/out/clang_arm64/protoc"
+```
+
 The optional `--protobuf-source`, `--protobuf-ports-source`,
 `--protobuf-archive`, and `--protobuf-patch` select one prepared common
 Protobuf tree. The controller verifies it with its existing source producer,

@@ -90,11 +90,12 @@ Origin: EmberBSD contributors (AI-assisted).
    # Code for compiling bindings for individual languages are pulled into
    # separate build targets for two reasons:
    # 1. To avoid naming collisions between files in the same source set.
-@@ -400,6 +450,31 @@
+@@ -400,6 +450,33 @@
    }
  }
  
 +if (current_toolchain == host_toolchain && emberbsd_common_protobuf) {
++  import("//build/symlink.gni")
 +  assert(emberbsd_protoc != "", "Common protobuf requires selected host protoc")
 +  config("common_protoc_config") {
 +    lib_dirs = [ "$_common_protobuf_prefix/lib" ]
@@ -107,9 +108,10 @@ Origin: EmberBSD contributors (AI-assisted).
 +  group("protoc_cpp") {
 +    public_deps = [ ":protoc_lib" ]
 +  }
-+  copy("protoc") {
-+    sources = [ emberbsd_protoc ]
-+    outputs = [ "$root_out_dir/protoc" ]
++  # Keep the SDK executable next to its loader-relative runtime libraries.
++  symlink("protoc") {
++    source = emberbsd_protoc
++    output = "$root_out_dir/protoc"
 +  }
 +}
 +
@@ -122,7 +124,7 @@ Origin: EmberBSD contributors (AI-assisted).
  source_set("utf8_range") {
    sources = [
      "third_party/utf8_range/utf8_range.c",
-@@ -414,6 +489,8 @@
+@@ -414,6 +491,8 @@
    deps = [ ":absl" ]
  }
  
