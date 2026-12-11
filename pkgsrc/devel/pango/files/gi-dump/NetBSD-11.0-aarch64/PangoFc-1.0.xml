@@ -1,9 +1,9 @@
-<!-- EmberBSD GI dump 1
+<!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: devel/pango
-package: pango-1.58.2
+package: pango-1.58.3
 program: PangoFc-1.0
-types-sha256: 87da4dec598805d68657f16ed3916c431471df4019b5c75293e4a33f020329aa
+types-sha256: 81b39358aca8b219496f06e3c6cf633ef3b39bd30820c59de6844d0888045eb5
 dump-sha256: c87b03e4296698b2b216d4bb9855bc3dff47ec251118129cabb6269694fac053
 -->
 <?xml version="1.0"?>
