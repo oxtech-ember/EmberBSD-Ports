@@ -32,10 +32,10 @@ BUILDLINK_INCDIRS.qt6-qtbase+=	qt6/include
 BUILDLINK_LIBDIRS.qt6-qtbase+=	qt6/lib
 BUILDLINK_LIBDIRS.qt6-qtbase+=	qt6/plugins
 
-# CMake imports Qt Base tools, plugins and the example icon resource object.
-# Other Qt modules install files in the same directories.
+# CMake imports Qt Base tools, plugins, metatypes and the example icon
+# resource object. Other Qt modules install files in the same directories.
 BUILDLINK_CONTENTS_FILTER.qt6-qtbase= \
-	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/(bin|libexec|plugins)/|^qt6/lib/objects-Release/ExampleIconsPrivate_resources_1/\.qt/rcc/qrc_example_icons_init\.cpp\.o$$)'
+	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/(bin|libexec|plugins|metatypes)/|^qt6/lib/objects-Release/ExampleIconsPrivate_resources_1/\.qt/rcc/qrc_example_icons_init\.cpp\.o$$)'
 
 # \todo Fix duplication with prefix coded in Makefile.common
 QTDIR=		${BUILDLINK_PREFIX.qt6-qtbase}/qt6

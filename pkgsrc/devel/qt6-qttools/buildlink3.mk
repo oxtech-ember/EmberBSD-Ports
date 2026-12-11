@@ -9,6 +9,10 @@ BUILDLINK_API_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qttools+=	qt6-qttools>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qttools?=	../../devel/qt6-qttools
 
+# The Qt CMake targets of this package refer to its installed metatype files.
+BUILDLINK_CONTENTS_FILTER.qt6-qttools= \
+	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/metatypes/)'
+
 # Every Linguist tool that Qt6LinguistTools exports as an imported target.
 BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lcheck
 BUILDLINK_FILES.qt6-qttools+=		qt6/bin/lconvert
