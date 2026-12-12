@@ -11,7 +11,7 @@ multimedia/py-gstreamer1	gst-python-1.28.10.tar.xz	d38f4cce390e0d4edb756277b99e4
 net/gst-rtsp-server	gst-rtsp-server-1.28.10.tar.xz	ca9704ab8a7806e30bb1d090855958f14a812e4f40af38327e7562940d9d0105	https://gstreamer.freedesktop.org/src/gst-rtsp-server/gst-rtsp-server-1.28.10.tar.xz
 audio/lame	lame-4.0.tar.gz	3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb	https://downloads.sourceforge.net/project/lame/lame/4.0/lame-4.0.tar.gz
 multimedia/x265	x265_4.4.tar.gz	b33b181351b004994cc02a92b4d24f389c2d666caf5edb8a96a43422e0989aee	https://github.com/Multicorewareinc/x265/releases/download/4.4/x265_4.4.tar.gz
-multimedia/libaom	libaom-3.15.2.tar.gz	67bb54b245f33ed98600e08269e6139986e48114e14042474ddd8885801dfddc	https://storage.googleapis.com/aom-releases/libaom-3.15.2.tar.gz
+multimedia/libaom	libaom-3.15.3.tar.gz	12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04	https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz
 audio/pulseaudio	pulseaudio-17.0.tar.xz	053794d6671a3e397d849e478a80b82a63cb9d8ca296bd35b73317bb5ceb87b5	https://freedesktop.org/software/pulseaudio/releases/pulseaudio-17.0.tar.xz
 multimedia/libvpx	libvpx-1.17.0.tar.gz	1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a	https://github.com/webmproject/libvpx/archive/v1.17.0.tar.gz
 devel/libdaemon	libdaemon-0.14.tar.gz	fd23eb5f6f986dcc7e708307355ba3289abe03cc381fc47a80bca4a50aa6b834	https://0pointer.de/lennart/projects/libdaemon/libdaemon-0.14.tar.gz
