@@ -24,6 +24,7 @@ lib/cmake/KF6Service/KF6ServiceTargets.cmake
 lib/libKF6Service.so
 lib/libKF6Service.so.6
 lib/libKF6Service.so.${PKGVERSION}
+man/ar/man8/kbuildsycoca6.8
 man/ca/man8/kbuildsycoca6.8
 man/ca@valencia/man8/kbuildsycoca6.8
 man/de/man8/kbuildsycoca6.8

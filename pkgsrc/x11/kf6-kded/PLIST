@@ -3,6 +3,7 @@ bin/kded6
 lib/cmake/KF6KDED/KF6KDEDConfig.cmake
 lib/cmake/KF6KDED/KF6KDEDConfigVersion.cmake
 lib/systemd/user/plasma-kded6.service
+man/ar/man8/kded6.8
 man/ca/man8/kded6.8
 man/ca@valencia/man8/kded6.8
 man/de/man8/kded6.8

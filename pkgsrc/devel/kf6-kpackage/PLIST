@@ -22,6 +22,7 @@ lib/cmake/KF6Package/KF6PackageToolsTargets.cmake
 lib/libKF6Package.so
 lib/libKF6Package.so.6
 lib/libKF6Package.so.${PKGVERSION}
+man/ar/man1/kpackagetool6.1
 man/ca/man1/kpackagetool6.1
 man/ca@valencia/man1/kpackagetool6.1
 man/de/man1/kpackagetool6.1
