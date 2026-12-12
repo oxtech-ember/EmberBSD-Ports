@@ -1,5 +1,5 @@
 # XApp desktop integration library
-DISTNAME= xapp-3.4.0
+DISTNAME= xapp-3.4.4
 CATEGORIES= x11
 MASTER_SITES= ${MASTER_SITE_GITHUB:=linuxmint/}
 GITHUB_TAG= ${PKGVERSION_NOREV}

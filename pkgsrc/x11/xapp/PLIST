@@ -18,7 +18,7 @@ include/xapp/libxapp/xapp-visibility-group.h
 lib/girepository-1.0/XApp-1.0.typelib
 lib/libxapp.so
 lib/libxapp.so.1
-lib/libxapp.so.3.4.0
+lib/libxapp.so.3.4.4
 lib/pkgconfig/xapp.pc
 share/gir-1.0/XApp-1.0.gir
 share/glade/catalogs/xapp-glade-catalog.xml
@@ -41,6 +41,7 @@ share/locale/cy/LC_MESSAGES/xapp.mo
 share/locale/da/LC_MESSAGES/xapp.mo
 share/locale/de/LC_MESSAGES/xapp.mo
 share/locale/el/LC_MESSAGES/xapp.mo
+share/locale/en_AU/LC_MESSAGES/xapp.mo
 share/locale/en_CA/LC_MESSAGES/xapp.mo
 share/locale/en_GB/LC_MESSAGES/xapp.mo
 share/locale/eo/LC_MESSAGES/xapp.mo
@@ -52,6 +53,8 @@ share/locale/fi/LC_MESSAGES/xapp.mo
 share/locale/fil/LC_MESSAGES/xapp.mo
 share/locale/fr/LC_MESSAGES/xapp.mo
 share/locale/fr_CA/LC_MESSAGES/xapp.mo
+share/locale/fur/LC_MESSAGES/xapp.mo
+share/locale/gl/LC_MESSAGES/xapp.mo
 share/locale/he/LC_MESSAGES/xapp.mo
 share/locale/hi/LC_MESSAGES/xapp.mo
 share/locale/hr/LC_MESSAGES/xapp.mo
@@ -72,6 +75,7 @@ share/locale/lo/LC_MESSAGES/xapp.mo
 share/locale/lt/LC_MESSAGES/xapp.mo
 share/locale/lv/LC_MESSAGES/xapp.mo
 share/locale/mai/LC_MESSAGES/xapp.mo
+share/locale/mi/LC_MESSAGES/xapp.mo
 share/locale/mk/LC_MESSAGES/xapp.mo
 share/locale/ms/LC_MESSAGES/xapp.mo
 share/locale/nb/LC_MESSAGES/xapp.mo
@@ -93,6 +97,7 @@ share/locale/sv/LC_MESSAGES/xapp.mo
 share/locale/te/LC_MESSAGES/xapp.mo
 share/locale/th/LC_MESSAGES/xapp.mo
 share/locale/tr/LC_MESSAGES/xapp.mo
+share/locale/ug/LC_MESSAGES/xapp.mo
 share/locale/uk/LC_MESSAGES/xapp.mo
 share/locale/uz/LC_MESSAGES/xapp.mo
 share/locale/vi/LC_MESSAGES/xapp.mo
