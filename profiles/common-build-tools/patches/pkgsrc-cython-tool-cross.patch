@@ -29,13 +29,13 @@
  # $NetBSD: Makefile,v 1.122 2026/08/25 10:50:00 wiz Exp $
  
 -DISTNAME=	cython-3.3.0
-+DISTNAME=	cython-3.3.1
++DISTNAME=	cython-3.3.2
  PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 -PKGREVISION=	1
  CATEGORIES=	devel python
  MASTER_SITES=	${MASTER_SITE_PYPI:=C/Cython/}
  
-@@ -14,9 +13,19 @@
+@@ -14,9 +13,18 @@
  TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=78:../../devel/py-setuptools
  TEST_DEPENDS+=	${PYPKGPREFIX}-numpy-[0-9]*:../../math/py-numpy
  
@@ -44,7 +44,6 @@
 +.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 +# The wheel installs all three as module data. Keep their upstream shebang
 +# so they can travel with the versioned console scripts in a native SDK.
-+PKGREVISION=	1
 +# Generated C uses __FILE__ for diagnostics in compiled module code.
 +CFLAGS+=	-fmacro-prefix-map=${WRKSRC:Q}/=
 +.else
@@ -66,9 +65,9 @@
 -Size (cython-3.3.0.tar.gz) = 3727515 bytes
 -SHA1 (patch-Cython_Utility_ModuleSetupCode.c) = 928f9ba352efe9b33ea82087e4a98579a4a26dc9
 -SHA1 (patch-Cython_Utility_Optimize.c) = 3bff4597c2d191eeadf26f36b4e6ffaa1fdec9e0
-+BLAKE2s (cython-3.3.1.tar.gz) = 87c41711ae3e39b13a2016b79047a5cc21b2e3fe9b1814c37bc763f885facaa1
-+SHA512 (cython-3.3.1.tar.gz) = ba12683b6faadd6914c0b87fa5cbfbb37453e3030a0ed8080e128d98f8fba6d49387003f62b4f75f3bb00ee20d04db88f7babcda279af96f24df196c3d1a8e0b
-+Size (cython-3.3.1.tar.gz) = 3743354 bytes
++BLAKE2s (cython-3.3.2.tar.gz) = 8f383beedbaa087c65ce34d5099bddebb89a0fe6b50d2908f0662407d02a6c03
++SHA512 (cython-3.3.2.tar.gz) = 0815c21cf77bd3b9b7fe858ada197a023b0e401b6389bbdf55c193d776ede8d649e2d0f8f3d687518daa57c07d3ac7c68f4f3857150fed081a6c53582642dfa1
++Size (cython-3.3.2.tar.gz) = 3741343 bytes
  SHA1 (patch-Demos_embed_Makefile) = 67c4f662a8d79d39cbf8808d2e87d91a26ef28b9
  SHA1 (patch-runtests.py) = b955b089d284f638eb5de85878204c084c550ef5
  SHA1 (patch-tests_run_test__patma.py) = 9dddc271d45f48f46e1c818a1140df709726a266
