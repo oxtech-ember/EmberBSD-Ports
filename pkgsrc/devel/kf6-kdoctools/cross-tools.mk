@@ -22,7 +22,7 @@ emberbsd-native-doctools-check:
 	    ${TEST} -x ${TOOLBASE:Q}/bin/meinproc6 && \
 	    ${TEST} -x ${TOOLBASE:Q}/bin/checkXML6 && \
 	    ${TEST} -x ${TOOLBASE:Q}/bin/docbookl10nhelper || { \
-	        echo 'Matching native KDocTools 6.31 generators are required' >&2; exit 1; \
+	        echo 'Matching native KDocTools ${KF6VER} generators are required' >&2; exit 1; \
 	    }
 .endif
 .endif

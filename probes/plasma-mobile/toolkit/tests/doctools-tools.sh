@@ -8,6 +8,17 @@ pkgsrc=$1 host=$2 source=$3 work=$4
 mkdir "$work"
 recipe=$pkgsrc/devel/kf6-kdoctools
 imports=lib/cmake/KF6DocTools
+version=$("$BMAKE" -C "$recipe" -V '${KF6VER}')
+older=$(printf '%s\n' "$version" | awk -F. '
+    NR != 1 || $0 !~ /^[0-9]+[.][0-9]+[.][0-9]+$/ || $1 < 1 { exit 1 }
+    $3 > 0 { print $1 "." $2 "." ($3 - 1); next }
+    $2 > 0 { print $1 "." ($2 - 1) ".0"; next }
+    { print ($1 - 1) ".0.0" }
+')
+version_file=$imports/KF6DocToolsConfigVersion.cmake
+version_line="set(PACKAGE_VERSION \"$version\")"
+older_line="set(PACKAGE_VERSION \"$older\")"
+grep -Fxq "$version_line" "$host/$version_file"
 "$BMAKE" -C "$recipe" "TOOLBASE=$host" emberbsd-native-doctools-check > "$work/valid.log" 2>&1
 for bad in old missing-tool missing-imports; do
     mkdir -p "$work/$bad/bin" "$work/$bad/$imports"
@@ -18,24 +29,30 @@ for bad in old missing-tool missing-imports; do
         ln -s "$import" "$work/$bad/$imports/${import##*/}"
     done
 done
-rm "$work/old/$imports/KF6DocToolsConfigVersion.cmake"
-sed 's/PACKAGE_VERSION "6\.31\.0"/PACKAGE_VERSION "6.30.0"/' \
-    "$host/$imports/KF6DocToolsConfigVersion.cmake" > "$work/old/$imports/KF6DocToolsConfigVersion.cmake"
+rm "$work/old/$version_file"
+awk -v current="$version_line" -v older="$older_line" '
+    $0 == current { print older; changed++; next }
+    { print }
+    END { if (changed != 1) exit 1 }
+' "$host/$version_file" > "$work/old/$version_file"
+grep -Fxq "$older_line" "$work/old/$version_file"
 rm "$work/missing-tool/bin/checkXML6"
 rm "$work/missing-imports/$imports/KF6DocToolsToolsTargets.cmake"
 for bad in old missing-tool missing-imports absent; do
     if "$BMAKE" -C "$recipe" "TOOLBASE=$work/$bad" emberbsd-native-doctools-check > "$work/$bad.log" 2>&1; then
         echo "Invalid native DocTools accepted: $bad" >&2; exit 1
     fi
-    grep -q 'Matching native KDocTools 6.31 generators are required' "$work/$bad.log"
+    grep -Fq "Matching native KDocTools $version generators are required" "$work/$bad.log"
 done
 for consumer in x11/kf6-kconfigwidgets devel/kf6-kservice security/kf6-kwallet; do
     name=${consumer##*/}
     "$BMAKE" -C "$pkgsrc/$consumer" -V '${TOOL_DEPENDS}' | tr -s ' ' '\n' > "$work/$name-tools.txt"
-    grep -q '^kf6-kdoctools-generators-6\.31\.0' "$work/$name-tools.txt"
+    grep -Fxq "kf6-kdoctools-generators-${version}{,nb[0-9]*}:../../devel/kf6-kdoctools-generators" \
+        "$work/$name-tools.txt"
     if grep -q '^kf6-kdoctools[>-][0-9]' "$work/$name-tools.txt"; then exit 1; fi
     "$BMAKE" -C "$pkgsrc/$consumer" -V '${BUILD_DEPENDS}' > "$work/$name-build.txt"
-    grep -q 'kf6-kdoctools>=6.33.0' "$work/$name-build.txt"
+    tr -s ' \t' '\n' < "$work/$name-build.txt" | \
+        grep -Fxq "kf6-kdoctools>=${version}:../../devel/kf6-kdoctools"
 done
 # Use upstream's original licensed fixture without copying it into this repo.
 cp "$source/tests/create-from-current-dir-test/docs/kioslave/data/index.docbook" "$work/index.docbook"
