@@ -32,8 +32,8 @@ def main():
     work = Path(paths.canonical_new(args.work))
     for item in (pkgsrc, source, sdk):
         paths.reject_overlap(str(work), str(item))
-    if inventory.sha256_file(archive) != "5c1d40cb8e19adbf740a4ec2da35b3e58f3f5804b1dce44deb53df72193cbc6c":
-        parser.error("The pinned Boost 1.92.0 archive hash differs.")
+    if inventory.sha256_file(archive) != "f398a9271c363c7a6bb51f57734db9226dd8a89be2bad6792ba906c9e5b0febb":
+        parser.error("The pinned Boost 1.93.0 archive hash differs.")
     tools = {key: Path(getattr(args, key)).resolve(strict=True) for key in ("bmake", "b2", "cxx", "ar", "readelf")}
     configs = {key: Path(getattr(args, key + "_makeconf")).resolve(strict=True) for key in ("native", "cross")}
     work.mkdir()
@@ -146,7 +146,7 @@ def main():
     # Source identities cover the actual architecture aliases and assembly.
     checked = ["libs/context/build/Jamfile.v2", "libs/context/boost-context-features.jam"]
     checked += ["libs/context/src/asm/" + name + "_arm64_aapcs_elf_gas.S" for name in ("make", "jump", "ontop")]
-    remaining = {"boost_1_92_0/" + name: name for name in checked}
+    remaining = {"boost_1_93_0/" + name: name for name in checked}
     with tarfile.open(archive, mode="r|bz2") as upstream:
         for member in upstream:
             name = remaining.pop(member.name, None)
@@ -171,7 +171,7 @@ def main():
         assert ("<target-os>linux" if variant == "before" else "<target-os>netbsd") in graph
         for name in ("make", "jump", "ontop"):
             assert name + "_arm64_aapcs_elf_gas.S" in graph
-        assert "libboost_context.so.1.92.0" in graph and "libboost_context.a" in graph
+        assert "libboost_context.so.1.93.0" in graph and "libboost_context.a" in graph
         assert (" -lrt " in graph) == (variant == "before")
     # Compile the upstream assembly with the selected target GCC. This is
     # object/ABI evidence, not a package or target execution result.
