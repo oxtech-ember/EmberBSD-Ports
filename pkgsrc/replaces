@@ -3,6 +3,7 @@ devel/dconf
 devel/gdb
 net/wpa_supplicant
 devel/gyp
+devel/flatbuffers
 devel/automake
 devel/patch
 
