@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.31 2026/08/16 12:21:33 wiz Exp $
 
-DISTNAME=	charset_normalizer-3.5.2
+DISTNAME=	charset_normalizer-3.5.3
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME:S/_/-/}
 CATEGORIES=	converters python
 MASTER_SITES=	${MASTER_SITE_PYPI:=c/charset-normalizer/}
@@ -10,7 +10,7 @@ HOMEPAGE=	https://github.com/ousret/charset_normalizer
 COMMENT=	Universal Charset Detector
 LICENSE=	mit
 
-TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=84.2.1:../../devel/py-setuptools
+TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=84.2.1<84.3:../../devel/py-setuptools
 TEST_DEPENDS+=	${PYPKGPREFIX}-test-cov>=4.1.0:../../devel/py-test-cov
 
 USE_LANGUAGES=	# none
