@@ -250,6 +250,7 @@ CONFIGURE_ARGS+=	--disable-libx264
 
 # x265 support
 .if !empty(PKG_OPTIONS:Mx265)
+PKGREVISION=	1
 CONFIGURE_ARGS+=	--enable-libx265
 .include "../../multimedia/x265/buildlink3.mk"
 .else

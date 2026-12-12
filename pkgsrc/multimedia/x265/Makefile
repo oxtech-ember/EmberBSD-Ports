@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.47 2026/06/27 22:53:56 he Exp $
 
-DISTNAME=	x265_4.3
+DISTNAME=	x265_4.4
 PKGNAME=	${DISTNAME:S/_/-/}
 CATEGORIES=	multimedia
 MASTER_SITES=	https://github.com/Multicorewareinc/x265/releases/download/${PKGVERSION_NOREV}/
