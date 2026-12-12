@@ -10,12 +10,11 @@ LICENSE=	gnu-lgpl-v2
 .include "../../meta-pkgs/kde/kf6.mk"
 
 USE_TOOLS+=	bison gm4 msgmerge
-# Apple flex 2.6.4 has a different C++ scanner ABI from the upstream header.
-# KHolidays supplies yywrap. Its FlexLexer.h comes from flex 2.6, and flex 2.7
-# scanners stop when the header is from another flex release, so the build
-# uses the header of the selected generator.
+# Use the header of the selected scanner. Limit the target include path
+# to the directory that contains the private copy of that header.
 TOOL_DEPENDS+= flex>=2.6.4:../../devel/flex
 CMAKE_CONFIGURE_ARGS+= -DFLEX_EXECUTABLE=${TOOLBASE:Q}/bin/flex
+CMAKE_CONFIGURE_ARGS+= -DFLEX_INCLUDE_DIR=${WRKSRC:Q}/src/parsers/plan2
 
 pre-configure:
 	${RUN}${CP} ${TOOLBASE:Q}/include/FlexLexer.h \
