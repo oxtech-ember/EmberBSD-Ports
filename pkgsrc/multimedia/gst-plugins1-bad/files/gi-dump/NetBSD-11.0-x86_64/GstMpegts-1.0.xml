@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-x86_64
 recipe: multimedia/gst-plugins1-bad
-package: gst-plugins1-bad-1.28.9
+package: gst-plugins1-bad-1.28.10
 program: GstMpegts-1.0
 types-sha256: 7793e1a8a60c859c40c16c2fa3716bda07070d1fb47ac54849ec4d46ac7497a9
 dump-sha256: 345ff649dd85eab4ca3fdacc6d6f9ec14b97915ec0f9e4d598ac44b10fae06f8
