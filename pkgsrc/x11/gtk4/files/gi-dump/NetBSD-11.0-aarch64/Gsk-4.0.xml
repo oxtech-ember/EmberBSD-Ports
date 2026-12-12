@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: x11/gtk4
-package: gtk4-4.24.1
+package: gtk4-4.24.2
 program: Gsk-4.0
 types-sha256: a619313e32245e6b9264b2de2492f44ccca65ed479b8d8d597d8980bb2026081
 dump-sha256: feb5e3319ee6be7a1c45375737ef9df35e0cc15310a100fd38db9522456dd615
