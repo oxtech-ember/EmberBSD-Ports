@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.74 2026/08/06 19:11:11 adam Exp $
 
-BLAKE2s (gst-libav-1.28.9.tar.xz) = 0932d8045cb7b5cd15f387cf866506224f5f45cc7e056b48eac22abf2074ce71
-SHA512 (gst-libav-1.28.9.tar.xz) = 8aad53044750b6c658f7eba35f9e41be5f76643ffd418849501ab934be95d90dac72e6b13decf92742efb51002af8cb0e28dabda0680295f82ef0dca98d0da5f
-Size (gst-libav-1.28.9.tar.xz) = 228604 bytes
+BLAKE2s (gst-libav-1.28.10.tar.xz) = 97ce1876fa038df0d2d520a9552be4b57a2288bee4906aa32e1925e80789ad99
+SHA512 (gst-libav-1.28.10.tar.xz) = ee83a00a7684dc67e656ad3a464c7cbe55074293457d916e9e3da9e3042de4c1ed9210008af7b899d939e62113db5b8015ed3b04a34bca949214b8f74aad9562
+Size (gst-libav-1.28.10.tar.xz) = 232800 bytes
