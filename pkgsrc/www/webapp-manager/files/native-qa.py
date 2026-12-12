@@ -66,6 +66,7 @@ assert icon.is_file(), f'manager icon not installed: {icon}'
 theme = Gtk.IconTheme.get_default()
 theme.append_search_path(str(prefix / 'share/icons'))
 assert theme.has_icon('webapp-manager'), 'GTK cannot resolve the manager icon'
+assert theme.load_icon('webapp-manager', 32, 0), 'GTK cannot decode the manager icon'
 assert XApp.IconChooserButton() is not None, 'XApp icon chooser unavailable'
 
 module_dir = prefix / 'lib/webapp-manager'

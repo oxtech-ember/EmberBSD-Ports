@@ -1,7 +1,7 @@
 # Web App Manager 1.4.7, upstream commit 557a5956b7c5d6c9993e6578ec6dd6e60f4659d9.
 # Local portability and Ember Browser integration prepared with AI assistance.
 DISTNAME= webapp-manager-1.4.7
-PKGREVISION= 1
+PKGREVISION= 2
 CATEGORIES= www
 MASTER_SITES= https://github.com/linuxmint/webapp-manager/archive/
 DISTFILES= 557a5956b7c5d6c9993e6578ec6dd6e60f4659d9.tar.gz
@@ -21,6 +21,7 @@ DEPENDS+= ${PYPKGPREFIX}-beautifulsoup4-[0-9]*:../../www/py-beautifulsoup4
 DEPENDS+= ${PYPKGPREFIX}-setproctitle-[0-9]*:../../sysutils/py-setproctitle
 DEPENDS+= ${PYPKGPREFIX}-tldextract-[0-9]*:../../net/py-tldextract
 DEPENDS+= gtk3+-[0-9]*:../../x11/gtk3
+DEPENDS+= librsvg-[0-9]*:../../graphics/librsvg
 DEPENDS+= ember-browser>=1.46.0nb11:../../www/blanc
 DEPENDS+= xapp-[0-9]*:../../x11/xapp
 DEPENDS+= xapp-symbolic-icons-[0-9]*:../../graphics/xapp-symbolic-icons
@@ -35,6 +36,7 @@ SUBST_FILES.prefix= usr/lib/webapp-manager/common.py usr/lib/webapp-manager/weba
 SUBST_VARS.prefix= PREFIX
 REPLACE_PYTHON+= usr/lib/webapp-manager/webapp-manager.py
 
+MAKE_DIRS+= ${PKG_SYSCONFDIR}/xdg/menus/applications-merged
 CONF_FILES+= ${PREFIX}/share/examples/webapp-manager/webapps.menu \
  ${PKG_SYSCONFDIR}/xdg/menus/applications-merged/webapps.menu
 
