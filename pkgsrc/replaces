@@ -584,6 +584,7 @@ sysutils/plasma6-systemsettings
 textproc/libstemmer
 textproc/libxmlb
 textproc/py-libxml2
+textproc/py-lxml
 x11/kirigami-addons
 x11/plasma6-kdeplasma-addons
 x11/plasma6-kscreen
