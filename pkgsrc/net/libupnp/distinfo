@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (libupnp-22.4.0.tar.bz2) = 272d076da43aad705d4b0a720773c745cc2490be683fe4a81ceca02e1175b5b4
-SHA512 (libupnp-22.4.0.tar.bz2) = aa8584c0544651472e8b7ebbdac1e6cb52c9b599cfb3a7ca3b1dd6473ef0bc9d3d2b5b49982aa56e9fcf752fb64c1b7de1a4fafdad3e12b0e8f0b2f4aa39dde3
-Size (libupnp-22.4.0.tar.bz2) = 885216 bytes
+BLAKE2s (libupnp-22.4.1.tar.bz2) = 83abab71be8997a310fb2ce90ff4fe87a695aaa8d149d3aa27c5de188717128e
+SHA512 (libupnp-22.4.1.tar.bz2) = 9b262d002845bce26d1cfa3d5372fb7883c624cbf9f48bd530ffc48af0c157cb1978400d27b4befe038ff1945d4a865d029850233deebff47dda810a1fdb2dd5
+Size (libupnp-22.4.1.tar.bz2) = 896077 bytes
