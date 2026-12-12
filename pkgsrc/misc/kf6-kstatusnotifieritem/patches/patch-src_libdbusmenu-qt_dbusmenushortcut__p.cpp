@@ -11,9 +11,9 @@ $NetBSD: patch-src_libdbusmenu-qt_dbusmenushortcut__p.cpp,v 1.1 2025/02/05 22:25
 +#include <QDBusArgument>
 +#include <QDBusMetaType>
  
- // Local
- #include "debug_p.h"
-@@ -70,3 +72,28 @@ QKeySequence DBusMenuShortcut::toKeySequ
+ static const int QT_COLUMN = 0;
+ static const int DM_COLUMN = 1;
+@@ -67,3 +69,28 @@ QKeySequence DBusMenuShortcut::toKeySequ
      const QString string = tmp.join(QLatin1String(", "));
      return QKeySequence::fromString(string);
  }
