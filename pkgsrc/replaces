@@ -10,6 +10,7 @@ devel/patch
 misc/pciids
 archivers/libmspack
 archivers/7-zip
+archivers/par2
 textproc/lowdown
 textproc/expat
 devel/libidn2

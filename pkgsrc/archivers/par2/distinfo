@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.32 2026/09/10 09:56:15 adam Exp $
+
+BLAKE2s (par2cmdline-2.0.0.tar.gz) = d530133bd212460197bb29cb85c2031573338fe1e24a19763d06298e4d02a5be
+SHA512 (par2cmdline-2.0.0.tar.gz) = 9ed2395ea2bd2a9d1520bc5641cb3223d545949c487576087cc4a180e8059f3bab86529c9b2199f05ffe26aac91415e5dd3b6c73bbf48ae88b61c7cd0bc73728
+Size (par2cmdline-2.0.0.tar.gz) = 3077830 bytes
