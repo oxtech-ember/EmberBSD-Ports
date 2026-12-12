@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.39 2025/09/21 16:31:15 wiz Exp $
 
-DISTNAME=	zstandard-0.25.0
+DISTNAME=	zstandard-0.26.0
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	archivers python
 MASTER_SITES=	${MASTER_SITE_PYPI:=z/zstandard/}
@@ -10,9 +10,10 @@ HOMEPAGE=	https://github.com/indygreg/python-zstandard
 COMMENT=	Zstandard bindings for Python
 LICENSE=	modified-bsd
 
+TOOL_DEPENDS+=	${PYPKGPREFIX}-packaging-[0-9]*:../../devel/py-packaging
 TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=78:../../devel/py-setuptools
-TOOL_DEPENDS+=	${PYPKGPREFIX}-cffi>=2.0:../../devel/py-cffi
-DEPENDS+=	${PYPKGPREFIX}-cffi>=1.11:../../devel/py-cffi
+TOOL_DEPENDS+=	${PYPKGPREFIX}-cffi>=2.1.0:../../devel/py-cffi
+DEPENDS+=	${PYPKGPREFIX}-cffi>=2.1.0:../../devel/py-cffi
 TEST_DEPENDS+=	${PYPKGPREFIX}-hypothesis-[0-9]*:../../devel/py-hypothesis
 
 .include "../../mk/bsd.prefs.mk"
