@@ -36,14 +36,3 @@
 +PKGREVISION=	1
 +.endif
  .include "../../mk/bsd.pkg.mk"
---- a/www/py-soupsieve/Makefile
-+++ b/www/py-soupsieve/Makefile
-@@ -24,4 +24,8 @@
- # 385 passed
- 
- .include "../../lang/python/wheel.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-+    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
-+PKGREVISION=	1
-+.endif
- .include "../../mk/bsd.pkg.mk"
