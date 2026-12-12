@@ -41,6 +41,7 @@ lib/cmake/KF6FileMetaData/KF6FileMetaDataTargets.cmake
 lib/libKF6FileMetaData.so
 lib/libKF6FileMetaData.so.3
 lib/libKF6FileMetaData.so.${PKGVERSION}
+qt6/plugins/kf6/kfilemetadata/kfilemetadata_csvextractor.so
 qt6/plugins/kf6/kfilemetadata/kfilemetadata_epubextractor.so
 qt6/plugins/kf6/kfilemetadata/kfilemetadata_exiv2extractor.so
 qt6/plugins/kf6/kfilemetadata/kfilemetadata_fb2extractor.so
