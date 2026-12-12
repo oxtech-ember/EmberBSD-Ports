@@ -31,6 +31,7 @@ DEPENDS+=	catdoc-[0-9]*:../../textproc/catdoc
 .include "../../multimedia/ffmpeg9/buildlink3.mk"
 .include "../../textproc/ebook-tools/buildlink3.mk"
 .include "../../textproc/kf6-kcodecs/buildlink3.mk"
+.include "../../textproc/libxml2/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../print/poppler-qt6/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
