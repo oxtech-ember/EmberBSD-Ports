@@ -25,3 +25,25 @@
  .endif
  
  .include "../../mk/bsd.pkg.mk"
+--- a/security/py-certifi/Makefile
++++ b/security/py-certifi/Makefile
+@@ -15,4 +15,8 @@
+ USE_LANGUAGES=	# none
+ 
+ .include "../../lang/python/wheel.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/www/py-soupsieve/Makefile
++++ b/www/py-soupsieve/Makefile
+@@ -24,4 +24,8 @@
+ # 385 passed
+ 
+ .include "../../lang/python/wheel.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
