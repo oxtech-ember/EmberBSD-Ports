@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:13 markd Exp $
 
-BLAKE2s (knotifications-6.32.0.tar.xz) = 7f26f421bb3ffb4c89af7c08173dbbcbe3e58ac100a801e839ca74c418471aaa
-SHA512 (knotifications-6.32.0.tar.xz) = 7a59c76b047f783ca06c4d1895e40fc3544fa605b1fb93aef3c99f2c80f350ffd633ea990bdde630142facc18ea2d77ecb54fd20a0cd4f9394b860cd07d19d55
-Size (knotifications-6.32.0.tar.xz) = 67804 bytes
+BLAKE2s (knotifications-6.33.0.tar.xz) = cf7f97c700fb0cdd10723dd8be1030e7b0efb0bf9634714de9c974bdeea29b9a
+SHA512 (knotifications-6.33.0.tar.xz) = be71213c29d04e2d0a7df14c986cfb333503f74137ea6f6729f77a91e613328de0784f5e030d47ce4737252e492913c607a011b0f2b36c35d118c1f4873c04a8
+Size (knotifications-6.33.0.tar.xz) = 68224 bytes

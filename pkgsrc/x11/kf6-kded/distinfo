@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:20 markd Exp $
 
-BLAKE2s (kded-6.32.0.tar.xz) = f446e27a2826965d9090c073cb5d3b3ecb9ac3cb7755dded65f560456f2b3d97
-SHA512 (kded-6.32.0.tar.xz) = 9a0c7de57391b038319a350ab7e6a85aa94c1ef1addc32a1c46d8c420a119deeb32dc4ed8c25219d5e016a2088c51cbfe12fd0cf75e1477f5b75e2f24065f88f
-Size (kded-6.32.0.tar.xz) = 37412 bytes
+BLAKE2s (kded-6.33.0.tar.xz) = 6f4336ac5f9c8f70c2cc82e24c6e4311240e436df9443b4bdeb47e24e7ec6289
+SHA512 (kded-6.33.0.tar.xz) = 2aaa08dbbfb9a18d864bc021b08a5f7f5bc3574847029174ef4338911e151d8bc7f3c6775eaf86f1bf92392797d92164ae876ee0a44fac7ad9e1ad61ab8f91d2
+Size (kded-6.33.0.tar.xz) = 38592 bytes
 SHA1 (patch-src_CMakeLists.txt) = 7fd38817ee31234f3ba0ff4975c7420cbf96d567

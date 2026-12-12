@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:14 markd Exp $
 
-BLAKE2s (purpose-6.32.0.tar.xz) = 178c3761cbab513193290785bff48bb455d661023f27662ece7b1c9870cd90f5
-SHA512 (purpose-6.32.0.tar.xz) = 7d91d79b7998faf83838b4809e1c473e00cba4b4c5b4f929494031a3ebaa33e13f22a00a0ef5a3ab2abebaf96bf5edbd50cab82cc65ff3f337f784472bd83449
-Size (purpose-6.32.0.tar.xz) = 198480 bytes
+BLAKE2s (purpose-6.33.0.tar.xz) = fcfda78ad17aba22157b1695ed4982369085359e679a3713d49c19ca69a8d19b
+SHA512 (purpose-6.33.0.tar.xz) = bd6b0985a82b4295d0cda96b34ea81961503eb655d93d3f6d7e5e851e7c7a059b99cc8878dcf4d542ad54258ca6afcfd3cc83f2b44086b2b98a0bd89d8a79ab0
+Size (purpose-6.33.0.tar.xz) = 199588 bytes

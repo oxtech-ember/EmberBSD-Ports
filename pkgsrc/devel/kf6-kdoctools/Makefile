@@ -15,9 +15,8 @@ CMAKE_CONFIGURE_ARGS+= -DLIBXML2_XMLLINT_EXECUTABLE=${TOOLBASE:Q}/bin/xmllint
 PLIST.generators=	yes
 .else
 # kf6-kdoctools-generators installs the native library, generators, DocBook
-# data and CMake files. This package adds their translations. Generators
-# before nb2 conflict with this package.
-DEPENDS+=	kf6-kdoctools-generators>=${KF6VER}nb2:../../devel/kf6-kdoctools-generators
+# data and CMake files. This package adds their translations.
+DEPENDS+=	kf6-kdoctools-generators-${KF6VER}{,nb[0-9]*}:../../devel/kf6-kdoctools-generators
 post-install:
 	${RUN}cd ${DESTDIR}${PREFIX} && ${FIND} . \( -type f -o -type l \) \
 	    ! -path './share/locale/*' ! -path './man/*/man*/*' \

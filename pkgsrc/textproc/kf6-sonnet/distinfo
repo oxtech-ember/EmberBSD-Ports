@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:19 markd Exp $
 
-BLAKE2s (sonnet-6.32.0.tar.xz) = 414d3d7170a1d62aa56eb6822496bb3dd8826a3ae0ec07655c07bb03cde8f2c5
-SHA512 (sonnet-6.32.0.tar.xz) = 5a9184ceb8eece917c7a80c2fdfc40429f2dbe8d354f06684b0da2d2752d2c56c52cceab912351405b86ed5b16cc310a71e819364ab1f2f75126a38ba05b28a3
-Size (sonnet-6.32.0.tar.xz) = 2415676 bytes
+BLAKE2s (sonnet-6.33.0.tar.xz) = 96d3614d88c4b8987f2c21a1c715ea34cec5364a9209910c95ccf9be5c0a8ecf
+SHA512 (sonnet-6.33.0.tar.xz) = 01098f33e649cddf32375a37676b38f3046c425ba9aa822e7a0591fe14ed3123fecad85f8ef9a4523865f17f527843156d81a7e0bec37c1f573d4b32ccd2808d
+Size (sonnet-6.33.0.tar.xz) = 2415260 bytes
 SHA1 (patch-CMakeLists.txt) = 037a4f67658140378e698acbb2bee916bd98fff2
 SHA1 (patch-data_CMakeLists.txt) = 94f93cbc0dda86eaa781dbabe4e03436da4d5c44

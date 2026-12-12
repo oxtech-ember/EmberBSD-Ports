@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:17 markd Exp $
 
-BLAKE2s (kdesu-6.32.0.tar.xz) = a39ae593d895443844cdb1a190757cfc1ebb4e94a4a55e665bc14aabdeb98678
-SHA512 (kdesu-6.32.0.tar.xz) = 1f041c73a904eed8f2e899e296a633afb0bd5aeb35a34af8ee3178bbd28dceedd4677c4476f48ca0646d4b8f13eacacee6ed554f17a937679ec716d3b84544b5
-Size (kdesu-6.32.0.tar.xz) = 57472 bytes
+BLAKE2s (kdesu-6.33.0.tar.xz) = f4152a596afdab1fd3cde54204f5f56040dba9df5985b9ec4c3207ac9ef5fdac
+SHA512 (kdesu-6.33.0.tar.xz) = 19c4e1817fb0acfb1ce960c5b2afb03d286b57bc312cf479a6677864e895ae6beb2a006abad3431eca5b276637df0e5e7ead3e4b143e1678a5824deb97d435aa
+Size (kdesu-6.33.0.tar.xz) = 57512 bytes

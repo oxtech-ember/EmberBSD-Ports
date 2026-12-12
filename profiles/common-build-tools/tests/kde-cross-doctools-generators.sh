@@ -18,11 +18,13 @@ for pkg in archivers/ark games/bovo; do
 	out=$work/$(echo "$pkg" | tr / _).txt
 	env MAKECONF="$makeconf" "$BMAKE" -C "$pkgsrc/$pkg" MAKECONF="$makeconf" \
 	    -V '${USE_CROSS_COMPILE:tl}' -V '${TOOL_DEPENDS}' \
-	    -V '${CMAKE_CONFIGURE_ARGS:M-DMEINPROC6_EXECUTABLE=*}' > "$out"
+	    -V '${CMAKE_CONFIGURE_ARGS:M-DMEINPROC6_EXECUTABLE=*}' -V '${KF6VER}' > "$out"
 	[ "$(sed -n 1p "$out")" = yes ] || { echo "SKIP setup: $pkg is not a cross build" >&2; exit 2; }
 	tools=$(sed -n 2p "$out" | tr ' ' '\n')
 	full=$(printf '%s\n' "$tools" | grep -c ':\.\./\.\./devel/kf6-kdoctools$' || true)
-	gen=$(printf '%s\n' "$tools" | grep -c '^kf6-kdoctools-generators-6\.31\.0.*:\.\./\.\./devel/kf6-kdoctools-generators$' || true)
+	version=$(sed -n 4p "$out")
+	[ -n "$version" ] || exit 1
+	gen=$(printf '%s\n' "$tools" | grep -Fxc "kf6-kdoctools-generators-$version{,nb[0-9]*}:../../devel/kf6-kdoctools-generators" || true)
 	meinproc=$(sed -n 3p "$out")
 	if [ "$full" != 0 ]; then
 		echo "FAIL: $pkg needs the full native kf6-kdoctools as a tool"; fail=1

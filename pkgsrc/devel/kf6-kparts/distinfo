@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:13 markd Exp $
 
-BLAKE2s (kparts-6.32.0.tar.xz) = f351b9664e63925773b9bf70e85496519757a9b0855757de55ea98b5ac213ca5
-SHA512 (kparts-6.32.0.tar.xz) = 26a7022de445b5587571072d31ac1c1c75e66e78866c69f9e0710cacd4147ebf88dc9d741b4e6aa818679f58ba8daaf930de006ff9a08d3efadb587c4d2b89d2
-Size (kparts-6.32.0.tar.xz) = 2357204 bytes
+BLAKE2s (kparts-6.33.0.tar.xz) = e2ec5adc74ea7b31366dbd00f922143f782cb18c53fd3d7215c545bae17f2691
+SHA512 (kparts-6.33.0.tar.xz) = 426265f243ba9c9c89fb3443c5a984aad9e7a1362a93c05f1df954f2d16d6e7bfa9db514f84964797c40ec4ac38d5950b04284d8e049f9c662a3d46bafac71c9
+Size (kparts-6.33.0.tar.xz) = 2356780 bytes

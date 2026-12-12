@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:19 markd Exp $
 
-BLAKE2s (frameworkintegration-6.32.0.tar.xz) = b1826241f4afe272a35a444b433714f956bf294f52ada7f82a2f35ebc8147e3a
-SHA512 (frameworkintegration-6.32.0.tar.xz) = d62430fb06c9cbd610eaa49d29fbcc84f5ad90d5cdc1b3dd61014def5afc7bbd5125322022a2b79d2b0268c79531964434f604aff012fe81c4060959970f1133
-Size (frameworkintegration-6.32.0.tar.xz) = 58204 bytes
+BLAKE2s (frameworkintegration-6.33.0.tar.xz) = 13672e913a938e70885868cb50615eeefeda0f67625c015cc036e734cea29b54
+SHA512 (frameworkintegration-6.33.0.tar.xz) = dafc8ab116fdf4fe5f751b97abbf4bf8509c48de9572ce8a08b6a12755976d8e3904c46369463f704cf0e7e18d7aae6c403b8d485a0a42b2ecb24394f4c5a640
+Size (frameworkintegration-6.33.0.tar.xz) = 58332 bytes

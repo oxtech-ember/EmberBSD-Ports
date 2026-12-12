@@ -1,7 +1,7 @@
 $NetBSD$
 
-BLAKE2s (modemmanager-qt-6.32.0.tar.xz) = f34cf5ee5136e5a66286f253c7c6b61bf68391d49003610317cd2c4f739b8c64
-SHA512 (modemmanager-qt-6.32.0.tar.xz) = 06850545e37b82531ccd008e5b0c42e4fcc8cbcf2f97cabe2d55a3e6335aeec5ccfa12ae645ee52c4113e6c4047e3bd60e2ffdeb346105e83b3760de6d6064ae
-Size (modemmanager-qt-6.32.0.tar.xz) = 119824 bytes
+BLAKE2s (modemmanager-qt-6.33.0.tar.xz) = 37e4f66294ddf0b26562dbef56eb80462a22236928f99fe321b6cd0a3cbffa67
+SHA512 (modemmanager-qt-6.33.0.tar.xz) = 59048bba6bb0fe0e2345470833f6b3cd3e3477da866bbedd5fc36fd614a5600f7ee6f04876077283265626841b99cfb40b2cc235d47b6dc4f1990449c2dfb8a8
+Size (modemmanager-qt-6.33.0.tar.xz) = 119832 bytes
 SHA1 (patch-cmake-modemmanager-public-includes) = 41498461111a7686b93ca7b0b0b054d40fe23697
 SHA1 (patch-src_generictypes.cpp) = dc3658f24837637b7d11911a8b97e757c72405c0

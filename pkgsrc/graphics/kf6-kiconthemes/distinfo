@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:15 markd Exp $
 
-BLAKE2s (kiconthemes-6.32.0.tar.xz) = 9170851ee23d5d1399921757bfb55e14c7a7c9435417dc54878e4488ef268ea4
-SHA512 (kiconthemes-6.32.0.tar.xz) = c1c37f07c7e76b4f3154ea6194bd992a749a1fe9417b700c8dd185370b2536e0196ffb46ecf65a92e3a0341df68653b6ca99393fcc78a6289ed5cd1c2af6cecd
-Size (kiconthemes-6.32.0.tar.xz) = 1255504 bytes
+BLAKE2s (kiconthemes-6.33.0.tar.xz) = a1d75e6a7e07f744ed07393ffa14b11557ef37940d8841227f8133196a61534a
+SHA512 (kiconthemes-6.33.0.tar.xz) = a22c2f438c9b872e30ce0a80676a2549e9a2931376e268f7b05fc68fc46e8f04ab677819b6e62914ec764479df2f69b6d54a00bce9b03fe48b96653ac6b45ae5
+Size (kiconthemes-6.33.0.tar.xz) = 1258572 bytes
 SHA1 (patch-CMakeLists.txt) = 8a476806fde4ad0cd14996ee70269e6d6b494607

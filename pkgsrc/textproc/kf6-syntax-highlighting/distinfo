@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:19 markd Exp $
 
-BLAKE2s (syntax-highlighting-6.32.0.tar.xz) = 38e835cb81fa4a13c08f88e4b2b6db67f426a764a3debf1837eec20e5c9e8ad2
-SHA512 (syntax-highlighting-6.32.0.tar.xz) = 083cb303db01b4f048dc47be97887b8505e3a249607159e6161ab3ca683ecf39904e0247b29a85684902b5400cc687798df0de90a4aa48a104289176c05293f1
-Size (syntax-highlighting-6.32.0.tar.xz) = 3960672 bytes
+BLAKE2s (syntax-highlighting-6.33.0.tar.xz) = 61dafdc3e93ddd5c370d8cf7e7c23f79f3b3912ae7ad297bd8bc6f7f8b943ff9
+SHA512 (syntax-highlighting-6.33.0.tar.xz) = d1f930b030995cdd25b9877115b1ee7c77c617be2e1d7345b99cc33e68b80c462283fb0e5458cf627fc0fe7505577fef36f7284e3210c9046e061a87642b81c2
+Size (syntax-highlighting-6.33.0.tar.xz) = 4012184 bytes
 SHA1 (patch-CMakeLists.txt) = bbd7554de6f7b2315136543dc36f7cff62f36dd1
 SHA1 (patch-autotests_input_highlight.sh) = a03c2d3a389b066d914a1c1aab97977013af4626

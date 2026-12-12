@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:16 markd Exp $
 
-BLAKE2s (kquickcharts-6.32.0.tar.xz) = 8aa795a8a656dffccf014f6438935b509cd1332dc112e3ca62f3727eecfabd97
-SHA512 (kquickcharts-6.32.0.tar.xz) = 871dfeab77af12abc49dcb00e95d4dc0b45fe0ce34d5d3a824a34d9cb0533ba8a2a7b4273a9b22faa8bd990239ee7a92d0632670c3b6205851160a641a975c69
-Size (kquickcharts-6.32.0.tar.xz) = 112336 bytes
+BLAKE2s (kquickcharts-6.33.0.tar.xz) = 44243d6923d2178e6b98d2adf875de27bc6ee65e8e7d72c3e587e2cdf89e9b71
+SHA512 (kquickcharts-6.33.0.tar.xz) = f43d5d2e8defcc621e5b578550fbbd281e35183858c202444d7b8f5c41c4170808ae41b12c10c61db2e8a8b8d4dc2f0729098ec992c7a6f33b12ed2e5399956a
+Size (kquickcharts-6.33.0.tar.xz) = 112332 bytes

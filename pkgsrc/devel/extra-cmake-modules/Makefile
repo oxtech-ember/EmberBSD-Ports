@@ -3,7 +3,7 @@
 # changelog:
 # https://kde.org/announcements/frameworks/6/6.nn.0/
 
-DISTNAME=	extra-cmake-modules-6.32.0
+DISTNAME=	extra-cmake-modules-6.33.0
 CATEGORIES=	devel kde
 MASTER_SITES=	${MASTER_SITE_KDE:=frameworks/${PKGVERSION_NOREV:R}/}
 EXTRACT_SUFX=	.tar.xz
@@ -33,7 +33,4 @@ pre-configure:
 	${FIND} ${WRKSRC} -name \*.orig -exec rm {} \;
 
 .include "../../devel/cmake/build.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"

@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:12 markd Exp $
 
-BLAKE2s (kdoctools-6.32.0.tar.xz) = 7f9395c12e97ed6bec6234ca8db0174cd2c9533d1212d33fd78742ae2de1dd5e
-SHA512 (kdoctools-6.32.0.tar.xz) = 8d0f5ebbd8c141737efbf13eada4b2050870ed3a814634599cc997885a9f3b27d11307ba82ede9dd97025f9d6e659c057494d14f5fa68c3384e783be80b5091c
-Size (kdoctools-6.32.0.tar.xz) = 463284 bytes
+BLAKE2s (kdoctools-6.33.0.tar.xz) = 1b8e492e0a34b16dfa4340fb394ccd18bf9b43bd17aa8b9b82349f7d5ae0140e
+SHA512 (kdoctools-6.33.0.tar.xz) = 045c880ece07a8dc2e53f948abbcd45c78b90e1d5917889c8533d3ddb387c2b2aacb194b8e2a6962a27a32fa7370dacb62492d98bd7ddbe293c273b69285d171
+Size (kdoctools-6.33.0.tar.xz) = 465920 bytes
 SHA1 (patch-CMakeLists.txt) = e69643fb266e4e65a246f5ead84d259f21c6783c
 SHA1 (patch-KF6DocToolsConfig.cmake.in) = 5aed6ee22b8b8e1605183f496640cf57ca850751
 SHA1 (patch-config-kdoctools.h.cmake) = d28f8a6cd22b4efb40aad08574114890074f3886

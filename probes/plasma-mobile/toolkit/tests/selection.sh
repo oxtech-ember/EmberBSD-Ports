@@ -22,7 +22,7 @@ cat > "$work/Makefile" <<'MAKE'
 all:
 	@if test -n '${PKG_FAIL_REASON:U}'; then printf '%s\n' '${PKG_FAIL_REASON}'; exit 1; fi
 	@test '${QTVERSION:U6.12.1}' = 6.12.1
-	@test '${KF6VER:U6.32.0}' = 6.32.0
+	@test '${KF6VER:U6.33.0}' = 6.33.0
 	@test '${PLASMAVER:U6.8.3}' = '${EXPECT_PLASMA:U6.8.3}'
 	@test -z '${GCC_REQD:U}'
 MAKE
@@ -43,7 +43,7 @@ done
 while IFS= read -r recipe; do
     case "$recipe" in
         */qt6-*) family=qt ;;
-        */plasma6-*) family=plasma ;;
+        */plasma6-*|sysutils/kup) family=plasma ;;
         */kf6-*|graphics/breeze-icons) family=kf ;;
         *) continue ;;
     esac
@@ -60,7 +60,7 @@ while IFS= read -r recipe; do
         sysutils/plasma6-kinfocenter|\
         devel/plasma6-plasma-sdk|\
         x11/plasma6-plasma-integration|\
-        sysutils/plasma6-milou|x11/plasma6-kscreenlocker|\
+        sysutils/kup|sysutils/plasma6-milou|x11/plasma6-kscreenlocker|\
         misc/plasma6-xdg-desktop-portal-kde|x11/plasma6-krdp|\
         graphics/plasma6-oxygen|graphics/plasma6-qqc2-breeze-style|multimedia/plasma6-kpipewire|\
         print/plasma6-print-manager|security/plasma6-kwallet-pam|security/plasma6-polkit-kde-agent|\
@@ -99,7 +99,7 @@ grep -q 'is not prepared in the Plasma toolkit' "$work/unprepared-kf.log"
 if (cd "$work" && "$make" -r -m / FAMILY=qt PKGPATH=x11/qt6-qtbase QTVERSION=6.11.2) > "$work/old-qt.log" 2>&1; then exit 1; fi
 grep -q 'requires QTVERSION=6.12.1' "$work/old-qt.log"
 if (cd "$work" && "$make" -r -m / FAMILY=kf PKGPATH=devel/kf6-kconfig KF6VER=6.30.0) > "$work/old-kf.log" 2>&1; then exit 1; fi
-grep -q 'requires KF6VER=6.32.0' "$work/old-kf.log"
+grep -q 'requires KF6VER=6.33.0' "$work/old-kf.log"
 if (cd "$work" && "$make" -r -m / FAMILY=plasma PKGPATH=x11/plasma6-plasma-nano PLASMAVER=6.7.4) > "$work/old-plasma.log" 2>&1; then exit 1; fi
 grep -q 'requires PLASMAVER=6.8.3' "$work/old-plasma.log"
 for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
@@ -114,7 +114,7 @@ for recipe in audio/plasma6-ocean-sound-theme audio/plasma6-oxygen-sounds \
     sysutils/plasma6-kinfocenter \
     devel/plasma6-plasma-sdk \
     x11/plasma6-plasma-integration \
-    sysutils/plasma6-milou x11/plasma6-kscreenlocker \
+    sysutils/kup sysutils/plasma6-milou x11/plasma6-kscreenlocker \
     misc/plasma6-xdg-desktop-portal-kde x11/plasma6-krdp \
     graphics/plasma6-oxygen graphics/plasma6-qqc2-breeze-style multimedia/plasma6-kpipewire \
     print/plasma6-print-manager security/plasma6-kwallet-pam security/plasma6-polkit-kde-agent \

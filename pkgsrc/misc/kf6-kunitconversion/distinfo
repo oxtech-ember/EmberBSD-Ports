@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:16 markd Exp $
 
-BLAKE2s (kunitconversion-6.32.0.tar.xz) = 9817b6318a4b087daec79f9dac79ee2eff5b2a35ca3aadcae5f73b41d53394ad
-SHA512 (kunitconversion-6.32.0.tar.xz) = b4d927609e467f37dafb32b0bde48ea81f6892efe0d3b40c3355080a24a94ef2e3823722dcded35d7fba42d36f795341aecf3d2ef4714e41efbeee1c4d2e98f9
-Size (kunitconversion-6.32.0.tar.xz) = 1020864 bytes
+BLAKE2s (kunitconversion-6.33.0.tar.xz) = 81b32f132a781aea72ca1754b34eba184b263496f2fd4d419671b958046eb076
+SHA512 (kunitconversion-6.33.0.tar.xz) = 881632cec9fa7cb91315be512524ea4f0f1af701341fd27a90444d79019993846004b9fb84ac38afec71b947c96a54d04b1bae7c5bef1a04d205231b814d8db9
+Size (kunitconversion-6.33.0.tar.xz) = 1020948 bytes

@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:14 markd Exp $
 
-BLAKE2s (krunner-6.32.0.tar.xz) = cd1d99e9cc1b9a5074a6ff4688f6afbd15258a199e0dae49efa167ec416468d3
-SHA512 (krunner-6.32.0.tar.xz) = f2ebf4589b1b1cc018181403f450d3c12f5e4b70bf357c25d5a69b14e4bdf2ac04e6b5da156d4dd5b4041c94cd6567a8d08b63ddd66edcb7c24e27c32614e974
-Size (krunner-6.32.0.tar.xz) = 135612 bytes
+BLAKE2s (krunner-6.33.0.tar.xz) = 5e5e5561d15b41d374f8612384cdaeb97693e2dc7d46b94b84892b6370e4d4b4
+SHA512 (krunner-6.33.0.tar.xz) = 7c06a5aa379043915be5f771d1c462567cbd493a5fd2fefc1b1742965ca7f907280d459b5db30aa7fcd94f16ecb27295f046cc0b24b06828e1671607e62006da
+Size (krunner-6.33.0.tar.xz) = 136648 bytes

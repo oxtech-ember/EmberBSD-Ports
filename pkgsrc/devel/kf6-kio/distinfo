@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:13 markd Exp $
 
-BLAKE2s (kio-6.32.0.tar.xz) = b7387557105dce03ba144e15ac891b5eea91df0fd4fbf458eb2f65852115546a
-SHA512 (kio-6.32.0.tar.xz) = e7b8532bc414f171265123e0b4160466806d06d63ace2246d1d7b0bbdc6d0e8a1860e83399d488011bdfa4df200813fe5ef77c7d2e6c55c9a054b2cb268b83c7
-Size (kio-6.32.0.tar.xz) = 3692132 bytes
+BLAKE2s (kio-6.33.0.tar.xz) = 8216978f2a45b034dafb5dcc97e5bb5c20748e6232dfff61c404a92896291a2f
+SHA512 (kio-6.33.0.tar.xz) = b74cfbe5de5db832079c0822f538ec0b0d7f93058859ce30b711fef249d19862d3dacc87ebace39d642006eae01227eabe8abc42ede267dfbf24e1cab74039e9
+Size (kio-6.33.0.tar.xz) = 3732956 bytes
 SHA1 (patch-autotests_kcoredirlister__benchmark.cpp) = b0d8c7543c15682f4f1699e9db2cba560a7ab5c2
 SHA1 (patch-src_core_kmountpoint.cpp) = 463809efb317c5eb721209504521a0c0013b0442

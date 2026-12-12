@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:16 markd Exp $
 
-BLAKE2s (kcontacts-6.32.0.tar.xz) = 848d2227bf725e7eb333cee9c8ebba19592db27b384412109ef13ea89e1d8ce7
-SHA512 (kcontacts-6.32.0.tar.xz) = 627627c57dffbe0ebe5a43025bcd6d5cb119689ed9a2c18af20daa4274540d33172f6c2359f36f8a65b0bc91f5d0a60935e40dd8cf14d39da2ed3c25a3e9d030
-Size (kcontacts-6.32.0.tar.xz) = 221080 bytes
+BLAKE2s (kcontacts-6.33.0.tar.xz) = 0dd1ded43c79a16a98c7c709947443cd1248d0160f5a30b3d39a0ef3efe5e6ff
+SHA512 (kcontacts-6.33.0.tar.xz) = 38bdf32c47c900f17a2cd5bd1e3ecfe6a1c6891b2683c6bfe9a95155f68d69f7bbf79120687318e5280b4333b5bcc33b659904c7fa7150e76aa6ef9da3db9eb7
+Size (kcontacts-6.33.0.tar.xz) = 221172 bytes

@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:18 markd Exp $
 
-BLAKE2s (solid-6.32.0.tar.xz) = 8dee1430c6f0b1e5c360dce7cc9fe8ced7890aa29f7bcc5d8b0fe30b269d6912
-SHA512 (solid-6.32.0.tar.xz) = 95d0562c1117e28763f4bfbfeb19c1be648ddf90b1c0bdf86fb32531baa0c4201bd0700446f6b14df67d227a1a766c41d7f07818b07119fc6805800def6f3cc5
-Size (solid-6.32.0.tar.xz) = 318340 bytes
+BLAKE2s (solid-6.33.0.tar.xz) = 3757e083837141a99f53d450e352d61cef052bec480a6dbe2ea5f381bcdb5d72
+SHA512 (solid-6.33.0.tar.xz) = 6f61a41b5c6770e88c1014c8eb4a97439020027288028c0a98ac397401be33bcfb9ef8e7b17931d01746626bd1e4f74ade7d1178094f41eb28d444b34054fa3b
+Size (solid-6.33.0.tar.xz) = 317936 bytes

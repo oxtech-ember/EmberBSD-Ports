@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:15 markd Exp $
 
-BLAKE2s (kimageformats-6.32.0.tar.xz) = b7a34c5daa3b7c7ab5f7d918674217f070c4ee54e38327592dda35a87f224539
-SHA512 (kimageformats-6.32.0.tar.xz) = c126e94af3b624a9a48ed9726f55cda9e900366c5465983bd6b1cfca2fdc2d369aa2ac3a15a7c6f29d66913ac6cc5a2998c76f0b42b336228fb4fc1e0423ae6c
-Size (kimageformats-6.32.0.tar.xz) = 34655608 bytes
+BLAKE2s (kimageformats-6.33.0.tar.xz) = a3e44252f6885ac087a19229868252646451e2979631e49344c7c8172dd595c0
+SHA512 (kimageformats-6.33.0.tar.xz) = bf73e6a8894faadcf03b188e39debbb4993b0a3909453bff30bd1736436ae0d14260ba794756d362cbb1dcf4523b4d45143f04744fcbf0018927db4f491d5ee5
+Size (kimageformats-6.33.0.tar.xz) = 35745600 bytes

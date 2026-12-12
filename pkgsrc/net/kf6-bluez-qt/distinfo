@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (bluez-qt-6.32.0.tar.xz) = e33c52769caaa46af16539414b928968187dbc95c4dcf294275d657f9e839e3b
-SHA512 (bluez-qt-6.32.0.tar.xz) = 5e7d3f660a1b958c6a5d29831efcfaa4921a0b05bb6bd25fd3beaf5e11f5c4482b636c6474da0e2be5f78452b5dddc1dcb19597bb8a72d20e5c3e89dbc57c01d
-Size (bluez-qt-6.32.0.tar.xz) = 116444 bytes
+BLAKE2s (bluez-qt-6.33.0.tar.xz) = 4ad7f795ffae7bd68f17a0026c7471af1bad6f0f9305680471979674b85d0ae9
+SHA512 (bluez-qt-6.33.0.tar.xz) = 0267ed71ad1d27779f57240fde120553015b3ef2e276f48c3c05ac11a0cfbb5ba6656be243da8409dc9e545ef6ba49f4cbf0413d772d100bdceb76d851117f14
+Size (bluez-qt-6.33.0.tar.xz) = 116432 bytes
 SHA1 (patch-metainfo.yaml) = 772bee43b3ac798d98c2cac152305b8fb40c1e71
 SHA1 (patch-src_a2dp-codecs.h) = 08a7255916e6b0c0cc518e37397d2fde4c903154
 SHA1 (patch-src_rfkill.cpp) = 6a09179917c8fa4798aa263ff81b02d820f80a02

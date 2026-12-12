@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:20 markd Exp $
 
-BLAKE2s (kjobwidgets-6.32.0.tar.xz) = 4a1e303b4c16cd3d35828baa1886af4b3a9353ca5d50c05d9f9333b29a13fc1f
-SHA512 (kjobwidgets-6.32.0.tar.xz) = 1b69a4703d152607cb38280fd52ba47faa9e9d516180f5cd623d944d3f2713788723c3217bf8220cb75b391e636fa37fc438368529f24967c04d49025c6f5cdc
-Size (kjobwidgets-6.32.0.tar.xz) = 2199064 bytes
+BLAKE2s (kjobwidgets-6.33.0.tar.xz) = c6ebd5b3e8957a737de6a5a9f03e33b1adb4ad7da5635e90939cbc8e36371dc2
+SHA512 (kjobwidgets-6.33.0.tar.xz) = f6a2609d78a6f9ef8fd4e86abda59b3d5ceb4af809fa64ffba61e466e7c02ce640e5c0560eca334066e24c68559af376fb9fca31255951c037edbba26ff46742
+Size (kjobwidgets-6.33.0.tar.xz) = 2199184 bytes
 SHA1 (patch-src_CMakeLists.txt) = 8638a9e760254cf307d704f2ee2f373ca6f26871

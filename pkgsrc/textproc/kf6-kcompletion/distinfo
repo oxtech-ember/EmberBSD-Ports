@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:18 markd Exp $
 
-BLAKE2s (kcompletion-6.32.0.tar.xz) = c95bcc14fb7ce39ddc8b18b8a8e3cd750a9cc6f7cbbb67e770dffc3d386f67a7
-SHA512 (kcompletion-6.32.0.tar.xz) = 037d1ac223dd2b04a4e565ffb7048ffadf11f300d12e0b459618cb65f23449372245fbb4cbfdc777d3f4c7a48ca130d0031609fc396851ae74bb646b6ba3a3f1
-Size (kcompletion-6.32.0.tar.xz) = 2256496 bytes
+BLAKE2s (kcompletion-6.33.0.tar.xz) = 8dae8418297e5046667c82ef0f442a8dc04f411fb5a3f68ef5ea584519eec93e
+SHA512 (kcompletion-6.33.0.tar.xz) = b766484c490d2bf3202d8eb2895ab36a24e4e33e85e596c18cb036a5785a07f5324916169649a9984b8cae49f3b180468f24e793bd695c9f6528e9b8000c615e
+Size (kcompletion-6.33.0.tar.xz) = 2257280 bytes
 SHA1 (patch-CMakeLists.txt) = 0dcb10ad6fd8afb23c3149521534b976e353c50d

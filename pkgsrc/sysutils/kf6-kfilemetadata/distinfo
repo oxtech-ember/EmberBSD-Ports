@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:18 markd Exp $
 
-BLAKE2s (kfilemetadata-6.32.0.tar.xz) = b37d3daedc6653987ae797bcd154de99ddc4fecdbfc0d871c9ba66a80746564f
-SHA512 (kfilemetadata-6.32.0.tar.xz) = 5aa79f5b767af364c503fa9bce8e7a45ef8c9dab81a937ba3a55e6f06d5dd0a28fa601fe32a4c83b6558ca358998ac1207435118537d3fd47d499d17f9408d29
-Size (kfilemetadata-6.32.0.tar.xz) = 1340896 bytes
+BLAKE2s (kfilemetadata-6.33.0.tar.xz) = 544a5c7bb8170b9d7b99826224a95329ec4a04fabfb28a7759539fe028b1e9c3
+SHA512 (kfilemetadata-6.33.0.tar.xz) = afa362eb69bc8a8218ad2bed90076a0c6a67c4c92ad4d498b0976c5e3e284652d70d1dff96d8b315468dbce6951b42c9757382817dc86d426f8cf8c6bf55b8b7
+Size (kfilemetadata-6.33.0.tar.xz) = 1356552 bytes
 SHA1 (patch-cmake_FindFFmpeg.cmake) = 94c7699d9a62b86f3c188ad162385bc3319b7753

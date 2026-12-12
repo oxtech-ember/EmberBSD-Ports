@@ -13,10 +13,6 @@ CMAKE_CONFIGURE_ARGS+=	-DLibIntl_INCLUDE_DIRS=${BUILDLINK_PREFIX.gettext}/includ
 
 .include "../../meta-pkgs/kde/kf6.mk"
 
-.if ${OPSYS} == "Darwin" || ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-PKGREVISION=	1
-.endif
-
 .include "../../devel/gettext-lib/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 # A qt6-qtbase with the host-tools option (the native Qt of a cross build)

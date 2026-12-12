@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:19 markd Exp $
 
-BLAKE2s (kcalendarcore-6.32.0.tar.xz) = a289c1eedeed8b973d2aea55db6ca8bc7a8aead2db521c113bbef6ffb49ab058
-SHA512 (kcalendarcore-6.32.0.tar.xz) = 90bb30a504e6dc3284819d9b03a68880056522eeecd16d7a696d83c924d8cc20f4c814c67ff63a76ea2becb3b2378001f7c2a0e5887b44f0d4a0c482049e379d
-Size (kcalendarcore-6.32.0.tar.xz) = 377208 bytes
+BLAKE2s (kcalendarcore-6.33.0.tar.xz) = 7eb3ce84d6277691d032902efb35b44fd41a3f8018ba97d9d7a7831482775825
+SHA512 (kcalendarcore-6.33.0.tar.xz) = e3fa9468e2c8addbde79fa10cae669ad8c8ba3634d9b26b7d89c4627ea5374866e5dfdd8da555e9ba4d3afd14de579627779cdc2bd7fc754176413fdfdef45a1
+Size (kcalendarcore-6.33.0.tar.xz) = 379220 bytes

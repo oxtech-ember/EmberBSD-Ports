@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:15 markd Exp $
 
-BLAKE2s (kplotting-6.32.0.tar.xz) = dda30793e34895b77152bb925b3311c9a28a7500f9c10a02fd684eb4c958ffd5
-SHA512 (kplotting-6.32.0.tar.xz) = d40b663a92c36214debdb4243f09f5ebbf6504b957e2d123a65bb1ea7c77d89e2f89b9ec24c5b2e1a31542c5ac6c1664f86097116ef41e9777236cd2dc90a03f
-Size (kplotting-6.32.0.tar.xz) = 34132 bytes
+BLAKE2s (kplotting-6.33.0.tar.xz) = 8b7689e8710f49db552040376bc9407b628b63ec0ca22e57e2b5ba2df2d3dcf1
+SHA512 (kplotting-6.33.0.tar.xz) = ed1950a49acfebe631a5b908a4a91cff060b49259568234dcaf31bc86e090f0676487d921d242c8340daf14832e1e8dc02e13a1976f5356b4494ffc4f5622891
+Size (kplotting-6.33.0.tar.xz) = 34188 bytes
 SHA1 (patch-CMakeLists.txt) = 74e495d9eb4233f16a84bd903ca25df622301f36

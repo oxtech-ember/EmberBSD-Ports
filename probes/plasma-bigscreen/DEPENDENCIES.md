@@ -57,7 +57,7 @@ target test acceptance remain separate from this source verification.
 ## BluezQt
 
 The `net/kf6-bluez-qt` recipe supplies the client library and QML module
-from KDE Frameworks 6.32.0. Its source patches select the platform byte order
+from KDE Frameworks 6.33.0. Its source patches select the platform byte order
 and compile the radio-switch worker on Linux. ECM validates the supported
 NetBSD, Darwin and Linux configurations. Set `KF6_BUILD_TESTING=ON` to build
 the upstream tests. The archive matches the common Plasma toolkit registry.

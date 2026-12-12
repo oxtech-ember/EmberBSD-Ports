@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.6 2026/09/06 10:05:14 markd Exp $
 
-BLAKE2s (ktexteditor-6.32.0.tar.xz) = b0e4f09b86c2390af9363d71a587d064e8f561405b4743bfb839b0c5302dfcd5
-SHA512 (ktexteditor-6.32.0.tar.xz) = 852c4961ca3b4c938157f210de05098d6f419e50a2de8f16340ded2ed63154897084acc80381b1f33f409559ffd339c5ae088f7adb1de8f486f7d34ac488dab3
-Size (ktexteditor-6.32.0.tar.xz) = 3001364 bytes
+BLAKE2s (ktexteditor-6.33.0.tar.xz) = 5591337df278cc577584e43901f39076618c0682299ae6f5e4fcbeac14efad20
+SHA512 (ktexteditor-6.33.0.tar.xz) = f81b13a1bb8e697c8f233ddce31310e75eccfbfe77bb87e67852c502ec3faec62e7562f2b8a63dd19d098e72f97f018afdd146e0f94e57a509560c0f8f74c997
+Size (ktexteditor-6.33.0.tar.xz) = 3002704 bytes

@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:17 markd Exp $
 
-BLAKE2s (kdbusaddons-6.32.0.tar.xz) = 8cd8117ebabb263cab70178be015550da465b35155da252de9f7053e2ead29db
-SHA512 (kdbusaddons-6.32.0.tar.xz) = af3e40656caaa5ff4dbab10f66a0551fdf9a02bfae0d2bfb1fe147f5b1bc4c009334a312b9fd1c398dd1cfbc7c304785c267a47ed3ab84580b813b9d154422b7
-Size (kdbusaddons-6.32.0.tar.xz) = 46860 bytes
+BLAKE2s (kdbusaddons-6.33.0.tar.xz) = e84baace03b77b60c16e59343555bc590db5b0248d2c993cafc0e232c59f6074
+SHA512 (kdbusaddons-6.33.0.tar.xz) = 672156324aec212be77ca6811f4b62abbc9450f3d0e6270762103ef2bc1b93a29861ee259ba1f8bf68543ef47e284de7e048cd19fa02b90d383d3c9fe4dc8fb5
+Size (kdbusaddons-6.33.0.tar.xz) = 47464 bytes

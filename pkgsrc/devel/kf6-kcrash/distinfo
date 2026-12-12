@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:12 markd Exp $
 
-BLAKE2s (kcrash-6.32.0.tar.xz) = eef4b092302e543ca022fb9e3bc867c89cc397db5a67f28e7ade0138354fcdf5
-SHA512 (kcrash-6.32.0.tar.xz) = e15211afc9d05af648d58d22fe1929549bd7ccff184b475764fb99d666a6df6f37b12d9fb8de265b0acc9fa05636819c6193f6e12a5197e0ca091ad9a90a0e37
-Size (kcrash-6.32.0.tar.xz) = 35420 bytes
+BLAKE2s (kcrash-6.33.0.tar.xz) = 11cdc8b0d5bf6e78523601398d7404705333e4ec9d9ae759fdf9ee8b406d62da
+SHA512 (kcrash-6.33.0.tar.xz) = 92a82a4ed70d36afa4d4e027d71dc14af39cc3b6df533640e9c5b71e6e7d8aa570dd6d89b1fbd9625762aa10f3cd18d4948f0cb408efd7e4759b84c317c27a98
+Size (kcrash-6.33.0.tar.xz) = 35488 bytes

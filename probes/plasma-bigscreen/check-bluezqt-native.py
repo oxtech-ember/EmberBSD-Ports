@@ -30,9 +30,9 @@ def main():
         parser.error("all input and output paths must be absolute")
     if args.work.exists():
         parser.error("select a new work directory")
-    expected = "53f9705366f1e142e921f3ec314d673d51341bd20d358c33ebe8fe4218d2cd6b"
+    expected = "bfe1497abd4f347924ba0804c3560d84b3397c1fbce025d7f11e12f3f2c2ca55"
     if hashlib.sha256(args.archive.read_bytes()).hexdigest() != expected:
-        parser.error("BluezQt 6.32.0 archive checksum differs")
+        parser.error("BluezQt 6.33.0 archive checksum differs")
     # Qt's public version file includes this generated implementation.
     qt_version = args.qt_prefix / "lib/cmake/Qt6Core/Qt6CoreConfigVersionImpl.cmake"
     if not qt_version.is_file() or not re.search(
@@ -69,7 +69,7 @@ def main():
 
     with tarfile.open(args.archive) as archive:
         archive.extractall(args.work, filter="data")
-    source = args.work / "bluez-qt-6.32.0"
+    source = args.work / "bluez-qt-6.33.0"
     patches = Path(__file__).resolve().parents[2] / "pkgsrc/net/kf6-bluez-qt/patches"
     for patch in sorted(patches.iterdir()):
         run(patch.name, ["patch", "-f", "-F", "0", "-p0", "-i", patch], cwd=source)

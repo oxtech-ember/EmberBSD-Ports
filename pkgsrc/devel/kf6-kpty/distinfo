@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.5 2026/09/06 10:05:14 markd Exp $
 
-BLAKE2s (kpty-6.32.0.tar.xz) = 803209bed457740c8b800d0961cef5a524658ee3ff80d8c34069ebe82c60e5a9
-SHA512 (kpty-6.32.0.tar.xz) = ed105f4b3ab4142d002a18b6242539af8c8b54456cb18819ffc598c2a52d108fb7e6ecc8c8809d44150a827ab3de5d0ecd1e3908b2697e88d6f8b3cb89e23e4c
-Size (kpty-6.32.0.tar.xz) = 2341056 bytes
+BLAKE2s (kpty-6.33.0.tar.xz) = 5309b8e7edfbea3fd22ec4beede4e0f565f78e4d5358bf4f9f136cf72cbcd6a2
+SHA512 (kpty-6.33.0.tar.xz) = b5e49cd43e85f2c2dcce49ee0b94c0a519b63c3cbb664b4135f90df3cb557786534e43b1d2a80bed48660f865f0d33a312b021b51b059bc59c4450d830eceece
+Size (kpty-6.33.0.tar.xz) = 2340688 bytes
 SHA1 (patch-src_ConfigureChecks.cmake) = aa44e7b76545c450bc41265a8077877e9f69506b
 SHA1 (patch-src_kgrantpty.c) = 81787e45e3399871387d9f665b5430500bf96992
 SHA1 (patch-src_kpty.cpp) = da6e41dbfc4256e2474d144dc4b14aa32523e6b1

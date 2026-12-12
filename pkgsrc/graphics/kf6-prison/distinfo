@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.6 2026/09/06 10:05:15 markd Exp $
 
-BLAKE2s (prison-6.32.0.tar.xz) = 9793fd10f53915eed87fd8af37d878910d8ba179162cbd9b9ce029220b23a5ce
-SHA512 (prison-6.32.0.tar.xz) = 7bec697ec13672feed106455ef82f1b232708911307bdb10115a5db6af33d51e2db9d9d10c7cffd17969f95ed50606f0422b82033b690e1254daf1672b21de63
-Size (prison-6.32.0.tar.xz) = 58624 bytes
+BLAKE2s (prison-6.33.0.tar.xz) = 8b102153adf07df0c1eabc12cf5cece1be6138f06c19326714b9f30341ccbeaf
+SHA512 (prison-6.33.0.tar.xz) = 5c85952a8b58c6583c8cb309a81538f1be27b4db7546fbccae6c2eba65581eba5a03bf04ac5c3369cbde72ee469516c6853407f1b2eeb81e8d552db3ce7a8056
+Size (prison-6.33.0.tar.xz) = 58628 bytes

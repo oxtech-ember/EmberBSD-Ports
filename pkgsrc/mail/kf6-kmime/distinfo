@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.1 2026/09/06 10:05:15 markd Exp $
 
-BLAKE2s (kmime-6.32.0.tar.xz) = cfc188ab90099cba5b3300f4c7a253cdcedb502b59a9042ca31b41be17f7794d
-SHA512 (kmime-6.32.0.tar.xz) = 26e3e6ad5c93fa1f9096f1442906d9daf077538611bb7e7ad9e87f732d7ba3754c7021148ea104b9746d68361e49d52d54b3e3173d1f79ed5cc0fbf35675f22b
-Size (kmime-6.32.0.tar.xz) = 174896 bytes
+BLAKE2s (kmime-6.33.0.tar.xz) = a69bedbcb136c60f591a8135c2b9ca84d2b0cb1acc09ff347c945784125f01e9
+SHA512 (kmime-6.33.0.tar.xz) = fba1a0edc7754478801de282355bfb55a4503e0258acfbd6c72895bcc543af30b4338fcc164b849edbdfe621764c3806e7603eb06ca222a2ffae9b21ab06da04
+Size (kmime-6.33.0.tar.xz) = 174820 bytes

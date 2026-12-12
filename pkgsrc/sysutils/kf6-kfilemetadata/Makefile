@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.28 2026/09/06 10:05:18 markd Exp $
 
 DISTNAME=	kfilemetadata-${KF6VER}
-PKGREVISION=	1
 CATEGORIES=	sysutils
 
 HOMEPAGE=	https://community.kde.org/Frameworks
@@ -11,7 +10,6 @@ LICENSE=	gnu-lgpl-v2 AND gnu-lgpl-v2.1 AND gnu-lgpl-v3
 USE_CXX_FEATURES+=	filesystem
 
 .include "../../meta-pkgs/kde/kf6.mk"
-
 
 USE_TOOLS+=	msgmerge pkg-config
 

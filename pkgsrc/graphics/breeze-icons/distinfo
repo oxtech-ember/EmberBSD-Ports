@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.22 2026/09/06 10:05:22 markd Exp $
 
-BLAKE2s (breeze-icons-6.32.0.tar.xz) = 72a282571b8af60b934eb19f254952136ce9a18d23af275d4a146899a2551d09
-SHA512 (breeze-icons-6.32.0.tar.xz) = 975082ee4f38389aced095cec61f10fbefcc4475d1352cbdcfcd62b1b197bc46513e05beb2ccd11bb666de6bbe85c076bff6dd2a74924a8edab177326cd02962
-Size (breeze-icons-6.32.0.tar.xz) = 2111316 bytes
+BLAKE2s (breeze-icons-6.33.0.tar.xz) = e5f7ffe988b2d740d14ad2f16ab748ef926dddaf9dbd279ed2126ab2cad4de13
+SHA512 (breeze-icons-6.33.0.tar.xz) = 4eeb868b04753fb1313016ac10f9e84a34fd3338aa4e4f31f2c249290790c7e28412615a11b0a0e6ef3e94893f93b8ccfd1f40b6a26794e14474104d8e080cff
+Size (breeze-icons-6.33.0.tar.xz) = 2116408 bytes
 SHA1 (patch-CMakeLists.txt) = c1f8ef8e32d145980c025e01c359db4d2d6358d7
 SHA1 (patch-tools_generate-symbolic-dark.cpp) = d6e86e4d85d11de6a5f3362be3dde7c6cac32663
