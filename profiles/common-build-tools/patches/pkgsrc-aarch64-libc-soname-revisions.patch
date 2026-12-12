@@ -28,7 +28,7 @@
  .include "../../multimedia/libde265/buildlink3.mk"
 +.include "../../mk/bsd.prefs.mk"
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-+PKGREVISION=	1	# Withdrawn AArch64 package name.
++PKGREVISION=	2	# Link with libx265.so.224.
 +.endif
  .include "../../multimedia/openh264/buildlink3.mk"
  .include "../../multimedia/x265/buildlink3.mk"
