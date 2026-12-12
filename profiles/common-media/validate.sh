@@ -39,17 +39,17 @@ done
     echo 'LAME patch inventory differs.' >&2; exit 2;
 }
 
-expected='multimedia/x265 x265_4.3.tar.gz 83c53e4c8bbb8f1e33ed59e10a7d621d1d7801ca853910c3eb41f038b8ffb121 https://github.com/Multicorewareinc/x265/releases/download/4.3/x265_4.3.tar.gz'
+expected='multimedia/x265 x265_4.4.tar.gz b33b181351b004994cc02a92b4d24f389c2d666caf5edb8a96a43422e0989aee https://github.com/Multicorewareinc/x265/releases/download/4.4/x265_4.4.tar.gz'
 actual=$(awk '$1=="multimedia/x265" { if (NF != 4) exit 1; print $1, $2, $3, $4 }' "$profile/sources.tsv")
 [ "$actual" = "$expected" ] || { echo 'Incorrect x265 source pin.' >&2; exit 2; }
 pkg=$recipes/multimedia/x265
 for file in Makefile DESCR PLIST distinfo options.mk buildlink3.mk; do
     [ -f "$pkg/$file" ] || { echo "Incomplete x265 recipe: $file" >&2; exit 2; }
 done
-[ "$(awk '/^SHA1 \(patch-/ {n++} END {print n}' "$pkg/distinfo")" = 9 ] || {
+[ "$(awk '/^SHA1 \(patch-/ {n++} END {print n}' "$pkg/distinfo")" = 5 ] || {
     echo 'Incomplete x265 patch manifest.' >&2; exit 2;
 }
-[ "$(find "$pkg/patches" -type f -name 'patch-*' | wc -l | tr -d ' ')" = 9 ] || {
+[ "$(find "$pkg/patches" -type f -name 'patch-*' | wc -l | tr -d ' ')" = 5 ] || {
     echo 'x265 patch inventory differs.' >&2; exit 2;
 }
 
@@ -81,8 +81,8 @@ while IFS="$(printf '\t')" read -r recipe archive sha url; do
     case "$recipe" in
         multimedia/ffmpeg9|audio/lame|multimedia/x265|multimedia/libaom|audio/pulseaudio|multimedia/libvpx|devel/libdaemon|databases/tdb|audio/sonic|audio/espeak-ng|audio/speech-dispatcher|audio/flite|textproc/libxml2) ;;
         *)
-            case "$archive" in *-1.28.9.tar.xz) ;; *) echo "Wrong GStreamer family version: $recipe" >&2; exit 2 ;; esac
-            [ "$(awk '$1 == "GST_VERSION=" {print $2}' "$recipes/multimedia/gstreamer1/version.mk")" = 1.28.9 ] || exit 2
+            case "$archive" in *-1.28.10.tar.xz) ;; *) echo "Wrong GStreamer family version: $recipe" >&2; exit 2 ;; esac
+            [ "$(awk '$1 == "GST_VERSION=" {print $2}' "$recipes/multimedia/gstreamer1/version.mk")" = 1.28.10 ] || exit 2
             ;;
     esac
     for algorithm in BLAKE2s SHA512 Size; do

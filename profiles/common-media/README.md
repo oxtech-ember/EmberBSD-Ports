@@ -23,13 +23,13 @@ normal external-codec and CM5 results keep their separate selection and scope.
 The [complete speech packages](speech.md) also provide tested Sonic, eSpeak NG,
 Flite and speech-dispatcher for Qt/KDE on CM5.
 
-The profile pins the complete [GStreamer 1.28.9 source family](gstreamer.md)
+The profile pins the complete [GStreamer 1.28.10 source family](gstreamer.md)
 for the export. Its core cross-build corrections preserve introspection.
 Complete [base/bad plugin packages](gstreamer-plugins.md) now pass bounded
 CM5 introspection, conversion and parser checks; other plugin packages remain separate.
 The complete [LAME 4.0 MP3 dependency](lame.md) cross-builds with GCC 16;
 encoding, Unicode tags and decoding passed a bounded installed check on CM5.
-The [x265 4.3 cross recipe](x265.md) also preserves its full package; CM5 NEON
+The [x265 4.4 cross recipe](x265.md) also preserves its full package; CM5 NEON
 and scalar streams decode independently to the exact source pixels.
 The complete [PulseAudio 17.0 package](pulseaudio.md), together with
 [TDB and libdaemon](audio-dependencies.md), now has cross-build and bounded CM5

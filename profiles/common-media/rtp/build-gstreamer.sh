@@ -164,7 +164,7 @@ end
 
 configure_installed_test_data = lambda do |base, source|
   next unless mode == 'cross' && File.basename(base) == 'gst-tests'
-  archive = 'gst-plugins-good-1.28.9.tar.xz'
+  archive = 'gst-plugins-good-1.28.10.tar.xz'
   relative = 'tests/check/meson.build'
   original = dependency_notice.call(archive, relative).b
   old = %q{  '-DGST_TEST_FILES_PATH="' + fsmod.as_posix(meson.current_source_dir()) + '/../files"',}
@@ -223,8 +223,8 @@ install_notices = lambda do |base, source_base, payload|
   end
   dependencies = []
   if %w[gst-bad gst-libav].include?(name)
-    copy.call('dependencies/x265/COPYING', dependency_notice.call('x265_4.3.tar.gz', 'COPYING'))
-    dependencies << {'archive' => 'x265_4.3.tar.gz', 'sha256' => pins.fetch('x265_4.3.tar.gz').fetch('sha256'), 'url' => pins.fetch('x265_4.3.tar.gz').fetch('url')}
+    copy.call('dependencies/x265/COPYING', dependency_notice.call('x265_4.4.tar.gz', 'COPYING'))
+    dependencies << {'archive' => 'x265_4.4.tar.gz', 'sha256' => pins.fetch('x265_4.4.tar.gz').fetch('sha256'), 'url' => pins.fetch('x265_4.4.tar.gz').fetch('url')}
   end
   if name == 'gst-libav'
     %w[COPYING.GPLv2 COPYING.GPLv3 COPYING.LGPLv2.1 COPYING.LGPLv3 LICENSE.md].each do |file|
@@ -233,7 +233,7 @@ install_notices = lambda do |base, source_base, payload|
     dependencies << {'archive' => 'ffmpeg-9.1.tar.xz', 'sha256' => pins.fetch('ffmpeg-9.1.tar.xz').fetch('sha256'), 'url' => pins.fetch('ffmpeg-9.1.tar.xz').fetch('url')}
   end
   notice = "Original source copyrights and licence texts are retained.\nSOURCE records the verified archive and selected patch inputs.\n"
-  notice += "The selected x265 module links x265 4.3 under GPL-2.0-or-later.\nThe upstream x265 plugin reports GPL for this linked module.\n" if name == 'gst-bad'
+  notice += "The selected x265 module links x265 4.4 under GPL-2.0-or-later.\nThe upstream x265 plugin reports GPL for this linked module.\n" if name == 'gst-bad'
   if name == 'gst-libav'
     notice += "The wrapper retains its upstream LGPL COPYING text.\nThis profile links FFmpeg 9.1 built with --enable-gpl, --enable-version3 and x265.\nThe selected FFmpeg libraries are GPL-3.0-or-later; x265 is GPL-2.0-or-later.\nGST_LIBAV_ENABLE_GPL makes this linked plugin report GPL.\nThe upstream wrapper licence does not describe the complete linked profile.\nDependency COPYING texts are retained below dependencies/.\n"
   end
@@ -401,14 +401,14 @@ components = [
  ['libffi', 'libffi-3.8.3.tar.gz', ffi_recipe, :configure, ['--disable-multi-os-directory', '--includedir=' + prefix + '/include', '--disable-static']],
  ['pcre2', 'pcre2-10.49.tar.gz', pkgsrc + '/devel/pcre2', :configure, ['--enable-pcre2-16', '--enable-pcre2-32', '--disable-jit', '--disable-static', '--enable-pcre2grep-libz', '--enable-pcre2grep-libbz2']],
  ['glib', 'glib-2.90.2.tar.xz', pkgsrc + '/devel/glib2', :meson, ['-Dtests=false', '-Dinstalled_tests=false', '-Dintrospection=disabled', '-Ddtrace=disabled', '-Dglib_debug=disabled', '-Dlibmount=disabled', '-Dsysprof=disabled', '-Dselinux=disabled', '-Dlibelf=disabled', '-Ddocumentation=false', '-Dman-pages=disabled', '-Dnls=enabled', '-Dlocalstatedir=/var', '-Druntime_dir=/var/run']],
- ['gstreamer', 'gstreamer-1.28.9.tar.xz', pkgsrc + '/multimedia/gstreamer1', :meson, ['-Dtools=enabled', '-Dcheck=enabled', '-Dtests=disabled', '-Dexamples=disabled', '-Dbenchmarks=disabled', '-Dintrospection=disabled', '-Dptp-helper=disabled', '-Dcoretracers=enabled', '-Dnls=enabled']],
- ['gst-base', 'gst-plugins-base-1.28.9.tar.xz', pkgsrc + '/multimedia/gst-plugins1-base', :meson, ['-Dapp=enabled', '-Dvideoconvertscale=enabled', '-Dvideotestsrc=enabled', '-Dtypefind=enabled', '-Drawparse=enabled', '-Dgio=enabled', '-Dgio-typefinder=enabled', '-Dintrospection=disabled', '-Dorc=disabled', '-Dtools=enabled']],
- ['gst-good', 'gst-plugins-good-1.28.9.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']],
- ['gst-bad', 'gst-plugins-bad-1.28.9.tar.xz', pkgsrc + '/multimedia/gst-plugins1-bad', :meson, ['-Dvideoparsers=enabled', '-Dx265=enabled', '-Dgpl=enabled', '-Dintrospection=disabled', '-Dorc=disabled']],
- ['gst-libav', 'gst-libav-1.28.9.tar.xz', pkgsrc + '/multimedia/gst-plugins1-libav', :meson, []],
+ ['gstreamer', 'gstreamer-1.28.10.tar.xz', pkgsrc + '/multimedia/gstreamer1', :meson, ['-Dtools=enabled', '-Dcheck=enabled', '-Dtests=disabled', '-Dexamples=disabled', '-Dbenchmarks=disabled', '-Dintrospection=disabled', '-Dptp-helper=disabled', '-Dcoretracers=enabled', '-Dnls=enabled']],
+ ['gst-base', 'gst-plugins-base-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-base', :meson, ['-Dapp=enabled', '-Dvideoconvertscale=enabled', '-Dvideotestsrc=enabled', '-Dtypefind=enabled', '-Drawparse=enabled', '-Dgio=enabled', '-Dgio-typefinder=enabled', '-Dintrospection=disabled', '-Dorc=disabled', '-Dtools=enabled']],
+ ['gst-good', 'gst-plugins-good-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']],
+ ['gst-bad', 'gst-plugins-bad-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-bad', :meson, ['-Dvideoparsers=enabled', '-Dx265=enabled', '-Dgpl=enabled', '-Dintrospection=disabled', '-Dorc=disabled']],
+ ['gst-libav', 'gst-libav-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-libav', :meson, []],
  # Select this component explicitly. Build the unchanged upstream test units
  # against the installed SDK. Do not rebuild or install another plugin copy.
- ['gst-tests', 'gst-plugins-good-1.28.9.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson_tests, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']]
+ ['gst-tests', 'gst-plugins-good-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson_tests, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']]
 ]
 if ENV['COMPONENTS']
   selected = ENV['COMPONENTS'].split(',')
