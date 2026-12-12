@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.57 2026/09/11 10:28:35 adam Exp $
 
-DISTNAME=	filelock-4.3.2
+DISTNAME=	filelock-4.5.2
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	devel python
 MASTER_SITES=	${MASTER_SITE_PYPI:=f/filelock/}
@@ -8,7 +8,7 @@ MASTER_SITES=	${MASTER_SITE_PYPI:=f/filelock/}
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://github.com/tox-dev/filelock
 COMMENT=	Platform independent file lock
-LICENSE=	unlicense
+LICENSE=	mit
 
 TOOL_DEPENDS+=	${PYPKGPREFIX}-hatch-fancy-pypi-readme>=25.1:../../devel/py-hatch-fancy-pypi-readme
 TOOL_DEPENDS+=	${PYPKGPREFIX}-python-sbom>=0.1.2:../../devel/py-python-sbom
