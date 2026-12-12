@@ -141,6 +141,7 @@ qt6/qml/org/kde/kirigami/controls/private/globaltoolbar/ToolBarPageHeader.qml
 qt6/qml/org/kde/kirigami/controls/qmldir
 qt6/qml/org/kde/kirigami/delegates/CheckSubtitleDelegate.qml
 qt6/qml/org/kde/kirigami/delegates/IconTitleSubtitle.qml
+qt6/qml/org/kde/kirigami/delegates/IconTitleSubtitleWithActions.qml
 qt6/qml/org/kde/kirigami/delegates/KirigamiDelegates.qmltypes
 qt6/qml/org/kde/kirigami/delegates/RadioSubtitleDelegate.qml
 qt6/qml/org/kde/kirigami/delegates/SubtitleDelegate.qml
@@ -168,6 +169,7 @@ qt6/qml/org/kde/kirigami/forms/private/cards/FormAction.qml
 qt6/qml/org/kde/kirigami/forms/private/cards/FormEntry.qml
 qt6/qml/org/kde/kirigami/forms/private/cards/FormGroup.qml
 qt6/qml/org/kde/kirigami/forms/private/cards/FormSeparator.qml
+qt6/qml/org/kde/kirigami/forms/private/cards/GridFormGroup.qml
 qt6/qml/org/kde/kirigami/forms/private/cards/KirigamiFormsPrivateCards.qmltypes
 qt6/qml/org/kde/kirigami/forms/private/cards/kde-qmlmodule.version
 qt6/qml/org/kde/kirigami/forms/private/cards/libKirigamiFormsPrivateCardsplugin.so
@@ -177,6 +179,7 @@ qt6/qml/org/kde/kirigami/forms/private/flat/FormAction.qml
 qt6/qml/org/kde/kirigami/forms/private/flat/FormEntry.qml
 qt6/qml/org/kde/kirigami/forms/private/flat/FormGroup.qml
 qt6/qml/org/kde/kirigami/forms/private/flat/FormSeparator.qml
+qt6/qml/org/kde/kirigami/forms/private/flat/GridFormGroup.qml
 qt6/qml/org/kde/kirigami/forms/private/flat/KirigamiFormsPrivateFlat.qmltypes
 qt6/qml/org/kde/kirigami/forms/private/flat/kde-qmlmodule.version
 qt6/qml/org/kde/kirigami/forms/private/flat/libKirigamiFormsPrivateFlatplugin.so
@@ -186,6 +189,7 @@ qt6/qml/org/kde/kirigami/forms/private/templates/FormAction.qml
 qt6/qml/org/kde/kirigami/forms/private/templates/FormEntry.qml
 qt6/qml/org/kde/kirigami/forms/private/templates/FormGroup.qml
 qt6/qml/org/kde/kirigami/forms/private/templates/FormSeparator.qml
+qt6/qml/org/kde/kirigami/forms/private/templates/GridFormGroup.qml
 qt6/qml/org/kde/kirigami/forms/private/templates/KirigamiFormsPrivateTemplates.qmltypes
 qt6/qml/org/kde/kirigami/forms/private/templates/kde-qmlmodule.version
 qt6/qml/org/kde/kirigami/forms/private/templates/libKirigamiFormsPrivateTemplatesplugin.so
