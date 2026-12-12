@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.40 2026/08/06 19:11:11 adam Exp $
 
-BLAKE2s (gst-rtsp-server-1.28.10.tar.xz) = ff1cdbad4d3ada9ee9814afa49dd6b35437e7580937803b36e42c464ae58b4fd
-SHA512 (gst-rtsp-server-1.28.10.tar.xz) = 54fab1e05409e4d6dddf83a101c882253de4035b18296b7099252f3a9de3f45ac2dfd88a3b0a227f58fcc4204488cdeec9d8eb494ce5f132f65c89dea4cbd1b3
-Size (gst-rtsp-server-1.28.10.tar.xz) = 314908 bytes
+BLAKE2s (gst-rtsp-server-1.28.9.tar.xz) = cd77b60b0e4b1d97573dcb5db81e995e7dcc90e5560708f158d64c6d52c72899
+SHA512 (gst-rtsp-server-1.28.9.tar.xz) = 83a4a49632ea26e49e8f167950aceb8ea1361c7f05106b43ce7fdb4f2de07491a57cae1b47b658e9dab6c16936fc97021d257aa8a6f921294d54dd4cfeb35005
+Size (gst-rtsp-server-1.28.9.tar.xz) = 310464 bytes

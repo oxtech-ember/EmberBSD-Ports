@@ -1,5 +1,5 @@
 $NetBSD: distinfo,v 1.78 2026/08/06 19:11:11 adam Exp $
 
-BLAKE2s (gst-plugins-ugly-1.28.10.tar.xz) = a728922e03ca416956a6b3739244ae49525d935a0ca791385e3c2065c0fe6fe1
-SHA512 (gst-plugins-ugly-1.28.10.tar.xz) = 054b57cb7b29b7f3cbe922327aa82ff52e6967e0fd3124fe6bd40570077d02979c907df17b370d6daf31cdcb13bbfb5fe65a30fc10cab0f23b7e939b7a2fdebb
-Size (gst-plugins-ugly-1.28.10.tar.xz) = 255720 bytes
+BLAKE2s (gst-plugins-ugly-1.28.9.tar.xz) = 1fe60b851e6b1386493c2fe16566aca526c2cfabe99c959b872cd624197bb435
+SHA512 (gst-plugins-ugly-1.28.9.tar.xz) = 0b7561b7695f319c02f97e5394fc2de84a65b9efb54c1456eee8576498df76ed90f24f17db12ef54005261875a520556c872123fb0060f82d6db6cd08466c424
+Size (gst-plugins-ugly-1.28.9.tar.xz) = 251820 bytes
