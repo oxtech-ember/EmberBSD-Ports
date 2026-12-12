@@ -35,6 +35,7 @@ LDFLAGS.SunOS+=	-lsocket
 .include "../../sysutils/kf6-kdbusaddons/buildlink3.mk"
 .include "../../sysutils/kf6-solid/buildlink3.mk"
 .include "../../textproc/kf6-kcompletion/buildlink3.mk"
+.include "../../textproc/libxml2/buildlink3.mk"
 .include "../../x11/kf6-kconfigwidgets/buildlink3.mk"
 .include "../../x11/kf6-kguiaddons/buildlink3.mk"
 .include "../../x11/kf6-kitemviews/buildlink3.mk"
