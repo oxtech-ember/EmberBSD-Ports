@@ -16,7 +16,7 @@ done
 mkdir -p "$out/first" "$out/reinstalled" "$out/upstream" "$out/controls"
 install_packages()
 {
-    for package in eigen3-5.0.1 boost-headers-1.92.0 boost-libs-1.92.0 compiler-rt-23.1.4nb9 lz4-1.11.1 flann-lib-1.9.2 pcl-1.15.1nb1; do
+    for package in eigen3-5.0.1 boost-headers-1.93.0 boost-libs-1.93.0 compiler-rt-23.1.4nb9 lz4-1.11.1 flann-lib-1.9.2 pcl-1.15.1nb1; do
         pkg_add "$packages/$package.tgz"
     done
 }
@@ -39,8 +39,8 @@ for library in libpcl_surface.so.1.15 libpcl_segmentation.so.1.15; do
     grep -F "/usr/pkg/lib/$library" "$out/pcl-expanded-contract-linkage.txt" > /dev/null
 done
 grep -F /usr/pkg/gcc16/lib/libatomic.so.3 "$out/atomic-contract-linkage.txt" > /dev/null
-grep -F /usr/pkg/lib/libboost_iostreams.so.1.92.0 "$out/boost-iostreams-contract-linkage.txt" > /dev/null
-grep -F /usr/pkg/lib/libboost_random.so.1.92.0 "$out/boost-iostreams-contract-linkage.txt" > /dev/null
+grep -F /usr/pkg/lib/libboost_iostreams.so.1.93.0 "$out/boost-iostreams-contract-linkage.txt" > /dev/null
+grep -F /usr/pkg/lib/libboost_random.so.1.93.0 "$out/boost-iostreams-contract-linkage.txt" > /dev/null
 for binary in pcl-matrix-check lz4-zero-buffers boost-iostreams-contract atomic-contract; do
     "$tests/$binary" > "$out/$binary.log" 2>&1
 done

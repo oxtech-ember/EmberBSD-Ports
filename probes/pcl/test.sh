@@ -73,7 +73,7 @@ done
 # FLANN's C++ API uses templates. Its installed CMake target is checked by the
 # consumer configuration; the empty wrapper DSO need not become DT_NEEDED.
 grep -F "$common/lib/liblz4.so" "$work/logs/lz4-zero-buffers-linkage.txt" >/dev/null
-for library in libboost_iostreams.so.1.92.0 libboost_random.so.1.92.0; do
+for library in libboost_iostreams.so.1.93.0 libboost_random.so.1.93.0; do
     grep -F "$common/lib/$library" "$work/logs/boost-iostreams-contract-linkage.txt" >/dev/null
 done
 for binary in pcl-contract pcl-expanded-contract boost-iostreams-contract; do

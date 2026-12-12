@@ -18,8 +18,8 @@ done
 install_packages()
 {
     pkg_add "$packages/eigen3-5.0.1.tgz"
-    pkg_add "$packages/boost-headers-1.92.0.tgz"
-    pkg_add "$packages/boost-libs-1.92.0.tgz"
+    pkg_add "$packages/boost-headers-1.93.0.tgz"
+    pkg_add "$packages/boost-libs-1.93.0.tgz"
     pkg_add "$packages/ompl-2.0.2.tgz"
 }
 install_packages > "$out/install.log" 2>&1
@@ -30,9 +30,9 @@ done
 ldd "$tests/ompl-contract" > "$out/contract-linkage.txt"
 ldd "$tests/ember-ompl-path" > "$out/example-linkage.txt"
 ldd "$tests/ompl-dependency-contract" > "$out/dependency-linkage.txt"
-grep -F /usr/pkg/lib/libboost_program_options.so.1.92.0 "$out/dependency-linkage.txt" > /dev/null
+grep -F /usr/pkg/lib/libboost_program_options.so.1.93.0 "$out/dependency-linkage.txt" > /dev/null
 for linkage in "$out/contract-linkage.txt" "$out/example-linkage.txt"; do
-    for library in /usr/pkg/lib/libompl.so.19 /usr/pkg/lib/libboost_serialization.so.1.92.0 \
+    for library in /usr/pkg/lib/libompl.so.19 /usr/pkg/lib/libboost_serialization.so.1.93.0 \
         /usr/pkg/gcc16/lib/libstdc++.so.7 /usr/pkg/gcc16/lib/libgcc_s.so.1; do
         grep -F "$library" "$linkage" > /dev/null
     done

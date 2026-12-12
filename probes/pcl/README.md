@@ -19,8 +19,8 @@ headers, libc and compiler runtime together. The acceptance package set is:
 | Package | Role |
 |---|---|
 | [eigen3 5.0.1](../../pkgsrc/math/eigen3) | Common Eigen headers and CMake interface |
-| boost-headers 1.92.0 (`devel/boost-headers`) | The common Boost headers |
-| boost-libs 1.92.0 (`devel/boost-libs`) | The common compiled Boost libraries, including Iostreams, Random and Serialization |
+| boost-headers 1.93.0 (`devel/boost-headers`) | The common Boost headers |
+| boost-libs 1.93.0 (`devel/boost-libs`) | The common compiled Boost libraries, including Iostreams, Random and Serialization |
 | [compiler-rt 23.1.4](../../pkgsrc/lang/compiler-rt) | The only libatomic (`clang_rt.atomic`) |
 | [lz4 1.11.1](../../pkgsrc/archivers/lz4) | Shared/static compression library and current CLI |
 | [flann-lib 1.9.2](../../pkgsrc/math/flann-lib) | Shared/static CPU C++ nearest-neighbor search |
@@ -31,7 +31,7 @@ with complete `gcc16` and `gcc16-libs` providers. A complete runtime keeps
 ownership of its own `libatomic`; it needs no second component package.
 
 The installed PCL configuration requests Boost System, Iostreams and
-Serialization. System is header-only in Boost 1.92.0. The common `boost-libs`
+Serialization. System is header-only in Boost 1.93.0. The common `boost-libs`
 package supplies Serialization, Iostreams, Random and their compiled closure,
 with the zlib, bzip2, lzma and zstd Iostreams backends. No private Eigen, Boost or OpenCV copy is introduced.
 

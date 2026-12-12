@@ -1,10 +1,10 @@
 # Boost cross build roles
 
-The common profiles retain the canonical Boost 1.92.0 provider. They use a
+The common profiles retain the canonical Boost 1.93.0 provider. They use a
 native `boost-jam` package to run b2 and the selected compiler wrappers to build
 target libraries: Clang by default, GCC16 when that override is selected. The source archive is
-[`boost_1_92_0.tar.bz2`](https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.bz2),
-SHA256 `5c1d40cb8e19adbf740a4ec2da35b3e58f3f5804b1dce44deb53df72193cbc6c`.
+[`boost_1_93_0.tar.bz2`](https://archives.boost.io/release/1.93.0/source/boost_1_93_0.tar.bz2),
+SHA256 `f398a9271c363c7a6bb51f57734db9226dd8a89be2bad6792ba906c9e5b0febb`.
 Upstream code retains the Boost Software License 1.0.
 
 The [pkgsrc patch](../patches/pkgsrc-boost-cross-target.patch) supplies
@@ -19,7 +19,7 @@ AArch64 uses ARM, 64-bit, AAPCS and ELF properties. amd64 uses x86, 64-bit,
 SysV and ELF properties. Other NetBSD cross architectures fail explicitly.
 Native builds and recursive native tool dependencies keep their original
 properties. Every library selected by the existing package stays selected.
-The library package is `boost-libs-1.92.0nb1`.
+The library package for new builds is `boost-libs-1.93.0`.
 
 The export installs every recipe first, including the canonical Boost recipes
 in `pkgsrc/`, and then applies the repair. Every consumer gets the same library
@@ -62,7 +62,7 @@ Boost source.
 python3.15 -B profiles/common-build-tools/tests/boost-jam-engine-toolset.py \
     --pkgsrc /absolute/export --bmake /absolute/host/bin/bmake \
     --shell /absolute/host/bin/mksh \
-    --engine-script /absolute/work/boost_1_92_0/tools/build/src/engine/build.sh \
+    --engine-script /absolute/work/boost_1_93_0/tools/build/src/engine/build.sh \
     --work /absolute/new-work
 ```
 
@@ -115,8 +115,8 @@ pkgsrc preparation. This regression covers the GCC16 override for AArch64;
 python3.15 -B profiles/common-build-tools/tests/boost-cross-target.py \
     --sdk-source /absolute/EmberBSD-SDK \
     --pkgsrc /absolute/export \
-    --archive /absolute/distfiles/boost_1_92_0.tar.bz2 \
-    --source /absolute/work/boost_1_92_0 \
+    --archive /absolute/distfiles/boost_1_93_0.tar.bz2 \
+    --source /absolute/work/boost_1_93_0 \
     --native-makeconf /absolute/native.conf \
     --cross-makeconf /absolute/cross.conf \
     --bmake /absolute/host/bin/bmake --b2 /absolute/host/bin/b2 \

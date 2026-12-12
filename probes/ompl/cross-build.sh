@@ -22,7 +22,7 @@ done
 # Eigen and Boost come from the common math/eigen3, devel/boost-headers and
 # devel/boost-libs packages installed in the sysroot.
 for file in share/eigen3/cmake/Eigen3Config.cmake include/boost/version.hpp \
-    lib/cmake/Boost-1.92.0/BoostConfig.cmake lib/libboost_serialization.so \
+    lib/cmake/Boost-1.93.0/BoostConfig.cmake lib/libboost_serialization.so \
     lib/libboost_program_options.so lib/libboost_unit_test_framework.so; do
     [ -f "$sysroot/usr/pkg/$file" ] || {
         echo "Missing common package file in the sysroot: $file" >&2; exit 2;

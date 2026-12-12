@@ -61,7 +61,7 @@ for tool in cmake ninja tar patch; do
     command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 for item in 'share/eigen3/cmake/Eigen3ConfigVersion.cmake:5.0.1' \
-    'lib/cmake/Boost-1.92.0/BoostConfigVersion.cmake:1.92.0' \
+    'lib/cmake/Boost-1.93.0/BoostConfigVersion.cmake:1.93.0' \
     'lib/cmake/flann/flann-config-version.cmake:1.9.2' \
     'lib/cmake/lz4/lz4ConfigVersion.cmake:1.11.1'; do
     file=${item%:*} version=${item##*:}
@@ -122,7 +122,7 @@ run pcl-configure cmake -S "$work/source" -B "$work/pcl-build" -G Ninja \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
     -DCMAKE_INSTALL_RPATH="$prefix/lib;$common/lib;$common/gcc16/lib" \
     -DEigen3_DIR="$common/share/eigen3/cmake" \
-    -DBoost_DIR="$common/lib/cmake/Boost-1.92.0" \
+    -DBoost_DIR="$common/lib/cmake/Boost-1.93.0" \
     -Dflann_DIR="$common/lib/cmake/flann" -Dlz4_DIR="$common/lib/cmake/lz4" \
     -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF \
     -DCMAKE_EXPORT_NO_PACKAGE_REGISTRY=ON

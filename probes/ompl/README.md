@@ -1,7 +1,7 @@
 # OMPL 2.0.2 path planning
 
 This profile supplies a shared C++ motion-planning library for EmberBSD.
-It uses GCC 16.2.0, Eigen 5.0.1 and Boost 1.92.0. RRTConnect routes a point
+It uses GCC 16.2.0, Eigen 5.0.1 and Boost 1.93.0. RRTConnect routes a point
 around a closed rectangle. An independent checker validates complete edges.
 Ports owns the library and packages. The [CSV application](https://github.com/oxtech-ember/EmberBSD-Examples/tree/main/robotics/ompl-path)
 belongs to Examples. See [validation](VALIDATION.md) and [provenance](PROVENANCE.md).
@@ -46,9 +46,9 @@ pkgsrc source recipes/buildlinks are provided; native pkgsrc compilation
 has not been accepted by this task.
 
 Create actual packages on the target with `scripts/package-cross-stage.sh`.
-Build-info must record exact dependencies. Boost libraries depend on
-`boost-headers-1.92.0`. OMPL depends on `eigen3-5.0.1`,
-`boost-headers-1.92.0` and `boost-libs-1.92.0`.
+Build-info must record exact dependencies. Use the common `boost-headers-1.93.0`
+and `boost-libs-1.93.0` for new packages and acceptance binaries.
+OMPL also depends on `eigen3-5.0.1`.
 Licenses and source receipts remain inside each package.
 
 `run-target.sh PACKAGES TESTS NEW_RESULTS` checks installation, registered

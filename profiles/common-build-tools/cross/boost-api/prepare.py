@@ -69,7 +69,7 @@ def main():
     inputs['compiler'] = dict(path=str(cxx), sha256=inventory.sha256_file(cxx.resolve()), version=run('compiler-identity', [cxx, '--version']))
     inputs['python'] = dict(path=sys.executable, version=sys.version, sha256=inventory.sha256_file(Path(sys.executable).resolve()))
     inputs['cmake'] = dict(path=str(cmake), sha256=inventory.sha256_file(cmake), version=run('cmake-version', [cmake, '--version']))
-    selected = ('boost-headers-1.92.0', 'boost-libs-1.92.0nb1', 'icu-79.1nb1', 'icu-devel-79.1nb1', 'gcc16-runtime-16.2.0nb3')
+    selected = ('boost-headers-1.93.0', 'boost-libs-1.93.0', 'icu-79.1nb1', 'icu-devel-79.1nb1', 'gcc16-runtime-16.2.0nb3')
     inputs['packages'] = {}
     for name in selected:
         archive = packages / (name + '.tgz')
@@ -147,7 +147,7 @@ def main():
         if not candidates:
             raise ValueError('Missing consumer runtime provider: ' + needed)
         visit(candidates[0])
-    required = [sysroot / 'usr/pkg/gcc16/lib/libstdc++.so.7', sysroot / 'usr/pkg/gcc16/lib/libgcc_s.so.1', *(sysroot / 'usr/pkg/lib' / ('libboost_' + name + '.so.1.92.0') for name in ('locale', 'filesystem', 'thread', 'unit_test_framework'))]
+    required = [sysroot / 'usr/pkg/gcc16/lib/libstdc++.so.7', sysroot / 'usr/pkg/gcc16/lib/libgcc_s.so.1', *(sysroot / 'usr/pkg/lib' / ('libboost_' + name + '.so.1.93.0') for name in ('locale', 'filesystem', 'thread', 'unit_test_framework'))]
     required_targets = ['/' + str(path.resolve(strict=True).relative_to(sysroot)) for path in required]
     if any(target not in libraries for target in required_targets):
         raise ValueError('Required installed providers are absent from the consumer closure.')

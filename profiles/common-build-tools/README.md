@@ -222,7 +222,7 @@ The [ICU package policy](cross/icu.md) keeps native packaging complete
 and separates cross runtime files from an exact matching target SDK on the
 development host. Target package and runtime acceptance remain separate.
 
-The [Boost cross roles](cross/boost.md) keep one canonical 1.92.0 provider.
+The [Boost cross roles](cross/boost.md) keep one canonical 1.93.0 provider.
 Native b2 uses the selected target GCC wrappers and explicit NetBSD ABI
 properties. Native engine and complete GCC16 AArch64 packages pass, including
 ICU build integration, causal source graphs and three assembly objects. The

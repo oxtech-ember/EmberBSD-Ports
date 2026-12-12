@@ -121,7 +121,7 @@ run()
 }
 : "${CERES_PREFIX:?Set the common Ceres 2.2.0 prefix}"
 require_prefix ceres "$CERES_PREFIX"
-# Boost 1.92.0 comes from the common cross sysroot (/usr/pkg); set
+# Boost 1.93.0 comes from the common cross sysroot (/usr/pkg); set
 # BOOST_PREFIX only when a private prefix provides the same selected version.
 dependency_prefixes="$EIGEN_PREFIX;$OPENCV_PREFIX;$CERES_PREFIX"
 if [ "${BOOST_PREFIX+x}" = x ]; then
@@ -217,7 +217,7 @@ done
 cp "$recipe/tests/accept.sh" "$accept/accept.sh"
 chmod +x "$accept/accept.sh"
 {
-    printf 'Boost 1.92.0 components from %s/usr/pkg/lib\n' "$CROSS_SYSROOT"
+    printf 'Boost 1.93.0 components from %s/usr/pkg/lib\n' "$CROSS_SYSROOT"
     ls "$accept"
     ls "$accept/lib"
 } > "$work/logs/accept-manifest.txt"

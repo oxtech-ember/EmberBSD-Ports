@@ -36,7 +36,7 @@ cat "$work/logs/contracts.txt"
 [ "$status" = 0 ] || exit "$status"
 if [ "$(uname -s)" = NetBSD ]; then
     ldd "$work/test-build/ompl-contract" > "$work/logs/installed-linkage.txt"
-    for library in "$prefix/lib/libompl.so" "$boost/lib/libboost_serialization.so.1.92.0" \
+    for library in "$prefix/lib/libompl.so" "$boost/lib/libboost_serialization.so.1.93.0" \
         /usr/pkg/gcc16/lib/libstdc++.so.7 /usr/pkg/gcc16/lib/libgcc_s.so.1; do
         grep -F "$library" "$work/logs/installed-linkage.txt" >/dev/null
     done

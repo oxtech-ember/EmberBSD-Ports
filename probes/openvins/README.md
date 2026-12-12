@@ -1,7 +1,7 @@
 # OpenVINS offline estimator source probe
 
 Prepare OpenVINS **v2.7** with current common Eigen 5.0.1, OpenCV 5.0.0,
-Boost 1.92.0 and Ceres 2.2.0. The recipe builds the upstream ROS-free shared
+Boost 1.93.0 and Ceres 2.2.0. The recipe builds the upstream ROS-free shared
 estimator and installed headers. It preserves the
 accepted upstream Ceres Manifold backport and local dependency adaptations.
 See [provenance](PROVENANCE.md), [archive pin](sources.tsv) and [license](LICENSE).
@@ -28,7 +28,7 @@ sh probes/openvins/test.sh /absolute/new-openvins-work
 ```
 
 Omit the final cache argument to download the pinned archive. Set `BOOST_PREFIX`
-to an absolute Boost 1.92.0 installation only when a private prefix replaces
+to an absolute Boost 1.93.0 installation only when a private prefix replaces
 the common cross sysroot copy; the consumer records and reuses that prefix. A new absolute
 work path is required. The archive is hashed before extraction; the large
 unused `ov_data` dataset is excluded. Build/install files stay under that work

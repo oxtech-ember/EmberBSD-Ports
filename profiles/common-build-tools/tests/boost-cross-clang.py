@@ -46,10 +46,12 @@ def main():
         result = subprocess.run(argv + query, cwd=tree / 'devel/boost-headers',
                                 check=True, capture_output=True, text=True)
         value = dict(zip(KEYS, result.stdout.splitlines()))
-        assert value['PKGSRC_COMPILER'].split()[0] == 'clang', value
+        compiler = value['PKGSRC_COMPILER'].split()
+        assert compiler in (['clang'], ['ccache', 'clang']), value
         assert value['BOOST_TOOLSET'] == 'clang', value
         assert not value['PKG_FAIL_REASON'], value['PKG_FAIL_REASON']
         flags = shlex.split(value['BJAM_BUILD'])
+        assert value['MACHINE_ARCH'] in ('aarch64', 'x86_64'), value
         wanted = {'target-os=netbsd', 'address-model=64', 'binary-format=elf'}
         wanted.update(('architecture=arm', 'abi=aapcs') if value['MACHINE_ARCH'] == 'aarch64'
                       else ('architecture=x86', 'abi=sysv'))

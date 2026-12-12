@@ -29,7 +29,7 @@ crt=$sysroot/usr/pkg/gcc16/lib/gcc/aarch64--netbsd/16.2.0
 runtime=$sysroot/usr/pkg/gcc16/lib
 headers=$sysroot/usr/pkg/gcc16/include/c++
 [ -f "$crt/crtbeginS.o" ] && [ -f "$runtime/libstdc++.so.7" ] && [ -f "$runtime/libatomic.so.3" ]
-for config in share/eigen3/cmake/Eigen3Config.cmake lib/cmake/Boost-1.92.0/BoostConfig.cmake lib/cmake/flann/flann-config.cmake lib/cmake/lz4/lz4Config.cmake; do
+for config in share/eigen3/cmake/Eigen3Config.cmake lib/cmake/Boost-1.93.0/BoostConfig.cmake lib/cmake/flann/flann-config.cmake lib/cmake/lz4/lz4Config.cmake; do
     [ -f "$sysroot/usr/pkg/$config" ]
 done
 unset GCC_EXEC_PREFIX COMPILER_PATH LIBRARY_PATH CPATH CPLUS_INCLUDE_PATH C_INCLUDE_PATH
@@ -66,7 +66,7 @@ cmake -S "$out/source" -B "$out/build" -G Ninja -C "$recipe/features.cmake" \
     -DCMAKE_TOOLCHAIN_FILE="$out/toolchain.cmake" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr/pkg -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/usr/pkg \
     -DEigen3_DIR="$sysroot/usr/pkg/share/eigen3/cmake" \
-    -DBoost_DIR="$sysroot/usr/pkg/lib/cmake/Boost-1.92.0" -Dflann_DIR="$sysroot/usr/pkg/lib/cmake/flann" \
+    -DBoost_DIR="$sysroot/usr/pkg/lib/cmake/Boost-1.93.0" -Dflann_DIR="$sysroot/usr/pkg/lib/cmake/flann" \
     -DBUILD_global_tests=ON -DGTEST_SRC_DIR="$out/gtest/googletest" -DGTEST_INCLUDE_DIR="$out/gtest/googletest/include" \
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
     '-DCMAKE_INSTALL_RPATH=/usr/pkg/lib;/usr/pkg/gcc16/lib' > "$out/logs/configure.log" 2>&1

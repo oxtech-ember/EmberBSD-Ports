@@ -1,6 +1,6 @@
 # Installed Boost API consumer
 
-This consumer uses the normal installed Boost 1.92.0 headers and shared
+This consumer uses the normal installed Boost 1.93.0 headers and shared
 libraries. It finds their installed CMake packages. Boost.System is header
 only. The binary links Boost.Locale, Filesystem, Thread and Unit Test Framework.
 Locale tests select the ICU backend explicitly.
@@ -45,8 +45,8 @@ the recorded closure. It requires the four Boost libraries, common C++ runtime
 and exactly one GCC unwind runtime. This is a focused installed API test; it
 does not replace the full upstream Boost test suite or establish KiCad acceptance.
 
-An actual GCC16 AArch64 configure and build through these installed imported
-targets passes. The helper verifies the complete selected package payloads
+The recorded GCC16 AArch64 configure and build used the installed imported
+targets of Boost 1.92.0. The helper verifies the complete selected package payloads
 and records 18 runtime providers. The runtime search path is
 `/usr/pkg/gcc16/lib:/usr/pkg/lib`. Target execution remains a separate gate.
 

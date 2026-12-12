@@ -100,12 +100,12 @@ int main()
     static_assert(EIGEN_MAJOR_VERSION == 5 && EIGEN_MINOR_VERSION == 0 &&
                       EIGEN_PATCH_VERSION == 1,
                   "Eigen 5.0.1 required");
-    static_assert(BOOST_VERSION == 109200, "Boost 1.92.0 required");
+    static_assert(BOOST_VERSION == 109300, "Boost 1.93.0 required");
     try {
         numerical_contract();
         serialization_contract();
         options_contract();
-        std::cout << "PASS Eigen 5.0.1 dense/sparse residuals; Boost 1.92.0 "
+        std::cout << "PASS Eigen 5.0.1 dense/sparse residuals; Boost 1.93.0 "
                      "state-vector serialization, parsed options and shared-library exceptions\n";
     } catch (const std::exception &error) {
         std::cerr << "FAIL common dependencies: " << error.what() << '\n';

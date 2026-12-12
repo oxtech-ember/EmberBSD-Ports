@@ -55,8 +55,8 @@ target_link_libraries(lz4-zero-buffers PRIVATE LZ4::lz4_shared)
 add_test(NAME lz4-zero-buffers COMMAND lz4-zero-buffers)
 set_tests_properties(lz4-zero-buffers PROPERTIES TIMEOUT 10)
 
-set(Boost_DIR "${BOOST_PREFIX}/lib/cmake/Boost-1.92.0")
-find_package(Boost 1.92.0 EXACT CONFIG REQUIRED COMPONENTS iostreams random serialization
+set(Boost_DIR "${BOOST_PREFIX}/lib/cmake/Boost-1.93.0")
+find_package(Boost 1.93.0 EXACT CONFIG REQUIRED COMPONENTS iostreams random serialization
   NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH PATHS "${Boost_DIR}")
 require_library(Boost::iostreams "${BOOST_PREFIX}")
 require_library(Boost::random "${BOOST_PREFIX}")

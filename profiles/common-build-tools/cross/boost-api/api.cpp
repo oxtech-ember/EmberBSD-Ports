@@ -40,7 +40,7 @@ BOOST_GLOBAL_FIXTURE(LibraryInventory);
 
 BOOST_AUTO_TEST_CASE(system_error_contract)
 {
-    BOOST_TEST(BOOST_VERSION == 109200);
+    BOOST_TEST(BOOST_VERSION == 109300);
     const auto code = boost::system::errc::make_error_code(
         boost::system::errc::permission_denied);
     BOOST_TEST(code.value() == EACCES);
