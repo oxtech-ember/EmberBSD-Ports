@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.17 2026/01/25 23:11:06 wiz Exp $
+
+BLAKE2s (pycparser-3.12.tar.gz) = 97bb989e2d3376ec7eb5fae38dba4fee7ead10cded2bf5692b413edfb0d22b52
+SHA512 (pycparser-3.12.tar.gz) = 59ff647f5e902b275b53e9abfad84d1791832be49800ffda82115dd12d0fa780800c163cb12109e247bc6507fa9d58a585edf46e7a614e820c8d0b4335d60a06
+Size (pycparser-3.12.tar.gz) = 158785 bytes
