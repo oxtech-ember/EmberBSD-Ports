@@ -66,6 +66,7 @@ textproc/icu
 textproc/py-markupsafe
 textproc/py-yaml
 archivers/lzo
+archivers/py-brotli
 cad/ng-spice
 cad/ng-spice-shared
 cad/occt
