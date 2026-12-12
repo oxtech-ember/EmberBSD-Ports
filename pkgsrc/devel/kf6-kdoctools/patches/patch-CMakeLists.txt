@@ -2,9 +2,22 @@ $NetBSD$
 
 Origin: EmberBSD contributors (AI-assisted).
 Resolve data and tools within the selected installation during relocation.
+Configure the language entities before the first check for translated manuals.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
+@@ -111,2 +111,5 @@
+
++add_subdirectory(common)
++add_subdirectory(docs)
++add_subdirectory(src)
+ if (KF6I18n_FOUND)
+@@ -115,5 +118,2 @@
+ endif()
+-add_subdirectory(common)
+-add_subdirectory(docs)
+-add_subdirectory(src)
+ if (BUILD_TESTING)
 @@ -147,6 +147,12 @@
    COMPONENT Devel
  )

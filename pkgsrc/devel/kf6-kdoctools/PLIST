@@ -14,6 +14,10 @@ ${PLIST.generators}lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake
 ${PLIST.generators}lib/libKF6DocTools.so
 ${PLIST.generators}lib/libKF6DocTools.so.6
 ${PLIST.generators}lib/libKF6DocTools.so.${PKGVERSION}
+man/ar/man1/checkXML6.1
+man/ar/man1/meinproc6.1
+man/ar/man7/kf6options.7
+man/ar/man7/qt6options.7
 man/ca/man1/checkXML6.1
 man/ca/man1/meinproc6.1
 man/ca/man7/kf6options.7
