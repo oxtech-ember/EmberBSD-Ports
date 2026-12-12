@@ -1,0 +1,20 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted).
+With USE_SHARED_BROTLI=1 the extension links the shared C libraries
+brotlienc and brotlidec and uses no C++ symbol. Upstream still adds
+-lstdc++, which the EmberBSD Clang driver links as the LLVM libc++ from
+/usr/pkg/llvm/lib. The module would then need libcxx, libcxxabi and
+libunwind at runtime without declaring them. Do not link the C++ runtime.
+
+--- src/brotlicffi/_build.py
++++ src/brotlicffi/_build.py
+@@ -11,8 +11,6 @@
+ else:
+     libraries = ['brotlienc', 'brotlidec']
+ 
+-    if 'win32' not in str(sys.platform).lower():
+-        libraries.append('stdc++')
+ 
+ 
+ ffi.set_source(

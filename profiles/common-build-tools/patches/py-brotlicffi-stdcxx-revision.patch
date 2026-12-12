@@ -1,0 +1,10 @@
+--- a/archivers/py-brotlicffi/Makefile
++++ b/archivers/py-brotlicffi/Makefile
+@@ -2,6 +2,7 @@
+ 
+ DISTNAME=	brotlicffi-1.2.1.0
+ PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
++PKGREVISION=	1
+ CATEGORIES=	archivers python
+ MASTER_SITES=	${MASTER_SITE_PYPI:=b/brotlicffi/}
+ 
