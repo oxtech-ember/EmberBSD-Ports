@@ -120,13 +120,14 @@ case "$target" in
                 PKGNAME) echo "$name" ;;
                 WRKDIR) echo "$work" ;;
                 WRKOBJDIR) echo "$out/work" ;;
+                PACKAGES) echo "$packages" ;;
                 PKGBASE) echo "$base" ;;
                 PKGVERSION_NOREV) version=${name#"$base"-}; echo "${version%nb*}" ;;
                 PKGFILE) echo "$out/packages/All/$name.tgz" ;;
                 PKG_SKIP_REASON) echo ;;
                 .MAKE.MAKEFILES) echo "$dir/Makefile" ;;
                 .CURDIR) echo "$dir" ;;
-                _EMBER_PROVIDER_OPTIONS) echo ;;
+                _EMBER_PROVIDER_OPTIONS|_EMBER_TARGET_COMPILER_ID) echo ;;
                 LLVM_VERSION) echo 23.1.4 ;;
                 WRKSRC) echo "$out/work/llvm-project-23.1.4/llvm" ;;
                 DISTNAME) echo llvm-project-23.1.4.src ;;
