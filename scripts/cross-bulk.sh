@@ -91,7 +91,13 @@ esac
 unset CROSS_BULK_RETIRE_STAGE
 # Only the scheduler reads the SDK selection. Keep its path out of the
 # package environment and the cache identity derived from that environment.
-unset binary_selection_file
+unset binary_selection_file install_leaves
+install_leaves=${CROSS_BULK_INSTALL_LEAVES:-no}
+unset CROSS_BULK_INSTALL_LEAVES
+case "$install_leaves" in
+    yes|no) ;;
+    *) echo 'CROSS_BULK_INSTALL_LEAVES must be yes or no' >&2; exit 2 ;;
+esac
 binary_selection_file=${CROSS_BULK_BINARY_INSTALLED:-}
 unset CROSS_BULK_BINARY_INSTALLED CROSS_BULK_PKG_ADD_JOB
 stage_lock_data=${CROSS_BULK_STAGE_LOCKS:-}
@@ -1301,7 +1307,8 @@ stage_supervise()
     if [ "$stage_mode" = build ]; then
         # A signal to the state owner must reach its trap while the supervisor runs.
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
-            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" < /dev/null &
+            CROSS_BULK_INSTALL_LEAVES="$install_leaves" CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" \
+            CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" < /dev/null &
         stage_pid=$!
         while :; do
             stage_status=0
@@ -3640,11 +3647,13 @@ build()
     job=0
     # The native nodes that a target package needs as a tool.
     awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
-    # Leaves: target packages that no other package of this order needs.
-    # They are only packaged; an order that needs one installs its archive.
-    awk '$1 != $2 { needed[$1] = 1 } { node[$2] = 1 }
-        END { for (n in node) if (!(n in needed) && n !~ /@native$/) print n }' "$build_edges" |
-        sort > "$run/leaves"
+    # Bulk publication needs archives for leaves. An SDK install must also
+    # put them in the target database, including on a cache hit.
+    if [ "$install_leaves" = no ]; then
+        awk '$1 != $2 { needed[$1] = 1 } { node[$2] = 1 }
+            END { for (n in node) if (!(n in needed) && n !~ /@native$/) print n }' "$build_edges" |
+            sort > "$run/leaves"
+    fi
     # Keep the results of an earlier run, but try its failures again.
     for list_name in failed blocked; do
         [ -s "$state/$list_name" ] && mv "$state/$list_name" "$state/$list_name.$stamp"
@@ -3834,7 +3843,9 @@ build()
                         node=$path
                         reported=
                         package_only=no
-                        ! grep -qFx "$node" "$run/leaves" || package_only=yes
+                        if [ "$install_leaves" = no ] && grep -qFx "$node" "$run/leaves"; then
+                            package_only=yes
+                        fi
                         trap '[ -n "$reported" ] || result "$budget_key" "failed $node build"' EXIT
                         build_one "$node"
                     ) < /dev/null > "$worker_log" 2>&1 &
