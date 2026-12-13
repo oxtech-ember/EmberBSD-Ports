@@ -180,6 +180,26 @@ def run_child(command, env):
 
 def run(fifo, jobs, command, safe, capped, engine):
     env = dict(os.environ)
+    if engine == 'cargo':
+        # cargo accepts -j after its subcommand. Keep the helper's arguments
+        # intact and use Cargo's environment for a capped or recursive build.
+        env.pop('CARGO_MAKEFLAGS', None)
+        env.pop('CARGO_BUILD_JOBS', None)
+        env.pop('MFLAGS', None)
+        env.pop('MAKEFLAGS', None)
+        if env.get(ACTIVE) == str(fifo):
+            env['CARGO_BUILD_JOBS'] = '1'
+            os.execvpe(command[0], command, env)
+        env[ACTIVE] = str(fifo)
+        capacity = int(env['EMBERBSD_BULK_WORKER_CAPACITY'])
+        shared = safe != 'no' and capped != 'yes'
+        limit = min(jobs, capacity) if safe != 'no' and not shared else 1
+        with tokens(fifo, limit) as taken:
+            if shared:
+                env['MAKEFLAGS'] = worker_makeflags(None, fifo)
+            else:
+                env['CARGO_BUILD_JOBS'] = str(taken)
+            return run_child(command, env)
     if engine == 'bmake':
         # The surrounding pkgsrc make can export descriptors closed at exec.
         for name in ('MAKEFLAGS', 'MFLAGS'):
@@ -216,7 +236,7 @@ def main():
     action.add_argument('safe')
     action.add_argument('capped', choices=('yes', 'no'))
     action.add_argument('sdk_source', type=Path)
-    action.add_argument('engine', choices=('ninja', 'gmake', 'bmake'))
+    action.add_argument('engine', choices=('ninja', 'gmake', 'bmake', 'cargo'))
     action.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.jobs < 1 or not args.fifo.is_absolute():

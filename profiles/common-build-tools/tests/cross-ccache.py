@@ -25,7 +25,10 @@ p.add_argument('--bmake', type=Path, required=True)
 p.add_argument('--work-parent', type=Path, required=True)
 p.add_argument('--bindings', nargs=2, type=Path, metavar=('FIRST', 'SECOND'),
                help='also compile a real object through two prepared Clang tool directories')
+p.add_argument('--sdk-source', type=Path, default=os.environ.get('EMBERBSD_SDK_SOURCE'))
 a = p.parse_args()
+if a.sdk_source:
+    sys.path.insert(0, str(a.sdk_source / 'src'))
 cross = Path(__file__).resolve().parents[1] / 'cross'
 text = (cross / 'mk.conf').read_text()
 start = text.find('# Every Clang cross build goes through ccache')
@@ -45,7 +48,8 @@ VARS = ('PKGSRC_COMPILER', 'CCACHE_BASE', 'CCACHE_DIR', 'PKG_FAIL_REASON', 'PKGS
 
 
 sys.path.insert(0, str(cross))
-compiler_identity = runpy.run_path(str(cross / 'prepare-tools.py'))['compiler_identity']
+prepare = runpy.run_path(str(cross / 'prepare-tools.py'))
+compiler_identity = prepare['compiler_identity']
 
 
 def evaluate(work, query, digest='a', cache=None):
@@ -55,7 +59,7 @@ def evaluate(work, query, digest='a', cache=None):
     settings = f'EMBERBSD_CACHE_ROOT={cache}\n' if cache else ''
 
     f = work / 'fixture.mk'
-    f.write_text(settings + f'_EMBER_TARGET_COMPILER_ID={key}\n'
+    f.write_text(settings + prepare["ccache_binding"]() + f'_EMBER_TARGET_COMPILER_ID={key}\n'
                  f'EMBERBSD_CROSS_HOST_PREFIX={work}/host\nTOOLDIR={work}/tools\n'
                  f'_EMBER_CROSS_TRIPLET=aarch64--netbsd\nWRKOBJDIR={work}/obj\n'
                  f'PKGSRC_COMPILER=clang\n' + (f'{query}=yes\n' if query else '') +

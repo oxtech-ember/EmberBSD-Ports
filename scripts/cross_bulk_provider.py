@@ -45,6 +45,9 @@ import sys
 import tempfile
 
 SCHEMA = 'provider-interface-v3'
+# Only these tool dependencies have a content-based identity. A package
+# revision alone does not change the commands available to a recipe.
+BUILD_DRIVERS = {'cmake': 'devel/cmake', 'ninja-build': 'devel/ninja-build', 'pkgconf': 'devel/pkgconf'}
 ABI_FIELDS = ('ABI=', 'LOCALBASE=', 'OPSYS=', 'OS_VERSION=', 'MACHINE_ARCH=', 'OBJECT_FMT=', 'PKGPATH=',
               'PROVIDES=')
 DOCUMENTATION = ('share/doc/', 'share/man/', 'man/', 'share/info/', 'info/', 'share/gtk-doc/',
@@ -272,6 +275,9 @@ def package_records(name, contents, build, open_file, read_link, scripts=b'', *,
     lines = contents.decode().splitlines()
     if [line for line in lines if line.startswith('@name ')] != ['@name ' + name]:
         raise ValueError('different provider identity')
+    by_content = (runs and base in BUILD_DRIVERS and
+                  [line for line in build.splitlines() if line.startswith('PKGPATH=')] ==
+                  ['PKGPATH=' + BUILD_DRIVERS[base]])
     version = own_version(name)
     records = []
     ignored = False
@@ -296,6 +302,9 @@ def package_records(name, contents, build, open_file, read_link, scripts=b'', *,
             target = checksum.removeprefix('@comment Symlink:')
             if read_link(relative) != target:
                 raise ValueError('installed symlink differs from registered package: ' + item)
+            if by_content:
+                records.append([item, 'link', target])
+                continue
             records.append([unversioned(item.encode(), version).decode('utf-8', 'surrogateescape'), 'link',
                             unversioned(target.encode(), version).decode('utf-8', 'surrogateescape')])
             continue
@@ -304,16 +313,22 @@ def package_records(name, contents, build, open_file, read_link, scripts=b'', *,
         stream, mode = open_file(relative)
         with stream:
             md5 = hashlib.md5(usedforsecurity=False)
+            payload = hashlib.sha256() if by_content and not item.startswith(DOCUMENTATION) else None
             for chunk in iter(lambda: stream.read(1 << 20), b''):
                 md5.update(chunk)
+                if payload is not None:
+                    payload.update(chunk)
             if md5.hexdigest() != checksum.removeprefix('@comment MD5:'):
                 raise ValueError('installed file differs from registered package: ' + item)
+            if payload is not None:
+                records.append([item, 'tool-content', payload.hexdigest(), mode & 0o111])
+                continue
             records.append([unversioned(item.encode(), version).decode('utf-8', 'surrogateescape'),
                             file_interface(relative, stream, mode, version)])
     abi = sorted(unversioned(line.encode(), version).decode('utf-8', 'surrogateescape')
                  for line in build.splitlines() if line.startswith(ABI_FIELDS))
     # A package with an executable that runs on the build host is keyed by its full name as well.
-    tool = runs and any(isinstance(record, list) and record[1] in (['elf-executable'], ['macho-image', 2])
+    tool = runs and not by_content and any(isinstance(record, list) and record[1] in (['elf-executable'], ['macho-image', 2])
                         for record in records)
     return dict(base=base, identity=name if tool else base, records=sorted(records, key=encoded), abi=abi,
                 scripts=digest(scripts))

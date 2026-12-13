@@ -115,6 +115,8 @@ The [Mesa26 consumer](../../common-graphics/cross/mesa-linux-aarch64.md) passes
 full packaging, installed llvmpipe rendering, all 39 target invocations and
 normal package removal/reinstallation on this stack.
 
-The separate [reuse validator](llvm-reuse.md) checks a repeat installation from
-accepted fresh objects. Its recipe adapter and actual package acceptance are
-separate from these default independent builds.
+Cross-bulk reuses verified package archives and can share a fresh complete
+stage between `lang/llvm` and `lang/llvm-devel` when their resolved build
+inputs match. Otherwise it performs the ordinary package builds. The shared
+stage eligibility and lifecycle are checked by
+`scripts/tests/cross-bulk-llvm-shared-stage.sh`.

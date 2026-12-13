@@ -32,10 +32,11 @@
 # The build options of target dependencies that are not installed come
 # from the tree (mk/pkg-build-options.mk). Order keeps a pkgsrc
 # PBULK_CACHE_DIRECTORY in STATE/build-options, as a pbulk scan does.
-# A repeat order reuses it only while the tree, MAKECONF, native selection,
-# bmake environment, installed package metadata and prior options are
-# unchanged. Fetch uses the same gate. Build does not use it: installed
-# dependencies answer there.
+# A repeat order reuses it while the tree, MAKECONF, native selection and
+# bmake environment match. It tracks PKG_OPTIONS only for queried providers
+# and installed versions only for native nodes in the graph. Unrelated package
+# registrations do not invalidate it. Fetch uses the same gate. Build does not
+# use it: installed dependencies answer there.
 #
 # Each pass checks every done package by its PKGNAME, and a target-mode
 # parse costs seconds. Order and build keep show-vars answers in STATE/vars
@@ -290,33 +291,70 @@ cache_identity()
     for file in $files; do
         case "$file" in /*) printf '%s\0' "$file" ;; esac
     done | xargs -0 -r shasum -a 256 || return 1
-    pkgdb_snapshot
 }
 
+# Only native satisfaction and the options of queried providers affect
+# dependency discovery. Package files and pkgdb.byfile.db are build inputs
+# for other stages. A single pass over directory names selects these records.
 pkgdb_snapshot_one()
 {
     db=$1 role=$2
     printf 'pkgdb=%s %s\n' "$role" "$db"
-    [ -d "$db" ] || { printf 'missing\n'; return 0; }
-    db=$(CDPATH= cd -- "$db" && pwd -P) || return 1
-    if [ "$gnu_stat" = yes ]; then
-        snapshot=$(find "$db" \( -type d -o -type f \( -name '+BUILD_INFO' -o -name pkgdb.byfile.db \) \) \
-            -exec stat -c '%d %i %s %.9Y %.9Z %n' {} +) || return 1
-    else
-        snapshot=$(find "$db" \( -type d -o -type f \( -name '+BUILD_INFO' -o -name pkgdb.byfile.db \) \) \
-            -exec stat -f '%d %i %z %Fm %Fc %N' {} +) || return 1
-    fi
-    printf '%s\n' "$snapshot" | sort
+    [ -d "$db" ] || return 0
+    [ -r "$db" ] && [ -x "$db" ] || return 1
+    {
+        if [ "$role" = native ]; then
+            awk '$1 ~ /@native$/ { sub(/-[^-]+$/, "", $2); print "native", $2 }' "$state/packages"
+        fi
+        for opt in "$cache/$role"/build-options.*; do
+            [ ! -f "$opt" ] || printf 'options %s\n' "${opt##*/build-options.}"
+        done
+        # Shell expansion is sorted. No process or stat per installed file.
+        printf 'package %s\n' "$db"/*-*
+    } | awk -v role="$role" '
+        $1 == "native" { native[$2] = 1; next }
+        $1 == "options" { options[$2] = 1; next }
+        {
+            name = $2; sub(/^.*\//, "", name)
+            base = name; sub(/-[^-]+$/, "", base)
+            if (base in native) print role, base, "installed", name
+            if (!(base in options)) next
+            info = $2 "/+BUILD_INFO"
+            value = ""
+            while ((rc = getline line < info) > 0)
+                if (line ~ /^PKG_OPTIONS=/) value = line
+            close(info)
+            if (rc < 0) exit 1
+            print role, base, "options", value
+        }'
 }
 
 pkgdb_snapshot()
 {
+    [ -f "$state/packages" ] || return 1
     target_pkgdb=$(mk -C "$PKGSRCDIR/pkgtools/pkg_install" show-var VARNAME=_PKG_DBDIR < /dev/null) || return 1
     native_pkgdb=$(mk -C "$PKGSRCDIR/pkgtools/pkg_install" USE_CROSS_COMPILE=no \
         show-var VARNAME=_HOST_PKG_DBDIR < /dev/null) || return 1
     case "$target_pkgdb:$native_pkgdb" in /*:/*) ;; *) return 1 ;; esac
     pkgdb_snapshot_one "$target_pkgdb" target || return 1
     pkgdb_snapshot_one "$native_pkgdb" native || return 1
+}
+
+refresh_dependencies()
+{
+    [ -f "$cache/providers" ] && pkgdb_snapshot > "$state/providers.new" || return 1
+    cmp -s "$state/providers.new" "$cache/providers" && return 0
+    [ "$mode" = order ] || return 1
+    # Remove only options that changed. Node signatures reference the exact
+    # option files, including a file created by the node on its first parse.
+    awk '$3 == "options" { count[$0]++ }
+        END { for (line in count) if (count[line] == 1) {
+            split(line, f)
+            if ((f[1] != "target" && f[1] != "native") || f[2] !~ /^[a-zA-Z0-9+_.-]+$/) exit 1
+            print f[1] "/build-options." f[2]
+        } }' "$cache/providers" "$state/providers.new" > "$state/options.removed" || return 1
+    while read -r item; do rm -f "$cache/$item" || return 1; done < "$state/options.removed"
+    providers_changed=yes
 }
 
 options_snapshot()
@@ -342,23 +380,29 @@ cache_matches_current()
     [ -f "$cache/identity" ] && cmp -s "$state/identity" "$cache/identity" || return 1
     [ -f "$cache/options.identity" ] && options_snapshot > "$state/options.identity" &&
         cmp -s "$state/options.identity" "$cache/options.identity" || return 1
+    refresh_dependencies || return 1
     [ "$mode" != order ] || cmp -s "$list" "$cache/order-roots" || return 1
     set -f
     set -- $(cat "$state/order" "$list" 2>/dev/null | sed 's/@native$//' | sort -u)
     set +f
+    # In order mode, restore_cached_graph checks the recorded file and
+    # directory signatures. Keep the per-node metadata cache on a graph miss
+    # so one edited recipe does not force queries for every node.
+    if [ "$mode" = order ]; then return 0; fi
     [ -z "$(cd "$PKGSRCDIR" && find mk "$@" -newer "$cache/identity" -print | head -n 1)" ]
 }
 
 new_cache()
 {
+    providers_changed=no
     cachearg=
     if cache_matches_current; then
         cachearg=$cache
-        rm -f "$state/identity" "$state/options.identity"
+        rm -f "$state/identity" "$state/options.identity" "$state/providers.new" "$state/options.removed"
         return 0
     fi
     rm -rf "$cache"
-    rm -f "$state/options.identity"
+    rm -f "$state/options.identity" "$state/providers.new" "$state/options.removed"
     mkdir "$cache"
     if [ -s "$state/identity" ]; then
         mv "$state/identity" "$cache/identity"
@@ -380,7 +424,7 @@ reuse_cache()
     else
         echo 'The build options cache is not from this tree; querying without it' >&2
     fi
-    rm -f "$state/identity" "$state/options.identity"
+    rm -f "$state/identity" "$state/options.identity" "$state/providers.new" "$state/options.removed"
 }
 
 var()
@@ -622,6 +666,7 @@ graph_signatures()
             for (i = 1; i <= count; ++i) {
                 name = files[i]
                 required[name] = NR
+                if (name ~ /\/build-options\/(native|target)\/build-options\.[^\/]+$/) continue
                 if (!sub("/[^/]*$", "", name)) name = "."
                 if (name == "") name = "/"
                 required[name] = NR
@@ -656,7 +701,15 @@ restore_cached_graph()
     done
     [ -s "$graph/signatures" ] && [ -s "$graph/paths" ] || return 1
     # One bounded stat batch per group of distinct paths, with no node workers.
-    file_sigs batch < "$graph/paths" | cmp -s - "$graph/signatures" || return 1
+    # Keep only the paths that differ. A removed input has no current stat.
+    file_sigs batch < "$graph/paths" | awk '
+        FILENAME == ARGV[1] { old[$5] = $0; next }
+        { if (old[$5] != $0) print $5; delete old[$5] }
+        END { for (path in old) print path }
+    ' "$graph/signatures" - > "$state/graph-changed.paths" || return 1
+    graph_compared=yes
+    [ ! -s "$state/graph-changed.paths" ] && [ "$providers_changed" = no ] || return 1
+    rm -f "$state/graph-changed.paths"
     cp "$graph/edges" "$state/edges.new" &&
         cp "$graph/order" "$state/order.new" &&
         cp "$graph/skipped" "$state/skipped.new" &&
@@ -702,25 +755,62 @@ save_cached_graph()
     mv "$graph_tmp" "$cache/graph"
 }
 
+# A consumer can read a cached PKG_BUILD_OPTIONS value without parsing
+# its provider. Use the previous package name to retire that answer, even
+# when the new recipe changes PKGBASE. No second stat pass or make query.
+invalidate_changed_options()
+{
+    if [ "$graph_compared" = yes ] && awk -v tree="$PKGSRCDIR/" -v cache="$cache/" '
+        FILENAME == ARGV[1] {
+            node = $1
+            role = sub(/@native$/, "", node) ? "native" : "target"
+            sub(/-[^-]+$/, "", $2)
+            if ($2 !~ /^[a-zA-Z0-9+_.-]+$/) exit 1
+            files[node] = files[node] " " role "/build-options." $2
+            next
+        }
+        index($0, cache) == 1 { next }
+        index($0, tree) != 1 { exit 1 }
+        {
+            split(substr($0, length(tree) + 1), part, "/")
+            node = part[1] "/" part[2]
+            if (!(node in files)) exit 1
+            if (!seen[node]++) print files[node]
+        }' "$cache/graph/packages" "$state/graph-changed.paths" > "$state/graph-options"; then
+        while read -r items; do
+            for item in $items; do rm -f "$cache/$item" || return 1; done
+        done < "$state/graph-options"
+    else
+        # An incomplete graph or a shared makefile can affect any answer.
+        rm -f "$cache/target"/build-options.* "$cache/native"/build-options.* || return 1
+    fi
+    rm -f "$state/graph-changed.paths" "$state/graph-options"
+}
+
 order()
 {
     order_stop=0
     trap 'order_stop=1' HUP INT TERM
-    native_info
     new_cache
     if [ -n "$cachearg" ] && [ "${CROSS_BULK_VARS_CACHE:-yes}" != no ]; then
         mkdir -p "$state/vars"
-        vars_context="deps|$BMAKE|$MAKECONF|$PKGSRCDIR|$native|$env_identity|$cachearg|$(cksum < "$cache/identity" | awk '{ print $1 ":" $2 }')|$(sigs "$cache/identity")"
+        vars_context="deps-v2|$BMAKE|$MAKECONF|$PKGSRCDIR|$native|$env_identity|$cachearg|$(cksum < "$cache/identity" | awk '{ print $1 ":" $2 }')"
     else
         vars_context=
     fi
+    graph_compared=no
     if restore_cached_graph; then
         trap - HUP INT TERM
         [ "$order_stop" = 0 ] || return 143
         return 0
     fi
+    # Only dependency queries need a native pkg_info command.
+    native_info
     # An interrupted refresh must not revive a graph from a previous order.
-    if [ -n "$cachearg" ]; then rm -rf "$cache/graph"; fi
+    if [ -n "$cachearg" ]; then
+        invalidate_changed_options || return 1
+        rm -rf "$cache/graph"
+    fi
     jobs=${scheduler_jobs:-$(host_cpus)}
     count CROSS_BULK_JOBS "$jobs"
     q=$state/order-query
@@ -881,6 +971,14 @@ order()
         sort -u "$list" > "$state/roots.new" && mv "$state/roots.new" "$state/roots" || return 1
     fi
     mv "$state/target-build-edges.new" "$state/target-build-edges" || return 1
+    if [ -n "$cachearg" ]; then
+        if pkgdb_snapshot > "$cache/providers.tmp"; then
+            mv "$cache/providers.tmp" "$cache/providers"
+        else
+            rm -rf "$cache"
+            cachearg=
+        fi
+    fi
     save_cached_graph || {
         echo 'Dependency graph is valid, but its cache could not be saved' >&2
     }
@@ -959,6 +1057,7 @@ selected_build()
 # with its recorded size. A package without distinfo asks bmake.
 have_distfiles()
 {
+    : > "$state/sizes"
     [ -f "$PKGSRCDIR/$1/distinfo" ] || return 1
     awk '$1 == "Size" && $3 == "=" && NF == 5 { sub(/^\(/, "", $2); sub(/\)$/, "", $2); print $2, $4; n++ }
         END { exit !n }' "$PKGSRCDIR/$1/distinfo" > "$state/sizes" || return 1
@@ -976,9 +1075,58 @@ fetch()
     # as in build (build_native): cross-libtool refuses to parse without them.
     target_settings=$(var pkgtools/pkg_install CROSSTARGETSETTINGS)
     crossfed=$(awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$state/edges" | sort -u)
+    # selected-build already lets each package fetch its sources. This
+    # explicit prefetch groups overlapping distinfo entries in one worker.
+    limit=${scheduler_jobs:-$(host_cpus)}
+    count CROSS_BULK_JOBS "$limit"
+    queue=$(mktemp -d "$state/fetch.XXXXXXXX") || return 1
+    : > "$queue/inputs"
     while read -r path; do
         dir=${path%@native}
         have_distfiles "$dir" && continue
+        if [ -s "$state/sizes" ] && [ -f "$PKGSRCDIR/$dir/distinfo" ]; then
+            awk -v node="$path" '{print node, $1}' "$state/sizes" >> "$queue/inputs"
+        else
+            # Generated or missing distinfo has no safe parallelism evidence.
+            echo "$path" >> "$queue/serial"
+        fi
+    done < "$state/order"
+    awk -v limit="$limit" -v dest="$queue" '
+        function root(x) { while (x in parent) x = parent[x]; return x }
+        {
+            if (!seen[$1]++) nodes[++n] = $1
+            if ($2 in owner) {
+                a = root($1); b = root(owner[$2])
+                if (a != b) parent[a] = b
+            } else owner[$2] = $1
+        }
+        END {
+            for (i = 1; i <= n; ++i) {
+                r = root(nodes[i])
+                if (!(r in worker)) worker[r] = (nextid++ % limit)
+                file = dest "/worker." worker[r]
+                print nodes[i] >> file
+                close(file)
+            }
+        }' "$queue/inputs" || return 1
+    pids=
+    for job in "$queue"/worker.*; do
+        [ -f "$job" ] || continue
+        fetch_group "$job" &
+        pids="$pids $!"
+    done
+    status=0
+    for pid in $pids; do wait "$pid" || status=1; done
+    if [ -s "$queue/serial" ]; then fetch_group "$queue/serial" || status=1; fi
+    rm -rf "$queue"
+    rm -f "$state/sizes"
+    return "$status"
+}
+
+fetch_group()
+{
+    while read -r path; do
+        dir=${path%@native}
         set -f
         if [ "$dir" = "$path" ]; then set --
         elif printf '%s\n' "$crossfed" | grep -qFx "$path"; then set -- USE_CROSS_COMPILE=no $target_settings
@@ -993,8 +1141,7 @@ fetch()
         log=$state/logs/fetch-$(echo "$path" | tr / _).log
         mk -C "$PKGSRCDIR/$dir" "$@" fetch < /dev/null > "$log" 2>&1 ||
             echo "$path fetch" >> "$state/failed-fetch"
-    done < "$state/order"
-    rm -f "$state/sizes"
+    done < "$1"
 }
 
 # Use the same role, variables and arguments as build_one and build_native.
@@ -1174,9 +1321,9 @@ stage_supervise()
 }
 
 # Package-level parallelism. CROSS_BULK_JOBS packages build at once (default:
-# half the selected SDK CPU capacity), deepest dependency chains first. All of
+# the selected SDK CPU capacity), deepest dependency chains first. All of
 # them share one GNU make jobserver FIFO with one token per CPU
-# (cross-bulk-worker.py): GNU make and Ninja take tokens while they have work,
+# (cross-bulk-worker.py): GNU make, Cargo and Ninja take tokens while they have work,
 # so the packages still compiling use the CPUs that others leave idle. Tools
 # that cannot join the FIFO get MAKE_JOBS, the CPU count divided by
 # CROSS_BULK_JOBS. CROSS_BULK_CPUS overrides the SDK's detected CPU count.
@@ -1744,6 +1891,7 @@ makefile_sigs()
         cd "$PKGSRCDIR/$mf_dir" || exit 1
         set -f
         set -- $(printf '%s\n' $mf_files | awk '{ print; d = $0
+            if (d ~ /\/build-options\/(native|target)\/build-options\.[^\/]+$/) next
             if (!sub("/[^/]*$", "", d)) d = "."
             if (d == "") d = "/"
             print d }' | sort -u)
@@ -1778,13 +1926,16 @@ pkg_vars()
     fi
     if [ "$mode" = deps ]; then
         vout=$(mk -C "$PKGSRCDIR/$vdir" "$@" _MAKEVARS_MK=defined show-vars \
-            VARNAMES="$vnames .MAKE.MAKEFILES .CURDIR" < /dev/null) || return 1
+            _EMBER_OPTION_INPUTS='${MAKEVARS:MPKG_BUILD_OPTIONS.*:S/^PKG_BUILD_OPTIONS.//:O:u}' \
+            VARNAMES="$vnames .MAKE.MAKEFILES _EMBER_OPTION_INPUTS .CURDIR" < /dev/null) || return 1
     else
         vout=$(bmk -C "$PKGSRCDIR/$vdir" "$@" show-vars \
             VARNAMES="$vnames .MAKE.MAKEFILES .CURDIR" < /dev/null) || return 1
     fi
     vn=$(set -f; set -- $vnames; echo $#)
-    if [ "$(printf '%s\n' "$vout" | wc -l | tr -d ' ')" != $((vn + 2)) ]; then
+    vlines=$((vn + 2))
+    if [ "$mode" = deps ]; then vlines=$((vn + 3)); fi
+    if [ "$(printf '%s\n' "$vout" | wc -l | tr -d ' ')" != "$vlines" ]; then
         # Not one line per variable: use it as it is, keep nothing.
         printf '%s\n' "$vout"
         return 0
@@ -1794,20 +1945,19 @@ pkg_vars()
     [ -n "$ventry" ] && [ -n "$vfiles" ] || return 0
     vfiles_sig=$vfiles
     if [ "$mode" = deps ]; then
-        # PBULK option files are validated as one cache context. The first
-        # query can create them while bmake is parsing, so their directory
-        # mtimes must not make otherwise valid package signatures miss.
-        vfiles_sig=$(printf '%s\n' $vfiles | awk -v cache="$cache" '
-            $0 == cache || index($0, cache "/") == 1 { next }
-            !seen++ { printf "%s", $0; next }
-            { printf " %s", $0 }
-            END { if (seen) print "" }')
+        # Include observed options even if this parse first generated them.
+        voptions=$(printf '%s\n' "$vout" | sed -n "$((vn + 2))p")
+        for vbase in $voptions; do
+            case "$vbase" in *[!A-Za-z0-9._+-]*) return 0 ;; esac
+            [ -f "$cachearg/build-options.$vbase" ] || return 0
+            vfiles_sig="$vfiles_sig $cachearg/build-options.$vbase"
+        done
     fi
     # A makefile changed during the parse may not be what it read.
     (
         cd "$PKGSRCDIR/$vdir" || exit 1
         set -f
-        [ -z "$(find $vfiles_sig -prune -newer "$ventry.start" 2> /dev/null)" ]
+        [ -z "$(find $vfiles_sig -prune ! -path "$cache/*" -newer "$ventry.start" 2> /dev/null)" ]
     ) || return 0
     makefile_sigs "$vdir" "$vfiles_sig" > "$ventry.sig.tmp" &&
         { printf '%s\n' "$vfiles_sig"; printf '%s\n' "$vout" | sed -n "1,${vn}p"; } > "$ventry.tmp" &&
@@ -2167,10 +2317,8 @@ native_replace_keeps_libraries()
 # before it adds those of the new one. A build that runs at that time in
 # the same prefix or sysroot misses them: a tool linked with libffi from
 # the native prefix fails with "Library not loaded" while libffi@native is
-# replaced. A job therefore builds its package first and runs the replace,
-# "$2"..., only when no other job runs: it asks with RUN/$1.replace and
-# waits for RUN/$1.replacing, which build gives it when every running job
-# waits so; build starts no job while one waits or replaces.
+# replaced. Park until the scheduler drains readers of the affected
+# installation. An ordinary native worker never reads the target sysroot.
 exclusive()
 {
     xkey=$1
@@ -2182,7 +2330,7 @@ exclusive()
             echo "Package scheduler exited before it approved replacement: $xkey" >&2
             return 1
         fi
-        sleep 1
+        sleep 0.05
     done
     xrc=0
     "$@" || xrc=$?
@@ -2568,6 +2716,7 @@ reuse_key()
 # (see exclusive), with the replace bookkeeping in a scratch WRKDIR.
 source_archive_current()
 {
+    s3_reason=not-queried
     reuse_reason=unknown-inputs
     [ -n "$inputs_digest" ] || return 1
     reuse_reason=no-archive
@@ -2616,7 +2765,9 @@ source_archive_current()
 fetch_reused_archive()
 {
     signed_keys_available || return 1
+    s3_reason=key-not-in-catalog
     grep -qxF "$sac_key" "$run/signed-release.keys" || return 1
+    s3_reason=archive-verification-failed
     # Keep the verified download on the package volume for atomic promotion.
     mkdir -p "$reuse_store" "${package_file%/*}" || return 1
     fra_dir=$(mktemp -d "${package_file%/*}/.reuse.XXXXXXXX") || return 1
@@ -2631,6 +2782,7 @@ print(value["pkgname"], value["sha256"])') || { rm -rf "$fra_dir"; return 1; }
     [ "${fra_record%% *}" = "$name" ] || { rm -rf "$fra_dir"; return 1; }
     # The SDK already checked the bytes. Check package requirements before
     # replacing any local archive. Complete the rename on its own volume.
+    s3_reason=runtime-requirements
     (package_file=$fra_partial; archive_metadata_matches "$sac_check.rdepends") ||
         { rm -rf "$fra_dir"; return 1; }
     sac_archive=${fra_record#* }
@@ -2645,10 +2797,14 @@ print(value["pkgname"], value["sha256"])') || { rm -rf "$fra_dir"; return 1; }
 # only a filter. The SDK authenticates the snapshot again on an actual hit.
 signed_keys_available()
 {
+    s3_reason=disabled
     release_url=${CROSS_BULK_RELEASE_URL-https://emberbsd-pkg.oxteam.me}
     case "$release_url" in https://?*) ;; *) return 1 ;; esac
+    s3_reason=client-unavailable
     [ -f "$sdk_source/scripts/s3-release.py" ] || return 1
+    s3_reason=empty-catalog
     if [ -f "$run/signed-release.keys" ]; then
+        [ ! -f "$run/reuse-fetch/failed" ] || s3_reason=catalog-unavailable
         [ -s "$run/signed-release.keys" ]
         return $?
     fi
@@ -2658,13 +2814,15 @@ signed_keys_available()
             --url "$release_url" --trust-root "$sdk_source/trust/emberbsd-release-root.pem" \
             --output "$run/signed-release" > "$run/reuse-fetch/keys" 2> "$state/logs/signed-release.log"; then
             # A missing or unauthenticated index cannot supply any packages.
+            s3_reason=catalog-unavailable
+            : > "$run/reuse-fetch/failed"
             : > "$run/reuse-fetch/keys"
         fi
         mv "$run/reuse-fetch/keys" "$run/signed-release.keys"
     else
         srs_wait=0
         while [ ! -f "$run/signed-release.keys" ]; do
-            [ "$srs_wait" -lt 100 ] || return 1
+            [ "$srs_wait" -lt 100 ] || { s3_reason=catalog-timeout; return 1; }
             sleep 0.1
             srs_wait=$((srs_wait + 1))
         done
@@ -2776,6 +2934,7 @@ explain_source_build()
         fi
     fi
     echo "$path: source build ($reuse_reason)" >> "$log"
+    printf '%s %s %s\n' "$path" "$reuse_reason" "${s3_reason:-not-queried}" >> "$state/reuse-misses"
 }
 
 build_one()
@@ -3316,18 +3475,51 @@ dispatch_order()
          }' "$build_edges" "$build_order" | LC_ALL=C sort -k1,1nr -k2,2n | awk '{print $3}'
 }
 
+# A target update needs only the target readers to park. A native
+# update must also wait for target workers that use the SDK host tools.
+# Serialize package replacement and give waiting native updates priority.
+replacement_window()
+{
+    dispatch=all
+    first= active= native_update=no
+    for request in "$run"/*.replacing "$run"/*.replace; do
+        [ -f "$request" ] || continue
+        case "$request" in
+            *.replacing) active=$request ;;
+            *@native.replace) first=$request ;;
+            *) [ -n "$first" ] || first=$request ;;
+        esac
+        case "$request" in *@native.*) native_update=yes ;; esac
+    done
+    [ -n "$first$active" ] || return 0
+    dispatch=native
+    [ "$native_update" = no ] || dispatch=none
+    [ -z "$active" ] || return 0
+    for entry in $worker_pids; do
+        reader=${entry%:*}
+        [ ! -f "$run/$reader.replace" ] || continue
+        case "$reader:$dispatch" in
+            *@native:native) [ -f "$run/$reader.reads-target" ] || continue ;;
+        esac
+        return 0
+    done
+    mv "$first" "${first%.replace}.replacing" || return 1
+    poll_delay=0.05
+}
 
 # Print "R PATH" for up to $1 packages whose dependencies are all done and
 # "B PATH DEP" for packages with a failed, blocked or skipped dependency.
 ready()
 {
-    awk -v max="$1" '
+    awk -v max="$1" -v dispatch="$dispatch" '
+        FILENAME == ARGV[4] { crossfed[$1] = 1; next }
         FILENAME == ARGV[1] { st[$1] = $2; next }
         FILENAME == ARGV[2] { if ($1 != $2) deps[$2] = deps[$2] " " $1; next }
         { order[++n] = $1; listed[$1] = 1 }
         END {
             for (i = 1; i <= n; i++) {
                 p = order[i]
+                if (dispatch == "native" && (p !~ /@native$/ || (p in crossfed))) continue
                 if (p in st && st[p] != "retry") continue
                 k = split(deps[p], d, " ")
                 bad = ""; wait = 0
@@ -3339,13 +3531,13 @@ ready()
                 if (bad != "") { print "B", p, bad; st[p] = "blocked"; continue }
                 if (!wait && started < max) { print "R", p; started++; st[p] = "running" }
             }
-        }' "$run/status" "$build_edges" "$run/dispatch-order"
+        }' "$run/status" "$build_edges" "$run/dispatch-order" "$run/crossfed"
 }
 
 # Release a package worker's result and any unfinished replacement request.
 finish_worker()
 {
-    rm -f "$run/$1.result" "$run/$1.replace" "$run/$1.replacing"
+    rm -f "$run/$1.result" "$run/$1.replace" "$run/$1.replacing" "$run/$1.reads-target"
     running=$((running - 1))
 }
 
@@ -3388,7 +3580,7 @@ build()
     if [ -n "$scheduler_jobs" ]; then
         workers=$scheduler_jobs
     else
-        workers=$(( (cpus + 1) / 2 ))
+        workers=$cpus
     fi
     count CROSS_BULK_JOBS "$workers"
     if [ "$workers" -gt "$cpus" ]; then
@@ -3407,6 +3599,7 @@ build()
     mkdir "$run"
     : > "$run/status"
     : > "$state/reuse"
+    : > "$state/reuse-misses"
     case "$(cd "$run" && pwd -P)" in
         *[[:space:]]*) echo "The jobserver FIFO path must not contain whitespace: $run" >&2; return 2 ;;
     esac
@@ -3482,6 +3675,11 @@ build()
         mkfifo -m 600 "$jobserver" || return 1
         exec 7<> "$jobserver"
         printf "%${cpus}s" '' | tr ' ' + >&7
+    fi
+    stats_tool=${host_python%/*/*}/bin/ccache
+    stats_dir=${EMBERBSD_CACHE_ROOT:-${host_python%/*/*}/var/cache}/ccache
+    if [ -x "$stats_tool" ]; then
+        CCACHE_DIR=$stats_dir "$stats_tool" --print-stats > "$run/ccache.before" 2>/dev/null || :
     fi
     dispatch_order > "$run/dispatch-order" || return 1
     stop=0
@@ -3561,25 +3759,7 @@ build()
             done
             worker_pids=$remaining_workers
         fi
-        # Give one waiting job its replace when every running job waits
-        # (see exclusive); start no job while one waits or replaces.
-        replacing=0 waiting=0 first=
-        for req in "$run"/*.replacing; do
-            [ ! -f "$req" ] || replacing=1
-        done
-        for req in "$run"/*.replace; do
-            [ -f "$req" ] || continue
-            # exclusive() waits here after the package command has returned.
-            # It can run again only after this scheduler grants its replace.
-            waiting=$((waiting + 1))
-            [ -n "$first" ] || first=$req
-        done
-        if [ "$replacing" = 0 ] && [ "$waiting" -gt 0 ] && [ "$waiting" -ge "$running" ]; then
-            worker=${first%.replace}
-            mv "$first" "$worker.replacing"
-            replacing=1 waiting=$((waiting - 1))
-            poll_delay=0.05
-        fi
+        replacement_window || return 1
         if [ "$stop" = 0 ] && [ -f "$state/build.lock/stop" ]; then
             # The owner reports the signal after the supervisor confirms this drain.
             stop=1 stop_status=0
@@ -3593,7 +3773,7 @@ build()
                 state_lock_release_safe=yes
                 return "$stop_status"
             }
-        elif [ "$changed" = 1 ] && [ "$running" -lt "$workers" ] && [ "$replacing" = 0 ] && [ "$waiting" = 0 ]; then
+        elif [ "$changed" = 1 ] && [ "$running" -lt "$workers" ] && [ "$dispatch" != none ]; then
             changed=0
             ready $((workers - running)) > "$run/ready"
             if [ -n "$binary_selection_file" ]; then
@@ -3628,6 +3808,12 @@ build()
                             *" $path "*) state_path_row "$state/packaged" "$path" || return 1 ;;
                         esac
                     fi
+                    case "$path" in
+                        *@native)
+                            if grep -qFx "$path" "$run/crossfed"; then
+                                : > "$run/$budget_key.reads-target"
+                            fi ;;
+                    esac
                     echo "$path running" >> "$run/status"
                     running=$((running + 1))
                     job=$((job + 1))
@@ -3697,6 +3883,16 @@ build()
     awk '{ count[$2]++ }
         END { printf "Packages: installed=%d local=%d signed=%d built=%d\n",
             count["done"], count["archive-current"], count["signed-current"], count["built"] }' "$state/reuse"
+    if [ -s "$run/ccache.before" ] &&
+        CCACHE_DIR=$stats_dir "$stats_tool" --print-stats > "$run/ccache.after" 2>/dev/null; then
+        awk '$1 == "direct_cache_hit" || $1 == "preprocessed_cache_hit" || $1 == "cache_miss" {
+                delta[$1] += (FILENAME == ARGV[1] ? -1 : 1) * $2 }
+            END { hits = delta["direct_cache_hit"] + delta["preprocessed_cache_hit"]
+                if (hits >= 0 && delta["cache_miss"] >= 0)
+                    printf "ccache (shared): hits=%d misses=%d\n", hits, delta["cache_miss"]
+            }' "$run/ccache.before" "$run/ccache.after"
+    fi
+    awk '{ printf "%s: local=%s S3=%s\n", $1, $2, $3 }' "$state/reuse-misses"
     failed=no
     [ ! -s "$state/failed" ] || failed=yes
     [ ! -s "$state/blocked" ] || failed=yes

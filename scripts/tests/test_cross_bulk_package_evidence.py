@@ -74,6 +74,16 @@ def interface(name, *, files=None, date='1', extra='', scripts=b'', runs=False, 
                              lambda relative: (links or {})[relative.as_posix()], scripts, runs=runs)
 
 
+# Only a verified unchanged tool payload can share a key across versions.
+for driver in ('cmake', 'ninja-build', 'pkgconf'):
+    native_info = build.replace('graphics/freetype2', 'devel/' + driver)
+    def driver_key(version, payload, info=native_info):
+        return interface(driver + '-' + version, runs=True, info=info,
+                         files={'bin/tool': shared_object(None, [], executable=True, text=payload)})
+    assert driver_key('1.0', b'unchanged') == driver_key('1.1nb1', b'unchanged')
+    assert driver_key('1.0', b'old') != driver_key('1.0', b'new')
+    assert driver_key('1.0', b'same', build) != driver_key('1.1', b'same', build)
+
 before = interface('ft-1.0nb1')
 # A rebuild, a new revision or version and new documentation keep the interface.
 assert interface('ft-1.0nb2', date='2') == before

@@ -5,8 +5,7 @@
 # scripts/cross-bulk.sh replaced libffi in the native prefix while a target
 # build ran, that build's compiler wrapper, a tool linked with the native
 # libffi, failed with "Library not loaded: .../lib/libffi.8.dylib". build
-# must run a replace, native or target, only when no other job runs, and
-# start no job meanwhile. The test runs four jobs at once: two target
+# must keep a replacement away from readers of the same prefix. The test runs four jobs at once: two target
 # builds, an older native libffi to replace and an older target perl in the
 # sysroot to replace; a build or a replace that sees another replace at
 # work records an overlap.
@@ -186,6 +185,33 @@ grep -qx "l/perl perl-5.44.0nb10 $final_sha" "$out/state/done" ||
 grep -Fq "$out/tree/l/perl package" "$out/calls" ||
     fail 'stale packaged/failed rows skipped the ordinary package build'
 [ "$early" = yes ] || fail "missing unique archive receipt before replacement: $expected_row"
+
+# A target replacement can overlap an independent native build.
+sed -n '/^replacement_window()$/,/^}/p; /^ready()$/,/^}/p' "$ports/scripts/cross-bulk.sh" > "$out/window.sh"
+(
+    . "$out/window.sh"
+    run=$out/independent
+    mkdir "$run"
+    worker_pids='l_perl:1 t_tool@native:2'
+    : > "$run/l_perl.replace"
+    : > "$run/t_tool@native.reads-target"
+    replacement_window
+    [ ! -f "$run/l_perl.replacing" ] || fail 'replaced during a target-fed native build'
+    rm "$run/t_tool@native.reads-target"
+    replacement_window
+    [ -f "$run/l_perl.replacing" ] || fail 'target replace waited for an independent native build'
+    [ "$dispatch" = native ] || fail 'target replacement stopped native dispatch'
+    build_edges=$run/edges
+    : > "$build_edges"
+    : > "$run/status"
+    echo t/fed@native > "$run/crossfed"
+    printf '%s\n' t/target t/fed@native t/free@native > "$run/dispatch-order"
+    [ "$(ready 1)" = 'R t/free@native' ] || fail 'wrong ready set during target replace'
+    : > "$run/t_tool@native.replace"
+    replacement_window
+    [ "$dispatch" = none ] && [ ! -f "$run/t_tool@native.replacing" ] ||
+        fail 'native replacement raced the target installer'
+)
 
 # A parked worker must leave the prefix alone if its scheduler exits.
 mkdir "$out/lost-scheduler"

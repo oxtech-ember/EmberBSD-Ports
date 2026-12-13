@@ -1,9 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-# Check graph reuse against the same makefile signatures as the node cache:
-# package-local additions, included files outside pkgsrc, removed inputs, and
-# changed roots all invalidate reuse.
+# Check graph reuse against makefile signatures and selected pkgdb inputs.
+# One recipe edit and provider-option changes requery only affected nodes.
+# Unrelated installs, external includes, removed inputs and changed roots
+# follow their own invalidation contracts.
 # Usage: cross-bulk-graph-cache.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-graph-cache.sh NEW_OUTPUT' >&2; exit 2; }
@@ -31,10 +32,11 @@ WRAP
 cat > "$out/bmake" <<WRAP
 #!/bin/sh
 out=$out
-dir= target= varname= varnames= native=no
+dir= target= varname= varnames= native=no cache=
 while [ "\$#" -gt 0 ]; do
     case "\$1" in
         -C) dir=\$2; shift 2 ;;
+        PBULK_CACHE_DIRECTORY=*) cache=\${1#PBULK_CACHE_DIRECTORY=}; shift ;;
         VARNAME=*) varname=\${1#VARNAME=}; shift ;;
         VARNAMES=*) varnames=\${1#VARNAMES=}; shift ;;
         USE_CROSS_COMPILE=no) native=yes; shift ;;
@@ -43,6 +45,17 @@ while [ "\$#" -gt 0 ]; do
     esac
 done
 pkg=\${dir##*/}
+cache_options()
+{
+    [ "\$pkg" = one ] && [ -n "\$cache" ] || return 0
+    mkdir -p "\$cache"
+    [ -f "\$cache/build-options.shared" ] && return 0
+    options=small
+    if [ -r $out/target-db/shared-1.0/+BUILD_INFO ]; then
+        options=\$(sed -n 's/^PKG_OPTIONS=//p' $out/target-db/shared-1.0/+BUILD_INFO)
+    fi
+    printf 'PKG_BUILD_OPTIONS.shared=%s\\n' "\$options" > "\$cache/build-options.shared"
+}
 if [ "\$target" = show-vars ] && case " \$varnames " in *' PKG_SKIP_REASON '*) true;; *) false;; esac; then
     printf '%s\\n' "\${dir#\$out/tree/}" >> \$out/node-calls
 fi
@@ -56,13 +69,31 @@ value()
         .MAKE.MAKEFILES)
             case "\$dir" in
                 */r/two) echo "Makefile \$(cat \$out/include-list)" ;;
+                */r/one)
+                    cache_options
+                    printf '%s %s' "\$dir/Makefile" "\$(cat \$out/include-list)"
+                    [ -z "\$cache" ] || printf ' %s' "\$cache/build-options.shared"
+                    printf '\\n' ;;
                 *) echo "\$dir/Makefile \$(cat \$out/include-list)" ;;
             esac ;;
         .CURDIR) echo \$dir ;;
         PKGBASE) echo \$pkg ;;
         PKGNAME) echo \$pkg-1.0 ;;
         PKG_SKIP_REASON) echo ;;
-        DEPENDS) echo ;;
+        DEPENDS)
+            case "\$pkg" in
+                one)
+                    options=small
+                    if [ -r $out/target-db/shared-1.0/+BUILD_INFO ]; then
+                        options=\$(sed -n 's/^PKG_OPTIONS=//p' $out/target-db/shared-1.0/+BUILD_INFO)
+                    fi
+                    case "\$options" in
+                        large) echo 'shared>=1.0:../../r/two' ;;
+                        *) echo 'shared>=1.0:../../d/shared' ;;
+                    esac ;;
+                *) echo ;;
+            esac ;;
+        _EMBER_OPTION_INPUTS) [ "\$pkg" = one ] && echo shared || echo ;;
         BUILD_DEPENDS|TOOL_DEPENDS|BOOTSTRAP_DEPENDS|EMBERBSD_TARGET_BUILD_DEPENDS) echo ;;
         *) echo ;;
     esac
@@ -94,6 +125,37 @@ graph=$out/state/build-options/graph
     fail 'shared input must have one recorded signature'
 grep -F -q " $out/tree/r/two/Makefile" "$graph/signatures" ||
     fail 'relative makefile lost its package directory'
+# Neither installing an unrelated package nor editing one recipe
+# invalidates the make variables of another node.
+mkdir "$out/target-db/unrelated-1.0" "$out/native-db/unrelated-1.0"
+echo PKG_OPTIONS=other > "$out/target-db/unrelated-1.0/+BUILD_INFO"
+touch "$out/target-db/pkgdb.byfile.db"
+run_order unrelated-install
+[ ! -s "$out/node-calls" ] || fail 'unrelated install queried the graph'
+grep -q 'Reused dependency graph' "$out/run.log" || fail 'unrelated install discarded the graph'
+mkdir "$out/target-db/shared-1.0"
+echo PKG_OPTIONS=small > "$out/target-db/shared-1.0/+BUILD_INFO"
+run_order provider-installed
+[ "$(cat "$out/node-calls")" = r/one ] || fail 'provider install re-queried unrelated nodes'
+grep -qFx 'd/shared r/one' "$out/state/edges" || fail 'small provider options changed the graph'
+echo PKG_OPTIONS=large > "$out/target-db/shared-1.0/+BUILD_INFO"
+run_order provider-options-updated
+[ "$(cat "$out/node-calls")" = r/one ] || fail 'provider option update re-queried unrelated nodes'
+grep -qFx 'r/two r/one' "$out/state/edges" || fail 'updated provider options did not change the graph'
+echo PKGNAME=shared-1.0 > "$out/target-db/shared-1.0/+BUILD_INFO"
+run_order provider-options-removed
+[ "$(cat "$out/node-calls")" = r/one ] || fail 'provider option removal re-queried unrelated nodes'
+grep -qFx 'd/shared r/one' "$out/state/edges" || fail 'removed provider options did not restore defaults'
+echo '# provider option source changed' >> "$out/tree/d/shared/Makefile"
+run_order provider-recipe-edit
+sort "$out/node-calls" > "$out/node-calls.sorted"
+printf '%s\n' d/shared r/one > "$out/node-calls.expected"
+cmp -s "$out/node-calls.sorted" "$out/node-calls.expected" ||
+    fail 'provider recipe edit did not refresh its option consumers precisely'
+grep -qFx 'd/shared r/one' "$out/state/edges" || fail 'provider recipe edit retained stale options'
+echo '# one recipe' >> "$out/tree/r/one/Makefile"
+run_order single-edit
+[ "$(cat "$out/node-calls")" = r/one ] || fail 'one edit re-queried other packages'
 # A partial refresh can change or remove node records. The completed graph
 # must validate the inputs from its own parse, independent of later records.
 rm -f "$out/state/vars/"*.sig
@@ -131,4 +193,4 @@ printf '%s\n' r/two > "$out/roots"
 run_order changed-roots
 queried changed-roots
 [ "$(cat "$out/state/order")" = r/two ] || fail 'root change retained the previous graph'
-echo 'PASS: graph reuse validates package, external include, removed input and root signatures'
+echo 'PASS: graph reuse validates provider options, single edits, includes and roots'

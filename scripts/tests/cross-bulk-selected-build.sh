@@ -342,6 +342,14 @@ env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
     CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=2 \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
     > "$out/selected.log" 2>&1 || fail "selected-build failed: $(cat "$out/selected.log")"
+for node in cat/dep cat/app; do
+    grep -Fqx "$node: local=no-archive S3=client-unavailable" "$out/selected.log" ||
+        fail "the cold build did not explain the cache miss for $node"
+done
+if [ -x "${host_python%/*/*}/bin/ccache" ]; then
+    grep -Eq '^ccache \(shared\): hits=[0-9]+ misses=[0-9]+$' "$out/selected.log" ||
+        fail 'the build did not report shared ccache counters'
+fi
 grep -qx 'cat/dep' "$out/state/order" || fail 'selected order omitted transitive dependency'
 grep -qx 'cat/app' "$out/state/order" || fail 'selected order omitted requested package'
 [ "$(wc -l < "$out/state/order" | tr -d ' ')" -eq 2 ] || fail 'selected order included packages outside the closure'
@@ -377,7 +385,7 @@ value = lambda name: args[args.index(name) + 1]
 if 'fetch' in args:
     import os; os.makedirs(value('--output') + '/repo')
     assert '--list-reuse-keys' in args
-    print('$app_key')
+    print('0' * 64 if os.path.exists('$out/omit-signed') else '$app_key')
 elif value('--reuse-key') != '$app_key':
     open('$out/unlisted-key-fetched', 'w').close()
     sys.exit(4)
@@ -391,6 +399,7 @@ env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
     CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
     > "$out/selected-signed.log" 2>&1 || fail "signed reuse build failed: $(cat "$out/selected-signed.log")"
+[ ! -s "$out/state/reuse-misses" ] || fail 'a signed hit retained stale miss reasons'
 grep -q 'took signed app-1.0 of its reuse key from current' "$out/state/logs/cat_app.log" ||
     fail "the signed archive of the reuse key was not taken: $(cat "$out/selected-signed.log")"
 ! grep -Fqx 'TARGET package' "$out/targets" || fail 'a package with a signed archive of its key was built'
@@ -399,7 +408,7 @@ cmp -s "$out/signed-app.tgz" "$out/packages/All/app-1.0.tgz" || fail 'the signed
 [ ! -e "$out/unlisted-key-fetched" ] || fail 'a key that no snapshot catalog records was looked up'
 grep -qx 'cat/app signed-current' "$out/state/reuse" || fail 'no signed reuse in the summary'
 grep -qx "$app_key $app_sha" "$out/packages/reuse-by-name/app-1.0" || fail 'producer key not indexed'
-rm "$out/sdk/scripts/s3-release.py"
+: > "$out/omit-signed"
 
 # A retained pre-change provider list cannot vouch for existing objects.
 # An explicit, scoped clean and ordinary compile establishes both receipts.
@@ -431,6 +440,10 @@ grep -q 'kept stage has no evidence' "$out/state/logs/cat_app.worker.log" || fai
 "$out/bmake" -C "$out/tree/cat/app" clean
 : > "$out/targets"
 build_existing_order || fail "ordinary legacy rebuild: $(cat "$out/legacy.log")"
+grep -q '^cat/app: local=.* S3=key-not-in-catalog$' "$out/legacy.log" ||
+    fail 'the build did not explain a missing catalog key'
+[ ! -e "$out/unlisted-key-fetched" ] || fail 'a missing key triggered a download'
+rm "$out/sdk/scripts/s3-release.py"
 read -r _ _ _ app_providers < "$out/state/source-inputs/cat_app" || app_providers=
 [ -n "$app_providers" ] || fail 'ordinary rebuild did not establish provider and archive evidence'
 [ ! -e "$legacy_app" ] || fail 'the successful rebuild kept its WRKDIR'

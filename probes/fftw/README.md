@@ -6,7 +6,7 @@ libraries, headers, pkg-config/CMake metadata and separate pthread libraries.
 Both precisions use one upstream release and one installation prefix.
 The float library is the common dependency for liquid-dsp and future GNU Radio
 integration. The build helper here remains a source profile. The ordinary
-GCC16 pkgsrc package has separate [installed-package checks](../../profiles/common-build-tools/cross/README.md#installed-fftw-readline-and-ncurses).
+GCC16 pkgsrc package has separate [installed-package checks](../../profiles/common-build-tools/cross/docs/gcc16-installed-packages.md#installed-fftw-readline-and-ncurses).
 
 ## Build and test
 

@@ -447,23 +447,37 @@ from emberbsd_sdk import paths,process
 work,ready,release=map(Path,sys.argv[1:])
 with process.ContextLocks([paths.canonical_new(str(work))],paths.canonical_existing(str(work.parent))):
  ready.write_text("ready")
- deadline=time.monotonic()+30
+ deadline=time.monotonic()+120
  while not release.exists() and time.monotonic()<deadline:time.sleep(.02)
 ' "$locked/work/$consumer_dir" "$locked/ready" "$locked/release" &
 holder=$!
-trap 'kill "$holder" 2>/dev/null || :; wait "$holder" 2>/dev/null || :' EXIT HUP INT TERM
+runner=
+cleanup_lock_case() {
+    [ -z "$runner" ] || { kill "$runner" 2>/dev/null || :; wait "$runner" 2>/dev/null || :; }
+    kill "$holder" 2>/dev/null || :
+    wait "$holder" 2>/dev/null || :
+}
+trap cleanup_lock_case EXIT HUP INT TERM
 count=0
 while [ ! -f "$locked/ready" ]; do
     count=$((count + 1)); [ "$count" -lt 200 ] || fail 'consumer lock holder did not start'
     sleep .05
 done
-rc=0
-run_build "$locked" package || rc=$?
-[ "$rc" != 0 ] || fail 'producer package entered while consumer lock held'
+run_build "$locked" package &
+runner=$!
+count=0
+while ! grep -q 'object context is busy: .*llvm-devel; waiting for the current owner to finish' "$locked/build.log" 2>/dev/null; do
+    kill -0 "$runner" 2>/dev/null || fail "producer exited before lock release: $(cat "$locked/build.log")"
+    count=$((count + 1)); [ "$count" -lt 200 ] || fail 'producer did not wait for consumer lock'
+    sleep .05
+done
+kill -0 "$runner" 2>/dev/null || fail 'producer did not remain blocked by consumer lock'
 if [ -f "$locked/calls" ] && grep -Eq '^(_package-clean|package|package-install):' "$locked/calls"; then
     fail 'cleanup or package ran while paired consumer was locked'
 fi
 : > "$locked/release"
+wait "$runner" || fail "producer after consumer unlock: $(cat "$locked/build.log")"
+runner=
 wait "$holder"
 trap - EXIT HUP INT TERM
 run_build "$locked" package || fail "pair after consumer unlock: $(cat "$locked/build.log")"
@@ -484,23 +498,37 @@ from emberbsd_sdk import paths,process
 work,ready,release=map(Path,sys.argv[1:])
 with process.ContextLocks([paths.canonical_new(str(work))],paths.canonical_existing(str(work.parent))):
  ready.write_text("ready")
- deadline=time.monotonic()+30
+ deadline=time.monotonic()+120
  while not release.exists() and time.monotonic()<deadline:time.sleep(.02)
 ' "$reverse/work/$producer_dir" "$reverse/ready" "$reverse/release" &
 holder=$!
-trap 'kill "$holder" 2>/dev/null || :; wait "$holder" 2>/dev/null || :' EXIT HUP INT TERM
+runner=
+cleanup_lock_case() {
+    [ -z "$runner" ] || { kill "$runner" 2>/dev/null || :; wait "$runner" 2>/dev/null || :; }
+    kill "$holder" 2>/dev/null || :
+    wait "$holder" 2>/dev/null || :
+}
+trap cleanup_lock_case EXIT HUP INT TERM
 count=0
 while [ ! -f "$reverse/ready" ]; do
     count=$((count + 1)); [ "$count" -lt 200 ] || fail 'producer lock holder did not start'
     sleep .05
 done
-rc=0
-run_build "$reverse" package "$consumer" || rc=$?
-[ "$rc" != 0 ] || fail 'consumer package entered while producer lock held'
+run_build "$reverse" package "$consumer" &
+runner=$!
+count=0
+while ! grep -q 'object context is busy: .*llvm; waiting for the current owner to finish' "$reverse/build.log" 2>/dev/null; do
+    kill -0 "$runner" 2>/dev/null || fail "consumer exited before lock release: $(cat "$reverse/build.log")"
+    count=$((count + 1)); [ "$count" -lt 200 ] || fail 'consumer did not wait for producer lock'
+    sleep .05
+done
+kill -0 "$runner" 2>/dev/null || fail 'consumer did not remain blocked by producer lock'
 if [ -f "$reverse/calls" ] && grep -Eq '^(_package-clean|package|package-install):' "$reverse/calls"; then
     fail 'cleanup or package ran while paired producer was locked'
 fi
 : > "$reverse/release"
+wait "$runner" || fail "consumer after producer unlock: $(cat "$reverse/build.log")"
+runner=
 wait "$holder"
 trap - EXIT HUP INT TERM
 run_build "$reverse" package "$consumer" || fail "consumer after producer unlock: $(cat "$reverse/build.log")"

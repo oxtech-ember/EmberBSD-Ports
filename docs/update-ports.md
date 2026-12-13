@@ -200,7 +200,7 @@ An unknown format or installation hook leaves compatibility unqualified.
 `changed_files` distinguishes a change to a generator or a static archive
 from one confined to package administration data. `abi` is the ABI diff that
 decides consumer rebuilds and revision bumps; see
-[the reuse key](../profiles/common-build-tools/cross/README.md#reuse-key). A result of
+[the reuse key](../profiles/common-build-tools/cross/docs/reuse-key.md#reuse-key). A result of
 `same_provider_inputs` still requires the consumer's version constraints to
 match and the ordinary producer state to refer to the actual archive.
 Distributing archives uses the signed release path.
@@ -308,7 +308,7 @@ qualify reuse under an update plan. Use the SDK
 receipts as success evidence for this workflow. Keep bulk `done` entries scoped
 to the separate cross-bulk resume contract.
 
-Use [shared build directories](../profiles/common-build-tools/cross/README.md#shared-build-directories)
+Use [shared build directories](../profiles/common-build-tools/cross/docs/shared-builds.md#shared-build-directories)
 for successive projects. Select one compatible sysroot and one package
 store per ABI. A common MAKECONF is convenient. Equivalent configurations
 can use different storage paths. Keep each project's roots and state
@@ -376,7 +376,7 @@ revisions of consumers when a provider keeps its SONAME. Do not change a
 revision for test, documentation or alignment changes. Before you push a
 revision change, run `python3 scripts/check-cross-revisions.py pkgsrc --base
 origin/main`; it rejects a bookkeeping bump. See the
-[cross-bulk reuse key](../profiles/common-build-tools/cross/README.md#reuse-key).
+[cross-bulk reuse key](../profiles/common-build-tools/cross/docs/reuse-key.md#reuse-key).
 A local change that you only try does not need a revision change, a signed
 release or an upload: use the narrowest scoped recovery (`patch-refresh`,
 `buildlink-refresh`, reconfigure or `package-install`) on the work directory of

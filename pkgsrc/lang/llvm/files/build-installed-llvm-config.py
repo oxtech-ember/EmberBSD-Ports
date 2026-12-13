@@ -244,6 +244,8 @@ def cache_key(sysroot, host_prefix):
 
 
 if __name__ == '__main__':
+    from sdk_source import install_signal_handlers
+    install_signal_handlers()
     try:
         sys.exit(main(sys.argv[1:]))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

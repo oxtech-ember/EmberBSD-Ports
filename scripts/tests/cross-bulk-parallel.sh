@@ -524,6 +524,7 @@ grep -Fxq 't/h not for this profile' "$out/stale-fetch/skipped" || fail 'fetch d
 
 newstate
 : > "$out/calls"
+: > "$out/selected-python-calls"
 bulk_expected_failure
 [ ! -s "$out/errors" ] || fail "$(cat "$out/errors")"
 grep -Fxq "intentional package failure: f" "$out/state/logs/t_f.log" ||
@@ -679,9 +680,9 @@ awk '$1 > 1 { bad = 1 }
      END { if (bad) exit 1 }' "$out/sleep-requests" ||
     fail "long-worker wait did not reach one-second cap: $(cat "$out/sleep-requests" | tr '\n' ' ')"
 
-# Default workers are half the selected-SDK CPU count, rounded up.
+# Default workers use the selected SDK CPU count.
 run_budget_case 1 '' 1 1 1
-run_budget_case '' '' 5 3 2
+run_budget_case '' '' 5 5 1
 [ "$(cat "$out/selected-python-calls")" = "-B -E -S $out/sdk/scripts/resolve-jobs.py" ] ||
     fail 'odd default capacity did not use selected SDK resolver'
 run_budget_case 6 3 10 3 2

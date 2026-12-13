@@ -53,6 +53,15 @@ def select_c_foundation_runtime(application_toolchain, foundation_result, sysroo
     return foundation, foundation.get('base', sysroot)
 
 
+def ccache_binding():
+    """Expand SDK policy once at preparation. bmake supplies the work directory."""
+    from emberbsd_sdk.workspace import ccache_environment
+    identity = '${_EMBER_TARGET_COMPILER_ID}'
+    values = ccache_environment('${WRKOBJDIR:U${WRKDIR}}', identity,
+                                compiler_check='string:' + identity)
+    return '_EMBER_TARGET_CCACHE_ENV= ' + ' '.join(f'{k}={v}' for k, v in values.items()) + '\n'
+
+
 def compiler_identity(compiler, binding, roots):
     """Use the SDK's verified binaries and effective commands once per binding."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
@@ -172,7 +181,7 @@ def prepare_clang(options):
         text = '# Generated from the selected SDK compiler and runtime.\n'
         text += ''.join('_EMBER_TARGET_' + key + ':= ' + value + '\n'
                         for key,value in values.items())
-        (output/'target.mk').write_text(text)
+        (output/'target.mk').write_text(text + ccache_binding())
     except BaseException:
         shutil.rmtree(output)
         raise

@@ -487,5 +487,23 @@ def main() -> int:
     return 0
 
 
+def _sdk_source():
+    """Load the signal policy from the owning LLVM SDK helper."""
+    here = Path(__file__).resolve()
+    candidates = [here.parent / "lang/llvm/files/sdk_source.py"]
+    if len(here.parents) > 3:
+        candidates.append(here.parents[3] / "pkgsrc/lang/llvm/files/sdk_source.py")
+    loader = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if loader is None:
+        raise RuntimeError("cannot find the LLVM SDK signal policy")
+    sys.path.insert(0, str(loader.parent))
+    import sdk_source
+
+    if Path(sdk_source.__file__).resolve() != loader:
+        raise RuntimeError(f"loaded unexpected SDK helper: {sdk_source.__file__}")
+    return sdk_source
+
+
 if __name__ == "__main__":
+    _sdk_source().install_signal_handlers()
     sys.exit(main())

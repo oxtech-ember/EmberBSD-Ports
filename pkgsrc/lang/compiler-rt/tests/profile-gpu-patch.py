@@ -71,11 +71,13 @@ with tempfile.TemporaryDirectory(prefix='profile-gpu-patch-') as tmp:
     make = [str(a.bmake), '-r', '-f', str(makefile), 'post-patch',
             'PKGSRCDIR=' + str(pkgsrc), 'WRKSRC=' + str(root / 'work'),
             'TOOL_PYTHONBIN=' + str(a.python), 'PATCH=' + str(a.patch_tool)]
-    for guard in ('_EMBERBSD_LLVM_REUSE', '_EMBERBSD_LLVM_SHARED_DEVEL'):
-        target.write_bytes(original)
-        call(make + [guard + '=yes'], True)
-        assert target.read_bytes() == original
+    target.write_bytes(original)
+    call(make + ['_EMBERBSD_LLVM_SHARED_DEVEL=yes'], True)
+    assert target.read_bytes() == original
     target.write_bytes(original)
     call(make, True)
     assert target.read_bytes() == expected
-    print('PASS: actual bmake hook and both reuse guards')
+    target.write_bytes(original)
+    call(make + ['_EMBERBSD_LLVM_REUSE=yes'], True)
+    assert target.read_bytes() == expected
+    print('PASS: actual bmake hook and shared-stage no-op guard')

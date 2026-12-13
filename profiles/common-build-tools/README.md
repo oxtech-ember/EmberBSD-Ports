@@ -57,7 +57,7 @@ upstream or package-base change is refused before the work directory is touched.
 The normal build path still applies pkgsrc's ordinary version guard. A bulk
 `build` never takes this path by itself: it retires successful work
 directories and stops on a kept one whose revision changed; see
-[the cross-bulk reuse key](cross/README.md#reuse-key).
+[the cross-bulk reuse key](cross/docs/reuse-key.md#reuse-key).
 
 Pkgsrc `repackage` re-enters its build barrier after cleaning a work directory
 for a changed package revision. `tests/pkgsrc-repackage-revision.py` checks a
@@ -446,7 +446,7 @@ All 15 numeric boundary values pass; paired target UBSan trap checks reject
 the upstream reader and accept the repair. GUI and complete KiCad acceptance
 remain separate.
 
-Ordinary [FFTW and Readline packages](cross/README.md#installed-fftw-readline-and-ncurses)
+Ordinary [FFTW and Readline packages](cross/docs/gcc16-installed-packages.md#installed-fftw-readline-and-ncurses)
 also pass GCC16 AArch64 VM numerical, terminal input/history and package
 removal/reinstallation checks. FFTW covers both precisions with pthread
 and OpenMP. Readline uses ncurses 6.6; all 2899 installed terminfo entries,

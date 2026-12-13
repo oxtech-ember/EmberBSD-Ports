@@ -249,7 +249,7 @@ grep -q 'cycle' "$out/cycle.log" || fail "cycle refusal: $(cat "$out/cycle.log")
 mkdir -p "$out/order-tree/pkgtools/pkg_install" "$out/order-tree/t/app" \
     "$out/order-tree/t/shared" "$out/order-tree/t/skipped" "$out/order-tree/n/shared" "$out/order-tree/a_b/pkg" \
     "$out/order-tree/a/b_pkg" "$out/order-tree/a/leaf1" "$out/order-tree/a/leaf2" \
-    "$out/order-tree/db-target/provider-1.0" "$out/order-tree/db-native/provider-1.0" \
+    "$out/order-tree/db-target/shared-1.0" "$out/order-tree/db-native/shared-1.0" \
     "$out/order-tree/mk" \
     "$out/order-cache"
 : > "$out/order-cache/errors"
@@ -258,7 +258,8 @@ mkdir -p "$out/order-tree/pkgtools/pkg_install" "$out/order-tree/t/app" \
 for dir in t/app t/shared t/skipped n/shared a_b/pkg a/b_pkg a/leaf1 a/leaf2; do
     : > "$out/order-tree/$dir/Makefile"
 done
-printf '%s\n' 'PKG_OPTIONS=small' > "$out/order-tree/db-native/provider-1.0/+BUILD_INFO"
+printf '%s\n' 'PKG_OPTIONS=native' > "$out/order-tree/db-native/shared-1.0/+BUILD_INFO"
+printf '%s\n' 'PKG_OPTIONS=small' > "$out/order-tree/db-target/shared-1.0/+BUILD_INFO"
 printf '%s\n' t/app t/skipped > "$out/order-list"
 printf '%s\n' 'shared>=1.0:../../t/shared pkg>=1.0:../../a_b/pkg pkg>=1.0:../../a/b_pkg' > "$out/order-tree/t/app/deps.list"
 cat > "$out/order-bmake" <<WRAP
@@ -301,15 +302,30 @@ case "\$target" in
                 [ \$active -le \$max ] || echo \$active > $out/order-cache/max
                 rmdir $out/order-cache/query-lock
                 sleep 0.25
-                if [ "\$pkg" = shared ] && [ -n "\$cache" ]; then
+                if [ -n "\$cache" ] && { [ "\$pkg" = shared ] || [ "\$kind/\$pkg" = t/app ]; }; then
                     role=target; [ -z "\$native" ] || role=native
+                    db=$out/order-tree/db-target; [ -z "\$native" ] || db=$out/order-tree/db-native
                     while ! mkdir $out/order-cache/options-lock 2> /dev/null; do sleep 0.01; done
                     mkdir -p "\$cache"
                     option=\$cache/build-options.shared
-                    if [ -f "\$option" ]; then found=\$(cat "\$option")
-                    else echo \$role > "\$option.tmp.\$\$"; mv "\$option.tmp.\$\$" "\$option"; found=\$role
+                    if [ -f "\$option" ]; then
+                        found=\$(sed -n 's/^PKG_BUILD_OPTIONS.shared=//p' "\$option")
+                    elif [ "\$kind/\$pkg" = t/app ] && [ -n "\${PKG_DEFAULT_OPTIONS:-}" ]; then
+                        found=\$PKG_DEFAULT_OPTIONS
+                        printf 'PKG_BUILD_OPTIONS.shared=%s\\n' "\$found" > "\$option.tmp.\$\$"
+                        mv "\$option.tmp.\$\$" "\$option"
+                    elif [ -f "\$db/shared-1.0/+BUILD_INFO" ]; then
+                        found=\$(sed -n 's/^PKG_OPTIONS=//p' "\$db/shared-1.0/+BUILD_INFO")
+                        [ -n "\$found" ] || found=small
+                        printf 'PKG_BUILD_OPTIONS.shared=%s\\n' "\$found" > "\$option.tmp.\$\$"
+                        mv "\$option.tmp.\$\$" "\$option"
+                    else
+                        found=small
+                        printf 'PKG_BUILD_OPTIONS.shared=%s\\n' "\$found" > "\$option.tmp.\$\$"
+                        mv "\$option.tmp.\$\$" "\$option"
                     fi
-                    [ "\$found" = "\$role" ] || echo "CACHE-CONTAMINATION \$role read \$found" >> $out/order-cache/errors
+                    [ "\$role" != native ] || [ "\$found" = native ] || echo "CACHE-CONTAMINATION \$role read \$found" >> $out/order-cache/errors
+                    [ "\$role" != target ] || [ "\$found" = small ] || [ "\$found" = large ] || [ "\$found" = large-env ] || echo "CACHE-CONTAMINATION \$role read \$found" >> $out/order-cache/errors
                     rmdir $out/order-cache/options-lock
                 fi
                 if [ -f $out/order-cache/fail-\$kind-\$pkg ]; then
@@ -327,10 +343,9 @@ case "\$target" in
                 DEPENDS)
                     case "\$kind/\$pkg" in
                         t/app)
-                            if [ "\${PKG_DEFAULT_OPTIONS:-}" = large-env ]; then
-                                echo 'leaf2>=1.0:../../a/leaf2'
-                            elif [ -f $out/order-tree/db-target/provider-1.0/+BUILD_INFO ] &&
-                                grep -q 'PKG_OPTIONS=large' $out/order-tree/db-target/provider-1.0/+BUILD_INFO; then
+                            options=small
+                            [ -z "\$cache" ] || options=\$(sed -n 's/^PKG_BUILD_OPTIONS.shared=//p' "\$cache/build-options.shared")
+                            if [ "\$options" = large-env ] || [ "\$options" = large ]; then
                                 echo 'leaf2>=1.0:../../a/leaf2'
                             else
                                 cat $out/order-tree/t/app/deps.list
@@ -342,7 +357,14 @@ case "\$target" in
                 TOOL_DEPENDS) if [ "\$pkg" = app ]; then echo 'shared>=1.0:../../n/shared'; else echo; fi ;;
                 PKGBASE) echo "\$pkg" ;;
                 PKGNAME) echo "\$kind-\$pkg-1.0" ;;
-                .MAKE.MAKEFILES) printf 'Makefile %s' "$out/order-tree/mk.conf"; [ "\$kind/\$pkg" != t/app ] || printf ' deps.list'; [ -z "\$cache" ] || printf ' %s/build-options.shared' "\$cache"; echo ;;
+                .MAKE.MAKEFILES)
+                    printf 'Makefile %s' "$out/order-tree/mk.conf"
+                    if [ "\$kind/\$pkg" = t/app ]; then
+                        printf ' deps.list'
+                        [ -z "\$cache" ] || printf ' %s/build-options.shared' "\$cache"
+                    fi
+                    echo ;;
+                _EMBER_OPTION_INPUTS) [ "\$kind/\$pkg" = t/app ] && echo shared || echo ;;
                 .CURDIR) echo "$out/order-tree/\$kind/\$pkg" ;;
                 *) echo ;;
             esac
@@ -376,18 +398,18 @@ printf '%s\n' 'leaf1>=1.0:../../a/leaf1' > "$out/order-tree/t/app/deps.list"
 order_run order-serial 1 || fail "recipe change order cache fixture: $(cat "$out/order-serial.log")"
 grep -qFx 'a/leaf1 t/app' "$out/order-serial/edges" || fail 'recipe edit did not change dependency graph'
 query_count=$(wc -l < "$out/order-cache/dependency-queries" | tr -d ' ')
-printf '%s\n' 'PKG_OPTIONS=large' > "$out/order-tree/db-target/provider-1.0/+BUILD_INFO"
+printf '%s\n' 'PKG_OPTIONS=large' > "$out/order-tree/db-target/shared-1.0/+BUILD_INFO"
 order_run order-serial 1 || fail "pkgdb change order cache fixture: $(cat "$out/order-serial.log")"
 grep -qFx 'a/leaf2 t/app' "$out/order-serial/edges" || fail 'pkgdb option change did not change dependency graph'
 [ "$(wc -l < "$out/order-cache/dependency-queries" | tr -d ' ')" -gt "$query_count" ] ||
     fail 'pkgdb install did not invalidate dependency bmake queries'
 query_count=$(wc -l < "$out/order-cache/dependency-queries" | tr -d ' ')
-printf '%s\n' 'PKG_OPTIONS=small' > "$out/order-tree/db-target/provider-1.0/+BUILD_INFO"
+printf '%s\n' 'PKG_OPTIONS=small' > "$out/order-tree/db-target/shared-1.0/+BUILD_INFO"
 order_run order-serial 1 || fail "pkgdb metadata update fixture: $(cat "$out/order-serial.log")"
 [ "$(wc -l < "$out/order-cache/dependency-queries" | tr -d ' ')" -gt "$query_count" ] ||
     fail 'pkgdb metadata update did not invalidate dependency bmake queries'
 query_count=$(wc -l < "$out/order-cache/dependency-queries" | tr -d ' ')
-rm "$out/order-tree/db-target/provider-1.0/+BUILD_INFO"
+printf '%s\n' 'PKGNAME=shared-1.0' > "$out/order-tree/db-target/shared-1.0/+BUILD_INFO"
 order_run order-serial 1 || fail "pkgdb removal fixture: $(cat "$out/order-serial.log")"
 [ "$(wc -l < "$out/order-cache/dependency-queries" | tr -d ' ')" -gt "$query_count" ] ||
     fail 'pkgdb removal did not invalidate dependency bmake queries'

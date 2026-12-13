@@ -25,6 +25,7 @@ work.mkdir()
 sysroot = work / 'cross-root'
 (sysroot / 'usr/include').mkdir(parents=True)
 (sysroot / 'usr/include/stddef.h').write_text('/* package-split test fixture */\n')
+(sysroot / 'usr/include/dlfcn.h').write_text('/* NetBSD provides dlopen in libc. */\n')
 tree = work / 'pkgsrc'
 tree.mkdir()
 profile = Path(__file__).resolve().parents[1]
@@ -240,6 +241,20 @@ shared_wrksrc.mkdir(parents=True)
 shared_vars = run('shared-sdk-vars', 'llvm-devel', *cross, 'WRKDIR=' + str(work / 'shared-sdk'),
     'EMBERBSD_LLVM_SHARED_STAGE=' + str(shared), '-v', 'NO_BUILD', '-v', 'NO_CONFIGURE', '-v', 'WRKSRC').splitlines()
 assert shared_vars == ['yes', 'yes', str(work / 'shared-sdk/llvm-shared-stage')], shared_vars
+for index, rejected in enumerate((
+        ['CROSS_MACHINE_ARCH=i386'],
+        ['USE_CROSS_COMPILE=no'],
+        ['OPSYS=Darwin'])):
+    ordinary = run('shared-sdk-ineligible-' + str(index), 'llvm-devel', *cross, *rejected,
+        'WRKDIR=' + str(work / ('ordinary-sdk-' + str(index))),
+        'EMBERBSD_LLVM_SHARED_STAGE=' + str(shared), '-v', 'NO_BUILD', '-v', 'NO_CONFIGURE', '-v', 'WRKSRC').splitlines()
+    assert ordinary == ['', '', str(work / ('ordinary-sdk-' + str(index)) / 'llvm-project-23.1.7.src/llvm')], ordinary
+legacy_reuse = run('retired-reuse-inputs', 'llvm', *cross,
+    'WRKDIR=' + str(work / 'legacy-llvm'),
+    'EMBERBSD_LLVM_REUSE_RECEIPT=' + str(work / 'unused-receipt'),
+    'EMBERBSD_LLVM_REUSE_SHA256=' + '0' * 64,
+    '-v', 'NO_BUILD', '-v', 'NO_CONFIGURE', '-v', 'WRKSRC').splitlines()
+assert legacy_reuse == ['', '', str(work / 'legacy-llvm/llvm-project-23.1.7.src/llvm')], legacy_reuse
 assert not run('shared-sdk-python-substitution', 'llvm-devel', *cross, 'WRKDIR=' + str(work / 'shared-sdk'),
     'EMBERBSD_LLVM_SHARED_STAGE=' + str(shared), '-v', 'SUBST_FILES.python').strip()
 for phase in ('extract', 'patch', 'post-extract', 'do-configure', 'do-build'):

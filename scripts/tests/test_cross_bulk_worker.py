@@ -66,6 +66,19 @@ class WorkerTests(unittest.TestCase):
         os.write(self.server, tokens)
         return len(tokens)
 
+    def test_cargo_joins_the_fifo_without_overriding_the_job_count(self):
+        self.env.update(CARGO_BUILD_JOBS='99', CARGO_MAKEFLAGS='-j99')
+        self.fake.write_text(f'#!{sys.executable}\nimport os,json,sys\n'
+            'with open(os.environ["TEST_CALL"], "w") as f:\n'
+            '    json.dump([sys.argv[1:], os.getenv("MAKEFLAGS"), os.getenv("CARGO_BUILD_JOBS"), '
+            'os.getenv("CARGO_MAKEFLAGS")], f)\n')
+        args = ['run', '--', 'build', '--offline']
+        self.assertEqual(self.run_fake(*args, engine='cargo'),
+                         [args, f'-j --jobserver-auth=fifo:{self.fifo}', None, None])
+        self.assertEqual(self.run_fake(*args, engine='cargo', safe='no'), [args, None, '1', None])
+        self.assertEqual(self.run_fake(*args, engine='cargo', capped='yes'), [args, None, '2', None])
+        self.assertEqual(self.free_tokens(), CAPACITY)
+
     def test_fixed_package_limits(self):
         self.assertEqual(self.run_fake(safe='no'), [['-j', '1'], None])
         self.assertEqual(self.run_fake(fixed=1, capped='yes'), [['-j', '1'], None])

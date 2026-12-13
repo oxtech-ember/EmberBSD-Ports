@@ -32,7 +32,7 @@ Cross builds with Clang compile through `ccache` from the native host prefix and
 fail when it is missing. `ember-sdk install --set sdk-c` installs it with the
 host Clang; repeat that command on an existing host. The first build after
 this change rebuilds once, because the recipe digest includes the cross
-`mk.conf`. See [ccache](profiles/common-build-tools/cross/README.md#ccache).
+`mk.conf`. See [ccache](profiles/common-build-tools/cross/docs/shared-builds.md#ccache).
 
 ## Current contents
 
@@ -79,7 +79,7 @@ this change rebuilds once, because the recipe digest includes the cross
   Native GCC16 execution and all sed/Gnulib suites pass; package integration
   and dynamic memory checks remain separate.
 
-- [Package replacement preflight](profiles/common-build-tools/cross/README.md#acceptance):
+- [Package replacement preflight](profiles/common-build-tools/cross/docs/acceptance.md#acceptance):
   cross package tools retain successful dry runs and real deletion failures.
   The source contract checks metadata ownership and alternate-root script
   selection. Installed update acceptance remains separate.
@@ -233,7 +233,7 @@ this change rebuilds once, because the recipe digest includes the cross
   and complete KiCad application execution remain pending.
   The common [Libtool runtime-path repair](profiles/common-build-tools/cross/libtool-runtime-paths.md)
   passes a real GCC16 C++ library regression for target RPATH and `.la` metadata.
-- [FFTW and terminal dependencies](profiles/common-build-tools/cross/README.md#installed-fftw-readline-and-ncurses):
+- [FFTW and terminal dependencies](profiles/common-build-tools/cross/docs/gcc16-installed-packages.md#installed-fftw-readline-and-ncurses):
   ordinary GCC16 packages pass AArch64 VM Fourier, Readline input/history,
   PTY editing and removal/reinstallation checks. FFTW covers double/float
   with pthread/OpenMP. Installed ncurses terminfo files and aliases match
@@ -1129,7 +1129,7 @@ inputs rebuild the affected package objects.
 When an external change that the key does not see requires new objects,
 change the recipe. Use `>=` dependency patterns where the ABI permits: the
 dependency patterns are part of the key. See
-[the reuse key](profiles/common-build-tools/cross/README.md#reuse-key).
+[the reuse key](profiles/common-build-tools/cross/docs/reuse-key.md#reuse-key).
 
 Preserve signed archives for publication recovery instead of rebuilding
 or resigning them under an immutable name. Check the evaluated selected graph

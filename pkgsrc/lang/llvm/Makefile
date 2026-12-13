@@ -163,11 +163,27 @@ USE_TOOLS+= perl:build
 
 # Set this before package substitutions and phase hooks are declared. The
 # shared SDK package consumes the runtime's already configured full stage.
-.if defined(EMBERBSD_LLVM_SHARED_STAGE) && !defined(EMBERBSD_LLVM_REUSE_RECEIPT) && \
+.if defined(EMBERBSD_LLVM_SHARED_STAGE) && \
     exists(${EMBERBSD_LLVM_SHARED_STAGE}) && ${USE_CROSS_COMPILE:Uno:tl} == "yes" && \
     ${OPSYS} == "NetBSD" && ${PKGPATH} == "lang/llvm-devel" && \
-    ${LLVM_PACKAGE_PART:U} == "devel"
+    ${LLVM_PACKAGE_PART:U} == "devel" && \
+    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
 _EMBERBSD_LLVM_SHARED_DEVEL= yes
+.endif
+
+.if defined(_EMBERBSD_LLVM_SHARED_DEVEL)
+# The shared SDK package copies the matching producer's complete stage.
+NO_BUILD= yes
+NO_CONFIGURE= yes
+WRKSRC= ${WRKDIR}/llvm-shared-stage
+do-extract: llvm-shared-noop
+do-patch: llvm-shared-noop
+do-configure: llvm-shared-noop
+do-build: llvm-shared-noop
+do-install: llvm-shared-install
+.PHONY: llvm-shared-noop
+llvm-shared-noop:
+	@${DO_NADA}
 .endif
 
 .if ${USE_CROSS_COMPILE:tl} == "yes" && !defined(_EMBERBSD_LLVM_SHARED_DEVEL)
@@ -251,10 +267,9 @@ CMAKE_CONFIGURE_ARGS+=	-DLLVM_TABLEGEN:STRING=${TOOLBASE:Q}/bin/llvm-tblgen
 DEPENDS+= ${PYPKGPREFIX}-llvm-lit-${LLVM_VERSION}{,nb*}:../../devel/py-llvm-lit
 .endif
 
-.include "reuse.mk"
 .include "profile-gpu-patch.mk"
 
-.if !defined(_EMBERBSD_LLVM_REUSE) && !defined(_EMBERBSD_LLVM_SHARED_DEVEL)
+.if !defined(_EMBERBSD_LLVM_SHARED_DEVEL)
 # replacing config.guess is required even for cmake.
 # It is used to detect correct LLVM_HOST_TRIPLE, e.g. for NetBSD/evbarm.
 post-extract:
@@ -275,7 +290,17 @@ post-extract:
 .include "../../mk/bsd.pkg.mk"
 
 .if defined(_EMBERBSD_LLVM_SHARED_DEVEL)
+.PHONY: llvm-shared-install
 llvm-shared-install: ${PLIST}
+.for _llvm_part in FULL RUNTIME DEVEL
+	${MAKE} ${WRKDIR:Q}/.llvm-${_llvm_part:tl}-plist \
+	    PLIST=${WRKDIR:Q}/.llvm-${_llvm_part:tl}-plist \
+	    PLIST_SRC=${LLVM_${_llvm_part}_PLIST_SRC:Q}
+.endfor
+	${TOOL_PYTHONBIN} -B ${FILESDIR}/select-package-stage.py --sdk-source ${EMBERBSD_SDK_SOURCE:Q} copy-devel \
+	    ${EMBERBSD_LLVM_SHARED_STAGE:Q} ${DESTDIR:Q}${PREFIX:Q} \
+	    ${WRKDIR:Q}/.llvm-full-plist ${WRKDIR:Q}/.llvm-runtime-plist \
+	    ${WRKDIR:Q}/.llvm-devel-plist ${PLIST:Q}
 .endif
 
 # Preserve the small target-generated tables needed by the host llvm-config
