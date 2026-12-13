@@ -3,7 +3,16 @@
 # packages from the native qt6-qtbase package (option host-tools) in TOOLBASE.
 .if !defined(QT6_QTBASE_HOST_TOOLS_MK)
 QT6_QTBASE_HOST_TOOLS_MK:=
-TOOL_DEPENDS+=	qt6-qtbase>=6.12.1nb18:../../x11/qt6-qtbase
+.include "../../meta-pkgs/qt6/version.mk"
+.include "package-revisions.mk"
+.if ${QTVERSION} != ${QT_CURRENT_VERSION}
+PKG_FAIL_REASON+= "The Qt host tools require QTVERSION=${QT_CURRENT_VERSION}"
+.endif
+_QTBASE_HOST_TOOLS_REVISION= ${QTBASE_NATIVE_REVISION}
+.if ${NATIVE_OPSYS:U${OPSYS}} == "Darwin"
+_QTBASE_HOST_TOOLS_REVISION= ${QTBASE_NATIVE_DARWIN_REVISION}
+.endif
+TOOL_DEPENDS+=	qt6-qtbase>=${QTVERSION}nb${_QTBASE_HOST_TOOLS_REVISION}:../../x11/qt6-qtbase
 QT_HOST_PATH=	${TOOLBASE}/qt6
 CMAKE_CONFIGURE_ARGS+=	-DQT_HOST_PATH:PATH=${QT_HOST_PATH}
 .endif

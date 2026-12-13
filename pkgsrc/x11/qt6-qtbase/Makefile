@@ -2,7 +2,8 @@
 
 DISTNAME=	qtbase-everywhere-src-${QTVERSION}
 PKGNAME=	qt6-qtbase-${QTVERSION}
-PKGREVISION=	27
+.include "package-revisions.mk"
+PKGREVISION=	${QTBASE_NATIVE_REVISION}
 COMMENT=	C++ X GUI toolkit
 CATEGORIES=	x11
 
@@ -10,7 +11,6 @@ LICENSE=	gnu-lgpl-v3 OR gnu-gpl-v2 OR gnu-gpl-v3
 
 CONFLICTS+=	qt6-qtwayland<6.10.0
 
-.include "package-revisions.mk"
 .include "Makefile.common"
 
 # Same-run devel package: the cross-bulk controller supplies a complete
@@ -160,7 +160,7 @@ PLIST.androidtools=	yes
 CONFIGURE_ARGS+=		-platform freebsd-g++
 LDFLAGS+=			-lexecinfo
 .elif ${OPSYS} == "Darwin"
-PKGREVISION=	28
+PKGREVISION=	${QTBASE_NATIVE_DARWIN_REVISION}
 CONFIGURE_ARGS+=		-platform macx-clang
 CONFIGURE_ARGS+=		-no-framework
 # CMAKE_OSX_SYSROOT selects the Apple headers for the compiler.

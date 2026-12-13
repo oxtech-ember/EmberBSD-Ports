@@ -2,7 +2,8 @@
 
 DISTNAME=	qttools-everywhere-src-${QTVERSION}
 PKGNAME=	qt6-qttools-${QTVERSION}
-PKGREVISION=	8
+.include "package-revisions.mk"
+PKGREVISION=	${QTTOOLS_NATIVE_REVISION}
 COMMENT=	Qt6 development tools
 CATEGORIES=	devel
 LICENSE=	gnu-lgpl-v3 OR gnu-gpl-v2 OR gnu-gpl-v3
@@ -22,7 +23,7 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON
 .include "options.mk"
 .if !empty(PKG_OPTIONS:Mhost-tools)
 # The host-tools package does not build Assistant and has no litehtml edge.
-PKGREVISION=	9
+PKGREVISION=	${QTTOOLS_HOST_TOOLS_REVISION}
 .elif ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 # Only the regular native package builds Assistant against shared litehtml.
 CMAKE_CONFIGURE_ARGS+= -DQLITEHTML_USE_SYSTEM_LITEHTML=ON

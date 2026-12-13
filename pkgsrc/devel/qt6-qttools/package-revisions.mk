@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+# Keep the reduced native host-tools package distinct from the full package.
+QTTOOLS_NATIVE_REVISION= 8
+QTTOOLS_HOST_TOOLS_REVISION= 9
