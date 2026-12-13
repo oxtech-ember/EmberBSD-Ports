@@ -96,6 +96,18 @@ with tempfile.TemporaryDirectory() as temp:
     base = digest(root, conf, work)
     recipe = root / 'cat/demo'
 
+    # The default and an explicit object directory have the same inputs.
+    original = conf.read_text()
+    objects = str(root.parent / 'objects')
+    for operator in ('=', ':=', '?='):
+        conf.write_text(original + f'WRKOBJDIR {operator} {objects} # local storage\n')
+        assert digest(root, conf, work) == base, operator
+    for value in ('+= ' + objects, '!= echo ' + objects, '= /other/objects',
+                  '= ' + objects + '/other', '= ${OTHER_DIR}'):
+        conf.write_text(original + 'WRKOBJDIR ' + value + '\n')
+        assert digest(root, conf, work) != base, value
+    conf.write_text(original)
+
     makefiles = 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf)
     observed = []
     for label in ('first-run', 'next-run'):

@@ -955,7 +955,18 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertNotEqual(baseline['context']['shared_inputs']['makeconf'],
                             changed['context']['shared_inputs']['makeconf'])
 
+    def test_default_and_explicit_object_directory_share_keys(self):
+        self.config.write_text('CFLAGS+=-O2\n')
+        baseline = self.run_export()
+        self.config.write_text('CFLAGS+=-O2\nWRKOBJDIR = /work/objects # storage\n')
+        moved = self.run_export()
+        self.assertEqual(baseline['context'], moved['context'])
+        self.config.write_text('CFLAGS+=-O3\nWRKOBJDIR = /work/objects\n')
+        self.assertNotEqual(baseline['context'], self.run_export()['context'])
+
     def test_known_workspace_path_values_are_relocatable(self):
+        # Move the tool search path with the fixture prefix. The test host
+        # can have its own installation in /opt/emberbsd.
         self.config.write_text(
             'EMBERBSD_BUILD_ROOT=/work/first\n'
             'EMBERBSD_HOST_MAKECONF=/work/first/native.mk.conf\n'
@@ -965,7 +976,7 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
             'DISTDIR=/opt/emberbsd/distfiles\n'
             'EMBERBSD_CROSS_TOOLS=/opt/emberbsd/tools\n'
             'EMBERBSD_CROSS_SYSROOT=/opt/emberbsd/sysroot\n')
-        baseline = self.run_export()
+        baseline = self.run_export(environment={'PATH': '/opt/emberbsd/bin'})
         self.config.write_text(
             'EMBERBSD_BUILD_ROOT=/work/second\n'
             'EMBERBSD_HOST_MAKECONF=/work/second/native.mk.conf\n'
@@ -975,7 +986,7 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
             'DISTDIR=/mnt/distfiles\n'
             'EMBERBSD_CROSS_TOOLS=/mnt/emberbsd/tools\n'
             'EMBERBSD_CROSS_SYSROOT=/mnt/emberbsd/sysroot\n')
-        changed = self.run_export()
+        changed = self.run_export(environment={'PATH': '/devel/prefix/bin'})
         self.assertEqual(baseline['context']['shared_inputs']['makeconf'],
                          changed['context']['shared_inputs']['makeconf'])
         self.assertEqual(baseline['context'], changed['context'])

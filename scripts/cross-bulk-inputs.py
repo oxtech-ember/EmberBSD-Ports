@@ -295,7 +295,8 @@ def digest_inputs(pkgsrc, wrkdir, values):
             shared[key] = 'missing'
             continue
         content = resolved.read_bytes().decode('utf-8', 'surrogateescape')
-        lines = normalize_makefile(content, roots)
+        config = roots if roots.get(str(resolved)) == '@MAKECONF@' else None
+        lines = normalize_makefile(content, roots, config_roots=config)
         if lines:
             shared[key] = hashlib.sha256('\n'.join(lines).encode('utf-8', 'surrogateescape')).hexdigest()
     root = str(pkgsrc)

@@ -282,7 +282,7 @@ class Exporter:
     def normalize_make_statements(self, text, roots, *, config_roots=None):
         """Normalize path-only assignments without masking unrelated paths."""
         result = []
-        for line in normalize_makefile(text, roots):
+        for line in normalize_makefile(text, roots, config_roots=config_roots):
             match = MAKE_ASSIGNMENT.match(line)
             if match and match.group(1) in RELOCATABLE_MAKE_PATHS:
                 if match.group(3).strip().startswith('/'):

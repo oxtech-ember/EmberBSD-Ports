@@ -14,6 +14,7 @@ import re
 
 _MAKE_JOBS = re.compile(r'^(?:MAKE_JOBS(?:\.[A-Za-z0-9_+./-]+)?|_EMBER_TARGET_JOBS)$')
 _MAKE_ASSIGNMENT = re.compile(r'^\s*([A-Za-z0-9_+./-]+)\s*(?:\?=|\+=|:=|!=|=)')
+_OBJECT_DIRECTORY = re.compile(r'WRKOBJDIR\s*(?:\?=|:=|=)\s*(/[^$\s\\]+)')
 _JOB_FLAG = re.compile(r'(?<!\S)-j(?:\s*\d+)?(?=\s|$)')
 _LONG_JOB_FLAG = re.compile(r'(?<!\S)--jobs(?:=|\s+)\d+(?=\s|$)')
 
@@ -113,13 +114,14 @@ def _without_job_flags(value):
     return re.sub(r'[ \t]+', ' ', value).strip()
 
 
-def normalize_makefile(text: str, roots: Mapping[str, str]) -> list[str]:
+def normalize_makefile(text: str, roots: Mapping[str, str], *,
+                       config_roots: Mapping[str, str] | None = None) -> list[str]:
     """Return significant, path-normalized Make statements.
 
     Blank and full or inline comments do not affect the result. Direct
     MAKE_JOBS assignments and job-count flags in `.MAKEFLAGS` do not identify
-    package artifacts. MAKE_JOBS_SAFE remains a recipe property. Other
-    assignments, conditionals and commands remain.
+    package artifacts. A literal WRKOBJDIR in the build configuration can
+    replace the default storage path. Keep expressions and recipe settings.
     """
     if not isinstance(text, str):
         raise TypeError('makefile text must be text')
@@ -136,6 +138,10 @@ def normalize_makefile(text: str, roots: Mapping[str, str]) -> list[str]:
         assignment = _MAKE_ASSIGNMENT.match(line)
         if assignment and _MAKE_JOBS.fullmatch(assignment.group(1)):
             continue
+        if config_roots and assignment and assignment.group(1) == 'WRKOBJDIR':
+            directory = _OBJECT_DIRECTORY.fullmatch(line)
+            if directory and config_roots.get(directory.group(1)) == '@WRKOBJDIR@':
+                continue
         if line.startswith('.MAKEFLAGS'):
             line = _without_job_flags(line)
             if not line or line == '.MAKEFLAGS:':

@@ -88,6 +88,8 @@ package input keys cover only selected recipes and their effective metadata.
 
 The exporter normalizes declared storage paths such as `WRKOBJDIR`,
 `PACKAGES`, `DISTDIR`, `EMBERBSD_BUILD_ROOT` and `EMBERBSD_CACHE_ROOT`.
+The default object directory and a literal absolute `WRKOBJDIR` in
+`MAKECONF` share package keys. Expressions and recipe rules stay in the key.
 It recognizes the selected SDK source, host prefix, cross tools, sysroot
 and Make configuration files. Inherited `HOME` and `TMPDIR` locations do
 not identify a developer's build. Explicit recipe inputs retain their
