@@ -6,7 +6,11 @@ BUILDLINK_TREE+=	libphonenumber
 LIBPHONENUMBER_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.libphonenumber+=	libphonenumber>=8.13.55
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+BUILDLINK_ABI_DEPENDS.libphonenumber+=	libphonenumber>=9.0.44nb1
+.else
 BUILDLINK_ABI_DEPENDS.libphonenumber+=	libphonenumber>=9.0.44
+.endif
 BUILDLINK_PKGSRCDIR.libphonenumber?=	../../comms/libphonenumber
 
 # The library is built with std::mutex. Public headers require the same
