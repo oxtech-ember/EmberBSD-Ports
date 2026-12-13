@@ -5,6 +5,8 @@ BUILDLINK_TREE+=	libphonenumber
 .if !defined(LIBPHONENUMBER_BUILDLINK3_MK)
 LIBPHONENUMBER_BUILDLINK3_MK:=
 
+.include "../../mk/bsd.fast.prefs.mk"
+
 BUILDLINK_API_DEPENDS.libphonenumber+=	libphonenumber>=8.13.55
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
 BUILDLINK_ABI_DEPENDS.libphonenumber+=	libphonenumber>=9.0.44nb1

@@ -20,6 +20,9 @@ sh "$root/scripts/tests/buildlink-prefs.sh"
 sh "$root/scripts/tests/github-commit-distfiles.sh"
 sh "$root/scripts/tests/qt-host-tool-depends.sh" "${BMAKE:-bmake}"
 sh "$root/scripts/tests/export-composition.sh" "$2"
+if ! git -C "$root" diff --quiet "$1" HEAD -- 'scripts/tests/github-commit-distfiles*.sh'; then
+    sh "$root/scripts/tests/github-commit-distfiles-test.sh" "$2/commit-distfiles"
+fi
 sh "$root/scripts/tests/native-profile-jobs.sh" "${BMAKE:-bmake}" "$2/export"
 "$PY" -B "$root/scripts/tests/test_cross_build_paths.py"
 "$PY" -B "$root/scripts/tests/native-profile-makefiles.py" "${BMAKE:-bmake}" "$2"

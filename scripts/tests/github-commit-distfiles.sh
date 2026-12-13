@@ -22,8 +22,29 @@ for mk in "$tree"/*/*/Makefile; do
     file=$name-$tag${sufx:-.tar.gz}
     dir=$(dirname -- "$mk")
     checked=$((checked + 1))
-    grep -Fq "($file) =" "$dir/distinfo" 2>/dev/null && continue
-    echo "FAIL: ${dir#"$tree"/}/distinfo has no entry for $file" >&2
+    subdir=$(awk '
+        /^[[:space:]]*DIST_SUBDIR[[:space:]]*[:?+]?=/ {
+            value = $0
+            sub(/^[^=]*=/, "", value)
+            sub(/[[:space:]]*#.*/, "", value)
+            sub(/^[[:space:]]+/, "", value)
+            sub(/[[:space:]]+$/, "", value)
+        }
+        END { print value }
+    ' "$mk")
+    case $subdir in
+        *'$'*)
+            echo "FAIL: ${dir#"$tree"/}/Makefile has an unresolved DIST_SUBDIR: $subdir" >&2
+            status=1
+            continue ;;
+        /*|..|../*|*/../*|*/..)
+            echo "FAIL: ${dir#"$tree"/}/Makefile has an unsafe DIST_SUBDIR: $subdir" >&2
+            status=1
+            continue ;;
+    esac
+    distfile=${subdir:+$subdir/}$file
+    grep -Fq "($distfile) =" "$dir/distinfo" 2>/dev/null && continue
+    echo "FAIL: ${dir#"$tree"/}/distinfo has no entry for $distfile" >&2
     status=1
 done
 [ "$status" -eq 0 ] || exit 1
