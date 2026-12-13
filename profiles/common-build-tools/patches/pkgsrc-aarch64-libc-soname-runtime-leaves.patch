@@ -914,18 +914,6 @@
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"
---- a/databases/nanodbc/Makefile
-+++ b/databases/nanodbc/Makefile
-@@ -29,4 +29,9 @@
- .include "../../databases/unixodbc/buildlink3.mk"
- .include "../../devel/boost-libs/buildlink3.mk"
- .include "../../devel/cmake/build.mk"
-+.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-+PKGREVISION=	2	# Reissue the occupied AArch64 name.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
 --- a/x11/libspnav/Makefile
 +++ b/x11/libspnav/Makefile
 @@ -31,4 +31,9 @@

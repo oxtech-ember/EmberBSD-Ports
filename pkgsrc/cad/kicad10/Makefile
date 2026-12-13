@@ -146,7 +146,7 @@ BUILDLINK_API_DEPENDS.wxGTK32+=	wxGTK32>=3.2.12nb20
 .include "../../mk/atomic64.mk"
 .if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
 .  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-PKGREVISION=	7
+PKGREVISION=	8	# Link to Poppler 26.12 and Boost 1.93.
 .  else
 PKGREVISION=	6
 .  endif
