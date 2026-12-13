@@ -1,0 +1,133 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+Resolve native PATH defaults, message catalogs and the debugger from bin/bash.
+Keep Bash environment import and explicit PATH values unchanged.
+
+--- shell.c.orig
++++ shell.c
+@@ -349,6 +349,67 @@
+ 
+ static void show_shell_usage (FILE *, int);
+ 
++#if defined (EMBERBSD_BASH_LOCALE)
++#  include <limits.h>
++#  if defined (__APPLE__)
++#    include <mach-o/dyld.h>
++#  endif
++
++/* Find the installed bin/bash before locale setup and environment import.
++   A login name, an alias, or an inherited PATH need not identify this file.
++   Each buffer has space for the complete prefix and the literal suffixes. */
++char ember_bash_path[2 * PATH_MAX + sizeof ("/bin:/sbin:") + sizeof (DEFAULT_PATH_VALUE)];
++char ember_bash_locale[PATH_MAX + sizeof ("/" EMBERBSD_BASH_LOCALE)];
++#  if defined (DEBUGGER) && defined (DEBUGGER_START_FILE)
++static char ember_bash_debugger[PATH_MAX + sizeof ("/" DEBUGGER_START_FILE)];
++#  endif
++
++static void
++init_ember_bash_paths (void)
++{
++  char executable[PATH_MAX], *slash;
++#  if defined (__APPLE__)
++  char raw[PATH_MAX];
++  uint32_t size = sizeof (raw);
++
++  if (_NSGetExecutablePath (raw, &size) != 0 || realpath (raw, executable) == 0)
++    return;
++#  elif defined (__linux__)
++  if (realpath ("/proc/self/exe", executable) == 0)
++    return;
++#  else
++#    error Unsupported native Bash host
++#  endif
++  /* Do not import SDK defaults across an identity change. */
++  if (getuid () != geteuid () || getgid () != getegid ())
++    return;
++  slash = strrchr (executable, '/');
++  if (slash == 0)
++    return;
++  *slash = '\0';
++  slash = strrchr (executable, '/');
++  if (slash == 0 || strcmp (slash, "/bin") != 0)
++    return;
++  *slash = '\0';
++
++  /* Do not let a colon in the installation directory add a PATH entry. */
++  if (strchr (executable, ':') == 0)
++    {
++      /* Keep system commands first for the superuser. */
++      if (geteuid () == 0)
++        snprintf (ember_bash_path, sizeof (ember_bash_path), DEFAULT_PATH_VALUE ":%s/sbin:%s/bin",
++                  executable, executable);
++      else
++        snprintf (ember_bash_path, sizeof (ember_bash_path), "%s/bin:%s/sbin:" DEFAULT_PATH_VALUE,
++                  executable, executable);
++    }
++  snprintf (ember_bash_locale, sizeof (ember_bash_locale), "%s/" EMBERBSD_BASH_LOCALE, executable);
++#  if defined (DEBUGGER) && defined (DEBUGGER_START_FILE)
++  snprintf (ember_bash_debugger, sizeof (ember_bash_debugger), "%s/" DEBUGGER_START_FILE, executable);
++#  endif
++}
++#endif
++
+ #ifdef __CYGWIN__
+ static void
+ _cygwin32_check_tmp (void)
+@@ -416,6 +477,9 @@
+   /* Wait forever if we are debugging a login shell. */
+   while (debugging_login_shell) sleep (3);
+ 
++#if defined (EMBERBSD_BASH_LOCALE)
++  init_ember_bash_paths ();
++#endif
+   set_default_locale ();
+ 
+   running_setuid = uidget ();
+@@ -1553,7 +1617,11 @@
+   old_errexit = exit_immediately_on_error;
+   exit_immediately_on_error = 0;
+ 
++#if defined (EMBERBSD_BASH_LOCALE)
++  r = ember_bash_debugger[0] ? force_execute_file (ember_bash_debugger, 1) : -1;
++#else
+   r = force_execute_file (DEBUGGER_START_FILE, 1);
++#endif
+   if (r < 0)
+     {
+       internal_warning (_("cannot start debugger; debugging mode disabled"));
+--- locale.c.orig
++++ locale.c
+@@ -91,7 +91,15 @@
+ #else
+   default_locale = savestring ("C");
+ #endif /* HAVE_SETLOCALE */
++#if defined (EMBERBSD_BASH_LOCALE)
++  {
++    extern char ember_bash_locale[];
++    if (ember_bash_locale[0])
++      bindtextdomain (PACKAGE, ember_bash_locale);
++  }
++#else
+   bindtextdomain (PACKAGE, LOCALEDIR);
++#endif
+   textdomain (PACKAGE);
+ 
+   locale_mb_cur_max = MB_CUR_MAX;
+--- variables.c.orig
++++ variables.c
+@@ -547,7 +547,14 @@
+ 
+   /* Now make our own defaults in case the vars that we think are
+      important are missing. */
++#if defined (EMBERBSD_BASH_LOCALE)
++  {
++    extern char ember_bash_path[];
++    temp_var = set_if_not ("PATH", ember_bash_path[0] ? ember_bash_path : DEFAULT_PATH_VALUE);
++  }
++#else
+   temp_var = set_if_not ("PATH", DEFAULT_PATH_VALUE);
++#endif
+   temp_var = set_if_not ("TERM", "dumb");
+ 
+ #if defined (__QNX__)

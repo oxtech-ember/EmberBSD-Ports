@@ -1,0 +1,27 @@
+# Origin: EmberBSD (AI-assisted). Select executable-relative defaults on native SDK hosts.
+--- a/shells/bash/Makefile
++++ b/shells/bash/Makefile
+@@ -28,7 +28,6 @@
+ GNU_CONFIGURE=		yes
+ MAKE_ENV+=		INSTALL_SCRIPT=${INSTALL_SCRIPT:Q}
+ CONFIGURE_ARGS=		LOCAL_LDFLAGS=${EXPORT_SYMBOLS_LDFLAGS:M*:Q}
+-CPPFLAGS+=		-DDEFAULT_PATH_VALUE="\"/sbin:/usr/sbin:/usr/bin:/bin:${PREFIX}/sbin:${PREFIX}/bin:/usr/local/sbin:/usr/local/bin\""
+ CPPFLAGS+=		-DSSH_SOURCE_BASHRC
+ BUILD_TARGET=		all loadables
+ TEST_TARGET=		test
+@@ -56,6 +55,15 @@
+ 
+ .include "../../mk/bsd.prefs.mk"
+ .include "options.mk"
++
++.if ${USE_CROSS_COMPILE:Uno:tl} == "no" && (${OPSYS} == "Darwin" || ${OPSYS} == "Linux")
++PKGREVISION=		3
++CPPFLAGS+=		-DEMBERBSD_BASH_LOCALE="\"${PKGLOCALEDIR}/locale\""
++CPPFLAGS+=		-DDEFAULT_PATH_VALUE="\"/sbin:/usr/sbin:/usr/bin:/bin:/usr/local/sbin:/usr/local/bin\""
++CONFIGURE_ENV+=		DEBUGGER_START_FILE=share/bashdb/bashdb-main.inc
++.else
++CPPFLAGS+=		-DDEFAULT_PATH_VALUE="\"/sbin:/usr/sbin:/usr/bin:/bin:${PREFIX}/sbin:${PREFIX}/bin:/usr/local/sbin:/usr/local/bin\""
++.endif
+ 
+ # Minix lacks setpgid() which is needed for job control.
+ .if ${OPSYS} == "Minix"

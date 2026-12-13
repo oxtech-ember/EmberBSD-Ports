@@ -150,6 +150,26 @@ back to the producer prefix or the system shell. Run
 against the built binary to exercise recipes, recursion, `.ONESHELL`, failures,
 relative and empty PATH entries, symlinks, `-C`, spaces and explicit overrides.
 
+Native Bash on Darwin and Linux locates its installed `bin/bash` before
+locale setup. The Darwin loader or Linux `/proc/self/exe` supplies the path.
+The shell resolves symbolic links and uses this prefix for message catalogs
+and the optional Bash debugger. If `PATH` is unset, an ordinary user gets
+the SDK `bin` and `sbin` first. Root keeps system commands first. Bash
+preserves an explicit `PATH`, including an empty value. A change of user or
+group identity prevents these SDK defaults. Cross builds keep the target paths.
+
+Run the following check from this profile with the previous SDK unavailable.
+Set `SDK` to the moved copy and `OLD` to the original prefix. Select a UTF-8
+locale available on this host. The probe starts Bash with an empty environment
+and checks aliases, explicit paths, the debugger and a test translation.
+The translation check requires NLS and the SDK `msgfmt`. Omit `--locale`
+for a build without NLS. Omit `--client` for a standalone Bash package.
+
+```sh
+"$SDK/bin/python3.15" -IBS tests/bash-executable-prefix.py \
+    --prefix "$SDK" --forbid-prefix "$OLD" --locale fr_FR.UTF-8 --client
+```
+
 On Darwin, Ninja likewise resolves the selected `mksh` or `pdksh` beside its
 canonical executable instead of embedding the producer prefix, so a relocated
 host package keeps a working command shell. A missing provider fails in
