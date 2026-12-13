@@ -18,8 +18,8 @@ build and its dependencies separately.
 Run the shell regressions with the selected native Node:
 
 ```sh
-"$EMBERBSD_HOST_NODE" tests/serial.cjs
-"$EMBERBSD_HOST_NODE" tests/app-paths.cjs
+"$EMBERBSD_HOST_PREFIX/bin/node" tests/serial.cjs
+"$EMBERBSD_HOST_PREFIX/bin/node" tests/app-paths.cjs
 ```
 
 The tests exercise mocked Electron events and URL policy; they do not establish

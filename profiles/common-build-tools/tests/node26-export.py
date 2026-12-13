@@ -15,6 +15,7 @@ SPEC = importlib.util.spec_from_file_location(
 EXPORTER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(EXPORTER)
 PATCH = Path('profiles/common-build-tools/patches/pkgsrc-nodejs-current.patch')
+DISTINFO_REFRESH = Path('profiles/common-build-tools/patches/pkgsrc-nodejs-v8-embedder.patch')
 MANIFEST = (ROOT / 'pkgsrc/export.conf').read_text().splitlines()
 def is_node_line(line):
     fields = line.split('\t')
@@ -32,13 +33,19 @@ NODE_LINES = [line for line in MANIFEST if is_node_line(line)]
 NODE_RECIPE_PATCHES = [(Path(line.split('\t')[1]), line.split('\t')[3])
                        for line in NODE_LINES if line.startswith('recipe-patch\t')]
 NODE_PATCH_FILES = [Path(line.split('\t')[1]) for line in NODE_LINES]
+NODE_FILE_BINDINGS = [(Path(line.split('\t')[1]), Path(line.split('\t')[2]))
+                      for line in NODE_LINES if line.startswith('file\t')]
 assert PATCH in NODE_PATCH_FILES
 resolver = next(i for i, line in enumerate(NODE_LINES)
                 if line.endswith('\tpatch-zzzzzzz-node-shared-builtin-path'))
 for i, line in enumerate(NODE_LINES):
     fields = line.split('\t')
     if fields[0] == 'patch' and '--- a/lang/nodejs/distinfo\n' in (ROOT / fields[1]).read_text():
-        assert i < resolver, 'Node resolver patch must follow distinfo infrastructure patches'
+        if Path(fields[1]) == DISTINFO_REFRESH:
+            assert i > resolver, 'Node V8 embedder patch must refresh recipe patch checksums'
+        else:
+            assert i < resolver, 'Node resolver patch must follow distinfo infrastructure patches'
+assert DISTINFO_REFRESH in NODE_PATCH_FILES
 EXPORT_LINE = '\n'.join(NODE_LINES) + '\n'
 
 
@@ -49,9 +56,8 @@ def run(command, *, cwd=None, input=None):
     result = subprocess.run(command, cwd=cwd, input=input, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, env=env, check=False)
     if result.returncode:
-        raise RuntimeError('command failed: ' + repr(command) + '\n' +
-                           result.stdout.decode(errors='replace') +
-                           result.stderr.decode(errors='replace'))
+        raise subprocess.CalledProcessError(result.returncode, command,
+                                            output=result.stdout, stderr=result.stderr)
     return result.stdout
 
 
@@ -66,10 +72,6 @@ def main():
     for path in (args.git, args.patch):
         if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
             parser.error('select absolute executable git and patch paths')
-    version = subprocess.run([str(args.patch), '--version'], check=True, text=True,
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
-    if 'GNU patch' not in version:
-        parser.error('this regression requires GNU patch')
     if not args.work.is_absolute() or args.work.exists():
         parser.error('use a new absolute work directory')
 
@@ -84,6 +86,10 @@ def main():
         destination = ports / patch_file
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes((ROOT / patch_file).read_bytes())
+    for source, _ in NODE_FILE_BINDINGS:
+        destination = ports / source
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes((ROOT / source).read_bytes())
     (ports / 'pkgsrc/export.conf').write_text(EXPORT_LINE)
     subprocess.run([str(args.git), '-C', str(upstream), 'init', '-q'], check=True)
     subprocess.run([str(args.git), '-C', str(upstream), 'add', '-f', 'lang/nodejs'], check=True)
@@ -109,14 +115,23 @@ def main():
     actual = {p.relative_to(recipe): p.read_bytes() for p in recipe.rglob('*') if p.is_file()}
     expected = {p.relative_to(args.expected_recipe): p.read_bytes()
                 for p in args.expected_recipe.rglob('*') if p.is_file()}
+    for source, target in NODE_FILE_BINDINGS:
+        expected[Path(*target.parts[2:])] = (ROOT / source).read_bytes()
     assert actual == expected, (actual.keys() ^ expected.keys())
     makefile = (recipe / 'Makefile').read_text()
-    assert re.search(r'^PKGREVISION=\s+3$', makefile, re.M)
+    assert re.search(r'^PKGREVISION=\s+6$', makefile, re.M)
     assert 'Size (node-v26.13.1.tar.xz) = 63411840 bytes\n' in (recipe / 'distinfo').read_text()
     assert any(name.endswith('node-emudhra-rsa-blocklist') for _, name in NODE_RECIPE_PATCHES)
     for source, name in NODE_RECIPE_PATCHES:
         assert (recipe / 'patches' / name).read_bytes() == (ROOT / source).read_bytes()
         assert (f'SHA1 ({name}) = {EXPORTER.patch_sha1(ROOT / source)}\n') in (recipe / 'distinfo').read_text()
+    distinfo = (recipe / 'distinfo').read_text()
+    for name in ('patch-tools_v8__gypfiles_ember__inspector__inputs.py',
+                 'patch-tools_v8_gypfiles_features.gypi',
+                 'patch-tools_v8_gypfiles_v8.gyp'):
+        patch_file = recipe / 'patches' / name
+        assert patch_file.is_file(), name
+        assert f'SHA1 ({name}) = {EXPORTER.patch_sha1(patch_file)}\n' in distinfo, name
     assert not list(destination.rglob('*.~[0-9]*~'))
     print('PASS: common exporter applied Node.js 26 recipe overlay with selected patch tool')
 

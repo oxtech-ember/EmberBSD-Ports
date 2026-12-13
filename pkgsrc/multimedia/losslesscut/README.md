@@ -1,8 +1,8 @@
 # LosslessCut on NetBSD
 
 Build `multimedia/losslesscut` through the normal Ports cross package
-command. Select the SDK host Node.js and Python through
-`EMBERBSD_HOST_NODE` and `EMBERBSD_CROSS_BUILD_PYTHON`.
+command. The fetch step requires native `lang/nodejs` as a bootstrap dependency.
+The recipe uses `TOOLBASE/bin/node` and the SDK's `EMBERBSD_CROSS_BUILD_PYTHON` selection.
 
 The fetch phase verifies the pinned source archive and populates a
 native-platform Yarn cache from the upstream lockfile. It runs the

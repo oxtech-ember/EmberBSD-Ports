@@ -11,9 +11,8 @@ NO_CONFIGURE= yes
 NO_INSTALL= yes
 USE_LANGUAGES= c c++
 
-.if !defined(EMBERBSD_ELECTRON_HOST_DEPENDENCIES) || empty(EMBERBSD_ELECTRON_HOST_DEPENDENCIES:M/*)
-PKG_FAIL_REASON+= "Select the Electron host dependency declaration"
-.else
-.include "${EMBERBSD_ELECTRON_HOST_DEPENDENCIES}"
-.endif
+# The native context links this Makefile to the selected Electron recipe.
+# Read the declaration from that same owner, even in a separate pkgsrc view.
+_ELECTRON_CONSUMER:= ${.CURDIR}/Makefile
+.include "${_ELECTRON_CONSUMER:tA:H:H:H}/host-dependencies.mk"
 .include "../../mk/bsd.pkg.mk"

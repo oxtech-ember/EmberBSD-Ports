@@ -148,12 +148,14 @@ do-patch:
 	@${DO_NADA}
 
 .include "../../mk/bsd.prefs.mk"
+.include "../../lang/nodejs/host-tools.mk"
 
 # Crashpad generates Mach interfaces with the native Darwin SDK tools.
 .if ${NATIVE_OPSYS} == "Darwin"
 TOOL_DEPENDS+= mig>=138:../../devel/mig
 .endif
 
+pre-configure: nodejs-check-tool
 .include "producer.mk"
 
 .include "runtime-dependencies.mk"

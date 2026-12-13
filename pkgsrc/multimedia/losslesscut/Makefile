@@ -25,6 +25,8 @@ INSTALLATION_DIRS=	bin lib/losslesscut share/applications \
 			share/doc/losslesscut share/icons/hicolor/scalable/apps
 
 .include "../../mk/bsd.prefs.mk"
+NODEJS_FOR_FETCH= yes
+.include "../../lang/nodejs/host-tools.mk"
 
 # Yarn selects host executables from the upstream lockfile. Store the cache
 # by source and native platform, and verify every archive again offline.
@@ -41,17 +43,14 @@ post-fetch: do-fetch .WAIT losslesscut-check-build-tools
 		trap 'exit 1' HUP INT TERM; \
 		${TAR} -xf ${DISTDIR:Q}/${LOSSLESSCUT_SOURCE:Q} -C "$$tmpdir"; \
 		cd "$$tmpdir/lossless-cut-${LOSSLESSCUT_COMMIT}"; \
-		YARN_NETWORK_CONCURRENCY=${MAKE_JOBS:U1} ${SH} ${FILESDIR:Q}/fetch-yarn-cache.sh ${EMBERBSD_HOST_NODE:Q} \
+		YARN_NETWORK_CONCURRENCY=${MAKE_JOBS:U1} ${SH} ${FILESDIR:Q}/fetch-yarn-cache.sh ${TOOLBASE:Q}/bin/node \
 		    ${EMBERBSD_CROSS_BUILD_PYTHON:Q} "$$tmpdir/yarn-cache.tar.gz"; \
 		${MV} "$$tmpdir/yarn-cache.tar.gz" ${LOSSLESSCUT_CACHE:Q}; \
 	fi
 
 pre-build: losslesscut-check-build-tools
 
-losslesscut-check-build-tools:
-.if !defined(EMBERBSD_HOST_NODE) || empty(EMBERBSD_HOST_NODE:M/*) || !exists(${EMBERBSD_HOST_NODE})
-	${FAIL_MSG} "LosslessCut requires an absolute EMBERBSD_HOST_NODE"
-.endif
+losslesscut-check-build-tools: nodejs-check-tool
 .if !defined(EMBERBSD_CROSS_BUILD_PYTHON) || empty(EMBERBSD_CROSS_BUILD_PYTHON:M/*) || !exists(${EMBERBSD_CROSS_BUILD_PYTHON})
 	${FAIL_MSG} "LosslessCut requires an absolute EMBERBSD_CROSS_BUILD_PYTHON"
 .endif
@@ -59,7 +58,7 @@ losslesscut-check-build-tools:
 do-build:
 	cd ${WRKSRC:Q} && GOMAXPROCS=${MAKE_JOBS:U1} RAYON_NUM_THREADS=${MAKE_JOBS:U1} \
 	    ${MAKE_ENV} ${SH} ${FILESDIR:Q}/build-payload.sh \
-	    ${EMBERBSD_HOST_NODE:Q} ${LOSSLESSCUT_CACHE:Q} ${WRKDIR:Q}/app.asar \
+	    ${TOOLBASE:Q}/bin/node ${LOSSLESSCUT_CACHE:Q} ${WRKDIR:Q}/app.asar \
 	    ${WRKDIR:Q}/licenses.txt
 
 do-install:

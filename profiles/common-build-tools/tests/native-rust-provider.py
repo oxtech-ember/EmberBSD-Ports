@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory(prefix="native-rust-provider-", dir=test_root) 
         "EMBERBSD_NATIVE_RUST_VERSION= 1.100.1\n"
         "EMBERBSD_NATIVE_RUST_COMMIT= 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\n"
         "EMBERBSD_NATIVE_RUST_TARGET= x86_64-unknown-netbsd\n"
-        "EMBERBSD_NATIVE_RUST_HOST_LINKER= /selected/native/cc\n"
+        "EMBERBSD_CROSS_BUILD_CC= /selected/native/cc\n"
         "MAKE_ENV+= CARGO_TARGET_X86_64_UNKNOWN_NETBSD_LINKER=/selected/target/cc\n"
         f'.include "{provider_mk}"\n',
         encoding="utf-8",

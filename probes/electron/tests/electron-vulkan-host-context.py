@@ -5,7 +5,6 @@
 import argparse
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 
@@ -22,7 +21,9 @@ with tempfile.TemporaryDirectory(prefix='electron-font-host-context-') as tmp:
     for item in (a.pkgsrc/'devel').iterdir():
         if item.name!='electron-host-context': (root/'devel'/item.name).symlink_to(item.resolve())
     package=root/'devel/electron-host-context'
-    shutil.copytree(owner/'files/host-buildlink',package)
+    package.mkdir()
+    (package/'Makefile').symlink_to(owner/'files/host-buildlink/Makefile')
+    (package/'PLIST').symlink_to(owner/'files/host-buildlink/PLIST')
     def query(enabled):
         expression='${_BUILDLINK_TREE}|${BUILDLINK_API_DEPENDS.vulkan-loader}|${BUILDLINK_ABI_DEPENDS.vulkan-loader}|${BUILDLINK_API_DEPENDS.vulkan-headers}|${BUILDLINK_ABI_DEPENDS.vulkan-headers}'
         prefix=a.bmake.resolve().parent.parent
@@ -30,7 +31,6 @@ with tempfile.TemporaryDirectory(prefix='electron-font-host-context-') as tmp:
              'LOCALBASE='+str(prefix),'PKG_DBDIR='+str(prefix/'pkgdb'),
              'PKGSRC_COMPILER=clang','CLANGBASE='+str(prefix),'CC='+str(prefix/'bin/clang'),
              'CXX='+str(prefix/'bin/clang++'),
-             'EMBERBSD_ELECTRON_HOST_DEPENDENCIES='+str(owner/'host-dependencies.mk'),
              'EMBERBSD_ELECTRON_SHARED_VULKAN='+('yes' if enabled else 'no'),'-V',expression]
         result=subprocess.run(cmd,cwd=package,env={'PATH':os.environ['PATH'],'HOME':os.environ.get('HOME','/')},text=True,capture_output=True)
         assert result.returncode==0,result.stdout+result.stderr

@@ -5,7 +5,6 @@
 EMBERBSD_NATIVE_RUST_PROVIDER_MK:=
 
 EMBERBSD_NATIVE_RUST_AWK?= ${EMBERBSD_NATIVE_AWK:U${TOOLBASE}/bin/nawk}
-EMBERBSD_NATIVE_RUST_HOST_LINKER?= ${EMBERBSD_CROSS_BUILD_CC}
 
 # Graph queries can run before TOOL_DEPENDS is installed. Read only the host
 # triple here so the linker variable is ready when the real build parses again.
@@ -21,11 +20,11 @@ _EMBERBSD_NATIVE_RUST_HOST=
 _EMBERBSD_NATIVE_RUST_HOST_KEY= ${_EMBERBSD_NATIVE_RUST_HOST:tu:S/-/_/g}
 _EMBERBSD_NATIVE_RUST_TARGET_KEY= ${EMBERBSD_NATIVE_RUST_TARGET:tu:S/-/_/g}
 .  if ${_EMBERBSD_NATIVE_RUST_HOST_KEY} != ${_EMBERBSD_NATIVE_RUST_TARGET_KEY}
-_EMBERBSD_RUST_HOST_LINKER= ${EMBERBSD_NATIVE_RUST_HOST_LINKER}
+_EMBERBSD_RUST_HOST_LINKER= ${EMBERBSD_CROSS_BUILD_CC}
 .    if !empty(EMBERBSD_HOST_ABI_LDFLAGS:U)
 # Cargo accepts one executable here. Let pkgsrc pass the native ABI arguments.
 TOOLS_CREATE+= ember-rust-host-linker
-TOOLS_PATH.ember-rust-host-linker= ${EMBERBSD_NATIVE_RUST_HOST_LINKER}
+TOOLS_PATH.ember-rust-host-linker= ${EMBERBSD_CROSS_BUILD_CC}
 TOOLS_ARGS.ember-rust-host-linker= ${EMBERBSD_HOST_ABI_LDFLAGS}
 _EMBERBSD_RUST_HOST_LINKER= ${TOOLS_DIR}/bin/ember-rust-host-linker
 pre-build: $${_EMBERBSD_RUST_HOST_LINKER}

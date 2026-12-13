@@ -90,7 +90,9 @@ def main():
     require(run('source-metadata', ['-V', '${PKG_FAIL_REASON}']).strip() == '',
             'Source metadata must not require application build tools')
     files = run('source-distfiles', ['show-distfiles'], accepted).splitlines()
-    expected = {'e12-electron/v1.46.0.tar.gz'}
+    expected = {line.split('(', 1)[1].split(')', 1)[0]
+                for line in (RECIPE / 'distinfo').read_text().splitlines()
+                if line.startswith('Size (')}
     require(set(files) == expected and len(files) == 1,
             'Actual pkgsrc source inventory is incomplete')
     if args.baseline_recipe:
@@ -108,18 +110,19 @@ def main():
         [source_tools[0], 'EMBERBSD_CROSS_BUILD_PYTHON=python3'], success=False,
         contains='EMBERBSD_CROSS_BUILD_PYTHON')
     run('extract-without-node', ['pre-extract'], source_tools)
+    native = args.work / 'native'
+    (native / 'bin').mkdir(parents=True)
+    selection = [*source_tools, 'TOOLBASE=' + str(native)]
     for target in ('pre-build', 'pre-test', 'do-build', 'do-test'):
-        run(target + '-missing-node', [target], source_tools, success=False,
-            contains='EMBERBSD_HOST_NODE')
-    run('build-relative-node', ['pre-build'], source_tools + ['EMBERBSD_HOST_NODE=node'],
-        success=False, contains='EMBERBSD_HOST_NODE')
-    run('build-missing-node-file', ['pre-build'],
-        source_tools + ['EMBERBSD_HOST_NODE=' + str(args.work / 'missing-node')],
-        success=False, contains='EMBERBSD_HOST_NODE')
-    for target in ('pre-build', 'pre-test', 'do-build', 'do-test'):
-        run(target + '-missing-prefix', [target],
-            source_tools + ['EMBERBSD_HOST_NODE=' + str(args.python)],
-            success=False, contains='EMBERBSD_HOST_PREFIX')
+        run(target + '-missing-node', [target], selection, success=False,
+            contains='Install lang/nodejs')
+    run('ignore-manual-node', ['pre-build'], selection + ['EMBERBSD_HOST_NODE=' + str(args.python)],
+        success=False, contains='Install lang/nodejs')
+    run('relative-toolbase', ['pre-build'], source_tools + ['TOOLBASE=relative'],
+        success=False, contains='absolute TOOLBASE')
+    # Only the phase hook runs. The application builder validates Node itself.
+    (native / 'bin/node').symlink_to(args.python)
+    run('selected-node', ['pre-build'], selection)
     require(not (args.work / 'objects/work/app-stage').exists(), 'A build unexpectedly started')
     if args.distdir:
         require(all((args.distdir / path).is_file() for path in expected),
@@ -127,14 +130,9 @@ def main():
         run('normal-fetch-checksum-without-build-tools', ['fetch', 'checksum'],
             accepted + ['DISTDIR=' + str(args.distdir)])
         corrupted = args.work / 'corrupted-distfiles'
-        (corrupted / 'e12-electron').mkdir(parents=True)
-        corrupted_archive = 'e12-electron/v1.46.0.tar.gz'
-        for relative in expected:
-            target = corrupted / relative
-            if relative == corrupted_archive:
-                target.write_bytes(b'corrupted input')
-            else:
-                target.symlink_to(args.distdir / relative)
+        archive = corrupted / next(iter(expected))
+        archive.parent.mkdir(parents=True)
+        archive.write_bytes(b'corrupted input')
         run('checksum-rejects-corrupted-input', ['checksum'],
             accepted + ['DISTDIR=' + str(corrupted)], success=False, contains='Checksum')
     print(json.dumps(dict(status='PASS', cases=cases,

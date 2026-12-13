@@ -128,9 +128,8 @@ common Clang cross configuration and matching target runtime, or an explicit
 GCC platform profile. Fetch and checksum need no selected Node, Python or SDK
 source. Extraction requires `EMBERBSD_CROSS_BUILD_PYTHON` set to the selected
 host CPython 3.15 executable and `EMBERBSD_SDK_SOURCE` set to an absolute SDK
-API 1 source directory. Build and test additionally require `EMBERBSD_HOST_NODE`
-set to the absolute host Node.js 26.13.1 executable and `EMBERBSD_HOST_PREFIX`
-set to the installed native Ports prefix. The shared SDK `load_host_prefix`
+API 1 source directory. Build and test use the native `lang/nodejs` tool dependency.
+The recipe selects `TOOLBASE/bin/node` and passes the same native prefix to the SDK. The shared SDK `load_host_prefix`
 selects Node and Python without requiring a compiler, checks native CPU,
 symlink containment and script interpreters, and supplies the prefix-only child
 PATH. The explicit Node path and the running Python must match that selection.

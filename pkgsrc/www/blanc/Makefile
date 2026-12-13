@@ -35,15 +35,14 @@ BLANC_ELECTRON_RUNTIME_VERSION=	45.7.0
 BLANC_ELECTRON_MIN_PKG_VERSION=	45.7.0
 BLANC_ELECTRON_PKGDIR=	../../devel/electron44
 BLANC_ELECTRON_DEPENDS=	electron>=${BLANC_ELECTRON_MIN_PKG_VERSION}<46:${BLANC_ELECTRON_PKGDIR}
-BLANC_NODE_VERSION=	26.13.1
 BLANC_SOURCE_SHA256=	897a40af00ace9a71ad8d1b7934c4a6cd27311e2c73cc5c818454521c922b747
 BLANC_SOURCE_FILES_SHA256=	cd12006a9a605d01ba49321a82b6e248d91f2b7d22541271d80814ffa6e693ff
-BUILD_HOST_NODE=	${EMBERBSD_HOST_NODE}
 BUILD_HOST_PYTHON=	${EMBERBSD_CROSS_BUILD_PYTHON}
 DEPENDS+=	${BLANC_ELECTRON_DEPENDS}
 INSTALLATION_DIRS+=	bin lib/ember-browser share/applications share/doc/ember-browser share/icons/hicolor/scalable/apps
 
 .include "../../mk/bsd.prefs.mk"
+.include "../../lang/nodejs/host-tools.mk"
 
 # Fetch and checksum need no selected build tools. Validate each tool at its
 # first consuming phase, using pkgsrc's public phase hooks.
@@ -59,13 +58,7 @@ blanc-check-source-tools:
 	${FAIL_MSG} "Blanc requires the selected host Python 3.15+ in EMBERBSD_CROSS_BUILD_PYTHON"
 .endif
 
-blanc-check-build-tools: blanc-check-source-tools
-.if !defined(EMBERBSD_HOST_NODE) || empty(EMBERBSD_HOST_NODE:M/*) || !exists(${EMBERBSD_HOST_NODE})
-	${FAIL_MSG} "Blanc requires the selected host Node.js 26.13.1 in EMBERBSD_HOST_NODE"
-.endif
-.if !defined(EMBERBSD_HOST_PREFIX) || empty(EMBERBSD_HOST_PREFIX:M/*) || !exists(${EMBERBSD_HOST_PREFIX})
-	${FAIL_MSG} "Blanc requires the selected native EMBERBSD_HOST_PREFIX"
-.endif
+blanc-check-build-tools: blanc-check-source-tools nodejs-check-tool
 
 do-extract: blanc-check-source-tools
 	${MKDIR} ${WRKDIR:Q}
@@ -84,8 +77,8 @@ do-build: blanc-check-build-tools
 	${BUILD_HOST_PYTHON:Q} -B -I -S ${FILESDIR:Q}/build-blanc.py \
 	    --sdk-source ${EMBERBSD_SDK_SOURCE:Q} build \
 	    --source ${WRKSRC:Q} --distdir ${DISTDIR:Q}/${DIST_SUBDIR:Q} \
-	    --work ${WRKDIR:Q} --node ${BUILD_HOST_NODE:Q} \
-	    --host-prefix ${EMBERBSD_HOST_PREFIX:Q} \
+	    --work ${WRKDIR:Q} --node ${TOOLBASE:Q}/bin/node \
+	    --host-prefix ${TOOLBASE:Q} \
 	    --projection ${_PKGSRCDIR:Q}/mk/emberbsd-js-projection.py \
 	    --source-archive-sha256 ${BLANC_SOURCE_SHA256:Q} \
 	    --source-files-sha256 ${BLANC_SOURCE_FILES_SHA256:Q} \
@@ -98,8 +91,8 @@ do-test: blanc-check-build-tools
 	${BUILD_HOST_PYTHON:Q} -B -I -S ${FILESDIR:Q}/build-blanc.py \
 	    --sdk-source ${EMBERBSD_SDK_SOURCE:Q} test \
 	    --source ${WRKSRC:Q} --distdir ${DISTDIR:Q}/${DIST_SUBDIR:Q} \
-	    --work ${WRKDIR:Q} --node ${BUILD_HOST_NODE:Q} \
-	    --host-prefix ${EMBERBSD_HOST_PREFIX:Q} \
+	    --work ${WRKDIR:Q} --node ${TOOLBASE:Q}/bin/node \
+	    --host-prefix ${TOOLBASE:Q} \
 	    --projection ${_PKGSRCDIR:Q}/mk/emberbsd-js-projection.py \
 	    --source-archive-sha256 ${BLANC_SOURCE_SHA256:Q} \
 	    --source-files-sha256 ${BLANC_SOURCE_FILES_SHA256:Q} \
