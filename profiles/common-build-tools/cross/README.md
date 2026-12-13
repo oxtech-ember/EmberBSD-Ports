@@ -976,41 +976,55 @@ otherwise become unintended test inputs on NetBSD. Do not count a host
 execution or version string as target acceptance. The [Libtool record](../libtool.md)
 explains source regeneration and target script conversion.
 
+## Shared build directories
+
+Install a new Darwin SDK at `/opt/emberbsd`. Keep its native tools separate
+from the target sysroot. The SDK checkout, application sources and writable
+build tree can use different absolute paths on every host. Select the same
+prepared toolchain, compatible sysroot and Make options for all applications
+of one ABI. The SDK and Ports use the following defaults.
+
+| Data | Default |
+| --- | --- |
+| User cache | `EMBERBSD_CACHE_ROOT=$HOME/.cache/emberbsd` |
+| Shared recipe export | `$EMBERBSD_CACHE_ROOT/pkgsrc-export/FINGERPRINT/pkgsrc` |
+| Source archives | `$EMBERBSD_CACHE_ROOT/distfiles` |
+| Object cache | `$EMBERBSD_CACHE_ROOT/ccache` |
+| Build root | `EMBERBSD_BUILD_ROOT=$EMBERBSD_CACHE_ROOT/build` |
+| Target work and packages | `$EMBERBSD_BUILD_ROOT/target/TARGET/OS_VERSION/COMPILER-LIBC/{obj,packages}` |
+| Native work and packages | `$EMBERBSD_BUILD_ROOT/native/OS/ARCH/COMPILER/{obj,packages}` |
+
+Set the cache root in the environment to select another volume. An explicit
+`WRKOBJDIR`, `DISTDIR` or `PACKAGES` takes precedence. Use separate roots
+lists and state directories for projects. Use one writer per locked work
+directory and prefix. A successful package retires its temporary work.
+Keep the shared archives and compiler cache. Do not copy mutable CMake or
+Ninja state between hosts. A changed toolchain requires new prepared commands.
+
 ## ccache
 
-Every Clang cross build compiles through `ccache` from the host prefix
-(`PKGSRC_COMPILER=ccache clang`). There is one cache layout and no switch:
+Every Clang cross build uses `ccache` from the native prefix. The default
+limit is 20 GB across targets. Run the documented `prepare-tools.py` command
+once to refresh bindings made before the compiler identity was introduced.
+This operation writes new commands without rebuilding LLVM or the sysroot.
+It records a SHA256 of the verified compiler binaries, target and normalized
+command arguments in `target.mk`. The compiler check and namespace use that
+identity. Moving a wrapper has no effect on it. This avoids the per-query
+scan of the LLVM package database and checksum of the command file.
 
-- The cache is `cache/ccache` next to the host prefix, one directory and one
-  limit of 20 GB (`CCACHE_MAXSIZE`) for every target. `CCACHE_NAMESPACE` is
-  the checksum of the host `llvm-*` package name and
-  `commands/commands.json` of the selected cross tools (compiler, target and
-  sysroot). A rebuilt or reconfigured compiler starts another namespace and
-  never reuses an object of the old one; the old objects age out under the
-  limit. The limit is set by the build environment, so `ccache -s` outside a
-  build shows ccache's own default; set `CCACHE_MAXSIZE=20G` when you inspect
-  or clean the cache by hand.
-- `CCACHE_BASEDIR` is the work object directory and `CCACHE_NOHASHDIR` is set,
-  so the same sources hit the cache in any work directory. The cross compiler
-  is a launcher, so `CCACHE_COMPILERTYPE=clang` names its type.
-- `CCACHE_BASE` is the host prefix spelled as `PREFIX/.`. pkgsrc adds a
-  `devel/ccache3` tool dependency to every package when it equals `TOOLBASE`
-  as a string; this spelling avoids that.
-- ccache is not an input of a package. The digest, the graph export and the
-  llvm reuse check evaluate the recipe with `EMBERBSD_KEY_QUERY=yes`, where the profile adds no
-  ccache. Turning ccache on or off, or moving the cache, rebuilds nothing.
-- The first build after this change rebuilds once: until its stage 1, the
-  recipe digest includes the bytes of the cross `mk.conf`, which now has the
-  ccache block. Later changes of ccache or its cache rebuild nothing.
+`CCACHE_BASEDIR` makes source paths relative to the object root. Compiler
+prefix maps remove host work and sysroot paths from debug information and
+`__FILE__`. A metadata query with `EMBERBSD_KEY_QUERY=yes` omits the cache
+launcher and storage settings. The cross compiler still sees the same flags.
+Use the following test with the SDK Python and bmake. Add
+`--bindings FIRST SECOND` for two separately prepared Clang tool directories
+that select the same target and sysroot. The test compares the cached object
+to a cold compilation in the second tree and checks the hit count.
 
-`python3 -B tests/cross-ccache.py --bmake BMAKE --work-parent DIR` checks the
-block with bmake: the missing-ccache failure, the chain, the fixed cache
-layout and variables, the namespace following the compiler identity, and
-the key query seeing no ccache. `tests/ccache-no-docs.py` checks that the
-`devel/ccache` recipe builds and installs no documentation, and needs no Ruby
-or Perl.
-`scripts/tests/cross-bulk-kept-workdir.sh` also checks that the digest
-query carries `EMBERBSD_KEY_QUERY=yes`.
+```sh
+"$sdk/bin/python3.15" -B profiles/common-build-tools/tests/cross-ccache.py \
+    --bmake "$sdk/bin/bmake" --work-parent "$work"
+```
 
 ## Reuse key
 
@@ -1032,27 +1046,33 @@ digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
   arguments, make and install environment, targets and directories, compiler
   flags and programs, dependency patterns, the cross context and the native
   toolset selection), and the build options of each dependency;
-- every file of the recipe directory, `distinfo`, and the files under
-  `PATCHDIR`, `FILESDIR` and `LOCALPATCHES`, byte for byte;
-- the statements (every line except blank and comment-only lines) of every
-  other makefile that the parse read: pkgsrc infrastructure, shared recipe
-  fragments, `buildlink3.mk` files and `MAKECONF`;
-- the toolchain: for `CC`, `CXX`, `CPP`, `FC`, `NATIVE_CC`, `LD`, `AS`, `AR`,
-  `NM`, `RANLIB`, `OBJCOPY` and `STRIP` the resolved program, its SHA256 and
-  its `--version` output.
+- the Make statements in the recipe, selected includes and configuration.
+  Ignore Make comments, blank lines and job count controls. Preserve
+  commands, conditions, escaped data, effective flags and unknown paths.
+- the remaining recipe files, distinfo, patches and local files by content.
+- the prepared target compiler identity and the other selected tools by
+  command, content and version.
 
-Comments and blank lines of a shared makefile are not inputs, so a comment in
-`mk/`, in the cross `mk.conf` or in another recipe's `buildlink3.mk` rebuilds
-nothing. Its assignments and conditionals are inputs: the evaluated variables
-are not every variable that a build reads (`SUBST_SED.*`,
-`BUILDLINK_TRANSFORM`, hardening and wrapper settings). pkgsrc's
-`build-options.*` cache files are skipped; the dependency build options are
-evaluated inputs. The pkgsrc root and the
-work directory are tokens. The package name is an input: a new `PKGREVISION`
-is a new package, so bump it only for a real payload, ABI or SONAME change.
-The digest does not include files outside the pkgsrc tree that a recipe does
-not name, or the libraries that a compiler loads; when such a change needs new
-objects, change the recipe.
+The digest represents known storage roots by their roles. Keep target
+runtime paths, the package name, including its revision, and ABI inputs.
+A new library version builds a new library. Compare the provider interface
+before rebuilding a consumer. A change to a tool that runs on the build host
+can change its output even if its shared library ABI stays the same.
+
+Cross-bulk tries an installed SDK selection, then the local archive and its
+key. On the first local miss it obtains the signed public package indexes
+once per run. Set `CROSS_BULK_RELEASE_URL` to a trusted HTTPS mirror or to
+an empty value for offline work. The default is
+`https://emberbsd-pkg.oxteam.me`. Only a matching key can request a signed
+archive. The SDK checks signatures, availability, size and SHA256. Ports
+checks the package identity and resolved requirements before installation.
+If no eligible archive is available the package builds locally.
+
+`STATE/reuse` reports one result per completed node. The summary distinguishes
+installed packages, local archives, signed downloads and builds. The package
+log explains a source build from the available input and provider records.
+A new project can have no previous receipt. See the
+[SDK index contract](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/binary-catalog.md#reuse-target-packages-from-another-build).
 
 A fresh stage records its digest in `.cross-bulk-start-inputs` before
 package compilation so that an interrupted build can resume at the same

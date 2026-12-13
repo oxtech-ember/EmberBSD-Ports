@@ -28,12 +28,11 @@ def build_query():
 def digest(pkgsrc, bmake, env, path):
     directory = str(pkgsrc / path)
     selected, option_arg = build_query()
-    values = subprocess.run([bmake, '-C', directory, 'show-vars', 'VARNAMES=' + selected, option_arg],
+    output = subprocess.run([bmake, '-C', directory, '_MAKEVARS_MK=defined', 'EMBERBSD_KEY_QUERY=yes',
+                             'show-vars', 'VARNAMES=WRKDIR ' + selected, option_arg],
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env,
                             check=True).stdout
-    wrkdir = subprocess.run([bmake, '-C', directory, 'show-var', 'VARNAME=WRKDIR'],
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env,
-                            check=True).stdout.strip()
+    wrkdir, values = output.split('\n', 1)
     result = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts/cross-bulk-inputs.py'),
                              '--pkgsrc', str(pkgsrc), '--wrkdir', wrkdir, '--names', selected],
                             input=values, capture_output=True, text=True, env=env)
@@ -62,12 +61,12 @@ def bump(match):
     return match.group(1) + str(int(match.group(2)) + 1)
 
 
-# Recipe, file, revision assignment, and whether a bump keeps the digest.
+# A new revision selects a different package. A Make comment does not.
 CASES = (
-    ('lang/python315', 'Makefile', r'^(PKGREVISION=\s*)([0-9]+)', True),
-    ('graphics/MesaLib', 'mesa-source.mk', r'^(MESA_PORT_REVISION=\s*)([0-9]+)', True),
-    ('x11/qt6-qtbase', 'Makefile', r'^(PKGREVISION=\s*)([0-9]+)', True),
-    ('x11/qt6-qtbase', 'package-revisions.mk', r'^(QTBASE_RUNTIME_REVISION=\s*)([0-9]+)', True),
+    ('lang/python315', 'Makefile', r'^(PKGREVISION=\s*)([0-9]+)'),
+    ('graphics/MesaLib', 'mesa-source.mk', r'^(MESA_PORT_REVISION=\s*)([0-9]+)'),
+    ('x11/qt6-qtbase', 'Makefile', r'^(PKGREVISION=\s*)([0-9]+)'),
+    ('x11/qt6-qtbase', 'package-revisions.mk', r'^(QTBASE_RUNTIME_REVISION=\s*)([0-9]+)'),
 )
 
 
@@ -78,14 +77,14 @@ def main():
     pkgsrc = Path(os.environ['CROSS_BULK_TEST_PKGSRC'])
     bmake = os.environ.get('CROSS_BULK_TEST_BMAKE', 'bmake')
     env = dict(os.environ, MAKECONF=os.environ['CROSS_BULK_TEST_MAKECONF'])
-    for path, name, pattern, same in CASES:
+    for path, name, pattern in CASES:
         base = digest(pkgsrc, bmake, env, path)
         assert digest(pkgsrc, bmake, env, path) == base, path
         with Edit(pkgsrc / path / name, pattern, bump):
-            assert (digest(pkgsrc, bmake, env, path) == base) == same, (path, name)
-        # A comment on the revision line names a rebuild reason.
+            assert digest(pkgsrc, bmake, env, path) != base, (path, name)
+        # Make comments do not change the package's evaluated inputs.
         with Edit(pkgsrc / path / name, pattern + r'$', r'\g<0> # rebuild reason'):
-            assert digest(pkgsrc, bmake, env, path) != base, (path, name, 'comment')
+            assert digest(pkgsrc, bmake, env, path) == base, (path, name, 'comment')
         patches = sorted((pkgsrc / path / 'patches').glob('patch-*'))
         if patches:
             with Edit(patches[0], r'\Z', '\n'):
@@ -99,8 +98,7 @@ def main():
             first = digest(pkgsrc, bmake, env, 'databases/lmdb')
             with Edit(lmdb, r'^(PKGREVISION=\s*)([0-9]+)', bump):
                 assert digest(pkgsrc, bmake, env, 'databases/lmdb') != first, 'lmdb'
-    print('PASS: real recipes keep the digest for revision-only changes; comments, patches '
-          'and substituted revisions change it')
+    print('PASS: Make comments preserve the key and revisions and patches change it')
 
 
 if __name__ == '__main__':

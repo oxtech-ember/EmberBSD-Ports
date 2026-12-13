@@ -83,11 +83,25 @@ contents. If a parallel bmake inventory command fails or a metadata query times
 out, the exporter retries that query once after the other queries finish.
 A persistent inventory error reports the package, role, and exit status.
 Completed queries keep their results. For a shared pkgsrc export, pass
-the revision from its receipt. The graph records the export input digest.
+the revision from its receipt. The exporter validates the full receipt, while
+package input keys cover only selected recipes and their effective metadata.
+
+The exporter normalizes declared storage paths such as `WRKOBJDIR`,
+`PACKAGES`, `DISTDIR`, `EMBERBSD_BUILD_ROOT` and `EMBERBSD_CACHE_ROOT`.
+It recognizes the selected SDK source, host prefix, cross tools, sysroot
+and Make configuration files. Inherited `HOME` and `TMPDIR` locations do
+not identify a developer's build. Explicit recipe inputs retain their
+meaning. The exporter does not infer arbitrary parent roots.
+
+Makefile comments, blank lines, `MAKE_JOBS` and `.MAKEFLAGS` job counts
+do not change package keys. The key keeps `MAKE_JOBS_SAFE`, compiler
+versions, target ABI, flags, options, unknown paths and patch contents.
 
 With a prepared SDK Clang binding, the exporter reuses the version reported by
 the selected target driver within one graph run. A different driver uses its own
-probe. If the binding or compiler changes during the run, repeat the export.
+probe. Each target node records its observed compiler version. An extra
+consumer of the same compiler does not change the shared version set.
+If the binding or compiler changes during the run, repeat the export.
 
 Pass an early MAKECONF policy input as a repeatable `--make-variable NAME=VALUE`
 option, for example `--make-variable EMBERBSD_DARWIN_BOOTSTRAP=yes`. The
@@ -117,7 +131,8 @@ synthesize one. Read `sdk_version` from the selected SDK with the SDK reader
 <absolute Xcode Contents/version.plist>`. Do not derive the version from the
 SDK directory name, the host ABI, or `xcrun`. The frozen recipe tree,
 MAKECONF, and `--revision` stay the sources that were built. A newer exporter
-may query that frozen tree; its own file digest is the `exporter` shared input.
+may query that frozen tree without adding its implementation digest to every
+package input key.
 
 `--host-current` checks installed host tools in the package database selected by
 that same frozen MAKECONF. It is explicit: without the flag the closure is
@@ -131,7 +146,9 @@ selection `scripts/cross-bulk.sh` uses when `MAKECONF` is already exported.
 
 `PKG_INFO` must be an absolute executable with one absolute `-K` directory.
 That directory must resolve to the host database and must not resolve to the
-target database. The host metadata query reads `PKGBASE` and `PKGNAME` in the
+target database. After this check, the graph records the executable digest,
+other arguments and selected providers. Moving the tool and its database
+does not invalidate unrelated nodes. The host metadata query reads `PKGBASE` and `PKGNAME` in the
 same bmake invocation. The exporter reuses each pattern and name comparison
 within this export. When `PKGNAME` matches `PKGBASE-[0-9]*`, it runs
 `pkg_info -e 'PKGBASE>=suffix'`; otherwise it runs `pkg_info -e PKGBASE`. Exit
@@ -274,12 +291,12 @@ qualify reuse under an update plan. Use the SDK
 receipts as success evidence for this workflow. Keep bulk `done` entries scoped
 to the separate cross-bulk resume contract.
 
-For successive groups that share a `WRKOBJDIR`, pass the same absolute
-`MAKECONF` path and reuse its `PACKAGES` directory. Cross-bulk includes the
-path and the statements of external makefiles, and the evaluated variables,
-in the reuse key. Copying the configuration to each group's directory can change
-the key and recompile completed objects. Give each group its own roots file and state directory.
-Use that group's `packaged` receipts to select archives from the shared directory.
+Use [shared build directories](../profiles/common-build-tools/cross/README.md#shared-build-directories)
+for successive projects. Select one compatible sysroot and one package
+store per ABI. A common MAKECONF is convenient. Equivalent configurations
+can use different storage paths. Keep each project's roots and state
+separate. Check the per-node reuse decisions in `STATE/reuse` and use
+the group's `packaged` receipts to select archives from the shared store.
 
 For a fresh control build, use cross-bulk directly; the graph exporter and SDK
 plan/receipt workflow are optional incremental-update tooling.
@@ -332,10 +349,11 @@ without rereading, rehashing or re-archiving sources, stages or outputs. Use the
 
 ## Package revisions
 
-A changed package revision changes the package name, so every build host makes
-the package again. A successful build retires its work directory, so the package
-compiles again. Change a revision only when the installed files of that package
-change for the built role and architecture, and follow the
+A new revision changes the package name and the reuse key. The first
+producer builds the new revision. Other hosts can use a matching signed
+archive after publication. A successful build retires its work directory.
+The compiler cache can still supply unchanged objects. Change the revision
+only when installed files change for the built role and architecture. Follow the
 [package revision rules](../README.md#package-revisions). Do not change the
 revisions of consumers when a provider keeps its SONAME. Do not change a
 revision for test, documentation or alignment changes. Before you push a
@@ -357,10 +375,10 @@ of the active profile:
 1. Pull Ports and the SDK, and prepare the pkgsrc export stage of that commit.
 2. Run `scripts/cross-bulk.sh order`, `fetch` and `build` for the profile
    list with one new state directory for the wave.
-3. The reuse key builds each updated package once and rebuilds only the
-   consumers whose providers' ABI changed; every other package is reused
-   from `PACKAGES/reuse-keys` and the S3 store.
-4. Report the wave in three groups: reused from S3, built, and updated.
+3. Check `STATE/reuse` for local and signed archive hits. A miss builds
+   the package. Provider interfaces, static libraries and build tools
+   determine which consumers need new archives.
+4. Report the local hits, signed hits, builds and updates.
    Repair a failure in the shared recipe before the next wave.
 
 A fix that cannot wait is built alone with `selected-build`; its consumers

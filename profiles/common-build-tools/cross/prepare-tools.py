@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Compose existing host tools without rebuilding.
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -49,6 +51,17 @@ def select_c_foundation_runtime(application_toolchain, foundation_result, sysroo
     foundation = application_toolchain.load_clang_c_foundation_runtime(
         foundation_result, sysroot, target=target, **options)
     return foundation, foundation.get('base', sysroot)
+
+
+def compiler_identity(compiler, binding, roots):
+    """Use the SDK's verified binaries and effective commands once per binding."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+    from cross_build_paths import normalize_path
+    commands = json.dumps(binding, sort_keys=True, separators=(',', ':'))
+    value = dict(target=compiler['triplet'], version=compiler['version'],
+                 tools={name: row['sha256'] for name, row in compiler['binaries'].items()},
+                 commands=normalize_path(commands, roots))
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 def prepare_clang(options):
@@ -140,7 +153,11 @@ def prepare_clang(options):
         aliases[triplet+'-install'] = install
         for name, path in aliases.items():
             (binaries/name).symlink_to(path)
+        roots = {str(Path(options.compiler).resolve()): '@COMPILER@', str(output): '@TOOLS@',
+                 runtime_base: '@BASE@', runtime_root: '@RUNTIME@', real_sysroot: '@SYSROOT@', sysroot: '@SYSROOT@'}
+        binding = json.loads((output / 'commands/commands.json').read_bytes())
         values = {'FAMILY':'clang', 'TARGET':options.target, 'TRIPLET':triplet,
+                  'COMPILER_ID':compiler_identity(compiler, binding, roots),
                   'SYSROOT':sysroot, 'TOOLS':str(output), 'RUNTIME_PREFIX':runtime_prefix,
                   'RUNTIME_ROOT':runtime_root, 'RUNTIME_KIND':runtime_kind,
                   'RUNTIME_VERSION':runtime['llvm_version'], 'RUNTIME_BASE':runtime_base,

@@ -362,6 +362,45 @@ env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
     fail 'second selected build rebuilt accepted packages'
 [ ! -e "$out/state/build.lock" ] || fail 'selected build left its state lock'
 
+# Without a local archive and key record, the signed archive of the reuse key
+# comes from signed current through the selected SDK (s3-release.py
+# fetch-reuse) and nothing builds. This stand-in SDK serves the saved archive
+# for the recorded key only.
+app_key=$(grep -l '^app-1.0 ' "$out"/packages/reuse-keys/*) || fail 'app has no reuse key record'
+app_key=${app_key##*/}
+cp "$out/packages/All/app-1.0.tgz" "$out/signed-app.tgz"
+app_sha=$(shasum -a 256 "$out/signed-app.tgz" | cut -d' ' -f1)
+cat > "$out/sdk/scripts/s3-release.py" <<SDK
+import json, shutil, sys
+args = sys.argv[1:]
+value = lambda name: args[args.index(name) + 1]
+if 'fetch' in args:
+    import os; os.makedirs(value('--output') + '/repo')
+    assert '--list-reuse-keys' in args
+    print('$app_key')
+elif value('--reuse-key') != '$app_key':
+    open('$out/unlisted-key-fetched', 'w').close()
+    sys.exit(4)
+else:
+    shutil.copyfile('$out/signed-app.tgz', value('--output'))
+    print(json.dumps({'pkgname': 'app-1.0', 'sha256': '$app_sha'}))
+SDK
+rm "$out/packages/All/app-1.0.tgz" "$out/packages/reuse-keys/$app_key" "$out/state/source-inputs/cat_app"
+: > "$out/targets"
+env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
+    > "$out/selected-signed.log" 2>&1 || fail "signed reuse build failed: $(cat "$out/selected-signed.log")"
+grep -q 'took signed app-1.0 of its reuse key from current' "$out/state/logs/cat_app.log" ||
+    fail "the signed archive of the reuse key was not taken: $(cat "$out/selected-signed.log")"
+! grep -Fqx 'TARGET package' "$out/targets" || fail 'a package with a signed archive of its key was built'
+cmp -s "$out/signed-app.tgz" "$out/packages/All/app-1.0.tgz" || fail 'the signed archive was not kept'
+[ "$(cat "$out/packages/reuse-keys/$app_key")" = "app-1.0 $app_sha" ] || fail 'the signed archive was not recorded'
+[ ! -e "$out/unlisted-key-fetched" ] || fail 'a key that no snapshot catalog records was looked up'
+grep -qx 'cat/app signed-current' "$out/state/reuse" || fail 'no signed reuse in the summary'
+grep -qx "$app_key $app_sha" "$out/packages/reuse-by-name/app-1.0" || fail 'producer key not indexed'
+rm "$out/sdk/scripts/s3-release.py"
+
 # A retained pre-change provider list cannot vouch for existing objects.
 # An explicit, scoped clean and ordinary compile establishes both receipts.
 # A successful package retires its WRKDIR, so a failed build of app leaves the

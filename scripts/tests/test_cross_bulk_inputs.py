@@ -9,8 +9,12 @@ import sys
 import tempfile
 
 script = Path(__file__).resolve().parents[1] / 'cross-bulk-inputs.py'
-NAMES = ('PKGPATH PATCHDIR FILESDIR DISTINFO_FILE LOCALPATCHES CFLAGS CONFIGURE_ARGS '
-         'CC LD PATH EMBERBSD_CROSS_TOOLS PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS .MAKE.MAKEFILES PKGNAME .CURDIR')
+NAMES = ('PKGPATH MAKECONF WRKOBJDIR DISTDIR PACKAGES PKG_DBDIR LOCALBASE PREFIX '
+         'EMBERBSD_BUILD_ROOT EMBERBSD_HOST_PREFIX EMBERBSD_CROSS_HOST_PREFIX EMBERBSD_CROSS_SYSROOT '
+         'EMBERBSD_CROSS_TOOLS EMBERBSD_SDK_SOURCE EMBERBSD_CACHE_ROOT TMPDIR TMP TEMP SYSROOT '
+         'MAKE_JOBS MAKE_JOBS_SAFE MAKE_FLAGS _EMBER_TARGET_COMPILER_ID PKGVERSION_NOREV PATCHDIR FILESDIR '
+         'DISTINFO_FILE LOCALPATCHES CFLAGS CONFIGURE_ARGS CC LD PATH PBULK_CACHE_DIRECTORY '
+         '_EMBER_PROVIDER_OPTIONS .MAKE.MAKEFILES PKGNAME .CURDIR')
 
 
 def fixture(root):
@@ -33,13 +37,28 @@ def fixture(root):
 
 def digest(root, conf, wrkdir, revision='4', **override):
     recipe = root / 'cat/demo'
+    base = root.parent
+    host = base / 'sdk/host'
+    cross = base / 'sdk/cross'
+    sysroot = base / 'sdk/sysroot'
+    build = base / 'build'
     values = {
+        'MAKECONF': str(conf), 'WRKOBJDIR': str(base / 'objects'),
+        'DISTDIR': str(base / 'distfiles'), 'PACKAGES': str(base / 'packages'),
+        'PKG_DBDIR': str(base / 'pkgdb'), 'LOCALBASE': '/usr/pkg', 'PREFIX': '/usr/pkg',
+        'EMBERBSD_BUILD_ROOT': str(build), 'EMBERBSD_HOST_PREFIX': str(host),
+        'EMBERBSD_CROSS_HOST_PREFIX': str(host), 'EMBERBSD_CROSS_SYSROOT': str(sysroot),
+        'EMBERBSD_CROSS_TOOLS': str(cross), 'EMBERBSD_SDK_SOURCE': str(base / 'sdk/source'),
+        'EMBERBSD_CACHE_ROOT': str(base / 'cache'), 'TMPDIR': str(base / 'tmp'),
+        'TMP': str(base / 'tmp'), 'TEMP': str(base / 'tmp'), 'SYSROOT': str(sysroot),
+        'MAKE_JOBS': '4', 'MAKE_JOBS_SAFE': 'yes', '_EMBER_TARGET_COMPILER_ID': '',
+        'PKGVERSION_NOREV': '1.0', 'MAKE_FLAGS': '',
         'PKGPATH': 'cat/demo', 'PATCHDIR': str(recipe / 'patches'),
         'FILESDIR': str(recipe / 'files'), 'DISTINFO_FILE': str(recipe / 'distinfo'),
         'LOCALPATCHES': '', 'CFLAGS': '-O2 -I' + str(root / 'cat/demo/files'),
-        'CONFIGURE_ARGS': '--prefix=/usr/pkg', 'CC': 'democc -O2', 'LD': '',
-        'PATH': str(wrkdir / '.cwrapper/bin') + ':' + str(root.parent.parent / 'tools') + ':/usr/bin',
-        'EMBERBSD_CROSS_TOOLS': '/tools/context-1',
+        'CONFIGURE_ARGS': '--prefix=/usr/pkg --sysroot=' + str(sysroot),
+        'CC': 'democc -O2 --sysroot=' + str(sysroot), 'LD': '',
+        'PATH': str(wrkdir / '.cwrapper/bin') + ':' + str(host / 'bin') + ':/usr/bin',
         'PBULK_CACHE_DIRECTORY': '', '_EMBER_PROVIDER_OPTIONS': '',
         '.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf),
         'PKGNAME': 'demo-1.0nb' + revision, '.CURDIR': str(recipe)}
@@ -68,9 +87,10 @@ with tempfile.TemporaryDirectory() as temp:
     fixture(root)
     conf = temp / 'mk.conf'
     conf.write_text('MAKE_JOBS?=\t4\n')
-    (temp / 'tools').mkdir()
-    (temp / 'tools/democc').write_text('#!/bin/sh\necho "demo clang 1.0"\n')
-    (temp / 'tools/democc').chmod(0o755)
+    (root.parent / 'sdk/host/bin').mkdir(parents=True)
+    (root.parent / 'sdk/host/bin/democc').write_text('#!/bin/sh\necho "demo clang 1.0 at ' +
+                                                     str(root.parent / 'sdk/sysroot') + '"\n')
+    (root.parent / 'sdk/host/bin/democc').chmod(0o755)
     work = temp / 'obj/cat/demo/work'
     work.mkdir(parents=True)
     base = digest(root, conf, work)
@@ -100,10 +120,20 @@ with tempfile.TemporaryDirectory() as temp:
         observed.append((cold, enabled))
     assert observed[0] == observed[1]
 
-    # The same inputs under another export root keep the digest.
+    # The same inputs under another source, SDK, tools, work, MAKECONF,
+    # package-store and temporary root keep the digest.
     other = temp / 'export-b/pkgsrc'
     shutil.copytree(root, other)
-    assert digest(other, conf, work) == base
+    other_conf = temp / 'other/mk.conf'
+    other_conf.parent.mkdir(parents=True)
+    other_conf.write_text('MAKE_JOBS?=\t16\n')
+    (other.parent / 'sdk/host/bin').mkdir(parents=True)
+    (other.parent / 'sdk/host/bin/democc').write_text('#!/bin/sh\necho "demo clang 1.0 at ' +
+                                                       str(other.parent / 'sdk/sysroot') + '"\n')
+    (other.parent / 'sdk/host/bin/democc').chmod(0o755)
+    other_work = temp / 'other/objects/cat/demo/work'
+    other_work.mkdir(parents=True)
+    assert digest(other, other_conf, other_work) == base
 
     # A comment or a blank line in a shared makefile (infrastructure, a
     # fragment of another recipe, MAKECONF) keeps the digest.
@@ -114,6 +144,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert shared != base
     for path, old, new in ((root / 'mk/bsd.pkg.mk', '# infrastructure', '# infrastructure, reworded\n\n'),
                            (root / 'mk/bsd.pkg.mk', '\t# build step', '\t# the build step'),
+                           (root / 'mk/bsd.pkg.mk', 'cd ${WRKSRC} && ${MAKE}', 'cd ${WRKSRC} && ${MAKE} # note'),
                            (root / 'cat/lib/buildlink3.mk', '# lib', '# lib, reworded')):
         edit(path, old, new)
         assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) == shared, (path, new)
@@ -125,7 +156,10 @@ with tempfile.TemporaryDirectory() as temp:
                            (root / 'cat/lib/buildlink3.mk', '>=1', '>=2'),
                            (conf, 'MAKE_JOBS?=\t4', 'MAKE_JOBS?=\t8')):
         edit(path, old, new)
-        assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) != shared, (path, new)
+        if path == conf:
+            assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) == shared, (path, new)
+        else:
+            assert digest(root, conf, work, **{'.MAKE.MAKEFILES': shared_files}) != shared, (path, new)
         edit(path, new, old)
     # A shell command of a shared makefile is part of it.
     edit(root / 'mk/bsd.pkg.mk', '${MAKE}', '${MAKE} all')
@@ -151,8 +185,9 @@ with tempfile.TemporaryDirectory() as temp:
         assert digest(root, conf, work) == base
 
     # Every other input change gives another digest.
-    changed(lambda: edit(recipe / 'Makefile', '.include "common.mk"', '# nb6: provider ABI\n.include "common.mk"'),
-            lambda: edit(recipe / 'Makefile', '# nb6: provider ABI\n.include "common.mk"', '.include "common.mk"'))
+    edit(recipe / 'Makefile', '.include "common.mk"', '.include "common.mk" # recipe comment')
+    assert digest(root, conf, work) == base
+    edit(recipe / 'Makefile', '.include "common.mk" # recipe comment', '.include "common.mk"')
     changed(lambda: edit(recipe / 'patches/patch-a', '+++ b\n', '+++ b\n+fix\n'),
             lambda: edit(recipe / 'patches/patch-a', '+++ b\n+fix\n', '+++ b\n'))
     changed(lambda: edit(recipe / 'distinfo', '= 00', '= 01'), lambda: edit(recipe / 'distinfo', '= 01', '= 00'))
@@ -167,23 +202,65 @@ with tempfile.TemporaryDirectory() as temp:
     assert digest(root, conf, work, CONFIGURE_ARGS='--prefix=/usr/pkg --with-objdir=' + str(work.resolve())) == \
         digest(root, conf, temp / 'obj2', CONFIGURE_ARGS='--prefix=/usr/pkg --with-objdir=' + str(temp / 'obj2'))
 
-    # The toolchain identity: the compiler program, its --version answer, and
-    # the cross tools context. Wrapper directories in WRKDIR do not count.
-    compiler = temp / 'tools/democc'
+    # The toolchain identity includes the resolved program, its bytes and
+    # version output, while known SDK/work paths can move independently.
+    compiler = root.parent / 'sdk/host/bin/democc'
     changed(lambda: edit(compiler, 'echo', 'echo  '), lambda: edit(compiler, 'echo  ', 'echo'))
     changed(lambda: edit(compiler, 'clang 1.0', 'clang 1.1'), lambda: edit(compiler, 'clang 1.1', 'clang 1.0'))
-    assert digest(root, conf, work, EMBERBSD_CROSS_TOOLS='/tools/context-2') != base
+    assert digest(root, conf, work, EMBERBSD_CROSS_TOOLS='/tools/context-2') == base
+
+    # Absolute wrapper paths, its contents and --version output normalize
+    # known SDK roots. The version probe receives only --version, not the
+    # untrusted flags in CC.
+    wrapper = root.parent / 'sdk/host/bin/ccwrap'
+    wrapper.write_text('#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = --version ] || exit 9\n'
+                       'echo "wrapper at ' + str(root.parent / 'sdk/sysroot') + '"\n')
+    wrapper.chmod(0o755)
+    other_wrapper = other.parent / 'sdk/host/bin/ccwrap'
+    other_wrapper.write_text('#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = --version ] || exit 9\n'
+                            'echo "wrapper at ' + str(other.parent / 'sdk/sysroot') + '"\n')
+    other_wrapper.chmod(0o755)
+    base_wrapper = digest(root, conf, work, CC=str(wrapper) + ' --sysroot=' +
+                          str(root.parent / 'sdk/sysroot'))
+    assert digest(other, other_conf, other_work, CC=str(other_wrapper) + ' --sysroot=' +
+                  str(other.parent / 'sdk/sysroot')) == base_wrapper
+    edit(wrapper, 'wrapper at ', 'wrapper changed at ')
+    assert digest(root, conf, work, CC=str(wrapper) + ' --sysroot=' +
+                  str(root.parent / 'sdk/sysroot')) != base_wrapper
+    edit(wrapper, 'wrapper changed at ', 'wrapper at ')
     (work / '.cwrapper/bin').mkdir(parents=True)
     (work / '.cwrapper/bin/democc').write_text('#!/bin/sh\necho wrapper\n')
     (work / '.cwrapper/bin/democc').chmod(0o755)
     assert digest(root, conf, work, ) == base
     assert digest(root, conf, work, CC='othercc') != base
+    # Known path movement is independent; meaningful options, target PREFIX,
+    # command bytes and compiler identity remain significant.
+    assert digest(root, conf, work, PREFIX='/usr/pkg2') != base
+    assert digest(root, conf, work, LOCALBASE='/usr/pkg2') != base
+    assert digest(root, conf, work, LOCALBASE='/usr/pkg2') != digest(
+        root, conf, work, LOCALBASE='/usr/pkg3')
+    # Only the executable is identified by its bytes. Preserve absolute
+    # input arguments even when two files share a basename.
+    headers = [root.parent / name / 'options.h' for name in ('first', 'second')]
+    for header in headers:
+        header.parent.mkdir(exist_ok=True)
+        header.write_text('#define OPTION 1\n')
+    assert digest(root, conf, work, CC=f'{compiler} -include {headers[0]}') != digest(
+        root, conf, work, CC=f'{compiler} -include {headers[1]}')
+    assert digest(root, conf, work, MAKE_JOBS='16') == base
+    assert digest(root, conf, work, MAKE_JOBS_SAFE='no') != base
+    assert digest(root, conf, work, MAKE_FLAGS='-j 8 -DVALUE=1') == digest(
+        root, conf, work, MAKE_FLAGS='-j 2 -DVALUE=1')
+    assert digest(root, conf, work, MAKE_FLAGS='-j 2 -DVALUE=2') != digest(
+        root, conf, work, MAKE_FLAGS='-j 2 -DVALUE=1')
+    assert digest(root, conf, work, _EMBER_TARGET_COMPILER_ID='0' * 64) != base
+
     # The linker and other binutils from the cross tools context count too.
-    (temp / 'tools/demold').write_text('#!/bin/sh\necho "demo ld 1.0"\n')
-    (temp / 'tools/demold').chmod(0o755)
-    linked = digest(root, conf, work, LD=str(temp / 'tools/demold'))
-    edit(temp / 'tools/demold', '1.0', '1.1')
-    assert digest(root, conf, work, LD=str(temp / 'tools/demold')) != linked
+    (root.parent / 'sdk/host/bin/demold').write_text('#!/bin/sh\necho "demo ld 1.0"\n')
+    (root.parent / 'sdk/host/bin/demold').chmod(0o755)
+    linked = digest(root, conf, work, LD='demold')
+    edit(root.parent / 'sdk/host/bin/demold', '1.0', '1.1')
+    assert digest(root, conf, work, LD='demold') != linked
     # pkgsrc names the cross tools context in PATH; its compilers are in bin.
     context = temp / 'context-1'
     (context / 'bin').mkdir(parents=True)
@@ -207,8 +284,10 @@ with tempfile.TemporaryDirectory() as temp:
 # while the driver name selects its own --version output.
 import builtins
 import importlib.util
+import sys
 from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('bulk_inputs', script)
+sys.path.insert(0, str(script.parent))
 bulk_inputs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bulk_inputs)
 with tempfile.TemporaryDirectory() as directory:
@@ -219,12 +298,29 @@ with tempfile.TemporaryDirectory() as directory:
     cxx = root / 'cxx'
     cxx.symlink_to(cc)
     with patch.object(builtins, 'open', wraps=builtins.open) as opens:
-        ids = bulk_inputs.tool_identities({'CC': str(cc), 'CXX': str(cxx), 'CPP': str(cc)}, None, directory)
+        ids = bulk_inputs.tool_identities({'CC': str(cc), 'CXX': str(cxx), 'CPP': str(cc)}, None, directory, {})
     assert len([call for call in opens.call_args_list if call.args[:2] == (str(cc.resolve()), 'rb')]) == 1
     assert ids['CC'][1] == ids['CXX'][1] and ids['CC'][2] != ids['CXX'][2]
     assert ids['CC'] == ids['CPP']
-    assert bulk_inputs.replace_root('-I/a/pkgsrc/mk:/a/pkgsrc/bin', '/a/pkgsrc') == '-I@PKGSRCDIR@/mk:@PKGSRCDIR@/bin'
-    assert bulk_inputs.replace_root('/a/pkgsrc-other:/usr/a/pkgsrc', '/a/pkgsrc') == '/a/pkgsrc-other:/usr/a/pkgsrc'
+    assert bulk_inputs.normalize_path('-I/a/pkgsrc/mk:/a/pkgsrc/bin', {'/a/pkgsrc': '@PKGSRCDIR@'}) == \
+        '-I@PKGSRCDIR@/mk:@PKGSRCDIR@/bin'
+    assert bulk_inputs.normalize_path('/a/pkgsrc-other:/usr/a/pkgsrc', {'/a/pkgsrc': '@PKGSRCDIR@'}) == \
+        '/a/pkgsrc-other:/usr/a/pkgsrc'
+    root_path = '/opt/ember/sysroot'
+    assert bulk_inputs.normalize_path('-ffile-prefix-map=' + root_path + '=.',
+                                      {root_path: '@SYSROOT@'}) == '-ffile-prefix-map=@SYSROOT@=.'
+    assert bulk_inputs.normalize_path(root_path + '\\ ', {root_path: '@SYSROOT@'}) == '@SYSROOT@\\ '
+    assert bulk_inputs.normalize_path(root_path + '\\;', {root_path: '@SYSROOT@'}) == '@SYSROOT@\\;'
+    assert bulk_inputs.normalize_path('tool|' + root_path + '|clang',
+                                      {root_path: '@SYSROOT@'}) == 'tool|@SYSROOT@|clang'
+    assert bulk_inputs.normalize_makefile(
+        'CFLAGS=-DVALUE=1 # make comment\nMAKE_JOBS?=4\n'
+        '_EMBER_TARGET_JOBS:=8\n'
+        'MAKE_JOBS_SAFE=no\n.MAKEFLAGS: -j 8 -k\n'
+        '\tprintf \'x#foo\' > out # shell comment\n'
+        '\tprintf x#foo > out\n', {}) == [
+            'CFLAGS=-DVALUE=1', 'MAKE_JOBS_SAFE=no', '.MAKEFLAGS: -k',
+            "\tprintf 'x#foo' > out", '\tprintf x#foo > out']
 # The target ABI is in the evaluated variables of every recipe digest: a
 # native Darwin build against the separate libc++ (__ember1) is another ABI.
 import re

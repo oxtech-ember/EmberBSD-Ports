@@ -18,17 +18,17 @@ token:
   target ABI field without a value is not part of the digest);
   PATH without directories in the work directory;
 * the effective pkgsrc build options of each dependency;
-* every file of the recipe directory, the distinfo file and every file
-  under PATCHDIR, FILESDIR and LOCALPATCHES, byte for byte;
-* the statements (every line except blank and comment-only lines) of every
-  other makefile that the parse read: pkgsrc infrastructure, shared recipe
-  fragments, buildlink3.mk files and MAKECONF;
-* the toolchain: for CC, CXX, CPP, FC, NATIVE_CC, LD, AS, AR, NM, RANLIB,
-  OBJCOPY and STRIP, the resolved program, its SHA256 and its --version
-  answer.
+* every non-makefile file of the recipe directory, `distinfo`, patches,
+  files and local patches, byte for byte; parsed makefiles use their logical
+  statements with full and inline comments removed;
+* every other parsed makefile: pkgsrc infrastructure, shared recipe
+  fragments, `buildlink3.mk` files and `MAKECONF`, after comment and known
+  build-path normalization;
+* the prepared target compiler identity and effective command, or the
+  resolved tool, its SHA256 and --version output for other programs.
 
-Comments and blank lines of a shared makefile are not part of it, so a comment
-in a shared makefile rebuilds nothing. Its assignments and conditionals are:
+Comments and blank lines in a makefile are not part of it, so a comment
+rebuilds nothing. Its assignments and conditionals are:
 the evaluated variables above are not every variable that a build reads
 (SUBST_SED.*, BUILDLINK_TRANSFORM, the hardening and wrapper settings, ...).
 Files under the work directory (pkgsrc's generated makevars) and pkgsrc's
@@ -47,12 +47,32 @@ import os
 from pathlib import Path
 import re
 import shutil
+import shlex
 import subprocess
 import sys
+from cross_build_paths import normalize_job_value, normalize_makefile, normalize_path
 
-SCHEMA = 'cross-bulk-inputs-v2'
+SCHEMA = 'cross-bulk-inputs-v3'
 TOKEN = '@PKGSRCDIR@'
 TREES = ('PATCHDIR', 'FILESDIR')
+PATH_ROOTS = (
+    ('MAKECONF', '@MAKECONF@'), ('EMBERBSD_HOST_MAKECONF', '@HOST_MAKECONF@'),
+    ('EMBERBSD_NATIVE_TOOLSET_MAKECONF', '@NATIVE_TOOLSET_MAKECONF@'),
+    ('WRKOBJDIR', '@WRKOBJDIR@'),
+    ('DISTDIR', '@DISTDIR@'), ('PACKAGES', '@PACKAGES@'), ('PKG_DBDIR', '@PKG_DBDIR@'),
+    ('EMBERBSD_BUILD_ROOT', '@BUILD_ROOT@'),
+    ('EMBERBSD_HOST_PREFIX', '@HOST_PREFIX@'), ('EMBERBSD_CROSS_HOST_PREFIX', '@HOST_PREFIX@'),
+    ('EMBERBSD_CROSS_SYSROOT', '@SYSROOT@'), ('SYSROOT', '@SYSROOT@'),
+    ('EMBERBSD_CROSS_TOOLS', '@CROSS_TOOLS@'), ('EMBERBSD_SDK_SOURCE', '@SDK_SOURCE@'),
+    ('EMBERBSD_CACHE_ROOT', '@CACHE_ROOT@'),
+    ('EMBERBSD_NATIVE_CXX_BINDING_RECORD', '@NATIVE_CXX_BINDING_RECORD@'),
+    ('EMBERBSD_NATIVE_CXX_STAGE_ROOT', '@NATIVE_CXX_STAGE_ROOT@'),
+    ('TMPDIR', '@TMPDIR@'),
+    ('TMP', '@TMP@'), ('TEMP', '@TMP@'),
+)
+PATH_STORAGE_VARIABLES = frozenset({name for name, _ in PATH_ROOTS} |
+                                   {'CCACHE_DIR', 'CCACHE_BASEDIR', 'WRKDIR'})
+JOB_VARIABLES = re.compile(r'^MAKE_JOBS(?:\.[A-Za-z0-9_+./-]+)?$')
 MAKEFILE_NAME = re.compile(r'^(?:Makefile.*|.*\.mk)$')
 # Compiler variables whose programs identify the toolchain.
 TOOL_VARIABLES = ('CC', 'CXX', 'CPP', 'FC', 'NATIVE_CC', 'LD', 'AS', 'AR', 'NM', 'RANLIB',
@@ -67,31 +87,6 @@ class InputError(ValueError):
     """The inputs cannot be identified reliably."""
 
 
-def logical_lines(text):
-    """Split text into logical make lines; keep the raw text of each."""
-    lines, buf = [], []
-    for raw in text.split('\n'):
-        buf.append(raw)
-        if raw.endswith('\\'):
-            continue
-        lines.append('\n'.join(buf))
-        buf = []
-    if buf:
-        lines.append('\n'.join(buf))
-    return lines
-
-
-def statements(text):
-    """The statements of a makefile: its logical lines without blank and
-    comment-only lines. A comment after a statement stays with it."""
-    kept = []
-    for line in logical_lines(text):
-        body = line.strip()
-        if body and not body.startswith('#'):
-            kept.append(body)
-    return kept
-
-
 def inside(path, root):
     try:
         path.relative_to(root)
@@ -100,15 +95,37 @@ def inside(path, root):
         return False
 
 
-def replace_root(value, *roots):
-    """Normalize real pkgsrc path components, including compiler search flags."""
-    for root in sorted(set(roots), key=len, reverse=True):
-        boundary = r"(^|(?<=[=:\s,'\"])|(?<=-I)|(?<=-L)|(?<=-B))"
-        value = re.sub(boundary + re.escape(root) + r"(?=/|$|[\s:,'\"])", TOKEN, value)
-    return value
+def path_roots(values, pkgsrc, given, work, wrkdir):
+    """Return only caller-known paths whose location cannot affect artifacts."""
+    roots = {str(pkgsrc): TOKEN, given: TOKEN}
+    if work is not None:
+        roots[str(work)] = '@WRKDIR@'
+    if wrkdir:
+        roots[os.path.abspath(wrkdir)] = '@WRKDIR@'
+    for name, token in PATH_ROOTS:
+        value = values.get(name, '')
+        if not value or not os.path.isabs(value):
+            continue
+        path = os.path.normpath(value)
+        roots[path] = token
+        real = os.path.realpath(path)
+        roots[real] = token
+    # A native LOCALBASE follows its declared host prefix above. Other
+    # runtime prefixes and arbitrary compiler input paths remain significant.
+    # Only the first word of the command is verified as a tool below.
+    for name in TOOL_VARIABLES:
+        try:
+            words = shlex.split(values.get(name, ''))
+        except ValueError:
+            continue
+        if words and os.path.isabs(words[0]) and os.path.isfile(words[0]):
+            resolved = os.path.realpath(words[0])
+            roots[os.path.normpath(words[0])] = '@TOOL@/' + Path(resolved).name
+            roots[resolved] = '@TOOL@/' + Path(resolved).name
+    return roots
 
 
-def tool_identities(values, work, root):
+def tool_identities(values, work, root, roots):
     """The identity of each compiler that the build uses: its resolved path,
     the SHA256 of the program and its --version answer. A rebuilt or
     replaced toolchain at the same path gives another digest."""
@@ -120,8 +137,17 @@ def tool_identities(values, work, root):
     tools = {}
     binary_digests = {}
     versions = {}
+    target_id = values.get('_EMBER_TARGET_COMPILER_ID', '')
+    if target_id and not re.fullmatch(r'[0-9a-f]{64}', target_id):
+        raise InputError('_EMBER_TARGET_COMPILER_ID must be a lowercase SHA256')
+    cross_tools = values.get('EMBERBSD_CROSS_TOOLS', '')
+    cross_tools_root = Path(cross_tools).resolve() if cross_tools else None
     for name in TOOL_VARIABLES:
-        words = values.get(name, '').split()
+        raw_command = values.get(name, '')
+        try:
+            words = shlex.split(raw_command)
+        except ValueError as error:
+            raise InputError(f'invalid {name} command: {error}') from error
         if not words:
             continue
         program = words[0]
@@ -132,27 +158,56 @@ def tool_identities(values, work, root):
         real = os.path.realpath(found)
         before = os.stat(found)
         identity = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
-        if identity not in binary_digests:
+        target_compiler = (target_id and name in ('CC', 'CXX', 'CPP', 'FC') and
+                           cross_tools_root is not None and
+                           inside(Path(real).resolve(), cross_tools_root))
+        # The prepared target.mk compiler ID is the verified content identity
+        # for target drivers. It avoids hashing the same large Clang binaries
+        # and starting version probes once per package. Other host tools still
+        # use direct binary and version evidence.
+        if target_compiler:
+            binary_sha = target_id
+        elif identity in binary_digests:
+            binary_sha = binary_digests[identity]
+        else:
             digest = hashlib.sha256()
+            prefix = bytearray()
+            wrapper = bytearray() if before.st_size <= 262144 else None
             with open(real, 'rb') as stream:
                 for block in iter(lambda: stream.read(1 << 20), b''):
                     digest.update(block)
-            binary_digests[identity] = digest.hexdigest()
-        # A multicall compiler can report different versions when invoked
-        # via another driver name. Only identical invocations share answers.
+                    if len(prefix) < 65536:
+                        prefix.extend(block[:65536 - len(prefix)])
+                    if wrapper is not None:
+                        wrapper.extend(block)
+            binary_sha = digest.hexdigest()
+            # Generated compiler wrappers are small shell scripts. Hash their
+            # normalized contents, captured during the binary read above.
+            if wrapper is not None and bytes(prefix).startswith(b'#!') and b'\0' not in prefix:
+                script = normalize_path(bytes(wrapper).decode('utf-8', 'surrogateescape'), roots)
+                binary_sha = hashlib.sha256(script.encode('utf-8', 'surrogateescape')).hexdigest()
+            binary_digests[identity] = binary_sha
         invocation = (found, identity)
-        if invocation not in versions:
+        if target_compiler:
+            version_text = ''
+        elif invocation in versions:
+            version_text = versions[invocation]
+        else:
             try:
+                # Do not pass untrusted compiler command arguments to a
+                # version probe. The complete evaluated command is keyed below.
                 result = subprocess.run([found, '--version'], stdin=subprocess.DEVNULL, capture_output=True,
                                         timeout=60)
-                versions[invocation] = result.stdout.decode('utf-8', 'replace')
+                version_text = result.stdout.decode('utf-8', 'replace')
             except (OSError, subprocess.SubprocessError):
-                versions[invocation] = ''
+                version_text = ''
+            versions[invocation] = version_text
         after = os.stat(found)
         if identity != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
             raise InputError('compiler changed during input inspection: ' + found)
-        tools[name] = [replace_root(real, root), binary_digests[identity],
-                       replace_root(versions[invocation], root)]
+        command = normalize_path(raw_command, roots)
+        version = normalize_path(version_text, roots)
+        tools[name] = [normalize_path(real, roots), binary_sha, version, command]
     return tools
 
 
@@ -163,6 +218,7 @@ def digest_inputs(pkgsrc, wrkdir, values):
     given = os.path.abspath(pkgsrc)
     pkgsrc = Path(pkgsrc).resolve(strict=True)
     work = Path(wrkdir).resolve() if wrkdir else None
+    roots = path_roots(values, pkgsrc, given, work, wrkdir)
     curdir = Path(values['.CURDIR']).resolve(strict=True)
     if not inside(curdir, pkgsrc):
         raise InputError('recipe outside the selected pkgsrc root')
@@ -171,6 +227,9 @@ def digest_inputs(pkgsrc, wrkdir, values):
     def key_of(path):
         if inside(path, pkgsrc):
             return 'pkgsrc/' + path.relative_to(pkgsrc).as_posix()
+        portable = normalize_path(str(path), roots)
+        if portable != str(path):
+            return 'external:' + portable
         return 'external:' + hashlib.sha256(str(path).encode()).hexdigest()[:16]
 
     def add(path):
@@ -203,12 +262,25 @@ def digest_inputs(pkgsrc, wrkdir, values):
                     raise InputError('directory symlink in package inputs')
                 if path.is_file():
                     add(path)
-    files = [[key, hashlib.sha256(path.read_bytes()).hexdigest() if path else 'missing']
-             for key, path in sorted(own.items())]
-    options = dict(entry.split('=', 1) for entry in values.get('_EMBER_PROVIDER_OPTIONS', '').split())
     makefile_list = values['.MAKE.MAKEFILES'].split()
     if not makefile_list:
         raise InputError('bmake did not report loaded makefiles')
+    parsed_makefiles = set()
+    for value in makefile_list:
+        path = Path(value) if Path(value).is_absolute() else curdir / value
+        parsed_makefiles.add(path.resolve())
+    files = []
+    for key, path in sorted(own.items()):
+        if path is None:
+            file_digest = 'missing'
+        elif path in parsed_makefiles or path.parent == curdir and MAKEFILE_NAME.fullmatch(path.name):
+            text = path.read_bytes().decode('utf-8', 'surrogateescape')
+            content = '\n'.join(normalize_makefile(text, roots)).encode('utf-8', 'surrogateescape')
+            file_digest = hashlib.sha256(content).hexdigest()
+        else:
+            file_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        files.append([key, file_digest])
+    options = dict(entry.split('=', 1) for entry in values.get('_EMBER_PROVIDER_OPTIONS', '').split())
     cache = values.get('PBULK_CACHE_DIRECTORY')
     cache = Path(cache).resolve() if cache else None
     shared = {}
@@ -223,7 +295,7 @@ def digest_inputs(pkgsrc, wrkdir, values):
             shared[key] = 'missing'
             continue
         content = resolved.read_bytes().decode('utf-8', 'surrogateescape')
-        lines = statements(replace_root(content, str(pkgsrc), given))
+        lines = normalize_makefile(content, roots)
         if lines:
             shared[key] = hashlib.sha256('\n'.join(lines).encode('utf-8', 'surrogateescape')).hexdigest()
     root = str(pkgsrc)
@@ -231,21 +303,33 @@ def digest_inputs(pkgsrc, wrkdir, values):
     for name, value in values.items():
         if name in ('.MAKE.MAKEFILES', 'PBULK_CACHE_DIRECTORY', '_EMBER_PROVIDER_OPTIONS'):
             continue
+        if name in PATH_STORAGE_VARIABLES or JOB_VARIABLES.fullmatch(name):
+            continue
         if name == 'PATH':
-            value = ':'.join(entry for entry in value.split(':')
-                             if not (work is not None and entry and inside(Path(entry).resolve(), work)))
-        # The given root may name the resolved one through a symbolic link
-        # (/var and /private/var on macOS). The work directory is a token too.
-        value = replace_root(value, root, given)
-        if work is not None:
-            for spelling in sorted({str(work), os.path.abspath(wrkdir)}, key=len, reverse=True):
-                value = value.replace(spelling, '@WRKDIR@')
+            kept = []
+            for entry in value.split(':'):
+                if not entry:
+                    continue
+                try:
+                    generated = work is not None and inside(Path(entry).resolve(), work)
+                except OSError:
+                    generated = False
+                if not generated:
+                    kept.append(entry)
+            value = ':'.join(kept)
+        if name == 'MAKE_FLAGS':
+            value = normalize_job_value(value)
+        # Runtime PREFIX is a target-visible install path and remains literal.
+        if name != 'PREFIX':
+            value = normalize_path(value, roots)
         if name in TARGET_ABI_VARIABLES and not value:
             continue
         variables[name] = value
     document = {'schema': SCHEMA, 'files': files, 'commands': shared, 'variables': variables,
-                'tools': tool_identities(values, work, root),
+                'tools': tool_identities(values, work, root, roots),
                 'provider_build_options': {name: value for name, value in options.items() if value}}
+    if values.get('_EMBER_TARGET_COMPILER_ID'):
+        document['target_compiler_id'] = values['_EMBER_TARGET_COMPILER_ID']
     data = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
     return hashlib.sha256(data).hexdigest()
 

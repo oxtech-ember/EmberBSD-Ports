@@ -1258,7 +1258,7 @@ retire()
 # keeps the digest of the inputs it was built from in .cross-bulk-inputs.
 # The last name always has a value: command substitution drops trailing
 # empty lines.
-build_input_names='PKGPATH PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS GNU_CONFIGURE USE_LIBTOOL CONFIGURE_SCRIPT CONFIGURE_DIRS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS MAKE_ENV MAKE_FLAGS BUILD_DIRS BUILD_TARGET INSTALL_DIRS INSTALL_TARGET INSTALL_ENV INSTALLATION_DIRS PLIST_SRC PLIST_SUBST SUBST_CLASSES DEPENDS CONFLICTS PREFIX PKGMANDIR CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_NATIVE_CXX_ABI_NAMESPACE MACHINE_ARCH OPSYS OS_VERSION .MAKE.MAKEFILES PKGNAME .CURDIR'
+build_input_names='PKGPATH MAKECONF EMBERBSD_HOST_MAKECONF EMBERBSD_NATIVE_TOOLSET_MAKECONF EMBERBSD_NATIVE_CXX_BINDING_RECORD EMBERBSD_NATIVE_CXX_STAGE_ROOT WRKOBJDIR DISTDIR PACKAGES PKG_DBDIR LOCALBASE EMBERBSD_HOST_PREFIX EMBERBSD_CROSS_HOST_PREFIX EMBERBSD_CROSS_SYSROOT EMBERBSD_SDK_SOURCE TMPDIR TMP TEMP SYSROOT EMBERBSD_CACHE_ROOT EMBERBSD_BUILD_ROOT PKGVERSION_NOREV DISTINFO_FILE PATCHDIR FILESDIR LOCALPATCHES DISTFILES PATCHFILES PKG_OPTIONS USE_LANGUAGES USE_TOOLS GNU_CONFIGURE USE_LIBTOOL CONFIGURE_SCRIPT CONFIGURE_DIRS CONFIGURE_ARGS CONFIGURE_ENV MESON_ARGS CMAKE_ARGS CMAKE_CONFIGURE_ARGS MAKE_ENV MAKE_FLAGS BUILD_DIRS BUILD_TARGET INSTALL_DIRS INSTALL_TARGET INSTALL_ENV INSTALLATION_DIRS PLIST_SRC PLIST_SUBST SUBST_CLASSES DEPENDS CONFLICTS PREFIX PKGMANDIR CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CC CXX CPP FC PBULK_CACHE_DIRECTORY _EMBER_PROVIDER_OPTIONS NATIVE_CC LD AS AR NM RANLIB OBJCOPY STRIP PATH MACHINE_GNU_PLATFORM EMBERBSD_CROSS_TOOLS _EMBER_TARGET_COMPILER_ID EMBERBSD_CROSS_TARGET EMBERBSD_CROSS_LIBC_MODE EMBERBSD_CROSS_COMPILER_FAMILY EMBERBSD_HOST_COMPILER_FAMILY EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_NATIVE_CXX_ABI_NAMESPACE MACHINE_ARCH OPSYS OS_VERSION .MAKE.MAKEFILES PKGNAME .CURDIR'
 build_provider_options_arg='_EMBER_PROVIDER_OPTIONS=${MAKEVARS:MPKG_BUILD_OPTIONS.*:O:u:@o@${o}=${${o}:ts,}@}'
 
 build_inputs()
@@ -2413,7 +2413,9 @@ archive_metadata_matches()
 # pkgsrc resolves now (cross_bulk_provider.py). The "Reuse key" section of
 # profiles/common-build-tools/cross/README.md lists every input.
 # PACKAGES/reuse-keys/KEY holds "PKGNAME SHA256" of the archive that these
-# inputs produced; the archive itself stays in PACKAGES/All.
+# inputs produced; the archive itself stays in PACKAGES/All. The SDK
+# publisher copies the key into the signed catalog, so other builds take the
+# signed archive of the key from current (fetch_reused_archive).
 reuse_key()
 {
     rk_hash=$(printf 'cross-bulk-reuse-key-v1\n%s\n%s\n' "$inputs_digest" "$1" | shasum -a 256) || return 1
@@ -2421,24 +2423,35 @@ reuse_key()
 }
 
 # An archive is current when the key store maps the current reuse key to
-# this PKGNAME and to the archive bytes. A leaf of the order (package_only)
+# this PKGNAME and to the archive bytes. Without such a local record and
+# archive, the signed archive of the key is taken from current. A leaf of the order (package_only)
 # is only packaged. A package that another package needs is installed from
 # that verified archive when it is not installed yet; another installed
 # version is replaced from it (pkgsrc replace-destdir, pkg_add -U), alone
 # (see exclusive), with the replace bookkeeping in a scratch WRKDIR.
 source_archive_current()
 {
-    [ -n "$inputs_digest" ] && [ -f "$package_file" ] || return 1
+    reuse_reason=unknown-inputs
+    [ -n "$inputs_digest" ] || return 1
+    reuse_reason=no-archive
+    # Do not resolve providers a second time on a cold or offline build.
+    if [ ! -f "$package_file" ] && ! signed_keys_available; then return 1; fi
+    reuse_reason=unresolved-providers
     target_stage_context "$path" stored-stage || return 1
     sac_check=$run/$key.current
     resolve_source_providers "$sac_check" || return 1
     sac_deps=$(provider_inputs "$sac_check.rdepends") || return 1
     sac_key=$(reuse_key "$sac_deps") || return 1
-    [ -f "$reuse_store/$sac_key" ] && read -r sac_name sac_archive < "$reuse_store/$sac_key" || return 1
-    [ "$sac_name" = "$name" ] || return 1
-    sac_actual=$(shasum -a 256 "$package_file") || return 1
-    [ "${sac_actual%% *}" = "$sac_archive" ] || return 1
-    archive_metadata_matches "$sac_check.rdepends" || return 1
+    reuse_reason=key-miss
+    if local_archive_current; then
+        reuse_reason=runtime-requirements
+        archive_metadata_matches "$sac_check.rdepends" || return 1
+        sac_origin=archive-current
+    else
+        fetch_reused_archive || return 1
+        sac_origin=signed-current
+    fi
+    reuse_reason=archive-install
     if [ "${package_only:-no}" != yes ]; then
         set -f
         if ! $target_pkg_info -e "$name" > /dev/null; then
@@ -2458,6 +2471,77 @@ source_archive_current()
     mkdir -p "$state/source-inputs" &&
         printf '%s %s %s %s\n' "$name" "$sac_archive" "$inputs_digest" "$sac_deps" > "$state/source-inputs/$key.tmp" &&
         mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key"
+}
+
+# Download the signed archive that the signed current catalog records for
+# the reuse key into PACKAGES/All and record it under the key. The SDK
+# verifies the snapshot's signatures and the archive's size and SHA256.
+fetch_reused_archive()
+{
+    signed_keys_available || return 1
+    grep -qxF "$sac_key" "$run/signed-release.keys" || return 1
+    # Keep the verified download on the package volume for atomic promotion.
+    mkdir -p "$reuse_store" "${package_file%/*}" || return 1
+    fra_dir=$(mktemp -d "${package_file%/*}/.reuse.XXXXXXXX") || return 1
+    fra_partial=$fra_dir/$name.tgz
+    fra_value=$("$host_python" -B -E -S "$sdk_source/scripts/s3-release.py" \
+        --host-prefix "${host_python%/*/*}" --timeout 10 fetch-reuse --url "$release_url" \
+        --trust-root "$sdk_source/trust/emberbsd-release-root.pem" --snapshot "$run/signed-release" \
+        --reuse-key "$sac_key" --output "$fra_partial" 2>> "$log") || { rm -rf "$fra_dir"; return 1; }
+    fra_record=$(printf '%s\n' "$fra_value" | "$host_python" -B -E -S -c 'import json, sys
+value = json.load(sys.stdin)
+print(value["pkgname"], value["sha256"])') || { rm -rf "$fra_dir"; return 1; }
+    [ "${fra_record%% *}" = "$name" ] || { rm -rf "$fra_dir"; return 1; }
+    # The SDK already checked the bytes. Check package requirements before
+    # replacing any local archive. Complete the rename on its own volume.
+    (package_file=$fra_partial; archive_metadata_matches "$sac_check.rdepends") ||
+        { rm -rf "$fra_dir"; return 1; }
+    sac_archive=${fra_record#* }
+    mv "$fra_partial" "$package_file" || { rm -rf "$fra_dir"; return 1; }
+    rm -rf "$fra_dir"
+    printf '%s\n' "$fra_record" > "$reuse_store/$sac_key.tmp.$$" &&
+        mv "$reuse_store/$sac_key.tmp.$$" "$reuse_store/$sac_key" || return 1
+    echo "$path: took signed $name of its reuse key from current" >> "$log"
+}
+
+# One worker fetches a snapshot on the first local miss. The key list is
+# only a filter. The SDK authenticates the snapshot again on an actual hit.
+signed_keys_available()
+{
+    release_url=${CROSS_BULK_RELEASE_URL-https://emberbsd-pkg.oxteam.me}
+    case "$release_url" in https://?*) ;; *) return 1 ;; esac
+    [ -f "$sdk_source/scripts/s3-release.py" ] || return 1
+    if [ -f "$run/signed-release.keys" ]; then
+        [ -s "$run/signed-release.keys" ]
+        return $?
+    fi
+    if mkdir "$run/reuse-fetch" 2>/dev/null; then
+        if ! "$host_python" -B -E -S "$sdk_source/scripts/s3-release.py" \
+            --host-prefix "${host_python%/*/*}" --timeout 10 fetch --list-reuse-keys \
+            --url "$release_url" --trust-root "$sdk_source/trust/emberbsd-release-root.pem" \
+            --output "$run/signed-release" > "$run/reuse-fetch/keys" 2> "$state/logs/signed-release.log"; then
+            # A missing or unauthenticated index cannot supply any packages.
+            : > "$run/reuse-fetch/keys"
+        fi
+        mv "$run/reuse-fetch/keys" "$run/signed-release.keys"
+    else
+        srs_wait=0
+        while [ ! -f "$run/signed-release.keys" ]; do
+            [ "$srs_wait" -lt 100 ] || return 1
+            sleep 0.1
+            srs_wait=$((srs_wait + 1))
+        done
+    fi
+    [ -s "$run/signed-release.keys" ]
+}
+
+local_archive_current()
+{
+    [ -f "$reuse_store/$sac_key" ] && [ -f "$package_file" ] &&
+        read -r sac_name sac_archive < "$reuse_store/$sac_key" || return 1
+    [ "$sac_name" = "$name" ] || return 1
+    sac_actual=$(shasum -a 256 "$package_file") || return 1
+    [ "${sac_actual%% *}" = "$sac_archive" ]
 }
 
 archive_replace()
@@ -2503,11 +2587,14 @@ record_source_archive()
     # Record only the ordinary result that the next pass can validate.
     archive_metadata_matches "$wrkdir/.rdepends" || return 1
     rsa_key=$(reuse_key "$rsa_deps") || return 1
-    mkdir -p "$state/source-inputs" "$reuse_store" &&
+    rsa_reverse=${reuse_store%/*}/reuse-by-name
+    mkdir -p "$state/source-inputs" "$reuse_store" "$rsa_reverse" &&
         printf '%s %s %s %s\n' "$name" "$package_sha" "$inputs_digest" "$rsa_deps" > "$state/source-inputs/$key.tmp" &&
         mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key" &&
         printf '%s %s\n' "$name" "$package_sha" > "$reuse_store/$rsa_key.tmp.$$" &&
         mv "$reuse_store/$rsa_key.tmp.$$" "$reuse_store/$rsa_key" &&
+        printf '%s %s\n' "$rsa_key" "$package_sha" > "$rsa_reverse/$name.tmp.$$" &&
+        mv "$rsa_reverse/$name.tmp.$$" "$rsa_reverse/$name" &&
         remember_source_producer
 }
 
@@ -2534,6 +2621,25 @@ ready_binary()
     [ -z "$rb_skip" ] && stage_verify_locked "$rb_work" || return 1
     selected_binary_installed "$rb_path" "$(printf '%s\n' "$rb_vars" | sed -n 1p)"
 )
+
+# Explain a miss from records already produced by the normal build.
+# A fresh project need not have history for an archive shared by another one.
+explain_source_build()
+{
+    if [ "$reuse_reason" = key-miss ] && [ -s "$state/source-inputs/$key" ] &&
+        read -r previous_name previous_sha previous_inputs previous_providers < "$state/source-inputs/$key"; then
+        if [ "$previous_name" != "$name" ]; then
+            reuse_reason=package-version
+        elif [ "$previous_inputs" != "$inputs_digest" ]; then
+            reuse_reason=recipe-or-toolchain
+        elif [ "$previous_providers" != "$sac_deps" ]; then
+            reuse_reason=provider-interface
+        else
+            reuse_reason=archive-or-receipt
+        fi
+    fi
+    echo "$path: source build ($reuse_reason)" >> "$log"
+}
 
 build_one()
 {
@@ -2623,16 +2729,20 @@ build_one()
     fi
     if [ "${stage_local:-no}" != yes ]; then
         build_inputs "$path"
+        reuse_reason=pending-install
         if [ ! -f "$state/pending-archives/$key.json" ]; then
             if source_archive_current; then
                 remember_source_producer || { result "$key" "failed $path source-input-record"; return 0; }
                 shared_pair_retire_producer "$path"
-                result "$key" "archive-current $path $name $sac_archive"
+                result "$key" "$sac_origin $path $name $sac_archive"
                 return 0
             fi
         fi
     fi
-    [ "${stage_local:-no}" = yes ] || : > "$log"
+    if [ "${stage_local:-no}" != yes ]; then
+        : > "$log"
+        explain_source_build
+    fi
     if [ "${stage_local:-no}" != yes ] && ! shared_pair_restore_producer "$path"; then
         result "$key" "failed $path shared-stage-restore"
         return 0
@@ -3159,6 +3269,7 @@ build()
     rm -rf "$run" "$state/install.lock"
     mkdir "$run"
     : > "$run/status"
+    : > "$state/reuse"
     case "$(cd "$run" && pwd -P)" in
         *[[:space:]]*) echo "The jobserver FIFO path must not contain whitespace: $run" >&2; return 2 ;;
     esac
@@ -3249,7 +3360,7 @@ build()
             what=$1 path=$2
             shift 2
             case "$what" in
-                packaged|archive-current)
+                packaged|archive-current|signed-current)
                     state_path_row "$state/packaged" "$path" "$path $*" || return 1
                     if [ -s "$state/package-failed" ]; then
                         state_path_row "$state/package-failed" "$path" || return 1
@@ -3276,6 +3387,9 @@ build()
                     worker_key=$(echo "$path" | tr / _)
                     echo "Package worker log: $state/logs/$worker_key.worker.log" >&2
                     ;;
+            esac
+            case "$what" in
+                built|done|archive-current|signed-current) echo "$path $what" >> "$state/reuse" ;;
             esac
             res=${res%.result}
             res_key=${res##*/}
@@ -3347,6 +3461,7 @@ build()
                 while read -r kind path dep; do
                     if [ "$kind" = R ] && ready_binary "$path"; then
                         echo "$path done" >> "$run/status"
+                        echo "$path done" >> "$state/reuse"
                         binary_progress=yes
                     fi
                 done < "$run/ready"
@@ -3437,6 +3552,9 @@ build()
     wait || :
     drain_trash
     state_lock_release_safe=yes
+    awk '{ count[$2]++ }
+        END { printf "Packages: installed=%d local=%d signed=%d built=%d\n",
+            count["done"], count["archive-current"], count["signed-current"], count["built"] }' "$state/reuse"
     failed=no
     [ ! -s "$state/failed" ] || failed=yes
     [ ! -s "$state/blocked" ] || failed=yes

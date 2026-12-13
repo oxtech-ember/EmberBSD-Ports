@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -161,7 +162,8 @@ if tracked:
 values = json.loads((root / 'metadata.json').read_text())[package]
 values = dict(values)
 if settings.get('USE_CROSS_COMPILE') == 'yes':
-    values['_EMBER_GRAPH_CLANG_OBSERVED'] = '23.1.7'
+    version_file = root / 'clang-version'
+    values['_EMBER_GRAPH_CLANG_OBSERVED'] = version_file.read_text().strip() if version_file.exists() else '23.1.7'
 path_options = values.pop('_options_by_path_and_required', {})
 if path_options:
     selected = path_options.get(__import__('os').environ['PATH'], {})
@@ -308,7 +310,7 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
             'commands': {'cc': [str(binary)]}}))
         self.toolchain = commands / 'commands.json'
 
-        self.run_export(environment={
+        first_graph = self.run_export(environment={
             'CCPATH': 'ambient-ccpath',
             '_EMBER_GRAPH_CLANG_DRIVER': 'ambient-driver',
             '_EMBER_GRAPH_CLANG_VERSION': 'ambient-version'})
@@ -328,6 +330,11 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertTrue(all(call['clang_version'] is None for call in native))
         self.assertTrue(all(call['verified_env'] is None for call in native))
         self.assertTrue(all(call['ccpath'] is None for call in calls))
+        self.assertIn('compiler-versions', first_graph['context']['shared_inputs'])
+        (self.pkgsrc / 'clang-version').write_text('24.1.0\n')
+        changed_version = self.run_export()
+        self.assertNotEqual(first_graph['context']['shared_inputs']['compiler-versions'],
+                            changed_version['context']['shared_inputs']['compiler-versions'])
 
     def test_verified_native_key_is_reused_and_ambient_value_is_ignored(self):
         self.enable_host_db(['generator-2'])
@@ -477,7 +484,8 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         (self.pkgsrc.parent / 'pkgsrc-export.json').write_text(json.dumps(receipt))
         self.assertIn('revision differs', self.run_export(success=False))
         value = self.run_export('--revision', revision)
-        self.assertEqual(value['context']['shared_inputs']['pkgsrc-export'], checksum)
+        self.assertNotIn('pkgsrc-export', value['context']['shared_inputs'])
+        self.assertNotIn(checksum, json.dumps(value))
 
     def test_parallel_frontier_coalesces_exact_requests(self):
         self.packages['devel/app']['DEPENDS'] = 'library>=1:../../devel/library'
@@ -869,6 +877,137 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         after = self.nodes(self.run_export())
         self.assertNotEqual(before['target:devel/library']['input_sha256'], after['target:devel/library']['input_sha256'])
 
+    def test_makefile_comments_do_not_change_any_package_input(self):
+        before = self.nodes(self.run_export())
+        shared = self.pkgsrc / 'shared.mk'
+        shared.write_text('# relocated comment only\n\nSHARED=yes\n')
+        after = self.nodes(self.run_export())
+        self.assertEqual({name: node['input_sha256'] for name, node in before.items()},
+                         {name: node['input_sha256'] for name, node in after.items()})
+
+    def test_local_recipe_change_changes_only_its_node_input(self):
+        before = self.nodes(self.run_export())
+        recipe = self.pkgsrc / 'devel/library/Makefile'
+        recipe.write_text('RECIPE=yes\n')
+        after = self.nodes(self.run_export())
+        self.assertEqual([name for name in before
+                          if before[name]['input_sha256'] != after[name]['input_sha256']],
+                         ['target:devel/library'])
+
+    def test_workspace_relocation_and_query_jobs_preserve_graph_identity(self):
+        self.toolchain.write_text(json.dumps({
+            'compiler': 'GCC 16.1', 'target_abi': 'aarch64-netbsd-elf',
+            'flags': ['-O2', '-mcpu=cortex-a55'], 'tool': str(self.path / 'tools/bin/cc')}))
+        self.base.write_text(json.dumps({
+            'target': 'aarch64', 'archive_sha256': 'a' * 64,
+            'sysroot': str(self.path / 'sysroot')}))
+        self.config.write_text('EMBERBSD_CROSS_TOOLS=' + str(self.path / 'tools') + '\n'
+                               'EMBERBSD_CROSS_SYSROOT=' + str(self.path / 'sysroot') + '\n'
+                               '# initial location\n')
+        before = self.run_export('--jobs', '1', environment={
+            'PATH': str(self.path), 'HOME': str(self.path / 'home'),
+            'TMPDIR': str(self.path / 'scratch')})
+        relocated = self.path.with_name(self.path.name + '-relocated')
+        self.addCleanup(shutil.rmtree, relocated, ignore_errors=True)
+        self.path.rename(relocated)
+        self.path = relocated
+        self.pkgsrc = relocated / 'pkgsrc'
+        self.config = relocated / 'mk.conf'
+        self.toolchain = relocated / 'toolchain.json'
+        self.base = relocated / 'base.json'
+        self.bmake = relocated / 'bmake'
+        self.pkg_admin = relocated / 'pkg_admin'
+        self.toolchain.write_text(json.dumps({
+            'compiler': 'GCC 16.1', 'target_abi': 'aarch64-netbsd-elf',
+            'flags': ['-O2', '-mcpu=cortex-a55'], 'tool': str(relocated / 'tools/bin/cc')}))
+        self.base.write_text(json.dumps({
+            'target': 'aarch64', 'archive_sha256': 'a' * 64,
+            'sysroot': str(relocated / 'sysroot')}))
+        self.config.write_text('EMBERBSD_CROSS_TOOLS=' + str(relocated / 'tools') + '\n'
+                               'EMBERBSD_CROSS_SYSROOT=' + str(relocated / 'sysroot') + '\n'
+                               '# moved\n')
+        after = self.run_export('--jobs', '3', environment={
+            'PATH': str(relocated), 'HOME': str(relocated / 'home'),
+            'TMPDIR': str(relocated / 'scratch')})
+        self.maxDiff = None
+        self.assertEqual(before['context'], after['context'])
+        self.assertEqual(before['nodes'], after['nodes'])
+        self.toolchain.write_text(json.dumps({
+            'compiler': 'GCC 16.2', 'target_abi': 'aarch64-netbsd-elf',
+            'flags': ['-O2', '-mcpu=cortex-a55'], 'tool': str(relocated / 'tools/bin/cc')}))
+        newer_compiler = self.run_export('--jobs', '2')
+        self.assertNotEqual(before['context']['toolchain_sha256'],
+                            newer_compiler['context']['toolchain_sha256'])
+
+    def test_make_job_count_does_not_change_graph_inputs(self):
+        self.config.write_text('.MAKEFLAGS: -j 4\nMAKE_JOBS=4\n')
+        baseline = self.run_export()
+        self.config.write_text('.MAKEFLAGS: -j 12\nMAKE_JOBS=12\n')
+        changed = self.run_export('--make-variable', 'MAKE_JOBS=12', '--jobs', '3')
+        self.assertEqual(baseline['nodes'], changed['nodes'])
+        self.assertEqual(baseline['context'], changed['context'])
+
+    def test_make_jobs_safe_remains_a_makeconf_input(self):
+        self.config.write_text('MAKE_JOBS_SAFE=no\n')
+        baseline = self.run_export()
+        self.config.write_text('MAKE_JOBS_SAFE=yes\n')
+        changed = self.run_export()
+        self.assertNotEqual(baseline['context']['shared_inputs']['makeconf'],
+                            changed['context']['shared_inputs']['makeconf'])
+
+    def test_known_workspace_path_values_are_relocatable(self):
+        self.config.write_text(
+            'EMBERBSD_BUILD_ROOT=/work/first\n'
+            'EMBERBSD_HOST_MAKECONF=/work/first/native.mk.conf\n'
+            'EMBERBSD_CROSS_HOST_PREFIX=/opt/emberbsd\n'
+            'WRKOBJDIR=/opt/emberbsd/obj-ports-main\n'
+            'PACKAGES=/opt/emberbsd/packages-aarch64\n'
+            'DISTDIR=/opt/emberbsd/distfiles\n'
+            'EMBERBSD_CROSS_TOOLS=/opt/emberbsd/tools\n'
+            'EMBERBSD_CROSS_SYSROOT=/opt/emberbsd/sysroot\n')
+        baseline = self.run_export()
+        self.config.write_text(
+            'EMBERBSD_BUILD_ROOT=/work/second\n'
+            'EMBERBSD_HOST_MAKECONF=/work/second/native.mk.conf\n'
+            'EMBERBSD_CROSS_HOST_PREFIX=/devel/prefix\n'
+            'WRKOBJDIR=/opt/emberbsd/obj-project-two\n'
+            'PACKAGES=/mnt/packages-aarch64\n'
+            'DISTDIR=/mnt/distfiles\n'
+            'EMBERBSD_CROSS_TOOLS=/mnt/emberbsd/tools\n'
+            'EMBERBSD_CROSS_SYSROOT=/mnt/emberbsd/sysroot\n')
+        changed = self.run_export()
+        self.assertEqual(baseline['context']['shared_inputs']['makeconf'],
+                         changed['context']['shared_inputs']['makeconf'])
+        self.assertEqual(baseline['context'], changed['context'])
+
+    def test_configured_symlink_roots_normalize_resolved_manifest_paths(self):
+        target = self.path / 'stages/sysroot-next'
+        target.mkdir(parents=True)
+        alias = self.path / 'sysroot-alias'
+        alias.symlink_to(target, target_is_directory=True)
+        self.base.write_text(json.dumps({'sysroot': str(target.resolve()),
+                                         'target_abi': 'aarch64-netbsd'}))
+        self.config.write_text('EMBERBSD_CROSS_SYSROOT=' + str(alias) + '\n')
+        alias_graph = self.run_export()
+        self.config.write_text('EMBERBSD_CROSS_SYSROOT=' + str(target) + '\n')
+        target_graph = self.run_export()
+        self.assertEqual(alias_graph['context']['base_sha256'],
+                         target_graph['context']['base_sha256'])
+
+    def test_unrecognized_flags_and_patch_paths_remain_inputs(self):
+        patch = self.pkgsrc / 'devel/library/patches/patch-one'
+        self.config.write_text('CFLAGS=-O2 -mcpu=cortex-a55\n')
+        baseline = self.run_export()
+        self.config.write_text('CFLAGS=-O3 -mcpu=cortex-a55\n')
+        flag_change = self.run_export()
+        self.assertNotEqual(baseline['context']['shared_inputs']['makeconf'],
+                            flag_change['context']['shared_inputs']['makeconf'])
+        old = patch.read_text()
+        patch.write_text(old + '\n# /opt/emberbsd/obj-ports-main\n')
+        patch_change = self.nodes(self.run_export())
+        self.assertNotEqual(self.nodes(flag_change)['target:devel/library']['input_sha256'],
+                            patch_change['target:devel/library']['input_sha256'])
+
     def test_cycle_is_rejected_by_sdk(self):
         self.packages['devel/library']['DEPENDS'] = 'app>=1:../../devel/app'
         self.assertIn('cycle', self.run_export(success=False))
@@ -1141,7 +1280,7 @@ sys.exit(2)
             if key.startswith('host:'):
                 self.assertEqual([edge['kind'] for edge in node['dependencies'] if edge['kind'] != 'runtime'], [])
         shared = graph['context']['shared_inputs']
-        argv = [str(info), '-K', str(host)]
+        argv = ['@HOST_PKG_INFO@', '-K', '@HOST_PKG_DBDIR@']
         canonical = lambda value: json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(shared['host-pkg-info-argv'], hashlib.sha256(canonical(argv)).hexdigest())
         self.assertEqual(shared['host-pkg-info-binary'], hashlib.sha256(info.read_bytes()).hexdigest())

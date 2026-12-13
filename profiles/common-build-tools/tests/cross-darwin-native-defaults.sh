@@ -40,6 +40,7 @@ EOF
 : > "$work/mk.conf"
 cat > "$work/tools/target.mk" <<'EOF'
 _EMBER_TARGET_FAMILY=clang
+_EMBER_TARGET_COMPILER_ID=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 _EMBER_TARGET_RUNTIME_KIND=sysroot
 _EMBER_TARGET_RUNTIME_ROOT=${CROSS_DESTDIR}
 _EMBER_TARGET_TARGET=aarch64
@@ -112,7 +113,19 @@ target_c=$(getvar CFLAGS) || fail 'the cross CFLAGS query failed'
 target_cxx=$(getvar CXXFLAGS) || fail 'the cross CXXFLAGS query failed'
 target_ld=$(getvar LDFLAGS) || fail 'the cross LDFLAGS query failed'
 target_ld_after_host=$(getvar _EMBER_TEST_LDFLAGS_AFTER_HOST_DEFINED) || fail 'the cross post-host LDFLAGS query failed'
-[ "$target_cpp" = 'target-cpp package-cpp' ] || fail "cross CPPFLAGS lost target/package values: $target_cpp"
+case "$target_cpp" in
+    "target-cpp -ffile-prefix-map="*"-ffile-prefix-map=$work/sysroot= "*" package-cpp") ;;
+    *) fail "cross CPPFLAGS lost target/package values or path maps: $target_cpp" ;;
+esac
+cache=$work/custom-cache
+shared=$("$bmake" -f "$work/Makefile" EMBERBSD_CACHE_ROOT="$cache" -v WRKOBJDIR -v PACKAGES -v DISTDIR | tr '\n' '|')
+scope=$cache/build/target/aarch64/11.0/clang-shared
+[ "$shared" = "$scope/obj|$scope/packages|$cache/distfiles|" ] ||
+    fail "the default cross directories are not shared by target ABI: $shared"
+native=$("$bmake" -f "$work/Makefile" EMBERBSD_CACHE_ROOT="$cache" USE_CROSS_COMPILE=no -v WRKOBJDIR)
+case "$native" in "$cache/build/native/"*) ;; *) fail "native objects overlap the target: $native" ;; esac
+explicit=$("$bmake" -f "$work/Makefile" WRKOBJDIR="$work/clean" -v WRKOBJDIR)
+[ "$explicit" = "$work/clean" ] || fail 'explicit clean object root was ignored'
 case "$target_c" in *host-c*) fail "cross CFLAGS inherited host flags over the target default: $target_c" ;; esac
 [ "$target_c" = -O2 ] || fail "cross target CFLAGS default changed: $target_c"
 [ "$target_cxx" = target-cxx ] || fail "cross CXXFLAGS lost target value: $target_cxx"

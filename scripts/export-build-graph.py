@@ -16,6 +16,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cross_build_paths import normalize_makefile, normalize_path
 from native_package_current import native_package_names
 
 VARIABLES = (
@@ -40,6 +41,15 @@ RESERVED_MAKE_VARIABLES = {
     'MAKEFILE', 'MAKEOBJDIR', 'MAKEOBJDIRPREFIX', 'PKGNAME_REQD', '_MAKEVARS_MK',
     'EMBERBSD_NATIVE_TOOLSET_VERIFIED', 'EMBERBSD_KEY_QUERY',
 }
+RELOCATABLE_MAKE_PATHS = {
+    'WRKOBJDIR', 'PACKAGES', 'DISTDIR',
+    'EMBERBSD_CROSS_TOOLS', 'EMBERBSD_CROSS_SYSROOT',
+    'EMBERBSD_CACHE_ROOT', 'BUILD_ROOT', 'NATIVE_TOOLSET_MAKECONF',
+    'HOST_MAKECONF', 'SDK_SOURCE', 'CROSS_HOST_PREFIX', 'HOST_PREFIX',
+    'EMBERBSD_BUILD_ROOT', 'EMBERBSD_HOST_MAKECONF', 'EMBERBSD_NATIVE_TOOLSET_MAKECONF',
+    'EMBERBSD_SDK_SOURCE', 'EMBERBSD_CROSS_HOST_PREFIX', 'EMBERBSD_HOST_PREFIX',
+}
+MAKE_ASSIGNMENT = re.compile(r'^\s*([A-Za-z0-9_+./-]+)\s*(\?=|\+=|:=|!=|=)(.*)$')
 
 
 class ExportError(ValueError):
@@ -186,7 +196,6 @@ class Exporter:
         if overlap:
             raise ExportError('conflicting --make-variable and --native-make-variable: ' + overlap[0])
         self.root = args.pkgsrc.resolve(strict=True)
-        self.export_digest = None
         if self.root.name == 'pkgsrc':
             directory = self.root.parent
             receipt = directory / 'pkgsrc-export.json'
@@ -198,10 +207,12 @@ class Exporter:
                 identity = source['identity']
                 if identity['ports_commit'] != args.revision:
                     raise ExportError('graph revision differs from the shared pkgsrc export')
-                self.export_digest = identity['export_inputs_sha256']
         self.makeconf = args.makeconf.resolve(strict=True)
         self.bmake = args.bmake.resolve(strict=True)
         self.pkg_admin = args.pkg_admin.resolve(strict=True)
+        self.path_roots = self._path_roots()
+        self.config_files = {self.makeconf}
+        self.config_path_roots = self._config_path_roots()
         # Ambient compiler and make variables must not select another graph.
         self.environment = {key: os.environ[key] for key in
                             ('PATH', 'HOME', 'TMPDIR', 'SYSTEMROOT')
@@ -225,6 +236,143 @@ class Exporter:
         self.using_installed = set()
         self.native_toolset_seed = None
         self.native_toolset_initialized = False
+
+    def _path_roots(self):
+        """Map source roots and exact input files, never arbitrary file parents."""
+        candidates = (
+            ('PKGSRC', getattr(self.args, 'pkgsrc', None)),
+            ('SDK_SOURCE', getattr(self.args, 'sdk_source', None)),
+            ('MAKECONF', getattr(self.args, 'makeconf', self.makeconf)),
+            ('BMAKE', getattr(self.args, 'bmake', self.bmake)),
+            ('PKG_ADMIN', getattr(self.args, 'pkg_admin', self.pkg_admin)),
+            ('TOOLCHAIN_INPUT', getattr(self.args, 'toolchain_input', None)),
+            ('BASE_INPUT', getattr(self.args, 'base_input', None)),
+        )
+        roots = {}
+        for name, value in candidates:
+            if value is None:
+                continue
+            path = Path(value).absolute()
+            token = '@' + name + '@'
+            roots[str(path)] = token
+            resolved = Path(value).resolve()
+            roots[str(resolved)] = token
+        return roots
+
+    def _config_path_roots(self):
+        """Track exact paths from known build-path assignments in MAKECONF."""
+        try:
+            lines = self.makeconf.read_text(encoding='utf-8').splitlines()
+        except (OSError, UnicodeDecodeError):
+            return {}
+        roots = {}
+        for line in normalize_makefile('\n'.join(lines), {}):
+            match = MAKE_ASSIGNMENT.match(line)
+            if not match or match.group(1) not in RELOCATABLE_MAKE_PATHS:
+                continue
+            value = match.group(3).strip().strip('\"\'')
+            if value.startswith('/'):
+                token = '@' + match.group(1) + '@'
+                roots[value] = token
+                roots[str(Path(value).resolve())] = token
+                if match.group(1).removeprefix('EMBERBSD_') in ('NATIVE_TOOLSET_MAKECONF', 'HOST_MAKECONF'):
+                    self.config_files.add(Path(value).resolve())
+        return roots
+
+    def normalize_make_statements(self, text, roots, *, config_roots=None):
+        """Normalize path-only assignments without masking unrelated paths."""
+        result = []
+        for line in normalize_makefile(text, roots):
+            match = MAKE_ASSIGNMENT.match(line)
+            if match and match.group(1) in RELOCATABLE_MAKE_PATHS:
+                if match.group(3).strip().startswith('/'):
+                    line = match.group(1) + match.group(2) + '@' + match.group(1) + '@'
+            elif (config_roots and match and
+                  match.group(1) not in {'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE',
+                                         'PLIST_SRC', 'LOCALPATCHES'} and
+                  not match.group(1).startswith('FILESDIR.')):
+                line = normalize_path(line, config_roots)
+            result.append(line)
+        return result
+
+    def normalized_text(self, value):
+        """Normalize only known build roots embedded in a Make value."""
+        return normalize_path(str(value), self.path_roots)
+
+    def normalized_context_value(self, key, value):
+        # These inherited locations are local to the invoking developer.
+        # Keep explicit paths embedded in flags or recipe inputs significant.
+        if key in ('HOME', 'TMPDIR') and value == self.environment.get(key) and os.path.isabs(value):
+            return '@' + key + '@'
+        text = normalize_path(self.normalized_text(value), self.config_path_roots)
+        if key in ('PATH', '_PATH_ORIG'):
+            selected = {}
+            for name, argument, resolved in (
+                    ('BMAKE_BIN', getattr(self.args, 'bmake', self.bmake), self.bmake),
+                    ('PKG_ADMIN_BIN', getattr(self.args, 'pkg_admin', self.pkg_admin), self.pkg_admin)):
+                token = '@' + name + '@'
+                selected[str(Path(argument).absolute().parent)] = token
+                selected[str(resolved.parent)] = token
+            text = normalize_path(text, selected)
+        return text
+
+    def normalized_environment_assignments(self, value):
+        """Normalize values that pkgsrc passes as recursive environment."""
+        try:
+            words = shlex.split(value)
+        except ValueError:
+            return self.normalized_text(value)
+        result = []
+        for word in words:
+            key, sep, item = word.partition('=')
+            result.append(key + '=' + self.normalized_context_value(key, item)
+                          if sep else self.normalized_text(word))
+        return ' '.join(result)
+
+    def normalized_assignments(self, values):
+        """Normalize path values and omit direct Make job-count controls."""
+        result = {}
+        for key, value in values.items():
+            statements = normalize_makefile(key + '=' + value, self.path_roots)
+            if not statements:
+                continue
+            if key == '.MAKEFLAGS':
+                result[key] = statements[-1].partition('=')[2]
+            else:
+                result[key] = self.normalized_context_value(key, value)
+        return result
+
+    def normalized_make_digest(self, path):
+        """Hash Make syntax without comments, blank lines, or relocatable roots."""
+        raw = Path(path).read_bytes()
+        try:
+            text = raw.decode('utf-8')
+        except UnicodeDecodeError:
+            return hashlib.sha256(raw).hexdigest()
+        is_makeconf = Path(path).resolve() in self.config_files
+        roots = self.path_roots
+        normalized = '\n'.join(self.normalize_make_statements(
+            text, roots, config_roots=self.config_path_roots if is_makeconf else None)).encode()
+        return hashlib.sha256(normalized).hexdigest()
+
+    def normalized_json_digest(self, path):
+        """Hash structured receipts while retaining semantic values and flags."""
+        raw = Path(path).read_bytes()
+        try:
+            value = json.loads(raw)
+        except (UnicodeDecodeError, ValueError):
+            return hashlib.sha256(raw).hexdigest()
+
+        def normalize(item):
+            if isinstance(item, str):
+                return self.normalized_context_value('', item)
+            if isinstance(item, list):
+                return [normalize(value) for value in item]
+            if isinstance(item, dict):
+                return {key: normalize(value) for key, value in item.items()}
+            return item
+
+        return digest(canonical(normalize(value)))
 
     def run(self, command, *, inventory=None, **kwargs):
         completed = subprocess.run(command, text=True, capture_output=True,
@@ -297,6 +445,7 @@ class Exporter:
         if probe:
             value = result.pop('_EMBER_GRAPH_CLANG_OBSERVED')
             if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+(?:[-+][A-Za-z0-9_.-]+)?', value):
+                result['_EMBER_GRAPH_CLANG_OBSERVED'] = value
                 if probe.versions.setdefault(probe_context, value) != value:
                     raise ExportError('selected compiler changed during graph export; retry')
         verified = result.pop('EMBERBSD_NATIVE_TOOLSET_VERIFIED')
@@ -391,7 +540,9 @@ class Exporter:
                             variable + '/' + path.relative_to(tree).as_posix())
         records = []
         for path in sorted(paths):
-            checksum = self.file_digest(path)
+            make_input = (path.name in ('Makefile', 'mk.conf') or path.suffix == '.mk' or
+                          path.name.endswith('.mk.conf'))
+            checksum = self.normalized_make_digest(path) if make_input else self.file_digest(path)
             try:
                 name = path.relative_to(self.root).as_posix()
             except ValueError:
@@ -402,8 +553,17 @@ class Exporter:
                 records.append([logical, checksum])
         # PKGBASE selects an installed provider. Its resolved identity is already
         # bound to the node and moving the query must preserve existing locks.
-        inputs = {k: v for k, v in metadata.items() if k != 'PKGBASE'
-                  and (k != 'EMBERBSD_TARGET_BUILD_DEPENDS' or v)}
+        inputs = {}
+        for key, value in metadata.items():
+            if key == 'PKGBASE' or (key == 'EMBERBSD_TARGET_BUILD_DEPENDS' and not value):
+                continue
+            if (key in ('PATCHDIR', 'FILESDIR', 'DISTINFO_FILE', 'PLIST_SRC', 'LOCALPATCHES') or
+                    key.startswith('FILESDIR.')):
+                inputs[key] = self.normalized_text(value)
+            elif key in ('PKGSRC_MAKE_ENV', 'MAKE_ENV', 'CONFIGURE_ENV'):
+                inputs[key] = self.normalized_environment_assignments(value)
+            else:
+                inputs[key] = self.normalized_context_value(key, value)
         return digest(canonical({'files': sorted(records), 'missing': sorted(missing), 'metadata': inputs}))
 
     def visit(self, package, cross, settings, environment, pattern=None):
@@ -462,14 +622,18 @@ class Exporter:
     def node_identity(self, package, cross, settings):
         role = 'target' if cross == 'yes' else 'host'
         identity = role + ':' + package
+        settings = self.normalized_assignments(settings)
         if settings:
             identity += '@' + digest(canonical(settings))[:16]
         return identity
 
     def query_context(self, cross, settings, environment):
-        context = [cross, settings, environment, self.make_variables]
+        settings = self.normalized_assignments(settings)
+        environment = self.normalized_assignments(environment)
+        make_variables = self.normalized_assignments(self.make_variables)
+        context = [cross, settings, environment, make_variables]
         if cross == 'no' and self.native_make_variables:
-            context.append(self.native_make_variables)
+            context.append(self.normalized_assignments(self.native_make_variables))
         return context
 
     @staticmethod
@@ -728,20 +892,24 @@ class Exporter:
             if identity in self.using_installed:
                 inputs['host-provider'] = self.host_providers[identity][0]
             node['input_sha256'] = digest(canonical(inputs))
-        shared = {'makeconf': self.file_digest(self.makeconf), 'bmake': self.file_digest(self.bmake),
+        shared = {'makeconf': self.normalized_make_digest(self.makeconf), 'bmake': self.file_digest(self.bmake),
                   'pkg_admin': self.file_digest(self.pkg_admin),
                   'dependency-phase': digest(self.args.dependency_phase.encode()),
-                  'make-variables': digest(canonical(self.make_variables)),
-                  'environment': digest(canonical(self.environment)),
-                  'exporter': self.file_digest(Path(__file__))}
-        if self.export_digest:
-            shared['pkgsrc-export'] = self.export_digest
+                  'make-variables': digest(canonical(self.normalized_assignments(self.make_variables))),
+                  'environment': digest(canonical(self.normalized_assignments(self.environment)))}
         if self.native_make_variables:
-            shared['native-make-variables'] = digest(canonical(self.native_make_variables))
+            shared['native-make-variables'] = digest(canonical(
+                self.normalized_assignments(self.native_make_variables)))
         if self.host_argv is not None:
             for helper in ('native-package-current.sh', 'native_package_current.py'):
                 shared[helper] = self.file_digest(Path(__file__).with_name(helper))
-            shared['host-pkg-info-argv'] = digest(canonical(self.host_argv))
+            # Discovery already checked the executable and the selected host
+            # database. Bind the program below and the selected providers in
+            # their nodes. Preserve every other argument.
+            argv = list(self.host_argv)
+            argv[0] = '@HOST_PKG_INFO@'
+            argv[argv.index('-K') + 1] = '@HOST_PKG_DBDIR@'
+            shared['host-pkg-info-argv'] = digest(canonical(argv))
             shared['host-pkg-info-binary'] = self.file_digest(self.host_argv[0])
         for item in self.args.shared_input:
             name, sep, path = item.partition('=')
@@ -750,6 +918,9 @@ class Exporter:
             shared[name] = self.file_digest(path)
         if self.clang and self.clang.versions:
             self.clang.check()
+            # An additional consumer of the same compiler must not invalidate
+            # other nodes. Each node records the version in its own metadata.
+            shared['compiler-versions'] = digest(canonical(sorted(set(self.clang.versions.values()))))
         def summary(variables):
             return ', '.join(key + '=' + value for key, value in variables.items()) or 'none'
         source = ('pkgsrc native metadata (' + self.args.mode +
@@ -761,8 +932,8 @@ class Exporter:
             source += '; host current package database'
         return {'schema': 'ports-graph-v1',
                 'context': {'target': self.args.target, 'triplet': self.args.triplet,
-                            'toolchain_sha256': self.file_digest(self.args.toolchain_input),
-                            'base_sha256': self.file_digest(self.args.base_input),
+                            'toolchain_sha256': self.normalized_json_digest(self.args.toolchain_input),
+                            'base_sha256': self.normalized_json_digest(self.args.base_input),
                             'shared_inputs': shared},
                 'provenance': {'source': source + ')',
                                'revision': self.args.revision},
