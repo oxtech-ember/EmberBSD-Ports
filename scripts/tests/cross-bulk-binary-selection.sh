@@ -5,7 +5,7 @@ set -eu
 out=$1
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 selected_shell=${CROSS_BULK_TEST_SHELL:-$(command -v sh)}
-selected_python=${CROSS_BULK_TEST_PYTHON:-$(command -v python3)}
+selected_python=${CROSS_BULK_TEST_HOST_PYTHON:?Select the SDK host Python}
 CROSS_BULK_TEST_SETUP_ONLY=yes \
     sh "$ports/scripts/tests/cross-bulk-selected-build.sh" "$out" > "$out.log" 2>&1
 printf '%s\n' cat/app > "$out/roots"

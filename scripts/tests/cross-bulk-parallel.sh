@@ -35,7 +35,7 @@ mkdir -p "$out/tree/t" "$out/packages/All" "$out/active" "$out/work" "$out/targe
 mkdir -p "$out/sdk/scripts"
 ln -s "$CROSS_BULK_TEST_SDK_SOURCE/src" "$out/sdk/src"
 ln -s "$CROSS_BULK_TEST_SDK_SOURCE/scripts/prefix-lock.py" "$out/sdk/scripts/prefix-lock.py"
-host_python=${CROSS_BULK_TEST_PYTHON:-$(command -v python3)}
+host_python=${CROSS_BULK_TEST_HOST_PYTHON:?Select the SDK host Python}
 real_shasum=$(command -v shasum)
 # mksh can report its sleep builtin. Resolve sleep with the original PATH,
 # before the tracing wrapper is installed, to avoid recursive exec.

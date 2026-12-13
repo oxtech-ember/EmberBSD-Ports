@@ -16,7 +16,7 @@ case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
 [ ! -e "$out" ] || exit 2
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 selected_shell=${CROSS_BULK_TEST_SHELL:-$(command -v sh)}
-host_python=${CROSS_BULK_TEST_PYTHON:-$(command -v python3)}
+host_python=${CROSS_BULK_TEST_HOST_PYTHON:?Select the SDK host Python}
 : "${CROSS_BULK_TEST_SDK_SOURCE:?Set CROSS_BULK_TEST_SDK_SOURCE to the selected SDK source}"
 mkdir -p "$out/tree/pkgtools/pkg_install" "$out/tree/cat/demo/patches" "$out/tree/mk/package" \
     "$out/packages/All" "$out/packages-native/All" "$out/native-db" "$out/target-db" \
