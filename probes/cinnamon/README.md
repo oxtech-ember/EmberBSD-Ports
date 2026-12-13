@@ -18,3 +18,12 @@ The complete CJS shell and Cinnamon session require a real operating-system
 `uselocale()` implementation. The current EmberBSD libc does not provide
 that interface. See the stable README and validation record for the current
 port boundary.
+
+## Probe tools
+
+The earlier Mozilla probe uses the SDK native C and C++ drivers.
+If the linker check needs SDK wrappers, set `CINNAMON_MOZJS_HOST_CC`
+and `CINNAMON_MOZJS_HOST_CXX` in the probe MAKECONF.
+Muffin uses the libgudev buildlink headers. Set `CINNAMON_XWAYLAND`
+to the executable path on the target and `CINNAMON_CVT` to the native
+mode generator if they differ from the package and tool prefixes.

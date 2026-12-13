@@ -64,14 +64,12 @@ CONFIGURE_ARGS+=	--host=x86_64-unknown-illumos
 # a Darwin build host it fails the rust host-triplet check.
 CONFIGURE_ARGS+=	--host=${NATIVE_MACHINE_GNU_PLATFORM}
 CONFIGURE_ARGS+=	--target=${MACHINE_GNU_PLATFORM}
-# Host (build-machine) tools: Homebrew LLVM clang, because Apple clang
-# rejects -fuse-ld= and mozconfigure's host-linker probe cannot
-# identify Apple's classic ld. Homebrew clang pairs with its own lld.
-# The host-linker probe needs a linker that self-identifies; route
-# host links through the ld shim (lld banner, ld64.lld backend).
-SHIMDIR=	/Volumes/BigData/EmberBSD/build/cinnamon-cross/host-ld-shim
-CONFIGURE_ENV+=		HOST_CC=${SHIMDIR}/cc
-CONFIGURE_ENV+=		HOST_CXX=${SHIMDIR}/cxx
+# Use the SDK host compiler pair. A host linker adapter can supply both
+# drivers in the probe configuration when mozconfigure needs an lld banner.
+CINNAMON_MOZJS_HOST_CC?=	${NATIVE_CC}
+CINNAMON_MOZJS_HOST_CXX?=	${NATIVE_CXX}
+CONFIGURE_ENV+=		HOST_CC=${CINNAMON_MOZJS_HOST_CC:Q}
+CONFIGURE_ENV+=		HOST_CXX=${CINNAMON_MOZJS_HOST_CXX:Q}
 # The TOOLBASE rustc sees the aarch64-unknown-netbsd std installed by
 # lang/rust-std-aarch64-netbsd.
 CONFIGURE_ENV+=		RUSTC=${TOOLBASE}/bin/rustc

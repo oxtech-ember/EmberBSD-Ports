@@ -6,7 +6,7 @@
 Concrete checkout paths, user home directories, development host names,
 board/VM host names and per-run probe directories belong in private MAKECONF
 or notes, never in Git. Generic placeholders (/absolute/..., target.example)
-are fine. probes/ is not covered yet.
+are fine.
 Usage: PY scripts/tests/private-references.py [-v]
 """
 from pathlib import Path
@@ -17,9 +17,9 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCOPE = ('README.md', 'docs', 'licenses', 'pkgsrc', 'profiles', 'scripts')
+SCOPE = ('README.md', 'docs', 'licenses', 'pkgsrc', 'probes', 'profiles', 'scripts')
 PATTERNS = {
-    'macOS volume checkout path': r'(?<![\w/])/Volumes/[A-Z][A-Za-z0-9]+/',
+    'macOS volume checkout path': r'(?:(?<![\w/])|-[ILF]|-isystem)/Volumes/[A-Z][A-Za-z0-9]+/',
     'user home directory': r'(?<![\w/.~-])/Users/[a-z][a-z0-9._-]*/',
     'board or VM host name': r'\bember-[a-z0-9]+-[0-9]{2}\b',
     'development host name': r'\bneonix',
@@ -57,7 +57,8 @@ class PrivateReferences(unittest.TestCase):
 
     def test_planted_references_are_found(self):
         planted = {
-            'a.mk': 'X=/Vol' 'umes/BigData/EmberBSD/build\n',
+            'a.mk': 'X=/Vol' 'umes/Example/checkout/build\n',
+            'flags.mk': 'CPPFLAGS+= -I/Vol' 'umes/Example/sysroot/include\n',
             'b.md': 'see /Us' 'ers/alice/src\n',
             'c.sh': 'ssh root@ember-' 'zero3w-01.local\n',
             'd.txt': 'built on neo' 'nix2024\n',

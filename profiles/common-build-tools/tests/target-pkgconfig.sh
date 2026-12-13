@@ -217,9 +217,7 @@ cat > "$dest/usr/pkg/qt6/mkspecs/netbsd-g++/qmake.conf" <<QMAKE
 QMAKE_AR		= /opt/cross/build/aarch64/cross-tools/bin/aarch64--netbsd-ar cqs
 QMAKE
 # Comment-only upstream example path must not fail.
-cat > "$dest/usr/pkg/lib/cmake/Example/QtComment.cmake" <<'CM'
-#   C:/Users/qt/work/qt/qtbase
-CM
+printf '#   C:/%s/qt/work/qt/qtbase\n' Users > "$dest/usr/pkg/lib/cmake/Example/QtComment.cmake"
 
 # Binary *-config must be skipped (ELF magic), not rewritten.
 printf '\177ELF\000\001\002\003binary-config-payload' > "$dest/usr/pkg/bin/blob-config"

@@ -18,7 +18,7 @@ LICENSE=	gnu-gpl-v2
 USE_TOOLS+=	pkg-config msgfmt
 USE_LANGUAGES=	c
 # The gudev pc include path is not rebased by the cross wrapper; add it.
-CPPFLAGS+=	-I/Volumes/BigData/EmberBSD/build/sysroot/usr/pkg/include/gudev-1.0
+BUILDLINK_INCDIRS.libgudev+=	include/gudev-1.0
 
 # Wayland session core; X11 support stays compiled (upstream builds
 # both) and runs through Xwayland.
@@ -36,11 +36,12 @@ MESON_ARGS+=	-Dstartup_notification=false
 MESON_ARGS+=	-Dprofiler=false
 MESON_ARGS+=	-Dtests=false -Dinstalled_tests=false
 MESON_ARGS+=	-Dcogl_tests=false -Dclutter_tests=false -Dcore_tests=false
-# The Xwayland binary lives on the target; meson checks the path exists.
-MESON_ARGS+=	-Dxwayland_path=/Volumes/BigData/EmberBSD/work/cinnamon-cross/shims/Xwayland
-# cvt runs at build time to generate test mode lines; host shim answers.
+# Xwayland runs on the target. Only the mode generator runs on the host.
+CINNAMON_XWAYLAND?=	${PREFIX}/bin/Xwayland
+CINNAMON_CVT?=		${TOOLBASE}/bin/cvt
+MESON_ARGS+=	-Dxwayland_path=${CINNAMON_XWAYLAND}
 MESON_BINARIES+= cvt
-MESON_BINARY.cvt= /Volumes/BigData/EmberBSD/work/cinnamon-cross/shims/cvt
+MESON_BINARY.cvt= ${CINNAMON_CVT}
 
 # Meta/Clutter/Cogl typelibs are imported by the shell JS at startup.
 BUILD_DEPENDS+=	glib2-introspection>=2.90.1nb1:../../devel/glib2-introspection

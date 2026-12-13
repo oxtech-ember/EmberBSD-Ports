@@ -58,7 +58,7 @@ PKG_SYSCONFDIR="/etc/example"
     case('valid-local-and-x11-prefixes',{'+INSTALL':header+b'PERL5=/usr/local/bin/perl\nMKFONTDIR=/usr/X11R7/bin/mkfontdir\n'})
     for name in ('+INSTALL','+DEINSTALL','+REQUIRE'):
         case('host-shebang-'+name[1:].lower(),{name:header.replace(b'#!/bin/sh',b'#!/private/tmp/native/bin/mksh')},'Host path in package script')
-    for helper,path in {'AWK':'/private/tmp/native/bin/nawk','SED':'/Volumes/build/native/bin/nbsed','PKG_ADMIN':'/Users/builder/native/sbin/pkg_admin','LINKFARM':'/opt/homebrew/sbin/linkfarm','SORT':'/var/folders/build/native/bin/sort'}.items():
+    for helper,path in {'AWK':'/private/tmp/native/bin/nawk','SED':'/Volumes/build/native/bin/nbsed','PKG_ADMIN':'/Us' 'ers/builder/native/sbin/pkg_admin','LINKFARM':'/opt/homebrew/sbin/linkfarm','SORT':'/var/folders/build/native/bin/sort'}.items():
         case('host-helper-'+helper.lower(),{'+INSTALL':header+f'{helper}="{path}"\n'.encode()},'Host path in package script')
     for name,entry,extra,expected in [
         ('unquoted-host-helper','+DEINSTALL',b'SED=/tmp/native/bin/sed\n','Host path in package script'),

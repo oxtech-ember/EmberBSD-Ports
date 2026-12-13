@@ -149,9 +149,7 @@ with the Pantheon options above. The original probe built
 prepared for the GI cross machinery but blocked on a live query target).
 The gtk4 recipe gains the GI cross block and a meson patch (host
 generators with `--use-ldd-wrapper`); its GIR build got as far as the Gdk
-GType query, which needs the query target back on the network
-(ember-rpi5-01.local dropped off mDNS mid-build; ember-vm-01 is not
-resolvable from SSH either). Dock itself stops at `--pkg libadwaita-1`:
+GType query, which requires a reachable query target. Dock itself stops at `--pkg libadwaita-1`:
 the vapi is generated from the libadwaita GIR. Nothing here is committed
 as done until dock links.
 
@@ -171,7 +169,7 @@ structural: GTK4 no longer exports the wl_surface of a Gdk.Window, which
 upstream gtk4 branch solves this with gtk4-layer-shell - that small
 library is the next port, or the migration waits for upstream.
 
-## Deploy set for ember-rpi5-01 (updated 2026-10-15)
+## Deploy set for Raspberry Pi 5 (updated 2026-10-15)
 
 The cross tree collects the deploy set under `rpi5-deploy/`:
 `packages/` holds the Pantheon chain (21 packages) and
@@ -198,9 +196,7 @@ prints the console command for the interactive compositor run.
   accepted CM5 Plasma kit binary); the older 1.4.1 recipe disabled
   libeis and its package lacks the library.
 - dock 8.3.3 cross-built (GTK4 + granite-7 + libadwaita): valac through
-  the host wrappers, protocol code from the host wayland-scanner 1.26.0
-  (rebuilt after the /tmp scratch loss; sources now under
-  `/Volumes/BigData/EmberBSD/work/ember-wayland26-cross`).
+  the host wrappers, protocol code from the host wayland-scanner 1.26.0.
   `bin/io.elementary.dock` is an AArch64 PIE ELF in the sysroot.
 - VM acceptance: the full 118-package closure installed with
   `pkg_add -U` on the QEMU VM; `gala --help`, `wingpanel --help`, and
