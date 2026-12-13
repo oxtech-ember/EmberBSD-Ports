@@ -257,12 +257,12 @@ def render(toolset, qt=(), fetch_mode='fetch', native_cxx=None, *, optional_role
     # A Ports host prefix has llvm-ar, llvm-ranlib and llvm-nm but no "ar",
     # "ranlib" or "nm" command. Upstream configure scripts and Makefiles call
     # them by name (AC_CHECK_TOOL(AR, ar, false) then gives AR=false), as on a
-    # base system that ships them. Create the commands in the tools directory
-    # of the native dependency recursion, as mk/tools/cross.NetBSD.mk does for
-    # cross builds.
+    # base system that ships them. Let pkgsrc merge USE_TOOLS requests from
+    # native recursion and recipes. Direct TOOLS_CREATE entries duplicate
+    # the rules that pkgsrc generates for the same tools.
     lines += ['.if ${USE_CROSS_COMPILE:Uno:tl} != "yes"']
     for name in NATIVE_COMMAND_TOOLS:
-        lines += ['TOOLS_CREATE+= ' + name,
+        lines += ['USE_TOOLS+= ' + name,
                   'TOOLS_PATH.' + name + '?= ${TOOLS_PLATFORM.' + name + '}',
                   '.if "${TOOLS_PATH.' + name + '}" != "' + literal(toolset.tool(name)) + '"',
                   '.error TOOLS_PATH.' + name + ' differs from the selected Ports tool', '.endif']

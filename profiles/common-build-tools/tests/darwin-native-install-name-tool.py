@@ -8,7 +8,7 @@ usage: darwin-native-install-name-tool.py BMAKE NEW_WORK
 
 A native build's MAKECONF includes EMBERBSD-COMMON-TOOLS-MK.CONF, which
 includes the generated host-tools.mk. That include selects
-llvm-install-name-tool and creates ar, nm and ranlib. It does not create
+llvm-install-name-tool and requests ar, nm and ranlib. It does not create
 install_name_tool. The native profile must, and a cross include of the
 same generated file must not.
 
@@ -88,9 +88,15 @@ def evaluate(bmake, work, host_tools, opsys, cross):
     shutil.copyfile(ROOT / 'pkgsrc/defaults.mk.conf', profile / 'EMBERBSD-DEFAULTS-MK.CONF')
     shutil.copyfile(ROOT / 'pkgsrc/versions.mk', profile / 'EMBERBSD-VERSIONS.MK')
     prefix = work / 'prefix'
+    if opsys == 'NetBSD':
+        # The profile checks this path even on a test host without ldd.
+        ldd = work / 'ldd'
+        ldd.write_text('#!/bin/sh\nexit 1\n')
+        ldd.chmod(0o755)
     lines = [
         'BSD_PKG_MK= yes',
         f'OPSYS= {opsys}',
+        *([f'LDD= {ldd}'] if opsys == 'NetBSD' else []),
         f'USE_CROSS_COMPILE= {"yes" if cross else "no"}',
         f'PREFIX= {prefix}',
         f'LOCALBASE= {prefix}',
@@ -100,12 +106,17 @@ def evaluate(bmake, work, host_tools, opsys, cross):
         'EMBERBSD_HOST_FETCH_MODE= fetch',
         f'EMBERBSD_NATIVE_TOOLSET_MAKECONF= {host_tools}',
         'EMBERBSD_NATIVE_TOOLSET_VERIFIED= ${EMBERBSD_SDK_SOURCE}|${EMBERBSD_HOST_PREFIX}|${EMBERBSD_HOST_COMPILER_FAMILY}|${EMBERBSD_HOST_FETCH_MODE}|${EMBERBSD_NATIVE_TOOLSET_MAKECONF}|${EMBERBSD_NATIVE_CXX_BINDING_RECORD:U}|${EMBERBSD_NATIVE_CXX_STAGE_ROOT:U}|abi-${EMBERBSD_HOST_ABI_CPPFLAGS:U:hash}${EMBERBSD_HOST_ABI_CFLAGS:U:hash}${EMBERBSD_HOST_ABI_CXXFLAGS:U:hash}${EMBERBSD_HOST_ABI_LDFLAGS:U:hash}',
+        # pkg_install requests nm. Native recursion first loads the host
+        # bindings from the cross profile, then from the native profile.
+        'USE_TOOLS+= nm',
+        f'.include "{profile}/EMBERBSD-NATIVE-TOOLS.MK"',
         f'.include "{profile}/EMBERBSD-COMMON-TOOLS-MK.CONF"',
         'all:',
         '\t@printf \'%s\\n\' ${TOOLS_CREATE:Q}',
         '\t@printf \'%s\\n\' ${TOOLS_PATH.install_name_tool:Q}',
         '\t@printf \'%s\\n\' ${TOOLS_SCRIPT.install_name_tool:Q}',
         '\t@printf \'%s\\n\' ${EMBERBSD_DARWIN_INSTALL_NAME_TOOL:Q}',
+        '\t@printf \'%s\\n\' ${USE_TOOLS:O:u:Q}',
     ]
     makefile = work / 'aarch64.mk.conf'
     makefile.write_text('\n'.join(lines) + '\n')
@@ -143,8 +154,6 @@ def main():
     generated = render(adapter, darwin, prefix, services)
     require(b'TOOLS_CREATE+= install_name_tool' not in generated,
             'the generated host include already creates install_name_tool')
-    require(b'.if ${USE_CROSS_COMPILE:Uno:tl} != "yes"\nTOOLS_CREATE+= ar\n' in generated,
-            'the generated host include no longer creates ar only for native builds')
     selected = prefix / 'bin/llvm-install-name-tool'
     require(f'EMBERBSD_DARWIN_INSTALL_NAME_TOOL?= {selected}'.encode() in generated
             or f'.if "${{EMBERBSD_DARWIN_INSTALL_NAME_TOOL}}" != "{selected}"'.encode() in generated,
@@ -161,10 +170,11 @@ def main():
     host_tools.write_bytes(generated)
     native = evaluate(bmake, work / 'native', host_tools, 'Darwin', False)
     require(native.returncode == 0, native.stderr.strip() or native.stdout)
-    created, path, script, variable = native.stdout.splitlines()
+    created, path, script, variable, requested = native.stdout.splitlines()
     require(created.split().count('install_name_tool') == 1, created)
     for name in ('ar', 'nm', 'ranlib'):
-        require(created.split().count(name) == 1, created)
+        require(name in requested.split(), f'missing {name} in USE_TOOLS: {requested}')
+        require(name not in created.split(), f'duplicate rule for {name}: {created}')
     require(path == variable == str(selected), f'{path!r} {variable!r}')
     require(script == f'exec {selected} "$@"', script)
     tools = work / 'tools/bin'
@@ -191,6 +201,11 @@ def main():
                            cwd=work, capture_output=True, text=True, env=alone_env)
     require(alone.returncode == 0 and 'install_name_tool' not in alone.stdout.split(),
             f'generated include leaked install_name_tool: {alone.stdout} {alone.stderr}')
+    cross = subprocess.run([bmake, '-f', str(host_tools), 'USE_CROSS_COMPILE=yes',
+                            '-V', '${USE_TOOLS} ${TOOLS_CREATE}'], cwd=work,
+                           capture_output=True, text=True, env=alone_env)
+    require(cross.returncode == 0 and not {'ar', 'ranlib', 'nm'}.intersection(cross.stdout.split()),
+            f'host commands in the cross profile: {cross.stdout} {cross.stderr}')
     netbsd_tools = work / 'config/netbsd-host-tools.mk'
     netbsd_tools.write_bytes(render(adapter, toolset(adapter, work / 'netbsd-roles', 'NetBSD'),
                                     work / 'netbsd-prefix', services))
