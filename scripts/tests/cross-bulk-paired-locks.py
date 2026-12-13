@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--python',required=True,type=Path)
@@ -70,8 +71,10 @@ shared_pair_reset_stage x11/qt6-qtbase-devel
  specfile=base/'locks.json';specfile.write_text(json.dumps(specs));started=base/'started'
  supervisor=[str(a.python),'-B',str(root/'stage-context-supervisor.py'),'--sdk-source',str(a.sdk_source),'--locks',str(specfile),'--',str(a.shell),'-c',': > "$1"','worker',str(started)]
  with process.ContextLocks([paths.canonical_new(str(cwork))],paths.canonical_existing(str(obj))):
-  blocked=subprocess.run(supervisor,capture_output=True,text=True,timeout=15)
-  assert blocked.returncode and 'object context is busy' in blocked.stderr and not started.exists(),blocked.stderr
+  waiting=subprocess.Popen(supervisor,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+  time.sleep(.2)
+  assert waiting.poll() is None and not started.exists(), 'the pair worker did not wait for its stage owner'
+ assert waiting.wait(timeout=15)==0, waiting.stderr.read()
  subprocess.run(supervisor,check=True,capture_output=True,text=True,timeout=15)
  assert started.exists()
 print('PASS: both pair directions planned; single-stage modes isolated; unlocked cleanup refused; held consumer blocks pair worker')

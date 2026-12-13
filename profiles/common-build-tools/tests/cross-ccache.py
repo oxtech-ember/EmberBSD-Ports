@@ -32,13 +32,15 @@ start = text.find('# Every Clang cross build goes through ccache')
 end = text.find('CLANGBASE=${TOOLDIR}\n', start)
 if start < 0 or end < 0:
     raise SystemExit('mk.conf has no ccache block')
-block = text[start:end]
+default_cache = next(line for line in (cross.parents[2] / 'pkgsrc/defaults.mk.conf').read_text().splitlines()
+                     if line.startswith('EMBERBSD_CACHE_ROOT?='))
+block = default_cache + '\n' + text[start:end]
 for name in ('cross/mk.conf', 'cross/fortran.mk', '../common-graphics/mk.conf'):
     if 'PKGSRC_COMPILER:' not in (cross.parent / name).read_text() or \
             '[-1]} != "clang"' not in (cross.parent / name).read_text():
         raise SystemExit(name + ' compares the whole compiler chain, not its family')
 # A caller's CCACHE_* variables must not reach the evaluation.
-clean_env = {k: v for k, v in os.environ.items() if not k.startswith('CCACHE_')}
+clean_env = {k: v for k, v in os.environ.items() if not k.startswith('CCACHE_') and k != 'EMBERBSD_CACHE_ROOT'}
 VARS = ('PKGSRC_COMPILER', 'CCACHE_BASE', 'CCACHE_DIR', 'PKG_FAIL_REASON', 'PKGSRC_MAKE_ENV')
 
 
@@ -85,7 +87,7 @@ with tempfile.TemporaryDirectory(prefix='cross-ccache-', dir=a.work_parent) as d
     if first['CCACHE_BASE'] == str(w/'host') or os.path.realpath(first['CCACHE_BASE']) != os.path.realpath(w/'host'):
         raise SystemExit('CCACHE_BASE must name the host prefix but differ from TOOLBASE as a string: ' + first['CCACHE_BASE'])
     # One cache directory and one limit for every target and compiler.
-    if Path(first['CCACHE_DIR']) != Path.home()/'.cache/emberbsd/ccache':
+    if Path(first['CCACHE_DIR']) != w/'host/var/cache/ccache':
         raise SystemExit('unexpected cache directory ' + first['CCACHE_DIR'])
 
     def namespace(values):

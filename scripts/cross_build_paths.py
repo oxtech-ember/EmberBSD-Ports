@@ -39,10 +39,11 @@ BUILD_PATH_TOKENS = {
 }
 RELOCATABLE_MAKE_PATHS = frozenset(BUILD_PATH_TOKENS)
 MAKECONF_DIR_TOKEN = '@MAKECONF_DIR@'
+MAKECONF_PROFILE_TOKEN = '@MAKECONF_PROFILE@'
 
 
 def add_makeconf_directory_roots(makeconf: str, roots: dict[str, str]) -> None:
-    """Add the selected MAKECONF parent, preserving any more specific root."""
+    """Add MAKECONF and its recognized profile parent, preserving exact roots."""
     if not isinstance(makeconf, str) or not os.path.isabs(makeconf):
         return
     directories = {os.path.dirname(os.path.normpath(makeconf)),
@@ -53,6 +54,15 @@ def add_makeconf_directory_roots(makeconf: str, roots: dict[str, str]) -> None:
             if resolved != os.path.sep:
                 roots.setdefault(directory, MAKECONF_DIR_TOKEN)
                 roots.setdefault(resolved, MAKECONF_DIR_TOKEN)
+    path = Path(os.path.realpath(makeconf))
+    if path.name == 'mk.conf' and path.parent.name == 'cross':
+        profile_dir = path.parent.parent
+        # Recognize only profiles/<name>/cross/mk.conf with a sibling parent
+        # mk.conf. Arbitrary parents such as /usr, / or HOME stay literal.
+        if (profile_dir.parent.name == 'profiles' and profile_dir.name and
+                (profile_dir / 'mk.conf').is_file()):
+            roots.setdefault(str(profile_dir), MAKECONF_PROFILE_TOKEN)
+            roots.setdefault(str(profile_dir.resolve()), MAKECONF_PROFILE_TOKEN)
 
 
 @lru_cache(maxsize=32)
@@ -66,7 +76,7 @@ def _compiled_roots(items):
         path = os.path.normpath(path)
         if path == os.path.sep:
             raise ValueError('the filesystem root cannot be normalized')
-        before = r'(^|(?<=-I)|(?<=-L)|(?<=-B)|(?<=-isystem)|(?<=--sysroot=)|(?<=[=|:\s,;\'\")([\]{}]))'
+        before = r'(^|(?<=-I)|(?<=-L)|(?<=-B)|(?<=-isystem)|(?<=-isysroot)|(?<=-iquote)|(?<=-idirafter)|(?<=-include)|(?<=--sysroot=)|(?<=[=|:\s,;\'\")([\]{}]))'
         after = r'(?=/|$|[\s=|:,;\'"\)\]}]|\\(?=[\s;,:]))'
         result.append((path, token, re.compile(before + re.escape(path) + after)))
     return tuple(sorted(result, key=lambda item: len(item[0]), reverse=True))
@@ -76,8 +86,9 @@ def normalize_path(value: str, roots: Mapping[str, str]) -> str:
     """Replace explicit known roots in path-bearing text with stable tokens.
 
     Match only whole path components. This handles ordinary values, quoted
-    paths, `-I`/`-L`/`-B` arguments, `-isystem` arguments and path-map values
-    followed by `=`. It does not discover roots or normalize arbitrary paths.
+    paths, `-I`/`-L`/`-B`, `-isystem`, `-isysroot`, `-iquote`, `-idirafter`
+    and `-include` arguments, plus path-map values followed by `=`. It does
+    not discover roots or normalize arbitrary paths.
     """
     if not isinstance(value, str):
         raise TypeError('path-bearing value must be text')

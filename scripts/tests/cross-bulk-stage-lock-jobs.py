@@ -69,6 +69,9 @@ class StageLockCollectionTests(unittest.TestCase):
             native = path.endswith('/pkg_install') or path == 'pkgtools/pkg_install'
             varname = value('VARNAME=')
             varnames = value('VARNAMES=')
+            if varname == 'EMBERBSD_HOST_PYTHON' or varnames == 'EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE':
+                with open(os.environ['TEST_METADATA_LOG'], 'a') as log:
+                    log.write(('show-var ' if varname else 'show-vars ') + (varname or varnames) + '\n')
             if varname == 'EMBERBSD_NATIVE_TOOLSET_VERIFIED':
                 print('fixture-native-toolset'); raise SystemExit(0)
             if varnames == 'EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE':
@@ -138,6 +141,7 @@ class StageLockCollectionTests(unittest.TestCase):
                 'PKGNAME': base + '-1.0',
                 'WRKDIR': wrkdir,
                 'PKG_SKIP_REASON': '',
+                'DEPENDS': 'beta>=1:../../text/beta' if path == 'text/alpha' else '',
                 'PKGBASE': base,
                 'PKGVERSION_NOREV': '1.0',
                 'PKGFILE': os.path.join(os.environ['TEST_PACKAGES'], 'All', base + '-1.0.tgz'),
@@ -208,6 +212,7 @@ class StageLockCollectionTests(unittest.TestCase):
             'TEST_TARGET_DB': str(self.target_db), 'TEST_NATIVE_DB': str(self.native_db),
             'TEST_PACKAGES': str(self.packages), 'TEST_WORK': str(self.work),
             'TEST_COUNTER': str(self.counter), 'TEST_LOCKS': str(self.root / 'locks.json'),
+            'TEST_METADATA_LOG': str(self.root / 'metadata.log'),
             'TEST_FAIL_PATH': fail_path, 'TEST_FAIL_QUERY_DELAY': '.40',
             'TEST_SLOW_PATHS': 'text/beta text/gamma', 'TEST_SLOW_QUERY_DELAY': '.40',
         })
@@ -226,6 +231,43 @@ class StageLockCollectionTests(unittest.TestCase):
         return subprocess.run(command, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                               timeout=60)
+
+    def test_staged_order_workers_inherit_selected_python(self):
+        stage = self.export_stage('e')
+        shutil.rmtree(stage / 'pkgsrc')
+        self.pkgsrc.rename(stage / 'pkgsrc')
+        self.pkgsrc = stage / 'pkgsrc'
+        lock = stage.parent / ('.lock-' + stage.name)
+        lock.touch()
+        roots = self.root / 'roots'
+        roots.write_text('text/alpha\n')
+        env = dict(os.environ)
+        env.update({
+            'BMAKE': str(self.fake_bmake), 'MAKECONF': str(self.makeconf),
+            'PKGSRCDIR': str(self.pkgsrc), 'CROSS_BULK_CPUS': '2',
+            'CROSS_BULK_JOBS': '2', 'CROSS_BULK_VARS_CACHE': 'no',
+            'host_python': '/untrusted/python', 'sdk_source': '/untrusted/sdk',
+            'stage_python': '/untrusted/stage-python', 'HOST_PYTHON': '/untrusted/HOST_PYTHON',
+            'SDK_SOURCE': '/untrusted/SDK_SOURCE', 'STAGE_PYTHON': '/untrusted/STAGE_PYTHON',
+            'CROSS_BULK_STAGE_HOST_PYTHON': '/untrusted/injected-controller-context',
+            'TEST_HOST_PYTHON': str(self.host_python), 'TEST_SDK': str(self.sdk),
+            'TEST_PKG_ADD': str(self.pkg_add), 'TEST_PKG_INFO': str(self.pkg_info),
+            'TEST_TARGET_DB': str(self.target_db), 'TEST_NATIVE_DB': str(self.native_db),
+            'TEST_PACKAGES': str(self.packages), 'TEST_WORK': str(self.work),
+            'TEST_COUNTER': str(self.counter), 'TEST_METADATA_LOG': str(self.root / 'metadata.log'),
+            'TEST_EXPORT_LOCK': str(lock), 'TEST_EXPORT_OBSERVED': str(self.root / 'export-lock-observed'),
+            'CROSS_BULK_TEST_SHELL': os.environ.get('CROSS_BULK_TEST_SHELL', shutil.which('mksh') or shutil.which('sh')),
+        })
+        result = subprocess.run(
+            [env['CROSS_BULK_TEST_SHELL'], str(self.scripts / 'cross-bulk.sh'),
+             'order', str(roots), str(self.root / 'ordered-state')],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue((self.root / 'export-lock-observed').is_file(), result.stdout)
+        self.assertEqual((self.root / 'metadata.log').read_text().splitlines(), [
+            'show-vars EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE'])
+        self.assertEqual((self.root / 'ordered-state/order').read_text().splitlines(),
+                         ['text/beta', 'text/alpha'])
 
     def test_holds_export_inode_during_child_queries_and_releases_it(self):
         shell = os.environ.get('CROSS_BULK_TEST_SHELL') or shutil.which('mksh') or shutil.which('sh')

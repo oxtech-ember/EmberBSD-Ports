@@ -1,0 +1,41 @@
+# Concurrent cross-bulk builds
+
+`stage-context-supervisor.py` owns the output and stage locks for one
+cross-bulk request. The request lists its target and native stages, shared
+object roots, and package output roots. The supervisor acquires output roots
+in sorted order before stage locks. The worker inherits those lock descriptors
+for its complete process session. The SDK keeps lock files open across the
+producer lifetime.
+
+When another request owns a required root or stage, the supervisor retries
+only the SDK `ContextLocks` busy error. It does not treat malformed lock state
+or other SDK errors as contention. The retry checks pending signals between
+attempts. A signal while waiting returns the normal `128 + signal` status and
+releases every lock already acquired. It does not start the build command.
+
+After a waiting request acquires the locks, its ordinary cross-bulk worker
+rechecks package state, source inputs, installed package identity, and archive
+receipts while it holds the stage locks. This lets the worker reuse completed
+work from the previous request. The lock alone never establishes that an
+artifact is current.
+
+## Current concurrency boundary
+
+The output-root locks remain exclusive. They protect shared object trees,
+package archive directories, and package databases used by the selected build.
+The supervisor registers prefix readers only after acquiring these locks. A
+second request therefore waits before registering as a reader. The first
+request can finish its package database mutations and release its readers
+before the next request starts. This avoids prefix-lock error 75 and avoids a
+reader/writer deadlock.
+
+The scheduler runs independent packages in parallel inside each request.
+The automatic CPU budget uses the same SDK host FIFO as application and
+profile builds. A nested controller with a make jobserver reserves free
+parent slots.
+An explicit `CROSS_BULK_CPUS` selects a private budget.
+
+For maximum parallelism, give one request all the required package roots.
+The scheduler can then build a shared library once and start each consumer
+when its dependencies are ready. Use separate output roots and independent
+package databases for simultaneous requests that must install packages.

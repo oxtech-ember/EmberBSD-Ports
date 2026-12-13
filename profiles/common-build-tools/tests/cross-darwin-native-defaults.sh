@@ -117,6 +117,9 @@ case "$target_cpp" in
     "target-cpp -ffile-prefix-map="*"-ffile-prefix-map=$work/sysroot= "*" package-cpp") ;;
     *) fail "cross CPPFLAGS lost target/package values or path maps: $target_cpp" ;;
 esac
+unset EMBERBSD_CACHE_ROOT
+default_cache=$("$bmake" -f "$work/Makefile" -v EMBERBSD_CACHE_ROOT)
+[ "$default_cache" = "$work/host/var/cache" ] || fail "unexpected SDK cache: $default_cache"
 cache=$work/custom-cache
 shared=$("$bmake" -f "$work/Makefile" EMBERBSD_CACHE_ROOT="$cache" -v WRKOBJDIR -v PACKAGES -v DISTDIR | tr '\n' '|')
 scope=$cache/build/target/aarch64/11.0/clang-shared

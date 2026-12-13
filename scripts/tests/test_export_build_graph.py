@@ -1052,6 +1052,25 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertEqual(graph.normalize_path(str(makeconf.resolve()), roots), '@MAKECONF@')
         self.assertEqual(graph.normalize_path(str(external.resolve()), roots), str(external.resolve()))
 
+    def test_native_profile_parent_has_a_distinct_makeconf_token(self):
+        checkout = SCRIPT.parent.parent
+        makeconf = checkout / 'profiles/common-build-tools/cross/mk.conf'
+        exporter = object.__new__(graph.Exporter)
+        exporter.args = types.SimpleNamespace(
+            pkgsrc=self.pkgsrc, sdk_source=self.sdk_source, makeconf=makeconf,
+            bmake=self.bmake, pkg_admin=self.pkg_admin,
+            toolchain_input=None, base_input=None)
+        exporter.makeconf = makeconf.resolve()
+        exporter.bmake = self.bmake.resolve()
+        exporter.pkg_admin = self.pkg_admin.resolve()
+        roots = exporter._path_roots()
+        parent_makeconf = makeconf.parent.parent / 'mk.conf'
+        sibling = makeconf.parent / 'native-tools.mk'
+        self.assertEqual(graph.normalize_path(str(parent_makeconf.resolve()), roots),
+                         '@MAKECONF_PROFILE@/mk.conf')
+        self.assertEqual(graph.normalize_path(str(sibling.resolve()), roots),
+                         '@MAKECONF_DIR@/native-tools.mk')
+
     def test_configured_symlink_roots_normalize_resolved_manifest_paths(self):
         target = self.path / 'stages/sysroot-next'
         target.mkdir(parents=True)

@@ -33,17 +33,19 @@ with tempfile.TemporaryDirectory(prefix='pkgsrc-supervisor-test-') as tmp:
  assert ready.exists(), 'first worker did not acquire the stage'
  os.kill(parent.pid,signal.SIGKILL);parent.wait()
  second=[str(a.python),'-B',str(helper),'--sdk-source',str(a.sdk_source),'--locks',str(state2/'locks.json'),'--',str(a.python),'-B','-c','pass']
- busy=subprocess.run(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=10)
- assert busy.returncode != 0 and 'object context is busy' in busy.stderr, busy.stderr
+ waiting=subprocess.Popen(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+ time.sleep(.2)
+ assert waiting.poll() is None, 'a duplicate stage did not wait for its owner'
+ cancel_marker=root/'cancelled-command'
+ cancel_command=[str(a.python),'-B',str(helper),'--sdk-source',str(a.sdk_source),'--locks',str(state2/'locks.json'),
+                 '--',str(a.python),'-B','-c','import pathlib,sys;pathlib.Path(sys.argv[1]).write_text("ran")',str(cancel_marker)]
+ cancelled=subprocess.Popen(cancel_command,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+ time.sleep(.2);cancelled.send_signal(signal.SIGTERM)
+ assert cancelled.wait(timeout=10)==143 and not cancel_marker.exists(), 'a waiting stage ignored cancellation'
  end=time.monotonic()+20
  while not done.exists() and time.monotonic()<end:time.sleep(.02)
  assert done.exists(), 'orphaned writer was terminated or lost its stage'
- end=time.monotonic()+20
- while True:
-  retry=subprocess.run(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=10)
-  if retry.returncode==0:break
-  assert 'object context is busy' in retry.stderr and time.monotonic()<end, retry.stderr
-  time.sleep(.05)
+ assert waiting.wait(timeout=20)==0, waiting.stderr.read()
  # Kill the supervised stage shell itself while its child still writes.
  ready.unlink();done.unlink();leader=root/'leader'
  shell_script='printf "%s\\n" "$$" > "$1"; "$2" -B "$3" "$4" "$5" & wait'
@@ -53,13 +55,14 @@ with tempfile.TemporaryDirectory(prefix='pkgsrc-supervisor-test-') as tmp:
  while not ready.exists() and supervisor.poll() is None and time.monotonic()<end:time.sleep(.02)
  assert ready.exists(), supervisor.stderr.read() if supervisor.poll() is not None else 'stage did not start'
  os.kill(int(leader.read_text().strip()),signal.SIGKILL)
- busy=subprocess.run(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=10)
- assert busy.returncode != 0 and 'object context is busy' in busy.stderr, busy.stderr
+ waiting=subprocess.Popen(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+ time.sleep(.2)
+ assert waiting.poll() is None, 'a stage started before its predecessor drained'
  end=time.monotonic()+20
  while not done.exists() and time.monotonic()<end:time.sleep(.02)
  assert done.exists(), 'stage child writer was killed when its shell died'
  assert supervisor.wait(timeout=20)==137, supervisor.stderr.read()
- assert subprocess.run(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=10).returncode==0
+ assert waiting.wait(timeout=20)==0, waiting.stderr.read()
  # The dedicated buildlink mode enters the same stage lock and receives its work identity.
  script=root/'entry.sh'; result=root/'entry-result'
  script.write_text('printf "%s\\n%s\\n" "$CROSS_BULK_LOCKED_WORK" "$CROSS_BULK_SUPERVISED" > "$2"\n')
@@ -68,6 +71,32 @@ with tempfile.TemporaryDirectory(prefix='pkgsrc-supervisor-test-') as tmp:
  subprocess.run(stage,check=True,timeout=20)
  lines=result.read_text().splitlines()
  assert Path(lines[0]).resolve()==work.resolve() and '|buildlink-refresh|' in lines[1], lines
+ # Independent cross-bulk requests sharing output roots wait before either
+ # can register its prefix readers or execute a package mutation.
+ bulk_script=root/'bulk-stage.sh'
+ bulk_script.write_text('#!'+str(a.shell)+'\nprintf started > "$TEST_START"\nsleep 1\nprintf done > "$TEST_DONE"\n')
+ bulk_script.chmod(0o755)
+ bulk_roots=root/'bulk-outputs';bulk_roots.mkdir()
+ bulk_first_start=root/'bulk-first-start';bulk_first_done=root/'bulk-first-done'
+ bulk_second_start=root/'bulk-second-start';bulk_second_done=root/'bulk-second-done'
+ def bulk_command(state, manifest, started, finished):
+  return [str(a.python),'-B',str(helper),'--sdk-source',str(a.sdk_source),'--locks',str(state/'locks.json'),
+          '--manifest',str(manifest),'--packages',str(bulk_roots/'target'),'--native-packages',str(bulk_roots/'native'),
+          '--bulk','--',str(a.shell),str(bulk_script),'build','roots',str(state)]
+ first_env=os.environ.copy();first_env.update(TEST_START=str(bulk_first_start),TEST_DONE=str(bulk_first_done))
+ first=subprocess.Popen(bulk_command(state1,root/'bulk-first-manifest',bulk_first_start,bulk_first_done),
+                        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,env=first_env)
+ end=time.monotonic()+15
+ while not bulk_first_start.exists() and first.poll() is None and time.monotonic()<end:time.sleep(.02)
+ assert bulk_first_start.exists(), first.stderr.read() if first.poll() is not None else 'first bulk did not start'
+ second_env=os.environ.copy();second_env.update(TEST_START=str(bulk_second_start),TEST_DONE=str(bulk_second_done))
+ second_bulk=subprocess.Popen(bulk_command(state2,root/'bulk-second-manifest',bulk_second_start,bulk_second_done),
+                              stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,env=second_env)
+ time.sleep(.2)
+ assert second_bulk.poll() is None and not bulk_second_start.exists(), 'shared output roots did not serialize bulk requests'
+ assert first.wait(timeout=20)==0, first.stderr.read()
+ assert second_bulk.wait(timeout=20)==0, second_bulk.stderr.read()
+ assert bulk_second_done.exists(), 'waiting bulk request did not run after the owner released its locks'
  # Injected SDK inspection failure cannot release locks while unresolved.
  sys.path.insert(0,str(a.sdk_source/'src'))
  from emberbsd_sdk import paths, process
@@ -88,10 +117,11 @@ with tempfile.TemporaryDirectory(prefix='pkgsrc-supervisor-test-') as tmp:
  end=time.monotonic()+10
  while not failed.exists() and time.monotonic()<end:time.sleep(.02)
  assert failed.exists()
- busy=subprocess.run(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=10)
- assert busy.returncode != 0 and 'object context is busy' in busy.stderr, busy.stderr
+ waiting=subprocess.Popen(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+ time.sleep(.2)
+ assert waiting.poll() is None, 'lock was released while process ownership was unknown'
  resume.write_text('resume');_,status=os.waitpid(pid,0);assert os.waitstatus_to_exitcode(status)==0
- assert subprocess.run(second,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=10).returncode==0
+ assert waiting.wait(timeout=20)==0, waiting.stderr.read()
  # A supervised stage reads its prefix. A writer of another build stops
  # before any change; an install of the stage itself continues.
  db=root/'prefix/pkgdb';db.mkdir(parents=True);own=root/'prefix/own';foreign=root/'prefix/foreign'

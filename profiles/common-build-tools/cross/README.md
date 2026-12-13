@@ -571,6 +571,18 @@ Independent dependency queries in each order frontier run up to
 process); the graph files are merged in sorted order. The pkgsrc build-options
 cache is separated by target and native node role because both roles can
 contain the same `PKGBASE`.
+An unchanged order reuses its saved graph when the shared cache identity,
+exact roots, installed package metadata and build-option snapshot still match.
+The graph records each distinct makefile and parent directory from
+`.MAKE.MAKEFILES` once. The next run checks these paths in batches.
+New `hacks.mk` files, changed or removed includes and changed roots
+invalidate the graph.
+The path normalizer gives `profiles/<name>` its own `@MAKECONF_PROFILE@`
+token when `cross/mk.conf` has a sibling parent `mk.conf`. This token remains
+distinct from `@MAKECONF_DIR@` for files beside the selected cross makefile.
+For a fingerprinted export, the controller selects the SDK Python once and
+passes that path to dependency workers. Each worker still verifies the held
+export lock before querying package metadata.
 
 After switching the last profile that used an old export, set
 `CROSS_BULK_RETIRE_STAGE` for one `build` or `selected-build` invocation.
@@ -594,10 +606,19 @@ a recording bmake and private package databases to test how fetch and build
 handle a skipped package in a stale order.
 `scripts/tests/cross-bulk-options-cache.sh NEW_OUTPUT` checks that
 a serial order queries each dependency once per role and produces the same
-graph as an uncached order. Parallel workers can both query a cold entry
+graph as an uncached order. `scripts/tests/cross-bulk-graph-cache.sh
+NEW_OUTPUT` checks graph reuse and invalidation for added `hacks.mk`, changed
+and removed external includes, and root changes. Parallel workers can both query a cold entry
 before either writes it. With the same MAKECONF, fetch completes without a
 new option query. After MAKECONF changes, both consumers query the shared
 dependency during the skip check and again during fetch.
+
+`/opt/emberbsd/bin/python3.15 -B scripts/tests/test_cross_build_paths.py`
+checks path token boundaries. `scripts/tests/native-profile-makefiles.py
+BMAKE NEW_WORK` checks the real cross profile through its native branch with
+SDK bmake. It confirms `.MAKE.MAKEFILES` reports parent inputs and compares
+the recipe digest across two checkout roots. `scripts/tests/pre-push.sh`
+runs this regression.
 It is a fixture: a recording bmake on a small tree of two roots with one
 shared uninstalled dependency stands in for pkgsrc, so the result does not
 depend on what the real sysroot has installed.
@@ -807,8 +828,9 @@ request to `RUN/KEY.replacing`, which runs the replace alone.
 `scripts/tests/cross-bulk-exclusive-replace.sh NEW_OUTPUT` checks this.
 Every pass checks each done package by its `PKGNAME`. The build keeps the
 show-vars answers in `STATE/vars` together with the makefiles that parse read
-(`.MAKE.MAKEFILES`) and the device, inode, size and modification time of each
-of them and of their directories, and parses again when any of them changed:
+(`.MAKE.MAKEFILES`). It records the device, inode, size, modification time
+and status change time of each file and directory. It parses the package
+again when these values change. Possible causes include
 a `PKGREVISION` in an included `.mk`, an edited MAKECONF, a replaced tree or a
 new file such as `hacks.mk` next to a makefile. This holds for a Git checkout
 and for an exported or hand-edited tree alike. `CROSS_BULK_VARS_CACHE=no`
@@ -986,7 +1008,7 @@ of one ABI. The SDK and Ports use the following defaults.
 
 | Data | Default |
 | --- | --- |
-| User cache | `EMBERBSD_CACHE_ROOT=$HOME/.cache/emberbsd` |
+| User cache | `EMBERBSD_CACHE_ROOT=$EMBERBSD_CROSS_HOST_PREFIX/var/cache` |
 | Shared recipe export | `$EMBERBSD_CACHE_ROOT/pkgsrc-export/FINGERPRINT/pkgsrc` |
 | Source archives | `$EMBERBSD_CACHE_ROOT/distfiles` |
 | Object cache | `$EMBERBSD_CACHE_ROOT/ccache` |
@@ -1008,13 +1030,16 @@ nodes use `PACKAGES`. Native nodes use the separate native package directory.
 An empty `WRKOBJDIR` selects the parent of the recipe's work directory.
 
 The supervisor resolves symbolic links and holds the locks until all workers
-exit. A second build with a different `STATE` that needs either root exits
-with status 75 before writing packages. Retry after the first build finishes.
+exit. A second build with a different `STATE` that needs either root waits
+before writing packages. A signal cancels the wait before the build starts.
 Keep the lock files in place. The SDK reuses them on the next run.
 
-Workers in the same build run in parallel. Independent builds can run at
-the same time when they use separate output roots. Use local storage with
-advisory file locks. Check contention with the selected SDK tools.
+Workers in the same build run in parallel. Builds that share an output root
+run in sequence. Separate output roots can run at the same time. Output locks
+do not remove the package database reader lock: an active reader still blocks
+a writer to that package database. Use local storage with advisory file locks.
+See [concurrent builds](../../../docs/concurrent-builds.md) for lock order
+and the shared CPU budget. Check contention with the selected SDK tools.
 
 ```sh
 "$HOST_PYTHON" -IBS scripts/tests/cross-bulk-shared-output-lock.py \
@@ -1072,6 +1097,9 @@ digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
 - the remaining recipe files, distinfo, patches and local files by content.
 - the prepared target compiler identity and the other selected tools by
   command, content and version.
+
+The selected host LLVM tool identities are part of this digest. A host LLVM
+change invalidates package objects that use those tools.
 
 The digest represents known storage roots by their roles. Keep target
 runtime paths, the package name, including its revision, and ABI inputs.

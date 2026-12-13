@@ -27,6 +27,29 @@ def drain_or_hold(group, ownership_error, *, delay=.25):
             time.sleep(delay)
 
 
+def enter_contexts_when_available(stack, lock_sets, interrupted, sdk_error, lock_type, *, delay=.1):
+    """Acquire a lock set atomically, retrying contention without a lock convoy."""
+    reported = None
+    while not interrupted:
+        attempt = ExitStack()
+        try:
+            for paths, root in lock_sets:
+                attempt.enter_context(lock_type(paths, root))
+            stack.enter_context(attempt.pop_all())
+            return True
+        except BaseException as exc:
+            attempt.close()
+            if not isinstance(exc, sdk_error) or not isinstance(exc.__cause__, BlockingIOError):
+                raise
+            reason = str(exc)
+            if reason != reported:
+                print(f'{reason}; waiting for the current owner to finish.',
+                      file=sys.stderr, flush=True)
+                reported = reason
+            time.sleep(delay)
+    return False
+
+
 def main():
     if sys.argv[1:2] == ['--entry']:
         command = sys.argv[2:]
@@ -40,6 +63,7 @@ def main():
     p.add_argument('--sdk-source', required=True, type=Path)
     p.add_argument('--locks', required=True, type=Path)
     p.add_argument('--bulk', action='store_true')
+    p.add_argument('--host-jobs', type=int, help='join the SDK host CPU pool')
     p.add_argument('--packages', help='target package output root')
     p.add_argument('--native-packages', help='native package output root')
     p.add_argument('--manifest', type=Path)
@@ -90,18 +114,16 @@ def main():
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, on_signal)
     with ExitStack() as stack:
+        output_locks = []
         for root in sorted(outputs):
             if root == os.path.sep:
                 raise ValueError('the filesystem root cannot be a build output')
             Path(root).mkdir(parents=True, exist_ok=True)
             paths.real_directory(root)
-            try:
-                stack.enter_context(process.ContextLocks([root], root))
-            except SDKError as exc:
-                if not isinstance(exc.__cause__, BlockingIOError):
-                    raise
-                print(f'shared output is already in use: {root}', file=sys.stderr)
-                return 75
+            output_locks.append(([root], root))
+        if not enter_contexts_when_available(
+                stack, output_locks, interrupted, SDKError, process.ContextLocks):
+            return 128 + interrupted[0]
         # Only the output owner can create per-package directories.
         groups = {}
         work_roots = {}
@@ -119,9 +141,21 @@ def main():
             if previous_root != root:
                 raise ValueError('same stage has different lock roots')
             groups.setdefault(root, set()).add(work)
-        for root in sorted(groups):
-            stack.enter_context(process.ContextLocks(sorted(groups[root]), root))
+        stage_locks = [(sorted(groups[root]), root) for root in sorted(groups)]
+        if not enter_contexts_when_available(
+                stack, stage_locks, interrupted, SDKError, process.ContextLocks):
+            return 128 + interrupted[0]
+        if interrupted:
+            return 128 + interrupted[0]
         env = os.environ.copy()
+        env.pop('CROSS_BULK_HOST_FIFO', None)
+        if a.host_jobs is not None:
+            if not a.bulk or not a.manifest:
+                raise ValueError('--host-jobs requires a bulk build and manifest')
+            from emberbsd_sdk import jobserver
+            fifo = stack.enter_context(jobserver.worker_pool(
+                a.manifest.with_suffix('.fifo'), a.host_jobs, env.get('MAKEFLAGS')))
+            env['CROSS_BULK_HOST_FIFO'] = str(fifo)
         if a.bulk:
             if a.manifest is None:
                 raise ValueError('supervised cross-bulk requires a stage manifest')

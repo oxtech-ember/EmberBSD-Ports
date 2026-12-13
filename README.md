@@ -963,11 +963,11 @@ change recipes commits them and prepares the new fingerprint.
 
 A reader holds the shared lock `ROOT/.lock-FINGERPRINT` while it uses a stage.
 Python readers take it before verifying the stage. For a staged `PKGSRCDIR`,
-`cross-bulk.sh` asks the selected bmake for its Python. This bootstrap query
-can check the native tools. With the lock held, the controller checks the
-receipt, verifies the native tools and runs the package operation. Its workers
-inherit the lock. Dependency workers use the controller's verified native
-selection when they query bmake for the lock helper's Python.
+`cross-bulk.sh` selects the host Python and SDK source in one bmake query.
+With the shared lock held, the controller checks the receipt, verifies the
+native tools and runs the package operation. Dependency workers inherit the
+selected Python, verified native selection and lock descriptor. Each worker
+checks the lock helper before it queries package metadata.
 If prune removed the selected stage before the lock was acquired, run
 `prepare` again and use the directory it returns.
 
@@ -1122,6 +1122,10 @@ updated without an ABI change (SONAME, exported symbols, header, pkg-config,
 libtool and CMake statements; its own version does not count) rebuilds no
 consumer. A new version or revision of a provider that runs on the build host
 (a build tool such as `moc`) rebuilds its consumers.
+The digest includes evaluated `OPSYS` and `OS_VERSION` values. Native nodes
+use the host OS values; cross nodes use the selected target OS values. It also
+includes selected host tool identities, including host LLVM. Changes to these
+inputs rebuild the affected package objects.
 When an external change that the key does not see requires new objects,
 change the recipe. Use `>=` dependency patterns where the ABI permits: the
 dependency patterns are part of the key. See

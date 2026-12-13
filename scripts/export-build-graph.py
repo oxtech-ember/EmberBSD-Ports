@@ -17,7 +17,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cross_build_paths import (MAKE_ASSIGNMENT, add_makeconf_directory_roots,
-                               MAKECONF_DIR_TOKEN, RELOCATABLE_MAKE_PATHS,
+                               MAKECONF_DIR_TOKEN, MAKECONF_PROFILE_TOKEN,
+                               RELOCATABLE_MAKE_PATHS,
                                normalize_makefile, normalize_path,
                                normalize_search_path)
 from native_package_current import native_package_names
@@ -536,7 +537,8 @@ class Exporter:
             except ValueError:
                 # Keep relative names for profile fragments. Hide other external paths.
                 portable = self.normalized_text(path)
-                if path in loaded and portable.startswith(MAKECONF_DIR_TOKEN + '/'):
+                if path in loaded and portable.startswith(
+                        (MAKECONF_DIR_TOKEN + '/', MAKECONF_PROFILE_TOKEN + '/')):
                     name = 'external:' + portable
                 else:
                     name = 'external:' + checksum

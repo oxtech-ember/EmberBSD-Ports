@@ -21,6 +21,11 @@ sh "$root/scripts/tests/github-commit-distfiles.sh"
 sh "$root/scripts/tests/qt-host-tool-depends.sh" "${BMAKE:-bmake}"
 sh "$root/scripts/tests/export-composition.sh" "$2"
 sh "$root/scripts/tests/native-profile-jobs.sh" "${BMAKE:-bmake}" "$2/export"
+"$PY" -B "$root/scripts/tests/test_cross_build_paths.py"
+"$PY" -B "$root/scripts/tests/native-profile-makefiles.py" "${BMAKE:-bmake}" "$2"
+if ! git -C "$root" diff --quiet "$1" HEAD -- scripts/cross-bulk.sh scripts/tests/cross-bulk-graph-cache.sh; then
+    sh "$root/scripts/tests/cross-bulk-graph-cache.sh" "$2/graph-cache"
+fi
 sh "$root/scripts/tests/freestanding-native-tools.sh" "${BMAKE:-bmake}" "$2/export"
 sh "$root/scripts/tests/openssl-darwin-ranlib.sh" "${BMAKE:-bmake}" "$2/export"
 sh "$root/scripts/tests/cross-target-strings.sh" "${BMAKE:-bmake}" "$2/export"

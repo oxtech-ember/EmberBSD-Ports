@@ -76,6 +76,11 @@ umask 022
 mode=$1
 list=$2
 state=$3
+# Only dependency workers may inherit the controller's selected stage Python.
+stage_python_context=
+if [ "$mode" = deps ]; then stage_python_context=${CROSS_BULK_STAGE_HOST_PYTHON:-}; fi
+unset CROSS_BULK_STAGE_HOST_PYTHON
+unset host_python sdk_source stage_python
 # Only the outer build may retire the export that its caller replaced.
 unset retire_stage
 retire_stage=
@@ -460,7 +465,8 @@ node_deps()
     # (WRKDIR/.PHASE_makevars.mk), and a parse includes the latest of them
     # unless _MAKEVARS_MK is defined: a USE_BUILTIN.openssl=yes saved before
     # security/heimdal chose PREFER.openssl=pkgsrc dropped its openssl edge.
-    vars=$(pkg_vars "$dir" 'PKG_SKIP_REASON DEPENDS BUILD_DEPENDS TOOL_DEPENDS BOOTSTRAP_DEPENDS PKGBASE PKGNAME EMBERBSD_TARGET_BUILD_DEPENDS' "$@") ||
+    node_vnames='PKG_SKIP_REASON DEPENDS BUILD_DEPENDS TOOL_DEPENDS BOOTSTRAP_DEPENDS PKGBASE PKGNAME EMBERBSD_TARGET_BUILD_DEPENDS'
+    vars=$(pkg_vars "$dir" "$node_vnames" "$@") ||
         return 1
     printf '%s\n' "$vars" | sed -n 1p || return 1
     # Reuse this already evaluated identity for binary-first clients.
@@ -595,8 +601,105 @@ run_query_workers()
 {
     CROSS_BULK_NATIVE=$native CROSS_BULK_PKG_INFO=$native_pkg_info \
         CROSS_BULK_OPTIONS_CACHE=$cachearg CROSS_BULK_VARS_CONTEXT="$vars_context" \
+        CROSS_BULK_STAGE_HOST_PYTHON=${stage_host_python:-} \
         CROSS_BULK_CROSSFED="$q/crossfed" CROSS_BULK_TARGET_SETTINGS="$target_settings" \
         "$@"
+}
+
+# Freeze the signatures that the parsers actually used. Later partial queries
+# can update individual variable records without updating the completed graph.
+# Keep relative includes in their original directory, including symlink hops.
+graph_signatures()
+{
+    awk -v base="$PKGSRCDIR" -v nodes="$deps_count" '
+        NF != 2 || entries[$2]++ { exit 1 }
+        {
+            entry = $2
+            if ((getline names < entry) != 1) exit 1
+            close(entry)
+            count = split(names, files)
+            if (!count) exit 1
+            for (i = 1; i <= count; ++i) {
+                name = files[i]
+                required[name] = NR
+                if (!sub("/[^/]*$", "", name)) name = "."
+                if (name == "") name = "/"
+                required[name] = NR
+            }
+            file = entry ".sig"
+            while ((rc = getline line < file) > 0) {
+                if (split(line, row) != 5 || required[row[5]] != NR) exit 1
+                delete required[row[5]]
+                path = row[5] ~ /^\// ? row[5] : base "/" $1 "/" row[5]
+                stamp = row[1] " " row[2] " " row[3] " " row[4]
+                if (path in seen) {
+                    if (seen[path] != stamp) exit 1
+                } else {
+                    seen[path] = stamp
+                    print stamp, path
+                }
+            }
+            close(file)
+            if (rc < 0) exit 1
+            for (name in required) exit 1
+        }
+        END { if (NR != nodes) exit 1 }
+    ' "$@"
+}
+
+restore_cached_graph()
+{
+    [ -n "$vars_context" ] || return 1
+    graph=$cache/graph
+    for file in edges order skipped packages native-requirements target-build-edges paths signatures; do
+        [ -f "$graph/$file" ] || return 1
+    done
+    [ -s "$graph/signatures" ] && [ -s "$graph/paths" ] || return 1
+    # One bounded stat batch per group of distinct paths, with no node workers.
+    file_sigs batch < "$graph/paths" | cmp -s - "$graph/signatures" || return 1
+    cp "$graph/edges" "$state/edges.new" &&
+        cp "$graph/order" "$state/order.new" &&
+        cp "$graph/skipped" "$state/skipped.new" &&
+        cp "$graph/packages" "$state/packages.new" &&
+        cp "$graph/native-requirements" "$state/native-requirements.new" &&
+        cp "$graph/target-build-edges" "$state/target-build-edges.new" || return 1
+    sort -u "$state/packages.new" > "$state/packages.sorted" &&
+        mv "$state/packages.sorted" "$state/packages.new" || return 1
+    mv "$state/edges.new" "$state/edges" &&
+        mv "$state/order.new" "$state/order" &&
+        mv "$state/skipped.new" "$state/skipped" &&
+        mv "$state/native-requirements.new" "$state/native-requirements" &&
+        mv "$state/target-build-edges.new" "$state/target-build-edges" &&
+        mv "$state/packages.new" "$state/packages" || return 1
+    if [ "$list" != "$state/order" ] || [ ! -r "$state/roots" ]; then
+        sort -u "$list" > "$state/roots.tmp" && mv "$state/roots.tmp" "$state/roots" || return 1
+    fi
+    echo "Reused dependency graph: $state/order"
+    return 0
+}
+
+save_cached_graph()
+{
+    [ -n "$cachearg" ] || return 0
+    set -- "$q"/node-*.deps
+    [ -f "$1" ] || return 0
+    deps_count=$#
+    set -- "$q"/node-*.vars
+    [ -f "$1" ] && [ "$#" -eq "$deps_count" ] || return 0
+    graph_tmp=$cache/.graph.$$.tmp
+    rm -rf "$graph_tmp"
+    mkdir "$graph_tmp" || return 1
+    cp "$state/edges" "$state/order" "$state/skipped" "$state/packages" \
+        "$state/native-requirements" "$state/target-build-edges" "$graph_tmp/" || {
+        rm -rf "$graph_tmp"
+        return 1
+    }
+    graph_signatures "$@" > "$graph_tmp/signatures" &&
+        awk '{print $5}' "$graph_tmp/signatures" | tr '\n' '\0' > "$graph_tmp/paths" || {
+        rm -rf "$graph_tmp"
+        return 1
+    }
+    mv "$graph_tmp" "$cache/graph"
 }
 
 order()
@@ -611,6 +714,13 @@ order()
     else
         vars_context=
     fi
+    if restore_cached_graph; then
+        trap - HUP INT TERM
+        [ "$order_stop" = 0 ] || return 143
+        return 0
+    fi
+    # An interrupted refresh must not revive a graph from a previous order.
+    if [ -n "$cachearg" ]; then rm -rf "$cache/graph"; fi
     jobs=${scheduler_jobs:-$(host_cpus)}
     count CROSS_BULK_JOBS "$jobs"
     q=$state/order-query
@@ -771,6 +881,9 @@ order()
         sort -u "$list" > "$state/roots.new" && mv "$state/roots.new" "$state/roots" || return 1
     fi
     mv "$state/target-build-edges.new" "$state/target-build-edges" || return 1
+    save_cached_graph || {
+        echo 'Dependency graph is valid, but its cache could not be saved' >&2
+    }
     rm -f "$state/queue" "$state/next"
     rm -rf "$q"
     [ "$order_stop" = 0 ] || { trap - HUP INT TERM; return 143; }
@@ -1030,6 +1143,10 @@ stage_supervise()
     for stage_db in "$(k_database "$native_pkg_info")" "$stage_target_db"; do
         case "$stage_db" in /*) set -- "$@" --prefix-database "$stage_db" ;; esac
     done
+    # The SDK accounts for the implicit slot of an inherited jobserver.
+    if [ "$stage_mode" = build ] && [ -z "$scheduler_cpus" ]; then
+        set -- "$@" --host-jobs "$cpus"
+    fi
     set -- "$host_python" -B -E -S "$(dirname "$stage_script")/stage-context-supervisor.py" \
         --sdk-source "$sdk_source" --locks "$stage_json" --manifest "$stage_manifest" \
         --packages "${packages%/All}" --native-packages "$native_packages" \
@@ -1067,17 +1184,19 @@ host_cpus()
 {
     set --
     [ -z "$scheduler_cpus" ] || set -- --jobs "$scheduler_cpus"
-    selected=$(mk -C "$PKGSRCDIR/pkgtools/pkg_install" \
-        show-vars VARNAMES='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE' < /dev/null) || {
-        echo 'Cannot read the selected SDK source and host Python from MAKECONF' >&2
-        exit 2
-    }
-    [ "$(printf '%s\n' "$selected" | wc -l | tr -d ' ')" = 2 ] || {
-        echo 'Unexpected selected SDK source and host Python metadata' >&2
-        exit 2
-    }
-    host_python=$(printf '%s\n' "$selected" | sed -n 1p)
-    sdk_source=$(printf '%s\n' "$selected" | sed -n 2p)
+    if [ -z "${host_python:-}" ] || [ -z "${sdk_source:-}" ]; then
+        selected=$(mk -C "$PKGSRCDIR/pkgtools/pkg_install" \
+            show-vars VARNAMES='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE' < /dev/null) || {
+            echo 'Cannot read the selected SDK source and host Python from MAKECONF' >&2
+            exit 2
+        }
+        [ "$(printf '%s\n' "$selected" | wc -l | tr -d ' ')" = 2 ] || {
+            echo 'Unexpected selected SDK source and host Python metadata' >&2
+            exit 2
+        }
+        host_python=$(printf '%s\n' "$selected" | sed -n 1p)
+        sdk_source=$(printf '%s\n' "$selected" | sed -n 2p)
+    fi
     case "$host_python" in /*) ;; *) echo 'EMBERBSD_HOST_PYTHON is not an absolute selected tool path' >&2; exit 2 ;; esac
     case "$sdk_source" in /*) ;; *) echo 'EMBERBSD_SDK_SOURCE is not an absolute SDK source path' >&2; exit 2 ;; esac
     n=$("$host_python" -B -E -S "$sdk_source/scripts/resolve-jobs.py" "$@") || {
@@ -1597,14 +1716,23 @@ stage_configure_preserve_target()
     stage_configure_preserve "$@"
 }
 
-# Print device, inode, size, modification time and name of each path.
+# Record mtime and ctime together so a restored mtime cannot hide an edit.
+file_sigs()
+{
+    sig_mode=$1
+    shift
+    if [ "$gnu_stat" = yes ]; then
+        set -- stat -c '%d %i %s %.9Y:%.9Z %n' "$@"
+    else
+        set -- stat -f '%d %i %z %Fm:%Fc %N' "$@"
+    fi
+    if [ "$sig_mode" = batch ]; then set -- xargs -0 -r "$@"; fi
+    "$@" 2> /dev/null
+}
+
 sigs()
 {
-    if [ "$gnu_stat" = yes ]; then
-        stat -c '%d %i %s %.9Y %n' "$@" 2> /dev/null || :
-    else
-        stat -f '%d %i %z %Fm %N' "$@" 2> /dev/null || :
-    fi
+    file_sigs argv "$@" || :
 }
 
 # The signatures of the makefiles $2 that a parse in package directory $1
@@ -1623,6 +1751,12 @@ makefile_sigs()
     )
 }
 
+graph_entry()
+{
+    [ "$mode" = deps ] || return 0
+    printf '%s\t%s\n' "$vdir" "$ventry" > "$state/$key.vars"
+}
+
 # The values of the variables $2 of package directory $1, one per line, as
 # show-vars prints them; further arguments go to bmake. See STATE/vars above.
 pkg_vars()
@@ -1636,6 +1770,7 @@ pkg_vars()
         ventry=$vars_cache/$(printf '%s\n' "$vkey" | cksum | tr ' ' _)
         if [ -f "$ventry" ] && [ -f "$ventry.sig" ] &&
             makefile_sigs "$vdir" "$(sed -n 1p "$ventry")" | cmp -s - "$ventry.sig"; then
+            graph_entry
             sed 1d "$ventry"
             return 0
         fi
@@ -1676,7 +1811,8 @@ pkg_vars()
     ) || return 0
     makefile_sigs "$vdir" "$vfiles_sig" > "$ventry.sig.tmp" &&
         { printf '%s\n' "$vfiles_sig"; printf '%s\n' "$vout" | sed -n "1,${vn}p"; } > "$ventry.tmp" &&
-        mv "$ventry.sig.tmp" "$ventry.sig" && mv "$ventry.tmp" "$ventry" || :
+        mv "$ventry.sig.tmp" "$ventry.sig" && mv "$ventry.tmp" "$ventry" &&
+        graph_entry || :
 }
 
 result()
@@ -3336,12 +3472,17 @@ build()
     fi
     echo "Building with $workers packages at once (selected SDK CPU capacity=$cpus)"
     echo "One jobserver shares $cpus CPUs; MAKE_JOBS=$worker_make_jobs for tools outside it"
-    # The open descriptor keeps the tokens in the FIFO while no client reads.
-    # Descriptor 8 holds the export stage lock.
-    jobserver=$(cd "$run" && pwd -P)/jobserver
-    mkfifo -m 600 "$jobserver" || return 1
-    exec 7<> "$jobserver"
-    printf "%${cpus}s" '' | tr ' ' + >&7
+    if [ -n "${CROSS_BULK_HOST_FIFO:-}" ]; then
+        jobserver=$CROSS_BULK_HOST_FIFO
+        [ -p "$jobserver" ] || return 1
+        unset CROSS_BULK_HOST_FIFO
+    else
+        # An explicit CPU override selects a separate budget.
+        jobserver=$(cd "$run" && pwd -P)/jobserver
+        mkfifo -m 600 "$jobserver" || return 1
+        exec 7<> "$jobserver"
+        printf "%${cpus}s" '' | tr ' ' + >&7
+    fi
     dispatch_order > "$run/dispatch-order" || return 1
     stop=0
     stop_status=143
@@ -3641,17 +3782,34 @@ if [ -n "$retire_stage" ] && [ "$keyed_stage" != yes ]; then
 fi
 if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
     # A deps worker already has the controller's verified native selection.
-    # Use it for the bootstrap query as well as the package queries below.
+    # It also inherits the controller's selected SDK Python. Keep the export
+    # lock check in each child, but do not ask bmake to select that Python again.
     stage_native=
     if [ "$mode" = deps ]; then stage_native=${CROSS_BULK_NATIVE:-}; fi
     stage_tool=$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py
     # Open descriptor 8 on the group so mksh passes it to the lock helper
     # and to the workers. With a separate exec redirection it is close-on-exec.
     {
-        stage_python=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
-            ${stage_native:+"EMBERBSD_NATIVE_TOOLSET_VERIFIED=$stage_native"} \
-            show-var VARNAME=EMBERBSD_HOST_PYTHON < /dev/null) &&
-            "$stage_python" -B "$stage_tool" hold-fd 8 &&
+        stage_host_python=$stage_python_context
+        if [ -z "$stage_host_python" ]; then
+            stage_metadata=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
+                ${stage_native:+"EMBERBSD_NATIVE_TOOLSET_VERIFIED=$stage_native"} \
+                show-vars VARNAMES='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE' < /dev/null) &&
+                [ "$(printf '%s\n' "$stage_metadata" | wc -l | tr -d ' ')" = 2 ] || {
+                echo 'Cannot read selected SDK metadata for the pkgsrc export stage' >&2; exit 2; }
+            stage_host_python=$(printf '%s\n' "$stage_metadata" | sed -n 1p)
+            sdk_source=$(printf '%s\n' "$stage_metadata" | sed -n 2p)
+            host_python=$stage_host_python
+        fi
+        case "$stage_host_python" in /*) ;; *) echo 'EMBERBSD_HOST_PYTHON is not an absolute selected tool path' >&2; exit 2 ;; esac
+        stage_python=$stage_host_python
+        export CROSS_BULK_STAGE_HOST_PYTHON=$stage_host_python
+        [ -z "${host_python:-}" ] || [ "$host_python" = "$stage_host_python" ] || {
+            echo 'The staged host Python differs from the selected host Python' >&2; exit 2; }
+        if [ -n "${sdk_source:-}" ]; then
+            case "$sdk_source" in /*) ;; *) echo 'EMBERBSD_SDK_SOURCE is not absolute' >&2; exit 2 ;; esac
+        fi
+        "$stage_python" -B "$stage_tool" hold-fd 8 &&
             [ -f "$stage_tree/pkgsrc-export.json" ] || {
             echo "Cannot hold the pkgsrc export stage $stage_tree" >&2; exit 2; }
         run_bulk

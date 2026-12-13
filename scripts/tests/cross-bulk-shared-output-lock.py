@@ -129,15 +129,18 @@ show-var:
         start = partial(launch, cleanup, root, gate, args)
 
         owner = start("owner", shared_work, shared_packages)
+        contenders = []
         for name, work, packages in (
                 ("alias", work_alias, other_packages),
                 ("packages", independent_work, shared_packages)):
             contender = start(name, work, packages, hold=False)
-            _, error = contender.communicate(timeout=10)
-            if contender.returncode != 75 or "shared output is already in use" not in error:
-                raise AssertionError(f"{name} was not blocked: {contender.returncode} {error}")
+            time.sleep(0.2)
+            if contender.poll() is not None:
+                stdout, error = contender.communicate()
+                raise AssertionError(f"{name} did not wait for shared output: {contender.returncode} {stdout}{error}")
             if (work / "cat" / name).exists():
                 raise AssertionError(f"{name} created a work directory before acquiring output locks")
+            contenders.append((name, contender))
 
         # Both must reach the tool probe before either gate opens.
         independent = start("independent", independent_work, independent_packages)
@@ -146,13 +149,19 @@ show-var:
         native = start("native", root / "native-work", shared_packages, native=True)
         collision = start("native-as-target", root / "other-work",
                           root / "shared-packages-native", hold=False)
-        _, error = collision.communicate(timeout=10)
-        if collision.returncode != 75 or "shared output is already in use" not in error:
-            raise AssertionError(f"native packages were not locked: {collision.returncode} {error}")
+        time.sleep(0.2)
+        if collision.poll() is not None:
+            stdout, error = collision.communicate()
+            raise AssertionError(f"native package output did not wait: {collision.returncode} {stdout}{error}")
         for name, process in (("owner", owner), ("independent", independent), ("native", native)):
             code, _, error = finish(process, gate, name)
             if code != 2:
                 raise AssertionError(f"{name} should stop at the tool probe: {code} {error}")
+        for name, process in contenders + [("native-as-target", collision)]:
+            stdout, error = process.communicate(timeout=15)
+            if process.returncode != 2:
+                raise AssertionError(f"{name} should run after lock release and stop at the tool probe: "
+                                     f"{process.returncode} {stdout}{error}")
 
         retry = start("retry", work_alias, shared_packages)
         os.killpg(retry.pid, signal.SIGTERM)
