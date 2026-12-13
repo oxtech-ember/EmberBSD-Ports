@@ -9,8 +9,8 @@ import re
 import shutil
 import subprocess
 import sys
-# Build-host programs use the native GCC16 drivers; there is no /usr/bin/cc default.
-HOST_CC, HOST_CXX = (os.environ.get(n) or sys.exit(n + ' must name the native GCC16 driver') for n in ('HOST_CC', 'HOST_CXX'))
+# Select both build-host compilers from the SDK.
+HOST_CC, HOST_CXX = (os.environ.get(n) or sys.exit(n + ' must name the selected SDK compiler') for n in ('HOST_CC', 'HOST_CXX'))
 sys.dont_write_bytecode = True
 from llvm_fixture import load_sdk
 sdk_source, args = load_sdk()

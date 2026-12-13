@@ -8,13 +8,12 @@ from pathlib import Path
 import subprocess
 import sys
 sys.dont_write_bytecode = True
-from llvm_fixture import FILES, load_sdk
+from llvm_fixture import CROSS, load_sdk
 sdk, args = load_sdk()
 if len(args) != 1:
     sys.exit('Use NEW_WORK')
 work = Path(args[0]).absolute()
 work.mkdir()
-cross = FILES.parents[3] / 'cross'
 # No SDK producer runs here. The actual entrypoint handles a typed completed
 # producer failure or a signal delivered to its own CLI process.
 script = '''import ast, importlib.util, os, signal, sys
@@ -45,7 +44,7 @@ for name, function in [('build-llvm-native', 'native'), ('build-clang-native', '
                        ('prepare-llvm-macos', 'prepare'), ('prepare-tools', 'prepare'),
                        ('build-llvm-dwp-tests', 'build')]:
     for failure, expected in [('exit97', 97), ('childTERM', 143), ('SIGTERM', 143), ('SIGHUP', 129)]:
-        result = subprocess.run([sys.executable, '-B', '-c', script, str(cross / (name + '.py')), function, failure],
+        result = subprocess.run([sys.executable, '-B', '-c', script, str(CROSS / (name + '.py')), function, failure],
                                 env=dict(os.environ, EMBERBSD_SDK_SOURCE=sdk, PYTHONDONTWRITEBYTECODE='1'), capture_output=True, timeout=10)
         label = name + '-' + failure
         (work / (label + '.log')).write_bytes(result.stdout + result.stderr)

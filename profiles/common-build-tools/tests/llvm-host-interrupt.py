@@ -10,13 +10,12 @@ import subprocess
 import sys
 import time
 sys.dont_write_bytecode = True
-from llvm_fixture import FILES, load_sdk
+from llvm_fixture import CROSS, FILES, load_sdk
 sdk, args = load_sdk()
 if len(args) != 1:
     sys.exit('Use NEW_WORK')
 work = Path(args[0]).absolute()
 work.mkdir()
-cross = FILES.resolve().parents[3] / 'profiles/common-build-tools/cross'
 
 
 def present(pid):
@@ -53,7 +52,7 @@ for number in (signal.SIGTERM, signal.SIGHUP):
     sleeper(commands / 'curl', pids)
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
                PATH=str(commands) + ':' + os.environ['PATH'])
-    command = [sys.executable, '-B', str(cross / 'fetch-sysroot.py'),
+    command = [sys.executable, '-B', str(CROSS / 'fetch-sysroot.py'),
                '--sdk-source', sdk, 'a' * 40, 'b' * 64, str(case / 'output')]
     accepted = case / 'output/receipt.json'
     process = None
@@ -95,7 +94,7 @@ def installs_signal_policy(nodes):
                for node in nodes for n in ast.walk(node))
 
 
-for path in [*cross.glob('*.py'), *FILES.glob('*.py')]:
+for path in [*CROSS.glob('*.py'), *FILES.glob('*.py')]:
     source = ast.parse(path.read_text())
     main = [n for n in source.body if isinstance(n, ast.If) and '__name__' in ast.unparse(n.test)]
     if not main:
