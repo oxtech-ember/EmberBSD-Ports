@@ -42,7 +42,14 @@ def probe(root, work, forbidden, locale, client):
     shell = root / 'bin/bash'
     entries = defaults(shell, root)
     data = shell.read_bytes()
+    metadata = (root / 'lib/bash/Makefile.inc').read_text()
+    fields = dict(line.split(' = ', 1) for line in metadata.splitlines() if ' = ' in line)
+    check(fields.get('BUILD_DIR') == '.', 'loadables use the producer build directory')
+    check(fields.get('INSTALL') == 'bsdinstall -c', 'loadables use producer install settings')
+    for key in ('INSTALL_PROGRAM', 'INSTALL_SCRIPT', 'INSTALL_DATA'):
+        check(fields.get(key, '').startswith('$(INSTALL) -m '), f'{key} bypasses the SDK installer')
     for old in forbidden:
+        check(str(old) not in metadata, f'loadable metadata contains {old}')
         check(os.fsencode(old) not in data, f'compiled producer path: {old}')
         check(not any(Path(entry).is_relative_to(old) for entry in entries), f'old PATH: {old}')
     for value in ('', '/explicit/bin:/explicit/sbin'):

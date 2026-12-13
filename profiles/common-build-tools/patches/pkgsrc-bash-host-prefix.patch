@@ -9,7 +9,7 @@
  CPPFLAGS+=		-DSSH_SOURCE_BASHRC
  BUILD_TARGET=		all loadables
  TEST_TARGET=		test
-@@ -56,6 +55,15 @@
+@@ -56,6 +55,28 @@
  
  .include "../../mk/bsd.prefs.mk"
  .include "options.mk"
@@ -19,6 +19,19 @@
 +CPPFLAGS+=		-DEMBERBSD_BASH_LOCALE="\"${PKGLOCALEDIR}/locale\""
 +CPPFLAGS+=		-DDEFAULT_PATH_VALUE="\"/sbin:/usr/sbin:/usr/bin:/bin:/usr/local/sbin:/usr/local/bin\""
 +CONFIGURE_ENV+=		DEBUGGER_START_FILE=share/bashdb/bashdb-main.inc
++
++# Use the SDK tools and flags of the consumer for installed loadables.
++SUBST_CLASSES+=		bash-loadables
++SUBST_STAGE.bash-loadables=	pre-configure
++SUBST_FILES.bash-loadables=	examples/loadables/Makefile.inc.in
++SUBST_SED.bash-loadables=	-e 's|@BUILD_DIR@|.|'
++SUBST_SED.bash-loadables+=	-e 's|@INSTALL@|bsdinstall -c|'
++SUBST_SED.bash-loadables+=	-e 's|@INSTALL_PROGRAM@|$$(INSTALL) -m 755|'
++SUBST_SED.bash-loadables+=	-e 's|@INSTALL_SCRIPT@|$$(INSTALL) -m 755|'
++SUBST_SED.bash-loadables+=	-e 's|@INSTALL_DATA@|$$(INSTALL) -m 644|'
++SUBST_SED.bash-loadables+=	-e 's|^CFLAGS = @CFLAGS@|CFLAGS ?=|'
++SUBST_SED.bash-loadables+=	-e 's|^CPPFLAGS = @CPPFLAGS@|CPPFLAGS ?=|'
++SUBST_SED.bash-loadables+=	-e 's|@LDFLAGS@|$$(LDFLAGS)|'
 +.else
 +CPPFLAGS+=		-DDEFAULT_PATH_VALUE="\"/sbin:/usr/sbin:/usr/bin:/bin:${PREFIX}/sbin:${PREFIX}/bin:/usr/local/sbin:/usr/local/bin\""
 +.endif

@@ -157,6 +157,9 @@ and the optional Bash debugger. If `PATH` is unset, an ordinary user gets
 the SDK `bin` and `sbin` first. Root keeps system commands first. Bash
 preserves an explicit `PATH`, including an empty value. A change of user or
 group identity prevents these SDK defaults. Cross builds keep the target paths.
+The installed `lib/bash/Makefile.inc` uses the current build directory and
+the SDK `bsdinstall` command. It accepts the loadable developer's compiler
+and linker flags. The probe checks this file for the previous prefix.
 
 Run the following check from this profile with the previous SDK unavailable.
 Set `SDK` to the moved copy and `OLD` to the original prefix. Select a UTF-8
