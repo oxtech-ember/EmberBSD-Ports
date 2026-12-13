@@ -16,7 +16,10 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cross_build_paths import normalize_makefile, normalize_path
+from cross_build_paths import (MAKE_ASSIGNMENT, add_makeconf_directory_roots,
+                               MAKECONF_DIR_TOKEN, RELOCATABLE_MAKE_PATHS,
+                               normalize_makefile, normalize_path,
+                               normalize_search_path)
 from native_package_current import native_package_names
 
 VARIABLES = (
@@ -41,15 +44,6 @@ RESERVED_MAKE_VARIABLES = {
     'MAKEFILE', 'MAKEOBJDIR', 'MAKEOBJDIRPREFIX', 'PKGNAME_REQD', '_MAKEVARS_MK',
     'EMBERBSD_NATIVE_TOOLSET_VERIFIED', 'EMBERBSD_KEY_QUERY',
 }
-RELOCATABLE_MAKE_PATHS = {
-    'WRKOBJDIR', 'PACKAGES', 'DISTDIR',
-    'EMBERBSD_CROSS_TOOLS', 'EMBERBSD_CROSS_SYSROOT',
-    'EMBERBSD_CACHE_ROOT', 'BUILD_ROOT', 'NATIVE_TOOLSET_MAKECONF',
-    'HOST_MAKECONF', 'SDK_SOURCE', 'CROSS_HOST_PREFIX', 'HOST_PREFIX',
-    'EMBERBSD_BUILD_ROOT', 'EMBERBSD_HOST_MAKECONF', 'EMBERBSD_NATIVE_TOOLSET_MAKECONF',
-    'EMBERBSD_SDK_SOURCE', 'EMBERBSD_CROSS_HOST_PREFIX', 'EMBERBSD_HOST_PREFIX',
-}
-MAKE_ASSIGNMENT = re.compile(r'^\s*([A-Za-z0-9_+./-]+)\s*(\?=|\+=|:=|!=|=)(.*)$')
 
 
 class ExportError(ValueError):
@@ -257,6 +251,8 @@ class Exporter:
             roots[str(path)] = token
             resolved = Path(value).resolve()
             roots[str(resolved)] = token
+        makeconf = str(Path(getattr(self.args, 'makeconf', self.makeconf)).absolute())
+        add_makeconf_directory_roots(makeconf, roots)
         return roots
 
     def _config_path_roots(self):
@@ -281,19 +277,10 @@ class Exporter:
 
     def normalize_make_statements(self, text, roots, *, config_roots=None):
         """Normalize path-only assignments without masking unrelated paths."""
-        result = []
-        for line in normalize_makefile(text, roots, config_roots=config_roots):
-            match = MAKE_ASSIGNMENT.match(line)
-            if match and match.group(1) in RELOCATABLE_MAKE_PATHS:
-                if match.group(3).strip().startswith('/'):
-                    line = match.group(1) + match.group(2) + '@' + match.group(1) + '@'
-            elif (config_roots and match and
-                  match.group(1) not in {'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE',
-                                         'PLIST_SRC', 'LOCALPATCHES'} and
-                  not match.group(1).startswith('FILESDIR.')):
-                line = normalize_path(line, config_roots)
-            result.append(line)
-        return result
+        return normalize_makefile(
+            text, roots, config_roots=config_roots, relocatable_variables=RELOCATABLE_MAKE_PATHS,
+            config_exclusions={'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE',
+                               'PLIST_SRC', 'LOCALPATCHES'})
 
     def normalized_text(self, value):
         """Normalize only known build roots embedded in a Make value."""
@@ -304,7 +291,6 @@ class Exporter:
         # Keep explicit paths embedded in flags or recipe inputs significant.
         if key in ('HOME', 'TMPDIR') and value == self.environment.get(key) and os.path.isabs(value):
             return '@' + key + '@'
-        text = normalize_path(self.normalized_text(value), self.config_path_roots)
         if key in ('PATH', '_PATH_ORIG'):
             selected = {}
             for name, argument, resolved in (
@@ -313,8 +299,10 @@ class Exporter:
                 token = '@' + name + '@'
                 selected[str(Path(argument).absolute().parent)] = token
                 selected[str(resolved.parent)] = token
-            text = normalize_path(text, selected)
-        return text
+            roots = {**self.path_roots, **self.config_path_roots, **selected}
+            ambient = self.environment.get('PATH', '').split(os.pathsep)
+            return normalize_search_path(value, roots, keep=selected, ambient=ambient)
+        return normalize_path(self.normalized_text(value), self.config_path_roots)
 
     def normalized_environment_assignments(self, value):
         """Normalize values that pkgsrc passes as recursive environment."""
@@ -502,13 +490,13 @@ class Exporter:
 
     def inputs(self, package, metadata):
         directory = self.root / package
-        paths = set()
         logical_names = {}
         missing = []
-        # Hash loaded includes, including shared recipe fragments and mk.conf.
-        for value in shlex.split(metadata['.MAKE.MAKEFILES']):
-            paths.add((directory / value).resolve(strict=True))
-        if not paths:
+        # bmake can include a profile fragment with any file extension.
+        loaded = {(directory / value).resolve(strict=True)
+                  for value in shlex.split(metadata['.MAKE.MAKEFILES'])}
+        paths = loaded.copy()
+        if not loaded:
             raise ExportError('bmake did not report loaded makefiles')
         for path in directory.iterdir():
             if path.is_file():
@@ -540,14 +528,18 @@ class Exporter:
                             variable + '/' + path.relative_to(tree).as_posix())
         records = []
         for path in sorted(paths):
-            make_input = (path.name in ('Makefile', 'mk.conf') or path.suffix == '.mk' or
-                          path.name.endswith('.mk.conf'))
+            make_input = (path in loaded or path.name in ('Makefile', 'mk.conf') or
+                          path.suffix == '.mk' or path.name.endswith('.mk.conf'))
             checksum = self.normalized_make_digest(path) if make_input else self.file_digest(path)
             try:
                 name = path.relative_to(self.root).as_posix()
             except ValueError:
-                # External paths remain private. Their content still binds the lock.
-                name = 'external:' + checksum
+                # Keep relative names for profile fragments. Hide other external paths.
+                portable = self.normalized_text(path)
+                if path in loaded and portable.startswith(MAKECONF_DIR_TOKEN + '/'):
+                    name = 'external:' + portable
+                else:
+                    name = 'external:' + checksum
             records.append([name, checksum])
             for logical in sorted(logical_names.get(path, ())):
                 records.append([logical, checksum])

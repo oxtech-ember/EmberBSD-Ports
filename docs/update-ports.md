@@ -86,14 +86,29 @@ Completed queries keep their results. For a shared pkgsrc export, pass
 the revision from its receipt. The exporter validates the full receipt, while
 package input keys cover only selected recipes and their effective metadata.
 
+The graph exporter and cross-bulk input key use the shared
+`scripts/cross_build_paths.py` normalizer and path variable names.
 The exporter normalizes declared storage paths such as `WRKOBJDIR`,
 `PACKAGES`, `DISTDIR`, `EMBERBSD_BUILD_ROOT` and `EMBERBSD_CACHE_ROOT`.
 The default object directory and a literal absolute `WRKOBJDIR` in
 `MAKECONF` share package keys. Expressions and recipe rules stay in the key.
 It recognizes the selected SDK source, host prefix, cross tools, sysroot
-and Make configuration files. Inherited `HOME` and `TMPDIR` locations do
-not identify a developer's build. Explicit recipe inputs retain their
-meaning. The exporter does not infer arbitrary parent roots.
+and Make configuration files. It also treats the directory containing the
+selected `MAKECONF` as a declared root for loaded sibling makefiles. The
+exact `MAKECONF` file keeps its more specific token. Both roots use the
+resolved directory so symlinked checkouts retain the same keys.
+The digest includes effective settings. A comment in an included file
+leaves the key unchanged.
+
+Known roots use their longest matching path. Other external makefiles retain
+their absolute path identity and content hash. The input key names an unknown
+external path by the first 16 hexadecimal digits of its SHA256.
+The graph exporter records only ambient `PATH` entries under declared roots
+or beside its selected `bmake` and `pkg_admin`. Ambient entries such as a
+developer's Homebrew directory do not identify the graph. A recursive path
+selected by pkgsrc remains an input because it selects build tools. Inherited
+`HOME` and `TMPDIR` locations do not identify a developer's build. Explicit
+recipe inputs retain their meaning.
 
 Makefile comments, blank lines, `MAKE_JOBS` and `.MAKEFLAGS` job counts
 do not change package keys. The key keeps `MAKE_JOBS_SAFE`, compiler

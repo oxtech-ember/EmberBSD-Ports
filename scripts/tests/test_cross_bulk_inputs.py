@@ -3,6 +3,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 """Check which recipe and shared makefile changes keep the cross-bulk recipe digest."""
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
@@ -35,7 +36,7 @@ def fixture(root):
     (recipe / 'files/demo.sh').write_text('#!/bin/sh\n')
 
 
-def digest(root, conf, wrkdir, revision='4', **override):
+def digest(root, conf, wrkdir, revision='4', process_path=None, **override):
     recipe = root / 'cat/demo'
     base = root.parent
     host = base / 'sdk/host'
@@ -64,9 +65,12 @@ def digest(root, conf, wrkdir, revision='4', **override):
         'PKGNAME': 'demo-1.0nb' + revision, '.CURDIR': str(recipe)}
     values.update(override)
     stdin = '\n'.join(values[name] for name in NAMES.split()) + '\n'
+    env = dict(os.environ)
+    if process_path is not None:
+        env['PATH'] = process_path
     result = subprocess.run([sys.executable, '-B', '-E', '-S', str(script), '--pkgsrc', str(root),
                              '--wrkdir', str(wrkdir), '--names', NAMES],
-                            input=stdin, capture_output=True, text=True)
+                            input=stdin, capture_output=True, text=True, env=env)
     if override.get('expect_error'):
         return result
     assert result.returncode == 0, result.stderr
@@ -85,7 +89,8 @@ with tempfile.TemporaryDirectory() as temp:
     temp = Path(temp)
     root = temp / 'export-a/pkgsrc'
     fixture(root)
-    conf = temp / 'mk.conf'
+    conf = temp / 'makeconf-a/mk.conf'
+    conf.parent.mkdir()
     conf.write_text('MAKE_JOBS?=\t4\n')
     (root.parent / 'sdk/host/bin').mkdir(parents=True)
     (root.parent / 'sdk/host/bin/democc').write_text('#!/bin/sh\necho "demo clang 1.0 at ' +
@@ -139,6 +144,7 @@ with tempfile.TemporaryDirectory() as temp:
     other_conf = temp / 'other/mk.conf'
     other_conf.parent.mkdir(parents=True)
     other_conf.write_text('MAKE_JOBS?=\t16\n')
+    other_original = other_conf.read_text()
     (other.parent / 'sdk/host/bin').mkdir(parents=True)
     (other.parent / 'sdk/host/bin/democc').write_text('#!/bin/sh\necho "demo clang 1.0 at ' +
                                                        str(other.parent / 'sdk/sysroot') + '"\n')
@@ -146,6 +152,64 @@ with tempfile.TemporaryDirectory() as temp:
     other_work = temp / 'other/objects/cat/demo/work'
     other_work.mkdir(parents=True)
     assert digest(other, other_conf, other_work) == base
+
+    # Inherited system PATH entries do not change keys when the selected tool
+    # is resolved from a declared host prefix.
+    host_bin = str(root.parent / 'sdk/host/bin')
+    path_a = host_bin + ':/usr/bin:/opt/homebrew/bin'
+    path_b = host_bin + ':/usr/bin:/opt/other-prefix/bin'
+    assert digest(root, conf, work, process_path='/usr/bin:/opt/homebrew/bin', PATH=path_a) == \
+        digest(root, conf, work, process_path='/usr/bin:/opt/other-prefix/bin', PATH=path_b)
+
+    # Real bmake resolves MAKECONF siblings through .PARSEDIR. Their content
+    # keys stay stable when both source and configuration roots move.
+    bmake = os.environ.get('EMBERBSD_BMAKE') or shutil.which('bmake')
+    if bmake:
+        makefile_list = []
+        for export, config in ((root, conf), (other, other_conf)):
+            config.parent.mkdir(parents=True, exist_ok=True)
+            (config.parent / 'EMBERBSD-DEFAULTS-MK.CONF').write_text('DEFAULT_SENTINEL=yes\n')
+            (config.parent / 'EMBERBSD-COMMON-TOOLS-MK.CONF').write_text(
+                '.include "${.PARSEDIR}/EMBERBSD-DEFAULTS-MK.CONF"\nCOMMON_SENTINEL=yes\n')
+            (config.parent / 'native-tools.mk').write_text(
+                '.include "${.PARSEDIR}/EMBERBSD-COMMON-TOOLS-MK.CONF"\nNATIVE_SENTINEL=yes\n')
+            config.write_text('.include "${.PARSEDIR}/native-tools.mk"\n')
+            query = export / 'cat/demo/query.mk'
+            query.write_text('.include "${MAKECONF}"\n')
+            result = subprocess.run([bmake, '-C', str(export / 'cat/demo'), '-f', 'Makefile',
+                                     '-f', str(query), 'MAKECONF=' + str(config),
+                                     '-V', '.MAKE.MAKEFILES'], capture_output=True, text=True, check=True)
+            makefile_list.append(result.stdout.strip().split())
+        assert makefile_list[0] != makefile_list[1]
+        first_bmake = digest(root, conf, work, **{'.MAKE.MAKEFILES': ' '.join(makefile_list[0])})
+        second_bmake = digest(other, other_conf, other_work,
+                              **{'.MAKE.MAKEFILES': ' '.join(makefile_list[1])})
+        assert first_bmake == second_bmake, (makefile_list, first_bmake, second_bmake)
+        (conf.parent / 'EMBERBSD-DEFAULTS-MK.CONF').write_text('# Note\nDEFAULT_SENTINEL=yes\n')
+        assert digest(root, conf, work, **{'.MAKE.MAKEFILES': ' '.join(makefile_list[0])}) == first_bmake
+        (conf.parent / 'EMBERBSD-DEFAULTS-MK.CONF').write_text('DEFAULT_SENTINEL=no\n')
+        assert digest(root, conf, work, **{'.MAKE.MAKEFILES': ' '.join(makefile_list[0])}) != first_bmake
+        conf.write_text(original)
+        other_conf.write_text(other_original)
+        (root / 'cat/demo/query.mk').unlink()
+        (other / 'cat/demo/query.mk').unlink()
+    else:
+        print('SKIP: set EMBERBSD_BMAKE or install bmake to check .PARSEDIR relocation')
+    outside_one = temp / 'external-one/shared.mk'
+    outside_two = temp / 'external-two/shared.mk'
+    outside_one.parent.mkdir()
+    outside_two.parent.mkdir()
+    outside_one.write_text('OUTSIDE=yes\n')
+    outside_two.write_text('OUTSIDE=yes\n')
+    assert digest(root, conf, work, **{'.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' +
+                                           str(conf) + ' ' + str(outside_one)}) != digest(
+        root, conf, work, **{'.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' +
+                                 str(conf) + ' ' + str(outside_two)})
+    outside_one.write_text('OUTSIDE=no\n')
+    assert digest(root, conf, work, **{'.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' +
+                                           str(conf) + ' ' + str(outside_one)}) != digest(
+        root, conf, work, **{'.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' +
+                                 str(conf) + ' ' + str(outside_two)})
 
     # A comment or a blank line in a shared makefile (infrastructure, a
     # fragment of another recipe, MAKECONF) keeps the digest.

@@ -9,14 +9,50 @@ stay unchanged. Target runtime prefixes must not be passed as relocatable roots.
 from collections.abc import Mapping
 from functools import lru_cache
 import os
+from pathlib import Path
 import re
 
 
 _MAKE_JOBS = re.compile(r'^(?:MAKE_JOBS(?:\.[A-Za-z0-9_+./-]+)?|_EMBER_TARGET_JOBS)$')
-_MAKE_ASSIGNMENT = re.compile(r'^\s*([A-Za-z0-9_+./-]+)\s*(?:\?=|\+=|:=|!=|=)')
 _OBJECT_DIRECTORY = re.compile(r'WRKOBJDIR\s*(?:\?=|:=|=)\s*(/[^$\s\\]+)')
 _JOB_FLAG = re.compile(r'(?<!\S)-j(?:\s*\d+)?(?=\s|$)')
 _LONG_JOB_FLAG = re.compile(r'(?<!\S)--jobs(?:=|\s+)\d+(?=\s|$)')
+MAKE_ASSIGNMENT = re.compile(r'^\s*([A-Za-z0-9_+./-]+)\s*(\?=|\+=|:=|!=|=)(.*)$')
+BUILD_PATH_TOKENS = {
+    'MAKECONF': '@MAKECONF@',
+    'EMBERBSD_HOST_MAKECONF': '@HOST_MAKECONF@',
+    'EMBERBSD_NATIVE_TOOLSET_MAKECONF': '@NATIVE_TOOLSET_MAKECONF@',
+    'WRKOBJDIR': '@WRKOBJDIR@', 'DISTDIR': '@DISTDIR@',
+    'PACKAGES': '@PACKAGES@', 'PKG_DBDIR': '@PKG_DBDIR@',
+    'EMBERBSD_BUILD_ROOT': '@BUILD_ROOT@', 'BUILD_ROOT': '@BUILD_ROOT@',
+    'EMBERBSD_HOST_PREFIX': '@HOST_PREFIX@', 'HOST_PREFIX': '@HOST_PREFIX@',
+    'EMBERBSD_CROSS_HOST_PREFIX': '@HOST_PREFIX@', 'CROSS_HOST_PREFIX': '@HOST_PREFIX@',
+    'EMBERBSD_CROSS_SYSROOT': '@SYSROOT@', 'SYSROOT': '@SYSROOT@',
+    'EMBERBSD_CROSS_TOOLS': '@CROSS_TOOLS@',
+    'EMBERBSD_SDK_SOURCE': '@SDK_SOURCE@', 'SDK_SOURCE': '@SDK_SOURCE@',
+    'EMBERBSD_CACHE_ROOT': '@CACHE_ROOT@',
+    'EMBERBSD_NATIVE_CXX_BINDING_RECORD': '@NATIVE_CXX_BINDING_RECORD@',
+    'EMBERBSD_NATIVE_CXX_STAGE_ROOT': '@NATIVE_CXX_STAGE_ROOT@',
+    'NATIVE_TOOLSET_MAKECONF': '@NATIVE_TOOLSET_MAKECONF@',
+    'HOST_MAKECONF': '@HOST_MAKECONF@',
+    'TMPDIR': '@TMPDIR@', 'TMP': '@TMP@', 'TEMP': '@TMP@',
+}
+RELOCATABLE_MAKE_PATHS = frozenset(BUILD_PATH_TOKENS)
+MAKECONF_DIR_TOKEN = '@MAKECONF_DIR@'
+
+
+def add_makeconf_directory_roots(makeconf: str, roots: dict[str, str]) -> None:
+    """Add the selected MAKECONF parent, preserving any more specific root."""
+    if not isinstance(makeconf, str) or not os.path.isabs(makeconf):
+        return
+    directories = {os.path.dirname(os.path.normpath(makeconf)),
+                   os.path.dirname(os.path.realpath(makeconf))}
+    for directory in directories:
+        if directory != os.path.sep:
+            resolved = os.path.realpath(directory)
+            if resolved != os.path.sep:
+                roots.setdefault(directory, MAKECONF_DIR_TOKEN)
+                roots.setdefault(resolved, MAKECONF_DIR_TOKEN)
 
 
 @lru_cache(maxsize=32)
@@ -55,6 +91,33 @@ def normalize_path(value: str, roots: Mapping[str, str]) -> str:
             continue
         value = pattern.sub(lambda match: match.group(1) + token, value)
     return value
+
+
+def normalize_search_path(value: str, roots: Mapping[str, str], *, keep=(), ambient=(),
+                          exclude_roots=()) -> str:
+    """Normalize roots, drop unknown inherited entries, and retain selected additions."""
+    if not isinstance(value, str):
+        raise TypeError('search path must be text')
+    selected = {os.path.normpath(path) for path in keep if isinstance(path, str) and path}
+    inherited = {os.path.normpath(path) for path in ambient if isinstance(path, str) and path}
+    excluded = tuple(Path(path).resolve() for path in exclude_roots)
+    result = []
+    for entry in value.split(os.pathsep):
+        if not entry:
+            continue
+        if excluded:
+            try:
+                resolved = Path(entry).resolve()
+            except (OSError, RuntimeError):
+                resolved = Path(os.path.abspath(entry))
+            if any(resolved == root or root in resolved.parents for root in excluded):
+                continue
+        normalized = normalize_path(entry, roots)
+        path = os.path.normpath(entry)
+        if normalized != entry or path in selected or path not in inherited:
+            if normalized not in result:
+                result.append(normalized)
+    return os.pathsep.join(result)
 
 
 def _logical_lines(text):
@@ -115,7 +178,8 @@ def _without_job_flags(value):
 
 
 def normalize_makefile(text: str, roots: Mapping[str, str], *,
-                       config_roots: Mapping[str, str] | None = None) -> list[str]:
+                       config_roots: Mapping[str, str] | None = None,
+                       relocatable_variables=(), config_exclusions=()) -> list[str]:
     """Return significant, path-normalized Make statements.
 
     Blank and full or inline comments do not affect the result. Direct
@@ -135,7 +199,7 @@ def normalize_makefile(text: str, roots: Mapping[str, str], *,
         line = _without_make_comment(raw).strip()
         if not line:
             continue
-        assignment = _MAKE_ASSIGNMENT.match(line)
+        assignment = MAKE_ASSIGNMENT.match(line)
         if assignment and _MAKE_JOBS.fullmatch(assignment.group(1)):
             continue
         if config_roots and assignment and assignment.group(1) == 'WRKOBJDIR':
@@ -147,6 +211,16 @@ def normalize_makefile(text: str, roots: Mapping[str, str], *,
             if not line or line == '.MAKEFLAGS:':
                 continue
         line = normalize_path(line, roots)
+        if assignment:
+            name, operator, _ = assignment.groups()
+            if name in relocatable_variables:
+                # Use the declared variable as the graph token for a literal
+                # storage path that has no more specific root.
+                if line[assignment.start(3):].lstrip().startswith('/'):
+                    line = name + operator + '@' + name + '@'
+            elif (config_roots and config_roots is not roots and
+                  name not in config_exclusions and not name.startswith('FILESDIR.')):
+                line = normalize_path(line, config_roots)
         normalized.append(line)
     return normalized
 

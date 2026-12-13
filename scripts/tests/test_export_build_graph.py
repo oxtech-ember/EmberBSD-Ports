@@ -991,6 +991,67 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
                          changed['context']['shared_inputs']['makeconf'])
         self.assertEqual(baseline['context'], changed['context'])
 
+    def test_ambient_path_entries_outside_selected_roots_do_not_change_graph_key(self):
+        self.config.write_text('CFLAGS=-O2\n')
+        first = self.run_export(environment={'PATH': '/usr/bin:/opt/homebrew/bin'})
+        second = self.run_export(environment={'PATH': '/usr/bin:/opt/another-prefix/bin'})
+        self.assertEqual(first['context'], second['context'])
+        self.assertEqual(first['nodes'], second['nodes'])
+        self.packages['devel/app']['_PATH_ORIG'] = \
+            '/sdk/selected/bin:/usr/bin:/opt/homebrew/bin'
+        recursive_first = self.nodes(self.run_export(environment={
+            'PATH': '/usr/bin:/opt/homebrew/bin'}))['target:devel/app']['input_sha256']
+        self.packages['devel/app']['_PATH_ORIG'] = \
+            '/sdk/selected/bin:/usr/bin:/opt/another-prefix/bin'
+        recursive_second = self.nodes(self.run_export(environment={
+            'PATH': '/usr/bin:/opt/another-prefix/bin'}))['target:devel/app']['input_sha256']
+        self.assertEqual(recursive_first, recursive_second)
+        self.packages['devel/app']['_PATH_ORIG'] = \
+            '/sdk/other/bin:/usr/bin:/opt/another-prefix/bin'
+        recursive_selected_change = self.nodes(self.run_export(environment={
+            'PATH': '/usr/bin:/opt/another-prefix/bin'}))['target:devel/app']['input_sha256']
+        self.assertNotEqual(recursive_first, recursive_selected_change)
+
+    def test_loaded_profile_names_and_comments_do_not_bind_the_checkout(self):
+        def node(directory, data):
+            directory.mkdir(exist_ok=True)
+            self.config = directory / 'mk.conf'
+            self.config.write_text('.include "${.PARSEDIR}/EMBERBSD-DEFAULTS-MK.CONF"\n')
+            defaults = directory / 'EMBERBSD-DEFAULTS-MK.CONF'
+            defaults.write_text(data)
+            self.packages['devel/app']['.MAKE.MAKEFILES'] = shlex.join(
+                ['Makefile', str(self.config), str(defaults)])
+            return self.nodes(self.run_export())['target:devel/app']['input_sha256']
+
+        first = node(self.path / 'first', 'CFLAGS=-O2\n')
+        second = self.path / 'second'
+        self.assertEqual(first, node(second, '# local note\nCFLAGS=-O2\n'))
+        self.assertNotEqual(first, node(second, 'CFLAGS=-O3\n'))
+
+    def test_makeconf_directory_root_tracks_siblings_and_keeps_other_external_paths(self):
+        config_dir = self.path / 'selected-config'
+        config_dir.mkdir()
+        makeconf = config_dir / 'mk.conf'
+        makeconf.write_text('# configuration\n')
+        sibling = config_dir / 'native-tools.mk'
+        sibling.write_text('NATIVE_TOOLS=yes\n')
+        external = self.path / 'other-config' / 'native-tools.mk'
+        external.parent.mkdir()
+        external.write_text('NATIVE_TOOLS=yes\n')
+        exporter = object.__new__(graph.Exporter)
+        exporter.args = types.SimpleNamespace(
+            pkgsrc=self.pkgsrc, sdk_source=self.sdk_source, makeconf=makeconf,
+            bmake=self.bmake, pkg_admin=self.pkg_admin,
+            toolchain_input=None, base_input=None)
+        exporter.makeconf = makeconf.resolve()
+        exporter.bmake = self.bmake.resolve()
+        exporter.pkg_admin = self.pkg_admin.resolve()
+        roots = exporter._path_roots()
+        self.assertEqual(graph.normalize_path(str(sibling.resolve()), roots),
+                         '@MAKECONF_DIR@/native-tools.mk')
+        self.assertEqual(graph.normalize_path(str(makeconf.resolve()), roots), '@MAKECONF@')
+        self.assertEqual(graph.normalize_path(str(external.resolve()), roots), str(external.resolve()))
+
     def test_configured_symlink_roots_normalize_resolved_manifest_paths(self):
         target = self.path / 'stages/sysroot-next'
         target.mkdir(parents=True)

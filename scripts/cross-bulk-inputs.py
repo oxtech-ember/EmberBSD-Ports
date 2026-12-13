@@ -50,27 +50,14 @@ import shutil
 import shlex
 import subprocess
 import sys
-from cross_build_paths import normalize_job_value, normalize_makefile, normalize_path
+from cross_build_paths import (BUILD_PATH_TOKENS, add_makeconf_directory_roots,
+                               normalize_job_value, normalize_makefile, normalize_path,
+                               normalize_search_path)
 
 SCHEMA = 'cross-bulk-inputs-v3'
 TOKEN = '@PKGSRCDIR@'
 TREES = ('PATCHDIR', 'FILESDIR')
-PATH_ROOTS = (
-    ('MAKECONF', '@MAKECONF@'), ('EMBERBSD_HOST_MAKECONF', '@HOST_MAKECONF@'),
-    ('EMBERBSD_NATIVE_TOOLSET_MAKECONF', '@NATIVE_TOOLSET_MAKECONF@'),
-    ('WRKOBJDIR', '@WRKOBJDIR@'),
-    ('DISTDIR', '@DISTDIR@'), ('PACKAGES', '@PACKAGES@'), ('PKG_DBDIR', '@PKG_DBDIR@'),
-    ('EMBERBSD_BUILD_ROOT', '@BUILD_ROOT@'),
-    ('EMBERBSD_HOST_PREFIX', '@HOST_PREFIX@'), ('EMBERBSD_CROSS_HOST_PREFIX', '@HOST_PREFIX@'),
-    ('EMBERBSD_CROSS_SYSROOT', '@SYSROOT@'), ('SYSROOT', '@SYSROOT@'),
-    ('EMBERBSD_CROSS_TOOLS', '@CROSS_TOOLS@'), ('EMBERBSD_SDK_SOURCE', '@SDK_SOURCE@'),
-    ('EMBERBSD_CACHE_ROOT', '@CACHE_ROOT@'),
-    ('EMBERBSD_NATIVE_CXX_BINDING_RECORD', '@NATIVE_CXX_BINDING_RECORD@'),
-    ('EMBERBSD_NATIVE_CXX_STAGE_ROOT', '@NATIVE_CXX_STAGE_ROOT@'),
-    ('TMPDIR', '@TMPDIR@'),
-    ('TMP', '@TMP@'), ('TEMP', '@TMP@'),
-)
-PATH_STORAGE_VARIABLES = frozenset({name for name, _ in PATH_ROOTS} |
+PATH_STORAGE_VARIABLES = frozenset(BUILD_PATH_TOKENS.keys() |
                                    {'CCACHE_DIR', 'CCACHE_BASEDIR', 'WRKDIR'})
 JOB_VARIABLES = re.compile(r'^MAKE_JOBS(?:\.[A-Za-z0-9_+./-]+)?$')
 MAKEFILE_NAME = re.compile(r'^(?:Makefile.*|.*\.mk)$')
@@ -102,7 +89,7 @@ def path_roots(values, pkgsrc, given, work, wrkdir):
         roots[str(work)] = '@WRKDIR@'
     if wrkdir:
         roots[os.path.abspath(wrkdir)] = '@WRKDIR@'
-    for name, token in PATH_ROOTS:
+    for name, token in BUILD_PATH_TOKENS.items():
         value = values.get(name, '')
         if not value or not os.path.isabs(value):
             continue
@@ -110,6 +97,7 @@ def path_roots(values, pkgsrc, given, work, wrkdir):
         roots[path] = token
         real = os.path.realpath(path)
         roots[real] = token
+    add_makeconf_directory_roots(values.get('MAKECONF', ''), roots)
     # A native LOCALBASE follows its declared host prefix above. Other
     # runtime prefixes and arbitrary compiler input paths remain significant.
     # Only the first word of the command is verified as a tool below.
@@ -307,17 +295,9 @@ def digest_inputs(pkgsrc, wrkdir, values):
         if name in PATH_STORAGE_VARIABLES or JOB_VARIABLES.fullmatch(name):
             continue
         if name == 'PATH':
-            kept = []
-            for entry in value.split(':'):
-                if not entry:
-                    continue
-                try:
-                    generated = work is not None and inside(Path(entry).resolve(), work)
-                except OSError:
-                    generated = False
-                if not generated:
-                    kept.append(entry)
-            value = ':'.join(kept)
+            value = normalize_search_path(value, roots,
+                                          ambient=os.environ.get('PATH', '').split(os.pathsep),
+                                          exclude_roots=(work,) if work is not None else ())
         if name == 'MAKE_FLAGS':
             value = normalize_job_value(value)
         # Runtime PREFIX is a target-visible install path and remains literal.
