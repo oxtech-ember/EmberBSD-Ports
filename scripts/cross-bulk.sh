@@ -1032,6 +1032,7 @@ stage_supervise()
     done
     set -- "$host_python" -B -E -S "$(dirname "$stage_script")/stage-context-supervisor.py" \
         --sdk-source "$sdk_source" --locks "$stage_json" --manifest "$stage_manifest" \
+        --packages "${packages%/All}" --native-packages "$native_packages" \
         "$@" --bulk -- "$stage_shell" "$stage_script" "$stage_mode" "$list" "$state"
     if [ "$stage_mode" = build ]; then
         # A signal to the state owner must reach its trap while the supervisor runs.
@@ -3306,7 +3307,6 @@ build()
         fi
     fi
     shared_pairs_configure
-    trash_init
     deleter_pid=
     job=0
     # The native nodes that a target package needs as a tool.
@@ -3329,6 +3329,7 @@ build()
         stage_supervise build "$state/order"
         return $?
     fi
+    trash_init
     if [ -n "$trash" ]; then
         deleter $$ < /dev/null > /dev/null 2>&1 &
         deleter_pid=$!

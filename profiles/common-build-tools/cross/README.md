@@ -996,10 +996,30 @@ of one ABI. The SDK and Ports use the following defaults.
 
 Set the cache root in the environment to select another volume. An explicit
 `WRKOBJDIR`, `DISTDIR` or `PACKAGES` takes precedence. Use separate roots
-lists and state directories for projects. Use one writer per locked work
-directory and prefix. A successful package retires its temporary work.
+lists and state directories for projects.
 Keep the shared archives and compiler cache. Do not copy mutable CMake or
 Ninja state between hosts. A changed toolchain requires new prepared commands.
+
+### Shared object and package output locks
+
+The stage supervisor uses the SDK's `ContextLocks` for selected object and
+package roots. It reads `WRKOBJDIR` from the existing stage plan. Target
+nodes use `PACKAGES`. Native nodes use the separate native package directory.
+An empty `WRKOBJDIR` selects the parent of the recipe's work directory.
+
+The supervisor resolves symbolic links and holds the locks until all workers
+exit. A second build with a different `STATE` that needs either root exits
+with status 75 before writing packages. Retry after the first build finishes.
+Keep the lock files in place. The SDK reuses them on the next run.
+
+Workers in the same build run in parallel. Independent builds can run at
+the same time when they use separate output roots. Use local storage with
+advisory file locks. Check contention with the selected SDK tools.
+
+```sh
+"$HOST_PYTHON" -IBS scripts/tests/cross-bulk-shared-output-lock.py \
+    --bmake "$BMAKE" --host-python "$HOST_PYTHON" --sdk-source "$SDK"
+```
 
 ## ccache
 
@@ -1209,6 +1229,8 @@ reports a decision, also for `preserve-and-stop`. A revision change reports
 `same` decision; `--explain` does not.
 
 `python3 scripts/tests/test_cross_bulk_inputs.py` checks the digest.
+Set `EMBERBSD_BMAKE=/absolute/bmake` to run its real `.PARSEDIR`
+relocation check. Otherwise it uses `bmake` from `PATH` or skips that check.
 `scripts/tests/test_cross_bulk_inputs_export.py` checks real recipes (Python,
 Mesa, Qtbase, LMDB) in a scratch export that `CROSS_BULK_TEST_PKGSRC` and
 `CROSS_BULK_TEST_MAKECONF` name; the test edits recipe files and restores them.

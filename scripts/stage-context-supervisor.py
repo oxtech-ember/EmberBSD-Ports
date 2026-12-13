@@ -40,6 +40,8 @@ def main():
     p.add_argument('--sdk-source', required=True, type=Path)
     p.add_argument('--locks', required=True, type=Path)
     p.add_argument('--bulk', action='store_true')
+    p.add_argument('--packages', help='target package output root')
+    p.add_argument('--native-packages', help='native package output root')
     p.add_argument('--manifest', type=Path)
     p.add_argument('--prefix-database', action='append', default=[],
                    help='package database whose prefix the stage reads')
@@ -51,42 +53,72 @@ def main():
         p.error('an absolute selected command is required')
     sys.path.insert(0, str(a.sdk_source / 'src'))
     from emberbsd_sdk import jsonio, paths, process
-    from emberbsd_sdk.errors import ProcessOwnershipError
+    from emberbsd_sdk.errors import ProcessOwnershipError, SDKError
 
     spec = jsonio.read_json(str(a.locks))
     if not isinstance(spec, list) or not spec:
         raise ValueError('stage lock list is empty or invalid')
-    groups = {}
-    work_roots = {}
+    # Use the same metadata as the workers. No extra bmake queries or
+    # inherited lock descriptors are needed for a second STATE.
+    declared_roots = {}
+    stages = []
+    package_roots = set()
+    if a.bulk and (not a.packages or not a.native_packages):
+        p.error('--bulk requires both package output roots')
     for entry in spec:
         if not isinstance(entry, dict) or set(entry) not in (
                 {'root', 'work'}, {'root', 'work', 'node'}):
             raise ValueError('invalid stage lock entry')
-        declared_root = paths.canonical_new(entry['root'])
+        raw = entry['root']
+        if raw not in declared_roots:
+            declared_roots[raw] = paths.canonical_new(raw)
+        declared_root = declared_roots[raw]
+        if a.bulk:
+            native = entry.get('node', '').endswith('@native')
+            package_roots.add(a.native_packages if native else a.packages)
         value = entry['work']
         work = paths.canonical_new(value)
         if not Path(work).is_relative_to(Path(declared_root)) or work == declared_root:
             raise ValueError('stage path is outside its lock root')
-        parent = Path(work).parent
-        parent.mkdir(parents=True, exist_ok=True)
-        root = paths.canonical_existing(str(parent))
-        paths.real_directory(root)
-        work = paths.canonical_new(value)
-        if os.path.lexists(value):
-            paths.real_directory(value)
-        if Path(work).parent != Path(root) or not Path(work).is_relative_to(Path(declared_root)):
-            raise ValueError('stage path changed while resolving its lock root')
-        previous_root = work_roots.setdefault(work, root)
-        if previous_root != root:
-            raise ValueError('same stage has different lock roots')
-        groups.setdefault(root, set()).add(work)
+        stages.append((declared_root, value, work))
 
+    outputs = set(declared_roots.values()) if a.bulk else set()
+    outputs.update(paths.canonical_new(path) for path in package_roots)
     interrupted = []
     def on_signal(number, _frame):
         interrupted.append(number)
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, on_signal)
     with ExitStack() as stack:
+        for root in sorted(outputs):
+            if root == os.path.sep:
+                raise ValueError('the filesystem root cannot be a build output')
+            Path(root).mkdir(parents=True, exist_ok=True)
+            paths.real_directory(root)
+            try:
+                stack.enter_context(process.ContextLocks([root], root))
+            except SDKError as exc:
+                if not isinstance(exc.__cause__, BlockingIOError):
+                    raise
+                print(f'shared output is already in use: {root}', file=sys.stderr)
+                return 75
+        # Only the output owner can create per-package directories.
+        groups = {}
+        work_roots = {}
+        for declared_root, value, work in stages:
+            parent = Path(work).parent
+            parent.mkdir(parents=True, exist_ok=True)
+            root = paths.canonical_existing(str(parent))
+            paths.real_directory(root)
+            work = paths.canonical_new(value)
+            if os.path.lexists(value):
+                paths.real_directory(value)
+            if Path(work).parent != Path(root) or not Path(work).is_relative_to(Path(declared_root)):
+                raise ValueError('stage path changed while resolving its lock root')
+            previous_root = work_roots.setdefault(work, root)
+            if previous_root != root:
+                raise ValueError('same stage has different lock roots')
+            groups.setdefault(root, set()).add(work)
         for root in sorted(groups):
             stack.enter_context(process.ContextLocks(sorted(groups[root]), root))
         env = os.environ.copy()
