@@ -77,6 +77,12 @@ while [ "\$#" -gt 0 ]; do
     esac
 done
 pkg=\${dir##*/}
+if [ "\$pkg" = pkg_install ] && [ "\$target" = show-var ]; then
+    echo "\$varname" >> "\$out/selection"
+fi
+if [ -n "\${CROSS_BULK_BUILD_CONTEXT:-}" ]; then
+    echo 'Controller metadata reached a package query' >> "\$out/errors"
+fi
 # The cached package queries of cross-bulk end with .CURDIR. The stage
 # configure check parses the package separately, without the cache.
 case "\$target:\$varnames" in
@@ -171,12 +177,17 @@ bulk()
 {
     : > "$out/calls"
     : > "$out/main"
+    : > "$out/selection"
     env BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/config/main/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=4 CROSS_BULK_JOBS=2 \
         CROSS_BULK_TEST_ENV=base "$@" \
         sh "$ports/scripts/cross-bulk.sh" selected-build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 ||
         fail "build: $(cat "$out/build.log")"
     [ ! -s "$out/errors" ] || fail "$(cat "$out/errors")"
+    for field in EMBERBSD_NATIVE_TOOLSET_VERIFIED NATIVE_PKG_ADD_CMD WRKOBJDIR; do
+        [ "$(grep -cx "$field" "$out/selection")" = 1 ] ||
+            fail "expected one controller query for $field"
+    done
 }
 # The packages that a run parsed; the number of queries is not the contract.
 parsed() { grep ' show-vars$' "$out/calls" | cut -d ' ' -f 1 | sort -u | tr '\n' ' '; }

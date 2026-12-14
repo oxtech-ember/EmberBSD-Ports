@@ -132,6 +132,14 @@ registered file must match its recorded checksum. A mismatch is an error.
 
 ### Repeat builds
 
+The controller selects the SDK and reads the target and native settings once
+per build. The process under the stage locks uses the same settings.
+Each new build still checks the export and resolves the package dependencies.
+
+Keep logs and timing files outside the directory that contains `MAKECONF`.
+Ports checks that directory for new optional includes. A new file there
+can cause another recipe query even when the recipe did not change.
+
 Ports keeps one local record per installation, package base and role in
 `PACKAGES/provider-interfaces`. Builds that share this package store can use
 the same records across state directories. These records stay out of S3.

@@ -86,7 +86,7 @@ if [ "$mode" = selected-build ] &&
     { [ "$list" = "$state/order" ] || [ -n "${CROSS_BULK_SUPERVISED:-}" ]; }; then
     mode=build
 fi
-# Only dependency workers may inherit the controller's selected stage Python.
+# Dependency workers and the locked build use the controller's stage Python.
 stage_python_context=
 if [ "$mode" = deps ]; then stage_python_context=${CROSS_BULK_STAGE_HOST_PYTHON:-}; fi
 unset CROSS_BULK_STAGE_HOST_PYTHON
@@ -108,7 +108,8 @@ unset CROSS_BULK_STAGE_LOCKS
 unset CROSS_BULK_RECEIPT_ROOT CROSS_BULK_RECEIPT_NAME CROSS_BULK_RECEIPT_ARCHIVE
 # CPU capacity and the worker limit control scheduling. Keep them out
 # of recipe queries and their environment identity.
-unset scheduler_cpus scheduler_jobs
+unset scheduler_cpus scheduler_jobs cpus
+cpus=
 scheduler_cpus=${CROSS_BULK_CPUS:-}
 scheduler_jobs=${CROSS_BULK_JOBS:-}
 unset CROSS_BULK_CPUS CROSS_BULK_JOBS
@@ -148,6 +149,27 @@ if [ -n "${CROSS_BULK_SUPERVISED:-}" ]; then
     stage_supervised=yes
     unset CROSS_BULK_SUPERVISED
 fi
+# A controller hands its selection to the process that runs under the
+# stage locks. A lock manifest alone carries no configuration.
+build_prepared=no
+if [ "$stage_supervised" = yes ] && [ "$mode" = build ] && [ -n "${CROSS_BULK_BUILD_CONTEXT:-}" ]; then
+    if ! {
+        IFS= read -r host_python && IFS= read -r sdk_source && IFS= read -r native &&
+        IFS= read -r cpus && IFS= read -r real_pkg_add && IFS= read -r target_pkg_info &&
+        IFS= read -r target_settings && IFS= read -r target_database && IFS= read -r wrkobj &&
+        IFS= read -r native_database && IFS= read -r native_pkg_info && IFS= read -r packages &&
+        ! IFS= read -r extra
+    } <<CONTEXT
+$CROSS_BULK_BUILD_CONTEXT
+CONTEXT
+    then
+        echo 'Invalid build controller metadata' >&2
+        exit 2
+    fi
+    build_prepared=yes
+    stage_python_context=$host_python
+fi
+unset CROSS_BULK_BUILD_CONTEXT
 state_lock_acquire()
 {
     mkdir -p "$state"
@@ -820,7 +842,8 @@ order()
         invalidate_changed_options || return 1
         rm -rf "$cache/graph"
     fi
-    jobs=${scheduler_jobs:-$(host_cpus)}
+    [ -n "$scheduler_jobs" ] || host_cpus
+    jobs=${scheduler_jobs:-$cpus}
     count CROSS_BULK_JOBS "$jobs"
     q=$state/order-query
     rm -rf "$q"
@@ -1086,7 +1109,8 @@ fetch()
     crossfed=$(awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$state/edges" | sort -u)
     # selected-build already lets each package fetch its sources. This
     # explicit prefetch groups overlapping distinfo entries in one worker.
-    limit=${scheduler_jobs:-$(host_cpus)}
+    [ -n "$scheduler_jobs" ] || host_cpus
+    limit=${scheduler_jobs:-$cpus}
     count CROSS_BULK_JOBS "$limit"
     queue=$(mktemp -d "$state/fetch.XXXXXXXX") || return 1
     : > "$queue/inputs"
@@ -1309,6 +1333,9 @@ stage_supervise()
         "$@" --bulk -- "$stage_shell" "$stage_script" "$stage_mode" "$list" "$state"
     if [ "$mode" = build ]; then
         # A signal to the state owner must reach its trap while the supervisor runs.
+        CROSS_BULK_BUILD_CONTEXT=$(printf '%s\n' "$host_python" "$sdk_source" "$native" \
+            "$cpus" "$real_pkg_add" "$target_pkg_info" "$target_settings" "$target_database" \
+            "$wrkobj" "$native_database" "$native_pkg_info" "${packages%/All}") \
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
             CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" \
             CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" < /dev/null &
@@ -1339,6 +1366,8 @@ stage_supervise()
 # CROSS_BULK_JOBS. CROSS_BULK_CPUS overrides the SDK's detected CPU count.
 host_cpus()
 {
+    # Order and build can run in the same selected-build controller.
+    [ -z "$cpus" ] || return 0
     set --
     [ -z "$scheduler_cpus" ] || set -- --jobs "$scheduler_cpus"
     if [ -z "${host_python:-}" ] || [ -z "${sdk_source:-}" ]; then
@@ -1356,12 +1385,11 @@ host_cpus()
     fi
     case "$host_python" in /*) ;; *) echo 'EMBERBSD_HOST_PYTHON is not an absolute selected tool path' >&2; exit 2 ;; esac
     case "$sdk_source" in /*) ;; *) echo 'EMBERBSD_SDK_SOURCE is not an absolute SDK source path' >&2; exit 2 ;; esac
-    n=$("$host_python" -B -E -S "$sdk_source/scripts/resolve-jobs.py" "$@") || {
+    cpus=$("$host_python" -B -E -S "$sdk_source/scripts/resolve-jobs.py" "$@") || {
         echo 'The SDK could not resolve the available CPU count' >&2
         exit 2
     }
-    count SDK_CPU_COUNT "$n"
-    echo "$n"
+    count SDK_CPU_COUNT "$cpus"
 }
 
 count()
@@ -1509,7 +1537,6 @@ dev_of()
 trash_init()
 {
     trash=
-    wrkobj=$(var pkgtools/pkg_install WRKOBJDIR)
     case "$wrkobj" in /?*) ;; *) return 0 ;; esac
     mkdir -p "$wrkobj/.cross-bulk-trash" 2> /dev/null || return 0
     trash=$(CDPATH= cd -- "$wrkobj/.cross-bulk-trash" && pwd -P) || trash=
@@ -2049,7 +2076,6 @@ project_binary_graph()
         echo 'Binary graph projection skipped: package selection could not be verified' >> "$state/logs/binary-projection.log"
         return 0
     fi
-    [ "$stage_supervised" = yes ] || return 0
     # An SDK wave keeps edges to consumers outside its order. Keep that
     # context when no installed target can remove a build dependency.
     [ -s "$run/binary-candidates.tsv" ] || return 0
@@ -3296,8 +3322,7 @@ package_install_one()
     clean=clean
     stage_local=yes
     job=1
-    host_cpus > "$run/cpu-capacity"
-    cpus=$(cat "$run/cpu-capacity")
+    host_cpus
     make_jobs=$cpus
     # These selections share the same recipe and query context. Read them
     # in one parse per process instead of four, without persisting a cache.
@@ -3512,19 +3537,26 @@ package_install_one()
 
 # Rank ready nodes by the length of their longest remaining downstream
 # chain. The original topological order breaks ties. This only changes
-# dispatch priority; ready() still checks every dependency and failure.
+# dispatch priority. Mark archive leaves in the same pass. An SDK wave
+# can have consumers outside its order, so use the full edge set.
 dispatch_order()
 {
-    awk 'FILENAME == ARGV[1] { if ($1 != $2) children[$1] = children[$1] " " $2; next }
+    awk -v mode="$bulk_command" '
+         FILENAME == ARGV[1] {
+             if ($1 != $2) children[$1] = children[$1] " " $2
+             present[$2] = 1
+             next
+         }
          { node[++n] = $1 }
          END {
              for (i=n; i>0; i--) {
                  p=node[i]; k=split(children[p], deps, " ")
                  for (j=1; j<=k; j++) if (deps[j] != "" && depth[deps[j]] + 1 > depth[p])
                      depth[p] = depth[deps[j]] + 1
-                 print depth[p]+0, i, p
+                 leaf = mode == "build" && (p in present) && children[p] == ""
+                 print depth[p]+0, i, p, (leaf ? "yes" : "no")
              }
-         }' "$build_edges" "$build_order" | LC_ALL=C sort -k1,1nr -k2,2n | awk '{print $3}'
+         }' "$build_edges" "$build_order" | LC_ALL=C sort -k1,1nr -k2,2n | awk '{print $3, $4}'
 }
 
 # A target update needs only the target readers to park. A native
@@ -3576,7 +3608,7 @@ worker_clock()
     fi
 }
 
-# Print "R PATH" for up to $1 packages whose dependencies are all done and
+# Print "R PATH PACKAGE_ONLY" for up to $1 packages with all dependencies done and
 # "B PATH DEP" for packages with a failed, blocked or skipped dependency.
 ready()
 {
@@ -3584,7 +3616,7 @@ ready()
         FILENAME == ARGV[4] { crossfed[$1] = 1; next }
         FILENAME == ARGV[1] { st[$1] = $2; next }
         FILENAME == ARGV[2] { if ($1 != $2) deps[$2] = deps[$2] " " $1; next }
-        { order[++n] = $1; listed[$1] = 1 }
+        { order[++n] = $1; listed[$1] = $2 }
         END {
             for (i = 1; i <= n; i++) {
                 p = order[i]
@@ -3598,7 +3630,10 @@ ready()
                     if (s != "done" && (d[j] in listed)) wait = 1
                 }
                 if (bad != "") { print "B", p, bad; st[p] = "blocked"; continue }
-                if (!wait && started < max) { print "R", p; started++; st[p] = "running" }
+                if (!wait && started < max) {
+                    print "R", p, listed[p]
+                    started++; st[p] = "running"
+                }
             }
         }' "$run/status" "$build_edges" "$run/dispatch-order" "$run/crossfed"
 }
@@ -3612,16 +3647,22 @@ finish_worker()
 
 
 # Read the database and package commands once from each make context.
+target_fields='NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES'
+stage_target_environment=
+
 # Read the exact records, including empty values and trailing empty lines.
 build_environment()
 {
-    mk -C "$PKGSRCDIR/pkgtools/pkg_install" show-vars \
-        VARNAMES='NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR PACKAGES' \
-        < /dev/null > "$run/environment.tmp" || return 1
+    if [ -n "$stage_target_environment" ]; then
+        printf '%s' "$stage_target_environment" > "$run/environment.tmp" || return 1
+    else
+        mk -C "$PKGSRCDIR/pkgtools/pkg_install" show-vars "VARNAMES=$target_fields" \
+            < /dev/null > "$run/environment.tmp" || return 1
+    fi
     {
         IFS= read -r real_pkg_add && IFS= read -r target_pkg_info &&
         IFS= read -r target_settings && IFS= read -r target_database &&
-        IFS= read -r packages && ! IFS= read -r extra
+        IFS= read -r wrkobj && IFS= read -r packages && ! IFS= read -r extra
     } < "$run/environment.tmp" || { echo 'Unexpected target build metadata' >&2; return 1; }
     [ -n "$real_pkg_add" ] && [ -n "$target_pkg_info" ] && [ -n "$packages" ] || {
         echo 'Missing target package commands or archive directory' >&2
@@ -3642,10 +3683,7 @@ build()
         stop=0
         trap 'stop=1; : > "$state/build.lock/stop"' HUP INT TERM
     fi
-    cpu_file=$state/.cross-bulk-cpus.$$
-    host_cpus > "$cpu_file" || return 1
-    cpus=$(cat "$cpu_file")
-    rm -f "$cpu_file"
+    host_cpus
     if [ -n "$scheduler_jobs" ]; then
         workers=$scheduler_jobs
     else
@@ -3656,30 +3694,22 @@ build()
         echo "CROSS_BULK_JOBS=$workers exceeds resolved CPU capacity=$cpus" >&2
         exit 2
     fi
+    run=$state/run
+    if [ "$build_prepared" = no ]; then
+        # Validate the budget before removing an interrupted run.
+        rm -rf "$run" "$state/install.lock"
+        mkdir "$run"
+        build_environment || return 1
+        # Collect locks for the original graph. Only the locked stage
+        # can project it against the installed package database.
+        awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$state/edges" | sort -u > "$run/crossfed"
+    fi
     # Controller-side queries are serial. Package workers get the share.
     make_jobs=1
     worker_make_jobs=$(((cpus + workers - 1) / workers))
-    worker_runner=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-worker.py
-    receipt_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-package-receipt.py
-    pending_archive_tool=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-pending-archive.py
-    run=$state/run
-    # Locks and results of an interrupted run; its packages are rebuilt.
-    rm -rf "$run" "$state/install.lock"
-    mkdir "$run"
-    : > "$run/status"
-    : > "$state/reuse"
-    : > "$state/reuse-misses"
     case "$(cd "$run" && pwd -P)" in
         *[[:space:]]*) echo "The jobserver FIFO path must not contain whitespace: $run" >&2; return 2 ;;
     esac
-    build_environment || return 1
-    build_order=$state/order
-    build_edges=$state/edges
-    projected_binary_nodes=
-    project_binary_graph || return 1
-    pkg_add_wrapper "$real_pkg_add" > "$run/pkg_add"
-    chmod +x "$run/pkg_add"
-    stamp=$(date '+%Y%m%d%H%M%S')
     vars_cache=
     if [ "${CROSS_BULK_VARS_CACHE:-yes}" != no ]; then
         vars_cache=$state/vars
@@ -3704,16 +3734,29 @@ build()
             vars_cache=
         fi
     fi
+    packages=$packages/All
+    native_packages=${packages%/All}-native
+    if [ "$stage_supervised" = no ]; then
+        stage_supervise "$bulk_command" "$state/order"
+        return $?
+    fi
+    build_scripts=$(cd "$(dirname "$0")" && pwd -P) || return 1
+    worker_runner=$build_scripts/cross-bulk-worker.py
+    receipt_tool=$build_scripts/cross-bulk-package-receipt.py
+    pending_archive_tool=$build_scripts/cross-bulk-pending-archive.py
+    link_launcher_args
+    : > "$run/status"
+    : > "$state/reuse"
+    : > "$state/reuse-misses"
+    project_binary_graph || return 1
+    pkg_add_wrapper "$real_pkg_add" > "$run/pkg_add"
+    chmod +x "$run/pkg_add"
+    stamp=$(date '+%Y%m%d%H%M%S')
     shared_pairs_configure
     deleter_pid=
     job=0
-    # The native nodes that a target package needs as a tool.
-    awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
-    # Install prerequisites for their consumers. Only the archive build
-    # needs the leaf list. A selected build installs all nodes.
-    if [ "$bulk_command" = build ] && [ "$stage_supervised" = yes ]; then
-        awk '$1 != $2 { needed[$1] = 1 } { node[$2] = 1 }
-            END { for (n in node) if (!(n in needed)) print n }' "$build_edges" > "$run/leaves"
+    if [ "$build_edges" != "$state/edges" ]; then
+        awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
     fi
     # Keep the results of an earlier run, but try its failures again.
     for list_name in failed blocked; do
@@ -3721,13 +3764,6 @@ build()
     done
     touch "$state/done" "$state/failed" "$state/blocked" "$state/skipped" "$state/packaged"
     prior_archives=$(awk '$1 !~ /@native$/ {printf "%s ", $1}' "$state/packaged") || return 1
-    packages=$packages/All
-    native_packages=${packages%/All}-native
-    link_launcher_args
-    if [ "$stage_supervised" = no ]; then
-        stage_supervise "$bulk_command" "$state/order"
-        return $?
-    fi
     trash_init
     if [ -n "$trash" ]; then
         deleter $$ < /dev/null > /dev/null 2>&1 &
@@ -3875,9 +3911,10 @@ build()
                 done < "$run/ready"
                 if [ "$binary_progress" = yes ]; then changed=1; continue; fi
             fi
-            while read -r kind path dep; do
+            archive_worker=
+            while read -r kind path detail; do
                 if [ "$kind" = B ]; then
-                    echo "$path $dep" >> "$state/blocked"
+                    echo "$path $detail" >> "$state/blocked"
                     echo "$path blocked" >> "$run/status"
                     changed=1
                     poll_delay=0.05
@@ -3920,17 +3957,22 @@ build()
                         make_jobs=$worker_make_jobs
                         node=$path
                         reported=
-                        package_only=no
-                        if [ "$bulk_command" = build ] && grep -qFx "$node" "$run/leaves"; then
-                            package_only=yes
-                        fi
+                        package_only=$detail
                         trap '[ -n "$reported" ] || result "$budget_key" "failed $node build"' EXIT
                         build_one "$node"
                     ) < /dev/null > "$worker_log" 2>&1 &
                     worker_pids="$worker_pids $budget_key:$tick:$!"
+                    if [ "$detail" = yes ]; then archive_worker=$!; fi
                     poll_delay=0.05
                 fi
             done < "$run/ready"
+            # A single archive worker cannot request a replacement gate.
+            # Wait for it directly. Check for a missing result on wakeup.
+            if [ "$running" = 1 ] && [ -n "$archive_worker" ] && [ "$changed" = 0 ]; then
+                wait "$archive_worker" || :
+                poll_delay=1
+                continue
+            fi
         fi
         if [ "$running" -eq 0 ] && [ "$changed" != 1 ]; then
             if [ "$prefix_deferred" = yes ] && [ "$retried_prefix" = no ]; then
@@ -4017,7 +4059,9 @@ drain_trash()
 
 run_bulk()
 {
-    if [ "$mode" = deps ] && [ -n "${CROSS_BULK_NATIVE:-}" ]; then
+    if [ "$build_prepared" = yes ]; then
+        count SDK_CPU_COUNT "$cpus"
+    elif [ "$mode" = deps ] && [ -n "${CROSS_BULK_NATIVE:-}" ]; then
         native=$CROSS_BULK_NATIVE
     elif [ -n "${1:-}" ]; then
         native=$1
@@ -4070,9 +4114,8 @@ if [ -n "$retire_stage" ] && [ "$keyed_stage" != yes ]; then
     exit 2
 fi
 if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
-    # A deps worker already has the controller's verified native selection.
-    # It also inherits the controller's selected SDK Python. Keep the export
-    # lock check in each child, but do not ask bmake to select that Python again.
+    # Workers inherit the verified selection. Each process must still
+    # hold the export lock and check the receipt.
     stage_native=
     stage_tool=$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py
     # Open descriptor 8 on the group so mksh passes it to the lock helper
@@ -4080,16 +4123,25 @@ if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
     {
         stage_host_python=$stage_python_context
         if [ -z "$stage_host_python" ]; then
-            # The export needs a Python selection. Refresh the native
-            # tools in this same make evaluation, once per controller.
+            # Read all target settings in the same evaluation as the SDK
+            # selection. The final marker preserves empty records.
+            stage_fields='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE EMBERBSD_NATIVE_TOOLSET_VERIFIED'
+            case "$mode" in
+                build|selected-build) stage_fields="$stage_fields $target_fields" ;;
+            esac
             stage_metadata=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
-                EMBERBSD_NATIVE_TOOLSET_REFRESH=yes show-vars \
-                VARNAMES='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE EMBERBSD_NATIVE_TOOLSET_VERIFIED' < /dev/null) &&
-                [ "$(printf '%s\n' "$stage_metadata" | wc -l | tr -d ' ')" = 3 ] || {
+                EMBERBSD_NATIVE_TOOLSET_REFRESH=yes show-vars "VARNAMES=$stage_fields" < /dev/null && printf .) &&
+                [ "$(printf '%s' "$stage_metadata" | wc -l)" -eq "$(printf '%s' "$stage_fields" | wc -w)" ] || {
                 echo 'Cannot read selected SDK metadata for the pkgsrc export stage' >&2; exit 2; }
-            stage_host_python=$(printf '%s\n' "$stage_metadata" | sed -n 1p)
-            sdk_source=$(printf '%s\n' "$stage_metadata" | sed -n 2p)
-            stage_native=$(printf '%s\n' "$stage_metadata" | sed -n 3p)
+            {
+                IFS= read -r stage_host_python
+                IFS= read -r sdk_source
+                IFS= read -r stage_native
+                stage_tail=$(cat)
+            } <<METADATA
+$stage_metadata
+METADATA
+            stage_target_environment=${stage_tail%.}
             host_python=$stage_host_python
         fi
         case "$stage_host_python" in /*) ;; *) echo 'EMBERBSD_HOST_PYTHON is not an absolute selected tool path' >&2; exit 2 ;; esac

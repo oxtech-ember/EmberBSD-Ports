@@ -75,15 +75,11 @@ class StageLockCollectionTests(unittest.TestCase):
                     log.write(('show-var ' if varname else 'show-vars ') + (varname or varnames) + '\n')
             if varname == 'EMBERBSD_NATIVE_TOOLSET_VERIFIED':
                 print('fixture-native-toolset'); raise SystemExit(0)
-            if 'EMBERBSD_HOST_PYTHON' in varnames.split():
-                print(os.environ['TEST_HOST_PYTHON'])
-                print(os.environ['TEST_SDK'])
-                if 'EMBERBSD_NATIVE_TOOLSET_VERIFIED' in varnames.split():
-                    assert 'EMBERBSD_NATIVE_TOOLSET_REFRESH=yes' in args
-                    print('fixture-native-toolset')
-                raise SystemExit(0)
+            if 'EMBERBSD_NATIVE_TOOLSET_VERIFIED' in varnames.split():
+                assert 'EMBERBSD_NATIVE_TOOLSET_REFRESH=yes' in args
             if native:
                 values = {
+                    'EMBERBSD_NATIVE_TOOLSET_VERIFIED': 'fixture-native-toolset',
                     'NATIVE_PKG_ADD_CMD': os.environ['TEST_PKG_ADD'],
                     'PKG_INFO': os.environ['TEST_PKG_INFO'] + ' -K ' +
                                 os.environ['TEST_NATIVE_DB' if cross_native else 'TEST_TARGET_DB'],
@@ -291,6 +287,9 @@ class StageLockCollectionTests(unittest.TestCase):
         })
         self.assertEqual(result.returncode, 97, result.stdout)
         self.assertTrue(observed.is_file(), result.stdout)
+        self.assertEqual((self.root / 'metadata.log').read_text().splitlines(), [
+            'show-vars EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE EMBERBSD_NATIVE_TOOLSET_VERIFIED '
+            'NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES'])
         with lock.open('r+') as reader:
             self.assertTrue(os.path.samestat(inode, os.fstat(reader.fileno())))
             fcntl.flock(reader, fcntl.LOCK_EX | fcntl.LOCK_NB)

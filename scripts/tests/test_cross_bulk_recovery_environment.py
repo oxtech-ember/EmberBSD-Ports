@@ -60,12 +60,14 @@ print('PASS: one recovery query, intact fields, optional empty settings, malform
 
 with tempfile.TemporaryDirectory() as temporary:
     root = Path(temporary)
-    body = source[source.index('build_environment()'):source.index('\nbuild()\n')]
+    body = source[source.index("target_fields='NATIVE_PKG_ADD_CMD"):source.index('\nbuild()\n')]
     script = root / 'build-environment.sh'
     script.write_text("""set -eu
 run=$1
 PKGSRCDIR=/selected
+wrkobj=
 mk() {
+    printf '%s\\n' "$*" >> "$run/calls"
     case "$*" in
         *USE_CROSS_COMPILE=no*) cat "$run/native" ;;
         *) cat "$run/target" ;;
@@ -74,9 +76,10 @@ mk() {
 """ + body + """
 build_environment || exit 1
 printf '%s\\n' "$real_pkg_add" "$target_pkg_info" "$target_settings" "$target_database" \\
-    "$packages" "$native_database" "$native_pkg_info"
+    "$wrkobj" "$packages" "$native_database" "$native_pkg_info"
 """)
-    target = ['/tools/pkg_add', '/tools/pkg_info -K /target/db', '', '/target/db', '/packages with spaces']
+    target = ['/tools/pkg_add', '/tools/pkg_info -K /target/db', '', '/target/db',
+              '/build/work with spaces', '/packages with spaces']
     native = ['/native/db', '/tools/pkg_info -K /native/db']
     for target_rows, native_rows, ok in (
         (target, native, True), (target + [''], native, False),
@@ -89,4 +92,8 @@ printf '%s\\n' "$real_pkg_add" "$target_pkg_info" "$target_settings" "$target_da
         assert (result.returncode == 0) == ok, (target_rows, native_rows, result.stderr)
         if ok:
             assert result.stdout.splitlines() == target + native
+            assert (root / 'calls').read_text().splitlines() == [
+                "-C /selected/pkgtools/pkg_install show-vars VARNAMES=NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES",
+                "-C /selected/pkgtools/pkg_install USE_CROSS_COMPILE=no show-vars VARNAMES=_HOST_PKG_DBDIR PKG_INFO",
+            ]
 print('PASS: target and native build records preserve empty settings and reject invalid records')

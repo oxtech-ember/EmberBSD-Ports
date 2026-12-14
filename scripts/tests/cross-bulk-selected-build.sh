@@ -21,7 +21,12 @@ mkdir -p "$out/tree/pkgtools/pkg_install" "$out/tree/cat/app" \
 ln -s "$CROSS_BULK_TEST_SDK_SOURCE/src" "$out/sdk/src"
 ln -s "$CROSS_BULK_TEST_SDK_SOURCE/scripts/prefix-lock.py" "$out/sdk/scripts/prefix-lock.py"
 # Use real stage locking and process supervision. Only CPU capacity is fixed.
-printf 'print(2)\n' > "$out/sdk/scripts/resolve-jobs.py"
+cat > "$out/sdk/scripts/resolve-jobs.py" <<'PY'
+from pathlib import Path
+with Path(__file__).with_name('cpu-calls').open('a') as output:
+    print('resolve', file=output)
+print(2)
+PY
 : > "$out/mk.conf"
 for p in app dep fail; do : > "$out/tree/cat/$p/Makefile"; done
 : > "$out/tree/pkgtools/pkg_install/Makefile"
@@ -340,18 +345,20 @@ grep -q 'native host prefix selection failed verification' "$out/nawk-fallback.l
 
 # The successful selected path resolves only its requested closure.
 env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
-    CROSS_BULK_SHELL="$selected_shell" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_VARS_CACHE=no \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-order "$out/roots" "$out/state" \
     > "$out/selected-order.log" 2>&1 || fail "selected-order failed: $(cat "$out/selected-order.log")"
 grep -q '^Target: NetBSD aarch64 (aarch64--netbsd)$' "$out/selected-order.log" || fail 'selected-order omitted target identity'
 grep -q '^Selected roots: 1$' "$out/selected-order.log" || fail 'selected-order reported the wrong root count'
 grep -q '^Dependency closure: 2 packages (2 target, 0 native)$' "$out/selected-order.log" || fail 'selected-order reported the wrong closure'
 
+# Request automatic capacity for both cold planning and execution.
+: > "$out/sdk/scripts/cpu-calls"
 env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
-    CROSS_BULK_SHELL="$selected_shell" \
-    CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=2 \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_JOBS= \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
     > "$out/selected.log" 2>&1 || fail "selected-build failed: $(cat "$out/selected.log")"
+[ "$(cat "$out/sdk/scripts/cpu-calls")" = resolve ] || fail 'expected one CPU query for selected-build'
 for node in cat/dep cat/app; do
     grep -Fqx "$node: local=no-archive S3=client-unavailable" "$out/selected.log" ||
         fail "the cold build did not explain the cache miss for $node"

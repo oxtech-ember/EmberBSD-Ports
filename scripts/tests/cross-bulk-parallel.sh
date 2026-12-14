@@ -233,7 +233,7 @@ case "\$target" in
                     _HOST_PKG_DBDIR) echo \$out/native-db ;;
                     PKGNAME) echo "\$pkg-\$version" ;;
                     WRKDIR) echo "\$out/work/\$pkg" ;;
-                    WRKOBJDIR) echo "\$out/work" ;;
+                    WRKOBJDIR) if [ "\${NO_WRKOBJ:-no}" = yes ]; then echo; else echo "\$out/work"; fi ;;
                     PKG_SKIP_REASON) cat \$dir/skip 2> /dev/null || echo ;;
                     PKGBASE) echo "\$pkg" ;;
                     PKGVERSION_NOREV) echo "\$version" ;;
@@ -673,7 +673,7 @@ awk '{ if ($1 <= 0.1) short = 1; if ($1 > 1) long = 1 }
      END { if (NR == 0 || !short || long) exit 1 }' "$out/sleep-fractions" ||
     fail "completed-node pass had no prompt bounded waits: $(cat "$out/sleep-requests" | tr '\n' ' ')"
 
-# A genuinely long fake worker must still drive the wait interval to its one-second cap.
+# An installer can request a replacement. Keep polling up to the one-second cap.
 mkdir -p "$out/tree/long/one" "$out/long-state"
 echo 'long/one long/one' > "$out/long-edges"
 cp "$out/long-edges" "$out/long-state/edges"
@@ -686,13 +686,21 @@ tsort "$out/long-edges" > "$out/long-state/order"
 # The trash deleter sleeps too; without a WRKOBJDIR trace only the scheduler's waits.
 NO_WRKOBJ=yes TRACE_SLEEP=yes WAIT_FOR_CAP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf \
     PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=1 \
-    run_bulk build "$out/long-state/order" "$out/long-state" > "$out/long.log" 2>&1 ||
+    run_bulk selected-build "$out/long-state/order" "$out/long-state" > "$out/long.log" 2>&1 ||
     fail "long-worker wait pass: $(cat "$out/long.log")"
 grep -Fxq 1 "$out/sleep-requests" ||
     fail "long-worker backoff did not reach its one-second cap: $(cat "$out/sleep-requests" | tr '\n' ' ')"
 awk '$1 > 1 { bad = 1 }
      END { if (bad) exit 1 }' "$out/sleep-requests" ||
     fail "long-worker wait did not reach one-second cap: $(cat "$out/sleep-requests" | tr '\n' ' ')"
+
+# A single archive worker needs no polling or replacement gate.
+: > "$out/sleep-requests"
+NO_WRKOBJ=yes TRACE_SLEEP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf \
+    PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=1 \
+    run_bulk build "$out/long-state/order" "$out/long-state" > "$out/archive.log" 2>&1 ||
+    fail "single archive pass: $(cat "$out/archive.log")"
+[ ! -s "$out/sleep-requests" ] || fail 'polled the only archive worker'
 
 # Default workers use the selected SDK CPU count.
 run_budget_case 1 '' 1 1 1
