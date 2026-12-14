@@ -466,7 +466,7 @@ done
 run_build "$locked" package &
 runner=$!
 count=0
-while ! grep -q 'object context is busy: .*llvm-devel; waiting for the current owner to finish' "$locked/build.log" 2>/dev/null; do
+while ! grep -q "object context is busy: .*/$consumer_dir; waiting for the current owner to finish" "$locked/build.log" 2>/dev/null; do
     kill -0 "$runner" 2>/dev/null || fail "producer exited before lock release: $(cat "$locked/build.log")"
     count=$((count + 1)); [ "$count" -lt 200 ] || fail 'producer did not wait for consumer lock'
     sleep .05
@@ -517,7 +517,7 @@ done
 run_build "$reverse" package "$consumer" &
 runner=$!
 count=0
-while ! grep -q 'object context is busy: .*llvm; waiting for the current owner to finish' "$reverse/build.log" 2>/dev/null; do
+while ! grep -q "object context is busy: .*/$producer_dir; waiting for the current owner to finish" "$reverse/build.log" 2>/dev/null; do
     kill -0 "$runner" 2>/dev/null || fail "consumer exited before lock release: $(cat "$reverse/build.log")"
     count=$((count + 1)); [ "$count" -lt 200 ] || fail 'consumer did not wait for producer lock'
     sleep .05
