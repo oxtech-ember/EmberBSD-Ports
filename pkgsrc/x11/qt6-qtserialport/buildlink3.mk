@@ -8,6 +8,8 @@ QT6_QTSERIALPORT_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qtserialport+=	qt6-qtserialport>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qtserialport+=	qt6-qtserialport>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtserialport?=		../../x11/qt6-qtserialport
+# Qt CMake targets export these files as interface sources.
+BUILDLINK_FILES.qt6-qtserialport+=	qt6/metatypes/qt6serialport_metatypes.json
 
 BUILDLINK_INCDIRS.qt6-qtserialport+=	qt6/include
 BUILDLINK_LIBDIRS.qt6-qtserialport+=	qt6/lib

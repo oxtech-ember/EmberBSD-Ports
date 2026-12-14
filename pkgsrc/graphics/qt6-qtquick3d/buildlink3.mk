@@ -8,6 +8,8 @@ QT6_QTQUICK3D_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qtquick3d+=	qt6-qtquick3d>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qtquick3d+=	qt6-qtquick3d>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtquick3d?=	../../graphics/qt6-qtquick3d
+# Qt CMake targets export these files as interface sources.
+BUILDLINK_FILES.qt6-qtquick3d+=	qt6/metatypes/qt6quick3d*_metatypes.json
 
 .include "../../graphics/qt6-qtshadertools/buildlink3.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
