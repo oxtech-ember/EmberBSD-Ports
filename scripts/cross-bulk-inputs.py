@@ -50,6 +50,7 @@ import shutil
 import shlex
 import subprocess
 import sys
+from cross_bulk_provider import cached_fingerprint, digest, encoded, file_stamp, save_fingerprint
 from cross_build_paths import (BUILD_PATH_TOKENS, add_makeconf_directory_roots,
                                normalize_job_value, normalize_makefile, normalize_path,
                                normalize_search_path)
@@ -113,23 +114,12 @@ def path_roots(values, pkgsrc, given, work, wrkdir):
     return roots
 
 
-def tool_identities(values, work, root, roots):
-    """The identity of each compiler that the build uses: its resolved path,
-    the SHA256 of the program and its --version answer. A rebuilt or
-    replaced toolchain at the same path gives another digest."""
+def tool_commands(values, work):
     directories = [entry for entry in values.get('PATH', '').split(':')
                    if entry and not (work is not None and inside(Path(entry).resolve(), work))]
     # pkgsrc puts the cross tools context, not its bin directory, in PATH.
     if values.get('EMBERBSD_CROSS_TOOLS'):
         directories.append(os.path.join(values['EMBERBSD_CROSS_TOOLS'], 'bin'))
-    tools = {}
-    binary_digests = {}
-    versions = {}
-    target_id = values.get('_EMBER_TARGET_COMPILER_ID', '')
-    if target_id and not re.fullmatch(r'[0-9a-f]{64}', target_id):
-        raise InputError('_EMBER_TARGET_COMPILER_ID must be a lowercase SHA256')
-    cross_tools = values.get('EMBERBSD_CROSS_TOOLS', '')
-    cross_tools_root = Path(cross_tools).resolve() if cross_tools else None
     for name in TOOL_VARIABLES:
         raw_command = values.get(name, '')
         try:
@@ -140,6 +130,20 @@ def tool_identities(values, work, root, roots):
             continue
         program = words[0]
         found = program if os.path.isabs(program) else shutil.which(program, path=os.pathsep.join(directories))
+        yield name, raw_command, program, found
+
+
+def tool_identities(values, work, root, roots, *, uncached=None):
+    """Identify the resolved command, program bytes and version answer."""
+    tools = {}
+    binary_digests = {}
+    versions = {}
+    target_id = values.get('_EMBER_TARGET_COMPILER_ID', '')
+    if target_id and not re.fullmatch(r'[0-9a-f]{64}', target_id):
+        raise InputError('_EMBER_TARGET_COMPILER_ID must be a lowercase SHA256')
+    cross_tools = values.get('EMBERBSD_CROSS_TOOLS', '')
+    cross_tools_root = Path(cross_tools).resolve() if cross_tools else None
+    for name, raw_command, program, found in tool_commands(values, work):
         if not found or not os.path.isfile(found):
             tools[name] = ['missing', program]
             continue
@@ -169,6 +173,9 @@ def tool_identities(values, work, root, roots):
                     if wrapper is not None:
                         wrapper.extend(block)
             binary_sha = digest.hexdigest()
+            if uncached is not None and prefix.startswith(b'#!') and not binding_directory(real, cross_tools_root):
+                # Arbitrary scripts can select other tools at run time.
+                uncached.add(name)
             # Generated compiler wrappers are small shell scripts. Hash their
             # normalized contents, captured during the binary read above.
             if wrapper is not None and bytes(prefix).startswith(b'#!') and b'\0' not in prefix:
@@ -187,8 +194,12 @@ def tool_identities(values, work, root, roots):
                 result = subprocess.run([found, '--version'], stdin=subprocess.DEVNULL, capture_output=True,
                                         timeout=60)
                 version_text = result.stdout.decode('utf-8', 'replace')
+                if result.returncode and uncached is not None:
+                    uncached.add(name)
             except (OSError, subprocess.SubprocessError):
                 version_text = ''
+                if uncached is not None:
+                    uncached.add(name)
             versions[invocation] = version_text
         after = os.stat(found)
         if identity != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
@@ -199,7 +210,46 @@ def tool_identities(values, work, root, roots):
     return tools
 
 
-def digest_inputs(pkgsrc, wrkdir, values):
+def binding_directory(real, cross):
+    return cross is not None and Path(real).parent == cross / 'commands'
+
+
+def input_signature(values, work, roots, paths, context):
+    """Only local evidence. Never put file times or inodes in the portable key."""
+    cross = values.get('EMBERBSD_CROSS_TOOLS')
+    cross = Path(cross).resolve() if cross else None
+    paths = paths | {Path(__file__), Path(sys.executable),
+                     Path(__file__).with_name('cross_build_paths.py'),
+                     Path(__file__).with_name('cross_bulk_provider.py')}
+    bindings = set()
+    selected = {}
+    for name, _, _, found in tool_commands(values, work):
+        # A profile can name an optional compiler which is not installed.
+        # Resolve it again on each lookup so its appearance changes the key.
+        if not found or not os.path.isfile(found):
+            selected[name] = None
+            continue
+        real = Path(found).resolve(strict=True)
+        selected[name] = [found, str(real)]
+        paths.update((Path(found), real))
+        if binding_directory(real, cross):
+            bindings.add(real.parent)
+    # A generated driver delegates to the SDK snapshot and a bound program.
+    for directory in bindings:
+        record = directory / 'commands.json'
+        paths.add(record)
+        commands = json.loads(record.read_bytes())['commands']
+        for words in commands.values():
+            if isinstance(words, dict):
+                words = words['argv']
+            paths.add(Path(words[0]))
+        modules = directory / 'sdk/emberbsd_sdk'
+        paths.add(modules)
+        paths.update(modules.glob('*.py'))
+    return digest(encoded([context, roots, values, selected, [file_stamp(p) for p in sorted(paths)]]))
+
+
+def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
     for required in ('.CURDIR', '.MAKE.MAKEFILES', 'PKGNAME'):
         if required not in values:
             raise InputError('missing variable ' + required)
@@ -257,6 +307,18 @@ def digest_inputs(pkgsrc, wrkdir, values):
     for value in makefile_list:
         path = Path(value) if Path(value).is_absolute() else curdir / value
         parsed_makefiles.add(path.resolve())
+    signature = None
+    if memo is not None and context:
+        paths = parsed_makefiles | {p for p in own.values() if p is not None}
+        try:
+            signature = input_signature(values, work, roots, paths, context)
+            if signature:
+                saved = cached_fingerprint(memo, signature)
+                if saved:
+                    return saved
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+            # Incomplete local evidence requires the full calculation.
+            signature = None
     files = []
     for key, path in sorted(own.items()):
         if path is None:
@@ -306,13 +368,21 @@ def digest_inputs(pkgsrc, wrkdir, values):
         if name in TARGET_ABI_VARIABLES and not value:
             continue
         variables[name] = value
+    uncached = set()
     document = {'schema': SCHEMA, 'files': files, 'commands': shared, 'variables': variables,
-                'tools': tool_identities(values, work, root, roots),
+                'tools': tool_identities(values, work, root, roots, uncached=uncached),
                 'provider_build_options': {name: value for name, value in options.items() if value}}
     if values.get('_EMBER_TARGET_COMPILER_ID'):
         document['target_compiler_id'] = values['_EMBER_TARGET_COMPILER_ID']
     data = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
-    return hashlib.sha256(data).hexdigest()
+    result = hashlib.sha256(data).hexdigest()
+    if signature and not uncached:
+        try:
+            if signature == input_signature(values, work, roots, paths, context):
+                save_fingerprint(memo, signature, result)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+            pass
+    return result
 
 
 def main(argv=None):
@@ -320,6 +390,8 @@ def main(argv=None):
     parser.add_argument('--pkgsrc', required=True)
     parser.add_argument('--wrkdir', default='')
     parser.add_argument('--names', required=True)
+    parser.add_argument('--memo', type=Path)
+    parser.add_argument('--context', default='')
     args = parser.parse_args(argv)
     names = args.names.split()
     lines = sys.stdin.read().split('\n')
@@ -328,7 +400,8 @@ def main(argv=None):
     try:
         if len(names) != len(set(names)) or len(lines) != len(names):
             raise InputError('one value line per variable name is required')
-        print(digest_inputs(args.pkgsrc, args.wrkdir, dict(zip(names, lines))))
+        print(digest_inputs(args.pkgsrc, args.wrkdir, dict(zip(names, lines)),
+                            memo=args.memo, context=args.context))
     except (OSError, UnicodeError, InputError) as error:
         print('cross-bulk-inputs: ' + str(error), file=sys.stderr)
         return 1

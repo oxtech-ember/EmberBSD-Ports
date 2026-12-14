@@ -68,32 +68,45 @@ PKGSRCDIR=/selected
 wrkobj=
 mk() {
     printf '%s\\n' "$*" >> "$run/calls"
-    case "$*" in
-        *USE_CROSS_COMPILE=no*) cat "$run/native" ;;
-        *) cat "$run/target" ;;
-    esac
+    [ "$QUERY_STATUS" = 0 ] || return "$QUERY_STATUS"
+    cat "$run/target"
 }
 """ + body + """
 build_environment || exit 1
-printf '%s\\n' "$real_pkg_add" "$target_pkg_info" "$target_settings" "$target_database" \\
+printf '<%s>\\n' "$real_pkg_add" "$target_pkg_info" "$target_settings" "$target_database" \\
     "$wrkobj" "$packages" "$native_database" "$native_pkg_info"
 """)
-    target = ['/tools/pkg_add', '/tools/pkg_info -K /target/db', '', '/target/db',
-              '/build/work with spaces', '/packages with spaces']
-    native = ['/native/db', '/tools/pkg_info -K /native/db']
-    for target_rows, native_rows, ok in (
-        (target, native, True), (target + [''], native, False),
-        (target[:-1], native, False), (target, native + ['extra'], False),
-        (['', *target[1:]], native, False), (target, [native[0], ''], False),
-    ):
-        for name, rows in [('target', target_rows), ('native', native_rows)]:
-            (root / name).write_text('\n'.join(rows) + '\n')
-        result = subprocess.run(['sh', str(script), str(root)], capture_output=True, text=True)
-        assert (result.returncode == 0) == ok, (target_rows, native_rows, result.stderr)
-        if ok:
-            assert result.stdout.splitlines() == target + native
-            assert (root / 'calls').read_text().splitlines() == [
-                "-C /selected/pkgtools/pkg_install show-vars VARNAMES=NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES",
-                "-C /selected/pkgtools/pkg_install USE_CROSS_COMPILE=no show-vars VARNAMES=_HOST_PKG_DBDIR PKG_INFO",
-            ]
-print('PASS: target and native build records preserve empty settings and reject invalid records')
+    fields = ['/tools/pkg_add', '/tools/pkg_info -K /target/db', '', '/target/db',
+              '', '/packages with spaces', '/native/db', '/tools/pkg_info -K /native/db']
+    query = '-C /selected/pkgtools/pkg_install show-vars VARNAMES=NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES _HOST_PKG_DBDIR HOST_PKG_INFO'
+    def run_build(rows, status=0):
+        (root / 'target').write_text(rows)
+        (root / 'calls').write_text('')
+        env = dict(os.environ, QUERY_STATUS=str(status))
+        result = subprocess.run(['sh', str(script), str(root)], capture_output=True,
+                                text=True, env=env)
+        return result, (root / 'calls').read_text().splitlines()
+    result, calls = run_build('\n'.join(fields) + '\n')
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ''.join('<' + item + '>\n' for item in fields)
+    assert calls == [query]
+    optional_fields = fields.copy()
+    optional_fields[3] = optional_fields[6] = ''
+    result, calls = run_build('\n'.join(optional_fields) + '\n')
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ''.join('<' + item + '>\n' for item in optional_fields)
+    assert calls == [query]
+    for index in (0, 1, 5, 7):
+        invalid = fields.copy()
+        invalid[index] = ''
+        result, calls = run_build('\n'.join(invalid) + '\n')
+        assert result.returncode != 0, (index, result.stdout, result.stderr)
+        assert calls == [query]
+    for rows in ('\n'.join(fields[:-1]) + '\n',
+                 '\n'.join(fields) + '\nextra\n', ''):
+        result, calls = run_build(rows)
+        assert result.returncode != 0, (rows, result.stdout, result.stderr)
+        assert calls == [query]
+    result, calls = run_build('\n'.join(fields) + '\n', status=1)
+    assert result.returncode != 0 and calls == [query]
+print('PASS: one combined build query preserves empty settings and rejects missing, extra, or failed records')

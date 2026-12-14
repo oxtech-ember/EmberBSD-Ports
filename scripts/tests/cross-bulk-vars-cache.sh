@@ -168,6 +168,11 @@ case "\$target" in
 esac
 WRAP
 chmod +x "$out/bmake" "$out/pkg_add" "$out/pkg_info"
+cat > "$out/selected-bmake" <<WRAP
+#!/bin/sh
+exec "$ports/scripts/tests/lib/bmake-proxy.sh" "\$@"
+WRAP
+chmod +x "$out/selected-bmake"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 printf '%s\n' t/a t/b > "$out/list"
 mkdir "$out/state"
@@ -178,7 +183,7 @@ bulk()
     : > "$out/calls"
     : > "$out/main"
     : > "$out/selection"
-    env BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+    env BMAKE=$out/selected-bmake CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/config/main/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=4 CROSS_BULK_JOBS=2 \
         CROSS_BULK_TEST_ENV=base "$@" \
         sh "$ports/scripts/cross-bulk.sh" selected-build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 ||
@@ -201,6 +206,14 @@ bulk
 # Changing the scheduler's capacity or worker count leaves recipe metadata intact.
 bulk CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=3
 [ -z "$(parsed)" ] || fail "a scheduling change reparsed package metadata: $(parsed)"
+
+for program in selected-bmake pkg_info; do
+    echo '# replaced at the same path' >> "$out/$program"
+    bulk
+    [ "$(parsed)" = 'a b ' ] || fail "cached queries survived a change to $program"
+    bulk
+    [ -z "$(parsed)" ] || fail "unchanged $program invalidated the next query"
+done
 
 # Parent directories of external configs remain watched conservatively.
 : > "$out/config/main/unrelated.tmp"

@@ -1584,8 +1584,12 @@ build_inputs()
     # Compare the same recipe evaluation before configure and on every retry.
     # Record the effective buildlink options on both a cold parse and a cache hit.
     bi_vars=$(pkg_vars "$bi_path" "$bi_fields" "$@" _MAKEVARS_MK=defined EMBERBSD_KEY_QUERY=yes "$build_provider_options_arg" 2>> "$log") || return 0
+    set --
+    if [ -n "$vars_cache" ] && [ -n "$build_vars_context" ]; then
+        set -- --memo "$vars_cache/$key.recipe" --context "$build_vars_context"
+    fi
     bi_digest=$(printf '%s\n' "$bi_vars" | "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-inputs.py" \
-        --pkgsrc "$PKGSRCDIR" --wrkdir "$wrkdir" --names "$bi_fields" 2>> "$log") || return 0
+        --pkgsrc "$PKGSRCDIR" --wrkdir "$wrkdir" --names "$bi_fields" "$@" 2>> "$log") || return 0
     case "$bi_digest" in ''|*[!0123456789abcdef]*) return 0 ;; esac
     [ "${#bi_digest}" -eq 64 ] || return 0
     inputs_digest=$bi_digest
@@ -1918,6 +1922,21 @@ sigs()
 {
     file_sigs argv "$@" || :
 }
+
+# A new bmake or pkg_info can select different answers at the same path.
+# Follow links and include both package command lines in the query context.
+build_query_tools()
+(
+    set -f
+    query_make=$(command -v "$BMAKE") || exit 1
+    set -- $target_pkg_info
+    query_target=$(command -v "$1") || exit 1
+    set -- $native_pkg_info
+    query_host=$(command -v "$1") || exit 1
+    printf '%s\n' "$target_pkg_info" "$native_pkg_info"
+    query_script=$(cd "$(dirname "$0")" && pwd -P) || exit 1
+    file_sigs argv -L "$query_make" "$query_target" "$query_host" "$query_script/${0##*/}"
+)
 
 # The signatures of the makefiles $2 that a parse in package directory $1
 # read, and of their directories.
@@ -2703,7 +2722,25 @@ resolve_source_providers()
 {
     rs_file=$1
     rm -f "$rs_file.depends" "$rs_file.rdepends"
-    query_dependencies "$path" "$rs_file" rdepends >> "$log" 2>&1
+    # Reuse only the archive lookup. A new source build must resolve its
+    # inputs before compilation, even if a previous lookup succeeded.
+    rs_cache=
+    if [ -n "$vars_cache" ] && [ -n "$inputs_digest" ] && [ "$keyed_stage" = yes ]; then
+        rs_cache=$vars_cache/$key.resolved
+        set -- "$host_python" -B -E -S "$build_scripts/cross_bulk_provider.py" \
+            "$rs_file.rdepends" "$target_database" "$native_database" \
+            --context "$build_vars_context|$path|$inputs_digest|${shared_arg:-}"
+        if [ "$rs_file" = "$run/$key.current" ] && [ -f "$rs_cache" ] &&
+            "$@" --restore-resolution "$rs_cache" 2>> "$log"; then
+            return 0
+        fi
+        : > "$rs_file.started"
+    fi
+    query_dependencies "$path" "$rs_file" rdepends >> "$log" 2>&1 || return 1
+    if [ -n "$rs_cache" ]; then
+        "$@" --save-resolution "$rs_cache" --started "$rs_file.started" 2>> "$log" || :
+    fi
+    return 0
 }
 
 start_source_providers()
@@ -3646,8 +3683,8 @@ finish_worker()
 }
 
 
-# Read the database and package commands once from each make context.
-target_fields='NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES'
+# The cross profile selects both databases. HOST_PKG_INFO uses HOST_PKGTOOLS_ARGS.
+target_fields='NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES _HOST_PKG_DBDIR HOST_PKG_INFO'
 stage_target_environment=
 
 # Read the exact records, including empty values and trailing empty lines.
@@ -3662,18 +3699,13 @@ build_environment()
     {
         IFS= read -r real_pkg_add && IFS= read -r target_pkg_info &&
         IFS= read -r target_settings && IFS= read -r target_database &&
-        IFS= read -r wrkobj && IFS= read -r packages && ! IFS= read -r extra
+        IFS= read -r wrkobj && IFS= read -r packages &&
+        IFS= read -r native_database && IFS= read -r native_pkg_info && ! IFS= read -r extra
     } < "$run/environment.tmp" || { echo 'Unexpected target build metadata' >&2; return 1; }
-    [ -n "$real_pkg_add" ] && [ -n "$target_pkg_info" ] && [ -n "$packages" ] || {
-        echo 'Missing target package commands or archive directory' >&2
+    [ -n "$real_pkg_add" ] && [ -n "$target_pkg_info" ] && [ -n "$native_pkg_info" ] && [ -n "$packages" ] || {
+        echo 'Missing package commands or archive directory' >&2
         return 1
     }
-    mk -C "$PKGSRCDIR/pkgtools/pkg_install" USE_CROSS_COMPILE=no \
-        show-vars VARNAMES='_HOST_PKG_DBDIR PKG_INFO' < /dev/null > "$run/environment.tmp" || return 1
-    {
-        IFS= read -r native_database && IFS= read -r native_pkg_info &&
-        [ -n "$native_pkg_info" ] && ! IFS= read -r extra
-    } < "$run/environment.tmp" || { echo 'Unexpected native build metadata' >&2; return 1; }
     rm -f "$run/environment.tmp"
 }
 
@@ -3726,8 +3758,8 @@ build()
             CROSS_BULK_BUILD_ENV_IDENTITY=$build_env_identity
             export CROSS_BULK_BUILD_ENV_IDENTITY
         fi
-        if [ -n "$build_env_identity" ]; then
-            build_vars_context="build|$BMAKE|$MAKECONF|$PKGSRCDIR|$native|$build_env_identity"
+        if [ -n "$build_env_identity" ] && query_tools=$(build_query_tools); then
+            build_vars_context="build|$BMAKE|$MAKECONF|$PKGSRCDIR|$native|$build_env_identity|$query_tools"
             vars_context=$build_vars_context
         else
             # An incomplete environment identity cannot safely reuse answers.

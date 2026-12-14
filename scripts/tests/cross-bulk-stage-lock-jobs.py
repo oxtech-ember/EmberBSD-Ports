@@ -83,6 +83,7 @@ class StageLockCollectionTests(unittest.TestCase):
                     'NATIVE_PKG_ADD_CMD': os.environ['TEST_PKG_ADD'],
                     'PKG_INFO': os.environ['TEST_PKG_INFO'] + ' -K ' +
                                 os.environ['TEST_NATIVE_DB' if cross_native else 'TEST_TARGET_DB'],
+                    'HOST_PKG_INFO': os.environ['TEST_PKG_INFO'] + ' -K ' + os.environ['TEST_NATIVE_DB'],
                     'CROSSTARGETSETTINGS': 'CROSS_TEST_SETTING=yes',
                     '_PKG_DBDIR': os.environ['TEST_TARGET_DB'],
                     '_HOST_PKG_DBDIR': os.environ['TEST_NATIVE_DB'],
@@ -289,7 +290,8 @@ class StageLockCollectionTests(unittest.TestCase):
         self.assertTrue(observed.is_file(), result.stdout)
         self.assertEqual((self.root / 'metadata.log').read_text().splitlines(), [
             'show-vars EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE EMBERBSD_NATIVE_TOOLSET_VERIFIED '
-            'NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES'])
+            'NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES '
+            '_HOST_PKG_DBDIR HOST_PKG_INFO'])
         with lock.open('r+') as reader:
             self.assertTrue(os.path.samestat(inode, os.fstat(reader.fileno())))
             fcntl.flock(reader, fcntl.LOCK_EX | fcntl.LOCK_NB)

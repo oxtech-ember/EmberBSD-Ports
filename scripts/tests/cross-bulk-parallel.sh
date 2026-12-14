@@ -207,6 +207,7 @@ case "\$target" in
             EMBERBSD_SDK_SOURCE) echo $out/sdk ;;
             PACKAGES) echo \$out/packages ;;
             PKG_INFO) echo \$out/pkg_info ;;
+            HOST_PKG_INFO) echo \$out/pkg_info -K \$out/native-db ;;
             NATIVE_PKG_ADD_CMD) echo \$out/pkg_add ;;
             DISTDIR) echo \$out/distfiles ;;
             PKG_SKIP_REASON) cat "\$dir/skip" 2> /dev/null || echo ;;
@@ -228,6 +229,7 @@ case "\$target" in
                 case "\$field" in
                     PACKAGES) echo \$out/packages ;;
                     PKG_INFO) echo \$out/pkg_info ;;
+                    HOST_PKG_INFO) echo \$out/pkg_info -K \$out/native-db ;;
                     NATIVE_PKG_ADD_CMD) echo \$out/pkg_add ;;
                     _PKG_DBDIR) echo \$out/target-db ;;
                     _HOST_PKG_DBDIR) echo \$out/native-db ;;

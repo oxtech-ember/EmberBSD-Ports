@@ -378,6 +378,70 @@ with tempfile.TemporaryDirectory() as directory:
     assert len([call for call in opens.call_args_list if call.args[:2] == (str(cc.resolve()), 'rb')]) == 1
     assert ids['CC'][1] == ids['CXX'][1] and ids['CC'][2] != ids['CXX'][2]
     assert ids['CC'] == ids['CPP']
+    # The local record saves both reading the program and executing it.
+    fixture(root / 'tree')
+    recipe = root / 'tree/cat/demo'
+    memo = root / 'recipe.memo'
+    program = root / 'driver'
+    program.write_bytes(b'one')
+    program.chmod(0o755)
+    values = {'.CURDIR': str(recipe), 'PKGNAME': 'demo-1', 'CC': str(program),
+              'FC': 'possible-compiler', 'PATH': str(root),
+              'FILESDIR': str(recipe / 'files'), '.MAKE.MAKEFILES': 'Makefile ../../mk/bsd.pkg.mk'}
+
+    def cached():
+        return bulk_inputs.digest_inputs(root / 'tree', '', values, memo=memo, context='env')
+
+    with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, b'1.0')) as run:
+        first = cached()
+        with patch.object(builtins, 'open', wraps=builtins.open) as opens:
+            assert cached() == first and run.call_count == 1
+            assert not any(call.args[:2] == (str(program), 'rb') for call in opens.call_args_list)
+        before = program.stat()
+        program.write_bytes(b'two')
+        os.utime(program, ns=(before.st_atime_ns, before.st_mtime_ns))
+        second = cached()
+        assert second != first and run.call_count == 2
+        memo.write_bytes(b'damaged')
+        assert cached() == second and run.call_count == 3
+        (recipe / 'files/added').write_text('new data')
+        assert cached() != second
+        assert cached() == bulk_inputs.digest_inputs(root / 'tree', '', values)
+        previous = cached()
+        (root / 'possible-compiler').symlink_to(program)
+        assert cached() != previous
+
+        # The SDK wrapper has the same bytes when its bound executable changes.
+        bindings = root / 'cross/commands'
+        modules = bindings / 'sdk/emberbsd_sdk'
+        modules.mkdir(parents=True)
+        bound = root / 'bound'
+        bound.write_bytes(b'one')
+        driver = bindings / 'ld'
+        driver.write_text('#!/bin/sh\nexit 0\n')
+        driver.chmod(0o755)
+        record = bindings / 'commands.json'
+        record.write_text(bulk_inputs.json.dumps({'commands': {'ld': [str(bound)]}}))
+        values.update(EMBERBSD_CROSS_TOOLS=str(bindings.parent), LD=str(driver))
+        cached()
+        run.reset_mock()
+        cached()
+        assert run.call_count == 0
+        for item in (bound, modules / 'compiler_bindings.py'):
+            item.write_bytes(b'two')
+            cached()
+            assert run.call_count > 0
+            run.reset_mock()
+        record.write_text(bulk_inputs.json.dumps({'commands': {'ld': [str(program)]}}))
+        cached()
+        assert run.call_count > 0
+        # Custom wrappers and failed probes must not seed the fast path.
+        for tool, status in ((cc, 0), (program, 1)):
+            values['LD'] = str(tool)
+            run.return_value = subprocess.CompletedProcess([], status, b'version')
+            memo.unlink(missing_ok=True)
+            cached()
+            assert not memo.exists()
     assert bulk_inputs.normalize_path('-I/a/pkgsrc/mk:/a/pkgsrc/bin', {'/a/pkgsrc': '@PKGSRCDIR@'}) == \
         '-I@PKGSRCDIR@/mk:@PKGSRCDIR@/bin'
     assert bulk_inputs.normalize_path('/a/pkgsrc-other:/usr/a/pkgsrc', {'/a/pkgsrc': '@PKGSRCDIR@'}) == \

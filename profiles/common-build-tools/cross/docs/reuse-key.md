@@ -132,9 +132,19 @@ registered file must match its recorded checksum. A mismatch is an error.
 
 ### Repeat builds
 
-The controller selects the SDK and reads the target and native settings once
-per build. The process under the stage locks uses the same settings.
-Each new build still checks the export and resolves the package dependencies.
+On a prepared export, one controller query selects the SDK and both package
+databases. It verifies the native prefix even if the prefix path is unchanged.
+The process under the stage locks uses the same settings.
+
+`STATE/vars` keeps local answers for repeat builds. If the evaluated inputs
+and file metadata match, Ports reuses the recipe digest. This skips reading
+tool binaries and running their version probes for each package. SDK driver
+records, bound commands and modules also participate in this check.
+
+For an archive lookup on a keyed export, Ports can reuse the resolved
+dependencies. A change to either package directory or a selected registration
+requires a new query. A new source build resolves dependencies before compilation.
+Set `CROSS_BULK_VARS_CACHE=no` to bypass these local records.
 
 Keep logs and timing files outside the directory that contains `MAKECONF`.
 Ports checks that directory for new optional includes. A new file there
@@ -152,7 +162,7 @@ If the record matches, Ports skips reading and hashing the file contents.
 On a miss, Ports verifies the files and computes the interface again.
 It checks the metadata again before it replaces the record.
 Removing the directory only makes the next lookup cold.
-The resolver, archive SHA256 and runtime requirements still apply on every hit.
+Ports still checks provider interfaces, the archive SHA256 and runtime requirements on each hit.
 
 `scripts/compare-built-providers.py BEFORE.tgz AFTER.tgz` prints this ABI diff
 for two archives of one provider: the changed interface files, added and

@@ -89,6 +89,7 @@ case "\$target" in
             EMBERBSD_SDK_SOURCE) echo "$out/sdk" ;;
             PACKAGES) echo "$out/packages" ;;
             PKG_INFO) if [ "\$cross" = yes ]; then echo "$out/pkg_info -K $out/native-db"; else echo "$out/pkg_info -K $out/target-db"; fi ;;
+            HOST_PKG_INFO) echo "$out/pkg_info -K $out/native-db" ;;
             PKG_ADMIN) echo "$out/pkg_admin" ;;
             NATIVE_PKG_ADD_CMD) echo "$out/pkg_add" ;;
             _PKG_DBDIR) echo "$out/target-db" ;;
@@ -118,6 +119,7 @@ case "\$target" in
             case "\$v" in
                 PACKAGES) echo "$out/packages" ;;
                 PKG_INFO) if [ "\$cross" = yes ]; then echo "$out/pkg_info -K $out/native-db"; else echo "$out/pkg_info -K $out/target-db"; fi ;;
+                HOST_PKG_INFO) echo "$out/pkg_info -K $out/native-db" ;;
                 NATIVE_PKG_ADD_CMD) echo "$out/pkg_add" ;;
                 _PKG_DBDIR) echo "$out/target-db" ;;
                 _HOST_PKG_DBDIR) echo "$out/native-db" ;;

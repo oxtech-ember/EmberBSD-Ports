@@ -363,8 +363,8 @@ def installed_stamps(prefix, contents):
     return stamps
 
 
-def cached_fingerprint(path, signature):
-    """Use a complete entry for these inputs. A damaged record is a miss."""
+def read_local_record(path, limit):
+    """Read a bounded regular file. An incomplete or invalid entry is a miss."""
     def open_record(name, flags):
         return os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
 
@@ -372,15 +372,35 @@ def cached_fingerprint(path, signature):
         with open(path, 'rb', opener=open_record) as stream:
             if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
                 return None
-            value = stream.read(131)  # Two SHA256 values, space, newline and one extra byte.
+            value = stream.read(limit + 1)
+            return value if len(value) <= limit else None
     except OSError:
         return None
-    if not re.fullmatch(rb'[0-9a-f]{64} [0-9a-f]{64}\n', value):
+
+
+def cached_fingerprint(path, signature):
+    value = read_local_record(path, 130)
+    if not value or not re.fullmatch(rb'[0-9a-f]{64} [0-9a-f]{64}\n', value):
         return None
     fingerprint, check = value.decode('ascii').split()
     if digest(encoded([signature, fingerprint])) == check:
         return fingerprint
     return None
+
+
+def write_local_record(memo, text):
+    with tempfile.NamedTemporaryFile(mode='w', dir=memo.parent, delete=False) as stream:
+        try:
+            stream.write(text)
+            stream.close()
+            os.replace(stream.name, memo)
+        finally:
+            Path(stream.name).unlink(missing_ok=True)
+
+
+def save_fingerprint(memo, signature, fingerprint):
+    check = digest(encoded([signature, fingerprint]))
+    write_local_record(memo, f'{fingerprint} {check}\n')
 
 
 def installed_interface(db, name, cache=None, *, role):
@@ -429,19 +449,12 @@ def installed_interface(db, name, cache=None, *, role):
         raise ValueError('provider changed during input inspection')
     if memo is not None:
         cache.mkdir(parents=True, exist_ok=True)
-        fingerprint = interface[1]
-        check = digest(encoded([signature, fingerprint]))
-        with tempfile.NamedTemporaryFile(mode='w', dir=cache, delete=False) as stream:
-            stream.write(f'{fingerprint} {check}\n')
-        os.replace(stream.name, memo)
+        save_fingerprint(memo, signature, interface[1])
     return interface
 
 
-def provider_key(resolved, target_db, host_db, native=False, cache=None):
-    """Hash the interfaces of every resolved provider with its dependency kind."""
-    rows = set()
-    memo = {}
-    for row in resolved.read_text().splitlines():
+def providers(text, target_db, host_db, native=False):
+    for row in text.splitlines():
         kind, pattern, name = row.split()
         if kind not in ('bootstrap', 'tool', 'build', 'full', 'indirect-build', 'indirect-full', 'test') or \
                 not re.fullmatch(r'[A-Za-z0-9_+.,@%-][A-Za-z0-9_+.,@%-]*', name):
@@ -452,6 +465,55 @@ def provider_key(resolved, target_db, host_db, native=False, cache=None):
         db = target_db if role == 'target' else host_db
         if not db.is_absolute():
             raise ValueError('missing selected pkgdb')
+        yield kind, db, name, role
+
+
+def file_stamp(path):
+    info = path.stat()
+    return (str(path), info.st_dev, info.st_ino, info.st_mode, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
+def resolution_signature(text, context, target_db, host_db, started=None):
+    # A different package can become the best match. Watch both sets of
+    # registered names, plus in-place changes to the selected registrations.
+    if not target_db.is_absolute() or not host_db.is_absolute():
+        raise ValueError('missing resolver database')
+    paths = {target_db, host_db, Path(__file__)}
+    for _, db, name, _ in providers(text, target_db, host_db):
+        paths.update((db / name, db / name / '+BUILD_INFO', db / name / '+CONTENTS'))
+    stamps = [file_stamp(p) for p in sorted(paths)]
+    if started is not None and any(stamp[-1] >= started for stamp in stamps):
+        return None
+    return digest(encoded([context, stamps, text]))
+
+
+def save_resolution(cache, resolved, context, target_db, host_db, started):
+    text = resolved.read_text()
+    signature = resolution_signature(text, context, target_db, host_db, started)
+    if signature is not None:
+        write_local_record(cache, signature + '\n' + text)
+
+
+def restore_resolution(cache, resolved, context, target_db, host_db):
+    try:
+        record = read_local_record(cache, 1 << 20)
+        if not record:
+            return False
+        signature, text = record.decode().split('\n', 1)
+        if signature != resolution_signature(text, context, target_db, host_db):
+            return False
+        resolved.write_text(text)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def provider_key(resolved, target_db, host_db, native=False, cache=None):
+    """Hash the interfaces of every resolved provider with its dependency kind."""
+    rows = set()
+    memo = {}
+    for kind, db, name, role in providers(resolved.read_text(), target_db, host_db, native):
         key = (db, name, role)
         if key not in memo:
             memo[key] = installed_interface(db, name, cache, role=role)
@@ -468,8 +530,23 @@ if __name__ == '__main__':
     parser.add_argument('host_db', type=Path)
     parser.add_argument('--native', action='store_true')
     parser.add_argument('--cache', type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--restore-resolution', type=Path)
+    selection.add_argument('--save-resolution', type=Path)
+    parser.add_argument('--context')
+    parser.add_argument('--started', type=Path)
     args = parser.parse_args()
     try:
-        print(provider_key(args.resolved, args.target_db, args.host_db, args.native, args.cache))
+        if args.restore_resolution or args.save_resolution:
+            if not args.context or args.native or args.cache:
+                parser.error('use the target resolver with a build context')
+            inputs = (args.resolved, args.context, args.target_db, args.host_db)
+            if args.restore_resolution:
+                sys.exit(0 if restore_resolution(args.restore_resolution, *inputs) else 1)
+            if not args.started:
+                parser.error('--save-resolution requires --started')
+            save_resolution(args.save_resolution, *inputs, args.started.stat().st_mtime_ns)
+        else:
+            print(provider_key(args.resolved, args.target_db, args.host_db, args.native, args.cache))
     except (OSError, ValueError, KeyError, struct.error) as error:
         sys.exit(str(error))

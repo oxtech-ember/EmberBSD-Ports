@@ -14,7 +14,11 @@ fixture_field()
         shift
         case "$original" in
             show-vars) set -- "$@" show-var ;;
-            VARNAMES=*) set -- "$@" "VARNAME=$field" ;;
+            VARNAMES=*)
+                case "$field" in
+                    HOST_PKG_INFO) set -- "$@" USE_CROSS_COMPILE=no VARNAME=PKG_INFO ;;
+                    *) set -- "$@" "VARNAME=$field" ;;
+                esac ;;
             *) set -- "$@" "$original" ;;
         esac
     done
@@ -22,8 +26,7 @@ fixture_field()
 }
 for arg do
     case "$arg" in
-        'VARNAMES=NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES'|\
-        'VARNAMES=_HOST_PKG_DBDIR PKG_INFO')
+        'VARNAMES=NATIVE_PKG_ADD_CMD PKG_INFO CROSSTARGETSETTINGS _PKG_DBDIR WRKOBJDIR PACKAGES _HOST_PKG_DBDIR HOST_PKG_INFO')
             for field in ${arg#VARNAMES=}; do fixture_field "$field" "$@" || exit $?; done
             exit 0 ;;
     esac
