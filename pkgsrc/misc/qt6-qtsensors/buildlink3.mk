@@ -8,6 +8,7 @@ QT6_QTSENSORS_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qtsensors+=	qt6-qtsensors>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qtsensors+=	qt6-qtsensors>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtsensors?=	../../misc/qt6-qtsensors
+BUILDLINK_FILES.qt6-qtsensors+=	qt6/metatypes/qt6sensors*_metatypes.json
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"

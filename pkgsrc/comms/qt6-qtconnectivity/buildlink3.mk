@@ -8,6 +8,8 @@ QT6_QTCONNECTIVITY_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qtconnectivity+=	qt6-qtconnectivity>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qtconnectivity+=	qt6-qtconnectivity>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtconnectivity?=	../../comms/qt6-qtconnectivity
+BUILDLINK_FILES.qt6-qtconnectivity+=	qt6/metatypes/qt6bluetooth_metatypes.json
+BUILDLINK_FILES.qt6-qtconnectivity+=	qt6/metatypes/qt6nfc_metatypes.json
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"

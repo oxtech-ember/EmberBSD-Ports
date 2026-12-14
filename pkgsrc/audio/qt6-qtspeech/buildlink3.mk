@@ -8,6 +8,7 @@ QT6_QTSPEECH_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qtspeech+=	qt6-qtspeech>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qtspeech+=	qt6-qtspeech>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qtspeech?=	../../audio/qt6-qtspeech
+BUILDLINK_FILES.qt6-qtspeech+=	qt6/metatypes/qt6texttospeech_metatypes.json
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"

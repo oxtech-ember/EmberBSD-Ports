@@ -8,6 +8,7 @@ QT6_QTHTTPSERVER_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.qt6-qthttpserver+=	qt6-qthttpserver>=6.12.1
 BUILDLINK_ABI_DEPENDS.qt6-qthttpserver+=	qt6-qthttpserver>=6.12.1
 BUILDLINK_PKGSRCDIR.qt6-qthttpserver?=		../../www/qt6-qthttpserver
+BUILDLINK_FILES.qt6-qthttpserver+=	qt6/metatypes/qt6httpserver_metatypes.json
 
 .include "../../net/qt6-qtwebsockets/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
