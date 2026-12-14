@@ -3490,13 +3490,18 @@ dispatch_order()
 replacement_window()
 {
     dispatch=all
+    parked=0
     first= active= native_update=no
     for request in "$run"/*.replacing "$run"/*.replace; do
         [ -f "$request" ] || continue
         case "$request" in
             *.replacing) active=$request ;;
-            *@native.replace) first=$request ;;
-            *) [ -n "$first" ] || first=$request ;;
+            *.replace)
+                parked=$((parked + 1))
+                case "$request" in
+                    *@native.replace) first=$request ;;
+                    *) [ -n "$first" ] || first=$request ;;
+                esac ;;
         esac
         case "$request" in *@native.*) native_update=yes ;; esac
     done
@@ -3505,7 +3510,7 @@ replacement_window()
     [ "$native_update" = no ] || dispatch=none
     [ -z "$active" ] || return 0
     for entry in $worker_pids; do
-        reader=${entry%:*}
+        reader=${entry%%:*}
         [ ! -f "$run/$reader.replace" ] || continue
         case "$reader:$dispatch" in
             *@native:native) [ -f "$run/$reader.reads-target" ] || continue ;;
@@ -3513,7 +3518,19 @@ replacement_window()
         return 0
     done
     mv "$first" "${first%.replace}.replacing" || return 1
+    parked=$((parked - 1))
     poll_delay=0.05
+}
+
+# Read the scheduler clock once per batch. The selected mksh and bash
+# provide SECONDS. A plain POSIX shell can use the SDK date command.
+worker_clock()
+{
+    if [ -n "${KSH_VERSION:-}${BASH_VERSION:-}" ]; then
+        tick=${SECONDS%%.*}
+    else
+        tick=$(date +%s)
+    fi
 }
 
 # Print "R PATH" for up to $1 packages whose dependencies are all done and
@@ -3698,11 +3715,13 @@ build()
     trap 'stop=1' TERM INT HUP
     running=0
     worker_pids=
+    parked=0
     changed=1
     prefix_deferred=no
     retried_prefix=no
     poll_delay=0.05
     while :; do
+        tick=
         for res in "$run"/*.result; do
             [ -f "$res" ] || continue
             set -f
@@ -3747,7 +3766,15 @@ build()
             finish_worker "$res_key"
             remaining_workers=
             for worker in $worker_pids; do
-                [ "${worker%:*}" = "$res_key" ] || remaining_workers="$remaining_workers $worker"
+                if [ "${worker%%:*}" = "$res_key" ]; then
+                    [ -n "$tick" ] || worker_clock
+                    started=${worker%:*}
+                    elapsed=$((tick - ${started#*:}))
+                    [ "$elapsed" -ge 0 ] || elapsed=0
+                    printf 'Package time: %s %s %ss\n' "$path" "$what" "$elapsed"
+                else
+                    remaining_workers="$remaining_workers $worker"
+                fi
             done
             worker_pids=$remaining_workers
             changed=1
@@ -3758,7 +3785,7 @@ build()
         if [ "$poll_delay" = 1 ] || [ "$stop" = 1 ]; then
             remaining_workers=
             for worker in $worker_pids; do
-                worker_key=${worker%:*}
+                worker_key=${worker%%:*}
                 worker_pid=${worker##*:}
                 if kill -0 "$worker_pid" 2>/dev/null || [ -f "$run/$worker_key.result" ]; then
                     remaining_workers="$remaining_workers $worker"
@@ -3770,7 +3797,13 @@ build()
             done
             worker_pids=$remaining_workers
         fi
+        previous_parked=$parked
         replacement_window || return 1
+        # A worker waiting for pkg_add -U does no work. Its slot can run
+        # a native job that does not read the target installation. The
+        # active installer and all readers still count against the budget.
+        if [ "$parked" -gt "$previous_parked" ]; then changed=1; fi
+        available=$((workers - running + parked))
         if [ "$stop" = 0 ] && [ -f "$state/build.lock/stop" ]; then
             # The owner reports the signal after the supervisor confirms this drain.
             stop=1 stop_status=0
@@ -3784,9 +3817,9 @@ build()
                 state_lock_release_safe=yes
                 return "$stop_status"
             }
-        elif [ "$changed" = 1 ] && [ "$running" -lt "$workers" ] && [ "$dispatch" != none ]; then
+        elif [ "$changed" = 1 ] && [ "$available" -gt 0 ] && [ "$dispatch" != none ]; then
             changed=0
-            ready $((workers - running)) > "$run/ready"
+            ready "$available" > "$run/ready"
             if [ -n "$binary_selection_file" ]; then
                 # Recompute the ready frontier after satisfying verified nodes,
                 # before starting the remaining source builds.
@@ -3830,6 +3863,7 @@ build()
                     job=$((job + 1))
                     worker_log=$state/logs/$budget_key.worker.log
                     : > "$worker_log"
+                    [ -n "$tick" ] || worker_clock
                     # Without errexit: every package reports a result.
                     # The scheduler may take the result at once, so the
                     # check is a flag, not the file; build_one changes $path.
@@ -3851,7 +3885,7 @@ build()
                         trap '[ -n "$reported" ] || result "$budget_key" "failed $node build"' EXIT
                         build_one "$node"
                     ) < /dev/null > "$worker_log" 2>&1 &
-                    worker_pids="$worker_pids $budget_key:$!"
+                    worker_pids="$worker_pids $budget_key:$tick:$!"
                     poll_delay=0.05
                 fi
             done < "$run/ready"

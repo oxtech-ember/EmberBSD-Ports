@@ -338,6 +338,12 @@ phases.
 The controller removes `CODEX_TOOL_CALL_ID` before hashing the environment or
 starting recipe queries because this identifier changes for each tool call.
 
+Each completed worker prints `Package time: PKGPATH RESULT Ns`. The elapsed
+seconds include package checks, compilation and waits for installation.
+Parallel worker times overlap. A target replacement can release waiting
+slots to native jobs that do not read the target. A host replacement still
+waits for all users of the affected tools.
+
 The `build` phase drains independent runnable packages after a package fails.
 Exit 0 means the pass completed without failed or blocked packages; exit 1
 means at least one package failed or was blocked. Inspect `STATE/failed`,

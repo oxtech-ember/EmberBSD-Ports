@@ -185,6 +185,10 @@ grep -qx "l/perl perl-5.44.0nb10 $final_sha" "$out/state/done" ||
 grep -Fq "$out/tree/l/perl package" "$out/calls" ||
     fail 'stale packaged/failed rows skipped the ordinary package build'
 [ "$early" = yes ] || fail "missing unique archive receipt before replacement: $expected_row"
+for node in t/a t/b l/perl l/libffi@native t/x; do
+    [ "$(grep -Ec "^Package time: $node [a-z-]+ [0-9]+s$" "$out/build.log")" = 1 ] ||
+        fail "expected one elapsed worker time for $node"
+done
 
 # A target replacement can overlap an independent native build.
 sed -n '/^replacement_window()$/,/^}/p; /^ready()$/,/^}/p' "$ports/scripts/cross-bulk.sh" > "$out/window.sh"
@@ -197,9 +201,11 @@ sed -n '/^replacement_window()$/,/^}/p; /^ready()$/,/^}/p' "$ports/scripts/cross
     : > "$run/t_tool@native.reads-target"
     replacement_window
     [ ! -f "$run/l_perl.replacing" ] || fail 'replaced during a target-fed native build'
+    [ "$parked" = 1 ] || fail 'a waiting installer still consumes a worker slot'
     rm "$run/t_tool@native.reads-target"
     replacement_window
     [ -f "$run/l_perl.replacing" ] || fail 'target replace waited for an independent native build'
+    [ "$parked" = 0 ] || fail 'the active installer needs a worker slot'
     [ "$dispatch" = native ] || fail 'target replacement stopped native dispatch'
     build_edges=$run/edges
     : > "$build_edges"
@@ -207,6 +213,11 @@ sed -n '/^replacement_window()$/,/^}/p; /^ready()$/,/^}/p' "$ports/scripts/cross
     echo t/fed@native > "$run/crossfed"
     printf '%s\n' t/target t/fed@native t/free@native > "$run/dispatch-order"
     [ "$(ready 1)" = 'R t/free@native' ] || fail 'wrong ready set during target replace'
+    : > "$run/l_other.replace"
+    replacement_window
+    [ "$parked" = 1 ] && [ "$dispatch" = native ] || fail 'second target installer blocked independent work'
+    [ ! -f "$run/l_other.replacing" ] || fail 'two simultaneous target replacements'
+    rm "$run/l_other.replace"
     : > "$run/t_tool@native.replace"
     replacement_window
     [ "$dispatch" = none ] && [ ! -f "$run/t_tool@native.replacing" ] ||
