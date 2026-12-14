@@ -335,6 +335,8 @@ PATH="$NATIVE_ALIASES:$HOST_PREFIX/bin:$HOST_PREFIX/gnu/bin" \
 
 Use the same environment and state for the subsequent `fetch` and `build`
 phases.
+The controller removes `CODEX_TOOL_CALL_ID` before hashing the environment or
+starting recipe queries because this identifier changes for each tool call.
 
 The `build` phase drains independent runnable packages after a package fails.
 Exit 0 means the pass completed without failed or blocked packages; exit 1

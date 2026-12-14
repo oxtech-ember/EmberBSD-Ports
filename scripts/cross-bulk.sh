@@ -68,6 +68,8 @@
 # STATE/blocked. Logs are in STATE/logs.
 set -eu
 umask 022
+# The tool-call identifier is invocation metadata, not a recipe input.
+unset CODEX_TOOL_CALL_ID
 
 [ "$#" -eq 3 ] || {
     echo 'Usage: scripts/cross-bulk.sh order|fetch|build|selected-order|selected-build PKGPATH_LIST ABSOLUTE_STATE' >&2

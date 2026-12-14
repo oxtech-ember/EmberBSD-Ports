@@ -32,6 +32,10 @@ WRAP
 cat > "$out/bmake" <<WRAP
 #!/bin/sh
 out=$out
+if [ "\${CODEX_TOOL_CALL_ID+x}" = x ]; then
+    printf '%s\n' "\$CODEX_TOOL_CALL_ID" > "\$out/codex-tool-call-id-leaked"
+    exit 99
+fi
 dir= target= varname= varnames= native=no cache=
 while [ "\$#" -gt 0 ]; do
     case "\$1" in
@@ -109,7 +113,8 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 run_order()
 {
     : > "$out/node-calls"
-    BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree \
+    CODEX_TOOL_CALL_ID=${2:-codex-call-a} \
+        BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree \
         CROSS_BULK_JOBS=2 CROSS_BULK_VARS_CACHE=yes \
         /bin/sh "$ports/scripts/cross-bulk.sh" order "$out/roots" "$out/state" \
         > "$out/run.log" 2>&1 || { cat "$out/run.log" >&2; fail "order $1"; }
@@ -162,6 +167,12 @@ rm -f "$out/state/vars/"*.sig
 run_order warm
 [ ! -s "$out/node-calls" ] || fail 'unchanged graph queried package metadata'
 grep -q 'Reused dependency graph' "$out/run.log" || fail 'unchanged graph was not reused'
+
+# A caller-assigned invocation ID is not part of the bmake environment or key.
+run_order changed-tool-call-id codex-call-b
+[ ! -s "$out/node-calls" ] || fail 'a changed tool-call ID queried package metadata'
+grep -q 'Reused dependency graph' "$out/run.log" || fail 'a changed tool-call ID discarded the graph'
+[ ! -e "$out/codex-tool-call-id-leaked" ] || fail 'the tool-call ID reached bmake'
 
 # A partial cache cannot authorize a hit. No per-node cache is left here.
 : > "$graph/paths"
