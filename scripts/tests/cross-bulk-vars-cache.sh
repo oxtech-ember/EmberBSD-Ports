@@ -10,9 +10,15 @@
 # whose PKGNAME comes from .MAKE.MAKEFILES: a second run parses nothing; an
 # included-file edit or new hacks.mk parses the affected package;
 # CROSS_BULK_VARS_CACHE=no parses everything.
-# Usage: cross-bulk-vars-cache.sh NEW_OUTPUT
+# Usage: CROSS_BULK_TEST_HOST_PYTHON=... CROSS_BULK_TEST_SDK_SOURCE=... \
+#   sh scripts/tests/cross-bulk-vars-cache.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-vars-cache.sh NEW_OUTPUT' >&2; exit 2; }
+: "${CROSS_BULK_TEST_HOST_PYTHON:?Select the SDK host Python for the build supervisor}"
+: "${CROSS_BULK_TEST_SDK_SOURCE:?Select the SDK source}"
+# The fixture checks installation receipts for two leaves. Its local
+# packages have no published archives. Keep each pass offline.
+export CROSS_BULK_INSTALL_LEAVES=yes CROSS_BULK_RELEASE_URL=''
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
