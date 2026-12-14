@@ -13,7 +13,9 @@ shows a host version change since the last local build of that package.
 Ports reads the previous tool names from `PACKAGES/reuse-providers/PKGNAME` only
 on a miss. The package key and archive hash must match `reuse-by-name`.
 These records explain a miss. They do not authorize reuse.
-The final report also shows the change in shared ccache counters. Concurrent builds can affect these counters.
+Ports reads the shared ccache counters before the first source build and at the end of the run.
+Concurrent builds can affect these counters. A run that only reuses packages
+does not start ccache.
 
 A package is built again only when its reuse key changed. The key has three
 parts: the recipe digest, the interfaces of the resolved providers (below) and
@@ -165,7 +167,7 @@ If the record matches, Ports skips reading and hashing the file contents.
 On a miss, Ports verifies the files and computes the interface again.
 It checks the metadata again before it replaces the record.
 Removing the directory only makes the next lookup cold.
-Ports still checks provider interfaces, the archive SHA256 and runtime requirements on each hit.
+Ports still checks the provider interfaces, expected archive digest and runtime requirements on each hit.
 
 `scripts/compare-built-providers.py BEFORE.tgz AFTER.tgz` prints this ABI diff
 for two archives of one provider: the changed interface files, added and
@@ -188,6 +190,13 @@ state directory reuses the store. An archive with other bytes is never
 trusted: the package is built again. `STATE/done` retains the public package
 path, full name and SHA256; `STATE/source-inputs` keeps the producer receipt
 of a shared stage (below).
+
+Ports saves the verified SHA256 of each local archive in `PACKAGES/archive-digests`.
+Keep this directory under the same access controls as `PACKAGES/reuse-keys`.
+Ports reuses the digest only when it matches the key record and the file
+has the same device, inode, mode, size, modification time and change time.
+A changed file or a missing or damaged record makes Ports hash the archive again.
+Deleting these local records has no effect on signed downloads or publication.
 
 Use `selected-build` to install the requested packages and their dependencies.
 It also installs a verified archive on a cache hit. With `STATE/order` as the

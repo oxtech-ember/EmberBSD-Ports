@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import sys
 
+from cross_bulk_digest import file_identity
+
 SCHEMA = "cross-bulk-pending-archive-v1"
 INPUTS_SCHEMA = "cross-bulk-inputs-v1"
 
@@ -33,13 +35,6 @@ def identity_record(receipt):
             not re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"])):
         raise ValueError("invalid archive receipt")
     return receipt
-
-
-def file_identity(path):
-    value = path.stat()
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"not a package archive: {path}")
-    return [value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns]
 
 
 def inputs_evidence(work):

@@ -521,6 +521,23 @@ def provider_key(text, target_db, host_db, native=False, cache=None):
     return digest(b'\n'.join(sorted(rows)))
 
 
+def source_keys(providers, *, standalone=False, producer=None, recipe=None):
+    """Keep the provider record and the published reuse key byte-compatible."""
+    if standalone:
+        providers = 'standalone-' + providers
+    elif producer:
+        verified, current = producer
+        record = verified.read_bytes()
+        if not record or record != current.read_bytes():
+            raise ValueError('shared source receipt differs from its verified producer')
+        # Bind the producer name, archive, recipe and provider interfaces.
+        providers = 'stage-' + digest(providers.encode() + b'\n' + record.rstrip(b'\n') + b'\n')
+    if recipe is None:
+        return providers
+    key = digest(f'cross-bulk-reuse-key-v1\n{recipe}\n{providers}\n'.encode())
+    return f'{providers} {key}'
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n', 1)[0])
     parser.add_argument('resolved', type=Path)
@@ -528,6 +545,10 @@ if __name__ == '__main__':
     parser.add_argument('host_db', type=Path)
     parser.add_argument('--native', action='store_true')
     parser.add_argument('--cache', type=Path)
+    parser.add_argument('--recipe', help='also print the reuse key for this recipe digest')
+    stage = parser.add_mutually_exclusive_group()
+    stage.add_argument('--standalone', action='store_true')
+    stage.add_argument('--producer', type=Path, nargs=2, metavar=('VERIFIED', 'CURRENT'))
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument('--restore-resolution', type=Path)
     selection.add_argument('--save-resolution', type=Path)
@@ -554,6 +575,7 @@ if __name__ == '__main__':
             except (OSError, ValueError) as error:
                 # The optional local memo cannot prevent fingerprinting a fresh answer.
                 print(f'Cannot save resolver answer: {error}', file=sys.stderr)
-        print(provider_key(text, args.target_db, args.host_db, args.native, args.cache))
+        providers_key = provider_key(text, args.target_db, args.host_db, args.native, args.cache)
+        print(source_keys(providers_key, standalone=args.standalone, producer=args.producer, recipe=args.recipe))
     except (OSError, ValueError, KeyError, struct.error) as error:
         sys.exit(str(error))

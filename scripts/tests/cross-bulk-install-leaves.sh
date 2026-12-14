@@ -6,7 +6,17 @@ set -eu
 out=$1
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 shell=${CROSS_BULK_TEST_SHELL:-$(command -v sh)}
-CROSS_BULK_TEST_SETUP_ONLY=yes "$shell" "$ports/scripts/tests/cross-bulk-selected-build.sh" "$out"
+CROSS_BULK_TEST_SETUP_ONLY=yes CROSS_BULK_TEST_HOST_PYTHON="$out/tools/bin/python" \
+    "$shell" "$ports/scripts/tests/cross-bulk-selected-build.sh" "$out"
+mkdir -p "$out/tools/bin"
+ln -s "$CROSS_BULK_TEST_HOST_PYTHON" "$out/tools/bin/python"
+cat > "$out/tools/bin/ccache" <<WRAP
+#!/bin/sh
+[ "\$1" = --print-stats ] || exit 1
+echo stats >> "$out/stats"
+if [ -s "$out/archive-generations" ]; then echo 'direct_cache_hit 2'; else echo 'direct_cache_hit 0'; fi
+WRAP
+chmod +x "$out/tools/bin/ccache"
 export BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree"
 export CROSS_BULK_SHELL="$shell" CROSS_BULK_RELEASE_URL=""
 "$shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" > "$out/install.log" 2>&1
@@ -15,6 +25,10 @@ for pkg in dep app; do
 done
 [ "$(grep -c '^TARGET package-install$' "$out/targets")" = 2 ]
 [ -s "$out/packages/reuse-providers/app-1.0" ]
+[ "$(wc -l < "$out/stats")" -eq 2 ]
+grep -Fxq 'ccache (shared): hits=2 misses=0' "$out/install.log"
+grep -Fxq 'Packages: installed=0 local=0 signed=0 built=2' "$out/install.log"
+: > "$out/stats"
 # An archive hit in the same or a new state must keep the verified
 # provider records. Each new record is published by atomic replacement.
 provider_cache=$out/packages/provider-interfaces
@@ -28,6 +42,8 @@ for saved in "$out/state" "$out/state-again"; do
     "$shell" "$ports/scripts/cross-bulk.sh" selected-build "$saved/order" "$saved" > "$saved/saved.log" 2>&1
     cmp "$saved/order" "$out/previous-order"
     [ -s "$out/target-db/app-1.0/+CONTENTS" ]
+    [ ! -s "$out/stats" ] || { echo 'archive reuse queried ccache' >&2; exit 1; }
+    grep -Fxq 'Packages: installed=0 local=2 signed=0 built=0' "$saved/saved.log"
     ! grep -Eq '^TARGET (package|package-install)$' "$out/targets" || exit 1
     ls -di "$provider_cache"/* > "$out/provider-cache.after"
     cmp "$out/provider-cache.before" "$out/provider-cache.after" || {

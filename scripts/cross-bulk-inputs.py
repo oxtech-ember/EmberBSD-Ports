@@ -4,8 +4,8 @@
 r"""Print the recipe digest of one evaluated pkgsrc package.
 
 The recipe digest is the part of a package's reuse key that comes from its
-own recipe; reuse_key in scripts/cross-bulk.sh adds the provider interfaces
-(scripts/cross_bulk_provider.py). The target ABI is among the evaluated
+own recipe. The provider helper (scripts/cross_bulk_provider.py) adds the
+provider interfaces. The target ABI is among the evaluated
 variables. It covers, after the selected pkgsrc root is replaced by a fixed
 token:
 

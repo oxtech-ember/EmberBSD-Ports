@@ -532,7 +532,15 @@ grep -Fxq 't/h not for this profile' "$out/stale-fetch/skipped" || fail 'fetch d
 newstate
 : > "$out/calls"
 : > "$out/selected-python-calls"
+cat > "$out/bin/ccache" <<WRAP
+#!/bin/sh
+[ "\$1" = --print-stats ] || exit 1
+echo stats >> "$out/stats"
+echo 'cache_miss 1'
+WRAP
+chmod +x "$out/bin/ccache"
 bulk_expected_failure
+[ "$(wc -l < "$out/stats")" -eq 2 ] || fail 'concurrent workers took duplicate ccache snapshots'
 [ ! -s "$out/errors" ] || fail "$(cat "$out/errors")"
 grep -Fxq "intentional package failure: f" "$out/state/logs/t_f.log" ||
     fail 'failed package stderr was not preserved in its package log'
@@ -567,14 +575,17 @@ grep -q '^t/h not for this profile$' "$out/state/skipped" || fail 'h is not skip
 # A second run parses each done package once and builds the failure again.
 : > "$out/calls"
 : > "$out/shasum-calls"
+: > "$out/stats"
 bulk_expected_failure
+[ "$(wc -l < "$out/stats")" -eq 2 ] || fail 'a mixed build did not collect one ccache delta'
 for pkg in a b c d j; do
     [ "$(calls $pkg)" = 0 ] || fail "done package $pkg ran bmake $(calls $pkg) times"
 done
 [ "$(calls f)" = 2 ] || fail "failed package f ran $(calls f) build targets, expected the clean of its pre-extract metadata and one retry"
 [ "$(calls e)" = 0 ] || fail 'blocked package e ran bmake'
 for pkg in a b c d j; do
-    grep -Fq "$out/packages/All/$pkg-1.0.tgz" "$out/shasum-calls" || fail "missed archive hash: $pkg"
+    [ -s "$out/packages/archive-digests/$pkg-1.0.tgz" ] || fail "missing digest record: $pkg"
+    ! grep -Fq "$out/packages/All/$pkg-1.0.tgz" "$out/shasum-calls" || fail "rehashed archive: $pkg"
 done
 
 # Without an explicit override, use the selected SDK jobs resolver.

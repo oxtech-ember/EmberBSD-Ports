@@ -3,19 +3,12 @@
 # Copyright (c) 2026 EmberBSD contributors.
 """Record a completed target archive before the build installs it."""
 
-import hashlib
 import json
 import os
 from pathlib import Path
-import stat
 import sys
 
-
-def identity(path):
-    value = path.stat()
-    if not stat.S_ISREG(value.st_mode):
-        raise ValueError(f"not a package archive: {path}")
-    return [value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns]
+from cross_bulk_digest import archive_digest, file_identity
 
 
 def write(path, text):
@@ -26,16 +19,10 @@ def write(path, text):
 
 def record(worker, root, name, archive):
     cache = Path(str(worker) + ".archive")
-    current = identity(archive)
     saved = json.loads(cache.read_bytes()) if cache.exists() else None
-    if saved and current == saved["identity"]:
+    if saved and file_identity(archive) == saved["identity"]:
         return saved["sha256"]
-    with archive.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
-    if identity(archive) != current:
-        raise ValueError(f"archive changed during verification: {archive}")
-    if saved and digest != saved["sha256"]:
-        raise ValueError(f"archive changed after its completion receipt: {archive}")
+    digest, current = archive_digest(archive, saved["sha256"] if saved else None)
     write(cache, json.dumps({"identity": current, "sha256": digest}))
     if not saved:
         write(Path(str(worker) + ".packaged.result"), f"packaged {root} {name} {digest}\n")

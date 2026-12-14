@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
 """A saved resolver answer is valid only for the same selection and databases."""
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -78,6 +79,24 @@ with tempfile.TemporaryDirectory() as directory:
     restore = [*command, '--restore-resolution', str(cache)]
     assert subprocess.check_output(restore, text=True) == expected
     assert answer.read_bytes() == b''
+    # The catalog, resumed stages and standalone packages use the same keys
+    # as the original newline-delimited shell input to shasum.
+    recipe = 'a' * 64
+    producer = root / 'producer'
+    verified = root / 'verified'
+    record = b'pair-1.0 archive recipe providers\n'
+    producer.write_bytes(record)
+    verified.write_bytes(record)
+    paired = ['--producer', str(verified), str(producer)]
+    stage = 'stage-' + hashlib.sha256(expected.encode() + record).hexdigest()
+    for args, providers in [([], expected.strip()), (['--standalone'], 'standalone-' + expected.strip()),
+                            (paired, stage)]:
+        key = hashlib.sha256(f'cross-bulk-reuse-key-v1\n{recipe}\n{providers}\n'.encode()).hexdigest()
+        assert subprocess.check_output([*command, *args], text=True) == providers + '\n'
+        assert subprocess.check_output([*restore, *args, '--recipe', recipe], text=True) == f'{providers} {key}\n'
+    producer.write_bytes(b'changed\n')
+    mismatch = subprocess.run([*command, *paired, '--recipe', recipe], capture_output=True)
+    assert mismatch.returncode and not mismatch.stdout
     answer.unlink()
     (target / 'later-1').mkdir()
     miss = subprocess.run(restore, capture_output=True)

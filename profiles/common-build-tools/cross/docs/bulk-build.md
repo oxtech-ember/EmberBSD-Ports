@@ -212,8 +212,9 @@ A native tool with a target input must wait.
 All builds use the native prefix, so native replacement waits for all readers.
 `scripts/tests/cross-bulk-exclusive-replace.sh NEW_OUTPUT` checks this.
 Every pass checks each done package by its `PKGNAME`. The build keeps the
-show-vars answers in `STATE/vars` together with the makefiles that parse read
-(`.MAKE.MAKEFILES`). It records the device, inode, size, modification time
+show-vars answers in `STATE/vars`. At parse time it expands `.MAKE.MAKEFILES`
+into a list of files and directories to check. Later queries and the dependency
+graph use this list directly. Ports records the device, inode, size, modification time
 and status change time of each file and directory. It parses the package
 again when these values change. Possible causes include
 a `PKGREVISION` in an included `.mk`, an edited MAKECONF, a replaced tree or a

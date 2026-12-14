@@ -431,6 +431,17 @@ cmp -s "$out/signed-app.tgz" "$out/packages/All/app-1.0.tgz" || fail 'the signed
 [ ! -e "$out/unlisted-key-fetched" ] || fail 'a key that no snapshot catalog records was looked up'
 grep -qx 'cat/app signed-current' "$out/state/reuse" || fail 'no signed reuse in the summary'
 grep -qx "$app_key $app_sha" "$out/packages/reuse-by-name/app-1.0" || fail 'producer key not indexed'
+
+# A damaged archive can use the same signed key. Keep the local key record.
+printf 'changed\n' > "$out/packages/All/app-1.0.tgz"
+: > "$out/targets"
+env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
+    > "$out/repair.log" 2>&1 || fail "archive recovery failed: $(cat "$out/repair.log")"
+grep -qx 'cat/app signed-current' "$out/state/reuse" || fail 'did not replace a damaged local archive'
+cmp -s "$out/signed-app.tgz" "$out/packages/All/app-1.0.tgz" || fail 'wrong replacement archive'
+! grep -Fqx 'TARGET package' "$out/targets" || fail 'rebuilt a recoverable package'
 : > "$out/omit-signed"
 
 # A retained pre-change provider list cannot vouch for existing objects.

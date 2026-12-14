@@ -22,6 +22,61 @@ archive = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(archive)
 
 with tempfile.TemporaryDirectory() as temp:
+    from cross_bulk_digest import archive_digest
+    store = Path(temp)
+    (store / 'All').mkdir()
+    path = store / 'All/demo-1.0.tgz'
+    path.write_bytes(b'original')
+    expected = hashlib.sha256(b'original').hexdigest()
+    assert archive_digest(path)[0] == expected
+    with patch('hashlib.file_digest', side_effect=AssertionError('read an unchanged archive')):
+        assert archive_digest(path, expected)[0] == expected
+    memo = store / 'archive-digests' / path.name
+    before = path.stat()
+    for damage in ('missing', 'truncated', 'wrong checksum'):
+        if damage == 'missing':
+            memo.unlink()
+        elif damage == 'truncated':
+            memo.write_text('bad')
+        else:
+            memo.write_text(expected + ' ' + '0' * 64 + '\n')
+        with patch('hashlib.file_digest', wraps=hashlib.file_digest) as digest:
+            assert archive_digest(path, expected)[0] == expected
+            assert digest.call_count == 1
+
+    def reject_old_digest():
+        try:
+            archive_digest(path, expected)
+        except (ValueError, OSError):
+            return
+        raise AssertionError('accepted a changed archive')
+
+    path.write_bytes(b'modified')
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+    reject_old_digest()
+    path.write_bytes(b'original')
+    assert archive_digest(path, expected)[0] == expected
+    other = store / 'replacement'
+    other.write_bytes(b'modified')
+    os.utime(other, ns=(before.st_atime_ns, before.st_mtime_ns))
+    other.replace(path)
+    reject_old_digest()
+    path.rename(other)
+    path.symlink_to(other)
+    reject_old_digest()
+    path.unlink()
+    path.write_bytes(b'original')
+    real_digest = hashlib.file_digest
+
+    def change_during_hash(stream, algorithm):
+        digest = real_digest(stream, algorithm)
+        other.replace(path)
+        return digest
+
+    with patch('hashlib.file_digest', side_effect=change_during_hash):
+        reject_old_digest()
+
+with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     info = root / 'pkg_info'
     info.write_text('#!/bin/sh\ncat "$3"\n')

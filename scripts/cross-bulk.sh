@@ -254,7 +254,7 @@ environment_identity()
         rm -f "$env_status" "$sort_status" "$digest_file"
         return 1
     fi
-    digest=$(awk 'NR == 1 { print $1 }' "$digest_file")
+    read -r digest unused < "$digest_file" || digest=
     rm -f "$env_status" "$sort_status" "$digest_file"
     case "$digest" in ''|*[!0-9a-f]*) return 1 ;; esac
     [ "${#digest}" -eq 64 ] || return 1
@@ -714,15 +714,8 @@ graph_signatures()
             if ((getline names < entry) != 1) exit 1
             close(entry)
             count = split(names, files)
-            if (!count) exit 1
-            for (i = 1; i <= count; ++i) {
-                name = files[i]
-                required[name] = NR
-                if (name ~ /\/build-options\/(native|target)\/build-options\.[^\/]+$/) continue
-                if (!sub("/[^/]*$", "", name)) name = "."
-                if (name == "") name = "/"
-                required[name] = NR
-            }
+            if (count < 2 || files[1] != "watch-v2") exit 1
+            for (i = 2; i <= count; ++i) required[files[i]] = NR
             file = entry ".sig"
             while ((rc = getline line < file) > 0) {
                 if (split(line, row) != 5 || required[row[5]] != NR) exit 1
@@ -1261,7 +1254,21 @@ stage_lock_rows_indexed()
 # Indexed rows restore the input order after workers finish at different times.
 stage_collect_lock_rows()
 {
-    stage_count=$(awk 'NF { n++ } END { print n + 0 }' "$1") || return 1
+    # Read the original graph before projection. Native tools with target
+    # settings also need the target database lock.
+    stage_edges=$state/edges
+    if [ "$mode" != build ] && [ "$role" != native ]; then stage_edges=/dev/null; fi
+    : > "$run/crossfed" || return 1
+    stage_plan=$(awk -v fed="$run/crossfed" '
+        FILENAME == ARGV[1] {
+            if ($1 ~ /@native$/ && $2 !~ /@native$/ && !crossfed[$1]++) print $1 > fed
+            next
+        }
+        NF { n++; if ($0 !~ /@native$/ || ($0 in crossfed)) target = 1 }
+        END { print n + 0, (target ? "yes" : "no") }
+    ' "$stage_edges" "$1") || return 1
+    stage_count=${stage_plan% *}
+    stage_reads_target=${stage_plan#* }
     stage_limit=${scheduler_jobs:-$cpus}
     count CROSS_BULK_JOBS "$stage_limit"
     if [ "$stage_limit" -gt "$cpus" ]; then
@@ -1343,12 +1350,6 @@ stage_supervise()
     fi
     stage_shell=$(command -v "$controller_shell") || return 1
     case "$stage_shell" in /*) ;; *) echo 'Cannot resolve the selected controller shell' >&2; return 1 ;; esac
-    # Every stage uses host tools. Protect the target database for target
-    # nodes and for native tools that receive target build settings.
-    stage_reads_target=$(awk '
-        FILENAME == ARGV[1] { crossfed[$0] = 1; next }
-        NF && ($0 !~ /@native$/ || $0 in crossfed) { print "yes"; exit }
-    ' "$run/crossfed" "$stage_nodes") || return 1
     state_lock_release_safe=no
     native_info
     stage_target_db=
@@ -1901,6 +1902,27 @@ bmk()
         DEPENDS_TARGET=emberbsd-refuse-unpreflighted-dependency "$@"
 }
 
+# The first source worker takes the baseline before any worker configures.
+# Never hold up a build on a failed or interrupted statistics request.
+start_ccache_stats()
+{
+    [ "${stage_local:-no}" != yes ] && [ "${repackage_work:-no}" != yes ] &&
+        [ "${metadata_repackage:-no}" != yes ] && [ ! -f "$run/ccache.ready" ] &&
+        [ ! -f "$run/ccache.incomplete" ] &&
+        [ -x "${stats_tool:-}" ] || return 0
+    if mkdir "$run/ccache.start" 2>/dev/null; then
+        CCACHE_DIR=$stats_dir "$stats_tool" --print-stats > "$run/ccache.before" 2>/dev/null ||
+            : > "$run/ccache.before"
+        : > "$run/ccache.ready"
+        return 0
+    fi
+    for stats_delay in 0.01 0.02 0.04 0.08 0.16 0.32; do
+        [ ! -f "$run/ccache.ready" ] || return 0
+        sleep "$stats_delay"
+    done
+    [ -f "$run/ccache.ready" ] || : > "$run/ccache.incomplete"
+}
+
 # Configure under the existing stage lock before package compilation, so
 # byte-identical Autoconf outputs retain their original input timestamps.
 stage_configure_preserve()
@@ -1973,22 +1995,28 @@ build_query_tools()
     file_sigs argv -L "$query_make" "$query_target" "$query_host" "$bulk_script"
 )
 
-# The signatures of the makefiles $2 that a parse in package directory $1
-# read, and of their directories.
-makefile_sigs()
-{
-    mf_dir=$1 mf_files=$2
-    (
-        cd "$PKGSRCDIR/$mf_dir" || exit 1
-        set -f
-        set -- $(printf '%s\n' $mf_files | awk '{ print; d = $0
-            if (d ~ /\/build-options\/(native|target)\/build-options\.[^\/]+$/) next
+# Expand this list once per parse. Both the graph and later queries watch
+# the same files and directories, including parents of optional includes.
+makefile_watch_paths()
+(
+    set -f
+    printf '%s\n' $1 | awk '
+        function watch(p) { if (!seen[p]++) printf "%s ", p }
+        NF {
+            watch($0)
+            if ($0 ~ /\/build-options\/(native|target)\/build-options\.[^\/]+$/) next
+            d = $0
             if (!sub("/[^/]*$", "", d)) d = "."
-            if (d == "") d = "/"
-            print d }' | sort -u)
-        sigs "$@"
-    )
-}
+            watch(d == "" ? "/" : d)
+        }'
+)
+
+makefile_sigs()
+(
+    cd "$PKGSRCDIR/$1" || exit 1
+    set -f
+    sigs $2
+)
 
 graph_entry()
 {
@@ -2007,7 +2035,8 @@ pkg_vars()
         vkey="$vdir $vnames $*"
         [ -z "$vars_context" ] || vkey="$vars_context|$vkey"
         ventry=$vars_cache/$(printf '%s\n' "$vkey" | cksum | tr ' ' _)
-        if [ -f "$ventry" ] && [ -f "$ventry.sig" ] && IFS= read -r vheader < "$ventry" &&
+        if [ -f "$ventry" ] && [ -f "$ventry.sig" ] &&
+            read -r vschema vheader < "$ventry" && [ "$vschema" = watch-v2 ] && [ -n "$vheader" ] &&
             makefile_sigs "$vdir" "$vheader" | cmp -s - "$ventry.sig"; then
             graph_entry
             sed 1d "$ventry"
@@ -2050,8 +2079,9 @@ pkg_vars()
         set -f
         [ -z "$(find $vfiles_sig -prune ! -path "$cache/*" -newer "$ventry.start" 2> /dev/null)" ]
     ) || return 0
-    makefile_sigs "$vdir" "$vfiles_sig" > "$ventry.sig.tmp" &&
-        { printf '%s\n' "$vfiles_sig"; printf '%s\n' "$vout" | sed -n "1,${vn}p"; } > "$ventry.tmp" &&
+    vwatch=$(makefile_watch_paths "$vfiles_sig") && [ -n "$vwatch" ] &&
+        makefile_sigs "$vdir" "$vwatch" > "$ventry.sig.tmp" &&
+        { printf 'watch-v2 %s\n' "$vwatch"; printf '%s\n' "$vout" | sed -n "1,${vn}p"; } > "$ventry.tmp" &&
         mv "$ventry.sig.tmp" "$ventry.sig" && mv "$ventry.tmp" "$ventry" &&
         graph_entry || :
 }
@@ -2256,6 +2286,7 @@ build_native()
     fi
     if { [ "${stage_local:-no}" = yes ] || [ -z "$clean" ] || bmk -C "$PKGSRCDIR/$path" "$@" clean < /dev/null >> "$log" 2>&1; } &&
         { [ "${stage_local_metadata_changed:-no}" != yes ] || bmk -C "$PKGSRCDIR/$path" "$@" depends-clean _package-clean < /dev/null >> "$log" 2>&1; } &&
+        start_ccache_stats &&
         stage_configure_preserve "$path" "$wrkdir" "$@" _AUTOMATIC=yes >> "$log" 2>&1 &&
         record_build_inputs "$wrkdir" &&
         if [ "${package_only:-no}" = yes ]; then
@@ -2757,6 +2788,7 @@ resolve_source_providers()
     # Reuse only the archive lookup. A new source build must resolve its
     # inputs before compilation, even if a previous lookup succeeded.
     set -- "$rs_file.rdepends"
+    if [ "$rs_file" = "$run/$key.current" ]; then set -- "$@" --recipe "$inputs_digest"; fi
     if [ -n "$vars_cache" ] && [ -n "$inputs_digest" ] && [ "$keyed_stage" = yes ]; then
         rs_cache=$vars_cache/$key.resolved
         set -- "$@" --context "$build_vars_context|$path|$inputs_digest|${shared_arg:-}"
@@ -2793,8 +2825,10 @@ archive_metadata_matches()
     set -f
     operation=$2
     [ "${package_only:-no}" != yes ] || operation=package
-    "$host_python" -B -E -S "$build_scripts/cross-bulk-archive.py" \
-        --operation "$operation" "${3:-$package_file}" "$name" "$1" $target_pkg_info 2>> "$log"
+    resolved=$1 archive=${3:-$package_file}
+    if [ "$#" -eq 4 ]; then set -- --sha256 "$4"; else set --; fi
+    "$host_python" -B -E -S "$build_scripts/cross-bulk-archive.py" "$@" \
+        --operation "$operation" "$archive" "$name" "$resolved" $target_pkg_info 2>> "$log"
 )
 
 # The reuse key of a source-built archive: the recipe digest of this
@@ -2805,12 +2839,6 @@ archive_metadata_matches()
 # inputs produced; the archive itself stays in PACKAGES/All. The SDK
 # publisher copies the key into the signed catalog, so other builds take the
 # signed archive of the key from current (fetch_reused_archive).
-reuse_key()
-{
-    rk_hash=$(printf 'cross-bulk-reuse-key-v1\n%s\n%s\n' "$inputs_digest" "$1" | shasum -a 256) || return 1
-    printf '%s\n' "${rk_hash%% *}"
-}
-
 # An archive is current when the key store maps the current reuse key to
 # this PKGNAME and to the archive bytes. Without such a local record and
 # archive, the signed archive of the key is taken from current. A leaf of the order (package_only)
@@ -2829,14 +2857,14 @@ source_archive_current()
     reuse_reason=unresolved-providers
     target_stage_context "$path" stored-stage || return 1
     sac_check=$run/$key.current
-    sac_deps=$(resolve_source_providers "$sac_check") || return 1
-    sac_key=$(reuse_key "$sac_deps") || return 1
+    sac_keys=$(resolve_source_providers "$sac_check") || return 1
+    sac_deps=${sac_keys% *} sac_key=${sac_keys##* }
     reuse_reason=key-miss
     if local_archive_current; then
-        reuse_reason=runtime-requirements
-        sac_action=$(archive_metadata_matches "$sac_check.rdepends" reuse) || return 1
         sac_origin=archive-current
     else
+        # Only a missing key or digest mismatch can try the signed store.
+        [ "$?" = 3 ] || { reuse_reason=runtime-requirements; return 1; }
         fetch_reused_archive || return 1
         sac_origin=signed-current
     fi
@@ -2937,10 +2965,9 @@ signed_keys_available()
 local_archive_current()
 {
     [ -f "$reuse_store/$sac_key" ] && [ -f "$package_file" ] &&
-        read -r sac_name sac_archive < "$reuse_store/$sac_key" || return 1
-    [ "$sac_name" = "$name" ] || return 1
-    sac_actual=$(shasum -a 256 "$package_file") || return 1
-    [ "${sac_actual%% *}" = "$sac_archive" ]
+        read -r sac_name sac_archive < "$reuse_store/$sac_key" || return 3
+    [ "$sac_name" = "$name" ] && [ "${#sac_archive}" = 64 ] || return 3
+    sac_action=$(archive_metadata_matches "$sac_check.rdepends" reuse "$package_file" "$sac_archive")
 }
 
 archive_replace()
@@ -2960,19 +2987,12 @@ provider_inputs()
     shift
     set -- "$pi_resolved" "$target_database" "$native_database" --cache "${packages%/All}/provider-interfaces" "$@"
     if [ "${provider_role:-target}" = native ]; then set -- "$@" --native; shared_provider=; fi
-    pi_deps=$("$host_python" -B -E -S "$build_scripts/cross_bulk_provider.py" "$@") || return 1
     case "${shared_provider:-}" in
-        '') printf '%s\n' "$pi_deps" ;;
-        standalone) printf 'standalone-%s\n' "$pi_deps" ;;
-        *)
-            # The runtime archive excludes development headers. Bind the
-            # producer's verified name, archive, recipe AND provider inputs.
-            pi_record=$run/$shared_provider.verified-source
-            [ -s "$pi_record" ] && cmp -s "$pi_record" "$state/source-inputs/$shared_provider" || return 1
-            pi_producer=$(cat "$pi_record") || return 1
-            pi_hash=$(printf '%s\n%s\n' "$pi_deps" "$pi_producer" | shasum -a 256) || return 1
-            printf 'stage-%s\n' "${pi_hash%% *}" ;;
+        '') ;;
+        standalone) set -- "$@" --standalone ;;
+        *) set -- "$@" --producer "$run/$shared_provider.verified-source" "$state/source-inputs/$shared_provider" ;;
     esac
+    "$host_python" -B -E -S "$build_scripts/cross_bulk_provider.py" "$@"
 )
 
 record_source_archive()
@@ -2980,7 +3000,8 @@ record_source_archive()
     [ -n "$inputs_digest" ] && [ -f "$wrkdir/.rdepends" ] &&
         [ "$(cat "$wrkdir/.cross-bulk-inputs" 2>/dev/null)" = "cross-bulk-inputs-v1 $inputs_digest" ] || return 0
     [ -n "${before_providers:-}" ] || return 0
-    rsa_deps=$(provider_inputs "$wrkdir/.rdepends") || return 1
+    rsa_keys=$(provider_inputs "$wrkdir/.rdepends" --recipe "$inputs_digest") || return 1
+    rsa_deps=${rsa_keys% *} rsa_key=${rsa_keys##* }
     if [ "$before_providers" != "$rsa_deps" ]; then
         rm -f "$wrkdir/.cross-bulk-inputs"
         echo "$path: resolved provider inputs changed during the build" >> "$log"
@@ -2988,7 +3009,6 @@ record_source_archive()
     fi
     # Record only the ordinary result that the next pass can validate.
     archive_metadata_matches "$wrkdir/.rdepends" verify || return 1
-    rsa_key=$(reuse_key "$rsa_deps") || return 1
     rsa_reverse=${reuse_store%/*}/reuse-by-name
     rsa_history=${reuse_store%/*}/reuse-providers
     mkdir -p "$state/source-inputs" "$reuse_store" "$rsa_reverse" &&
@@ -3258,6 +3278,7 @@ build_one()
     fi
     set +f
     { [ "${stage_local:-no}" = yes ] || [ -z "$clean" ] || bmk -C "$PKGSRCDIR/$path" clean < /dev/null >> "$log" 2>&1; } &&
+        start_ccache_stats &&
         stage_configure_preserve_target "$path" "$wrkdir" >> "$log" 2>&1 &&
         record_build_inputs "$wrkdir" && start_source_providers &&
         target_install "$path" $install >> "$log" 2>&1 &&
@@ -3339,8 +3360,19 @@ state_path_row()
     spr_file=$1 spr_path=$2 spr_row=${3:-}
     spr_tmp=$spr_file.tmp.$$
     [ -f "$spr_file" ] || : > "$spr_file"
-    awk -v p="$spr_path" '$1 != p { print }' "$spr_file" > "$spr_tmp" &&
-        { [ -z "$spr_row" ] || printf '%s\n' "$spr_row" >> "$spr_tmp"; } &&
+    # A single-root build often has just this row. Preserve atomic replacement.
+    if [ ! -s "$spr_file" ]; then
+        [ -n "$spr_row" ] || return 0
+    elif { IFS= read -r spr_first && [ "${spr_first%% *}" = "$spr_path" ] &&
+            ! IFS= read -r spr_next && [ -z "$spr_next" ]; } < "$spr_file"; then
+        [ "$spr_row" != "$spr_first" ] || return 0
+    else
+        awk -v p="$spr_path" '$1 != p { print }' "$spr_file" > "$spr_tmp" &&
+            { [ -z "$spr_row" ] || printf '%s\n' "$spr_row" >> "$spr_tmp"; } &&
+            mv "$spr_tmp" "$spr_file"
+        return $?
+    fi
+    { if [ -n "$spr_row" ]; then printf '%s\n' "$spr_row"; fi; } > "$spr_tmp" &&
         mv "$spr_tmp" "$spr_file"
 }
 
@@ -3405,17 +3437,15 @@ package_install_one()
     if [ "$role" = native ]; then native_info; fi
     packages=$packages/All
     native_packages=${packages%/All}-native
-    if [ "$role" = native ]; then
-        awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$state/edges" | sort -u > "$run/crossfed"
-    else
-        : > "$run/crossfed"
-    fi
     stamp=$(date '+%Y%m%d%H%M%S')
     link_launcher_args
     if [ "$stage_supervised" = no ]; then
         package_stage_nodes > "$run/stage-node" || return 1
         stage_supervise "$mode" "$run/stage-node"
         return $?
+    fi
+    if [ "$role" = native ]; then
+        awk '$1 ~ /@native$/ && $2 !~ /@native$/ && !seen[$1]++ { print $1 }' "$state/edges" > "$run/crossfed" || return 1
     fi
     if [ "$mode" = buildlink-refresh ]; then
         : "${CROSS_BULK_LOCKED_WORK:?Missing supervised stage identity}"
@@ -3601,6 +3631,7 @@ package_install_one()
 dispatch_order()
 {
     awk -v mode="$bulk_command" '
+         FILENAME == ARGV[3] { if ($1 !~ /@native$/) prior[$1] = " prior"; next }
          FILENAME == ARGV[1] {
              if ($1 != $2) children[$1] = children[$1] " " $2
              present[$2] = 1
@@ -3612,10 +3643,19 @@ dispatch_order()
                  p=node[i]; k=split(children[p], deps, " ")
                  for (j=1; j<=k; j++) if (deps[j] != "" && depth[deps[j]] + 1 > depth[p])
                      depth[p] = depth[deps[j]] + 1
-                 leaf = mode == "build" && (p in present) && children[p] == ""
-                 print depth[p]+0, i, p, (leaf ? "yes" : "no")
+                 # Prepend while walking backwards to preserve order at equal depth.
+                 rank = depth[p]+0
+                 if (rank > highest) highest = rank
+                 after[i] = head[rank]; head[rank] = i
              }
-         }' "$build_edges" "$build_order" | LC_ALL=C sort -k1,1nr -k2,2n | awk '{print $3, $4}'
+             for (rank=highest+0; rank>=0; rank--) {
+                 for (i=head[rank]; i>0; i=after[i]) {
+                     p = node[i]
+                     leaf = mode == "build" && (p in present) && children[p] == ""
+                     print p, (leaf ? "yes" : "no") prior[p]
+                 }
+             }
+         }' "$build_edges" "$build_order" "$state/packaged"
 }
 
 # A target update needs only the target readers to park. A native
@@ -3667,7 +3707,7 @@ worker_clock()
     fi
 }
 
-# Print "R PATH PACKAGE_ONLY" for up to $1 packages with all dependencies done and
+# Print "R PATH PACKAGE_ONLY [prior]" for up to $1 packages with all dependencies done and
 # "B PATH DEP" for packages with a failed, blocked or skipped dependency.
 ready()
 {
@@ -3675,7 +3715,7 @@ ready()
         FILENAME == ARGV[4] { crossfed[$1] = 1; next }
         FILENAME == ARGV[1] { st[$1] = $2; next }
         FILENAME == ARGV[2] { if ($1 != $2) deps[$2] = deps[$2] " " $1; next }
-        { order[++n] = $1; listed[$1] = $2 }
+        { order[++n] = $1; listed[$1] = $2; if ($3 == "prior") prior[$1] = " prior" }
         END {
             for (i = 1; i <= n; i++) {
                 p = order[i]
@@ -3690,7 +3730,7 @@ ready()
                 }
                 if (bad != "") { print "B", p, bad; st[p] = "blocked"; continue }
                 if (!wait && started < max) {
-                    print "R", p, listed[p]
+                    print "R", p, listed[p] prior[p]
                     started++; st[p] = "running"
                 }
             }
@@ -3754,9 +3794,6 @@ build()
         rm -rf "$run" "$state/install.lock"
         mkdir "$run"
         build_environment || return 1
-        # Collect locks for the original graph. Only the locked stage
-        # can project it against the installed package database.
-        awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$state/edges" | sort -u > "$run/crossfed"
     fi
     # Controller-side queries are serial. Package workers get the share.
     make_jobs=1
@@ -3808,15 +3845,16 @@ build()
     shared_pairs_configure
     deleter_pid=
     job=0
-    if [ "$build_edges" != "$state/edges" ]; then
-        awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
+    # A directly supervised worker has no controller plan. A projected
+    # graph can also change which native tools need the target settings.
+    if [ "$build_prepared" = no ] || [ "$build_edges" != "$state/edges" ]; then
+        awk '$1 ~ /@native$/ && $2 !~ /@native$/ && !seen[$1]++ { print $1 }' "$build_edges" > "$run/crossfed" || return 1
     fi
     # Keep the results of an earlier run, but try its failures again.
     for list_name in failed blocked; do
         [ -s "$state/$list_name" ] && mv "$state/$list_name" "$state/$list_name.$stamp"
     done
     touch "$state/done" "$state/failed" "$state/blocked" "$state/skipped" "$state/packaged"
-    prior_archives=$(awk '$1 !~ /@native$/ {printf "%s ", $1}' "$state/packaged") || return 1
     trash_init
     if [ -n "$trash" ]; then
         deleter $$ < /dev/null > /dev/null 2>&1 &
@@ -3837,9 +3875,7 @@ build()
     fi
     stats_tool=${host_python%/*/*}/bin/ccache
     stats_dir=${EMBERBSD_CACHE_ROOT:-${host_python%/*/*}/var/cache}/ccache
-    if [ -x "$stats_tool" ]; then
-        CCACHE_DIR=$stats_dir "$stats_tool" --print-stats > "$run/ccache.before" 2>/dev/null || :
-    fi
+    installed_count=0 local_count=0 signed_count=0 built_count=0
     dispatch_order > "$run/dispatch-order" || return 1
     stop=0
     stop_status=143
@@ -3889,6 +3925,12 @@ build()
                     worker_key=$(echo "$path" | tr / _)
                     echo "Package worker log: $state/logs/$worker_key.worker.log" >&2
                     ;;
+            esac
+            case "$what" in
+                built) built_count=$((built_count + 1)) ;;
+                done) installed_count=$((installed_count + 1)) ;;
+                archive-current) local_count=$((local_count + 1)) ;;
+                signed-current) signed_count=$((signed_count + 1)) ;;
             esac
             case "$what" in
                 built|done|archive-current|signed-current) echo "$path $what" >> "$state/reuse" ;;
@@ -3960,13 +4002,14 @@ build()
                     if [ "$kind" = R ] && ready_binary "$path"; then
                         echo "$path done" >> "$run/status"
                         echo "$path done" >> "$state/reuse"
+                        installed_count=$((installed_count + 1))
                         binary_progress=yes
                     fi
                 done < "$run/ready"
                 if [ "$binary_progress" = yes ]; then changed=1; continue; fi
             fi
             archive_worker=
-            while read -r kind path detail; do
+            while read -r kind path detail prior; do
                 if [ "$kind" = B ]; then
                     echo "$path $detail" >> "$state/blocked"
                     echo "$path blocked" >> "$run/status"
@@ -3980,10 +4023,8 @@ build()
                     elif [ -f "$run/$budget_key.archive" ]; then
                         state_path_row "$state/packaged" "$path" || return 1
                         rm "$run/$budget_key.archive" || return 1
-                    else
-                        case " $prior_archives" in
-                            *" $path "*) state_path_row "$state/packaged" "$path" || return 1 ;;
-                        esac
+                    elif [ "$prior" = prior ]; then
+                        state_path_row "$state/packaged" "$path" || return 1
                     fi
                     case "$path" in
                         *@native)
@@ -4065,10 +4106,9 @@ build()
     wait || :
     drain_trash
     state_lock_release_safe=yes
-    awk '{ count[$2]++ }
-        END { printf "Packages: installed=%d local=%d signed=%d built=%d\n",
-            count["done"], count["archive-current"], count["signed-current"], count["built"] }' "$state/reuse"
-    if [ -s "$run/ccache.before" ] &&
+    printf 'Packages: installed=%d local=%d signed=%d built=%d\n' \
+        "$installed_count" "$local_count" "$signed_count" "$built_count"
+    if [ -f "$run/ccache.ready" ] && [ ! -f "$run/ccache.incomplete" ] && [ -s "$run/ccache.before" ] &&
         CCACHE_DIR=$stats_dir "$stats_tool" --print-stats > "$run/ccache.after" 2>/dev/null; then
         awk '$1 == "direct_cache_hit" || $1 == "preprocessed_cache_hit" || $1 == "cache_miss" {
                 delta[$1] += (FILENAME == ARGV[1] ? -1 : 1) * $2 }
@@ -4077,9 +4117,11 @@ build()
                     printf "ccache (shared): hits=%d misses=%d\n", hits, delta["cache_miss"]
             }' "$run/ccache.before" "$run/ccache.after"
     fi
-    awk '{ printf "%s: local=%s S3=%s", $1, $2, $3
-        for (i=4; i<=NF; i++) printf " %s", $i
-        print "" }' "$state/reuse-misses"
+    if [ -s "$state/reuse-misses" ]; then
+        awk '{ printf "%s: local=%s S3=%s", $1, $2, $3
+            for (i=4; i<=NF; i++) printf " %s", $i
+            print "" }' "$state/reuse-misses"
+    fi
     failed=no
     [ ! -s "$state/failed" ] || failed=yes
     [ ! -s "$state/blocked" ] || failed=yes

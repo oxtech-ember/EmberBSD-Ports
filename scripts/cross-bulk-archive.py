@@ -11,6 +11,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from cross_bulk_digest import archive_digest, file_identity
+
 
 def manifest(raw):
     name = None
@@ -57,6 +59,7 @@ def validate(archive, name, resolved, pkg_info, *, operation='verify'):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--operation', choices=('package', 'reuse', 'verify'), default='verify')
+    parser.add_argument('--sha256', help='expected digest from the local reuse key')
     parser.add_argument('archive', type=Path)
     parser.add_argument('name')
     parser.add_argument('resolved', type=Path)
@@ -65,7 +68,16 @@ if __name__ == '__main__':
     try:
         if not args.pkg_info:
             raise ValueError('missing selected pkg_info')
+        if args.sha256 is not None:
+            try:
+                _, identity = archive_digest(args.archive, args.sha256)
+            except (OSError, ValueError) as error:
+                # A missing or changed archive can use the signed store.
+                print(error, file=sys.stderr)
+                sys.exit(3)
         action = validate(args.archive, args.name, args.resolved, args.pkg_info, operation=args.operation)
+        if args.sha256 is not None and file_identity(args.archive) != identity:
+            raise ValueError('archive changed during the runtime check')
         if args.operation == 'reuse':
             print(action)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
