@@ -43,7 +43,7 @@ if [ "\${CHECK_AWK_FALLBACK:-no}" = yes ]; then
     printf '%s\\n' "\${CROSS_BULK_ENV_IDENTITY:-}" > "$out/awk-env-identity"
     exit 1
 fi
-dir= target= varname= varnames= cross=no native_pkg_add=
+dir= target= varname= varnames= cross=no native_pkg_add= stage_pkgfile=
 cache=no fresh_makevars=no
 for arg do
     case "\$arg" in
@@ -51,6 +51,7 @@ for arg do
         _MAKEVARS_MK=defined) fresh_makevars=yes ;;
         USE_CROSS_COMPILE=no) cross=yes ;;
         NATIVE_PKG_ADD_CMD=*) native_pkg_add=\${arg#NATIVE_PKG_ADD_CMD=} ;;
+        STAGE_PKGFILE=*) stage_pkgfile=\${arg#STAGE_PKGFILE=} ;;
         VARNAME=*) varname=\${arg#VARNAME=} ;;
         VARNAMES=*) varnames=\${arg#VARNAMES=} ;;
         *=*) ;;
@@ -64,6 +65,7 @@ while [ "\$#" -gt 0 ]; do
         -V) varnames="\$varnames \$2"; target=query; shift 2 ;;
         VARNAME=*) varname=\${1#VARNAME=}; shift ;;
         VARNAMES=*) varnames=\${1#VARNAMES=}; shift ;;
+        STAGE_PKGFILE=*) stage_pkgfile=\${1#STAGE_PKGFILE=}; shift ;;
         USE_CROSS_COMPILE=no) cross=yes; shift ;;
         _DEPENDS_FILE=*) depfile=\${1#*=}; shift ;;
         _RDEPENDS_FILE=*) resolved=\${1#*=}; shift ;;
@@ -155,6 +157,14 @@ case "\$target" in
             printf 'full\t%s>=1\t%s-1.0\n' "\$provider" "\$provider" > "\$resolved"
         fi ;;
     clean) rm -rf "$out/work/cat/\$pkg"; echo "TARGET clean" >> "$out/targets" ;;
+    real-package-install)
+        [ -n "\$stage_pkgfile" ] && [ -f "\$stage_pkgfile" ] || { echo 'missing staged package archive' >&2; exit 1; }
+        echo 'TARGET real-package-install' >> "$out/targets"
+        db="$out/target-db"
+        [ "\$cross" != yes ] || db="$out/native-db"
+        mkdir -p "\$db/\$pkg-1.0"
+        cp "\$stage_pkgfile" "\$db/\$pkg-1.0/+CONTENTS"
+        echo OPSYS=NetBSD > "\$db/\$pkg-1.0/+BUILD_INFO" ;;
     depends-clean|_package-clean) echo "TARGET \$target" >> "$out/targets" ;;
     replace) echo "TARGET \$target" >> "$out/targets" ;;
     install|package|package-install)
@@ -354,6 +364,10 @@ grep -qx 'cat/dep' "$out/state/order" || fail 'selected order omitted transitive
 grep -qx 'cat/app' "$out/state/order" || fail 'selected order omitted requested package'
 [ "$(wc -l < "$out/state/order" | tr -d ' ')" -eq 2 ] || fail 'selected order included packages outside the closure'
 [ -s "$out/targets" ] || fail 'selected build did not build its new closure'
+for pkg in dep app; do
+    [ -f "$out/target-db/$pkg-1.0/+CONTENTS" ] ||
+        fail "selected-build did not install closure package $pkg"
+done
 target_count=$(wc -l < "$out/targets" | tr -d ' ')
 [ "$target_count" -gt 0 ] || fail 'selected build did not run package targets'
 [ ! -s "$out/missing-build-lock" ] || fail "worker EXIT trap released the parent lock: $(cat "$out/missing-build-lock")"
@@ -593,9 +607,13 @@ run_selected > "$out/prefix-recovered.log" 2>&1 || {
 for path in cat/dep cat/app cat/other cat/other-user; do
     grep -q "^$path " "$out/state/done" || fail "$path did not finish after release"
 done
-# The leaves app and other-user are only packaged.
+# selected-build installs every node, including the requested leaves.
+for pkg in dep app other other-user; do
+    [ -s "$out/target-db/$pkg-1.0/+CONTENTS" ] ||
+        fail "selected-build did not register $pkg after release"
+done
 for path in cat/dep cat/other; do
-    grep -q "^$path 0$" "$out/pkg-add-attempts" || fail "$path did not install after release"
+    grep -q "^$path 0$" "$out/pkg-add-attempts" || fail "$path dependency did not install after release"
 done
 [ "$(grep -c '^other$' "$out/archive-generations")" -eq 1 ] ||
     fail 'resuming a durable pending archive packaged cat/other twice'
@@ -636,7 +654,7 @@ run_selected > "$out/prefix-released-during-build.log" 2>&1 || fail 'same-run in
 wait "$reader_pid"
 reader_pid=
 rm -f "$out/release-on-defer"
-printf 'cat/other 75\ncat/other 0\n' > "$out/expected-attempts"
+printf 'cat/other 75\ncat/other 0\ncat/other-user 0\n' > "$out/expected-attempts"
 cmp -s "$out/expected-attempts" "$out/pkg-add-attempts" || fail 'wrong install attempts after reader release'
 if grep -q '^TARGET _package-clean$' "$out/targets"; then
     fail 'same-run install retry cleaned a completed archive'

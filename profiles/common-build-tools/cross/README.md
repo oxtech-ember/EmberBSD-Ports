@@ -52,6 +52,11 @@ export PKGSRCDIR=/absolute/export/pkgsrc
 /absolute/native-ports-prefix/bin/mksh scripts/cross-bulk.sh selected-build /absolute/package-roots /absolute/state
 ```
 
+`selected-build` installs the selected packages. Use `/absolute/state/order`
+as its list to install from a saved schedule without repeating dependency queries.
+Use `build` with that same schedule to produce archives. It installs only the
+prerequisites needed by other nodes and preserves existing leaf installations.
+
 Use [package sets](../../../docs/package-selection.md) for SDK-driven builds.
 The [pkgsrc export guide](../../../README.md#package-integration) explains
 stage creation and reuse.

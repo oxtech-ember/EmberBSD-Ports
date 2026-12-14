@@ -148,7 +148,7 @@ grep -qx 'l/libffi@native t/x' "$out/state/edges" || fail "t/x does not wait for
 : > "$out/calls"
 printf 'l/perl perl-5.44.0nb10 %064d\n' 0 > "$out/state/packaged"
 printf 'l/perl previous-failed-attempt\n' > "$out/state/failed"
-bulk build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 &
+bulk selected-build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 &
 build_pid=$!
 archive=$out/packages/All/perl-5.44.0nb10.tgz
 digest=$(printf 'perl\n' | shasum -a 256)

@@ -76,9 +76,16 @@ unset CODEX_TOOL_CALL_ID
     echo '       scripts/cross-bulk.sh package|package-install|patch-refresh|buildlink-refresh PKGPATH[@native] ABSOLUTE_STATE' >&2
     exit 2
 }
-mode=$1
+bulk_command=$1
+mode=$bulk_command
 list=$2
 state=$3
+# A saved selection already has the full graph. The supervisor also
+# re-enters after ordering. Both use the same build without another query.
+if [ "$mode" = selected-build ] &&
+    { [ "$list" = "$state/order" ] || [ -n "${CROSS_BULK_SUPERVISED:-}" ]; }; then
+    mode=build
+fi
 # Only dependency workers may inherit the controller's selected stage Python.
 stage_python_context=
 if [ "$mode" = deps ]; then stage_python_context=${CROSS_BULK_STAGE_HOST_PYTHON:-}; fi
@@ -93,13 +100,7 @@ esac
 unset CROSS_BULK_RETIRE_STAGE
 # Only the scheduler reads the SDK selection. Keep its path out of the
 # package environment and the cache identity derived from that environment.
-unset binary_selection_file install_leaves
-install_leaves=${CROSS_BULK_INSTALL_LEAVES:-no}
-unset CROSS_BULK_INSTALL_LEAVES
-case "$install_leaves" in
-    yes|no) ;;
-    *) echo 'CROSS_BULK_INSTALL_LEAVES must be yes or no' >&2; exit 2 ;;
-esac
+unset binary_selection_file
 binary_selection_file=${CROSS_BULK_BINARY_INSTALLED:-}
 unset CROSS_BULK_BINARY_INSTALLED CROSS_BULK_PKG_ADD_JOB
 stage_lock_data=${CROSS_BULK_STAGE_LOCKS:-}
@@ -141,7 +142,7 @@ state_lock_owned=no
 state_lock_release_safe=yes
 stage_supervised=no
 if [ -n "${CROSS_BULK_SUPERVISED:-}" ]; then
-    [ "$CROSS_BULK_SUPERVISED" = "$PPID|$mode|$list|$state" ] || {
+    [ "$CROSS_BULK_SUPERVISED" = "$PPID|$bulk_command|$list|$state" ] || {
         echo 'Invalid supervised cross-bulk context' >&2; exit 2;
     }
     stage_supervised=yes
@@ -1299,17 +1300,17 @@ stage_supervise()
         case "$stage_db" in /*) set -- "$@" --prefix-database "$stage_db" ;; esac
     done
     # The SDK accounts for the implicit slot of an inherited jobserver.
-    if [ "$stage_mode" = build ] && [ -z "$scheduler_cpus" ]; then
+    if [ "$mode" = build ] && [ -z "$scheduler_cpus" ]; then
         set -- "$@" --host-jobs "$cpus"
     fi
     set -- "$host_python" -B -E -S "$(dirname "$stage_script")/stage-context-supervisor.py" \
         --sdk-source "$sdk_source" --locks "$stage_json" --manifest "$stage_manifest" \
         --packages "${packages%/All}" --native-packages "$native_packages" \
         "$@" --bulk -- "$stage_shell" "$stage_script" "$stage_mode" "$list" "$state"
-    if [ "$stage_mode" = build ]; then
+    if [ "$mode" = build ]; then
         # A signal to the state owner must reach its trap while the supervisor runs.
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
-            CROSS_BULK_INSTALL_LEAVES="$install_leaves" CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" \
+            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" \
             CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" < /dev/null &
         stage_pid=$!
         while :; do
@@ -1324,7 +1325,7 @@ stage_supervise()
     # A normal supervisor exit proves that the owned session was drained.
     if [ "$stage_status" -lt 128 ]; then state_lock_release_safe=yes; fi
     rm -f "$stage_json"
-    if [ "$stage_mode" = build ] && [ -f "$state/build.lock/stop" ]; then stop=1; fi
+    if [ "$mode" = build ] && [ -f "$state/build.lock/stop" ]; then stop=1; fi
     if [ "${stop:-0}" = 1 ] && [ "$stage_status" = 0 ]; then return 143; fi
     return "$stage_status"
 }
@@ -2028,7 +2029,8 @@ project_binary_graph()
     [ -n "$stage_lock_data" ] && [ -r "$stage_lock_data" ] || return 0
     binary_roots=$state/roots
     if [ ! -r "$binary_roots" ]; then
-        [ "$list" != "$state/order" ] && [ -r "$list" ] || return 0
+        [ "$list" != "$state/order" ] || [ "$bulk_command" = selected-build ] || return 0
+        [ -r "$list" ] || return 0
         binary_roots=$list
     fi
 
@@ -2698,8 +2700,10 @@ start_source_providers()
 archive_metadata_matches()
 (
     set -f
-    "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-archive.py" "$package_file" "$name" "$1" \
-        $target_pkg_info >> "$log" 2>&1
+    operation=$2
+    [ "${package_only:-no}" != yes ] || operation=package
+    "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-archive.py" \
+        --operation "$operation" "${3:-$package_file}" "$name" "$1" $target_pkg_info 2>> "$log"
 )
 
 # The reuse key of a source-built archive: the recipe digest of this
@@ -2740,7 +2744,7 @@ source_archive_current()
     reuse_reason=key-miss
     if local_archive_current; then
         reuse_reason=runtime-requirements
-        archive_metadata_matches "$sac_check.rdepends" || return 1
+        sac_action=$(archive_metadata_matches "$sac_check.rdepends" reuse) || return 1
         sac_origin=archive-current
     else
         fetch_reused_archive || return 1
@@ -2749,8 +2753,9 @@ source_archive_current()
     reuse_reason=archive-install
     if [ "${package_only:-no}" != yes ]; then
         set -f
-        if ! $target_pkg_info -e "$name" > /dev/null; then
-            if [ -n "$base" ] && $target_pkg_info -e "$base" > /dev/null 2>&1; then
+        if [ "$sac_action" != current ]; then
+            if [ "$sac_action" = replace ] ||
+                { [ -n "$base" ] && $target_pkg_info -e "$base" > /dev/null 2>&1; }; then
                 set +f
                 echo "$path: replacing the installed $base with the verified archive $package_file" >> "$log"
                 exclusive "$key" archive_replace >> "$log" 2>&1 || return 1
@@ -2792,7 +2797,7 @@ print(value["pkgname"], value["sha256"])') || { rm -rf "$fra_dir"; return 1; }
     # The SDK already checked the bytes. Check package requirements before
     # replacing any local archive. Complete the rename on its own volume.
     s3_reason=runtime-requirements
-    (package_file=$fra_partial; archive_metadata_matches "$sac_check.rdepends") ||
+    sac_action=$(archive_metadata_matches "$sac_check.rdepends" reuse "$fra_partial") ||
         { rm -rf "$fra_dir"; return 1; }
     sac_archive=${fra_record#* }
     mv "$fra_partial" "$package_file" || { rm -rf "$fra_dir"; return 1; }
@@ -2889,9 +2894,10 @@ record_source_archive()
         return 1
     fi
     # Record only the ordinary result that the next pass can validate.
-    archive_metadata_matches "$wrkdir/.rdepends" || return 1
+    archive_metadata_matches "$wrkdir/.rdepends" verify || return 1
     rsa_key=$(reuse_key "$rsa_deps") || return 1
     rsa_reverse=${reuse_store%/*}/reuse-by-name
+    rsa_history=${reuse_store%/*}/reuse-providers
     mkdir -p "$state/source-inputs" "$reuse_store" "$rsa_reverse" &&
         printf '%s %s %s %s\n' "$name" "$package_sha" "$inputs_digest" "$rsa_deps" > "$state/source-inputs/$key.tmp" &&
         mv "$state/source-inputs/$key.tmp" "$state/source-inputs/$key" &&
@@ -2899,7 +2905,18 @@ record_source_archive()
         mv "$reuse_store/$rsa_key.tmp.$$" "$reuse_store/$rsa_key" &&
         printf '%s %s\n' "$rsa_key" "$package_sha" > "$rsa_reverse/$name.tmp.$$" &&
         mv "$rsa_reverse/$name.tmp.$$" "$rsa_reverse/$name" &&
-        remember_source_producer
+        remember_source_producer || return 1
+    # An SDK schedule can use a different STATE on each pass. Save the
+    # resolved tool names beside the archive, outside its reuse identity.
+    # No package query or file hash is needed for these diagnostics.
+    { [ -d "$rsa_history" ] || mkdir -p "$rsa_history"; } && {
+        printf '%s %s %s %s\n' "$rsa_key" "$package_sha" "$inputs_digest" "$rsa_deps"
+        while read -r rsa_kind rsa_pattern rsa_provider; do
+            case "$rsa_kind" in tool|bootstrap) printf '%s %s\n' "$rsa_kind" "$rsa_provider" ;; esac
+        done < "$wrkdir/.rdepends"
+    } > "$rsa_history/$name.tmp.$$" &&
+        mv "$rsa_history/$name.tmp.$$" "$rsa_history/$name" ||
+        echo "$path: could not save provider diagnostics" >> "$log"
 }
 
 # A signed SDK selection is checked at the ready frontier, after all its
@@ -2926,24 +2943,56 @@ ready_binary()
     selected_binary_installed "$rb_path" "$(printf '%s\n' "$rb_vars" | sed -n 1p)"
 )
 
-# Explain a miss from records already produced by the normal build.
-# A fresh project need not have history for an archive shared by another one.
+# Report version changes only when the previous receipt and reverse index
+# describe the same archive. Diagnostics never authorize an archive hit.
+previous_build()
+{
+    prior_tools=
+    prior_root=${reuse_store%/*}
+    if [ -s "$prior_root/reuse-providers/$name" ] &&
+        read -r prior_key previous_sha previous_inputs previous_providers < "$prior_root/reuse-providers/$name" &&
+        [ -s "$prior_root/reuse-by-name/$name" ] &&
+        read -r indexed_key indexed_sha < "$prior_root/reuse-by-name/$name" &&
+        [ "$prior_key $previous_sha" = "$indexed_key $indexed_sha" ]; then
+        previous_name=$name
+        prior_tools=$prior_root/reuse-providers/$name
+        return 0
+    fi
+    [ -s "$state/source-inputs/$key" ] &&
+        read -r previous_name previous_sha previous_inputs previous_providers < "$state/source-inputs/$key"
+}
+
+changed_host_tools()
+{
+    awk '
+        function base(name) { sub(/-[0-9][^-]*$/, "", name); return name }
+        NR == FNR { if (FNR > 1) old[$1,base($2)] = $2; next }
+        $1 == "tool" || $1 == "bootstrap" {
+            prior = old[$1,base($3)]
+            if (prior && prior != $3) printf " %s=%s->%s", $1, prior, $3
+        }
+    ' "$1" "$2"
+}
+
 explain_source_build()
 {
-    if [ "$reuse_reason" = key-miss ] && [ -s "$state/source-inputs/$key" ] &&
-        read -r previous_name previous_sha previous_inputs previous_providers < "$state/source-inputs/$key"; then
+    tool_changes=
+    if [ "$reuse_reason" = key-miss ] && previous_build; then
         if [ "$previous_name" != "$name" ]; then
             reuse_reason=package-version
         elif [ "$previous_inputs" != "$inputs_digest" ]; then
             reuse_reason=recipe-or-toolchain
         elif [ "$previous_providers" != "$sac_deps" ]; then
             reuse_reason=provider-interface
+            if [ -n "$prior_tools" ]; then
+                tool_changes=$(changed_host_tools "$prior_tools" "$sac_check.rdepends") || tool_changes=
+            fi
         else
             reuse_reason=archive-or-receipt
         fi
     fi
     echo "$path: source build ($reuse_reason)" >> "$log"
-    printf '%s %s %s\n' "$path" "$reuse_reason" "${s3_reason:-not-queried}" >> "$state/reuse-misses"
+    printf '%s %s %s%s\n' "$path" "$reuse_reason" "${s3_reason:-not-queried}" "$tool_changes" >> "$state/reuse-misses"
 }
 
 build_one()
@@ -2967,13 +3016,6 @@ build_one()
     version=$(printf '%s\n' "$vars" | sed -n 5p)
     package_file=$(printf '%s\n' "$vars" | sed -n 6p)
     reuse_store=${package_file%/*/*}/reuse-keys
-    # A leaf with an installed version of its package is replaced like any
-    # other package, so the sysroot never keeps a stale build of it.
-    if [ "${package_only:-no}" = yes ] && [ "$mode" != package ] && [ -n "$base" ]; then
-        set -f
-        ! $target_pkg_info -e "$base" > /dev/null 2>&1 || package_only=no
-        set +f
-    fi
     if [ -n "$skip" ]; then
         result "$key" "skipped $path $skip"
         return 0
@@ -3666,12 +3708,11 @@ build()
     job=0
     # The native nodes that a target package needs as a tool.
     awk '$1 ~ /@native$/ && $2 !~ /@native$/ { print $1 }' "$build_edges" | sort -u > "$run/crossfed"
-    # Bulk publication needs archives for leaves. An SDK install must also
-    # put them in the target database, including on a cache hit.
-    if [ "$install_leaves" = no ]; then
+    # Install prerequisites for their consumers. Only the archive build
+    # needs the leaf list. A selected build installs all nodes.
+    if [ "$bulk_command" = build ] && [ "$stage_supervised" = yes ]; then
         awk '$1 != $2 { needed[$1] = 1 } { node[$2] = 1 }
-            END { for (n in node) if (!(n in needed) && n !~ /@native$/) print n }' "$build_edges" |
-            sort > "$run/leaves"
+            END { for (n in node) if (!(n in needed)) print n }' "$build_edges" > "$run/leaves"
     fi
     # Keep the results of an earlier run, but try its failures again.
     for list_name in failed blocked; do
@@ -3683,7 +3724,7 @@ build()
     native_packages=${packages%/All}-native
     link_launcher_args
     if [ "$stage_supervised" = no ]; then
-        stage_supervise build "$state/order"
+        stage_supervise "$bulk_command" "$state/order"
         return $?
     fi
     trash_init
@@ -3879,7 +3920,7 @@ build()
                         node=$path
                         reported=
                         package_only=no
-                        if [ "$install_leaves" = no ] && grep -qFx "$node" "$run/leaves"; then
+                        if [ "$bulk_command" = build ] && grep -qFx "$node" "$run/leaves"; then
                             package_only=yes
                         fi
                         trap '[ -n "$reported" ] || result "$budget_key" "failed $node build"' EXIT
@@ -3939,7 +3980,9 @@ build()
                     printf "ccache (shared): hits=%d misses=%d\n", hits, delta["cache_miss"]
             }' "$run/ccache.before" "$run/ccache.after"
     fi
-    awk '{ printf "%s: local=%s S3=%s\n", $1, $2, $3 }' "$state/reuse-misses"
+    awk '{ printf "%s: local=%s S3=%s", $1, $2, $3
+        for (i=4; i<=NF; i++) printf " %s", $i
+        print "" }' "$state/reuse-misses"
     failed=no
     [ ! -s "$state/failed" ] || failed=yes
     [ ! -s "$state/blocked" ] || failed=yes

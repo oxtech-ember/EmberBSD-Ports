@@ -55,7 +55,7 @@ def main():
         command = sys.argv[2:]
         if command[:1] == ['--']:
             command = command[1:]
-        if len(command) != 5 or command[2] not in ('build', 'package', 'package-install', 'patch-refresh', 'buildlink-refresh'):
+        if len(command) != 5 or command[2] not in ('build', 'selected-build', 'package', 'package-install', 'patch-refresh', 'buildlink-refresh'):
             raise ValueError('invalid supervised cross-bulk entry')
         os.environ['CROSS_BULK_SUPERVISED'] = '|'.join([str(os.getppid()), *command[2:]])
         os.execv(command[0], command)

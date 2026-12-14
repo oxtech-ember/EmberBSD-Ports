@@ -7,8 +7,9 @@ from pathlib import Path
 import sys
 import tempfile
 
-scripts = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(scripts))
+tests = Path(__file__).resolve().parent
+scripts = tests.parent
+sys.path[:0] = [str(scripts), str(tests)]
 import hashlib
 import io
 import struct
@@ -43,11 +44,13 @@ with tempfile.TemporaryDirectory() as temp:
     refuse()
     binary.write_text(manifest.replace('nb20', 'nb21'))
     refuse()
+    assert archive.validate(binary, name, required, [str(info)], operation='package') == 'package'
+    assert archive.validate(binary, name, required, [str(info)], operation='reuse') == 'replace'
     installed.write_text(binary.read_text())
-    archive.validate(binary, name, required, [str(info)])
+    assert archive.validate(binary, name, required, [str(info)], operation='reuse') == 'current'
     # A leaf is only packaged: no registration is the archive's own state.
     installed.unlink()
-    archive.validate(binary, name, required, [str(info)])
+    assert archive.validate(binary, name, required, [str(info)], operation='reuse') == 'install'
     installed.write_text(manifest)
     refuse()
 

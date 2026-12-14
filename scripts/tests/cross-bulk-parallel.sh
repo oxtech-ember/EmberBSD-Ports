@@ -321,6 +321,11 @@ bulk()
     PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=3 \
         run_bulk build "$out/state/order" "$out/state" > "$out/bulk.log" 2>&1
 }
+bulk_selected()
+{
+    PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=6 CROSS_BULK_JOBS=3 \
+        run_bulk selected-build "$out/state/order" "$out/state" > "$out/selected-build.log" 2>&1
+}
 bulk_trace()
 {
     TRACE_SLEEP=yes PATH=$out/bin:$PATH BMAKE=$out/bmake MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree \
@@ -399,7 +404,7 @@ reject_budget_case()
         fail 'invalid CPU budget created scheduler state'
 }
 # Count actual package-work invocations independently of read-only input queries.
-calls() { awk -v dir="$out/tree/t/$1" 'index($0,"-C " dir " ") && $NF ~ /^(clean|package-install|package|replace)$/ {n++} END {print n+0}' "$out/calls"; }
+calls() { awk -v pkg="$1" 'index($0,"/tree/t/" pkg " ") && $NF ~ /^(clean|package-install|package|replace)$/ {n++} END {print n+0}' "$out/calls"; }
 
 if [ "$#" = 2 ]; then
     : "${CROSS_BULK_TEST_HOST_PYTHON:?}" "${CROSS_BULK_TEST_SDK_SOURCE:?}"
@@ -544,7 +549,7 @@ budget_peak=$(awk '$1 == "start" { used += $3; if (used > peak) peak = used }
 # j is a leaf: no package of the order needs it. It is only packaged.
 [ "$(ls "$out/target-db" | tr '\n' ' ')" = 'a b c d ' ] || fail "installed: $(ls "$out/target-db")"
 [ -f "$out/packages/All/j-1.0.tgz" ] || fail 'leaf j was not packaged'
-[ "$(awk -v d="$out/tree/t/j" 'index($0,"-C " d " ") && $NF ~ /^package(-install)?$/ { print $NF }' "$out/calls")" = package ] ||
+[ "$(awk 'index($0,"/tree/t/j ") && $NF ~ /^package(-install)?$/ { print $NF }' "$out/calls")" = package ] ||
     fail 'leaf j did not run package alone'
 [ "$(ls "$out/packages/reuse-keys" | wc -l | tr -d ' ')" = 5 ] || fail "reuse keys: $(ls "$out/packages/reuse-keys")"
 [ "$(cut -d ' ' -f 1 "$out/state/done" | sort | tr '\n' ' ')" = 't/a t/b t/c t/d t/j ' ] ||
@@ -631,16 +636,25 @@ grep -q "/t/j .*real-package-install" "$out/calls" || fail 'the needed leaf j wa
 mv "$out/edges.saved" "$out/edges"
 rm -r "$out/tree/t/k"
 
-# A leaf installed from an earlier build of the same PKGNAME is built and
-# replaced, not left stale beside its new archive.
+# A build packages an installed leaf without replacing its registration.
+# selected-build with the saved graph then installs the current archive.
 printf '@name j-1.0\n@comment an earlier build\n' > "$out/registrations/j-1.0"
+cp "$out/registrations/j-1.0" "$out/earlier-j-registration"
 rm "$out/packages/All/j-1.0.tgz"
 newstate
 : > "$out/calls"
 BASE_PKG_INFO=yes bulk_expected_failure
-grep -q '^t/j j-1.0 ' "$out/state/done" || fail "the installed leaf j was not rebuilt: $(cat "$out/state/failed")"
-grep -q "/t/j .*replace" "$out/calls" || fail 'the installed leaf j was not replaced'
-cmp -s "$out/registrations/j-1.0" "$out/packages/All/j-1.0.tgz" || fail 'the installed leaf j stayed stale'
+[ ! -s "$out/state/failed" ] || fail "build failed the installed leaf: $(cat "$out/state/failed")"
+grep -q '^t/j j-1.0 ' "$out/state/done" || fail "the installed leaf j was not built: $(cat "$out/state/failed")"
+! grep -q "/t/j .*replace" "$out/calls" || fail 'build replaced the installed leaf'
+cmp -s "$out/registrations/j-1.0" "$out/earlier-j-registration" || fail 'build changed the installed leaf registration'
+! cmp -s "$out/registrations/j-1.0" "$out/packages/All/j-1.0.tgz" || fail 'build did not leave the old registration beside the new archive'
+: > "$out/calls"
+rc=0
+BASE_PKG_INFO=yes bulk_selected || rc=$?
+[ "$rc" = 1 ] || fail "selected-build with skipped h exited $rc: $(cat "$out/selected-build.log")"
+grep -q "/t/j .*replace" "$out/calls" || fail 'selected-build did not replace the installed leaf from its current archive'
+cmp -s "$out/registrations/j-1.0" "$out/packages/All/j-1.0.tgz" || fail 'selected-build left the old leaf registration installed'
 
 # Once the skipped prerequisite is restored, all work completes successfully.
 rm "$out/tree/t/h/skip"

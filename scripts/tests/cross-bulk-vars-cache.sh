@@ -18,7 +18,7 @@ set -eu
 : "${CROSS_BULK_TEST_SDK_SOURCE:?Select the SDK source}"
 # The fixture checks installation receipts for two leaves. Its local
 # packages have no published archives. Keep each pass offline.
-export CROSS_BULK_INSTALL_LEAVES=yes CROSS_BULK_RELEASE_URL=''
+export CROSS_BULK_RELEASE_URL=''
 out=$1
 case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
@@ -174,7 +174,7 @@ bulk()
     env BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/config/main/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=4 CROSS_BULK_JOBS=2 \
         CROSS_BULK_TEST_ENV=base "$@" \
-        sh "$ports/scripts/cross-bulk.sh" build "$out/list" "$out/state" > "$out/build.log" 2>&1 ||
+        sh "$ports/scripts/cross-bulk.sh" selected-build "$out/state/order" "$out/state" > "$out/build.log" 2>&1 ||
         fail "build: $(cat "$out/build.log")"
     [ ! -s "$out/errors" ] || fail "$(cat "$out/errors")"
 }

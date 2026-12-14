@@ -8,6 +8,14 @@ The final report shows why each source build missed the local and S3 caches.
 Find the same reasons in `STATE/reuse-misses`. For example, `key-not-in-catalog`
 means the signed snapshot has no matching key. `client-unavailable` means the
 selected SDK lacks the release client.
+For a provider miss, an optional field such as `tool=example-1.0->example-1.0nb1`
+shows a host version change since the last local build of that package.
+Ports reads the previous tool names from `PACKAGES/reuse-providers/PKGNAME` only
+on a miss. The package key and archive hash must match `reuse-by-name`.
+These records explain a miss. They do not authorize reuse.
+Before you add a driver to `BUILD_DRIVERS`, reproduce the miss and compare
+the installed programs, modules, links, scripts and configuration.
+Check that a revision alone can reuse the package and a payload change cannot.
 It also shows the change in shared ccache counters. Concurrent builds can affect these counters.
 
 For native CMake, Ninja and pkgconf from their exact Ports paths, the key uses the installed
@@ -139,16 +147,19 @@ no copies. Before a package builds, `cross-bulk.sh` computes its key from the
 current recipe and the providers pkgsrc resolves now. It reuses the archive
 when the record exists, names the same package and the archive has that
 SHA256, and the selected `pkg_info` finds the current runtime requirements in
-the archive (and, when the package is installed, the same registration). Any
+the archive. An install also compares the registration and replaces a stale one. Any
 state directory reuses the store. An archive with other bytes is never
 trusted: the package is built again. `STATE/done` retains the public package
 path, full name and SHA256; `STATE/source-inputs` keeps the producer receipt
 of a shared stage (below).
 
-By default, bulk builds only package a target that no other package needs.
-If the sysroot already has a version, Ports replaces it to keep the installed files current.
-The SDK sets `CROSS_BULK_INSTALL_LEAVES=yes` for `install`. This installs the requested
-targets as well as their dependencies. Both modes use the same verified archives.
+Use `selected-build` to install the requested packages and their dependencies.
+It also installs a verified archive on a cache hit. With `STATE/order` as the
+input list it uses the saved graph. A separate roots file starts dependency planning.
+Use `build` to make archives from the saved order. It installs prerequisites
+that other nodes need, and leaves the final packages out of the installation.
+An existing installation of a final package remains unchanged.
+Both commands use the same verified archives.
 When a later order needs a saved archive, pkgsrc installs it with `real-package-install`.
 When the
 sysroot holds another version of the package, the verified archive replaces it
