@@ -191,6 +191,12 @@ class Exporter:
         if overlap:
             raise ExportError('conflicting --make-variable and --native-make-variable: ' + overlap[0])
         self.root = args.pkgsrc.resolve(strict=True)
+        verify_head = bool(getattr(args, 'git', None) or getattr(args, 'export_patch', None))
+        if verify_head:
+            if not args.git or not args.export_patch:
+                raise ExportError('supply both --git and --export-patch to verify the selected HEAD')
+            if self.root.name != 'pkgsrc' or not (self.root.parent / 'pkgsrc-export.json').is_file():
+                raise ExportError('HEAD verification requires a shared pkgsrc export receipt')
         if self.root.name == 'pkgsrc':
             directory = self.root.parent
             receipt = directory / 'pkgsrc-export.json'
@@ -200,8 +206,13 @@ class Exporter:
                 validate = runpy.run_path(str(Path(__file__).with_name('pkgsrc-source-identity.py')))
                 validate['validate_shared_receipt'](source)
                 identity = source['identity']
-                if identity['ports_commit'] != args.revision:
+                if identity['ports_commit'] != args.revision and not verify_head:
                     raise ExportError('graph revision differs from the shared pkgsrc export')
+                if verify_head:
+                    validate['hold_stage'](directory)
+                    stage = runpy.run_path(str(Path(__file__).with_name('pkgsrc-export-stage.py')))
+                    stage['verify'](directory, args.git, args.export_patch, args.sdk_source,
+                                    revision=args.revision)
         self.makeconf = args.makeconf.resolve(strict=True)
         self.bmake = args.bmake.resolve(strict=True)
         self.pkg_admin = args.pkg_admin.resolve(strict=True)
@@ -940,6 +951,8 @@ def main():
         parser.add_argument('--' + name, required=True, type=Path)
     for name in ('target', 'triplet', 'revision'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--git', help='absolute Git executable to verify a reused export against HEAD')
+    parser.add_argument('--export-patch', help='absolute patch executable used to create the export')
     parser.add_argument('--mode', choices=('cross', 'native'), default='cross')
     parser.add_argument('--dependency-phase', choices=('all', 'build', 'runtime'), default='all',
                         help='build records tests separately; runtime exports only installed dependencies')

@@ -168,13 +168,21 @@ def _selector(root):
     return module
 
 
-def verify(directory, git, patch, sdk_source, root=PORTS):
-    """Verify a keyed stage using the canonical shared export receipt."""
+def verify(directory, git, patch, sdk_source, root=PORTS, *, revision=None):
+    """Verify a keyed stage and optionally bind its inputs to the selected HEAD."""
+    def check_head():
+        if revision is not None and _git(git, root, 'rev-parse', 'HEAD').decode().strip() != revision:
+            raise ValueError('selected export revision differs from Ports HEAD')
+
     directory = Path(directory)
+    _executable(git, 'git')
+    check_head()
     inputs = fingerprint_inputs(git, patch, root)
     if directory.name != fingerprint(inputs):
         raise ValueError('pkgsrc export stage was made from different inputs')
-    return _selector(root).verify_shared_export(directory, root, git, sdk_source, patch)
+    tree = _selector(root).verify_shared_export(directory, root, git, sdk_source, patch)
+    check_head()
+    return tree
 
 
 def prepare(root_directory, git, patch, sdk_source, root=PORTS):

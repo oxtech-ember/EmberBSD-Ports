@@ -473,6 +473,13 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
                 self.assertEqual(calls[-1], 'devel/library')
                 self.assertEqual(len(exporter.query_results), 3)
 
+    def test_head_verification_requires_both_tools_and_a_shared_receipt(self):
+        for option in ('--git', '--export-patch'):
+            with self.subTest(option=option):
+                self.assertIn('supply both', self.run_export(option, sys.executable, success=False))
+        error = self.run_export('--git', sys.executable, '--export-patch', sys.executable, success=False)
+        self.assertIn('requires a shared pkgsrc export receipt', error)
+
     def test_shared_export_binds_the_recorded_revision_and_inputs(self):
         snapshot = {'api': 1, 'files': {}, 'trees': {}, 'upstream': '1' * 40}
         checksum = hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(',', ':')).encode()).hexdigest()

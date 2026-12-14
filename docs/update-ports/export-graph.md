@@ -48,8 +48,12 @@ contents. If a parallel bmake inventory command fails or a metadata query times
 out, the exporter retries that query once after the other queries finish.
 A persistent inventory error reports the package, role, and exit status.
 Completed queries keep their results. For a shared pkgsrc export, pass
-the revision from its receipt. The exporter validates the full receipt, while
-package input keys cover only selected recipes and their effective metadata.
+the revision from its receipt. To use the same keyed export after a change
+outside its inputs, pass the full Ports HEAD as `--revision`. Supply `--git`
+and `--export-patch` with the absolute paths to Git and the original patch tool.
+The exporter verifies HEAD, the fingerprint of the committed inputs and the
+shared receipt. The receipt keeps the original commit. Package input keys
+cover only selected recipes and their effective metadata.
 
 The graph exporter and cross-bulk input key use the shared
 `scripts/cross_build_paths.py` normalizer and path variable names.

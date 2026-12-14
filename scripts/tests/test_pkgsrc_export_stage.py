@@ -87,6 +87,31 @@ class ExportStageInputTests(unittest.TestCase):
         with self.assertRaisesRegex(exporter.ExportError, 'Undeclared patch'):
             exporter.configuration(self.root)
 
+    def test_reused_stage_must_match_the_selected_head_and_inputs(self):
+        head = 'a' * 40
+        other = 'b' * 40
+        inputs = {'key': 'selected'}
+        directory = self.root / stage.fingerprint(inputs)
+        with mock.patch.object(stage, '_executable'), mock.patch.object(stage, '_git') as git, \
+             mock.patch.object(stage, 'fingerprint_inputs', return_value=inputs) as select, \
+             mock.patch.object(stage, '_selector') as selector:
+            verify = selector.return_value.verify_shared_export
+            verify.return_value = directory / 'pkgsrc'
+            args = directory, '/git', '/patch', '/sdk', self.root
+            git.return_value = head.encode()
+            with self.assertRaisesRegex(ValueError, 'differs from Ports HEAD'):
+                stage.verify(*args, revision=other)
+            select.assert_not_called()
+            self.assertEqual(stage.verify(*args, revision=head), directory / 'pkgsrc')
+            verify.assert_called_once_with(directory, self.root, '/git', '/sdk', '/patch')
+            git.side_effect = [head.encode(), other.encode()]
+            with self.assertRaisesRegex(ValueError, 'differs from Ports HEAD'):
+                stage.verify(*args, revision=head)
+            git.side_effect = None
+            select.return_value = {'key': 'changed'}
+            with self.assertRaisesRegex(ValueError, 'different inputs'):
+                stage.verify(*args, revision=head)
+
     def test_fingerprint_rejects_dirty_untracked_and_ignored_inputs(self):
         tool = self.root / 'patch-tool'
         tool.write_text('#!/bin/sh\n')
