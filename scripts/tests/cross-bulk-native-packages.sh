@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
-# Origin: EmberBSD (AI-assisted). scripts/cross-bulk.sh build keeps the
-# binary packages of native nodes out of the target repository. A target
-# package t/x and its native node t/x@native have the same PKGNAME, and
+# Origin: EmberBSD (AI-assisted). Both commands install native dependencies.
+# Only selected-build installs the leaves. The target package t/x and its
+# native node t/x@native have the same PKGNAME, and
 # pkgsrc writes the binary package of either to PACKAGES/All. The
 # recording bmake writes the mode into that file, as OPSYS in +BUILD_INFO
 # would tell. The target package is built first; after the native node the
@@ -17,16 +17,32 @@ case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
 [ ! -e "$out" ] || exit 2
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
-mkdir -p "$out/tree/t/x" "$out/packages/All" "$out/work" "$out/target-db" "$out/native-db"
+mkdir -p "$out/tree/t/x" "$out/tree/t/dep" "$out/packages/All" "$out/work" "$out/target-db" "$out/native-db"
 cat > "$out/pkg_add" <<WRAP
 #!/bin/sh
 : > "\$2/\$3-1.0"
 WRAP
-# pkg_info -K DB -e PATTERN prints the installed native name, as pkgsrc does.
+# pkg_info -K DB -e PATTERN prints the installed name, as pkgsrc does.
 cat > "$out/pkg_info" <<WRAP
 #!/bin/sh
-[ -f "$out/native-db/x-1.0" ] || exit 1
-echo x-1.0
+db= pattern=
+while [ "\$#" -gt 0 ]; do
+    case "\$1" in
+        -K) db=\$2; shift 2 ;;
+        -e) pattern=\$2; shift 2 ;;
+        *) shift ;;
+    esac
+done
+[ -n "\$db" ] || exit 1
+for installed in "\$db"/*; do
+    [ -f "\$installed" ] || continue
+    name=\${installed##*/}
+    base=\${name%%-*}
+    case "\$pattern" in
+        "\$name"|"\$base"*) echo "\$name"; exit 0 ;;
+    esac
+done
+exit 1
 WRAP
 cat > "$out/bmake" <<WRAP
 #!/bin/sh
@@ -51,7 +67,9 @@ case "\$target" in
         case "\$varname" in
             EMBERBSD_NATIVE_TOOLSET_VERIFIED) echo fake ;;
             PACKAGES) echo \$out/packages ;;
-            PKG_INFO) echo "\$out/pkg_info -K \$out/native-db" ;;
+            PKG_INFO)
+                if [ \$mode = native ]; then echo "\$out/pkg_info -K \$out/native-db";
+                else echo "\$out/pkg_info -K \$out/target-db"; fi ;;
             NATIVE_PKG_ADD_CMD) echo \$out/pkg_add ;;
             *) echo ;;
         esac ;;
@@ -80,20 +98,33 @@ esac
 WRAP
 chmod +x "$out/bmake" "$out/pkg_add" "$out/pkg_info"
 fail() { echo "FAIL: $*" >&2; exit 1; }
-mkdir "$out/state"
-printf '%s\n' 't/x t/x' 't/x@native t/x@native' > "$out/state/edges"
-printf '%s\n' t/x t/x@native > "$out/state/order"
-: > "$out/calls"
-BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
-    MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-    sh "$ports/scripts/cross-bulk.sh" build "$out/state/order" "$out/state" > "$out/bulk.log" 2>&1 ||
-    fail "build: $(cat "$out/bulk.log")"
-grep -q '^t/x x-1.0 ' "$out/state/done" || fail "t/x not done: $(cat "$out/state/done")"
-grep -q '^t/x@native ' "$out/state/done" || fail "t/x@native not done: $(cat "$out/state/done")"
-[ "$(cat "$out/packages/All/x-1.0.tgz")" = target ] ||
-    fail "the native node replaced the target package x-1.0.tgz in PACKAGES/All"
-grep -qx "t/x x-1.0 $(shasum -a 256 "$out/packages/All/x-1.0.tgz" | cut -d ' ' -f 1)" "$out/state/done" ||
-    fail 'the target package no longer has the checksum in STATE/done'
-[ "$(cat "$out/packages-native/All/x-1.0.tgz" 2> /dev/null)" = native ] ||
-    fail 'the native package is not in PACKAGES-native/All'
-echo 'PASS: native packages go to PACKAGES-native; the target repository keeps the target package'
+for action in build selected-build; do
+    state=$out/$action-state
+    mkdir "$state"
+    printf '%s\n' 't/x t/x' 't/x@native t/x@native' 't/dep@native t/dep@native' 't/dep@native t/x' > "$state/edges"
+    printf '%s\n' t/dep@native t/x t/x@native > "$state/order"
+    rm -f "$out/native-db/dep-1.0" "$out/native-db/x-1.0" "$out/target-db/x-1.0"
+    : > "$out/calls"
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+        MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
+        sh "$ports/scripts/cross-bulk.sh" "$action" "$state/order" "$state" > "$out/$action.log" 2>&1 ||
+        fail "$action: $(cat "$out/$action.log")"
+    grep -q '^t/x@native ' "$state/done" || fail "$action did not package t/x@native"
+    grep -q '^t/dep@native ' "$state/done" || fail "$action did not package t/dep@native"
+    [ -f "$out/native-db/dep-1.0" ] || fail "$action did not install the native dependency needed by t/x"
+    if [ "$action" = build ]; then
+        [ ! -f "$out/native-db/x-1.0" ] || fail 'build installed the final native leaf t/x@native'
+        [ ! -f "$out/target-db/x-1.0" ] || fail 'build installed the final target leaf t/x'
+    else
+        [ -f "$out/native-db/x-1.0" ] || fail 'selected-build did not install t/x@native'
+        [ -f "$out/target-db/x-1.0" ] || fail 'selected-build did not install t/x'
+    fi
+    [ "$(cat "$out/packages/All/x-1.0.tgz")" = target ] ||
+        fail "$action replaced the target archive with the native package"
+    digest=$(shasum -a 256 "$out/packages/All/x-1.0.tgz" | cut -d ' ' -f 1)
+    grep -qxF "t/x x-1.0 $digest" "$state/done" ||
+        fail "$action recorded a different target checksum in STATE/done"
+    [ "$(cat "$out/packages-native/All/x-1.0.tgz" 2> /dev/null)" = native ] ||
+        fail "$action did not keep the native archive in PACKAGES-native/All"
+done
+echo 'PASS: both commands separate native and target archives. Only selected-build installs the leaves.'
