@@ -1,0 +1,27 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted), local, not submitted upstream.
+Use the installed libexif library when QGroundControl selects system libraries.
+
+--- src/Utilities/Parsing/CMakeLists.txt.orig
++++ src/Utilities/Parsing/CMakeLists.txt
+@@ -16,6 +16,11 @@
+     PX4ULog/PX4ULogUtility.h
+ )
+ 
++if(QGC_USE_SYSTEM_LIBS)
++    find_package(PkgConfig REQUIRED)
++    pkg_check_modules(QGC_LIBEXIF REQUIRED IMPORTED_TARGET libexif>=0.6.26)
++    add_library(exif ALIAS PkgConfig::QGC_LIBEXIF)
++else()
+ # ============================================================================
+ # libexif (vendored - autotools, built directly from source)
+ # ============================================================================
+@@ -99,6 +104,7 @@
+ )
+ 
+ qgc_disable_dependency_warnings(exif)
++endif()
+ 
+ # ============================================================================
+ # ulog_cpp (PX4 ULog parsing)

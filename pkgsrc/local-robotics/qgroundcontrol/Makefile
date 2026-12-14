@@ -2,6 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
 DISTNAME=	qgroundcontrol-5.1.5
+PKGREVISION=	1
 CATEGORIES=	local-robotics
 MASTER_SITES=	${MASTER_SITE_GITHUB:=mavlink/}
 GITHUB_PROJECT=	qgroundcontrol
@@ -13,7 +14,7 @@ HOMEPAGE=	https://qgroundcontrol.com/
 COMMENT=	Ground control station for MAVLink vehicles
 # QGroundControl is GPL-3.0 or Apache-2.0. The ArduPilot parameter data is
 # GPL-3.0. The other licenses apply to the pinned sources below.
-LICENSE=	gnu-gpl-v3 AND gnu-lgpl-v3 AND gnu-lgpl-v2.1 AND mit AND \
+LICENSE=	gnu-gpl-v3 AND gnu-lgpl-v3 AND mit AND \
 		modified-bsd AND 2-clause-bsd AND apache-2.0 AND boost-license AND \
 		isc AND zlib
 
@@ -58,12 +59,6 @@ QGC_DEPS+=	ParameterRepository-${QGC_APM_PARAMS}.tar.gz \
 QGC_DEPS+=	SDL_GameControllerDB-${QGC_SDL_GCDB}.tar.gz \
 		    mdqinc/SDL_GameControllerDB/archive/${QGC_SDL_GCDB}.tar.gz \
 		    SDL_GameControllerDB-${QGC_SDL_GCDB} sdl_gamecontrollerdb
-QGC_DEPS+=	shapelib-1.6.3.tar.gz \
-		    OSGeo/shapelib/archive/refs/tags/v1.6.3.tar.gz \
-		    shapelib-1.6.3 Shapelib
-QGC_DEPS+=	libexif-0.6.26.tar.gz \
-		    libexif/libexif/archive/refs/tags/v0.6.26.tar.gz \
-		    libexif-0.6.26 libexif
 QGC_DEPS+=	protozero-1.8.1.tar.gz \
 		    mapbox/protozero/archive/refs/tags/v1.8.1.tar.gz \
 		    protozero-1.8.1 protozero
@@ -93,9 +88,11 @@ USE_TOOLS+=		pkg-config
 # name them. Ninja can.
 CMAKE_GENERATOR=	ninja
 
+.include "../../meta-pkgs/qt6/version.mk"
+
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 CMAKE_CONFIGURE_ARGS+=	-DQGC_USE_SYSTEM_LIBS=ON
-CMAKE_CONFIGURE_ARGS+=	-DQGC_QT_MAXIMUM_VERSION=6.12.0
+CMAKE_CONFIGURE_ARGS+=	-DQGC_QT_MAXIMUM_VERSION=${QT_CURRENT_VERSION}
 CMAKE_CONFIGURE_ARGS+=	-DQGC_BUILD_INSTALLER=OFF
 CMAKE_CONFIGURE_ARGS+=	-DQGC_CREATE_APPIMAGE=OFF
 CMAKE_CONFIGURE_ARGS+=	-DQGC_CPACK_GENERATOR=
@@ -121,6 +118,9 @@ TOOL_DEPENDS+=	${PYPKGPREFIX}-defusedxml-[0-9]*:../../textproc/py-defusedxml
 # Runtime plugins: image formats for map tiles, GStreamer video elements.
 DEPENDS+=	qt6-qtimageformats-[0-9]*:../../graphics/qt6-qtimageformats
 DEPENDS+=	gst-plugins1-good-[0-9]*:../../multimedia/gst-plugins1-good
+# RTSP video needs the H.264 parser and a decoder.
+DEPENDS+=	gst-plugins1-bad-[0-9]*:../../multimedia/gst-plugins1-bad
+DEPENDS+=	gst-plugins1-libav-[0-9]*:../../multimedia/gst-plugins1-libav
 DEPENDS+=	gst-plugins1-gl-[0-9]*:../../graphics/gst-plugins1-gl
 
 INSTALLATION_DIRS=	bin libexec/qgroundcontrol share/applications
@@ -156,8 +156,6 @@ QGC_LICENSES=	LICENSE-GPL LICENSE-APACHE \
 		pkgsrc-deps/ulog_cpp/LICENSE:ulog_cpp-LICENSE \
 		pkgsrc-deps/libevents/LICENSE.md:libevents-LICENSE.md \
 		pkgsrc-deps/px4-gpsdrivers/LICENSE.md:px4-gpsdrivers-LICENSE.md \
-		pkgsrc-deps/Shapelib/LICENSE-MIT:shapelib-LICENSE-MIT \
-		pkgsrc-deps/libexif/COPYING:libexif-COPYING \
 		pkgsrc-deps/protozero/LICENSE.md:protozero-LICENSE.md \
 		pkgsrc-deps/libosmium/LICENSE:libosmium-LICENSE \
 		pkgsrc-deps/earcut_hpp/LICENSE:earcut-LICENSE \
@@ -211,6 +209,10 @@ BUILDLINK_API_DEPENDS.qt6-qtserialport+=	qt6-qtserialport>=6.12.1nb1
 .include "../../multimedia/gstreamer1/buildlink3.mk"
 .include "../../multimedia/gst-plugins1-base/buildlink3.mk"
 .include "../../devel/SDL3/buildlink3.mk"
+BUILDLINK_API_DEPENDS.shapelib+=	shapelib>=1.6.3
+.include "../../geography/shapelib/buildlink3.mk"
+BUILDLINK_API_DEPENDS.libexif+=	libexif>=0.6.26
+.include "../../graphics/libexif/buildlink3.mk"
 .include "../../archivers/zstd/buildlink3.mk"
 .include "../../archivers/xz/buildlink3.mk"
 .include "../../textproc/expat/buildlink3.mk"
