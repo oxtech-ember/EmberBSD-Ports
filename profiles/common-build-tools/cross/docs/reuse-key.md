@@ -18,11 +18,13 @@ the installed programs, modules, links, scripts and configuration.
 Check that a revision alone can reuse the package and a payload change cannot.
 It also shows the change in shared ccache counters. Concurrent builds can affect these counters.
 
-For native CMake, Ninja and pkgconf from their exact Ports paths, the key uses the installed
+For native CMake, Ninja, pkgconf and checkperms from their exact Ports paths, the key uses the installed
 payload instead of the package version. A metadata-only revision can reuse an archive.
 Changed programs, modules, configuration, symlinks or libraries invalidate it.
 The resolver still checks each version requirement. Other generators keep their version identity.
-
+For example, the Darwin install rule changed between checkperms 1.12 and 1.12nb1.
+With the same BSD install tool, both recipes produced the same program and manual.
+The version change alone used to invalidate the byacc archive.
 
 A package is built again only when its reuse key changed. The key has three
 parts: the recipe digest, the interfaces of the resolved providers (below) and

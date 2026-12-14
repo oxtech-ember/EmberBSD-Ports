@@ -14,7 +14,8 @@ installed package is:
 * each ELF or Mach-O executable: its path; for a provider that runs on the
   build host (a tool, a bootstrap tool or any provider of a native build),
   also the full package name (version and revision) of its package: a build
-  tool such as moc can change its output without an interface change;
+  tool such as moc can change its output without an interface change.
+  For qualified build drivers, the installed payload identifies the tool;
 * public headers (include/ and *.h): their C tokens, without comments,
   whitespace and the values of object-like version macros;
 * pkg-config files, libtool archives and CMake files: their statements,
@@ -47,7 +48,12 @@ import tempfile
 SCHEMA = 'provider-interface-v3'
 # Only these tool dependencies have a content-based identity. A package
 # revision alone does not change the commands available to a recipe.
-BUILD_DRIVERS = {'cmake': 'devel/cmake', 'ninja-build': 'devel/ninja-build', 'pkgconf': 'devel/pkgconf'}
+BUILD_DRIVERS = {
+    'checkperms': 'sysutils/checkperms',
+    'cmake': 'devel/cmake',
+    'ninja-build': 'devel/ninja-build',
+    'pkgconf': 'devel/pkgconf',
+}
 ABI_FIELDS = ('ABI=', 'LOCALBASE=', 'OPSYS=', 'OS_VERSION=', 'MACHINE_ARCH=', 'OBJECT_FMT=', 'PKGPATH=',
               'PROVIDES=')
 DOCUMENTATION = ('share/doc/', 'share/man/', 'man/', 'share/info/', 'info/', 'share/gtk-doc/',

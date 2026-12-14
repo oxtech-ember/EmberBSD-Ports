@@ -13,7 +13,7 @@ sys.path[:0] = [str(scripts), str(tests)]
 import hashlib
 import io
 import struct
-from cross_bulk_provider import macho_interface, package_interface, provider_key
+from cross_bulk_provider import BUILD_DRIVERS, macho_interface, package_interface, provider_key
 
 spec = importlib.util.spec_from_file_location('archive', scripts / 'cross-bulk-archive.py')
 archive = importlib.util.module_from_spec(spec)
@@ -78,12 +78,14 @@ def interface(name, *, files=None, date='1', extra='', scripts=b'', runs=False, 
 
 
 # Only a verified unchanged tool payload can share a key across versions.
-for driver in ('cmake', 'ninja-build', 'pkgconf'):
-    native_info = build.replace('graphics/freetype2', 'devel/' + driver)
+assert BUILD_DRIVERS['checkperms'] == 'sysutils/checkperms'
+for driver, recipe in BUILD_DRIVERS.items():
+    native_info = build.replace('graphics/freetype2', recipe)
     def driver_key(version, payload, info=native_info):
         return interface(driver + '-' + version, runs=True, info=info,
                          files={'bin/tool': shared_object(None, [], executable=True, text=payload)})
     assert driver_key('1.0', b'unchanged') == driver_key('1.1nb1', b'unchanged')
+    assert driver_key('1.12', b'unchanged') == driver_key('1.12nb1', b'unchanged')
     assert driver_key('1.0', b'old') != driver_key('1.0', b'new')
     assert driver_key('1.0', b'same', build) != driver_key('1.1', b'same', build)
 
