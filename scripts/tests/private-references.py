@@ -60,7 +60,7 @@ class PrivateReferences(unittest.TestCase):
             'a.mk': 'X=/Vol' 'umes/Example/checkout/build\n',
             'flags.mk': 'CPPFLAGS+= -I/Vol' 'umes/Example/sysroot/include\n',
             'b.md': 'see /Us' 'ers/alice/src\n',
-            'c.sh': 'ssh root@ember-' 'zero3w-01.local\n',
+            'c.sh': 'ssh root@ember-' 'board-01.local\n',
             'd.txt': 'built on neo' 'nix2024\n',
             'e.conf': 'DIR=/tmp/ember-' 'perl.AbCd1234\n',
         }
