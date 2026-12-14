@@ -13,18 +13,7 @@ shows a host version change since the last local build of that package.
 Ports reads the previous tool names from `PACKAGES/reuse-providers/PKGNAME` only
 on a miss. The package key and archive hash must match `reuse-by-name`.
 These records explain a miss. They do not authorize reuse.
-Before you add a driver to `BUILD_DRIVERS`, reproduce the miss and compare
-the installed programs, modules, links, scripts and configuration.
-Check that a revision alone can reuse the package and a payload change cannot.
-It also shows the change in shared ccache counters. Concurrent builds can affect these counters.
-
-For native CMake, Ninja, pkgconf and checkperms from their exact Ports paths, the key uses the installed
-payload instead of the package version. A metadata-only revision can reuse an archive.
-Changed programs, modules, configuration, symlinks or libraries invalidate it.
-The resolver still checks each version requirement. Other generators keep their version identity.
-For example, the Darwin install rule changed between checkperms 1.12 and 1.12nb1.
-With the same BSD install tool, both recipes produced the same program and manual.
-The version change alone used to invalidate the byacc archive.
+The final report also shows the change in shared ccache counters. Concurrent builds can affect these counters.
 
 A package is built again only when its reuse key changed. The key has three
 parts: the recipe digest, the interfaces of the resolved providers (below) and
@@ -93,18 +82,25 @@ owner's explicit scoped recovery (`package-install`) repackages them.
 
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
 in `.rdepends`. Ports uses the provider interface of each resolved dependency
-(`scripts/cross_bulk_provider.py`). Host executables also carry their package version
-and revision, except for the three build tools identified by content above.
+(`scripts/cross_bulk_provider.py`). The resolver still checks each version requirement.
+
+For `tool` and `bootstrap` dependencies, the key uses the installed files of the tool.
+It covers programs, modules, configuration, runtime libraries, execute bits and link targets.
+Ports computes SHA256 while it checks each registered file. It ignores documentation content.
+A version or revision change alone keeps the key. A change to a tool file changes the key.
+For example, identical checkperms installations let byacc reuse its archive across a checkperms revision.
+
+For other dependencies, Ports uses the library interface even in a native build.
+A library package can also supply a command. Ports checks each file separately.
 
 - an ELF shared object by its SONAME and its exported dynamic symbols with
   their versions, types and bindings and the sizes of exported data;
 - a Mach-O dylib by its install name, compatibility version and exported
   symbols;
-- an ELF or Mach-O executable by its path; a provider that runs on the build
-  host (a tool, a bootstrap tool, or any provider of a native build) also by
-  its full package name: a build tool such as `moc` can change its output with
-  no interface change. A target package's executable does not run in a cross
-  build;
+- an ELF or Mach-O executable by its path. A native build also uses the
+  content and execute bits of these programs and scripts with a shebang.
+  Execute bits alone do not identify a program. Shared libraries and
+  libtool files can also have them;
 - public headers (`include/`, `*.h`) by their C tokens: without comments, whitespace
   and the values of object-like version macros (a name with `VERSION` or
   `_VER`, but not `ABI`);
@@ -114,11 +110,13 @@ and revision, except for the three build tools identified by content above.
 - every other file (`*-config` scripts, static libraries, objects, data) by
   its full content and execute bits; documentation (`share/doc`, `man`,
   `info`, `share/gtk-doc`, `share/locale`) not at all;
-- symbolic links by their targets, plus the package base name, the ABI fields
-  of `+BUILD_INFO` and the install scripts.
+- symbolic links by their targets.
 
-The provider's own version is not part of its interface: in file names, link
-targets, `PROVIDES` and text it is replaced by a token, and so are the minor
+All roles also include the package base name, the ABI fields of `+BUILD_INFO`
+and the install scripts. A change to `PKGPATH` changes the key.
+
+For library interfaces, the provider's own version in file names, link
+targets, `PROVIDES` and text is replaced by a token, and so are the minor
 numbers of a shared object file name after its major (`libfoo.so.1.2.3` is
 `libfoo.so.1`, `libfoo.1.2.3.dylib` is `libfoo.1.dylib`). The SONAME stays.
 A version with no dot and fewer than four characters is not replaced.

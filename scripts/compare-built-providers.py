@@ -73,7 +73,7 @@ def inspect(path):
     with tarfile.open(path, 'r:*') as archive:
         members = {PurePosixPath(item.name).as_posix(): item for item in archive.getmembers()}
         identity = package_records(names[0], contents, metadata['+BUILD_INFO'].decode(),
-                                   open_file, read_link, scripts, runs=False)
+                                   open_file, read_link, scripts, role='target')
     # Installation hooks and extra package administration records can affect
     # the installed payload even when every archived program is unchanged.
     informational = {'+CONTENTS', '+BUILD_INFO', '+BUILD_VERSION', '+COMMENT', '+DESC',
@@ -107,7 +107,7 @@ def abi_diff(old, new):
         added |= {path + ' ' + symbol for symbol in new_symbols - old_symbols}
         removed |= {path + ' ' + symbol for symbol in old_symbols - new_symbols}
     # The same fields as the provider key, so a diff here is a rebuild there.
-    changed = any(old[key] != new[key] for key in ('base', 'identity', 'records', 'abi', 'scripts'))
+    changed = old != new
     return dict(changed=changed, files=files, symbols_added=len(added), symbols_removed=len(removed),
                 removed_library_names=sorted(old_names - new_names),
                 consumers='rebuild' if changed else 'keep', consumer_revision_bump=bool(old_names - new_names))

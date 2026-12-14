@@ -13,7 +13,7 @@ sys.path[:0] = [str(scripts), str(tests)]
 import hashlib
 import io
 import struct
-from cross_bulk_provider import BUILD_DRIVERS, macho_interface, package_interface, provider_key
+from cross_bulk_provider import macho_interface, package_interface, provider_key
 
 spec = importlib.util.spec_from_file_location('archive', scripts / 'cross-bulk-archive.py')
 archive = importlib.util.module_from_spec(spec)
@@ -60,7 +60,7 @@ build = 'OPSYS=NetBSD\nMACHINE_ARCH=aarch64\nLOCALBASE=/usr/pkg\nPKGPATH=graphic
 LIBRARY = shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'build-1')
 
 
-def interface(name, *, files=None, date='1', extra='', scripts=b'', runs=False, links=None, info=None):
+def interface(name, *, files=None, date='1', extra='', scripts=b'', role='target', links=None, info=None):
     payload = {'include/ft.h': b'header', 'lib/libft.a': b'static', 'lib/libft.so.6': LIBRARY,
                'share/doc/ft/README': b'docs'}
     payload.update(files or {})
@@ -72,22 +72,11 @@ def interface(name, *, files=None, date='1', extra='', scripts=b'', runs=False, 
         contents += f'{path}\n@comment Symlink:{target}\n'
     contents += '@cwd /usr/pkg\n@ignore\n+BUILD_INFO\n' + extra
     def open_file(relative):
-        return io.BytesIO(payload[relative.as_posix()]), 0o644
+        # Libtool installs .la metadata with execute bits on Darwin.
+        return io.BytesIO(payload[relative.as_posix()]), 0o755 if relative.suffix == '.la' else 0o644
     return package_interface(name, contents.encode(), (info or build).replace('@DATE@', date), open_file,
-                             lambda relative: (links or {})[relative.as_posix()], scripts, runs=runs)
+                             lambda relative: (links or {})[relative.as_posix()], scripts, role=role)
 
-
-# Only a verified unchanged tool payload can share a key across versions.
-assert BUILD_DRIVERS['checkperms'] == 'sysutils/checkperms'
-for driver, recipe in BUILD_DRIVERS.items():
-    native_info = build.replace('graphics/freetype2', recipe)
-    def driver_key(version, payload, info=native_info):
-        return interface(driver + '-' + version, runs=True, info=info,
-                         files={'bin/tool': shared_object(None, [], executable=True, text=payload)})
-    assert driver_key('1.0', b'unchanged') == driver_key('1.1nb1', b'unchanged')
-    assert driver_key('1.12', b'unchanged') == driver_key('1.12nb1', b'unchanged')
-    assert driver_key('1.0', b'old') != driver_key('1.0', b'new')
-    assert driver_key('1.0', b'same', build) != driver_key('1.1', b'same', build)
 
 before = interface('ft-1.0nb1')
 # A rebuild, a new revision or version and new documentation keep the interface.
@@ -95,17 +84,19 @@ assert interface('ft-1.0nb2', date='2') == before
 assert interface('ft-1.0.1', files={
     'lib/libft.so.6': shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'build-2'),
     'share/doc/ft/README': b'new docs'}) == before
-# A provider with an executable that runs on the build host (a tool such as
-# moc) is keyed by its full name: a rebuild keeps it, a new version or
-# revision changes it. A target provider's executable does not run in a cross
-# build: it is keyed by its path only.
+# A native library can also ship a generator. Check both parts independently.
 TOOL = {'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-1')}
-tool = interface('ft-1.0nb1', files=TOOL, runs=True)
+tool = interface('ft-1.0nb1', files=TOOL, role='native')
 assert tool != before
 assert interface('ft-1.0nb1', date='2', files={'bin/ftdump': shared_object(
-    None, [], executable=True, text=b'tool-2')}, runs=True) == tool
-assert interface('ft-1.0nb2', files=TOOL, runs=True) != tool
-assert interface('ft-1.0.1', files=TOOL, runs=True) != tool
+    None, [], executable=True, text=b'tool-2')}, role='native') != tool
+assert interface('ft-1.0nb2', files=TOOL, role='native') == tool
+assert interface('ft-1.0.1', files=TOOL, role='native') == tool
+rebuilt = shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'rebuilt')
+changed = shared_object('libft.so.6', [('FT_Init', 2, 0)])
+assert interface('ft-1.0.1', files={**TOOL, 'lib/libft.so.6': rebuilt}, role='native') == tool
+assert interface('ft-1.0.1', files={**TOOL, 'lib/libft.so.6': changed}, role='native') != tool
+# Target executables are never run during a cross build.
 target_tool = interface('ft-1.0nb1', files=TOOL)
 assert target_tool != before
 assert interface('ft-1.0.1', files={'bin/ftdump': shared_object(None, [], executable=True, text=b'tool-2')}) \
@@ -115,7 +106,7 @@ assert interface('ft-1.0.1', files={'bin/ftdump': None, 'bin/ftview': TOOL['bin/
 # file names, link targets, PROVIDES and text, the minor numbers of a shared
 # object file name, comments and version macros of headers, comment lines of
 # pkg-config, libtool and CMake files, and libtool current, age and revision.
-def release(version, minor, *, header=b'', pc=b'', la=b'', cmake=b''):
+def release(version, minor, *, header=b'', pc=b'', la=b'', cmake=b'', role='target'):
     so = f'lib/libft.so.6.{minor}.0'
     files = {'lib/libft.so.6': None, so: LIBRARY,
              'include/ft.h': (b'/* FreeType ' + version.encode() + b', built today */\n'
@@ -136,10 +127,12 @@ def release(version, minor, *, header=b'', pc=b'', la=b'', cmake=b''):
              'lib/ft/include/ftconfig.h': b'/* ' + version.encode() + b' */\n#define FT_CONFIG 1\n'}
     links = {'lib/libft.so': f'libft.so.6.{minor}.0', 'lib/libft.so.6': f'libft.so.6.{minor}.0'}
     info = build.replace('libft.so.6\n', f'libft.so.6.{minor}.0\n')
-    return interface('ft-' + version, files=files, links=links, info=info)
+    return interface('ft-' + version, files=files, links=links, info=info, role=role)
 old = release('2.15.0', 15)
 assert old != before
 assert release('2.16.1', 16) == old
+assert release('2.16.1', 16, role='native') == old
+assert release('2.16.1', 16, role='native', la=b"old_library='libft.a'\n") != old
 # A real change of a header, pkg-config, libtool or CMake statement is an
 # interface change, and so is a version macro that names an ABI.
 assert release('2.16.1', 16, header=b'struct ft2 { long b; };\n') != old
@@ -188,13 +181,55 @@ assert macho_interface(dylib(exported + [('_FT_New', 0x0f)])) != macho
 assert macho_interface(dylib([('_local', 0x0e)])) != macho
 assert macho_interface(dylib(exported, 0x20000)) != macho
 assert macho_interface(dylib(exported[:1] + [('_other_local', 0x0e)])) == macho
+command = struct.pack('<IiiIIIII', 0xfeedfacf, 0x0100000c, 0, 2, 0, 0, 0, 0)
+for program in (command, b'#!/bin/sh\necho '):
+    original = interface('ft-1.0', files={'libexec/generate': program + b'1.0'}, role='native')
+    assert interface('ft-1.1', files={'libexec/generate': program + b'1.0'}, role='native') == original
+    assert interface('ft-1.1', files={'libexec/generate': program + b'1.1'}, role='native') != original
 try:
     package_interface('ft-1.0.1', b'@name ft-1.0.1\ninclude/ft.h\n@comment MD5:' + b'0' * 32 + b'\n', build,
-                      lambda relative: (io.BytesIO(b'x'), 0o644), lambda relative: None, runs=False)
+                      lambda relative: (io.BytesIO(b'x'), 0o644), lambda relative: None, role='target')
 except ValueError as error:
     assert 'differs from registered package' in str(error)
 else:
     raise AssertionError('trusted a file that differs from its registration')
+
+with tempfile.TemporaryDirectory() as folder:
+    prefix = Path(folder) / 'usr/pkg'
+    db, cache = prefix / 'pkgdb', Path(folder) / 'cache'
+    resolved = Path(folder) / 'resolved'
+    (prefix / 'bin').mkdir(parents=True)
+    (prefix / 'share').mkdir()
+    command = prefix / 'bin/generate'
+    module = prefix / 'share/generate.cmake'
+    alias = prefix / 'bin/g'
+
+    def generator(version, kind='tool', *, program=TOOL['bin/ftdump'], config=b'set(X 1.0)',
+                  link='generate', mode=0o755, recipe='devel/generate'):
+        name = 'generate-' + version
+        resolved.write_text(f'{kind} generate>=1 {name}\n')
+        pkg = db / name
+        pkg.mkdir(parents=True, exist_ok=True)
+        command.write_bytes(program)
+        command.chmod(mode)
+        module.write_bytes(config)
+        alias.unlink(missing_ok=True)
+        alias.symlink_to(link)
+        (pkg / '+CONTENTS').write_text(
+            f'@cwd /usr/pkg\n@name {name}\nbin/generate\n@comment MD5:{hashlib.md5(program).hexdigest()}\n'
+            f'share/generate.cmake\n@comment MD5:{hashlib.md5(config).hexdigest()}\nbin/g\n@comment Symlink:{link}\n')
+        (pkg / '+BUILD_INFO').write_text(f'PKGPATH={recipe}\n')
+        return provider_key(resolved, prefix / 'no-target-db', db, cache=cache)
+
+    # No recipe enrollment. Hash modules and links as well as the command.
+    initial = generator('1.0')
+    assert initial == generator('1.0nb1') == generator('1.1')
+    assert initial != generator('1.0', program=b'#!/bin/sh\nexit 1\n')
+    assert initial != generator('1.1', config=b'set(X 1.1)')
+    assert initial != generator('1.0', link='./generate')
+    assert initial != generator('1.0', mode=0o644)
+    assert initial != generator('1.0', recipe='other/generate')
+    assert initial != generator('1.0', 'bootstrap') == generator('1.1', 'bootstrap')
 
 with tempfile.TemporaryDirectory() as folder:
     prefix = Path(folder) / 'usr/pkg'
@@ -205,19 +240,26 @@ with tempfile.TemporaryDirectory() as folder:
     def install(name, library):
         dso.write_bytes(library)
         md5 = hashlib.md5(library).hexdigest()
-        resolved.write_text('full ft>=1 ' + name + '\n')
         pkg = db / name
         pkg.mkdir(parents=True)
         (pkg / '+CONTENTS').write_text(f'@cwd /usr/pkg\n@name {name}\nlib/libft.so.6\n@comment MD5:{md5}\n')
         (pkg / '+BUILD_INFO').write_text(build)
-    def current():
-        return provider_key(resolved, db, db, cache=cache)
-    install('ft-1.0', LIBRARY)
+        return name
+    def current(native=False, kind='full'):
+        resolved.write_text(f'{kind} ft>=1 {installed_name}\n')
+        return provider_key(resolved, db, db, native=native, cache=cache)
+    installed_name = install('ft-1.0', LIBRARY)
+    dso.chmod(0o755)  # A shared object can have execute bits.
     initial = current()
-    install('ft-1.0.1', shared_object('libft.so.6', [('FT_Init', 2, 0), ('ft_table', 1, 64)], text=b'rebuilt'))
-    assert current() == initial
-    install('ft-1.1', shared_object('libft.so.6', [('FT_Init', 2, 0)]))
-    assert current() != initial
+    assert current(native=True) == initial
+    tool_key = current(kind='tool')
+    installed_name = install('ft-1.0.1', rebuilt)
+    # The same package can serve both roles in a native build. The tool
+    # needs its exact runtime files. A library consumer needs only the ABI.
+    assert current(kind='tool') != tool_key
+    assert current() == current(native=True) == initial
+    installed_name = install('ft-1.1', changed)
+    assert current() == current(native=True) != initial
     dso.write_bytes(LIBRARY)
     before_cache = set(cache.iterdir())
     for _ in range(2):
@@ -228,4 +270,4 @@ with tempfile.TemporaryDirectory() as folder:
         else:
             raise AssertionError('trusted changed installed file')
         assert set(cache.iterdir()) == before_cache
-print('PASS: exact Qt archive and installed requirements, a packaged-only leaf; provider ABI of ELF, Mach-O, headers, pkg-config, libtool, CMake and static archives without the version')
+print('PASS: archive requirements, packaged leaves, host tool content and library interfaces')
