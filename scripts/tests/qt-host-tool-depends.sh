@@ -88,8 +88,17 @@ fi
 echo 'PASS: cross Qt consumers use the native qt6-qtbase TOOL_DEPENDS prefix'
 
 # Qt module generators are host executables, selected only in cross builds.
-for module in qtshadertools qtdeclarative; do
+for module in qtshadertools qtdeclarative qtscxml; do
 	case "$module" in
+	qtscxml)
+		path=lang/qt6-qtscxml
+		depends=qt6-qtscxml
+		cmake_tool=Qt6ScxmlTools_DIR
+		cmake_dir=Qt6ScxmlTools
+		cmake_tool2=
+		grep -q '^\.include "host-tools\.mk"$' "$tree/$path/Makefile" ||
+		    fail 'Qt SCXML does not import the native qscxmlc tool'
+		;;
 	qtshadertools)
 		path=graphics/qt6-qtshadertools
 		depends=qt6-qtshadertools

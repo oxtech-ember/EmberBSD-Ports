@@ -13,6 +13,7 @@ PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6ScxmlQml.pc
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6StateMachine.pc
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6StateMachineQml.pc
 
+.include "host-tools.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
