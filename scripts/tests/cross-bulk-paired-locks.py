@@ -3,7 +3,6 @@
 # Origin: EmberBSD contributors (AI-assisted).
 """Exercise pair lock planning, guarded cleanup and a held consumer lock."""
 import argparse
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -67,8 +66,9 @@ shared_pair_reset_stage x11/qt6-qtbase-devel
  # A real SDK lock held for the consumer must prevent the pair worker from
  # entering, even though the producer is free. After release both are held.
  pwork=obj/'producer';pwork.mkdir();cwork=work
- specs=[{'root':str(obj),'work':str(pwork)},{'root':str(obj),'work':str(cwork)}]
- specfile=base/'locks.json';specfile.write_text(json.dumps(specs));started=base/'started'
+ specfile=base/'locks.tsv'
+ specfile.write_text(f'{obj}\t{pwork}\tcat/producer\n{obj}\t{cwork}\tcat/consumer\n')
+ started=base/'started'
  supervisor=[str(a.python),'-B',str(root/'stage-context-supervisor.py'),'--sdk-source',str(a.sdk_source),'--locks',str(specfile),'--',str(a.shell),'-c',': > "$1"','worker',str(started)]
  with process.ContextLocks([paths.canonical_new(str(cwork))],paths.canonical_existing(str(obj))):
   waiting=subprocess.Popen(supervisor,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)

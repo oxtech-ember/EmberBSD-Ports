@@ -99,6 +99,9 @@ case "\$target" in
         for v in \$varnames; do
             case "\$v" in
                 NATIVE_PKG_ADD_CMD) echo "$out/pkg_add" ;;
+                HOST_PKG_INFO) echo "$out/pkg_info -K $out/native-db" ;;
+                _HOST_PKG_DBDIR) echo "$out/native-db" ;;
+                _PKG_DBDIR) echo "$out/target-db" ;;
                 PKG_INFO) if [ "\$native" = yes ]; then echo "$out/pkg_info -K $out/native-db"; else echo "$out/pkg_info -K $out/target-db"; fi ;;
                 CROSSTARGETSETTINGS) echo ;;
                 PACKAGES) echo "$out/packages" ;;

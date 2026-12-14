@@ -212,7 +212,7 @@ class StageLockCollectionTests(unittest.TestCase):
             'TEST_PKG_ADD': str(self.pkg_add), 'TEST_PKG_INFO': str(self.pkg_info),
             'TEST_TARGET_DB': str(self.target_db), 'TEST_NATIVE_DB': str(self.native_db),
             'TEST_PACKAGES': str(self.packages), 'TEST_WORK': str(self.work),
-            'TEST_COUNTER': str(self.counter), 'TEST_LOCKS': str(self.root / 'locks.json'),
+            'TEST_COUNTER': str(self.counter), 'TEST_LOCKS': str(self.root / 'locks.tsv'),
             'TEST_METADATA_LOG': str(self.root / 'metadata.log'),
             'TEST_FAIL_PATH': fail_path, 'TEST_FAIL_QUERY_DELAY': '.40',
             'TEST_SLOW_PATHS': 'text/beta text/gamma', 'TEST_SLOW_QUERY_DELAY': '.40',
@@ -343,7 +343,7 @@ class StageLockCollectionTests(unittest.TestCase):
         result = self.run_build(extra_env={'CROSS_BULK_RETIRE_STAGE': str(previous)})
         self.assertEqual(result.returncode, 2, result.stdout)
         self.assertIn('CROSS_BULK_RETIRE_STAGE', result.stdout)
-        self.assertFalse((self.root / 'locks.json').exists(), result.stdout)
+        self.assertFalse((self.root / 'locks.tsv').exists(), result.stdout)
         self.assertEqual(json.loads(self.counter.read_text())['started'], [])
         self.assertTrue(previous.is_dir())
 
@@ -395,7 +395,7 @@ class StageLockCollectionTests(unittest.TestCase):
             'TEST_SUPERVISOR_STATUS': '0', 'TEST_STOP_CONTROLLER': 'yes',
         })
         self.assertNotEqual(result.returncode, 0, result.stdout)
-        self.assertTrue((self.root / 'locks.json').is_file(), result.stdout)
+        self.assertTrue((self.root / 'locks.tsv').is_file(), result.stdout)
         for stage in (current, previous, unrelated):
             self.assertTrue(stage.is_dir())
 
@@ -457,10 +457,10 @@ class StageLockCollectionTests(unittest.TestCase):
         counters = json.loads(self.counter.read_text())
         self.assertEqual(counters['maximum'], 2, counters)
         self.assertEqual(len(counters['finished']), len(self.nodes), counters)
-        locks = json.loads((self.root / 'locks.json').read_text())
-        self.assertEqual([Path(row['work']).name for row in locks],
+        locks = [line.split('\t') for line in (self.root / 'locks.tsv').read_text().splitlines()]
+        self.assertEqual([Path(work).name for _, work, _ in locks],
                          ['native', 'target', 'target', 'target'])
-        self.assertEqual([row['work'] for row in locks], [
+        self.assertEqual([work for _, work, _ in locks], [
             str(self.work / 'tools_echo' / 'native'), str(self.work / 'text_alpha' / 'target'),
             str(self.work / 'text_beta' / 'target'), str(self.work / 'text_gamma' / 'target')])
         finished = counters['finished']
@@ -491,7 +491,7 @@ class StageLockCollectionTests(unittest.TestCase):
         self.assertGreaterEqual(len(counters['started']), 2, counters)
         self.assertGreater(counters.get('running_when_failed', 0), 1, counters)
         self.assertEqual(len(counters['finished']), len(counters['started']), counters)
-        self.assertFalse((self.root / 'locks.json').exists(), result.stdout)
+        self.assertFalse((self.root / 'locks.tsv').exists(), result.stdout)
         self.assertFalse((self.state / 'build.lock').exists(), result.stdout)
 
     def test_balances_expensive_tail_queries_and_preserves_lock_order(self):
@@ -501,8 +501,8 @@ class StageLockCollectionTests(unittest.TestCase):
         slow = [row for row in counters['timings'] if row['path'] in ('text/beta', 'text/gamma')]
         self.assertEqual(len(slow), 2, counters)
         self.assertLess(max(row['start'] for row in slow), min(row['end'] for row in slow), counters)
-        locks = json.loads((self.root / 'locks.json').read_text())
-        self.assertEqual([Path(row['work']).name for row in locks],
+        locks = [line.split('\t') for line in (self.root / 'locks.tsv').read_text().splitlines()]
+        self.assertEqual([Path(work).name for _, work, _ in locks],
                          ['native', 'target', 'target', 'target'])
 
 

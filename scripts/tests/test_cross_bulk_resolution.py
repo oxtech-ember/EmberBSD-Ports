@@ -4,12 +4,13 @@
 """A saved resolver answer is valid only for the same selection and databases."""
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cross_bulk_provider import restore_resolution, save_resolution
+from cross_bulk_provider import provider_key, restore_resolution, save_resolution
 
 
 with tempfile.TemporaryDirectory() as directory:
@@ -26,16 +27,13 @@ with tempfile.TemporaryDirectory() as directory:
     context = 'one'
 
     def save(data=rows):
-        answer.write_text(data)
-        save_resolution(cache, answer, context, target, native, time.time_ns() + 1)
-        answer.unlink()
+        save_resolution(cache, data, context, target, native, time.time_ns() + 1)
 
     def hit(identity=context):
-        if not restore_resolution(cache, answer, identity, target, native):
-            assert not answer.exists()
+        text = restore_resolution(cache, identity, target, native)
+        if text is None:
             return False
-        assert answer.read_text() == rows
-        answer.unlink()
+        assert text == rows
         return True
 
     assert not hit()
@@ -57,14 +55,32 @@ with tempfile.TemporaryDirectory() as directory:
     assert not hit()
     save()
     cache.unlink()
-    answer.write_text(rows)
-    save_resolution(cache, answer, context, target, native, 0)
+    save_resolution(cache, rows, context, target, native, 0)
     assert not cache.exists(), 'a database changed during the query'
-    answer.unlink()
     save('')
-    assert restore_resolution(cache, answer, context, target, native)
+    assert restore_resolution(cache, context, target, native) == ''
+    answer.write_text('')
+    helper = Path(__file__).resolve().parents[1] / 'cross_bulk_provider.py'
+    command = [sys.executable, '-B', str(helper), str(answer), str(target), str(native),
+               '--context', context, '--cache', str(root / 'interfaces')]
+    expected = provider_key('', target, native) + '\n'
+    started = root / 'started'
+    started.touch()
+    os.utime(started, (time.time() + 1,) * 2)
+    cache.unlink()
+    write = [*command, '--save-resolution', str(cache), '--started', str(started)]
+    unavailable = [*command, '--save-resolution', str(root / 'absent' / 'memo'), '--started', str(started)]
+    optional = subprocess.run(unavailable, capture_output=True, text=True, check=True)
+    assert optional.stdout == expected and 'Cannot save resolver answer' in optional.stderr
+    assert subprocess.check_output(write, text=True) == expected
+    assert cache.is_file()
+    answer.unlink()
+    restore = [*command, '--restore-resolution', str(cache)]
+    assert subprocess.check_output(restore, text=True) == expected
     assert answer.read_bytes() == b''
     answer.unlink()
     (target / 'later-1').mkdir()
+    miss = subprocess.run(restore, capture_output=True)
+    assert miss.returncode == 1 and not miss.stdout and not answer.exists()
     assert not hit()
 print('PASS: resolver selection, both databases, registration edits, races and damage')

@@ -83,6 +83,9 @@ owner's explicit scoped recovery (`package-install`) repackages them.
 pkgsrc supplies the dependency patterns in `.depends` and the installed names
 in `.rdepends`. Ports uses the provider interface of each resolved dependency
 (`scripts/cross_bulk_provider.py`). The resolver still checks each version requirement.
+The same process checks the saved resolution and computes the provider key.
+If the selection or package databases changed, Ports asks pkgsrc for a fresh answer.
+An actual source build always resolves its dependencies before it starts.
 
 For `tool` and `bootstrap` dependencies, the key uses the installed files of the tool.
 It covers programs, modules, configuration, runtime libraries, execute bits and link targets.

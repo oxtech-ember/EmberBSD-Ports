@@ -21,12 +21,15 @@ state=\$1
 selection=\$2
 list=\${3:-\$state/order}
 manifest=\$state/stage-manifest
-locks=\$state/stage-locks.json
+locks=\$state/stage-locks.tsv
 printf '%s\\n' '$out/work/cat/app' '$out/work/cat/probe' '$out/work/cat/tool' '$out/work/cat/toold' > "\$manifest"
 if [ ! -f '$out/drop-dep-lock' ]; then
     printf '%s\\n' '$out/work/cat/dep' >> "\$manifest"
 fi
-printf '[{"root":"$out/work/cat","work":"$out/work/cat/app","node":"cat/app"},{"root":"$out/work/cat","work":"$out/work/cat/dep","node":"cat/dep"},{"root":"$out/work/cat","work":"$out/work/cat/probe","node":"cat/probe"},{"root":"$out/work/cat","work":"$out/work/cat/tool","node":"cat/tool@native"},{"root":"$out/work/cat","work":"$out/work/cat/toold","node":"cat/toold@native"}]\\n' > "\$locks"
+for node in app dep probe tool@native toold@native; do
+    name=\$(printf '%s' "\$node" | cut -d@ -f1)
+    printf '%s\\t%s\\t%s\\n' '$out/work/cat' "$out/work/cat/\$name" "cat/\$node"
+done > "\$locks"
 CROSS_BULK_SUPERVISED="\$\$|build|\$list|\$state" \\
 CROSS_BULK_STAGE_MANIFEST="\$manifest" CROSS_BULK_STAGE_LOCKS="\$locks" \\
 CROSS_BULK_BINARY_INSTALLED="\$selection" \\
@@ -41,7 +44,7 @@ prepare_and_project()
     "$out/pkg_info" -K "$out/target-db" -e '*' > "$out/$suffix-installed"
     "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" prepare \
         --selection "$out/binary-installed" --packages "$state/packages" \
-        --installed "$out/$suffix-installed" --locks "$state/stage-locks.json" \
+        --installed "$out/$suffix-installed" --locks "$state/stage-locks.tsv" \
         --output "$candidates" > "$out/$suffix-prepare.log"
     "$selected_python" -B -E -S "$ports/scripts/cross-bulk-binary-graph.py" project \
         --roots "$state/roots" --order "$state/order" --edges "$state/edges" \

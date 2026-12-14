@@ -4,10 +4,12 @@
 """Project a locked cross-bulk graph around verified installed binaries."""
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cross_bulk_locks import lock_rows, MAX_BYTES
 
 
 def lines(path):
@@ -39,17 +41,8 @@ def prepare(args):
     selected = pairs(args.selection)
     packages = pairs(args.packages)
     installed = set(lines(args.installed))
-    locks = json.loads(Path(args.locks).read_text(encoding="utf-8"))
-    if not isinstance(locks, list):
-        raise ValueError("stage lock list is not an array")
-    workdirs = {}
-    for entry in locks:
-        if not isinstance(entry, dict) or not {"root", "work", "node"} <= set(entry):
-            continue
-        node, work = entry["node"], entry["work"]
-        if not isinstance(node, str) or not isinstance(work, str):
-            raise ValueError("invalid stage lock node or work path")
-        workdirs[node] = work
+    with Path(args.locks).open('rb') as handle:
+        workdirs = {node: work for _, work, node in lock_rows(handle.read(MAX_BYTES + 1))}
 
     candidates = []
     for node, name in selected.items():
@@ -170,7 +163,7 @@ def main():
             print(f"Binary graph candidates: {count} exact installed package identities")
             return 0
         return project(args)
-    except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as error:
+    except (OSError, UnicodeError, ValueError) as error:
         print(f"cross-bulk binary graph: {error}", file=sys.stderr)
         return 1
 

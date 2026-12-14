@@ -488,32 +488,30 @@ def resolution_signature(text, context, target_db, host_db, started=None):
     return digest(encoded([context, stamps, text]))
 
 
-def save_resolution(cache, resolved, context, target_db, host_db, started):
-    text = resolved.read_text()
+def save_resolution(cache, text, context, target_db, host_db, started):
     signature = resolution_signature(text, context, target_db, host_db, started)
     if signature is not None:
         write_local_record(cache, signature + '\n' + text)
 
 
-def restore_resolution(cache, resolved, context, target_db, host_db):
+def restore_resolution(cache, context, target_db, host_db):
     try:
         record = read_local_record(cache, 1 << 20)
         if not record:
-            return False
+            return None
         signature, text = record.decode().split('\n', 1)
         if signature != resolution_signature(text, context, target_db, host_db):
-            return False
-        resolved.write_text(text)
-        return True
+            return None
+        return text
     except (OSError, ValueError):
-        return False
+        return None
 
 
-def provider_key(resolved, target_db, host_db, native=False, cache=None):
+def provider_key(text, target_db, host_db, native=False, cache=None):
     """Hash the interfaces of every resolved provider with its dependency kind."""
     rows = set()
     memo = {}
-    for kind, db, name, role in providers(resolved.read_text(), target_db, host_db, native):
+    for kind, db, name, role in providers(text, target_db, host_db, native):
         key = (db, name, role)
         if key not in memo:
             memo[key] = installed_interface(db, name, cache, role=role)
@@ -537,16 +535,25 @@ if __name__ == '__main__':
     parser.add_argument('--started', type=Path)
     args = parser.parse_args()
     try:
-        if args.restore_resolution or args.save_resolution:
-            if not args.context or args.native or args.cache:
-                parser.error('use the target resolver with a build context')
-            inputs = (args.resolved, args.context, args.target_db, args.host_db)
-            if args.restore_resolution:
-                sys.exit(0 if restore_resolution(args.restore_resolution, *inputs) else 1)
+        if (args.restore_resolution or args.save_resolution) and (not args.context or args.native):
+            parser.error('use the target resolver with a build context')
+        if args.restore_resolution:
+            text = restore_resolution(args.restore_resolution, args.context, args.target_db, args.host_db)
+            if text is None:
+                sys.exit(1)
+            # Archive checks also consume this exact resolver answer.
+            args.resolved.write_text(text)
+        else:
+            text = args.resolved.read_text()
+        if args.save_resolution:
             if not args.started:
                 parser.error('--save-resolution requires --started')
-            save_resolution(args.save_resolution, *inputs, args.started.stat().st_mtime_ns)
-        else:
-            print(provider_key(args.resolved, args.target_db, args.host_db, args.native, args.cache))
+            try:
+                save_resolution(args.save_resolution, text, args.context, args.target_db, args.host_db,
+                                args.started.stat().st_mtime_ns)
+            except (OSError, ValueError) as error:
+                # The optional local memo cannot prevent fingerprinting a fresh answer.
+                print(f'Cannot save resolver answer: {error}', file=sys.stderr)
+        print(provider_key(text, args.target_db, args.host_db, args.native, args.cache))
     except (OSError, ValueError, KeyError, struct.error) as error:
         sys.exit(str(error))

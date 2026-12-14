@@ -7,6 +7,11 @@ in sorted order before stage locks. The worker inherits those lock descriptors
 for its complete process session. The SDK keeps lock files open across the
 producer lifetime.
 
+The controller writes one tab-separated row per stage with its object root,
+work directory and package node. The supervisor and the binary graph read
+the same rows. The stage entry registers prefix readers before it starts
+the selected shell. The reader descriptors stay open across `exec`.
+
 When another request owns a required root or stage, the supervisor retries
 only the SDK `ContextLocks` busy error. It does not treat malformed lock state
 or other SDK errors as contention. The retry checks pending signals between

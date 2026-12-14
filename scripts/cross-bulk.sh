@@ -76,6 +76,27 @@ unset CODEX_TOOL_CALL_ID
     echo '       scripts/cross-bulk.sh package|package-install|patch-refresh|buildlink-refresh PKGPATH[@native] ABSOLUTE_STATE' >&2
     exit 2
 }
+# Resolve the helper directory once, before any worker changes directory.
+unset build_scripts bulk_script
+case "$0" in
+    */*) build_scripts=${0%/*} ;;
+    *)  build_scripts=.
+        # Some shells can open a non-executable script on PATH by name.
+        if [ ! -f "./$0" ]; then
+            build_scripts=$(
+                IFS=:
+                set -f
+                for dir in $PATH; do
+                    [ -n "$dir" ] && [ -f "$dir/$0" ] && [ -r "$dir/$0" ] || continue
+                    printf '%s\n' "$dir"
+                    exit 0
+                done
+                exit 1
+            ) || exit 1
+        fi ;;
+esac
+build_scripts=$(CDPATH= cd "${build_scripts:-/}" && pwd -P) || exit 1
+bulk_script=$build_scripts/${0##*/}
 bulk_command=$1
 mode=$bulk_command
 list=$2
@@ -479,7 +500,7 @@ native_info()
 # PKGNAME $2 or newer. pkg_info matches BASE>=VERSION with the version
 # order that pkgsrc uses for dependency patterns. The one selected
 # installed name must also meet every incoming consumer requirement.
-. "$(dirname "$0")/native-package-current.sh"
+. "$build_scripts/native-package-current.sh"
 
 native_current()
 (
@@ -903,7 +924,7 @@ order()
         if [ -s "$q/frontier" ]; then
             [ "$order_stop" = 0 ] || { trap - HUP INT TERM; return 143; }
             state_lock_release_safe=no
-            if run_query_workers xargs -P "$jobs" -I '{}' "$controller_shell" "$0" deps '{}' "$q" \
+            if run_query_workers xargs -P "$jobs" -I '{}' "$controller_shell" "$bulk_script" deps '{}' "$q" \
                 < "$q/frontier"; then
                 xargs_status=0
             else
@@ -922,7 +943,7 @@ order()
             # other nodes in this frontier already have their final results.
             if [ "$jobs" -gt 1 ] && [ ! -f "$q/$key.deps" ] && [ ! -s "$q/$key.err" ]; then
                 [ "$order_stop" = 0 ] || { trap - HUP INT TERM; return 143; }
-                run_query_workers "$controller_shell" "$0" deps "$key|$path" "$q" || :
+                run_query_workers "$controller_shell" "$bulk_script" deps "$key|$path" "$q" || :
             fi
             [ ! -s "$q/$key.err" ] || cat "$q/$key.err" >> "$state/logs/order.err" || return 1
             if [ ! -f "$q/$key.deps" ]; then
@@ -1178,6 +1199,26 @@ fetch_group()
 }
 
 # Use the same role, variables and arguments as build_one and build_native.
+# Read the same show-vars record for lock planning and both package roles.
+# Command substitution strips trailing blank lines. Keep optional fields empty.
+package_vars()
+{
+    pv_dir=$1
+    shift
+    pv_values=$(pkg_vars "$pv_dir" 'PKGNAME WRKDIR PKG_SKIP_REASON PKGBASE PKGVERSION_NOREV PKGFILE WRKOBJDIR' "$@") || return 1
+    {
+        IFS= read -r pv_name || return 1
+        IFS= read -r pv_work || return 1
+        IFS= read -r pv_skip || pv_skip=
+        IFS= read -r pv_base || pv_base=
+        IFS= read -r pv_version || pv_version=
+        IFS= read -r pv_file || pv_file=
+        IFS= read -r pv_root || pv_root=
+    } <<VALUES
+$pv_values
+VALUES
+}
+
 stage_lock_rows()
 {
     while IFS= read -r stage_node; do
@@ -1199,9 +1240,8 @@ stage_lock_row()
             set +f ;;
         *) stage_path=$stage_node; vars_context=${build_vars_context:+$build_vars_context|target}; set -- ;;
     esac
-    stage_values=$(pkg_vars "$stage_path" 'PKGNAME WRKDIR PKG_SKIP_REASON PKGBASE PKGVERSION_NOREV PKGFILE WRKOBJDIR' "$@") || return $?
-    stage_work=$(printf '%s\n' "$stage_values" | sed -n 2p)
-    stage_root=$(printf '%s\n' "$stage_values" | sed -n 7p)
+    package_vars "$stage_path" "$@" || return $?
+    stage_work=$pv_work stage_root=$pv_root
     [ -n "$stage_root" ] || stage_root=$(dirname "$stage_work")
     case "$stage_root:$stage_work" in /*:/*) ;; *) echo "Invalid stage metadata for $stage_node" >&2; return 1 ;; esac
     printf '%s\t%s\t%s\n' "$stage_root" "$stage_work" "$stage_node"
@@ -1293,7 +1333,6 @@ stage_supervise()
     stage_mode=$1
     stage_nodes=$2
     stage_rows=$state/.stage-locks.$$.tsv
-    stage_json=$state/.stage-locks.$$.json
     stage_manifest=$state/.stage-locked.$$.txt
     stage_status=0
     stage_collect_lock_rows "$stage_nodes" > "$stage_rows" || stage_status=$?
@@ -1302,9 +1341,6 @@ stage_supervise()
         [ "$stage_status" -eq 0 ] || return "$stage_status"
         return 143
     fi
-    "$host_python" -B -c 'import json,sys; rows=[x.rstrip("\n").split("\t") for x in open(sys.argv[1])]; assert all(len(x)==3 for x in rows); json.dump([{"root":a,"work":b,"node":c} for a,b,c in rows],open(sys.argv[2],"w"))' "$stage_rows" "$stage_json" || return 1
-    rm -f "$stage_rows"
-    stage_script=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
     stage_shell=$(command -v "$controller_shell") || return 1
     case "$stage_shell" in /*) ;; *) echo 'Cannot resolve the selected controller shell' >&2; return 1 ;; esac
     # Every stage uses host tools. Protect the target database for target
@@ -1327,10 +1363,10 @@ stage_supervise()
     if [ "$mode" = build ] && [ -z "$scheduler_cpus" ]; then
         set -- "$@" --host-jobs "$cpus"
     fi
-    set -- "$host_python" -B -E -S "$(dirname "$stage_script")/stage-context-supervisor.py" \
-        --sdk-source "$sdk_source" --locks "$stage_json" --manifest "$stage_manifest" \
+    set -- "$host_python" -B -E -S "$build_scripts/stage-context-supervisor.py" \
+        --sdk-source "$sdk_source" --locks "$stage_rows" --manifest "$stage_manifest" \
         --packages "${packages%/All}" --native-packages "$native_packages" \
-        "$@" --bulk -- "$stage_shell" "$stage_script" "$stage_mode" "$list" "$state"
+        "$@" --bulk -- "$stage_shell" "$bulk_script" "$stage_mode" "$list" "$state"
     if [ "$mode" = build ]; then
         # A signal to the state owner must reach its trap while the supervisor runs.
         CROSS_BULK_BUILD_CONTEXT=$(printf '%s\n' "$host_python" "$sdk_source" "$native" \
@@ -1338,7 +1374,7 @@ stage_supervise()
             "$wrkobj" "$native_database" "$native_pkg_info" "${packages%/All}") \
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
             CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" \
-            CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" < /dev/null &
+            CROSS_BULK_STAGE_LOCKS="$stage_rows" "$@" < /dev/null &
         stage_pid=$!
         while :; do
             stage_status=0
@@ -1347,11 +1383,11 @@ stage_supervise()
         done
     else
         CROSS_BULK_CPUS="$scheduler_cpus" CROSS_BULK_JOBS="$scheduler_jobs" \
-            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" CROSS_BULK_STAGE_LOCKS="$stage_json" "$@" || stage_status=$?
+            CROSS_BULK_BINARY_INSTALLED="$binary_selection_file" CROSS_BULK_STAGE_LOCKS="$stage_rows" "$@" || stage_status=$?
     fi
     # A normal supervisor exit proves that the owned session was drained.
     if [ "$stage_status" -lt 128 ]; then state_lock_release_safe=yes; fi
-    rm -f "$stage_json"
+    rm -f "$stage_rows"
     if [ "$mode" = build ] && [ -f "$state/build.lock/stop" ]; then stop=1; fi
     if [ "${stop:-0}" = 1 ] && [ "$stage_status" = 0 ]; then return 143; fi
     return "$stage_status"
@@ -1444,7 +1480,7 @@ pkg_add_wrapper()
 # Written by scripts/cross-bulk.sh build: one pkg_add per package database.
 host_python='$host_python'
 prefix_lock='$sdk_source/scripts/prefix-lock.py'
-receipt_tool='$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-package-receipt.py'
+receipt_tool='$build_scripts/cross-bulk-package-receipt.py'
 target_db='${target_database:-}'
 native_db='$native_db'
 WRAPPER
@@ -1588,7 +1624,7 @@ build_inputs()
     if [ -n "$vars_cache" ] && [ -n "$build_vars_context" ]; then
         set -- --memo "$vars_cache/$key.recipe" --context "$build_vars_context"
     fi
-    bi_digest=$(printf '%s\n' "$bi_vars" | "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-inputs.py" \
+    bi_digest=$(printf '%s\n' "$bi_vars" | "$host_python" -B -E -S "$build_scripts/cross-bulk-inputs.py" \
         --pkgsrc "$PKGSRCDIR" --wrkdir "$wrkdir" --names "$bi_fields" "$@" 2>> "$log") || return 0
     case "$bi_digest" in ''|*[!0123456789abcdef]*) return 0 ;; esac
     [ "${#bi_digest}" -eq 64 ] || return 0
@@ -1657,7 +1693,7 @@ prepare_wrkdir()
     repackage_work=no
     inputs_record=write
     if [ -e "$1" ] || [ -L "$1" ]; then
-        work_identity=$("$host_python" -B -E -S "$(dirname "$0")/cross-bulk-workdir.py" "$1" "$base" "$version" "$name" ${inputs_digest:+"$inputs_digest"}) || return 1
+        work_identity=$("$host_python" -B -E -S "$build_scripts/cross-bulk-workdir.py" "$1" "$base" "$version" "$name" ${inputs_digest:+"$inputs_digest"}) || return 1
         case "$work_identity" in
         fresh) clean=; return 0 ;;
         pre-extract) clean=clean; return 0 ;;
@@ -1879,7 +1915,7 @@ stage_configure_preserve()
         --make-arg "EMBERBSD_DARWIN_LINKER_LAUNCHER=$link_launcher" \
         --make-arg "EMBERBSD_GCC16_LINKER_LAUNCHER=$link_launcher" \
         --make-arg "EMBERBSD_DARWIN_CMAKE_LINKER_LAUNCHER=$link_list" -- "$@"
-    "$host_python" -B -E -S "$(dirname "$0")/stage-local-configure-preserve.py" "$@"
+    "$host_python" -B -E -S "$build_scripts/stage-local-configure-preserve.py" "$@"
 }
 
 # Shared-pair target_install adds a stage-specific argument. Until that
@@ -1934,8 +1970,7 @@ build_query_tools()
     set -- $native_pkg_info
     query_host=$(command -v "$1") || exit 1
     printf '%s\n' "$target_pkg_info" "$native_pkg_info"
-    query_script=$(cd "$(dirname "$0")" && pwd -P) || exit 1
-    file_sigs argv -L "$query_make" "$query_target" "$query_host" "$query_script/${0##*/}"
+    file_sigs argv -L "$query_make" "$query_target" "$query_host" "$bulk_script"
 )
 
 # The signatures of the makefiles $2 that a parse in package directory $1
@@ -1972,8 +2007,8 @@ pkg_vars()
         vkey="$vdir $vnames $*"
         [ -z "$vars_context" ] || vkey="$vars_context|$vkey"
         ventry=$vars_cache/$(printf '%s\n' "$vkey" | cksum | tr ' ' _)
-        if [ -f "$ventry" ] && [ -f "$ventry.sig" ] &&
-            makefile_sigs "$vdir" "$(sed -n 1p "$ventry")" | cmp -s - "$ventry.sig"; then
+        if [ -f "$ventry" ] && [ -f "$ventry.sig" ] && IFS= read -r vheader < "$ventry" &&
+            makefile_sigs "$vdir" "$vheader" | cmp -s - "$ventry.sig"; then
             graph_entry
             sed 1d "$ventry"
             return 0
@@ -2080,7 +2115,7 @@ project_binary_graph()
         binary_roots=$list
     fi
 
-    binary_helper=$(cd "$(dirname "$0")" && pwd -P)/cross-bulk-binary-graph.py
+    binary_helper=$build_scripts/cross-bulk-binary-graph.py
     set -f
     if ! $target_pkg_info -e '*' > "$run/target-installed" 2>> "$state/logs/binary-projection.log"; then
         set +f
@@ -2145,16 +2180,11 @@ build_native()
     set -- USE_CROSS_COMPILE=no PACKAGES="$native_packages"
     ! grep -qFx "$nnode" "$run/crossfed" || set -- "$@" $target_settings
     set +f
-    varnames='PKGNAME WRKDIR PKG_SKIP_REASON PKGBASE PKGVERSION_NOREV PKGFILE WRKOBJDIR'
-    vars=$(pkg_vars "$path" "$varnames" "$@") ||
+    package_vars "$path" "$@" ||
         { result "$key" "failed $nnode vars"; return 0; }
     export CROSS_BULK_PKG_ADD_JOB="$key"
-    name=$(printf '%s\n' "$vars" | sed -n 1p)
-    wrkdir=$(printf '%s\n' "$vars" | sed -n 2p)
+    name=$pv_name wrkdir=$pv_work skip=$pv_skip base=$pv_base version=$pv_version
     stage_verify_locked "$wrkdir" || { result "$key" "failed $nnode stage-lock-mismatch"; return 0; }
-    skip=$(printf '%s\n' "$vars" | sed -n 3p)
-    base=$(printf '%s\n' "$vars" | sed -n 4p)
-    version=$(printf '%s\n' "$vars" | sed -n 5p)
     log=$state/logs/$key.log
     if [ -n "$skip" ]; then
         result "$key" "skipped $nnode $skip"
@@ -2338,7 +2368,7 @@ native_replace_keeps_libraries()
     nr_prefix=${native#*'|'}
     nr_prefix=${nr_prefix%%'|'*}
     case "$nr_prefix" in /*) ;; *) echo 'Cannot read the selected native prefix'; return 1 ;; esac
-    nr_check="$(dirname "$0")/cross-bulk-native-replace-check.py"
+    nr_check="$build_scripts/cross-bulk-native-replace-check.py"
     [ -n "${host_python:-}" ] && [ -n "${sdk_source:-}" ] || {
         echo 'Cannot inspect native consumers without the selected SDK Python and source'
         return 1
@@ -2637,10 +2667,12 @@ shared_pair_restore_producer()
     [ ! -f "$shared_dir/producer-ready" ] || return 0
     shared_stage=$(cat "$shared_dir/stage") || return 1
     producer_vars=$(pkg_vars "$shared_producer" 'PKGNAME WRKDIR PKGBASE PKGVERSION_NOREV') || return 0
-    producer_name=$(printf '%s\n' "$producer_vars" | sed -n 1p)
-    producer_work=$(printf '%s\n' "$producer_vars" | sed -n 2p)
-    producer_base=$(printf '%s\n' "$producer_vars" | sed -n 3p)
-    producer_version=$(printf '%s\n' "$producer_vars" | sed -n 4p)
+    {
+        IFS= read -r producer_name && IFS= read -r producer_work &&
+            IFS= read -r producer_base && IFS= read -r producer_version
+    } <<PRODUCER || return 0
+$producer_vars
+PRODUCER
     [ "$producer_work" = "$(cat "$shared_dir/wrkdir")" ] || return 0
     [ -f "$packages/$producer_name.tgz" ] || return 0
     producer_key=$(echo "$shared_producer" | tr / _)
@@ -2721,26 +2753,24 @@ shared_pair_reset_stage()
 resolve_source_providers()
 {
     rs_file=$1
-    rm -f "$rs_file.depends" "$rs_file.rdepends"
+    rm -f "$rs_file.depends" "$rs_file.rdepends" || return 1
     # Reuse only the archive lookup. A new source build must resolve its
     # inputs before compilation, even if a previous lookup succeeded.
-    rs_cache=
+    set -- "$rs_file.rdepends"
     if [ -n "$vars_cache" ] && [ -n "$inputs_digest" ] && [ "$keyed_stage" = yes ]; then
         rs_cache=$vars_cache/$key.resolved
-        set -- "$host_python" -B -E -S "$build_scripts/cross_bulk_provider.py" \
-            "$rs_file.rdepends" "$target_database" "$native_database" \
-            --context "$build_vars_context|$path|$inputs_digest|${shared_arg:-}"
-        if [ "$rs_file" = "$run/$key.current" ] && [ -f "$rs_cache" ] &&
-            "$@" --restore-resolution "$rs_cache" 2>> "$log"; then
-            return 0
+        set -- "$@" --context "$build_vars_context|$path|$inputs_digest|${shared_arg:-}"
+        if [ "$rs_file" = "$run/$key.current" ] && [ -f "$rs_cache" ]; then
+            provider_inputs "$@" --restore-resolution "$rs_cache" 2>> "$log" && return 0
+            # A restored answer with an invalid interface cannot authorize reuse.
+            # Only a missing answer needs a new pkgsrc query.
+            [ ! -e "$rs_file.rdepends" ] || return 1
         fi
         : > "$rs_file.started"
+        set -- "$@" --save-resolution "$rs_cache" --started "$rs_file.started"
     fi
     query_dependencies "$path" "$rs_file" rdepends >> "$log" 2>&1 || return 1
-    if [ -n "$rs_cache" ]; then
-        "$@" --save-resolution "$rs_cache" --started "$rs_file.started" 2>> "$log" || :
-    fi
-    return 0
+    provider_inputs "$@" 2>> "$log"
 }
 
 start_source_providers()
@@ -2749,9 +2779,7 @@ start_source_providers()
     [ "${stage_local:-no}" != yes ] && [ -n "$inputs_digest" ] || return 0
     if [ "$inputs_record" = write ]; then
         rm -f "$wrkdir/.cross-bulk-providers" || return 1
-        rs_file=$run/$key.before
-        resolve_source_providers "$rs_file" || return 0
-        before_providers=$(provider_inputs "$rs_file.rdepends") || { before_providers=; return 0; }
+        before_providers=$(resolve_source_providers "$run/$key.before") || { before_providers=; return 0; }
         # New objects can resume after interruption only with this evidence.
         printf '%s\n' "$before_providers" > "$wrkdir/.cross-bulk-providers.tmp" &&
             mv "$wrkdir/.cross-bulk-providers.tmp" "$wrkdir/.cross-bulk-providers" || return 1
@@ -2765,7 +2793,7 @@ archive_metadata_matches()
     set -f
     operation=$2
     [ "${package_only:-no}" != yes ] || operation=package
-    "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-archive.py" \
+    "$host_python" -B -E -S "$build_scripts/cross-bulk-archive.py" \
         --operation "$operation" "${3:-$package_file}" "$name" "$1" $target_pkg_info 2>> "$log"
 )
 
@@ -2801,8 +2829,7 @@ source_archive_current()
     reuse_reason=unresolved-providers
     target_stage_context "$path" stored-stage || return 1
     sac_check=$run/$key.current
-    resolve_source_providers "$sac_check" || return 1
-    sac_deps=$(provider_inputs "$sac_check.rdepends") || return 1
+    sac_deps=$(resolve_source_providers "$sac_check") || return 1
     sac_key=$(reuse_key "$sac_deps") || return 1
     reuse_reason=key-miss
     if local_archive_current; then
@@ -2929,9 +2956,11 @@ archive_replace()
 provider_inputs()
 (
     # The package store survives both the supervisor and a new SDK state.
-    set -- "$1" "$target_database" "$native_database" --cache "${packages%/All}/provider-interfaces"
+    pi_resolved=$1
+    shift
+    set -- "$pi_resolved" "$target_database" "$native_database" --cache "${packages%/All}/provider-interfaces" "$@"
     if [ "${provider_role:-target}" = native ]; then set -- "$@" --native; shared_provider=; fi
-    pi_deps=$("$host_python" -B -E -S "$(dirname "$0")/cross_bulk_provider.py" "$@") || return 1
+    pi_deps=$("$host_python" -B -E -S "$build_scripts/cross_bulk_provider.py" "$@") || return 1
     case "${shared_provider:-}" in
         '') printf '%s\n' "$pi_deps" ;;
         standalone) printf 'standalone-%s\n' "$pi_deps" ;;
@@ -3000,11 +3029,9 @@ ready_binary()
     case "$rb_path" in *@native) return 1 ;; esac
     awk -v p="$rb_path" '$1 == p {found=1} END {exit !found}' "$binary_selection_file" || return 1
     vars_context=${build_vars_context:+$build_vars_context|target}
-    rb_vars=$(pkg_vars "$rb_path" 'PKGNAME WRKDIR PKG_SKIP_REASON PKGBASE PKGVERSION_NOREV PKGFILE WRKOBJDIR') || return 1
-    rb_work=$(printf '%s\n' "$rb_vars" | sed -n 2p)
-    rb_skip=$(printf '%s\n' "$rb_vars" | sed -n 3p)
-    [ -z "$rb_skip" ] && stage_verify_locked "$rb_work" || return 1
-    selected_binary_installed "$rb_path" "$(printf '%s\n' "$rb_vars" | sed -n 1p)"
+    package_vars "$rb_path" || return 1
+    [ -z "$pv_skip" ] && stage_verify_locked "$pv_work" || return 1
+    selected_binary_installed "$rb_path" "$pv_name"
 )
 
 # Report version changes only when the previous receipt and reverse index
@@ -3068,17 +3095,12 @@ build_one()
     key=$(echo "$path" | tr / _)
     case "$path" in *@native) build_native "$path" "$key"; return 0 ;; esac
     log=$state/logs/$key.log
-    varnames='PKGNAME WRKDIR PKG_SKIP_REASON PKGBASE PKGVERSION_NOREV PKGFILE WRKOBJDIR'
-    vars=$(pkg_vars "$path" "$varnames") ||
+    package_vars "$path" ||
         { result "$key" "failed $path vars"; return 0; }
     export CROSS_BULK_PKG_ADD_JOB="$key"
-    name=$(printf '%s\n' "$vars" | sed -n 1p)
-    wrkdir=$(printf '%s\n' "$vars" | sed -n 2p)
+    name=$pv_name wrkdir=$pv_work skip=$pv_skip base=$pv_base version=$pv_version
     stage_verify_locked "$wrkdir" || { result "$key" "failed $path stage-lock-mismatch"; return 0; }
-    skip=$(printf '%s\n' "$vars" | sed -n 3p)
-    base=$(printf '%s\n' "$vars" | sed -n 4p)
-    version=$(printf '%s\n' "$vars" | sed -n 5p)
-    package_file=$(printf '%s\n' "$vars" | sed -n 6p)
+    package_file=$pv_file
     reuse_store=${package_file%/*/*}/reuse-keys
     if [ -n "$skip" ]; then
         result "$key" "skipped $path $skip"
@@ -3410,7 +3432,7 @@ package_install_one()
                 set +f
             fi
         fi
-        "$host_python" -B -E -S "$(dirname "$0")/stage-local-buildlink-refresh.py" "$@"
+        "$host_python" -B -E -S "$build_scripts/stage-local-buildlink-refresh.py" "$@"
         return $?
     fi
     if [ "$mode" = patch-refresh ]; then
@@ -3461,7 +3483,7 @@ package_install_one()
             set -- "$@" --previous-makefile "$CROSS_BULK_PATCH_REFRESH_PREVIOUS_MAKEFILE" \
                 --subst-class "$CROSS_BULK_PATCH_REFRESH_SUBST_CLASS"
         fi
-        "$host_python" -B -E -S "$(dirname "$0")/stage-local-patch-refresh.py" "$@"
+        "$host_python" -B -E -S "$build_scripts/stage-local-patch-refresh.py" "$@"
         return $?
     fi
     key=$(echo "$requested" | tr / _)
@@ -3772,7 +3794,6 @@ build()
         stage_supervise "$bulk_command" "$state/order"
         return $?
     fi
-    build_scripts=$(cd "$(dirname "$0")" && pwd -P) || return 1
     worker_runner=$build_scripts/cross-bulk-worker.py
     receipt_tool=$build_scripts/cross-bulk-package-receipt.py
     pending_archive_tool=$build_scripts/cross-bulk-pending-archive.py
@@ -3834,8 +3855,9 @@ build()
         tick=
         for res in "$run"/*.result; do
             [ -f "$res" ] || continue
+            IFS= read -r result_row < "$res" || return 1
             set -f
-            set -- $(sed -n 1p "$res")
+            set -- $result_row
             set +f
             what=$1 path=$2
             shift 2
@@ -4011,7 +4033,7 @@ build()
                 # Independent nodes have finished. Retry the installations once.
                 # Another controller can hold its own reader until we return.
                 prefix_deferred=no
-                "$host_python" -B -E -S "$(dirname "$0")/cross-bulk-prefix-retries.py" \
+                "$host_python" -B -E -S "$build_scripts/cross-bulk-prefix-retries.py" \
                     "$sdk_source" "$run" > "$run/prefix-retries" || {
                     case $? in 75) prefix_deferred=yes ;; *) return 1 ;; esac
                 }
@@ -4149,7 +4171,7 @@ if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
     # Workers inherit the verified selection. Each process must still
     # hold the export lock and check the receipt.
     stage_native=
-    stage_tool=$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py
+    stage_tool=$build_scripts/pkgsrc-export-stage.py
     # Open descriptor 8 on the group so mksh passes it to the lock helper
     # and to the workers. With a separate exec redirection it is close-on-exec.
     {

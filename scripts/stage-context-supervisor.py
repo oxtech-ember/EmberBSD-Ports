@@ -51,15 +51,8 @@ def enter_contexts_when_available(stack, lock_sets, interrupted, sdk_error, lock
 
 
 def main():
-    if sys.argv[1:2] == ['--entry']:
-        command = sys.argv[2:]
-        if command[:1] == ['--']:
-            command = command[1:]
-        if len(command) != 5 or command[2] not in ('build', 'selected-build', 'package', 'package-install', 'patch-refresh', 'buildlink-refresh'):
-            raise ValueError('invalid supervised cross-bulk entry')
-        os.environ['CROSS_BULK_SUPERVISED'] = '|'.join([str(os.getppid()), *command[2:]])
-        os.execv(command[0], command)
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--entry', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--sdk-source', required=True, type=Path)
     p.add_argument('--locks', required=True, type=Path)
     p.add_argument('--bulk', action='store_true')
@@ -76,12 +69,34 @@ def main():
     if not a.command or not os.path.isabs(a.command[0]):
         p.error('an absolute selected command is required')
     sys.path.insert(0, str(a.sdk_source / 'src'))
-    from emberbsd_sdk import jsonio, paths, process
-    from emberbsd_sdk.errors import ProcessOwnershipError, SDKError
+    if a.entry:
+        if a.bulk:
+            modes = ('build', 'selected-build', 'package', 'package-install', 'patch-refresh', 'buildlink-refresh')
+            if len(a.command) != 5 or a.command[2] not in modes:
+                p.error('invalid supervised cross-bulk entry')
+            os.environ['CROSS_BULK_SUPERVISED'] = '|'.join([str(os.getppid()), *a.command[2:]])
+        if a.prefix_database:
+            from emberbsd_sdk import prefix_lock
+            from emberbsd_sdk.errors import SDKError
+            if any(not os.path.isabs(db) for db in a.prefix_database):
+                p.error('give absolute package databases')
+            # Register inside the owned session. Reader descriptors survive exec.
+            try:
+                prefix_lock.register(a.prefix_database)
+            except SDKError as exc:
+                print(f'prefix-lock: {exc}', file=sys.stderr)
+                return 75
+        os.execv(a.command[0], a.command)
 
-    spec = jsonio.read_json(str(a.locks))
-    if not isinstance(spec, list) or not spec:
-        raise ValueError('stage lock list is empty or invalid')
+    from emberbsd_sdk import paths, process
+    from emberbsd_sdk.errors import ProcessOwnershipError, SDKError
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cross_bulk_locks import lock_rows, MAX_BYTES
+
+    handle, before = paths.open_regular(a.locks)
+    with handle:
+        spec = lock_rows(handle.read(MAX_BYTES + 1))
+    paths.verify_stable(a.locks, before)
     # Use the same metadata as the workers. No extra bmake queries or
     # inherited lock descriptors are needed for a second STATE.
     declared_roots = {}
@@ -89,18 +104,13 @@ def main():
     package_roots = set()
     if a.bulk and (not a.packages or not a.native_packages):
         p.error('--bulk requires both package output roots')
-    for entry in spec:
-        if not isinstance(entry, dict) or set(entry) not in (
-                {'root', 'work'}, {'root', 'work', 'node'}):
-            raise ValueError('invalid stage lock entry')
-        raw = entry['root']
+    for raw, value, node in spec:
         if raw not in declared_roots:
             declared_roots[raw] = paths.canonical_new(raw)
         declared_root = declared_roots[raw]
         if a.bulk:
-            native = entry.get('node', '').endswith('@native')
+            native = node.endswith('@native')
             package_roots.add(a.native_packages if native else a.packages)
-        value = entry['work']
         work = paths.canonical_new(value)
         if not Path(work).is_relative_to(Path(declared_root)) or work == declared_root:
             raise ValueError('stage path is outside its lock root')
@@ -159,9 +169,7 @@ def main():
         if a.bulk:
             if a.manifest is None:
                 raise ValueError('supervised cross-bulk requires a stage manifest')
-            values = [entry['work'] for entry in spec]
-            if any(not isinstance(value, str) or '\n' in value or '\r' in value for value in values):
-                raise ValueError('invalid stage manifest path')
+            values = [work for _, work, _ in spec]
             fd = os.open(a.manifest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
             with os.fdopen(fd, 'w') as manifest:
                 manifest.write(''.join(value + '\n' for value in values))
@@ -173,15 +181,8 @@ def main():
                 raise ValueError('stage refresh requires exactly one stage lock')
             env['CROSS_BULK_LOCKED_WORK'] = str(next(iter(next(iter(groups.values())))))
         command = a.command
-        if a.bulk:
-            command = [sys.executable, '-B', str(Path(__file__).resolve()), '--entry', '--', *command]
-        if a.prefix_database:
-            # The stage session reads these prefixes and keeps them unchanged.
-            # Its own installs see the reader names in the environment.
-            reader = [sys.executable, '-B', str(a.sdk_source / 'scripts/prefix-lock.py'), 'read']
-            for database in a.prefix_database:
-                reader += ['--database', database]
-            command = [*reader, '--', *command]
+        if a.bulk or a.prefix_database:
+            command = [sys.executable, '-B', '-E', '-S', str(Path(__file__).resolve()), '--entry', *sys.argv[1:]]
         group = process.OwnedProcessGroup(command, cwd=os.getcwd(), env=env,
                                           stdin=None, stdout=None, stderr=None)
         group.start()

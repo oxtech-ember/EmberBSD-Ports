@@ -221,7 +221,7 @@ with tempfile.TemporaryDirectory() as folder:
             f'@cwd /usr/pkg\n@name {name}\nbin/generate\n@comment MD5:{hashlib.md5(program).hexdigest()}\n'
             f'share/generate.cmake\n@comment MD5:{hashlib.md5(config).hexdigest()}\nbin/g\n@comment Symlink:{link}\n')
         (pkg / '+BUILD_INFO').write_text(f'PKGPATH={recipe}\n')
-        return provider_key(resolved, prefix / 'no-target-db', db, cache=cache)
+        return provider_key(resolved.read_text(), prefix / 'no-target-db', db, cache=cache)
 
     # No recipe enrollment. Hash modules and links as well as the command.
     initial = generator('1.0')
@@ -229,7 +229,7 @@ with tempfile.TemporaryDirectory() as folder:
     # opening files for hashing, then make sure a broken entry cannot win.
     slot, = cache.iterdir()
     def cached_tool():
-        return provider_key(resolved, prefix / 'no-target-db', db, cache=cache)
+        return provider_key(resolved.read_text(), prefix / 'no-target-db', db, cache=cache)
     with patch('cross_bulk_provider.package_records', side_effect=AssertionError('read a warm payload')):
         assert cached_tool() == initial
     slot.write_bytes(b'truncated')
@@ -288,7 +288,7 @@ with tempfile.TemporaryDirectory() as folder:
         return name
     def current(native=False, kind='full'):
         resolved.write_text(f'{kind} ft>=1 {installed_name}\n')
-        return provider_key(resolved, db, db, native=native, cache=cache)
+        return provider_key(resolved.read_text(), db, db, native=native, cache=cache)
     installed_name = install('ft-1.0', LIBRARY)
     dso.chmod(0o755)  # A shared object can have execute bits.
     initial = current()
