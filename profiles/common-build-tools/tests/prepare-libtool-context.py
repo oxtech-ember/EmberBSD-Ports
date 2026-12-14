@@ -241,9 +241,9 @@ class ContextTest(unittest.TestCase):
             sys.path.insert(0, os.path.join(os.environ['EMBERBSD_SDK_SOURCE'], 'src'))
             from emberbsd_sdk.process import ContextLocks
             # Injection is before the lock. The default lock directory is the
-            # parent of the host prefix; the subjects are that prefix and the
+            # host prefix itself; the subjects are that prefix and the
             # same database path resolve returned.
-            with ContextLocks([str(prefix), selected], str(prefix.parent)):
+            with ContextLocks([str(prefix), selected], str(prefix)):
                 with self.assertRaisesRegex(ValueError, 'another prefix'):
                     producer.build_selected_package(
                         ['/selected/bmake'], str(prefix), selected, str(sysroot), root / 'context',

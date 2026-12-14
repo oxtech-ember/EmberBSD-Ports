@@ -422,7 +422,8 @@ def main():
         if not os.path.isabs(value) or any(c.isspace() or c in '\\"\'`$#;:' for c in value):
             raise SDKError('select absolute cross-tool paths without make metacharacters')
     prefix = paths.canonical_existing(a.host_prefix)
-    lock_directory = paths.canonical_existing(a.lock_directory or os.path.dirname(prefix))
+    # The SDK installer gives the developer the prefix, not its parent.
+    lock_directory = paths.canonical_existing(a.lock_directory or prefix)
     with contextlib.ExitStack() as locks:
         # Select the tools and their database under the prefix lock.
         locks.enter_context(process.ContextLocks([prefix], lock_directory))
@@ -468,7 +469,7 @@ def main():
                 prefix=prefix, sysroot=stage_sysroot,
                 native_makeconf=paths.canonical_existing(a.native_makeconf),
                 make=native.tool('make'), pkgsrc=str(exported))
-            # Same prefix-parent lock as the compiled database. Do not retarget it.
+            # Same prefix lock directory as the compiled database. Do not retarget it.
             locks.enter_context(process.ContextLocks([pkgdb], lock_directory))
         try:
             sysroot = bind_sysroot(output, stage_sysroot)

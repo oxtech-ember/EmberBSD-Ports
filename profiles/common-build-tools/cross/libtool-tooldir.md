@@ -35,7 +35,7 @@ prefix are refused. The producer verifies the export stage before the query.
 `--pkgsrc-export` is the stage directory; the query uses the inner `pkgsrc`
 tree from its receipt, not the stage directory itself. The selected path is
 locked with the host prefix before `depends`, in the same lock directory as
-before (the native prefix parent unless `--lock-directory` is set). The
+before (the native prefix itself unless `--lock-directory` is set). The
 installed-prefix scan runs again after both locks are held and before
 `pkg_add -K PKG_DBDIR -U`. The database path is not changed. Those locks
 exclude other producers that take the same SDK context locks. They do not
@@ -50,7 +50,9 @@ and target explicitly. A Clang runtime stage must match the actual foundation;
 without one, the selected sysroot must contain a matching installed runtime.
 `--distdir` selects an existing distfiles cache; otherwise pkgsrc uses a
 temporary one. Prefix and package database writes use the existing SDK context
-locks. Their directory defaults to the native prefix parent; `--lock-directory`
+locks. Their directory defaults to the native prefix itself, which the SDK
+installer gives to the developer; its parent, such as `/opt`, can belong to
+root. `--lock-directory`
 selects a different shared namespace. Producers using the same prefix must use
 the same lock directory.
 
