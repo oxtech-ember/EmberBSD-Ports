@@ -41,6 +41,7 @@ SHA512 (qgroundcontrol/valijson-1.1.0.tar.gz) = 4916e12dc45312462a7abbc2707f5c1e
 Size (qgroundcontrol/valijson-1.1.0.tar.gz) = 740497 bytes
 SHA1 (patch-CMakeLists.txt) = b518c655d98fd53e4dac90e61f958906f13ea4ea
 SHA1 (patch-cmake_modules_CPM.cmake) = 33c91f2ece9346b55d9a06c6c636a569977839bc
+SHA1 (patch-cmake_modules_Git.cmake) = e07b143da0a38afe96c7c0c10bebe4e89c6433b4
 SHA1 (patch-pkgsrc-deps_geographiclib_include_GeographicLib_Trigfun.hpp) = 8ae2876f4c7378eb79fe8eed712940dafb197ce9
 SHA1 (patch-pkgsrc-deps_mavlink_CMakeLists.txt) = 9d4aa7a578635a83db610a20344454c054c10bd0
 SHA1 (patch-pkgsrc-deps_ulog__cpp_ulog__cpp_reader.cpp) = 8ad0241b3f1e15d78557ecc1fd6f7c8c613dd2ac

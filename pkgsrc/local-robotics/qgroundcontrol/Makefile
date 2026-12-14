@@ -2,7 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
 DISTNAME=	qgroundcontrol-5.1.5
-PKGREVISION=	1
+PKGREVISION=	2
 CATEGORIES=	local-robotics
 MASTER_SITES=	${MASTER_SITE_GITHUB:=mavlink/}
 GITHUB_PROJECT=	qgroundcontrol
@@ -91,6 +91,8 @@ CMAKE_GENERATOR=	ninja
 .include "../../meta-pkgs/qt6/version.mk"
 
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
+CMAKE_CONFIGURE_ARGS+=	-DQGC_STABLE_BUILD:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DQGC_ARCHIVE_TAG:STRING=${GITHUB_TAG}
 CMAKE_CONFIGURE_ARGS+=	-DQGC_USE_SYSTEM_LIBS=ON
 CMAKE_CONFIGURE_ARGS+=	-DQGC_QT_MAXIMUM_VERSION=${QT_CURRENT_VERSION}
 CMAKE_CONFIGURE_ARGS+=	-DQGC_BUILD_INSTALLER=OFF
@@ -161,6 +163,13 @@ QGC_LICENSES=	LICENSE-GPL LICENSE-APACHE \
 		pkgsrc-deps/earcut_hpp/LICENSE:earcut-LICENSE \
 		pkgsrc-deps/protozero/LICENSE.from_folly:protozero-LICENSE.from_folly \
 		pkgsrc-deps/sdl_gamecontrollerdb/LICENSE:sdl_gamecontrollerdb-LICENSE
+
+# A tag archive has no Git checkout. Check the identity that the UI reads.
+post-configure:
+	${GREP} -Fx '#define QGC_APP_VERSION_STR "${GITHUB_TAG}"' \
+	    ${WRKSRC}/${CMAKE_BUILD_DIR}/qgc_version.h
+	${GREP} -Fx 'QGC_STABLE_BUILD:BOOL=ON' \
+	    ${WRKSRC}/${CMAKE_BUILD_DIR}/CMakeCache.txt
 
 do-install:
 	${INSTALL_PROGRAM} ${WRKSRC}/${CMAKE_BUILD_DIR}/Release/QGroundControl \
