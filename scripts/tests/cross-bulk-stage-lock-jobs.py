@@ -69,14 +69,18 @@ class StageLockCollectionTests(unittest.TestCase):
             native = path.endswith('/pkg_install') or path == 'pkgtools/pkg_install'
             varname = value('VARNAME=')
             varnames = value('VARNAMES=')
-            if varname == 'EMBERBSD_HOST_PYTHON' or varnames == 'EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE':
+            if (varname in ('EMBERBSD_HOST_PYTHON', 'EMBERBSD_NATIVE_TOOLSET_VERIFIED') or
+                    'EMBERBSD_HOST_PYTHON' in varnames.split()):
                 with open(os.environ['TEST_METADATA_LOG'], 'a') as log:
                     log.write(('show-var ' if varname else 'show-vars ') + (varname or varnames) + '\n')
             if varname == 'EMBERBSD_NATIVE_TOOLSET_VERIFIED':
                 print('fixture-native-toolset'); raise SystemExit(0)
-            if varnames == 'EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE':
+            if 'EMBERBSD_HOST_PYTHON' in varnames.split():
                 print(os.environ['TEST_HOST_PYTHON'])
                 print(os.environ['TEST_SDK'])
+                if 'EMBERBSD_NATIVE_TOOLSET_VERIFIED' in varnames.split():
+                    assert 'EMBERBSD_NATIVE_TOOLSET_REFRESH=yes' in args
+                    print('fixture-native-toolset')
                 raise SystemExit(0)
             if native:
                 values = {
@@ -265,7 +269,7 @@ class StageLockCollectionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertTrue((self.root / 'export-lock-observed').is_file(), result.stdout)
         self.assertEqual((self.root / 'metadata.log').read_text().splitlines(), [
-            'show-vars EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE'])
+            'show-vars EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE EMBERBSD_NATIVE_TOOLSET_VERIFIED'])
         self.assertEqual((self.root / 'ordered-state/order').read_text().splitlines(),
                          ['text/beta', 'text/alpha'])
 

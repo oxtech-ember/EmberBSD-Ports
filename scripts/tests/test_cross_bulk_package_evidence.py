@@ -3,9 +3,11 @@
 # Origin: EmberBSD contributors.
 """Reject a valid archive with old runtime metadata and inspect provider boundaries."""
 import importlib.util
+import os
 from pathlib import Path
 import sys
 import tempfile
+from unittest.mock import patch
 
 tests = Path(__file__).resolve().parent
 scripts = tests.parent
@@ -223,13 +225,52 @@ with tempfile.TemporaryDirectory() as folder:
 
     # No recipe enrollment. Hash modules and links as well as the command.
     initial = generator('1.0')
+    # A new process has no in-memory evidence. Verify a disk hit without
+    # opening files for hashing, then make sure a broken entry cannot win.
+    slot, = cache.iterdir()
+    def cached_tool():
+        return provider_key(resolved, prefix / 'no-target-db', db, cache=cache)
+    with patch('cross_bulk_provider.package_records', side_effect=AssertionError('read a warm payload')):
+        assert cached_tool() == initial
+    slot.write_bytes(b'truncated')
+    assert cached_tool() == initial
+    assert slot.read_bytes() != b'truncated'
+    slot.unlink()
+    os.mkfifo(slot)
+    assert cached_tool() == initial and slot.is_file()
+    slot.unlink()
+    slot.symlink_to(command)
+    assert cached_tool() == initial and not slot.is_symlink()
+    assert command.read_bytes() == TOOL['bin/ftdump']
+    # Changes to a registered file invalidate the memo even if size and
+    # modification time match. A failed verification cannot update it.
+    saved = slot.read_bytes()
+    stat = command.stat()
+    command.write_bytes(b'x' * stat.st_size)
+    os.utime(command, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    try:
+        cached_tool()
+    except ValueError as error:
+        assert 'differs from registered package' in str(error)
+    else:
+        raise AssertionError('trusted changed tool bytes')
+    assert slot.read_bytes() == saved
     assert initial == generator('1.0nb1') == generator('1.1')
+    assert list(cache.iterdir()) == [slot]  # Revisions do not grow the store.
     assert initial != generator('1.0', program=b'#!/bin/sh\nexit 1\n')
     assert initial != generator('1.1', config=b'set(X 1.1)')
     assert initial != generator('1.0', link='./generate')
     assert initial != generator('1.0', mode=0o644)
     assert initial != generator('1.0', recipe='other/generate')
     assert initial != generator('1.0', 'bootstrap') == generator('1.1', 'bootstrap')
+    alias.unlink()
+    alias.symlink_to('different')
+    try:
+        cached_tool()
+    except ValueError as error:
+        assert 'symlink differs' in str(error)
+    else:
+        raise AssertionError('trusted changed tool link')
 
 with tempfile.TemporaryDirectory() as folder:
     prefix = Path(folder) / 'usr/pkg'

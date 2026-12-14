@@ -2865,7 +2865,8 @@ archive_replace()
 
 provider_inputs()
 (
-    set -- "$1" "$target_database" "$native_database" --cache "$run/provider-cache"
+    # The package store survives both the supervisor and a new SDK state.
+    set -- "$1" "$target_database" "$native_database" --cache "${packages%/All}/provider-interfaces"
     if [ "${provider_role:-target}" = native ]; then set -- "$@" --native; shared_provider=; fi
     pi_deps=$("$host_python" -B -E -S "$(dirname "$0")/cross_bulk_provider.py" "$@") || return 1
     case "${shared_provider:-}" in
@@ -4018,6 +4019,8 @@ run_bulk()
 {
     if [ "$mode" = deps ] && [ -n "${CROSS_BULK_NATIVE:-}" ]; then
         native=$CROSS_BULK_NATIVE
+    elif [ -n "${1:-}" ]; then
+        native=$1
     else
         native=$(refresh_native_tools "$BMAKE") || {
             echo 'The native host prefix selection failed verification' >&2
@@ -4071,20 +4074,22 @@ if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
     # It also inherits the controller's selected SDK Python. Keep the export
     # lock check in each child, but do not ask bmake to select that Python again.
     stage_native=
-    if [ "$mode" = deps ]; then stage_native=${CROSS_BULK_NATIVE:-}; fi
     stage_tool=$(cd "$(dirname "$0")" && pwd -P)/pkgsrc-export-stage.py
     # Open descriptor 8 on the group so mksh passes it to the lock helper
     # and to the workers. With a separate exec redirection it is close-on-exec.
     {
         stage_host_python=$stage_python_context
         if [ -z "$stage_host_python" ]; then
+            # The export needs a Python selection. Refresh the native
+            # tools in this same make evaluation, once per controller.
             stage_metadata=$("$BMAKE" -C "$PKGSRCDIR/pkgtools/pkg_install" \
-                ${stage_native:+"EMBERBSD_NATIVE_TOOLSET_VERIFIED=$stage_native"} \
-                show-vars VARNAMES='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE' < /dev/null) &&
-                [ "$(printf '%s\n' "$stage_metadata" | wc -l | tr -d ' ')" = 2 ] || {
+                EMBERBSD_NATIVE_TOOLSET_REFRESH=yes show-vars \
+                VARNAMES='EMBERBSD_HOST_PYTHON EMBERBSD_SDK_SOURCE EMBERBSD_NATIVE_TOOLSET_VERIFIED' < /dev/null) &&
+                [ "$(printf '%s\n' "$stage_metadata" | wc -l | tr -d ' ')" = 3 ] || {
                 echo 'Cannot read selected SDK metadata for the pkgsrc export stage' >&2; exit 2; }
             stage_host_python=$(printf '%s\n' "$stage_metadata" | sed -n 1p)
             sdk_source=$(printf '%s\n' "$stage_metadata" | sed -n 2p)
+            stage_native=$(printf '%s\n' "$stage_metadata" | sed -n 3p)
             host_python=$stage_host_python
         fi
         case "$stage_host_python" in /*) ;; *) echo 'EMBERBSD_HOST_PYTHON is not an absolute selected tool path' >&2; exit 2 ;; esac
@@ -4098,7 +4103,7 @@ if [ "$keyed_stage" = yes ] || [ -f "$stage_tree/pkgsrc-export.json" ]; then
         "$stage_python" -B "$stage_tool" hold-fd 8 &&
             [ -f "$stage_tree/pkgsrc-export.json" ] || {
             echo "Cannot hold the pkgsrc export stage $stage_tree" >&2; exit 2; }
-        run_bulk
+        run_bulk "$stage_native"
         if [ -n "$retire_stage" ] && [ "$stage_supervised" = no ]; then
             # The supervisor has drained. Do not start cleanup after cancellation.
             trap 'exit 143' HUP INT TERM

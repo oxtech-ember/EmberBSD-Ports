@@ -128,8 +128,23 @@ change keeps the same consumer keys. A change to a build tool's
 identity invalidates the keys of recipes that use it. Static libraries change their
 interface with their content. An ABI break must show in the interface: a
 SONAME, an exported symbol or data size, or a header statement. Every
-registered file is checked against its recorded checksum first; a difference
-is an error, not a rebuild.
+registered file must match its recorded checksum. A mismatch is an error.
+
+### Repeat builds
+
+Ports keeps one local record per installation, package base and role in
+`PACKAGES/provider-interfaces`. Builds that share this package store can use
+the same records across state directories. These records stay out of S3.
+
+Each lookup reads the package registration and checks the installed file
+metadata. Ports checks the device, inode, mode, size, modification time and
+change time. It checks each parent directory once per scan.
+If the record matches, Ports skips reading and hashing the file contents.
+
+On a miss, Ports verifies the files and computes the interface again.
+It checks the metadata again before it replaces the record.
+Removing the directory only makes the next lookup cold.
+The resolver, archive SHA256 and runtime requirements still apply on every hit.
 
 `scripts/compare-built-providers.py BEFORE.tgz AFTER.tgz` prints this ABI diff
 for two archives of one provider: the changed interface files, added and

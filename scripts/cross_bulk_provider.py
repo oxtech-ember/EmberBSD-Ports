@@ -39,6 +39,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import struct
 import sys
 import tempfile
@@ -337,8 +338,9 @@ def package_interface(name, contents, build, open_file, read_link, scripts=b'', 
 
 
 def installed_stamps(prefix, contents):
-    """Bind a per-pass memo to the actual file identities in this installation."""
+    """Check each parent once per scan and each registered file on every lookup."""
     stamps = []
+    parents = set()
     ignored = False
     for line in contents.decode().splitlines():
         if ignored:
@@ -348,16 +350,37 @@ def installed_stamps(prefix, contents):
             ignored = True
         if line.startswith('@'):
             continue
-        relative = PurePosixPath(line)
-        if relative.is_absolute() or '..' in relative.parts:
+        if line.startswith('/') or '..' in line.split('/'):
             raise ValueError('unsafe registered path')
-        path = prefix / relative
-        if not path.parent.resolve(strict=True).is_relative_to(prefix):
-            raise ValueError('registered path outside installed prefix')
-        status = path.lstat()
+        parent = line.rpartition('/')[0]
+        if parent not in parents:
+            if not (prefix / parent).resolve(strict=True).is_relative_to(prefix):
+                raise ValueError('registered path outside installed prefix')
+            parents.add(parent)
+        status = os.lstat(os.path.join(prefix, line))
         stamps.append((line, status.st_dev, status.st_ino, status.st_mode, status.st_size,
                        status.st_mtime_ns, status.st_ctime_ns))
     return stamps
+
+
+def cached_fingerprint(path, signature):
+    """Use a complete entry for these inputs. A damaged record is a miss."""
+    def open_record(name, flags):
+        return os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    try:
+        with open(path, 'rb', opener=open_record) as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return None
+            value = stream.read(131)  # Two SHA256 values, space, newline and one extra byte.
+    except OSError:
+        return None
+    if not re.fullmatch(rb'[0-9a-f]{64} [0-9a-f]{64}\n', value):
+        return None
+    fingerprint, check = value.decode('ascii').split()
+    if digest(encoded([signature, fingerprint])) == check:
+        return fingerprint
+    return None
 
 
 def installed_interface(db, name, cache=None, *, role):
@@ -391,17 +414,25 @@ def installed_interface(db, name, cache=None, *, role):
     stamps = installed_stamps(prefix, contents)
     memo = None
     if cache is not None:
-        memo = cache / digest(encoded([SCHEMA, str(prefix), name, role, digest(contents), digest(build.encode()),
-                                       digest(scripts), stamps]))
-        if memo.is_file():
-            return json.loads(memo.read_text())
+        # One slot per installed package base and role. Keep all local
+        # paths and file identities out of the portable reuse key.
+        base = name.rpartition('-')[0]
+        slot = digest(encoded([str(db), str(prefix), base, role]))
+        memo = cache / slot
+        signature = digest(encoded([SCHEMA, slot, name, digest(contents), digest(build.encode()),
+                                    digest(scripts), stamps]))
+        fingerprint = cached_fingerprint(memo, signature)
+        if fingerprint is not None:
+            return [base, fingerprint]
     interface = package_interface(name, contents, build, open_file, read_link, scripts, role=role)
     if stamps != installed_stamps(prefix, contents):
         raise ValueError('provider changed during input inspection')
     if memo is not None:
-        cache.mkdir(exist_ok=True)
+        cache.mkdir(parents=True, exist_ok=True)
+        fingerprint = interface[1]
+        check = digest(encoded([signature, fingerprint]))
         with tempfile.NamedTemporaryFile(mode='w', dir=cache, delete=False) as stream:
-            json.dump(interface, stream)
+            stream.write(f'{fingerprint} {check}\n')
         os.replace(stream.name, memo)
     return interface
 

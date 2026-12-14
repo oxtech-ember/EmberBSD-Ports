@@ -15,14 +15,26 @@ for pkg in dep app; do
 done
 [ "$(grep -c '^TARGET package-install$' "$out/targets")" = 2 ]
 [ -s "$out/packages/reuse-providers/app-1.0" ]
-# A saved schedule can install an archive even if it has no order inputs.
-rm "$out/target-db/app-1.0/+CONTENTS"
+# An archive hit in the same or a new state must keep the verified
+# provider records. Each new record is published by atomic replacement.
+provider_cache=$out/packages/provider-interfaces
+ls -di "$provider_cache"/* > "$out/provider-cache.before"
 cp "$out/state/order" "$out/previous-order"
-: > "$out/targets"
-"$shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/state/order" "$out/state" > "$out/saved.log" 2>&1
-cmp "$out/state/order" "$out/previous-order"
-[ -s "$out/target-db/app-1.0/+CONTENTS" ]
-! grep -Eq '^TARGET (package|package-install)$' "$out/targets" || exit 1
+mkdir "$out/state-again"
+cp "$out/state/order" "$out/state/edges" "$out/state/target-build-edges" "$out/state/roots" "$out/state-again/"
+for saved in "$out/state" "$out/state-again"; do
+    rm "$out/target-db/app-1.0/+CONTENTS"
+    : > "$out/targets"
+    "$shell" "$ports/scripts/cross-bulk.sh" selected-build "$saved/order" "$saved" > "$saved/saved.log" 2>&1
+    cmp "$saved/order" "$out/previous-order"
+    [ -s "$out/target-db/app-1.0/+CONTENTS" ]
+    ! grep -Eq '^TARGET (package|package-install)$' "$out/targets" || exit 1
+    ls -di "$provider_cache"/* > "$out/provider-cache.after"
+    cmp "$out/provider-cache.before" "$out/provider-cache.after" || {
+        echo 'Saved archive reuse replaced the provider cache' >&2
+        exit 1
+    }
+done
 # Only a matching producer record can explain a change of host tools.
 sed -n '/^previous_build()$/,/^}/p; /^changed_host_tools()$/,/^}/p; /^explain_source_build()$/,/^}/p' \
     "$ports/scripts/cross-bulk.sh" > "$out/explain.sh"
