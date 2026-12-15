@@ -1,8 +1,7 @@
 # $NetBSD: Makefile,v 1.62 2026/09/07 08:11:23 adam Exp $
 
-DISTNAME=	enchant-2.8.21
+DISTNAME=	enchant-2.8.22
 PKGNAME=	${DISTNAME:S/enchant/enchant2/}
-PKGREVISION=	1
 CATEGORIES=	textproc
 MASTER_SITES=	${MASTER_SITE_GITHUB:=rrthomas/}
 GITHUB_PROJECT=	enchant
@@ -64,10 +63,6 @@ pre-test:
 		${RECURSIVE_MAKE} ${MAKEFLAGS} PKGSRC_RUN_TEST=yes depends && \
 		${RECURSIVE_MAKE} ${MAKEFLAGS} PKGSRC_RUN_TEST=yes buildlink-unittest-cpp; \
 	fi
-.endif
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	2	# Record the base libc SONAME.
 .endif
 
 .include "../../mk/bsd.pkg.mk"

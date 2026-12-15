@@ -2,10 +2,9 @@ Use the common zstd provider in hosted builds; retain the upstream freestanding 
 
 --- src/exr_zstd.c.orig
 +++ src/exr_zstd.c
-@@ -6,7 +6,15 @@
-  */
- 
+@@ -9,5 +9,13 @@
  #include "exr_internal.h"
+ #include "exr_safec_helpers.h"
 +#ifdef EXR_FREESTANDING
  #include "tinyexr_zstd.h"
 +#else
@@ -16,5 +15,4 @@ Use the common zstd provider in hosted builds; retain the upstream freestanding 
 +#define tinyexr_zstd_is_error ZSTD_isError
 +#endif
  
- /* The freestanding decode path and the disabled encoder must travel together:
-  * a freestanding build links the malloc-stubbed amalgamation, so encode cannot
+ #define EXR_ZSTD_LEVEL 3

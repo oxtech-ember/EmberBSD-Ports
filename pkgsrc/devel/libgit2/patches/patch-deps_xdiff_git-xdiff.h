@@ -10,10 +10,10 @@ Use the shared Git xdiff source with libgit2 allocator and API policy.
  
 +#include <limits.h>
 +
+ #include "cc-compat.h"
  #include "regexp.h"
  
- /* Work around C90-conformance issues */
-@@ -28,9 +30,28 @@
+@@ -29,9 +31,28 @@
  #endif
  
  #define XDL_UNUSED GIT_UNUSED_ARG

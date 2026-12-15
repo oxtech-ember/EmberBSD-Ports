@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.72 2026/05/08 11:58:35 adam Exp $
 
-DISTNAME=	urllib3-2.8.0
+DISTNAME=	urllib3-2.8.1
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	www python
 MASTER_SITES=	${MASTER_SITE_PYPI:=u/urllib3/}

@@ -4,9 +4,9 @@ Protect sequential checkout removal from detected parent symlinks.
 
 --- src/libgit2/checkout.c.orig
 +++ src/libgit2/checkout.c
-@@ -1826,7 +1826,8 @@
+@@ -1940,7 +1940,8 @@
+ 	const char *str;
  	size_t i;
- 	git_str *fullpath;
  	uint32_t flg = GIT_RMDIR_EMPTY_PARENTS |
 -		GIT_RMDIR_REMOVE_FILES | GIT_RMDIR_REMOVE_BLOCKERS;
 +		GIT_RMDIR_REMOVE_FILES | GIT_RMDIR_REMOVE_BLOCKERS |

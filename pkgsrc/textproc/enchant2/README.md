@@ -1,7 +1,7 @@
-# Enchant 2.8.21
+# Enchant 2.8.22
 
-This is the current stable upstream release as checked on 2026-10-13:
-<https://github.com/rrthomas/enchant/releases/tag/v2.8.21>.
+Upstream release:
+<https://github.com/rrthomas/enchant/releases/tag/v2.8.22>.
 
 The recipe derives from pkgsrc fff4deb639a1a640476203c80f752fb77b6cb14b.
 Keep the upstream LGPL terms and the pkgsrc SunOS adaptation.

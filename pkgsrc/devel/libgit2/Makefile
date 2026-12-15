@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.104 2026/09/02 19:01:36 wiz Exp $
 
-DISTNAME=	libgit2-1.9.7
-PKGREVISION=	4
+DISTNAME=	libgit2-1.9.8
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=libgit2/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -49,9 +48,6 @@ post-install:
 PREFER.openssl=			pkgsrc
 BUILDLINK_ABI_DEPENDS.openssl+=	openssl>=4.1.0
 .endif
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	5	# Withdrawn AArch64 package name.
-.endif
 
 .include "../../devel/cmake/build.mk"
 .include "../../devel/zlib/buildlink3.mk"
@@ -63,7 +59,4 @@ PKGREVISION=	5	# Withdrawn AArch64 package name.
 .include "../../lang/python/pyversion.mk"
 .include "../../www/curl/buildlink3.mk"
 .include "../../www/http-parser/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	5	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"

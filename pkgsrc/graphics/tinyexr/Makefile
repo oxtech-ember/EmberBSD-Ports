@@ -1,9 +1,15 @@
 # $NetBSD$
 
-DISTNAME=	tinyexr-3.4.0
+DISTNAME=	tinyexr-3.5.0
 CATEGORIES=	graphics
 MASTER_SITES=	${MASTER_SITE_GITHUB:=syoyo/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
+
+# Upstream removed the v1 API in 4d89cff7ddba. Qt Quick 3D uses
+# this separate library. Take only its headers from the last v1 release.
+TINYEXR_V1_SOURCE=	tinyexr-3.4.0
+DISTFILES=		${DISTNAME}${EXTRACT_SUFX} ${TINYEXR_V1_SOURCE}.tar.gz
+SITES.${TINYEXR_V1_SOURCE}.tar.gz= -https://github.com/syoyo/tinyexr/archive/v3.4.0.tar.gz
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://github.com/syoyo/tinyexr
@@ -23,6 +29,9 @@ BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
 
 post-extract:
+.for header in tinyexr.h exr_reader.hh streamreader.hh
+	${CP} ${WRKDIR}/${TINYEXR_V1_SOURCE}/${header} ${WRKSRC}/
+.endfor
 	${CP} ${FILESDIR}/CMakeLists.txt ${WRKSRC}/CMakeLists.txt
 	${CP} ${FILESDIR}/legacy.cc ${WRKSRC}/legacy.cc
 	${CP} ${FILESDIR}/TinyEXRConfig.cmake.in ${WRKSRC}/TinyEXRConfig.cmake.in
@@ -33,8 +42,5 @@ post-extract:
 .include "../../devel/cmake/build.mk"
 .include "../../mk/pthread.buildlink3.mk"
 .include "../../mk/bsd.fast.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Reissue the occupied AArch64 name.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

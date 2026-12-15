@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-x86_64
 recipe: x11/xapp
-package: xapp-3.4.4
+package: xapp-3.4.5
 program: XApp-1.0
 types-sha256: 9fc779657879012b591097e68ce0ed4d2439d6fe9dbe2c0349a6b25c92d56ee7
 dump-sha256: c0ab20ba759293c4e8397a5e115514b922bfe953af42166f6d34e8c7c7d44776

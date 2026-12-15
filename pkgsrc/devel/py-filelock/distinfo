@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (filelock-4.5.2.tar.gz) = 4e142cb300d97a24b153f228e248d53c7fbe249a31bd444c541f8f9ac2541133
-SHA512 (filelock-4.5.2.tar.gz) = 5705df56512e501c75c5db93ccbfaab3b8f264f5ca56fcb0d7c0ec9af6f60b04035ea6e2f8f06142dc23ffabc97ea812ef32b3e14f37c641c31da545f37c8628
-Size (filelock-4.5.2.tar.gz) = 767287 bytes
+BLAKE2s (filelock-4.6.1.tar.gz) = d45bf5420dcc18e1e389e66d01a52e5963011fcfce9345d26fe67eee58a02a09
+SHA512 (filelock-4.6.1.tar.gz) = b6039160cf421c7af0e5fadf0720aa949ceb97261b14f6d2b1d7751621c59c7b4262e3ba4a9bd142e64eaacbef5dafc36aefc495886e310fd8edd019d91ce862
+Size (filelock-4.6.1.tar.gz) = 771746 bytes

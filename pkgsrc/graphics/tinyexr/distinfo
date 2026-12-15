@@ -3,4 +3,7 @@ $NetBSD$
 BLAKE2s (tinyexr-3.4.0.tar.gz) = 2e33248d90b7f0b23cf74b72a5b94a43e0a316d92ed658efc819b7b938d50dca
 SHA512 (tinyexr-3.4.0.tar.gz) = c113dcb6668906164dc3af38f8e295f0b22caf316f3cb5ecff0e84ed77a5a7084f9bfa65be2d91ad163c615c3e43cc5dbef723ac87566bf596a8f4ee71daabb3
 Size (tinyexr-3.4.0.tar.gz) = 27347860 bytes
-SHA1 (patch-src_exr__zstd.c) = 90f74f627e3691fabaaeeaea45b6438a4f4e64cd
+BLAKE2s (tinyexr-3.5.0.tar.gz) = cdbf4658302a239247ab21362cbf539fdcf39b3f7b92b3985fd7edbe98bf461a
+SHA512 (tinyexr-3.5.0.tar.gz) = 2fc08fc91f168628706644173172aacaa7b6131ebe613d71a4cd024d785314199b6b22856b97bde2be96b06b14894a59ad252fbc4fc9510bba6ee84056900468
+Size (tinyexr-3.5.0.tar.gz) = 22271706 bytes
+SHA1 (patch-src_exr__zstd.c) = f188eab1435183629f5800e885982535e240a565

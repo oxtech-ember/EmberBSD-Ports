@@ -288,19 +288,6 @@
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"
---- a/textproc/tree-sitter/Makefile
-+++ b/textproc/tree-sitter/Makefile
-@@ -21,4 +21,10 @@
- 
- CPPFLAGS.SunOS+=	-DHAVE_ENDIAN_H
- 
-+.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-+    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-+PKGREVISION=	1	# Record the base libc SONAME.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
 --- a/devel/editorconfig-core/Makefile
 +++ b/devel/editorconfig-core/Makefile
 @@ -20,4 +20,9 @@
@@ -375,18 +362,6 @@
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
 +    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
 +PKGREVISION=	1	# Record the base libc SONAME.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
---- a/devel/libdeflate/Makefile
-+++ b/devel/libdeflate/Makefile
-@@ -14,4 +14,9 @@
- USE_CC_FEATURES=	c11
- 
- .include "../../devel/cmake/build.mk"
-+.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-+PKGREVISION=	2	# Require the libc SONAME and reissue the withdrawn AArch64 name.
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"

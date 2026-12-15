@@ -4,7 +4,7 @@
 # otherwise you'll see errors like:
 # /usr/lib/libpcre2-8.so.0: version PCRE2_10.47 required by /usr/lib/libglib-2.0.so.0 not defined
 
-DISTNAME=	pcre2-10.49
+DISTNAME=	pcre2-10.50
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=PCRE2Project/}
 GITHUB_RELEASE=	${DISTNAME}
@@ -19,9 +19,6 @@ LICENSE=	modified-bsd
 .if ${OPSYS} == "NetBSD"
 # pcre2grep uses libz from the package prefix. Register the provider.
 PREFER.zlib=	pkgsrc
-PKGREVISION=	3
-.elif ${OBJECT_FMT} == "ELF"
-PKGREVISION=	1
 .endif
 
 USE_LANGUAGES=		c
