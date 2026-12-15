@@ -1,16 +1,16 @@
 # Installed ncnn CPU runtime
 
-This profile provides Tencent **ncnn 20260526** with GCC 16.2.0.
+This probe covers Tencent **ncnn 20260526** with GCC 16.2.0.
+The active Ports tree has no `local-ai/ncnn` recipe. The commands below
+require the [matching recipe and probe snapshot](https://github.com/oxtech-ember/EmberBSD-Ports/tree/cf19670054727d615d8aa3d020ccb223fc35a11c/pkgsrc/local-ai/ncnn).
+Use this snapshot only to reproduce the probe.
 The shared C/C++ API executes a small convolutional network in AArch64 EmberBSD.
 Independent scalar calculations check every logit and probability.
 The [Examples application](https://github.com/oxtech-ember/EmberBSD-Examples/tree/main/ai/ncnn-cpu)
 owns the model generator and end-user programs.
 
-The ordinary [pkgsrc recipe](../../pkgsrc/local-ai/ncnn) owns the shared SDK.
-Source pins are in [sources.tsv](sources.tsv) and the installed
-[SOURCE](../../pkgsrc/local-ai/ncnn/files/SOURCE) receipt.
-The release remains the latest stable upstream release checked on 2026-10-15.
-Its revision is `e54f7b1f88434e1d844ea0551b880a1cfb079ce1`.
+Check [sources.tsv](sources.tsv) against the [source receipt](https://github.com/oxtech-ember/EmberBSD-Ports/blob/cf19670054727d615d8aa3d020ccb223fc35a11c/pkgsrc/local-ai/ncnn/files/SOURCE).
+The upstream revision is `e54f7b1f88434e1d844ea0551b880a1cfb079ce1`.
 See [VALIDATION.md](VALIDATION.md) for evidence and limits.
 
 ## Profile
@@ -24,7 +24,7 @@ Two application threads are tested with separate network instances.
 Upstream Release optimization flags remain enabled.
 No source generator needs Python for this selection.
 
-Six canonical [patches](../../pkgsrc/local-ai/ncnn/patches) fix CPU discovery,
+Six [probe patches](https://github.com/oxtech-ember/EmberBSD-Ports/tree/cf19670054727d615d8aa3d020ccb223fc35a11c/pkgsrc/local-ai/ncnn/patches) fix CPU discovery,
 first-use synchronization, C wrapper allocation failures, retained matrix
 weights, callback failures and strict C type visibility.
 [Patch provenance](tests/upstream/PATCHES.md) describes their contracts.

@@ -64,7 +64,7 @@ full payload and registration checks, version gates, dependency boundaries,
 path/link guards, and final-verifier failure. Guard-removal mutants must make
 specific invalid inputs succeed before the regression rejects the mutant.
 The actual package/sysroot check is a separate validation from these fixtures.
-Use the [Mesa acceptance instructions](mesa-package.md#run-on-netbsdaarch64)
+Use the [Mesa acceptance instructions](mesa-package.md#run-on-the-selected-netbsd-target)
 for a bundle containing the complete upstream suite. For a renderer-only
 metadata bundle, verify its artifacts and installed providers first, then
 run only the retained renderer; do not call the full-suite mode:

@@ -47,10 +47,10 @@ configurations. It found two negative shifts in litehtml's CSS keyword parser.
 `1 << (index - 1)`. On CM5 the unpatched library returned `-2147483648`
 instead of zero, and corrupted combinations such as `over right`.
 
-The [0.10nb1 patch](../../../../pkgsrc/www/litehtml/patches/patch-src_style.cpp)
-only shifts positive indexes. Both regressions fail before the patch and pass
-after package replacement. Rechecking the changed source reports neither
-negative-shift error. The new regression source also passes GCC16's analyzer.
+The 0.10nb1 source patch only shifts positive indexes. Both retained
+[CSS regressions](../tests/litehtml-runtime/README.md) fail before that patch
+and pass after package replacement. Rechecking the changed source reports
+neither negative-shift error. The regression source also passes GCC16's analyzer.
 
 This is not a warning-free analysis of the whole upstream library. Other
 Cppcheck reports include initialization, cast and performance diagnostics.
@@ -62,7 +62,7 @@ was rewritten to silence these reports.
 
 Full image-comparison tests, Valgrind on the target, the installed Qt Assistant
 consumer and the complete QtTools package remain separate acceptance steps.
-[Full QtTools](qt-packages.md#full-qttools-package) now cross-packages against
+[Full QtTools](qt-packages.md#other-module-checks) now cross-packages against
 this shared HTML provider, including Assistant and QDoc. Its target runtime
 remains unaccepted. These parser tests do not establish HDMI output, KWin or
 accelerated Plasma.

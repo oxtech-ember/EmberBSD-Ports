@@ -50,8 +50,10 @@ PATH="$NATIVE_ALIASES:$HOST_PREFIX/bin:$HOST_PREFIX/gnu/bin" \
   "$NATIVE_ALIASES/sh" "$PORTS/scripts/cross-bulk.sh" order "$PKGPATH_LIST" "$STATE"
 ```
 
-Use the same environment and state for the subsequent `fetch` and `build`
-phases.
+Use the same environment and state for `build`.
+Package workers fetch missing sources during the build.
+Run `fetch` separately only if you need the sources in advance.
+Use `selected-build` for a selection that must also install the final packages.
 The controller removes `CODEX_TOOL_CALL_ID` before hashing the environment or
 starting recipe queries because this identifier changes for each tool call.
 

@@ -97,5 +97,5 @@ logging adapter. Cppcheck 2.22 stops in the actual GCC-preprocessed units at
 `sys/endian.h`'s extern-C closing declaration. It establishes no completed
 Cppcheck coverage. No diagnostic category or check is suppressed.
 Normal full KiCad package, real wxWidgets integration and GUI acceptance remain
-pending. The separate [NNG backend check](../../../nng/README.md#installed-ipc-transport-check)
+pending. The separate [NNG backend check](../../../nng/README.md)
 accepts its transport provider and does not replace this class regression.

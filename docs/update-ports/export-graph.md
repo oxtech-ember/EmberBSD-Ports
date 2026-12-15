@@ -157,3 +157,31 @@ Each edge carries the sorted pkgsrc patterns evaluated for that consumer.
 Provenance includes `host current package database`.
 
 [Compare completed provider packages](compare-providers.md).
+
+## Graph checks
+
+Run the exporter tests when the graph contract changes.
+
+```sh
+EMBERBSD_SDK_SOURCE=/absolute/EmberBSD-SDK \
+  "$HOST_PREFIX/bin/python3.15" scripts/tests/test_export_build_graph.py
+```
+
+These tests cover role selection, native constraints, shared includes, patches,
+input pins, cycles and traversal bounds. A metadata check cannot establish
+package build success or target execution.
+
+The exporter evaluates the selected pkgsrc configuration. Use a trusted
+prepared tree because parsing makefiles can run probes. Multi-version pbulk
+combinations and alternate providers are outside this graph. Supply explicit
+producer receipts for host tools that pkgsrc metadata does not describe.
+
+For a native tool dependency, test that the generator stays on the host.
+The `textproc/ebook-tools` regression checks CMake selection and target
+library dependencies before and after the recipe patch.
+
+```sh
+"$HOST_PREFIX/bin/python3.15" profiles/common-build-tools/tests/ebook-tools-cmake.py \
+  --pkgsrc /absolute/baseline-pkgsrc --makeconf /absolute/cross.mk.conf \
+  --bmake /absolute/host/bin/bmake --work /absolute/new-check-directory
+```

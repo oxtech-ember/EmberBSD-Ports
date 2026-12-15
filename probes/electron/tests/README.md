@@ -276,7 +276,7 @@ This test uses only Python's standard library and writes no source or output
 files. Its string-expression model is not a GN evaluator. It does not run GN,
 Ninja, a compiler, a linker, or a produced program. Complete the actual finite
 GN/default/failure controls and production graph checks in the
-[native toolchain instructions](../README.md#native-macos-gcc16-host-tools).
+[native toolchain instructions](../README.md#explicit-native-macos-gcc-host-alternative).
 
 The PartitionAlloc runner maps the exact GCC target triplet to its ELF class,
 byte order, relocatable-file type, and machine. Its `--target-map-self-test`

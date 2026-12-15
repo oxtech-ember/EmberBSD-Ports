@@ -139,8 +139,8 @@ A policy check alone does not establish that every transitive provider is curren
 Original pkgsrc RCS identifiers, recipe ownership, upstream licences and
 patch explanations are retained. The manifest and adaptations are
 AI-assisted EmberBSD work; these changes have not been submitted or accepted
-upstream. [sources.tsv](sources.tsv) records original archive URLs and SHA256,
-plus the fixed [derived CSS vendor source](../../../pkgsrc/devel/cxx-rust-cssparser/README.md#reproduce-the-derived-vendor-source).
+upstream. [sources.tsv](sources.tsv) records original archive URLs and SHA256.
+The shared CSS parser uses the [common Cargo source and notices contract](../../../pkgsrc/devel/cxx-rust-cssparser/README.md#common-cargo-source-and-notices).
 Qt hashes were compared with the official `.sha256` responses. Frameworks 6.33 archive
 hashes are checked against the release server's `.sha256` files; this is not a claim
 of release-signature verification. The recipes also record BLAKE2s, SHA512,

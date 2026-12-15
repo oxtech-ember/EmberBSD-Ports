@@ -178,7 +178,7 @@ subsequent 1280x800 ordinary render lifecycles pass too. Run the
 The kernel's separate checker passes 80 SCM_RIGHTS/duplicate-import/mmap
 lifecycles in 0.07 seconds. It first exposed native DMA-BUF reference leaks;
 those repairs and actual-source regressions belong to the
-[OS receipt](https://github.com/oxtech-ember/EmberBSD/blob/main/sys/external/bsd/drm2/bcmv3d/docs/bcm2712-v3d-gl.md#physical-prime-acceptance-2026-10-11).
+[OS receipt](https://github.com/oxtech-ember/EmberBSD/blob/main/sys/external/bsd/drm2/bcmv3d/docs/bcm2712-v3d-gl.md#accepted-physical-scope).
 This does not establish foreign-device DMA, arbitrary modifiers or remote UI.
 
 DMA-BUF bundle SHA256: `d00a2880ad5dd397eebd4e521ecafb608750b954d81dd4f6bb06c318dace2800`.
