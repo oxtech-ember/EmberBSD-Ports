@@ -1,7 +1,7 @@
 # XApp application library
 
-This package builds Linux Mint XApp 3.4.4 at upstream tag `3.4.4`
-(commit `a06793d951ee`), with `app-lib-only=true` and GObject
+This package builds Linux Mint XApp 3.4.5 at upstream tag `3.4.5`
+(commit `0b3e2655ea8d`), with `app-lib-only=true` and GObject
 Introspection enabled. It supplies `libxapp`, `XApp-1.0.typelib`, the
 PyGObject override, public core headers, schema and translations. The
 consumer Web App Manager uses `XApp.IconChooserButton` and the GTK3 API.

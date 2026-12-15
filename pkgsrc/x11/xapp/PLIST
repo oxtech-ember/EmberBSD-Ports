@@ -18,7 +18,7 @@ include/xapp/libxapp/xapp-visibility-group.h
 lib/girepository-1.0/XApp-1.0.typelib
 lib/libxapp.so
 lib/libxapp.so.1
-lib/libxapp.so.3.4.4
+lib/libxapp.so.${PKGVERSION}
 lib/pkgconfig/xapp.pc
 share/gir-1.0/XApp-1.0.gir
 share/glade/catalogs/xapp-glade-catalog.xml

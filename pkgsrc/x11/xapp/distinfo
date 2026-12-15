@@ -1,7 +1,7 @@
 $NetBSD$
 
-BLAKE2s (xapp-3.4.4.tar.gz) = 0a92aef904001d0d090e0a99ccc8619f4261d65ef74a7175f458a9c1fe506025
-SHA512 (xapp-3.4.4.tar.gz) = 3b1d842e80f98bc5e83e68d3a565ec4ced2e2494a23a480f13f5258a4c091cf1a5db0b754d546954d6d41c4ca22eb46f76863a1165564cb20d0288035f02834a
-Size (xapp-3.4.4.tar.gz) = 297548 bytes
+BLAKE2s (xapp-3.4.5.tar.gz) = be68d6cf28a62fea6462a9189acb7c2302f62c0637d6be039d6e8552eb430591
+SHA512 (xapp-3.4.5.tar.gz) = bb181f21e07803a0b1e06d520c1967e443435f96a348a264bde947849f2a56aa081c358d70342efddfd2d4c851a947b809f5971cebdbeb4725b44ec7b29a7a29
+Size (xapp-3.4.5.tar.gz) = 297562 bytes
 SHA1 (patch-libxapp_meson.build) = 5232ec65c811f95cd37d948d42f5f37a4f2d100c
 SHA1 (patch-meson_options.txt) = e0d69c0709e8deaf31ba20b2f828348bf6b8e98f

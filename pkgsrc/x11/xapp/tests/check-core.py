@@ -23,7 +23,7 @@ expected = {'include/xapp/libxapp/' + h for h in headers}
 expected |= {
     '${PYSITELIB}/gi/overrides/XApp.py',
     'lib/girepository-1.0/XApp-1.0.typelib',
-    'lib/libxapp.so', 'lib/libxapp.so.1', 'lib/libxapp.so.3.4.4',
+    'lib/libxapp.so', 'lib/libxapp.so.1', 'lib/libxapp.so.${PKGVERSION}',
     'lib/pkgconfig/xapp.pc', 'share/gir-1.0/XApp-1.0.gir',
     'share/glade/catalogs/xapp-glade-catalog.xml',
     'share/glib-2.0/schemas/org.x.apps.gschema.xml',
