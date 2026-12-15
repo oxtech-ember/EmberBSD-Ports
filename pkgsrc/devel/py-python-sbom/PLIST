@@ -12,6 +12,9 @@ ${PYSITELIB}/python_sbom/__init__.pyo
 ${PYSITELIB}/python_sbom/__main__.py
 ${PYSITELIB}/python_sbom/__main__.pyc
 ${PYSITELIB}/python_sbom/__main__.pyo
+${PYSITELIB}/python_sbom/_build.py
+${PYSITELIB}/python_sbom/_build.pyc
+${PYSITELIB}/python_sbom/_build.pyo
 ${PYSITELIB}/python_sbom/_cli/__init__.py
 ${PYSITELIB}/python_sbom/_cli/__init__.pyc
 ${PYSITELIB}/python_sbom/_cli/__init__.pyo

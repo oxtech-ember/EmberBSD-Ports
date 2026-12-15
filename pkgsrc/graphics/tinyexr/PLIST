@@ -13,5 +13,5 @@ lib/libtinyexr.so
 lib/libtinyexr.so.3
 lib/libtinyexr.so.${PKGVERSION}
 lib/libtinyexr3.so
-lib/libtinyexr3.so.3
-lib/libtinyexr3.so.${PKGVERSION}
+lib/libtinyexr3.so.4
+lib/libtinyexr3.so.4.0.0

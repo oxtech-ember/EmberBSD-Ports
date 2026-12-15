@@ -11,7 +11,8 @@ COMMENT=	Platform independent file lock
 LICENSE=	mit
 
 TOOL_DEPENDS+=	${PYPKGPREFIX}-hatch-fancy-pypi-readme>=25.1:../../devel/py-hatch-fancy-pypi-readme
-TOOL_DEPENDS+=	${PYPKGPREFIX}-python-sbom>=0.1.2:../../devel/py-python-sbom
+TOOL_DEPENDS+=	${PYPKGPREFIX}-python-sbom>=0.6:../../devel/py-python-sbom
+TOOL_DEPENDS+=	${PYPKGPREFIX}-sbom-backend>=0.1:../../devel/py-sbom-backend
 TOOL_DEPENDS+=	${PYPKGPREFIX}-hatch-vcs>=0.5:../../devel/py-hatch-vcs
 TOOL_DEPENDS+=	${PYPKGPREFIX}-hatchling>=1.29:../../devel/py-hatchling
 TEST_DEPENDS+=	${PYPKGPREFIX}-covdefaults>=2.3:../../devel/py-covdefaults

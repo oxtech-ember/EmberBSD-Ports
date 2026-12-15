@@ -9,7 +9,9 @@ find_library(LIBDEFLATE_LIBRARY NAMES deflate REQUIRED)
 file(GLOB EXR_SOURCES CONFIGURE_DEPENDS "src/*.c")
 add_library(tinyexr3 ${EXR_SOURCES})
 target_compile_features(tinyexr3 PRIVATE c_std_11)
-target_include_directories(tinyexr3 PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}> PRIVATE src)
+target_include_directories(tinyexr3 PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}> PRIVATE src deps/math)
+# Retain the upstream binary32 operation order for the shared math code.
+set_source_files_properties(src/exr_math.c PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 target_compile_definitions(tinyexr3 PRIVATE EXR_USE_LIBDEFLATE EXR_ZLIB_DEFAULT_LIBDEFLATE=1)
 target_link_libraries(tinyexr3 PRIVATE ${ZSTD_LIBRARY} ${LIBDEFLATE_LIBRARY} ${CMAKE_DL_LIBS})
 if(NOT WIN32)
@@ -19,7 +21,10 @@ add_library(tinyexr legacy.cc)
 target_compile_features(tinyexr PRIVATE cxx_std_11)
 target_include_directories(tinyexr PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_link_libraries(tinyexr PRIVATE ZLIB::ZLIB Threads::Threads)
-set_target_properties(tinyexr tinyexr3 PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
+# Keep the v1 interface for Qt. Version the C API independently.
+set_target_properties(tinyexr PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 3)
+# TinyEXR 3.5 returns pointers from context and file reader constructors.
+set_target_properties(tinyexr3 PROPERTIES VERSION 4.0.0 SOVERSION 4)
 install(TARGETS tinyexr tinyexr3 EXPORT TinyEXRTargets LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES tinyexr.h exr_reader.hh streamreader.hh include/exr.h include/exr_gpu.h include/exr_vk.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 

@@ -1,0 +1,22 @@
+$NetBSD$
+
+Use the shared Hatchling backend for this pure Python wheel.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -1,6 +1,6 @@
+ [build-system]
+-build-backend = "uv_build"
+-requires = ["uv-build>=0.13,<0.14"]
++build-backend = "hatchling.build"
++requires = ["hatchling>=1.33.0"]
+ 
+ [project]
+ name = "python-sbom-backend"
+@@ -59,3 +59,6 @@
+ 
+ [tool.coverage.report]
+ fail_under = 100
++
++[tool.hatch.build.targets.wheel]
++core-metadata-version = "2.4"

@@ -18,6 +18,22 @@ main(void)
 	size_t i, len;
 	void *buf;
 	int c;
+	exr_context *ctx;
+	exr_reader *reader;
+	exr_result status;
+
+	ctx = exr_context_create(NULL, &status);
+	if (ctx == NULL || status != EXR_SUCCESS)
+		return 6;
+	reader = exr_reader_open_file_ctx(ctx, "image.exr", NULL, &status);
+	if (reader == NULL || status != EXR_SUCCESS)
+		return 7;
+	exr_reader_close(reader);
+	exr_context_destroy(ctx);
+	reader = exr_reader_open_file("image.exr", NULL, &status);
+	if (reader == NULL || status != EXR_SUCCESS)
+		return 8;
+	exr_reader_close(reader);
 
 	if (exr_load_from_file("image.exr", NULL, &in) != EXR_SUCCESS)
 		return 1;
