@@ -2,7 +2,9 @@
 
 ## Shared build directories
 
-Install a new Darwin SDK at `/opt/emberbsd`. Keep its native tools separate
+Reuse a compatible host prefix. For a new installation, follow the
+[SDK installation guide](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/bootstrap-client.md).
+Keep native tools separate
 from the target sysroot. The SDK checkout, application sources and writable
 build tree can use different absolute paths on every host. Select the same
 prepared toolchain, compatible sysroot and Make options for all applications

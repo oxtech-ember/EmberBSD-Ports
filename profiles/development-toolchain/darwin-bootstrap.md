@@ -145,6 +145,18 @@ not an admission report or a second package manager.
 | `EMBERBSD_DARWIN_JOBS`, `CPU_BUDGET` | Jobs and the coordinator's available CPU budget |
 | `WRKOBJDIR`, `DISTDIR`, `PACKAGES`, `LOCALBASE`, `PKG_DBDIR` | Selected work, cache, output, and package database paths |
 
+For a compiler replacement in a prepared prefix, set
+`EMBERBSD_DARWIN_TOOLCHAIN_ONLY=yes` with
+`EMBERBSD_DARWIN_BOOTSTRAP=yes`. This builds the selected compiler and its
+declared dependencies. The default `no` retains the full foundation build for
+an initial bootstrap or complete bundle. The regression
+`tests/darwin-toolchain-only.py` checks real Clang package metadata in both
+modes. It requires a prepared foundation.
+
+The bootstrap disables Perl's optional DTrace instrumentation. Other native
+or cross Perl builds may enable it only with an explicit host provider. See
+the [Perl DTrace input contract](../common-build-tools/perl-dtrace.md).
+
 Names abbreviated after a comma retain the preceding `EMBERBSD_DARWIN_`
 prefix. Initial `LLVM_MC` remains a declared assembler backend path;
 `SEED_AS` is the actual command. Clang uses its integrated assembler through

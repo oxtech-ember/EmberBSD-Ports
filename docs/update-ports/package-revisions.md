@@ -1,21 +1,34 @@
-# Package revisions
+# Package revision rules
 
-Change a package revision only when installed files change for its built role and architecture.
+Change `PKGREVISION` only when installed package output changes for the built
+role and architecture. A revision changes the package name and prevents reuse
+of the previous package identity.
 
-## Package revisions
+Raise it for a change to compiled source, package options, build flags,
+configure arguments, `PLIST`, install scripts or installed files. Raise the
+consumer revision when its provider's SONAME or install name changes, and
+raise the provider's `BUILDLINK_ABI_DEPENDS` in the same change. When the
+change affects only the native or target role, or one architecture, scope the
+revision to that build.
 
-A new revision changes the package name and the reuse key. The first
-producer builds the new revision. Other hosts can use a matching signed
-archive after publication. A successful build retires its work directory.
-The compiler cache can still supply unchanged objects. Change the revision
-only when installed files change for the built role and architecture. Follow the
-[package revision rules](../../README.md#package-revisions). Do not change the
-revisions of consumers when a provider keeps its SONAME. Do not change a
-revision for test, documentation or alignment changes. Before you push a
-revision change, run `python3 scripts/check-cross-revisions.py pkgsrc --base
-origin/main`; it rejects a bookkeeping bump. See the
-[cross-bulk reuse key](../../profiles/common-build-tools/cross/docs/reuse-key.md#reuse-key).
-A local change that you only try does not need a revision change, a signed
-release or an upload: use the narrowest scoped recovery (`patch-refresh`,
-`buildlink-refresh`, reconfigure or `package-install`) on the work directory of
-a failed build.
+Do not raise a revision for documentation, comments, tests, license text or
+dependency patterns that existing installed providers already satisfy. Do not
+align revision numbers across targets. A provider update with unchanged ABI
+does not require consumer revisions. The
+[cross-bulk reuse key](../../profiles/common-build-tools/cross/docs/reuse-key.md#reuse-key)
+rebuilds affected consumers when their actual provider ABI changes.
+
+Before you publish a revision change, run this check from the repository root.
+
+```sh
+python3 scripts/check-cross-revisions.py pkgsrc --base origin/main
+```
+
+The check rejects a bookkeeping-only revision increase. It resolves package
+versions from literal recipe includes, compares dependency floors in pkgsrc
+version order and checks included `buildlink3.mk` ABI floors. It cannot infer
+versions generated only during a build. Review any such package explicitly.
+
+Use `scripts/compare-built-providers.py` when provider ABI evidence is needed.
+For a failed build with unchanged package inputs, use the narrowest supported
+work-directory recovery instead of changing `PKGREVISION`.

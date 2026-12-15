@@ -78,7 +78,7 @@ export lock before querying package metadata.
 After switching the last profile that used an old export, set
 `CROSS_BULK_RETIRE_STAGE` for one `build` or `selected-build` invocation.
 Use the absolute path of the old fingerprint directory. The controller
-passes it to [stage retirement](../../../../README.md#package-integration)
+passes it to [stage retirement](../../../../docs/pkgsrc-export.md)
 after a successful build and writes the cleanup report to standard error.
 The option stays out of workers and package cache keys.
 The controller requires a fingerprinted `PKGSRCDIR` for this option.
@@ -104,7 +104,7 @@ before either writes it. With the same MAKECONF, fetch completes without a
 new option query. After MAKECONF changes, both consumers query the shared
 dependency during the skip check and again during fetch.
 
-`/opt/emberbsd/bin/python3.15 -B scripts/tests/test_cross_build_paths.py`
+`python3 -B scripts/tests/test_cross_build_paths.py`
 checks path token boundaries. `scripts/tests/native-profile-makefiles.py
 BMAKE NEW_WORK` checks the real cross profile through its native branch with
 SDK bmake. It confirms `.MAKE.MAKEFILES` reports parent inputs and compares

@@ -44,3 +44,22 @@ For maximum parallelism, give one request all the required package roots.
 The scheduler can then build a shared library once and start each consumer
 when its dependencies are ready. Use separate output roots and independent
 package databases for simultaneous requests that must install packages.
+
+## Measure scheduler tail latency
+
+Run the synthetic Ninja benchmark only when evaluating scheduler changes. It
+reports total time, compiler overlap and RSS, the compile tail after short
+packages finish, and their package drain time.
+
+```sh
+/absolute/host-prefix/bin/python3.15 -B scripts/tests/cross-bulk-ninja-tail.py \
+    --sdk-source /absolute/EmberBSD-SDK \
+    --host-prefix /absolute/host-prefix
+```
+
+The default scenario uses five synthetic package workers. `--waiting-replace`
+measures how a package replacement waits for active readers before its
+dependents start. Increase `--units` when the long-running worker finishes
+before the scheduler can grant parallel jobs. The fixture exercises the
+production scheduler and package tools. Verify real packages separately. The tool removes its private `/tmp` work directory
+when it exits.

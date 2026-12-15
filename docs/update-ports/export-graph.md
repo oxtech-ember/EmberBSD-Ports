@@ -4,7 +4,7 @@ Use the SDK graph exporter to record selected native and target package inputs.
 
 ## Export the selected closure
 
-Prepare pkgsrc with the existing [Ports exporter](../../README.md#package-integration).
+Prepare pkgsrc with the [Ports exporter](../pkgsrc-export.md).
 Use its complete native/cross MAKECONF and files identifying the selected
 toolchain and base inputs. Clang/LLVM is the default SDK toolchain; select GCC
 explicitly when the platform profile requires it. Keep source files and

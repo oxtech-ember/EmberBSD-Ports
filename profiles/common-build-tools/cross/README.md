@@ -58,7 +58,7 @@ Use `build` with that same schedule to produce archives. It installs only the
 prerequisites needed by other nodes and preserves existing leaf installations.
 
 Use [package sets](../../../docs/package-selection.md) for SDK-driven builds.
-The [pkgsrc export guide](../../../README.md#package-integration) explains
+The [pkgsrc export guide](../../../docs/pkgsrc-export.md) explains
 stage creation and reuse.
 
 The SDK resolves available logical CPUs. Cross-bulk starts one worker per available CPU and shares job tokens with compatible GNU Make, Ninja and

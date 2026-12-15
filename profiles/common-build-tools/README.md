@@ -560,8 +560,8 @@ the installed Ports prefix with Clang/LLVM by default. GCC requires an explicit
 native-family selection. The `development-toolchain` bootstrap profile retains
 its separate compiler-acquisition contract.
 Standard profiles preserve the complete pinned gmake and dtc providers.
-The incomplete [board-firmware toolchain checkpoint](../development-toolchain/README.md#source-and-preparation)
-requires an explicit opt-in and does not affect these exports.
+The experimental [board-firmware toolchain probe](../../probes/firmware-toolchain/README.md)
+requires explicit opt-in and does not affect these exports.
 The lit recipe now selects shared Python315 for native and cross packages.
 Its [selection and source checks](llvm-family.md#upstream-lit-and-focused-checks)
 pass on the host; target wheel installation remains separate.

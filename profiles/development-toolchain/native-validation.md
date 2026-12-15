@@ -8,6 +8,40 @@ package SHA256 is
 These results describe the installed compiler and named consumers. They do
 not accept the complete upstream suite, a self-hosted build or a release image.
 
+## Native build inputs and resources
+
+Use the base compiler for the package's bootstrap dependency closure. Do not
+set `GCC_REQD=16` while building those prerequisites. Build with a private
+MAKECONF, pkgsrc staging and package output directories. Install GCC under its
+recipe prefix `/usr/pkg/gcc16`. Do not overwrite base compiler files or move
+the package after configuration. The
+[NetBSD bootstrap guide](netbsd-bootstrap.md) defines the initial host-tool
+selection. The [prerequisites guide](prerequisites.md) defines the required
+math, test-harness and Perl dependencies.
+
+The current recipe retains upstream `--disable-bootstrap`. The inherited
+pkgsrc policy follows a GCC 16.1 stage2/stage3 mismatch on x86_64. It does not
+prove a matching AArch64 failure or establish self-hosting. A self-build needs
+its own completed comparison. The first build uses base Binutils. Validate the
+current Binutils profile separately before using it as the native compiler
+foundation.
+
+The recorded GCC 16.2 source archive is 107,200,820 bytes and extracts to about
+1.3 GiB. The pkgsrc export is about 0.8 GiB. Plan 4–6 GiB for compiler objects,
+2 GiB for staging/package overlap, 1 GiB for tests, temporary data and
+distfiles, plus at least 1 GiB reserve. Use 16 GiB of scratch. 12 GiB is a
+tight estimate and does not cover a three-stage bootstrap. The measured build
+used one worker on a 4 GiB guest. Inspect memory and free space during the
+build. Storage deletion and swap setup are separate actions.
+
+The common profile in `profiles/development-toolchain/mk.conf` selects C and
+C++ only, `always-libgcc`, external GMP/MPFR/MPC, one worker and `-O2` without
+debug data. It disables NLS, Graphite, in-place math, Fortran, Objective-C,
+Cobol and Go for this resource-bounded compiler package. The separate
+[Fortran frontend](cross/fortran.md) and [runtime package](runtime/fortran.md)
+own that support. These are profile limits. They do not reduce the GCC
+package's upstream source or ABI identity.
+
 ## Current prerequisite packages
 
 The board uses the current EmberBSD kernel and complete corrected shared and
@@ -44,6 +78,22 @@ consumer process loads one libstdc++.so.7 and one libgcc_s.so.1 from the selecte
 GCC16 prefix. No loader override or SONAME alias conceals old dependencies.
 The compiler driver and cc1/cc1plus/lto1 have their own recorded bootstrap
 runtime dependencies; none loads libgmpxx or the old libstdc++.so.9.
+
+Run the compiler and QtCore consumers in a clean loader environment.
+
+```sh
+sh profiles/development-toolchain/tests/run.sh \
+    /usr/pkg/gcc16 /absolute/new-check
+sh profiles/development-toolchain/tests/qt-consumer.sh \
+    /usr/pkg/gcc16 /usr/pkg/qt6/lib/pkgconfig /absolute/new-qt-check
+```
+
+The Qt consumer exchanges strings with QtCore and applies the same loaded
+runtime identity check. Audit LLVM's dynamic closure and run an LLVM consumer
+after rebuilding it. Qt acceptance does not establish LLVM compatibility.
+Use explicit compiler paths and fresh CMake/Meson build directories when the
+compiler family or target ABI changes. `PATH` alone does not change cached
+compiler selection. See the [native development configuration](../common-build-tools/development-defaults.md).
 
 The original atomic and binary128 LTO regression sources pass with and without
 the linker plugin against the installed corrected system libc. These four
