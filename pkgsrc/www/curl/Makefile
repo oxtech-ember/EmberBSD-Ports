@@ -4,6 +4,13 @@ PREFER.openssl=	pkgsrc
 
 .include "Makefile.common"
 
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${EMBERBSD_COMMON_TOOLS:Uno} == "yes"
+PKGREVISION=		1
+# Set the initial Autoconf variable before curl selects the target trust store.
+# A directory-only configuration must leave curl-config --ca empty.
+CONFIGURE_ARGS+=	CURL_CA_BUNDLE=
+.endif
+
 SUBST_CLASSES+=		rpath
 SUBST_FILES.rpath+=	curl-config.in
 SUBST_SED.rpath+=	-e 's!-L@libdir@!${COMPILER_RPATH_FLAG}@libdir@ -L@libdir@!'
