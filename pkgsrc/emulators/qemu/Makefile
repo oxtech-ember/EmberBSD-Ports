@@ -125,6 +125,12 @@ SUBST_CLASSES+= darwin-image-tools
 SUBST_STAGE.darwin-image-tools= pre-configure
 SUBST_FILES.darwin-image-tools= scripts/entitlement.sh
 SUBST_VARS.darwin-image-tools= TOOLBASE
+# QEMU runs Meson through its own configure script. Supply the same native
+# tool that devel/meson/build.mk selects for Darwin library checks.
+.if ${USE_CROSS_COMPILE:Uno:tl} == "no" && defined(MACHO_LIPO)
+pre-configure:
+	${PRINTF} '%s\n' '[binaries]' "lipo = '${MACHO_LIPO}'" > ${WRKSRC}/configs/meson/darwin.txt
+.endif
 USER_EMUL=
 CONFIGURE_ARGS+=	--disable-bsd-user
 PLIST.nbd=		yes
@@ -178,13 +184,16 @@ PYTHON_FOR_BUILD_ONLY=	tool
 post-extract:
 	cp ${WRKDIR}/${PALCODE_CLIPPER} ${WRKSRC}/pc-bios/palcode-clipper
 
+.include "../../devel/meson/darwin-tools.mk"
+.include "../../mk/configure/ember-ninja-worker.mk"
+
 do-build:
 	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} \
-		ninja -j ${_MAKE_JOBS_N:U1} -C build
+		${_EMBER_NINJA} ${_EMBER_NINJA_JOBS} -C build
 
 do-install:
 	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} ${INSTALL_ENV} \
-		ninja -j ${_MAKE_JOBS_N:U1} -C build install
+		${_EMBER_NINJA} ${_EMBER_NINJA_JOBS} -C build install
 
 # Some dependencies aren't correct and this tries to be re-made on install,
 # failing due to configure bugs.
