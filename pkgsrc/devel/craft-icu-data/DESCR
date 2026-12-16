@@ -1,0 +1,3 @@
+ArtCraft uses ICU4X data for dates, numbers, plural rules and collation.
+This build tool generates the tables once for all ArtCraft applications.
+The data and the Rust consumers must use the same ICU4X minor version.

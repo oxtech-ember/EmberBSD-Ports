@@ -1,0 +1,3 @@
+ICU4X datagen builds compact locale data for applications.
+This package reads local Unicode archives and writes binary data blobs.
+It uses parallel generation and excludes network access.

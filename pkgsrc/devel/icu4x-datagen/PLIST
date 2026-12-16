@@ -1,0 +1,3 @@
+@comment $NetBSD$
+bin/icu4x-datagen
+share/licenses/icu4x-datagen/LICENSE

@@ -1,0 +1,8 @@
+@comment $NetBSD$
+share/craft-icu-data/collation.postcard
+share/craft-icu-data/dates.postcard
+share/craft-icu-data/locales.rs
+share/craft-icu-data/numbers.postcard
+share/licenses/craft-icu-data/LICENSE-APACHE
+share/licenses/craft-icu-data/LICENSE-MIT
+share/licenses/craft-icu-data/UNICODE

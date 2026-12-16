@@ -1,0 +1,11 @@
+$NetBSD$
+
+BLAKE2s (cldr-49.0.0-json-full.zip) = 34fa7fe5a0dbca9ac6178c1f0f1dc8a68c9c973ef1c4a9cac726fe7544bdb193
+SHA512 (cldr-49.0.0-json-full.zip) = 9f95806d6fe0d35e322c417eca5ccba90de9fe2fee8dee5ca1caaa7fffeead68ce4c641141dd160943197961c32e041350d70e803c000ca3e80475ec71106e85
+Size (cldr-49.0.0-json-full.zip) = 76248823 bytes
+BLAKE2s (craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c.tar.gz) = 257c0cf12ca64ae466f771a1fc64bcd367a95e60ef2e1c8671752247b4aaf862
+SHA512 (craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c.tar.gz) = 986856405e3955898dd5fb26598c620ff573befe5753d8fd2c5413e5eb1da06b72cafb8b06b7e16ad2edb99ee3e41e8aa2406f29b643df4a48d210f8f07f1915
+Size (craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c.tar.gz) = 41567338 bytes
+BLAKE2s (icu4x-icuexportdata-79.1.zip) = befd653354912d936981d2662e5a87ba982b0ffa5e6edb0f017dead9813670b0
+SHA512 (icu4x-icuexportdata-79.1.zip) = ae3118eb340b3b792733fa73dd56838d9acf8db04c27cda94cfb115ef356bfe4eef4a72b8ceeb4610222f46deb26c7efe19997566475f9317975f09c97c550fd
+Size (icu4x-icuexportdata-79.1.zip) = 7342749 bytes

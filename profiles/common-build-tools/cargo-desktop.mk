@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+# Use the registry versions in the verified pkgsrc inputs. Keep each Git
+# revision from the application lockfile. Resolve once before the frozen build.
+.if defined(DESKTOP_WGPU_MANIFESTS)
+EMBER_CARGO_PATCH_SET=	yes
+EMBER_CARGO_PATCH_CRATES+=	x11rb-0.14.0 arboard-3.7.0
+.endif
+.include "../../lang/rust/emberbsd-cargo.mk"
+
+_LOCKED_CONFIG=		${WRKDIR}/desktop-git.toml
+_LOCKED_REGISTRY=	${WRKDIR}/desktop-registry
+CARGO_ARGS=	--config ${_LOCKED_CONFIG} build --release --frozen ${DEFAULT_CARGO_ARGS} ${DESKTOP_CARGO_ARGS}
+
+# Apply one patch to each selected Git workspace before Cargo links its members.
+.if !empty(DESKTOP_GIT_PATCHES:U)
+_DESKTOP_PATCHDIR=	${_PKGSRCDIR}/lang/rust/emberbsd-desktop-patches
+.for _source _change in ${DESKTOP_GIT_PATCHES}
+EMBERBSD_RECIPE_INPUTS+=	${_DESKTOP_PATCHDIR}/${_change}.patch
+.endfor
+post-patch: desktop-patch-git
+.PHONY: desktop-patch-git
+desktop-patch-git:
+.for _source _change in ${DESKTOP_GIT_PATCHES}
+	${RUN} for src in ${WRKDIR:Q}/${_source}; do \
+		${PATCH} -s -d "$$src" -p0 -F0 < \
+		    ${_DESKTOP_PATCHDIR:Q}/${_change}.patch; \
+	done
+.endfor
+.endif
+
+pre-configure:
+	${TOOL_PYTHONBIN} -B -I -S ${_PKGSRCDIR:Q}/lang/rust/emberbsd-cargo-git.py \
+	    --lockfile ${WRKSRC}/Cargo.lock --work ${WRKDIR} --config ${_LOCKED_CONFIG} \
+	    --registry-packages ${_LOCKED_REGISTRY}
+	${RUN} cd ${CARGO_WRKSRC} && ${SETENV} ${MAKE_ENV} ${CARGO} --config ${_LOCKED_CONFIG} \
+	    update --offline $$(${CAT} ${_LOCKED_REGISTRY})
+
+.if defined(DESKTOP_WGPU_MANIFESTS)
+SUBST_CLASSES+=		desktop-x11
+SUBST_STAGE.desktop-x11=	post-patch
+SUBST_FILES.desktop-x11=	../winit-*/Cargo.toml ${DESKTOP_X11_MANIFESTS}
+SUBST_SED.desktop-x11=	-e '/^x11rb = /s/version = "[=]*0\.13[.0-9]*"/version = "0.14"/'
+
+# wgpu 31 includes NetBSD GLES. The parking_lot feature was removed.
+SUBST_CLASSES+=		desktop-gpu
+SUBST_STAGE.desktop-gpu=	post-patch
+SUBST_FILES.desktop-gpu=	${DESKTOP_WGPU_MANIFESTS}
+SUBST_SED.desktop-gpu=	-e '/^wgpu = { version = "/s/version = "30[.0-9]*"/version = "31"/' \
+			-e '/^wgpu = { version = "/s/version = "29"/version = "31"/' \
+			-e '/^naga = { version = "/s/version = "29"/version = "31"/' \
+			-e '/^wgpu = /s/"parking_lot", //'
+
+.if ${OPSYS} == "NetBSD"
+# The window toolkit opens these libraries at run time.
+DEPENDS+=	MesaLib-[0-9]*:../../graphics/MesaLib
+DEPENDS+=	libX11-[0-9]*:../../x11/libX11
+DEPENDS+=	libxcb-[0-9]*:../../x11/libxcb
+DEPENDS+=	libXcursor-[0-9]*:../../x11/libXcursor
+DEPENDS+=	libXi-[0-9]*:../../x11/libXi
+DEPENDS+=	libxkbcommon-[0-9]*:../../x11/libxkbcommon
+.include "../../devel/wayland/buildlink3.mk"
+.endif
+.endif
