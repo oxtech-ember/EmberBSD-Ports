@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.18 2026/08/06 19:20:58 adam Exp $
 
-DISTNAME=	mimalloc-3.7.1
+DISTNAME=	mimalloc-3.7.2
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=microsoft/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -25,9 +25,9 @@ INSTALLATION_DIRS+=	lib/cmake/mimalloc
 
 .include "../../mk/bsd.prefs.mk"
 
-PLIST_VARS+=	darwin-embed
-.if ${OPSYS} == "Darwin"
-PLIST.darwin-embed=	yes
+PLIST_VARS+=	embed
+.if ${OPSYS} == "Darwin" || ${OPSYS} == "NetBSD"
+PLIST.embed=	yes
 _MIMALLOC_EMBED_BUILD=	${WRKDIR}/cmake-embed
 
 # Reuse the selected SDK and upstream's complete MI_OVERRIDE=OFF configuration.
@@ -44,7 +44,7 @@ post-build:
 .endif
 
 post-install:
-.if ${OPSYS} == "Darwin"
+.if defined(PLIST.embed)
 	${SETENV} ${INSTALL_ENV} DESTDIR=${DESTDIR:Q} cmake \
 	    --install ${_MIMALLOC_EMBED_BUILD:Q} --component mimalloc-embed
 .endif

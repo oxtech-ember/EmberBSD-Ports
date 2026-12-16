@@ -29,6 +29,26 @@ class OverrideTest(unittest.TestCase):
             self.assertEqual(tomllib.loads(output.read_text()), {
                 'mimalloc_sys2': {'rustc-link-lib': ['dylib=mimalloc'],
                                   'rustc-link-search': [str(root)]}})
+    def test_libmimalloc_sys(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            lib = root / 'lib'
+            lib.mkdir()
+            (lib / 'libmimalloc.so').touch()
+            path = root / 'override.toml'
+            with self.assertRaisesRegex(ValueError, 'links name'):
+                module.write_override(lib, path, links='invalid')
+            with self.assertRaisesRegex(ValueError, 'headers'):
+                module.write_override(lib, path, links='mimalloc')
+            self.assertFalse(path.exists())
+            (root / 'include').mkdir()
+            (root / 'include/mimalloc.h').touch()
+            module.write_override(lib, path, links='mimalloc')
+            self.assertEqual(tomllib.loads(path.read_text()), {
+                'mimalloc': {'rustc-link-lib': ['dylib=mimalloc'],
+                             'rustc-link-search': [str(lib)],
+                             'INCLUDE_DIR': str(root / 'include')}})
+
     def test_reject_relative_directory(self):
         with self.assertRaises(ValueError):
             module.write_override(Path('relative'), Path('unused'))

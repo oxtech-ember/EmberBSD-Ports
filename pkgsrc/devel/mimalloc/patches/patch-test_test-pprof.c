@@ -5,7 +5,7 @@ Origin: EmberBSD (AI-assisted).
 
 --- test/test-pprof.c.orig
 +++ test/test-pprof.c
-@@ -618,9 +618,11 @@
+@@ -623,9 +623,11 @@
  
        pthread_t threads[MI_TEST_PPROF_THREAD_COUNT];
        thread_arg_t args[MI_TEST_PPROF_THREAD_COUNT];
@@ -17,7 +17,7 @@ Origin: EmberBSD (AI-assisted).
        }
  
        // take a few snapshots while the threads are still running
-@@ -629,7 +631,7 @@
+@@ -634,7 +636,7 @@
          mi_profiler_snapshot(prof);
        }
  

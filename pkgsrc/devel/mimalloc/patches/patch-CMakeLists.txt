@@ -5,8 +5,9 @@ Origin: EmberBSD (AI-assisted).
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -1408,7 +1408,9 @@
-   endif()
+@@ -1512,9 +1512,11 @@
+     endif()
+   endforeach()
  
 -  # Rust crate tests (only if `cargo` is available)
 -  find_program(MI_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin")
@@ -18,7 +19,8 @@ Origin: EmberBSD (AI-assisted).
 +  if(MI_CARGO_COMMAND AND NOT (CMAKE_CROSSCOMPILING OR MI_DEBUG_TSAN OR MI_DEBUG_UBSAN OR (MI_TRACK STREQUAL "ASAN")))
      message(STATUS "Add Rust crate tests (using ${MI_CARGO})")
      set(mi_cargo_args test --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/contrib/rust/Cargo.toml"
-@@ -1438,7 +1442,7 @@
+                            --target-dir "${CMAKE_CURRENT_BINARY_DIR}/rust" "$<IF:$<CONFIG:Debug>,--features=debug,--release>")
+@@ -1536,12 +1538,12 @@
        list(APPEND mi_cargo_args --lib --tests)
        list(APPEND mi_cargo_env "CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=${CMAKE_CURRENT_SOURCE_DIR}/cmake/mte-run.sh")
      endif()
@@ -26,8 +28,14 @@ Origin: EmberBSD (AI-assisted).
 +    add_test(NAME test-rust COMMAND ${MI_CARGO} ${mi_cargo_args} ${MI_CARGO_OPTIONS})
      set_tests_properties(test-rust PROPERTIES ENVIRONMENT "${mi_cargo_env}")
    endif()
- endif()
-@@ -1457,3 +1461,12 @@
+ 
+   # Swift package test (only if `swift` 6.2 or later is available); `swift run` cannot sign for MTE on macOS
+-  find_program(MI_SWIFT swift)
++  set(MI_SWIFT "" CACHE FILEPATH "Swift from the selected SDK for explicit tests")
+   if(MI_SWIFT AND NOT (WIN32 OR mi_test_mte_sign OR CMAKE_CROSSCOMPILING OR MI_DEBUG_UBSAN OR (MI_TRACK STREQUAL "ASAN")))
+     execute_process(COMMAND ${MI_SWIFT} --version OUTPUT_VARIABLE mi_swift_version ERROR_QUIET)
+     string(REGEX MATCH "Swift version ([0-9]+\\.[0-9]+)" mi_swift_version "${mi_swift_version}")
+@@ -1600,3 +1602,12 @@
      target_compile_definitions(mimalloc-obj PRIVATE MI_MALLOC_OVERRIDE)
    endif()
  endif()

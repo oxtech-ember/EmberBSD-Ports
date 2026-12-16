@@ -1,19 +1,20 @@
 # Shared mimalloc allocator
 
-This recipe updates the pinned pkgsrc mimalloc provider to upstream 3.7.1.
+This recipe updates the pinned pkgsrc mimalloc provider to upstream 3.7.2.
 It keeps the C API, shared library major version 3 and upstream tests. The
-source is the official [v3.7.1 release](https://github.com/microsoft/mimalloc/releases/tag/v3.7.1),
+source is the official [v3.7.2 release](https://github.com/microsoft/mimalloc/releases/tag/v3.7.2),
 with the archive checksums in `distinfo`.
 
 `PKG_OPTIONS.mimalloc` supports `malloc-override`, enabled by default to preserve
 the existing package behavior. It selects `MI_OVERRIDE=ON`. The explicit
 `-malloc-override` configuration selects `MI_OVERRIDE=OFF`, retaining the
 `mi_*` API without replacing the process's ordinary malloc/free entry points.
-Darwin packages also install `libmimalloc-embed.3.dylib` from the same source
-using `MI_OVERRIDE=OFF`. Plugins include `embedding.mk` and link the selected
-`MIMALLOC_EMBED_LIBRARY`. The separate install name lets them coexist with
-clients of the default library. On other platforms that interface selects
-the provider configured with `-malloc-override`.
+Darwin and NetBSD packages also build `libmimalloc-embed` from the same source
+with `MI_OVERRIDE=OFF`. Include `embedding.mk` and link `MIMALLOC_EMBED_LIBRARY`
+when the application must keep its process allocator. Open CAD Studio and
+Node.js extensions can then share a package with Mold. The two libraries
+have different install names. Other systems need a provider configured
+with `-malloc-override`.
 
 The `dynamic-tls` option selects `MI_TLS_MODEL=LOCAL_DYNAMIC` for libraries
 loaded after startup. The default preserves upstream's `DEFAULT` selection.
@@ -93,7 +94,7 @@ Replay the actual optimized CMake commands and its pkgsrc wrapper configuration:
 
 ```sh
 python3 -B -I -S pkgsrc/devel/mimalloc/tests/pprof-noinline.py \
-  --source /absolute/mimalloc-3.7.0 --build /absolute/cmake-pkgsrc-build \
+  --source /absolute/mimalloc-3.7.2 --build /absolute/cmake-pkgsrc-build \
   --wrapper-config /absolute/pkgsrc-work/.cwrapper/config --work /absolute/new-check
 ```
 
