@@ -94,7 +94,10 @@ post-install:
 .include "../../devel/cmake/build.mk"
 .include "../../archivers/lz4/buildlink3.mk"
 .include "../../archivers/minizip-ng/buildlink3.mk"
+# Boost.Regex is header-only. Keep the CMake metadata on the build side.
+BUILDLINK_DEPMETHOD.boost-libs= build
 .include "../../devel/boost-libs/buildlink3.mk"
+.include "../../devel/libprisma/buildlink3.mk"
 .include "../../devel/cppgir/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
 .include "../../devel/kf6-kcoreaddons/buildlink3.mk"
@@ -107,6 +110,8 @@ post-install:
 .include "../../net/tde2e/buildlink3.mk"
 .include "../../net/tg_owt/buildlink3.mk"
 .include "../../devel/xxhash/buildlink3.mk"
+.include "../../devel/zlib/buildlink3.mk"
+.include "../../parallel/hwloc/buildlink3.mk"
 .include "../../graphics/qr-code-generator/buildlink3.mk"
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
 .include "../../multimedia/ffmpeg9/buildlink3.mk"

@@ -1,0 +1,2 @@
+libprisma highlights source code with Prism language grammars and Boost.Regex.
+Applications can supply their own grammar data or load the installed data set.

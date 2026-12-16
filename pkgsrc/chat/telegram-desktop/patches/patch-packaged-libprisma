@@ -1,0 +1,43 @@
+# Use the shared Ports provider. Keep the spell checker grammar resource.
+# Origin: EmberBSD (AI-assisted).
+--- Telegram/cmake/lib_prisma.cmake.orig
++++ Telegram/cmake/lib_prisma.cmake
+@@ -5,31 +5,10 @@
+ # https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ 
+-add_library(lib_prisma STATIC)
+-init_target(lib_prisma)
+-
+-add_library(desktop-app::lib_prisma ALIAS lib_prisma)
+-
+-set(prisma_loc ${third_party_loc}/libprisma/libprisma)
+-
+-nice_target_sources(lib_prisma ${prisma_loc}
+-PRIVATE
+-    Highlight.cpp
+-    Highlight.h
+-    LanguageTree.cpp
+-    LanguageTree.h
+-    SyntaxHighlighter.cpp
+-    SyntaxHighlighter.h
+-    TokenList.cpp
+-    TokenList.h
+-    UnicodeEscapes.h
++find_path(PRISMA_INCLUDE_DIR SyntaxHighlighter.h PATH_SUFFIXES libprisma REQUIRED)
++find_library(PRISMA_LIBRARY NAMES prisma REQUIRED)
++add_library(desktop-app::lib_prisma STATIC IMPORTED GLOBAL)
++set_target_properties(desktop-app::lib_prisma PROPERTIES
++    IMPORTED_LOCATION "${PRISMA_LIBRARY}"
++    INTERFACE_INCLUDE_DIRECTORIES "${PRISMA_INCLUDE_DIR}"
++    INTERFACE_LINK_LIBRARIES desktop-app::external_boost_regex
+ )
+-
+-target_include_directories(lib_prisma
+-PUBLIC
+-    ${prisma_loc}
+-)
+-
+-target_link_libraries(lib_prisma
+-PRIVATE
+-    desktop-app::external_boost_regex
+-)

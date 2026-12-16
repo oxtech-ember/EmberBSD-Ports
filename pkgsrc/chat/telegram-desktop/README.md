@@ -15,6 +15,10 @@ Review the [WebRTC component notices](../../net/tg_owt/files/tg-owt-third-party)
 before building from source. If you accept these terms, add
 `ACCEPTABLE_LICENSES+= tg-owt-third-party` to the build profile.
 WebRTC uses the shared Cisco SFrame and dav1d packages.
+The client links the Ports libprisma archive. It embeds the grammar data from
+the spell checker, which differs from the default libprisma data set.
+The headers, generators and static libraries stay in the build environment.
+The installed client uses the shared libraries from its runtime dependencies.
 
 Use `devel/tdesktop-rust` for speech recognition, language detection, Markdown,
 math, animation and wallet bindings. Its single static archive supplies one Rust

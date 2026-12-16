@@ -1,0 +1,8 @@
+@comment $NetBSD$
+include/libprisma/Highlight.h
+include/libprisma/LanguageTree.h
+include/libprisma/SyntaxHighlighter.h
+include/libprisma/TokenList.h
+lib/libprisma.a
+share/libprisma/grammars.dat
+share/licenses/libprisma/LICENSE
