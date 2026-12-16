@@ -35,7 +35,9 @@ with tempfile.TemporaryDirectory(prefix='boost-patch-order-') as tmp:
                            input=''.join(selected), text=True, check=True)
         if rel == target:
             found = True
-            break
     if not found:
         raise SystemExit('Boost export patch missing')
+    libs = (tree / 'devel/boost-libs/PLIST').read_text()
+    assert 'libboost_container' not in libs, 'Boost.Container is header-only'
+    assert 'boost_container-config.cmake' in libs, 'Keep the CMake interface target'
 print('PASS: selected Boost patches apply in export order without fuzz')
