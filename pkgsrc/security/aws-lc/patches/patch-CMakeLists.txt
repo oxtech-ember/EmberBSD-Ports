@@ -1,0 +1,19 @@
+$NetBSD$
+
+Generate target bindings during the normal parallel build. The nested
+install-time build loses the selected make flags and ignores failures.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -605,10 +605,6 @@
+     ${_rust_prefix_arg}
+     ${_rust_ssl_arg}
+   )
+-
+-  # Install the generated Rust bindings.
+-  # The rust_bindings target is not part of ALL, so we build it on-demand during install.
+-  install(CODE "execute_process(COMMAND \"${CMAKE_COMMAND}\" --build \"${CMAKE_BINARY_DIR}\" --target rust_bindings)")
+ 
+   install(
+     FILES "${CMAKE_CURRENT_BINARY_DIR}/rust/aws_lc_bindings.rs"

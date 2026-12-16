@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (aws-lc-5.18.0.tar.gz) = 4bca68b9ae7984b34775603b2a45489510b25b34e123cc50904b7350932c5e0f
+SHA512 (aws-lc-5.18.0.tar.gz) = 4a6161dae45fd6944c5d200f39e245dd5f5ab5ef49e616078389bf63e8f4ec6adaa39531d74e44c7f021dc0f7c0c4c1dc7d199d36dcf62737eb7e1ec48ac1e91
+Size (aws-lc-5.18.0.tar.gz) = 156639272 bytes
+SHA1 (patch-CMakeLists.txt) = 3fd4b426e537a3c29466846be771768e0347e930
+SHA1 (patch-cmake_rust__bindings.cmake) = 7bd1b2a0468e564f0ab91c0aecb904aa551b7202
