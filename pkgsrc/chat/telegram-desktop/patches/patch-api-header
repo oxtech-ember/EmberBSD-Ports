@@ -1,0 +1,50 @@
+# Keep release credentials out of CMake arguments and compiler commands.
+# Origin: EmberBSD (AI-assisted).
+--- Telegram/cmake/telegram_options.cmake.orig
++++ Telegram/cmake/telegram_options.cmake
+@@ -16,3 +16,7 @@
+ 
+-if (TDESKTOP_API_ID STREQUAL "0" OR TDESKTOP_API_HASH STREQUAL "")
++if (TDESKTOP_PACKAGED_API)
++    if (TDESKTOP_API_TEST OR NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/SourceFiles/telegram_api_private.h")
++        message(FATAL_ERROR "Expected a private distributor API header and test mode disabled.")
++    endif()
++elseif (TDESKTOP_API_ID STREQUAL "0" OR TDESKTOP_API_HASH STREQUAL "")
+     message(FATAL_ERROR
+--- Telegram/CMakeLists.txt.orig
++++ Telegram/CMakeLists.txt
+@@ -3226,12 +3226,15 @@
+ 
+ target_include_directories(Telegram PRIVATE ${src_loc})
+ 
+-target_compile_definitions(Telegram
+-PRIVATE
+-    TDESKTOP_API_ID=${TDESKTOP_API_ID}
+-    TDESKTOP_API_HASH=${TDESKTOP_API_HASH}
+-    G_LOG_DOMAIN="Telegram"
+-)
++target_compile_definitions(Telegram PRIVATE G_LOG_DOMAIN="Telegram")
++if (TDESKTOP_PACKAGED_API)
++    target_compile_definitions(Telegram PRIVATE TDESKTOP_PACKAGED_API)
++else()
++    target_compile_definitions(Telegram PRIVATE
++        TDESKTOP_API_ID=${TDESKTOP_API_ID}
++        TDESKTOP_API_HASH=${TDESKTOP_API_HASH}
++    )
++endif()
+ 
+ get_property(is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+ if (APPLE
+--- Telegram/SourceFiles/config.h.orig
++++ Telegram/SourceFiles/config.h
+@@ -41,6 +41,10 @@
+ 
+ 	return gGuidStr;
+ }
++
++#ifdef TDESKTOP_PACKAGED_API
++#include "telegram_api_private.h"
++#endif
+ 
+ #if defined TDESKTOP_API_ID && defined TDESKTOP_API_HASH
+ 

@@ -1,7 +1,7 @@
 # Origin: desktop-app and wallet-engine contributors.
 DISTNAME= wallet-engine-0.0.7
 PKGNAME= tdesktop-rust-0.1.0
-PKGREVISION= 3
+PKGREVISION= 4
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=i582/}
 GITHUB_PROJECT= wallet-engine
@@ -9,16 +9,35 @@ GITHUB_TAG= e59e0d89d7ee90c388bf36e3334c5b276f396697
 SITES.wallet-engine-0.0.7.tar.gz= -https://github.com/i582/wallet-engine/archive/${GITHUB_TAG}.tar.gz
 DISTFILES= wallet-engine-0.0.7.tar.gz tlottie-1.0.6.tar.gz
 SITES.tlottie-1.0.6.tar.gz= -https://github.com/dkaraush/tlottie/archive/refs/tags/v1.0.6.tar.gz
+_REV.tinyasr= e034289132667fa8e87dd8d474a4dc59d447b2dc
+# Use the revision with the GPL declaration and the same C API.
+_REV.tinylid= 64739ceb84a49d2b57bf2b017ac5a70cb6659a4f
+_REV.tmarkdown= dd7cf4866be733acc1e22becc257143f4720c198
+_REV.tmath= 07d318749f99f6fb876d94191fb816595eb32eb3
+.for component owner in tinyasr dkaraush tinylid dkaraush tmarkdown desktop-app tmath desktop-app
+DISTFILES+= ${component}-${_REV.${component}}.tar.gz
+SITES.${component}-${_REV.${component}}.tar.gz= -https://codeload.github.com/${owner}/${component}/tar.gz/${_REV.${component}}
+.endfor
+# Use the binding changes from the same desktop-app patch set as Telegram.
+_WALLET_PATCH_REV= 9fe617ab53d7699e9f7d39c6f6f4104b1b48e50b
+_WALLET_PATCH= wallet-engine-${_WALLET_PATCH_REV}.patch
+DISTFILES+= ${_WALLET_PATCH}
+SITES.${_WALLET_PATCH}= -https://raw.githubusercontent.com/desktop-app/patches/${_WALLET_PATCH_REV}/wallet-engine.patch
+EXTRACT_ONLY= ${DISTFILES:N*.patch}
 WRKSRC= ${WRKDIR}/wallet-engine-${GITHUB_TAG}
 HOMEPAGE= https://github.com/i582/wallet-engine
 COMMENT= Single Rust archive and bindings for desktop-app consumers
-LICENSE= mit AND apache-2.0 AND modified-bsd AND mpl-2.0 AND unicode-v3
+LICENSE= gnu-gpl-v3 AND ofl-v1.1 AND mit AND apache-2.0 AND modified-bsd AND mpl-2.0 AND unicode-v3
 USE_LANGUAGES= c c++
 USE_TOOLS+= bsdtar
 RUST_REQ= 1.100.1
 EMBER_CARGO_PATCH_SET= yes
 CARGO_WRKSRC= ${WRKDIR}/provider
 INSTALLATION_DIRS= lib lib/pkgconfig include/tlottie include/wallet_engine share/licenses/tdesktop-rust
+_SPEECH_AND_TEXT= tinyasr tinylid tmarkdown tmath
+.for component in ${_SPEECH_AND_TEXT}
+INSTALLATION_DIRS+= include/${component} share/licenses/tdesktop-rust/${component}
+.endfor
 GENERATE_PLIST+= cd ${DESTDIR}${PREFIX}; ${FIND} share/licenses/tdesktop-rust -type f -print | ${SORT};
 TOOL_DEPENDS+= uniffi-bindgen-cpp>=0.9.0:../../devel/uniffi-bindgen-cpp
 
@@ -36,6 +55,9 @@ PKG_FAIL_REASON+= "Select an existing shared Rust target std for this ABI"
 .endif
 
 post-extract:
+.for component in ${_SPEECH_AND_TEXT}
+	${LN} -s ${WRKDIR}/${component}-${_REV.${component}} ${WRKDIR}/${component}
+.endfor
 	${MKDIR} ${CARGO_WRKSRC}/src
 	${CP} ${FILESDIR}/Cargo.toml ${FILESDIR}/Cargo.lock ${CARGO_WRKSRC}/
 	${CP} ${FILESDIR}/lib.rs ${CARGO_WRKSRC}/src/lib.rs
@@ -67,8 +89,8 @@ post-extract:
 
 # Both patches belong to this shared source owner. Preserve upstream attribution.
 post-patch:
-	cd ${WRKSRC} && ${EMBER_CARGO_PREFIX}/bin/gpatch -p1 < ${FILESDIR}/desktop-app-wallet-engine.patch
-	cd ${WRKSRC} && ${EMBER_CARGO_PREFIX}/bin/gpatch -p1 < ${FILESDIR}/wallet-ton-migration.patch
+	cd ${WRKSRC} && ${EMBER_CARGO_PREFIX}/bin/gpatch --fuzz=0 -p1 < ${_DISTDIR}/${_WALLET_PATCH}
+	cd ${WRKSRC} && ${EMBER_CARGO_PREFIX}/bin/gpatch --fuzz=0 -p1 < ${FILESDIR}/wallet-ton-migration.patch
 
 # Generate bindings from the target archive with the selected native tool.
 do-build:
@@ -108,6 +130,14 @@ do-install:
 	target=${EMBER_CARGO_TARGET:Q}; if [ -z "$$target" ]; then target=`${EMBER_CARGO_PREFIX}/bin/rustc -vV | ${SED} -n 's/^host: //p'`; fi; \
 	    ${INSTALL_DATA} ${EMBER_CARGO_OUTPUT}/$$target/release/libtdesktop_rust.a ${DESTDIR}${PREFIX}/lib/
 	printf 'prefix=%s\nlibdir=$${prefix}/lib\nincludedir=$${prefix}/include\n\nName: tdesktop-rust\nDescription: Combined desktop Rust provider\nVersion: 0.1.0\nLibs: -L$${libdir} -ltdesktop_rust\nLibs.private: %s\nCflags: -I$${includedir}\n' ${PREFIX:Q} "`${CAT} ${WRKDIR}/native-static-libs`" > ${DESTDIR}${PREFIX}/lib/pkgconfig/tdesktop-rust.pc
+.for component in ${_SPEECH_AND_TEXT}
+	${INSTALL_DATA} ${WRKDIR}/${component}/include/${component}.h ${DESTDIR}${PREFIX}/include/${component}/
+	${INSTALL_DATA} ${WRKDIR}/${component}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/tdesktop-rust/${component}/
+.endfor
+.for component in tmath tmarkdown
+	${INSTALL_DATA} ${WRKDIR}/${component}/NOTICE ${DESTDIR}${PREFIX}/share/licenses/tdesktop-rust/${component}/
+.endfor
+	cd ${WRKDIR}/tmath/replay && ${TOOLBASE}/bin/bsdtar -cf - . | ${TOOLBASE}/bin/bsdtar -xf - -C ${DESTDIR}${PREFIX}/include/tmath/
 	${INSTALL_DATA} ${WRKDIR}/tlottie/include/tlottie.h ${DESTDIR}${PREFIX}/include/tlottie/
 	${INSTALL_DATA} ${WRKDIR}/bindings/wallet_engine.hpp ${WRKDIR}/bindings/wallet_engine.cpp ${WRKDIR}/bindings/wallet_engine_scaffolding.hpp ${DESTDIR}${PREFIX}/include/wallet_engine/
 	${INSTALL_DATA} ${WRKSRC}/LICENSE-APACHE ${WRKSRC}/LICENSE-MIT ${WRKDIR}/tlottie/LICENSE ${DESTDIR}${PREFIX}/share/licenses/tdesktop-rust/

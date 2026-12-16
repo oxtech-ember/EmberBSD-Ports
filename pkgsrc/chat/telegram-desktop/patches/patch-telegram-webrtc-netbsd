@@ -2,7 +2,20 @@
 # Origin: EmberBSD.
 --- Telegram/lib_webrtc/CMakeLists.txt.orig
 +++ Telegram/lib_webrtc/CMakeLists.txt
-@@ -67,6 +67,11 @@
+@@ -38,12 +38,6 @@
+ 
+     webrtc/platform/linux/webrtc_environment_linux.cpp
+     webrtc/platform/linux/webrtc_environment_linux.h
+-    webrtc/platform/linux/webrtc_loopback_adm_linux.cpp
+-    webrtc/platform/linux/webrtc_loopback_adm_linux.h
+-    webrtc/platform/linux/webrtc_loopback_capture_linux.cpp
+-    webrtc/platform/linux/webrtc_loopback_capture_linux.h
+-    webrtc/platform/linux/webrtc_system_audio_capture_linux.cpp
+-    webrtc/platform/linux/webrtc_system_audio_capture_linux.h
+     webrtc/platform/mac/webrtc_environment_mac.h
+     webrtc/platform/mac/webrtc_environment_mac.mm
+     webrtc/platform/mac/webrtc_loopback_adm_mac.h
+@@ -69,7 +63,21 @@
      PRIVATE
          WEBRTC_MAC
      )
@@ -12,5 +25,15 @@
 +        WEBRTC_NETBSD
 +    )
  elseif (LINUX)
++    nice_target_sources(lib_webrtc ${src_loc}
++    PRIVATE
++        webrtc/platform/linux/webrtc_loopback_adm_linux.cpp
++        webrtc/platform/linux/webrtc_loopback_adm_linux.h
++        webrtc/platform/linux/webrtc_loopback_capture_linux.cpp
++        webrtc/platform/linux/webrtc_loopback_capture_linux.h
++        webrtc/platform/linux/webrtc_system_audio_capture_linux.cpp
++        webrtc/platform/linux/webrtc_system_audio_capture_linux.h
++    )
      target_compile_definitions(lib_webrtc
      PRIVATE
+         WEBRTC_LINUX

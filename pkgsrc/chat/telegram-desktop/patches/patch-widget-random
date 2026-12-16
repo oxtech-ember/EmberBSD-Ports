@@ -1,0 +1,18 @@
+# Use the NetBSD libc random source for desktop widgets.
+# Origin: EmberBSD (AI-assisted).
+--- Telegram/ThirdParty/widget-sandbox/packages/desktop/sandbox/src/engine_platform.cpp.orig
++++ Telegram/ThirdParty/widget-sandbox/packages/desktop/sandbox/src/engine_platform.cpp
+@@ -11,5 +11,5 @@
+ #define TW_TSC 1
+ #endif
+-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__ANDROID__)
++#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__ANDROID__)
+ #include <stdlib.h>
+ #include <time.h>
+@@ -165,5 +165,5 @@
+ 
+ void randomBytes(uint8_t* buf, size_t n) {
+-#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__ANDROID__)
++#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__ANDROID__)
+     arc4random_buf(buf, n);
+ #elif defined(__linux__)

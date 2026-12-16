@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: CC0-1.0. Origin: EmberBSD (AI-assisted). -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#163b51"/>
+  <path fill="#ff995d" d="M24 22h22a9 9 0 0 1 9 9v19l-9-5H24z"/>
+  <path fill="#f7fafb" d="M17 13h20a8 8 0 0 1 8 8v9a8 8 0 0 1-8 8H21L9 46V21a8 8 0 0 1 8-8z"/>
+  <path stroke="#163b51" stroke-width="4" stroke-linecap="round" d="M18 22h18m-18 7h12"/>
+</svg>

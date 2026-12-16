@@ -895,3 +895,285 @@
 +++ b/resources/ton_wallet_code/wallet_trampoline.code
 @@ -0,0 +1 @@
 +te6ccgEBAQEAGgAAMP8AIJgh10mDCLnyQN+Ahfgz0O0eIO1T2Q==
+--- a/src/block_tlb/state_init.rs
++++ b/src/block_tlb/state_init.rs
+@@ -4,11 +4,21 @@
+ use crate::ton_core::types::tlb_core::adapters::ConstLen;
+ use std::collections::HashMap;
+ use ton_core::TLB;
+-use ton_core::cell::{TonCell, TonHash};
++use ton_core::bail_ton_core_data;
++use ton_core::cell::{CellBuilder, CellParser, TonCell, TonHash};
+ use ton_core::errors::TonCoreError;
+ use ton_core::traits::tlb::TLB;
+ use ton_core::types::TonAddress;
+ use ton_core::types::tlb_core::TLBRef;
++
++/// Libraries a `StateInit` may carry when it is written.
++///
++/// Reading is bound by the dictionary walk budget alone, chain data is parsed whatever it
++/// carries. Writing builds the dictionary again from the parsed map, a new cell tree per
++/// entry (about 3.7 KB and 3.4 us each), and a wallet request attaches a caller-supplied
++/// `StateInit` to each of up to 255 messages: a 97-byte dictionary of shared cells would be
++/// written back as 32768 entries per message. A deployment carries none, rarely a few.
++pub const STATE_INIT_MAX_WRITTEN_LIBS: usize = 16;
+ 
+ // https://github.com/ton-blockchain/ton/blob/59a8cf0ae5c3062d14ec4c89a04fee80b5fd05c1/crypto/block/block.tlb#L281
+ #[derive(Debug, Clone, PartialEq, TLB)]
+@@ -18,8 +28,35 @@
+     pub tick_tock: Option<TickTock>,
+     pub code: Option<TLBRef<TonCell>>,
+     pub data: Option<TLBRef<TonCell>>,
+-    #[tlb(adapter = "TLBHashMapE::<DictKeyAdapterTonHash, DictValAdapterTLB<_>>::new(256)")]
++    #[tlb(adapter = "StateInitLibs")]
+     pub library: HashMap<TonHash, SimpleLib>,
++}
++
++/// `library:(HashmapE 256 SimpleLib)` that refuses to write more than the limit above.
++struct StateInitLibs;
++
++impl StateInitLibs {
++    fn dict() -> TLBHashMapE<DictKeyAdapterTonHash, DictValAdapterTLB<SimpleLib>> {
++        TLBHashMapE::new(256)
++    }
++
++    fn read(&self, parser: &mut CellParser) -> Result<HashMap<TonHash, SimpleLib>, TonCoreError> {
++        Self::dict().read(parser)
++    }
++
++    fn write(
++        &self,
++        builder: &mut CellBuilder,
++        libs: &HashMap<TonHash, SimpleLib>,
++    ) -> Result<(), TonCoreError> {
++        if libs.len() > STATE_INIT_MAX_WRITTEN_LIBS {
++            bail_ton_core_data!(
++                "StateInit with {} libraries can't be written: limit is {STATE_INIT_MAX_WRITTEN_LIBS}",
++                libs.len()
++            );
++        }
++        Self::dict().write(builder, libs)
++    }
+ }
+ 
+ #[derive(Debug, Clone, PartialEq, TLB)]
+--- a/src/tlb_adapters/bin_tree.rs
++++ b/src/tlb_adapters/bin_tree.rs
+@@ -1,5 +1,6 @@
+ use crate::block_tlb::ShardPfx;
+ use crate::tlb_adapters::DictValAdapter;
++use crate::tlb_adapters::node_budget::WalkBudget;
+ use std::collections::HashMap;
+ use std::marker::PhantomData;
+ use ton_core::bail_ton_core_data;
+@@ -23,8 +24,10 @@
+     }
+ 
+     pub fn read(parser: &mut CellParser) -> Result<HashMap<ShardPfx, VA::ValType>, TonCoreError> {
++        // the depth limit alone leaves 2^60 paths over cells that share subtrees
++        let budget = WalkBudget::enter();
+         let mut val = HashMap::new();
+-        Self::read_impl(parser, ShardPfx::default(), &mut val)?;
++        Self::read_impl(parser, ShardPfx::default(), &mut val, &budget)?;
+         Ok(val)
+     }
+ 
+@@ -32,7 +35,9 @@
+         parser: &mut CellParser,
+         cur_key: ShardPfx,
+         cur_val: &mut HashMap<ShardPfx, VA::ValType>,
++        budget: &WalkBudget,
+     ) -> Result<(), TonCoreError> {
++        budget.visit_node()?;
+         if cur_key.bits_len > TON_MAX_SPLIT_DEPTH as u32 {
+             bail_ton_core_data!("[read] BinTree depth exceeded: {} > {TON_MAX_SPLIT_DEPTH}", cur_key.bits_len);
+         }
+@@ -46,13 +51,23 @@
+             value: cur_key.value,
+             bits_len: new_bits_len,
+         };
+-        Self::read_impl(&mut parser.read_next_ref()?.parser(), left_key, cur_val)?;
++        Self::read_impl(
++            &mut parser.read_next_ref()?.parser(),
++            left_key,
++            cur_val,
++            budget,
++        )?;
+ 
+         let right_key = ShardPfx {
+             value: cur_key.value | (1 << (64 - new_bits_len)),
+             bits_len: new_bits_len,
+         };
+-        Self::read_impl(&mut parser.read_next_ref()?.parser(), right_key, cur_val)?;
++        Self::read_impl(
++            &mut parser.read_next_ref()?.parser(),
++            right_key,
++            cur_val,
++            budget,
++        )?;
+         Ok(())
+     }
+ 
+--- a/src/tlb_adapters/dict/data_parser.rs
++++ b/src/tlb_adapters/dict/data_parser.rs
+@@ -2,6 +2,7 @@
+ 
+ use super::label_type::DictLabelType;
+ use crate::tlb_adapters::DictValAdapter;
++use crate::tlb_adapters::node_budget::WalkBudget;
+ use num_bigint::BigUint;
+ use num_traits::One;
+ use ton_core::bail_ton_core_data;
+@@ -32,7 +33,8 @@
+         self.cur_key_prefix = BigUint::one();
+ 
+         let mut result = HashMap::new();
+-        self.parse_impl::<VA>(parser, &mut result)?;
++        let budget = WalkBudget::enter();
++        self.parse_impl::<VA>(parser, &mut result, &budget)?;
+         Ok(result)
+     }
+ 
+@@ -40,11 +42,15 @@
+         &mut self,
+         parser: &mut CellParser,
+         dst: &mut HashMap<BigUint, VA::ValType>,
++        budget: &WalkBudget,
+     ) -> Result<(), TonCoreError> {
++        budget.visit_node()?;
+         // will rollback prefix to original value at the end of the function
+         let origin_key_prefix_len = self.cur_key_prefix.bits();
+ 
+-        let remaining = self.key_bits_len - (origin_key_prefix_len as usize - 1);
++        let Some(remaining) = self.key_bits_len.checked_sub(origin_key_prefix_len as usize - 1) else {
++            bail_ton_core_data!("dictionary prefix exceeds the key width");
++        };
+         let len_bits = (usize::BITS - remaining.leading_zeros()) as usize;
+         let (prefix_len, repeated_bit) = match self.detect_label_type(parser)? {
+             DictLabelType::Same => {
+@@ -77,11 +83,11 @@
+         } else {
+             let left_ref = parser.read_next_ref()?;
+             self.cur_key_prefix <<= 1;
+-            self.parse_impl::<VA>(&mut left_ref.parser(), dst)?;
++            self.parse_impl::<VA>(&mut left_ref.parser(), dst, budget)?;
+ 
+             let right_ref = parser.read_next_ref()?;
+             self.cur_key_prefix += BigUint::one();
+-            self.parse_impl::<VA>(&mut right_ref.parser(), dst)?;
++            self.parse_impl::<VA>(&mut right_ref.parser(), dst, budget)?;
+         }
+         self.cur_key_prefix >>= self.cur_key_prefix.bits() - origin_key_prefix_len;
+         Ok(())
+--- /dev/null
++++ b/src/tlb_adapters/node_budget.rs
+@@ -0,0 +1,100 @@
++//! Work bound for the recursive readers of untrusted cell trees (`Hashmap`, `BinTree`).
++//!
++//! Cells form a DAG: a few dozen cells whose two references point at the same child
++//! describe a tree with 2^depth distinct paths. A reader that follows every path has to
++//! bound its own work, the size of the BoC it was given bounds nothing.
++
++use std::cell::Cell;
++use ton_core::bail_ton_core_data;
++use ton_core::errors::TonCoreError;
++
++/// Nodes (forks and leaves) that one outermost read may visit, dictionaries nested in its
++/// values included. A complete 15-bit dictionary (the widest key space of the fixed-size
++/// dictionaries in a transaction, `out_msgs`) has 2^16 - 1 nodes.
++pub(crate) const MAX_WALK_NODES: usize = 1 << 16;
++
++thread_local! {
++    // (reads active on this thread, nodes left for the outermost of them)
++    static WALK: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
++}
++
++/// Scope of one read. A read started inside another one (a dictionary in a dictionary
++/// value) draws from the budget of the outermost read, so nesting can't multiply it.
++pub(crate) struct WalkBudget(());
++
++impl WalkBudget {
++    pub(crate) fn enter() -> Self {
++        WALK.with(|walk| {
++            let (depth, left) = walk.get();
++            walk.set(if depth == 0 {
++                (1, MAX_WALK_NODES)
++            } else {
++                (depth + 1, left)
++            });
++        });
++        Self(())
++    }
++
++    /// Accounts one visited node, fails when the budget of the outermost read is spent.
++    pub(crate) fn visit_node(&self) -> Result<(), TonCoreError> {
++        WALK.with(|walk| {
++            let (depth, left) = walk.get();
++            let Some(left) = left.checked_sub(1) else {
++                bail_ton_core_data!(
++                    "Too many nodes on the paths of a dict: limit is {MAX_WALK_NODES}"
++                );
++            };
++            walk.set((depth, left));
++            Ok(())
++        })
++    }
++}
++
++impl Drop for WalkBudget {
++    fn drop(&mut self) {
++        WALK.with(|walk| {
++            let (depth, left) = walk.get();
++            walk.set((depth.saturating_sub(1), left));
++        });
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn spend(budget: &WalkBudget, nodes: usize) -> Result<(), TonCoreError> {
++        (0..nodes).try_for_each(|_| budget.visit_node())
++    }
++
++    #[test]
++    fn test_walk_budget_is_per_outermost_read() -> anyhow::Result<()> {
++        for _ in 0..2 {
++            let budget = WalkBudget::enter();
++            spend(&budget, MAX_WALK_NODES)?;
++            assert!(budget.visit_node().is_err());
++        }
++        Ok(())
++    }
++
++    #[test]
++    fn test_walk_budget_is_shared_with_nested_reads() -> anyhow::Result<()> {
++        let outer = WalkBudget::enter();
++        spend(&outer, MAX_WALK_NODES - 10)?;
++        {
++            let nested = WalkBudget::enter();
++            spend(&nested, 7)?;
++        }
++        {
++            let nested = WalkBudget::enter();
++            spend(&nested, 3)?;
++            assert!(nested.visit_node().is_err());
++        }
++        assert!(outer.visit_node().is_err());
++        drop(outer);
++
++        let next = WalkBudget::enter();
++        spend(&next, MAX_WALK_NODES)?;
++        Ok(())
++    }
++}
+--- a/src/tlb_adapters.rs
++++ b/src/tlb_adapters.rs
+@@ -1,5 +1,6 @@
+ mod bin_tree;
+ mod dict;
++mod node_budget;
+ 
+ pub use bin_tree::*;
+ pub use dict::*;

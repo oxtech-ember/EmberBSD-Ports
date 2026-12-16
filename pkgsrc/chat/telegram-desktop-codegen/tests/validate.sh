@@ -14,4 +14,7 @@ test -s "$out/lang/lang_auto.h"
 test -s "$out/emoji/emoji.h"
 "$tools/codegen_style" "-I$src/Telegram/lib_ui" "-I$src/Telegram/Resources" "-o$out/styles" "-t$out/styles/widgets_style" "-w$src/Telegram/lib_ui" "$src/Telegram/lib_ui/ui/widgets/widgets.style"
 test -s "$out/styles/style_widgets.h"
-echo 'PASS: native Telegram language, emoji and style generators'
+printf '%s\n' example пример > "$out/dictionary.txt"
+"$tools/zxcvbn_translit" "$out/dictionary.txt" "$out/transliterated.txt"
+test "$(cat "$out/transliterated.txt")" = "$(printf '%s\n' example primer)"
+echo 'PASS: native Telegram language, emoji, style and dictionary generators'

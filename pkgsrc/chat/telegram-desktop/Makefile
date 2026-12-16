@@ -4,7 +4,7 @@
 PKGNAME= telegram-desktop-${TDESKTOP_VERSION}
 
 HOMEPAGE=	https://desktop.telegram.org/
-COMMENT=	Telegram Desktop messaging client
+COMMENT=	Unofficial Telegram Desktop messaging client
 LICENSE=	gnu-gpl-v3
 
 # Keep the client and libfido2 on the same common OpenSSL provider.
@@ -27,13 +27,9 @@ CMAKE_CONFIGURE_ARGS+=	-DZXCVBN_NATIVE_DICTGEN=${TOOLBASE}/bin/zxcvbn-dictgen
 CMAKE_CONFIGURE_ARGS+=	-DZXCVBN_WORDS_DIR=${TOOLBASE}/share/zxcvbn
 TOOL_DEPENDS+=	qt6-qtshadertools-[0-9]*:../../graphics/qt6-qtshadertools
 CMAKE_CONFIGURE_ARGS+=	-DQSB_EXECUTABLE=${TOOLBASE}/qt6/bin/qsb
-TOOL_DEPENDS+=	telegram-desktop-codegen=${TDESKTOP_VERSION}:../../chat/telegram-desktop-codegen
+TOOL_DEPENDS+=	telegram-desktop-codegen-${TDESKTOP_VERSION}:../../chat/telegram-desktop-codegen
 CMAKE_CONFIGURE_ARGS+=	-DTDESKTOP_NATIVE_CODEGEN_DIR=${TOOLBASE}/libexec/telegram-desktop-codegen
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (!empty(EMBER_LLVM_CXX_STAGE:U) || !empty(EMBER_LLVM_CXX_SYSROOT:U))
-PKGREVISION= 1
-.endif
 
 # Upstream installs the desktop entry and resources for its non-Apple Unix
 # desktop branch.  Its CMake LINUX selector also covers the BSD targets.
@@ -62,18 +58,27 @@ CMAKE_CONFIGURE_ARGS+=	-DLINUX=ON
 # Credentials are configured externally; the upstream test identity is never
 # enabled implicitly and is unsuitable for deployed packages.
 .if ${TELEGRAM_API_TEST:Uno:tl} == "yes"
-CMAKE_CONFIGURE_ARGS+=	-DTDESKTOP_API_TEST=ON
+CMAKE_CONFIGURE_ARGS+=	-DTDESKTOP_API_TEST=ON -DTDESKTOP_PACKAGED_API=OFF
 # Upstream test credentials are restricted to local configure/build diagnostics.
 pre-install pre-package:
 	${ERROR_MSG} "TELEGRAM_API_TEST is for local diagnostics only"; ${FALSE}
+.elif !empty(TELEGRAM_API_FILE:U)
+PYTHON_FOR_BUILD_ONLY= tool
+.include "../../lang/python/tool.mk"
+CMAKE_CONFIGURE_ARGS+= -DTDESKTOP_API_TEST=OFF -DTDESKTOP_PACKAGED_API=ON
+_TG_API_HEADER= ${WRKSRC}/Telegram/SourceFiles/telegram_api_private.h
+_TG_API_TOOL= ${TOOL_PYTHONBIN} -IBS ${FILESDIR}/api-header.py ${TELEGRAM_API_FILE:Q} ${_TG_API_HEADER}
+pre-configure:
+	${_TG_API_TOOL}
+pre-install pre-package:
+	${_TG_API_TOOL} ${WRKSRC}/${CMAKE_BUILD_DIR}/CMakeCache.txt
 .else
-# Remove the release block after the packaged dependency graph is verified.
-BROKEN=		Telegram Desktop dependency integration is incomplete
-.  if defined(TELEGRAM_API_ID) && defined(TELEGRAM_API_HASH)
-CMAKE_CONFIGURE_ARGS+=	-DTDESKTOP_API_ID=${TELEGRAM_API_ID:Q}
-CMAKE_CONFIGURE_ARGS+=	-DTDESKTOP_API_HASH=${TELEGRAM_API_HASH:Q}
-.  endif
+BROKEN= Set TELEGRAM_API_FILE to a private file with a registered application identity
 .endif
+
+post-patch:
+	${CP} ${FILESDIR}/icons/chat.svg ${WRKSRC}/Telegram/Resources/art/
+	${CP} ${FILESDIR}/icons/tray_monochrome*.svg ${WRKSRC}/Telegram/Resources/icons/
 
 INSTALLATION_DIRS+= share/licenses/telegram-desktop
 post-install:
@@ -87,7 +92,6 @@ post-install:
 .include "../../devel/cmake/build.mk"
 .include "../../archivers/lz4/buildlink3.mk"
 .include "../../archivers/minizip-ng/buildlink3.mk"
-.include "../../devel/ada-url/buildlink3.mk"
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../devel/cppgir/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
@@ -101,7 +105,6 @@ post-install:
 .include "../../net/tde2e/buildlink3.mk"
 .include "../../net/tg_owt/buildlink3.mk"
 .include "../../devel/xxhash/buildlink3.mk"
-.include "../../graphics/microtex/buildlink3.mk"
 .include "../../graphics/qr-code-generator/buildlink3.mk"
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
 .include "../../multimedia/ffmpeg9/buildlink3.mk"
@@ -114,10 +117,7 @@ post-install:
 .include "../../security/libfido2/buildlink3.mk"
 .include "../../security/zxcvbn-c/buildlink3.mk"
 .include "../../security/openssl/buildlink3.mk"
-.include "../../textproc/cmark-gfm/buildlink3.mk"
 .include "../../textproc/cld3/buildlink3.mk"
 .include "../../textproc/hunspell/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
-.include "../../www/litehtml/buildlink3.mk"
-.include "../../lang/quickjs-ng/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

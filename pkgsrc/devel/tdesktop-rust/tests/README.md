@@ -10,6 +10,8 @@ no real account and no real wallet key.
 The RustCrypto secretbox/box vectors originate in crypto_secretbox and
 crypto_box upstream tests (MIT OR Apache-2.0). Tolk hashes and wallet addresses
 come from public donor wallet tests. The mnemonic is an upstream public fixture.
+The wallet test checks the write limit for StateInit libraries, unrestricted
+peer library counts, shared tree paths, and a fresh budget after a failed read.
 The C++ test exercises the generated package headers and static archive.
 
 `crypto-inout-features.rs` additionally exercises detached out-of-place

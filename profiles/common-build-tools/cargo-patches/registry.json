@@ -574,6 +574,10 @@
         "after": "412322e58f718d9ee1aa467450aaffba76360f17cc3a2af7395d31d7764bc7d5",
         "before": "950ac8f167b2b6917f96bfe1c0657077ddb2a72cfa7237984915225e657891e2"
       },
+      "src/block_tlb/state_init.rs": {
+        "before": "2593a809293828285631ba089283141371572cecd69cb18b72f2dce7cba033b6",
+        "after": "1b054f1d1ed65dac902bb5b77f77daa556241189f64a9b1722e45a007bc47f4c"
+      },
       "src/contracts/tep/metadata.rs": {
         "after": "69750a87625d588b9dbf81c27f9524cab7b3e173fb9e1e0cd4ba6c08a04b2072",
         "before": "8dd00cc9d777c7ccced4718b9f7727fed8c5896c1606fdfeb86085b8f694ba19"
@@ -581,6 +585,22 @@
       "src/errors.rs": {
         "after": "a3ddf06123d95689ca3b70dd62f58b69eaaf767bdf220d4e8a213274cfeb1790",
         "before": "89885feec576ae862a4c922d32dd6403135214ff44bcea1751a6bf57eb99d683"
+      },
+      "src/tlb_adapters.rs": {
+        "before": "756fde496e2611d73c2de73746295dd4c868799d530c268609b9a969089db71a",
+        "after": "171d02baf62e8cbb02d832e2fb36364d3b6a7ac9d830b874609a638b15008da7"
+      },
+      "src/tlb_adapters/bin_tree.rs": {
+        "before": "8afdf20de4c24b7da02b1733c9074995b06f46d10f67efffee65d24bb264fef2",
+        "after": "7caf6cb05634e1e1f16db812decc82c3988f3dd4944fed12f9b48b5e889c12f1"
+      },
+      "src/tlb_adapters/dict/data_parser.rs": {
+        "before": "1c910227631f0df62717aee0c16cad2546c3b762ac18d4e0539425906e6cbe28",
+        "after": "d521cd1fc0ea801303836c67177f27c5514e1866ceb652dcadd4d03f05dd03b4"
+      },
+      "src/tlb_adapters/node_budget.rs": {
+        "before": null,
+        "after": "293989a6b84076fbe3e579fc1a0fe5b314578111c16b936b13854aefd89937ab"
       },
       "src/ton_wallet.rs": {
         "after": "c59d06347c3a8ed2dd7174451800d74613b4b1dd3d5e05364c9378acc501477e",

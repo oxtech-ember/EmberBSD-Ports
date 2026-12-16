@@ -13,8 +13,9 @@ CMAKE_CONFIGURE_ARGS+= -DDESKTOP_APP_DISABLE_QT_PLUGINS=ON
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 PKG_FAIL_REASON+= "Telegram source generators require a native compiler"
-.endif
-.if ${OPSYS} == "Darwin"
+.elif ${OPSYS} == "Darwin"
+# The generators run from libexec/telegram-desktop-codegen in the host SDK.
+CMAKE_CONFIGURE_ARGS+= -DCMAKE_INSTALL_RPATH="@loader_path/../../lib;@loader_path/../../qt6/lib"
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_OBJC_COMPILER=${WRAPPER_CC}
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_OBJCXX_COMPILER=${WRAPPER_CXX}
 .endif

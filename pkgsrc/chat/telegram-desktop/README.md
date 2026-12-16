@@ -1,72 +1,60 @@
-# Telegram Desktop 7.4.4: package integration (diagnostic work in progress)
+# Telegram Desktop
 
-The upstream full-source archive `tdesktop-7.4.4-full.tar.gz` is released at
-https://github.com/telegramdesktop/tdesktop/releases/tag/v7.4.4 with SHA-256
-`b563b3a35a5589f70f317297aa8dc4f19da065c393c3ae663ae11841b5ab0891`.
-It contains third-party code and is not itself an assertion that dependencies
-are supplied by Ports. Its GPL-3.0 and component license notices must be retained.
+Build the client and the native generators from the same
+[7.5.3 source archive](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.3).
+The shared Makefile and distinfo select the source and patches for both recipes.
 
-The recipe must use the shared target Qt 6, FFmpeg, OpenSSL, Opus and other
-Ports libraries and native generators. `DESKTOP_APP_USE_PACKAGED` alone does
-not enforce this: several upstream CMake modules quietly fall back to bundled
-sources, while `cmark_gfm` and `microtex` always build copies. Local consumer patches
-select the common providers; the full exported graph still needs validation.
+## Build inputs
 
-The recipe selects common Ports providers for Qt 6, FFmpeg, OpenSSL, Opus,
-VPX, OpenH264, RNNoise, ADA URL, Boost, range-v3, expected, xxHash, GSL,
-QR generation, cmark-gfm, hunspell, CLD3, MicroTeX, TooManyCooks, tg_owt,
-tde2e, and the combined tdesktop-rust wallet and animation provider. The
-latter exports one target Rust archive and generated C++ bindings. Dependency
-resolution and independent host/target roles remain the responsibility of the
-shared Ports graph; amd64 and aarch64 remain in scope.
+Use the common Ports export and the SDK for the selected target.
+The native `chat/telegram-desktop-codegen` package provides the language,
+emoji, style and password dictionary generators. CppGir uses the target GIR
+files. The target uses Qt 6, FFmpeg, OpenSSL, tg_owt and tde2e from Ports.
 
-Native language, emoji, style and password-dictionary transliteration generators are provided by the sibling
-`chat/telegram-desktop-codegen` recipe from this same source and patch set.
-The cross build selects those host tools explicitly. All four native generators
-were run against the 7.4.4 inputs; the check verified ten generated files and
-the Cyrillic dictionary transliteration output. CppGir similarly uses a native
-generator and target headers and GIR data. Packaged-mode checks reject bundled
-fallbacks for the covered dependencies.
+Review the [WebRTC component notices](../../net/tg_owt/files/tg-owt-third-party)
+before building from source. If you accept these terms, add
+`ACCEPTABLE_LICENSES+= tg-owt-third-party` to the build profile.
+WebRTC uses the shared Cisco SFrame and dav1d packages.
 
-QuickJS uses the pinned TelegramMessenger fork through the shared
-`lang/quickjs-ng` provider, kept distinct from Bellard QuickJS. The Telegram
-consumer builds the widget-sandbox C shim and links the provider library; other
-platforms retain upstream's source build. The actual 7.4.4 CMake consumer and
-shim compiled and linked for the target. In the AArch64 runtime VM, the official
-sandbox and validator `.qbc` bundles initialized successfully and both rejected
-a mismatched source stamp. This runtime harness supplied no-op host hooks, so
-it did not exercise production host integrations.
+Use `devel/tdesktop-rust` for speech recognition, language detection, Markdown,
+math, animation and wallet bindings. Its single static archive supplies one Rust
+runtime. Its pkg-config file supplies the target system libraries. The component
+revisions follow the upstream preparation script. The tinylid revision includes
+the GPL declaration and has the same C header as the upstream pin.
 
-The vendored Twidget renderer also uses the shared `www/litehtml` provider and
-its system Gumbo dependency. Its updatable and initial parse paths both select
-`parse_mode::bounded_widget`. The actual bundled renderer compiled as both a
-Darwin arm64 object and an EmberBSD AArch64 object. The target Qt consumer and
-bounded-depth policy probe passed in the AArch64 VM.
+On NetBSD, the upstream `LINUX` variable selects the Unix desktop sources.
+The target OS stays NetBSD. WebRTC uses `WEBRTC_NETBSD`. Upstream enables the
+separate widget helper only on Linux, macOS and Windows. Keep its platform
+sandbox requirements when adding support for another OS.
 
-The full 7.4.4 AArch64 client build remains diagnostic work. This check does
-not establish messaging, login or physical camera acceptance.
+## Diagnostics and distribution
 
-Upstream requires an application-specific Telegram API ID/hash for deployment
-(`docs/api_credentials.md`). `TDESKTOP_API_TEST=ON` selects upstream test-only
-credentials and must be restricted to a non-deployment diagnostic build; this
-mode does not establish login acceptance. Release identity is supplied explicitly,
-not committed as a personal credential. The release package and runtime remain
-unaccepted; the recipe keeps its diagnostic install guard and does not publish
-the client package while dependency integration is incomplete.
+Set `TELEGRAM_API_TEST=yes` for a local configure and build check only.
+Both install and package targets reject this mode. Run `tests/api-mode.sh`
+in the exported package directory with SDK bmake and the selected MAKECONF
+to check both guards.
 
-The Unix desktop package list follows upstream's packaged-mode CMake install
-rules: the executable, application entry, hicolor and symbolic icons, D-Bus
-service and AppStream metadata. It also retains the application's license and
-notices for the compiled Desktop App Toolkit, libprisma and tgcalls code, the
-portal interface definitions and the application password dictionary. The
-desktop database and icon cache use the existing pkgsrc install hooks. The
-actual release stage, component attribution and package lifecycle still need
-verification with a release identity; the diagnostic install guard remains in
-force.
+Register a [Telegram API application](https://core.telegram.org/api/obtaining_api_id)
+for distribution. The package uses the name **Unofficial Telegram Desktop**
+and independent icons under the [API terms](https://core.telegram.org/api/terms).
+The desktop ID and URL handlers stay unchanged.
 
-For the NetBSD diagnostic build, upstream's `LINUX` CMake variable selects the
-Unix desktop UI sources (as in the FreeBSD port). It does not change the target
-OS or preprocessor identity. The WebRTC target explicitly selects
-`WEBRTC_NETBSD`; the selector also enables upstream GTK/DBus, XDG, Pango and
-spellchecking branches. Linux-specific APIs in those branches remain subject to
-actual NetBSD build and runtime checks.
+Set `TELEGRAM_API_FILE` in the private build profile to an absolute file path.
+Make the file readable only by its owner (mode `0600`). Use two plain lines.
+Replace the placeholders with the registered values.
+
+```text
+TELEGRAM_API_ID=<decimal ID>
+TELEGRAM_API_HASH=<32 hexadecimal digits>
+```
+
+The build reads these values without executing the file. It writes a private
+header under the work directory. Keep the file and intermediate products
+outside Git. The client binary contains the application identity.
+Use a clean client work directory when you change identities. Installation
+and packaging check the selected identity and the CMake configuration.
+Run `tests/api-header.py` with the SDK Python to check input validation.
+
+Check the installed desktop entry, icons, D-Bus activation, notices and startup
+before release. A successful build with the test identity does not verify
+sign-in or messaging.

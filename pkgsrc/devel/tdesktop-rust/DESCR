@@ -1,1 +1,3 @@
-Single Rust static library and generated wallet bindings for desktop-app clients.
+This library provides speech recognition, language detection, Markdown,
+mathematical typesetting, animation and wallet bindings for desktop-app.
+It links the components with one Rust runtime.
