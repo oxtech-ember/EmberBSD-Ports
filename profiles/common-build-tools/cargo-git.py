@@ -11,9 +11,9 @@ from urllib.parse import urlsplit
 
 
 def manifests(root):
-    # craft-libs carries the patched krilla under vendor/. egui uses crates/.
+    # Some workspaces group crates by component under crates/.
     paths = set()
-    for pattern in ("Cargo.toml", "*/Cargo.toml", "crates/*/Cargo.toml", "vendor/*/Cargo.toml"):
+    for pattern in ("Cargo.toml", "*/Cargo.toml", "crates/**/Cargo.toml", "vendor/*/Cargo.toml"):
         paths.update(root.glob(pattern))
     for path in sorted(paths):
         data = tomllib.loads(path.read_text())
@@ -44,7 +44,7 @@ def link_member(vendor, path, data, root, version):
         raise ValueError(f"{entry} already names a different package")
 
 
-def configure(lockfile, work, config):
+def configure(lockfile, work, config, registry_packages=None):
     lock = tomllib.loads(lockfile.read_text())
     sources = defaultdict(dict)
     for package in lock["package"] + lock.get("patch", {}).get("unused", []):
@@ -75,6 +75,13 @@ def configure(lockfile, work, config):
                        "git = " + json.dumps(url), "rev = " + json.dumps(rev), "replace-with = " + alias,
                        f"[source.{alias}]", "directory = " + json.dumps(str(vendor)), ""])
     config.write_text("\n".join(tables))
+    if registry_packages is not None:
+        # A plain cargo update also unlocks Git revisions. Directory sources
+        # require those revisions to stay in the original lockfile.
+        registry_packages.write_text("".join(
+            f"{pkg['name']}@{pkg['version']}\n" for pkg in lock["package"]
+            if pkg.get("source") == "registry+https://github.com/rust-lang/crates.io-index"
+        ))
 
 
 if __name__ == "__main__":
@@ -82,5 +89,6 @@ if __name__ == "__main__":
     parser.add_argument("--lockfile", required=True, type=Path)
     parser.add_argument("--work", required=True, type=Path)
     parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--registry-packages", type=Path)
     args = parser.parse_args()
-    configure(args.lockfile, args.work.resolve(), args.config)
+    configure(args.lockfile, args.work.resolve(), args.config, args.registry_packages)
