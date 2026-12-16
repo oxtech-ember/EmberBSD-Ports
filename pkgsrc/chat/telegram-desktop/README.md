@@ -4,6 +4,28 @@ Build the client and the native generators from the same
 [7.5.3 source archive](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.3).
 The shared Makefile and distinfo select the source and patches for both recipes.
 
+## Install the binary package
+
+On an enrolled EmberBSD AArch64 system, run this command as root.
+
+```sh
+ember-update install chat/telegram-desktop
+```
+
+Start `/usr/pkg/bin/Telegram` as a regular user in a graphical session.
+
+For an SDK sysroot, configure the [target package repository](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/sdk-client-target-packages.md).
+Set `config` to that configuration file. The target option selects the base.
+The repository configuration selects the package destination.
+
+```sh
+ember-sdk --config "$config" install --target aarch64 --package chat/telegram-desktop
+```
+
+If the SDK reports a conflict with its recorded LLVM runtime, run
+`ember-sdk --config "$config" update --target aarch64` and retry.
+Keep the runtime check enabled.
+
 ## Build inputs
 
 Use the common Ports export and the SDK for the selected target.
