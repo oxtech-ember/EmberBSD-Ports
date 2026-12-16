@@ -15,7 +15,8 @@ sys.path[:0] = [str(scripts), str(tests)]
 import hashlib
 import io
 import struct
-from cross_bulk_provider import macho_interface, package_interface, provider_key
+from cross_bulk_provider import (file_record, macho_interface, package_interface,
+                                 provider_key, unversioned)
 
 spec = importlib.util.spec_from_file_location('archive', scripts / 'cross-bulk-archive.py')
 archive = importlib.util.module_from_spec(spec)
@@ -133,6 +134,19 @@ def interface(name, *, files=None, date='1', extra='', scripts=b'', role='target
         return io.BytesIO(payload[relative.as_posix()]), 0o755 if relative.suffix == '.la' else 0o644
     return package_interface(name, contents.encode(), (info or build).replace('@DATE@', date), open_file,
                              lambda relative: (links or {})[relative.as_posix()], scripts, role=role)
+
+
+# Ordinary package data needs one payload read, including the MD5 check.
+class Once(io.BytesIO):
+    def seek(self, *args):
+        raise AssertionError('second pass over package data')
+
+
+for content in (b'1.23 4.56\n' * 8000, b'\0' + b'a' * (2 << 20)):
+    checksum = hashlib.md5(content, usedforsecurity=False).hexdigest()
+    result = file_record('share/data', Once(content), 0o644, b'2.0', role='target', expected=checksum)
+    assert result == ['share/data', ['content', hashlib.sha256(content).hexdigest(), 0]]
+assert unversioned(b'libfoo.2.3.dylib libfoo.so.5.1 3.2', b'3.2') == b'libfoo.2.dylib libfoo.so.5 @VERSION@'
 
 
 before = interface('ft-1.0nb1')

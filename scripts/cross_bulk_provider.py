@@ -70,10 +70,13 @@ def own_version(name):
 
 def unversioned(data, version):
     """Replace the package's own version and shared object minor numbers by tokens."""
-    data = SHARED_MINOR.sub(lambda m: m.group(1) or m.group(2) + m.group(3), data)
+    # Most resource files contain no library names. Skip both regular
+    # expressions when their required literals are absent.
+    if b'.so.' in data or b'.dylib' in data:
+        data = SHARED_MINOR.sub(lambda m: m.group(1) or m.group(2) + m.group(3), data)
     # A short number without a dot (a single release counter) would match
     # unrelated numbers; such a version stays in the interface.
-    if b'.' in version or len(version) >= 4:
+    if (b'.' in version or len(version) >= 4) and version in data:
         data = re.sub(rb'(?<![0-9A-Za-z.])' + re.escape(version) + rb'(?![0-9A-Za-z]|\.[0-9])', TOKEN, data)
     return data
 
@@ -232,33 +235,49 @@ def macho_interface(stream):
     return ['macho-dylib', *identity, sorted(symbols)]
 
 
-def file_interface(relative, stream, mode, version, *, native):
-    """The interface of one regular file; the stream is checked by the caller."""
-    text = relative.as_posix()
-    if text.startswith(DOCUMENTATION):
-        return ['documentation']
-    stream.seek(0)
-    magic = stream.read(4)
+def file_record(item, stream, mode, version, *, role, expected):
+    """Verify one payload and reuse the same bytes for the interface."""
+    relative = PurePosixPath(item)
+    tool = role == 'tool' and not item.startswith(DOCUMENTATION)
+    document = not tool and relative.as_posix().startswith(DOCUMENTATION)
+    head = stream.read(1 << 16)
+    md5 = hashlib.md5(head, usedforsecurity=False)
+    payload = None
+    if document or tool or b'\0' in head:
+        if not document:
+            payload = hashlib.sha256(head)
+        for chunk in iter(lambda: stream.read(1 << 20), b''):
+            md5.update(chunk)
+            if payload is not None:
+                payload.update(chunk)
+    else:
+        rest = stream.read()
+        md5.update(rest)
+        data = head + rest
+        del rest
+    if md5.hexdigest() != expected:
+        raise ValueError('installed file differs from registered package: ' + item)
+    if tool:
+        return [item, 'tool-content', payload.hexdigest(), mode & 0o111]
+    path = unversioned(item.encode(), version).decode('utf-8', 'surrogateescape')
+    if document:
+        return [path, ['documentation']]
+
+    # Parse only verified images. Read their interface tables by offset.
+    magic = head[:4]
     interface = None
     if magic == b'\x7fELF':
         interface = elf_interface(stream)
     elif magic == b'\xcf\xfa\xed\xfe':
         interface = macho_interface(stream)
-    # Native generators need a content hash. Execute bits alone also
-    # occur on shared libraries and libtool metadata.
-    if interface is not None and not (native and interface in (['elf-executable'], ['macho-image', 2])):
-        return interface
-    stream.seek(0)
-    head = stream.read(1 << 16)
-    if b'\0' in head:
-        sha = hashlib.sha256(head)
-        for chunk in iter(lambda: stream.read(1 << 20), b''):
-            sha.update(chunk)
-        return ['content', sha.hexdigest(), mode & 0o111]
-    data = head + stream.read()
-    if b'\0' not in data and not (native and magic.startswith(b'#!')):
-        data = text_interface(relative, data, version)
-    return ['content', digest(data), mode & 0o111]
+    # Native generators need a content hash.
+    if interface is not None and not (role == 'native' and interface in (['elf-executable'], ['macho-image', 2])):
+        return [path, interface]
+    if payload is None:
+        if b'\0' not in data and not (role == 'native' and magic.startswith(b'#!')):
+            data = text_interface(relative, data, version)
+        payload = hashlib.sha256(data)
+    return [path, ['content', payload.hexdigest(), mode & 0o111]]
 
 
 def package_records(name, contents, build, open_file, read_link, scripts=b'', *, role):
@@ -311,19 +330,8 @@ def package_records(name, contents, build, open_file, read_link, scripts=b'', *,
             raise ValueError('package file has no recorded checksum: ' + item)
         stream, mode = open_file(relative)
         with stream:
-            md5 = hashlib.md5(usedforsecurity=False)
-            payload = hashlib.sha256() if role == 'tool' and not item.startswith(DOCUMENTATION) else None
-            for chunk in iter(lambda: stream.read(1 << 20), b''):
-                md5.update(chunk)
-                if payload is not None:
-                    payload.update(chunk)
-            if md5.hexdigest() != checksum.removeprefix('@comment MD5:'):
-                raise ValueError('installed file differs from registered package: ' + item)
-            if payload is not None:
-                records.append([item, 'tool-content', payload.hexdigest(), mode & 0o111])
-                continue
-            records.append([unversioned(item.encode(), version).decode('utf-8', 'surrogateescape'),
-                            file_interface(relative, stream, mode, version, native=role == 'native')])
+            records.append(file_record(item, stream, mode, version, role=role,
+                                       expected=checksum.removeprefix('@comment MD5:')))
     abi = sorted(unversioned(line.encode(), version).decode('utf-8', 'surrogateescape')
                  for line in build.splitlines() if line.startswith(ABI_FIELDS))
     return dict(base=base, records=sorted(records, key=encoded), abi=abi,
