@@ -425,7 +425,7 @@ class Exporter:
         variables = VARIABLES + (('PKGBASE',) if self.host_current and cross == 'no' else ()) + (
             'EMBERBSD_NATIVE_TOOLSET_VERIFIED',)
         if probe:
-            variables += ('_EMBER_GRAPH_CLANG_OBSERVED',)
+            variables += ('_EMBER_GRAPH_CLANG_OBSERVED', 'CCPATH', 'CLANG_VERSION')
         for variable in variables:
             queries += ['-V', '${' + variable + '}']
         # bmake has no GNU .VARIABLES inventory. Its native input graph lists
@@ -445,6 +445,13 @@ class Exporter:
         result = dict(zip(variables, values))
         if probe:
             value = result.pop('_EMBER_GRAPH_CLANG_OBSERVED')
+            driver = result.pop('CCPATH')
+            version = result.pop('CLANG_VERSION')
+            # clang.mk emits the observation only on a cold probe. Record the
+            # same effective version on a cache hit for the bound driver.
+            if (not value and driver == probe.driver and
+                    '_EMBER_GRAPH_CLANG_VERSION' in query_environment):
+                value = version
             if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+(?:[-+][A-Za-z0-9_.-]+)?', value):
                 result['_EMBER_GRAPH_CLANG_OBSERVED'] = value
                 if probe.versions.setdefault(probe_context, value) != value:

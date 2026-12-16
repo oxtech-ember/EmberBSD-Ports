@@ -163,7 +163,12 @@ values = json.loads((root / 'metadata.json').read_text())[package]
 values = dict(values)
 if settings.get('USE_CROSS_COMPILE') == 'yes':
     version_file = root / 'clang-version'
-    values['_EMBER_GRAPH_CLANG_OBSERVED'] = version_file.read_text().strip() if version_file.exists() else '23.1.7'
+    version = version_file.read_text().strip() if version_file.exists() else '23.1.7'
+    # clang.mk reports a probe only when it actually runs the selected driver.
+    values['CCPATH'] = os.environ.get('_EMBER_GRAPH_CLANG_DRIVER', '')
+    values['CLANG_VERSION'] = os.environ.get('_EMBER_GRAPH_CLANG_VERSION', version)
+    if '_EMBER_GRAPH_CLANG_VERSION' not in os.environ:
+        values['_EMBER_GRAPH_CLANG_OBSERVED'] = version
 path_options = values.pop('_options_by_path_and_required', {})
 if path_options:
     selected = path_options.get(__import__('os').environ['PATH'], {})
@@ -310,7 +315,12 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
             'commands': {'cc': [str(binary)]}}))
         self.toolchain = commands / 'commands.json'
 
-        first_graph = self.run_export(environment={
+        self.packages['devel/app']['_PATH_ORIG'] = '/sdk/child/bin'
+        # The first child query probes Clang. Another parent requests the same
+        # child with a different minimum version and a seeded compiler version.
+        self.packages['devel/library']['PKGVERSION'] = '2'
+        self.packages['devel/runtime']['BUILD_DEPENDS'] = 'library>=2:../../devel/library'
+        first_graph = self.run_export('--jobs', '1', environment={
             'CCPATH': 'ambient-ccpath',
             '_EMBER_GRAPH_CLANG_DRIVER': 'ambient-driver',
             '_EMBER_GRAPH_CLANG_VERSION': 'ambient-version'})
