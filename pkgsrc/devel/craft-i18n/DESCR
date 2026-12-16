@@ -1,0 +1,2 @@
+Build-time translation catalogs for ArtCraft. The common catalog and
+per-application translations are embedded by the upstream Rust build.
