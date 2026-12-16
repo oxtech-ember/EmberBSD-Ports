@@ -79,6 +79,20 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(self.run_fake(*args, engine='cargo', capped='yes'), [args, None, '2', None])
         self.assertEqual(self.free_tokens(), CAPACITY)
 
+    def test_b2_reserves_available_slots(self):
+        self.assertEqual(self.run_fake('stage', engine='b2', fixed=1),
+                         [['-j', '2', 'stage'], None])
+        self.assertEqual(self.run_fake('install', engine='b2', safe='no'),
+                         [['-j', '1', 'install'], None])
+        self.assertEqual(self.run_fake(engine='b2', fixed=1, capped='yes'),
+                         [['-j', '1'], None])
+        reserved = os.read(self.server, 1)
+        try:
+            self.assertEqual(self.run_fake('-j8', engine='b2'), [['-j1'], None])
+        finally:
+            os.write(self.server, reserved)
+        self.assertEqual(self.free_tokens(), CAPACITY)
+
     def test_fixed_package_limits(self):
         self.assertEqual(self.run_fake(safe='no'), [['-j', '1'], None])
         self.assertEqual(self.run_fake(fixed=1, capped='yes'), [['-j', '1'], None])

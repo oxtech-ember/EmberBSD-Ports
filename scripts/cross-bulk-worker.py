@@ -9,7 +9,7 @@ slot, so packages never run more jobs than CPUs in total. GNU make and
 Ninja take further tokens from the same FIFO while they have work and return
 them when they finish, so idle CPUs flow to the packages that still compile.
 A recursive pkgsrc build inside a running tool uses its caller's slot
-serially. BSD make, an explicit -j, MAKE_JOBS_SAFE=no and MAKE_JOBS.<PKGPATH>
+serially. BSD make, B2, an explicit -j, MAKE_JOBS_SAFE=no and MAKE_JOBS.<PKGPATH>
 take their extra tokens without waiting and run with that numeric -j.
 """
 
@@ -200,7 +200,7 @@ def run(fifo, jobs, command, safe, capped, engine):
             else:
                 env['CARGO_BUILD_JOBS'] = str(taken)
             return run_child(command, env)
-    if engine == 'bmake':
+    if engine in ('bmake', 'b2'):
         # The surrounding pkgsrc make can export descriptors closed at exec.
         for name in ('MAKEFLAGS', 'MFLAGS'):
             if name in env:
@@ -214,9 +214,9 @@ def run(fifo, jobs, command, safe, capped, engine):
     env[ACTIVE] = str(fifo)
     limit = 1 if safe == 'no' else min(jobs, capacity) if capped == 'yes' else capacity
     explicit = explicit_limit(list(command), limit, engine)
-    # BSD make drains the pool and writes an abort token when a job fails,
-    # so it, explicit -j counts and limited recipes get their tokens up front.
-    shared = engine != 'bmake' and not explicit and capped != 'yes' and safe != 'no'
+    # BSD make can drain the pool on failure. B2 takes a fixed count.
+    # Only engines that support the FIFO can acquire more slots as they run.
+    shared = engine in ('gmake', 'ninja') and not explicit and capped != 'yes' and safe != 'no'
     with tokens(fifo, 1 if shared else explicit or limit) as taken:
         if shared:
             env['MAKEFLAGS'] = worker_makeflags(env.get('MAKEFLAGS'), fifo)
@@ -236,7 +236,7 @@ def main():
     action.add_argument('safe')
     action.add_argument('capped', choices=('yes', 'no'))
     action.add_argument('sdk_source', type=Path)
-    action.add_argument('engine', choices=('ninja', 'gmake', 'bmake', 'cargo'))
+    action.add_argument('engine', choices=('ninja', 'gmake', 'bmake', 'cargo', 'b2'))
     action.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.jobs < 1 or not args.fifo.is_absolute():

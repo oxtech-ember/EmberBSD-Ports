@@ -59,6 +59,15 @@ def main():
         site = Path(value['WRKDIR']) / 'pkgsrc-cross-site-config.jam'
         assert '--site-config=' + str(site) in shlex.split(value['BJAM_ARGS']), value
         assert '--toolset=clang' in shlex.split(value['BJAM_ARGS'])
+        assert '-j1' in shlex.split(value['BJAM_ARGS'])
+        runner = str(root / 'scripts/cross-bulk-worker.py')
+        bulk = argv + ['EMBERBSD_BULK_WORKER_BUDGET=' + str(work / 'fifo'),
+                       'EMBERBSD_BULK_WORKER_RUNNER=' + runner, '-v', 'BJAM_CMD']
+        command = shlex.split(subprocess.check_output(
+            bulk, cwd=tree / 'devel/boost-libs', text=True))
+        engine = command.index('b2', command.index(runner))
+        assert command[engine + 1].endswith('/bin/b2')
+        assert '-j1' not in command[engine + 2:]
         # Run the real hook. The generated Jam file must name the cross tools.
         site.parent.mkdir(parents=True)
         subprocess.run(argv + ['pre-build'], cwd=tree / 'devel/boost-headers',

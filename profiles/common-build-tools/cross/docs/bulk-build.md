@@ -8,7 +8,7 @@ failed, blocked or skipped dependency blocks it; the deepest dependency
 chains start first. All running packages share one GNU make jobserver FIFO
 with one token per CPU: GNU make, Cargo and Ninja take tokens while they have
 work, so the packages still compiling use the CPUs that others leave idle.
-BSD make, an explicit `-j`, `MAKE_JOBS.<PKGPATH>` and `MAKE_JOBS_SAFE=no`
+BSD make, Boost.Build (B2), an explicit `-j`, `MAKE_JOBS.<PKGPATH>` and `MAKE_JOBS_SAFE=no`
 take their tokens when they start. Tools outside the jobserver get
 `MAKE_JOBS`, the CPU capacity divided by `CROSS_BULK_JOBS`. Every link holds
 a host link slot (SDK `docs/link-launcher.md`). Explicit `CROSS_BULK_JOBS`

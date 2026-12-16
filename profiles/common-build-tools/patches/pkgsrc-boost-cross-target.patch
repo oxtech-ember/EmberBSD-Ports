@@ -4,8 +4,16 @@ Preserve native builds and every selected canonical Boost library.
 
 --- a/devel/boost-jam/bjam.mk
 +++ b/devel/boost-jam/bjam.mk
-@@ -30,6 +30,30 @@
- BJAM_BUILD+=	link=shared,static
+@@ -9,2 +9,8 @@
++.if defined(EMBERBSD_BULK_WORKER_BUDGET) && defined(EMBERBSD_BULK_WORKER_RUNNER)
++_EMBER_BJAM_RUN=	${EMBERBSD_HOST_PYTHON:Q} -B -E -S ${EMBERBSD_BULK_WORKER_RUNNER:Q} run \
++	${EMBERBSD_BULK_WORKER_BUDGET:Q} ${_MAKE_JOBS_N:U1} \
++	"${MAKE_JOBS_SAFE:Uyes:tl}" ${MAKE_JOBS.${PKGPATH}:Dyes:Uno} ${EMBERBSD_SDK_SOURCE:Q} b2
++.else
+ BJAM_ARGS+=	${MAKE_JOBS:D-j${MAKE_JOBS}}
++.endif
+ BJAM_ARGS+=	--builddir=${WRKSRC}/build
+@@ -31,5 +37,29 @@
  BJAM_BUILD+=	linkflags=${LDFLAGS:Q}
  
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
@@ -32,7 +40,8 @@ Preserve native builds and every selected canonical Boost library.
 +.  endif
 +.endif
 +
- BJAM_CMD=	${SETENV} ${MAKE_ENV} ${BJAM} ${BJAM_ARGS}
+-BJAM_CMD=	${SETENV} ${MAKE_ENV} ${BJAM} ${BJAM_ARGS}
++BJAM_CMD=	${SETENV} ${MAKE_ENV} ${_EMBER_BJAM_RUN} ${BJAM} ${BJAM_ARGS}
  
  UNLIMIT_RESOURCES+=	datasize
 --- a/devel/boost-libs/Makefile
