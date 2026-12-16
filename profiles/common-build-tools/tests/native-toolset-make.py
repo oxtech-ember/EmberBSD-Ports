@@ -70,7 +70,6 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
     api.load_host_prefix = mock.Mock(return_value=selected)
     del tools['rpcgen']
     pins = ['--host-prefix', str(root / 'host-pkg-llvm')]
-    # Cross Qt modules need the native Qt prefix and libexec directory from qtpaths.
     clang_tblgen = root / 'host-pkg-llvm/bin/clang-tblgen'
     clang_tblgen.parent.mkdir(parents=True)
     clang_tblgen.touch()
@@ -84,17 +83,6 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
     yacc.touch()
     gtee = root / 'host-pkg-llvm/bin/gtee'
     gtee.touch()
-    qt_prefix = root / 'host-pkg-llvm/qt6'
-    (qt_prefix / 'libexec').mkdir(parents=True)
-    (qt_prefix / 'bin').mkdir()
-    qtpaths = qt_prefix / 'bin/qtpaths'
-    qt_answers = {'QT_INSTALL_PREFIX': str(qt_prefix), 'QT_INSTALL_LIBEXECS': str(qt_prefix / 'libexec')}
-
-    def answer_qt(answers):
-        qtpaths.write_text('#!/bin/sh\ncase "$2" in\n' + ''.join(
-            name + ') echo "' + value + '" ;;\n' for name, value in answers.items()) + '*) exit 1 ;;\nesac\n')
-        qtpaths.chmod(0o755)
-    answer_qt(qt_answers)
     destination = root / 'host-tools.mk'
     with mock.patch.dict(sys.modules, {'emberbsd_sdk.native_toolset': api}):
         api.load_host_prefix.side_effect = SDKError('Missing selected native compiler')
@@ -182,34 +170,22 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
             adapter.main(['verify', *pins, '--fetch-mode', 'manual', '--makeconf', str(include)])
         assert out.getvalue() == 'VERIFIED\n'
         refused(adapter.main, ['verify', *pins, '--makeconf', str(include)])
-        adapter.write(selected, str(destination), adapter.qt_host_paths(str(root / 'host-pkg-llvm'), '/usr/bin:/bin'))
+        adapter.write(selected, str(destination))
         # Cross wayland, lld and clang recipes need these native tools.
         for variable, value in (('EMBERBSD_WAYLAND_SCANNER', tools['wayland-scanner']),
                                 ('EMBERBSD_LLVM_NATIVE_TOOLS', str(root / 'llvm/bin')),
                                 ('EMBERBSD_CLANG_TABLEGEN', tools.get('clang-tblgen')),
                                 ('EMBERBSD_CROSS_BUILD_PYTHON', sys.executable)):
             assert ('.if "${' + variable + '}" != "' + str(value) + '"').encode() in before, variable
-        for variable, value in (('EMBERBSD_QT_HOST_PATH', qt_answers['QT_INSTALL_PREFIX']),
-                                ('EMBERBSD_QT_HOST_LIBEXECS', qt_answers['QT_INSTALL_LIBEXECS'])):
-            assert ('.if "${' + variable + '}" != "' + value + '"').encode() in before, variable
-        qt = adapter.qt_host_paths(str(root / 'host-pkg-llvm'), '/usr/bin:/bin')
-        adapter.write(selected, str(destination), qt)
-        assert include.read_bytes() == before and not list(root.glob('.native-tools-*'))
-        # A Qt outside the selected prefix or an unusable qtpaths is refused.
-        answer_qt(dict(qt_answers, QT_INSTALL_LIBEXECS='/usr/libexec'))
-        refused(adapter.main, ['write', *pins, '--output', str(destination)])
-        qtpaths.chmod(0o644)
-        refused(adapter.main, ['write', *pins, '--output', str(destination)])
-        assert include.read_bytes() == before
-        # A prefix without Qt maps no Qt directories; other cross recipes
-        # still get the complete native mapping.
-        qtpaths.unlink()
-        assert adapter.qt_host_paths(str(root / 'host-pkg-llvm'), '/usr/bin:/bin') == ()
+        # Installing a package-local Qt tool must leave unrelated keys intact.
+        qtpaths = root / 'host-pkg-llvm/qt6/bin/qtpaths'
+        qtpaths.parent.mkdir(parents=True)
+        qtpaths.touch()
         with contextlib.redirect_stdout(io.StringIO()):
             adapter.main(['write', *pins, '--output', str(destination)])
-        without_qt = include.read_bytes()
-        assert b'EMBERBSD_QT_HOST' not in without_qt
-        assert b'EMBERBSD_CLANG_TABLEGEN' in without_qt
+        assert include.read_bytes() == before and not list(root.glob('.native-tools-*'))
+        assert b'EMBERBSD_QT_HOST' not in before
+        assert b'EMBERBSD_CLANG_TABLEGEN' in before
         clang_tblgen.unlink()
         del tools['clang-tblgen']
         with contextlib.redirect_stdout(io.StringIO()):
@@ -261,8 +237,8 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         tools['clang-tblgen'] = str(root / 'sdk-clang-tblgen')
         clang_tblgen.touch()
         adapter.write(selected, str(destination))
-        without_qt = include.read_bytes()
-        assert without_qt == adapter.render(selected)
+        base_mapping = include.read_bytes()
+        assert base_mapping == adapter.render(selected)
         with contextlib.redirect_stdout(io.StringIO()) as output:
             adapter.main(['verify', *pins, '--makeconf', str(include)])
         assert output.getvalue() == 'VERIFIED\n'
@@ -294,7 +270,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         adapter.write(selected, str(destination))
         # Cross lang/mlir takes all of its generators from a native mlir
         # package in the prefix. A partial set is refused.
-        assert b'EMBERBSD_MLIR_NATIVE_TOOLS' not in without_qt
+        assert b'EMBERBSD_MLIR_NATIVE_TOOLS' not in base_mapping
         mlir_bin = root / 'host-pkg-llvm/bin'
         mlir_bin.mkdir(exist_ok=True)
         for count, tool in enumerate(adapter.MLIR_HOST_TOOLS):
@@ -302,12 +278,12 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
             (mlir_bin / tool).chmod(0o755)
             if count + 1 < len(adapter.MLIR_HOST_TOOLS):
                 refused(adapter.main, ['write', *pins, '--output', str(destination)])
-                assert include.read_bytes() == without_qt
+                assert include.read_bytes() == base_mapping
         refused(adapter.main, ['verify', *pins, '--makeconf', str(include)])
-        include.write_bytes(without_qt + b'.include "/unselected.mk"\n')
+        include.write_bytes(base_mapping + b'.include "/unselected.mk"\n')
         refused(adapter.main, ['refresh', *pins, '--makeconf', str(include)])
         assert include.read_bytes().endswith(b'.include "/unselected.mk"\n')
-        include.write_bytes(without_qt)
+        include.write_bytes(base_mapping)
         with contextlib.redirect_stdout(io.StringIO()):
             adapter.main(['refresh', *pins, '--makeconf', str(include)])
         with_mlir = include.read_bytes()
@@ -324,7 +300,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         for tool in adapter.MLIR_HOST_TOOLS:
             (mlir_bin / tool).unlink()
         # Cross Fortran runs the real native flang file, never the link.
-        assert b'EMBERBSD_FLANG' not in without_qt
+        assert b'EMBERBSD_FLANG' not in base_mapping
         (mlir_bin / 'flang-23').write_text('#!/bin/sh\n')
         (mlir_bin / 'flang-23').chmod(0o755)
         (mlir_bin / 'flang').symlink_to('flang-23')
@@ -395,8 +371,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         for path in darwin_tools:
             path.unlink()
         selected.host = {'os': 'NetBSD'}
-        answer_qt(qt_answers)
-        adapter.write(selected, str(destination), qt)
+        adapter.write(selected, str(destination))
         assert include.read_bytes() == before
         selected.compiler_family = 'gcc'
         with contextlib.redirect_stdout(io.StringIO()):
@@ -406,14 +381,14 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         selected.compiler_family = 'unknown'
         refused(adapter.render, selected)
         selected.compiler_family = 'clang'
-        adapter.write(selected, str(destination), qt)
+        adapter.write(selected, str(destination))
         verify = ['verify', *pins, '--makeconf', str(include)]
         with contextlib.redirect_stdout(io.StringIO()) as output:
             adapter.main(verify)
         assert output.getvalue() == 'VERIFIED\n'
         include.write_bytes(before + b'# stale mapping\n')
         refused(adapter.main, verify)
-        adapter.write(selected, str(include), qt)
+        adapter.write(selected, str(include))
         tools['python'] = str(root / 'absent-python')
         try:
             adapter.main(verify)
@@ -432,4 +407,4 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         refused(adapter.render, selected)
         assert not list(root.glob('.native-tools-*'))
 
-print('PASS: native make role/ABI argv, prefix selection, qtpaths Qt directories or none, complete native MLIR generators or none, the real native flang file or none, Darwin Mach-O tools, stale/foreign mapping refusals and atomic rewrite; no compiler or bmake build')
+print('PASS: native make role/ABI argv, prefix selection, stable bindings after Qt installation, complete native MLIR generators or none, the real native flang file or none, Darwin Mach-O tools, stale/foreign mapping refusals and atomic rewrite; no compiler or bmake build')

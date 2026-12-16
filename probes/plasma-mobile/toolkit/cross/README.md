@@ -139,13 +139,11 @@ rendering result or a working Plasma session.
 
 ## Reuse an installed native Qt
 
-An installed Qt 6.12.1 can supply Core, BuildInternals and the usual host tools.
-Set `EMBERBSD_QT_HOST_PATH` to its CMake package prefix. Set
-`EMBERBSD_QT_HOST_LIBEXECS` to the directory reported by that Qt's
-`qtpaths --query QT_INSTALL_LIBEXECS`. The default remains `libexec` below the
-host prefix for a Qt build tree. Both native `moc` and the `Qt6CoreTools`
-CMake export must exist. Qt's imported targets select the actual tools during
-configuration; the target sysroot does not supply them.
+Cross consumers take Qt host tools from the native `qt6-qtbase` package in
+`TOOLBASE`. Include `pkgsrc/x11/qt6-qtbase/host-tools.mk` to add its
+`TOOL_DEPENDS` and configure `QT_HOST_PATH`. This keeps host `moc` and the
+`Qt6CoreTools` CMake export selected from the native package; target Qt is not
+a source of executable host tools.
 
 Check both a split installation and the default build-tree layout:
 
@@ -257,8 +255,9 @@ must retain the host compiler and prefix. Qt's target Bash dependency is
 separate from the executable host Bash tool. Cross job limits come from the
 caller's MAKECONF; the toolkit's conservative native default stays unchanged.
 
-Set `EMBERBSD_QT_HOST_PATH` to the matching host `qtbase` build directory and
-`EMBERBSD_WAYLAND_SCANNER` to the native scanner. The shared Qt recipe passes
+Use `pkgsrc/x11/qt6-qtbase/host-tools.mk` for the native Qt host package and
+its `TOOLBASE` prefix. Declare other native generators with their owning
+`TOOL_DEPENDS` and select them from `TOOLBASE`. The shared Qt recipe passes
 these paths to CMake, retains the target tools required by the package and
 requires the Wayland client/EGL features on supported targets. A missing
 scanner must not silently produce a desktop package without Wayland.
@@ -287,25 +286,19 @@ the separate Qt Quick V3D consumer also passes; the complete desktop remains a g
 
 ## Native tools in consumers
 
-The toolkit profile also passes the selected native `QT_HOST_PATH` to target
-CMake consumers. Setting it only in Qt's own recipes leaves KDE packages
-unable to use the cross-built Qt. The path expands after profile inclusion,
-so existing caller configurations retain their assignment order. Native tool
-recursion receives no target Qt host setting.
+Qt consumers select their native tools through package dependencies.
+The toolkit profile supplies the selected Wayland scanner only for cross builds.
+Check the profile and the Qt dependencies separately.
 
 ```sh
 BMAKE=/absolute/native/bmake sh \
     probes/plasma-mobile/toolkit/tests/consumer-host-tools.sh \
-    /absolute/ports/pkgsrc/plasma-toolkit.mk.conf /absolute/new-consumer-host-test
+    /absolute/pkgsrc/EMBERBSD-PLASMA-TOOLKIT-MK.CONF /absolute/new-consumer-host-test
+sh scripts/tests/qt-host-tool-depends.sh /absolute/native/bmake
 ```
 
-The regression covers assignments before/after inclusion, spaces in paths,
-a missing setting and native recursion. It rejects the former profile.
-Actual ECM cross configuration exposed the missing host setting. With this
-correction and its two new module files retained in PLIST, ECM 6.31.0 passes
-ordinary package checks and installation into the common cross sysroot.
-Package SHA256: `000fdda5d2329d972852cbcfe51e6eef188a762b93d99d38f469df4af9395441`.
-This establishes the build prerequisite, not Frameworks or KWin runtime acceptance.
+The profile test covers scanner paths with spaces before and after profile inclusion.
+It also checks native builds and an unset scanner.
 
 ## Path-only file transfer descriptors
 

@@ -142,13 +142,10 @@ The command writes one configuration file. Rerun it after changing the
 selected prefix or its tool paths. It replaces that file atomically.
 It does not create a report, certificate or toolset descriptor.
 
-The native Qt mapping is optional. When `qt6/bin/qtpaths` exists below the
-prefix, the file sets `EMBERBSD_QT_HOST_PATH` and `EMBERBSD_QT_HOST_LIBEXECS`.
-A `qtpaths` that cannot run, or that names a directory outside the prefix,
-is refused. Without `qtpaths` the file has no Qt variables. A cross Qt module
-then builds the native `x11/qt6-qtbase` through the `TOOL_DEPENDS` in
-`x11/qt6-qtbase/host-tools.mk`, and cross-bulk refreshes this file after
-that install.
+Cross Qt consumers include `x11/qt6-qtbase/host-tools.mk`.
+It declares the native package in `TOOL_DEPENDS` and selects `${TOOLBASE}/qt6`.
+Consumers of Linguist tools include `devel/qt6-qttools/host-tools.mk`.
+Installing Qt leaves the shared include and unrelated package keys unchanged.
 
 On a Darwin host the file also sets the Mach-O tools that native CMake
 recursion needs (see `../README.md`). `EMBERBSD_DARWIN_INSTALL_NAME_TOOL` and

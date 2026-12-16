@@ -61,7 +61,7 @@ Run these commands from the toolkit directory with real native pkgsrc tools:
 QT_SPLIT_HOST_MAKECONF=/absolute/native-mk.conf \
     /absolute/native-prefix/bin/python3 -B tests/qtbase-package-split.py \
     /absolute/pkgsrc /absolute/native-prefix /absolute/cross-tools \
-    /absolute/sysroot /absolute/native-qtbase /absolute/new-split-fixture
+    /absolute/sysroot /absolute/new-split-fixture
 /absolute/native-prefix/bin/python3 -B tests/qtbase-package-lifecycle.py \
     /absolute/native-prefix /absolute/new-split-fixture /absolute/new-lifecycle
 ```

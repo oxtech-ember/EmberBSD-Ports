@@ -10,12 +10,12 @@ import subprocess
 
 
 VARIABLES = (
-    "PKGNAME",
+    "PKGBASE",
     "PKG_FAIL_REASON",
     "TOOL_DEPENDS",
     "CMAKE_CONFIGURE_ARGS",
     "EMBERBSD_LXQT_HOST_TOOLS",
-    "EMBERBSD_QT_HOST_PATH",
+    "TOOLBASE",
     "EMBERBSD_QT_WAYLAND_HOST_PATH",
 )
 
@@ -58,15 +58,18 @@ def main():
     makeconf = args.makeconf.resolve(strict=True)
 
     cross = query(args.bmake, recipe, makeconf, "yes", args.wayland_host)
-    if cross["PKGNAME"] != "lxqt-panel-2.5.1":
-        raise RuntimeError("Wrong cross package identity: " + cross["PKGNAME"])
+    if cross["PKGBASE"] != "lxqt-panel":
+        raise RuntimeError("Wrong cross package identity: " + cross["PKGBASE"])
     if cross["PKG_FAIL_REASON"]:
         raise RuntimeError("Cross host-tool prerequisites failed: " + cross["PKG_FAIL_REASON"])
-    if "lxqt-build-tools" in cross["TOOL_DEPENDS"] or "qt6-qttools" in cross["TOOL_DEPENDS"]:
-        raise RuntimeError("Cross build still selects pkgsrc LXQt or Qt host packages")
+    modules = cross["EMBERBSD_LXQT_HOST_TOOLS"]
+    if bool(modules) == ("lxqt-build-tools" in cross["TOOL_DEPENDS"]):
+        raise RuntimeError("Select one source for the native LXQt modules")
+    if not any(dep.startswith("qt6-qttools>=") for dep in cross["TOOL_DEPENDS"].split()):
+        raise RuntimeError("Cross build lacks the native Qt Linguist tool dependency")
 
-    lxqt_host = cross["EMBERBSD_LXQT_HOST_TOOLS"]
-    qt_host = cross["EMBERBSD_QT_HOST_PATH"]
+    lxqt_host = modules or cross["TOOLBASE"]
+    qt_host = cross["TOOLBASE"] + "/qt6"
     wayland_host = cross["EMBERBSD_QT_WAYLAND_HOST_PATH"]
     if (
         not lxqt_host
@@ -75,10 +78,10 @@ def main():
         + "/share/cmake/lxqt2-build-tools"
         not in cross["CMAKE_CONFIGURE_ARGS"]
     ):
-        raise RuntimeError("Cross build does not select the staged LXQt modules")
+        raise RuntimeError("Cross build does not select the native LXQt modules")
     if (
-        not qt_host
-        or "-DQt6LinguistTools_DIR=" + qt_host + "/lib/cmake/Qt6LinguistTools"
+        not cross["TOOLBASE"]
+        or "-DQt6LinguistTools_DIR:PATH=" + qt_host + "/lib/cmake/Qt6LinguistTools"
         not in cross["CMAKE_CONFIGURE_ARGS"]
     ):
         raise RuntimeError("Cross build does not select the matching Qt LinguistTools")
@@ -97,7 +100,7 @@ def main():
             raise RuntimeError("Native build lost its upstream tool dependency: " + dependency)
     if (
         "lxqt2-build-tools_DIR" in native["CMAKE_CONFIGURE_ARGS"]
-        or "Qt6LinguistTools_DIR=" in native["CMAKE_CONFIGURE_ARGS"]
+        or "Qt6LinguistTools_DIR:PATH=" in native["CMAKE_CONFIGURE_ARGS"]
         or "Qt6WaylandScannerTools_DIR" in native["CMAKE_CONFIGURE_ARGS"]
     ):
         raise RuntimeError("Native build inherited cross host-tool overrides")

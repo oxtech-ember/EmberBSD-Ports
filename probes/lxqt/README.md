@@ -32,8 +32,9 @@ python3 probes/lxqt/build-host-tools.py \
 ```
 
 Set `EMBERBSD_LXQT_HOST_TOOLS` to the printed staged prefix.
-Set `EMBERBSD_QT_HOST_PATH` to the existing matching native Qt prefix.
-The cross recipes select its `Qt6LinguistTools` export explicitly.
+Cross recipes use the native `qt6-qttools` package dependency. Its
+`host-tools.mk` selects the matching `Qt6LinguistTools` export under
+`${TOOLBASE}/qt6`.
 Cross projects use their target data directories and the pkgsrc XDG configuration directory.
 To check the installed modules, run `check-config-paths.py PREFIX --cmake CMAKE --ninja NINJA` from this directory.
 Native pkgsrc builds retain their original `TOOL_DEPENDS` behavior.

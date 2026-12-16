@@ -8,7 +8,6 @@ import os
 import re
 from pathlib import Path
 import shlex
-import subprocess
 import sys
 import tempfile
 
@@ -67,35 +66,6 @@ ROLE_DIRECTORIES = {
     # Native LLVM TableGen tools for the lld and clang cross recipes.
     'llvm-tblgen': 'EMBERBSD_LLVM_NATIVE_TOOLS',
 }
-# Cross Qt modules take host moc, rcc, uic and lrelease from the native Qt.
-# qtpaths reports these directories. Qt installs it below the prefix.
-QT_QTPATHS = 'qt6/bin/qtpaths'
-QT_QUERIES = {'qt-host-path': ('EMBERBSD_QT_HOST_PATH', 'QT_INSTALL_PREFIX'),
-              'qt-host-libexecs': ('EMBERBSD_QT_HOST_LIBEXECS', 'QT_INSTALL_LIBEXECS')}
-
-
-def qt_host_paths(prefix, search_path):
-    from emberbsd_sdk.errors import SDKError
-    root = Path(prefix).resolve(strict=True)
-    qtpaths = root / QT_QTPATHS
-    # A host prefix without Qt serves every other cross recipe. A Qt module
-    # refuses the empty EMBERBSD_QT_HOST_PATH in qt6-qtbase/host-tools.mk.
-    if not os.path.lexists(qtpaths):
-        return ()
-    if not qtpaths.is_file() or not os.access(qtpaths, os.X_OK):
-        raise SDKError('The host prefix has an unusable native Qt qtpaths: ' + str(qtpaths))
-    values = []
-    for role, (variable, query) in QT_QUERIES.items():
-        result = subprocess.run([str(qtpaths), '--query', query], capture_output=True, text=True,
-                                env={'PATH': search_path, 'LC_ALL': 'C'})
-        value = result.stdout.strip()
-        if result.returncode != 0 or not os.path.isabs(value) or not Path(value).is_dir() \
-                or not Path(value).resolve().is_relative_to(root):
-            raise SDKError('qtpaths ' + query + ' does not name a directory in the host prefix')
-        values.append((role, variable, value))
-    return tuple(values)
-
-
 # Cross lang/mlir runs these generators from the native mlir package. A host
 # prefix without mlir maps nothing; lang/mlir refuses the empty variable.
 MLIR_HOST_TOOLS = ('mlir-tblgen', 'mlir-pdll', 'mlir-src-sharder',
@@ -546,8 +516,7 @@ def main(arguments):
     if args.operation == 'aliases':
         print(json.dumps(write_aliases(toolset, args.output, native_cxx)))
         return
-    groups = (qt_host_paths(args.host_prefix, toolset.path), mlir_host_tools(args.host_prefix),
-              flang_host_tool(args.host_prefix))
+    groups = (mlir_host_tools(args.host_prefix), flang_host_tool(args.host_prefix))
     platform = darwin_host_tools(args.host_prefix, toolset)
     bindings = tuple(binding for group in groups for binding in group) + platform
     if args.operation == 'write':
