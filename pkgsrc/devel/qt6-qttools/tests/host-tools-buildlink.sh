@@ -16,6 +16,15 @@ tree() {
 }
 host=$(tree PKG_BUILD_OPTIONS.qt6-qttools=host-tools)
 full=$(tree PKG_BUILD_OPTIONS.qt6-qttools=)
+flags=$(env MAKECONF="$makeconf" "$BMAKE" -C "$pkgsrc/devel/qt6-qttools" \
+    MAKECONF="$makeconf" USE_CROSS_COMPILE=no PKG_OPTIONS.qt6-qttools=host-tools \
+    -V '${CMAKE_CONFIGURE_ARGS}')
+for component in Quick QuickWidgets QuickLayouts Qml QmlLSPrivate; do
+    case " $flags " in
+    *" -DCMAKE_DISABLE_FIND_PACKAGE_Qt6$component=ON "*) ;;
+    *) echo "FAIL: host-tools can pick up Qt6$component from the prefix"; exit 1 ;;
+    esac
+done
 fail=0
 case " $host " in
 *" qt6-qttools "*) ;;

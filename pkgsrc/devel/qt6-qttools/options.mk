@@ -21,4 +21,9 @@ PLIST_SRC=		${PKGDIR}/PLIST.host-tools
 CMAKE_CONFIGURE_ARGS+=	-DFEATURE_${_feature_}=OFF
 .  endfor
 CMAKE_CONFIGURE_ARGS+=	-DFEATURE_linguist=ON -DFEATURE_qtattributionsscanner=ON
+# TrLib links to QmlPrivate if a previous application installed it on the host.
+# Select the build without QML support for the reduced host tools.
+.  for _component_ in Quick QuickWidgets QuickLayouts Qml QmlLSPrivate
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6${_component_}=ON
+.  endfor
 .endif
