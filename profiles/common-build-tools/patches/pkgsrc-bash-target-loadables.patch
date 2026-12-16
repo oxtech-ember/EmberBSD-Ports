@@ -14,10 +14,10 @@
  .endif
  
  .if ${USE_CROSS_COMPILE:U:tl} == yes && ${OPSYS} == "NetBSD"
-+# This installed development fragment runs on the target after packaging.
++# Configure can regenerate the installed fragment after the build.
 +SUBST_CLASSES+= target-loadables
-+SUBST_STAGE.target-loadables= post-build
-+SUBST_FILES.target-loadables= examples/loadables/Makefile.inc
++SUBST_STAGE.target-loadables= pre-configure
++SUBST_FILES.target-loadables= examples/loadables/Makefile.inc.in
 +SUBST_SED.target-loadables= -e 's|^BUILD_DIR[[:blank:]]*=.*|BUILD_DIR = .|'
 +SUBST_SED.target-loadables+= -e 's|^CC[[:blank:]]*=.*|CC ?= cc|'
 +SUBST_SED.target-loadables+= -e 's|^SHOBJ_CC[[:blank:]]*=.*|SHOBJ_CC = $$(CC)|'

@@ -459,7 +459,7 @@
  .include "../../mk/termcap.buildlink3.mk"
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
 +    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-+PKGREVISION=	3	# Record the base libc SONAME.
++PKGREVISION=	4	# Install target-native loadable module settings.
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"
