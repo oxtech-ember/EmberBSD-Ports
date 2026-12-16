@@ -9,6 +9,12 @@ COMMENT= WebRTC library used by Telegram Desktop
 LICENSE= modified-bsd AND tg-owt-third-party
 USE_LANGUAGES= c c++
 USE_TOOLS+= pkg-config
+# Keep WebRTC and its SFrame and SRTP providers on the same crypto ABI.
+USE_BUILTIN.openssl= no
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD"
+BUILDLINK_ABI_DEPENDS.libsrtp+= libsrtp>=2.8.3nb1
+.endif
 CMAKE_CONFIGURE_ARGS+= -DBUILD_SHARED_LIBS=ON
 CMAKE_CONFIGURE_ARGS+= -DTG_OWT_PACKAGED_BUILD=ON
 CMAKE_CONFIGURE_ARGS+= -DTG_OWT_USE_X11=ON
@@ -30,6 +36,7 @@ post-install:
 .include "../../multimedia/openh264/buildlink3.mk"
 .include "../../multimedia/pipewire/buildlink3.mk"
 .include "../../multimedia/dav1d/buildlink3.mk"
+.include "../../security/openssl/buildlink3.mk"
 .include "../../security/sframe/buildlink3.mk"
 .include "../../security/libsrtp/buildlink3.mk"
 .include "../../multimedia/libyuv/buildlink3.mk"

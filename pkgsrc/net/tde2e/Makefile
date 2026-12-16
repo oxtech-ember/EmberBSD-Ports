@@ -13,6 +13,10 @@ CMAKE_CONFIGURE_ARGS+= -DBUILD_TESTING=OFF
 
 # Cross producer: native SDK tools generate sources for the target build.
 .include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD"
+PKGREVISION= 1
+USE_BUILTIN.openssl= no
+.endif
 .if ${USE_CROSS_COMPILE:tl} == "yes"
 TOOLS_CREATE+= native-cc native-cxx native-ar
 TOOLS_SCRIPT.native-cc= exec ${NATIVE_CC} "$$@"

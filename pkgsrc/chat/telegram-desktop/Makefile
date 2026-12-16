@@ -52,6 +52,8 @@ CMAKE_CONFIGURE_ARGS+= -DDESKTOP_APP_GIRSCANNER=${TOOLBASE}/bin/g-ir-scanner
 # Upstream uses LINUX as its Unix desktop source selector (also used by BSD
 # ports); the actual CMake target remains NetBSD and WebRTC is selected natively.
 .if ${OPSYS} == "NetBSD"
+BUILDLINK_ABI_DEPENDS.minizip-ng+= minizip-ng>=4.2.2nb5
+BUILDLINK_ABI_DEPENDS.tde2e+= tde2e>=1.8.69nb1
 CMAKE_CONFIGURE_ARGS+=	-DLINUX=ON
 .endif
 

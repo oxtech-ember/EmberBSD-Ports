@@ -10,6 +10,11 @@ LICENSE= modified-bsd
 USE_LANGUAGES= c
 CMAKE_CONFIGURE_ARGS+= -DBUILD_SHARED_LIBS=ON -DLIBSRTP_TEST_APPS=OFF
 CMAKE_CONFIGURE_ARGS+= -DENABLE_OPENSSL=ON -DENABLE_WARNINGS_AS_ERRORS=OFF
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD"
+PKGREVISION= 1
+USE_BUILTIN.openssl= no
+.endif
 .include "../../security/openssl/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 

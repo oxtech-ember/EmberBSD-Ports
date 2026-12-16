@@ -46,7 +46,8 @@ CFLAGS.NetBSD+=	-D_NETBSD_SOURCE
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "NetBSD"
 PREFER.zlib=	pkgsrc
-PKGREVISION=	4
+PKGREVISION=	5
+USE_BUILTIN.openssl=	no
 .endif
 .if ${OPSYS} == "Darwin"
 # Resolve the selected prefix's shared dependencies in the installed dylib.
