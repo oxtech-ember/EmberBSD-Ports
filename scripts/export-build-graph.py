@@ -28,7 +28,7 @@ VARIABLES = (
     'BOOTSTRAP_DEPENDS', 'TOOL_DEPENDS', 'BUILD_DEPENDS', 'DEPENDS',
     'TEST_DEPENDS', 'INDIRECT_BUILD_DEPENDS', 'INDIRECT_DEPENDS',
     'CROSSTARGETSETTINGS', 'PKGSRC_MAKE_ENV', '_PATH_ORIG',
-    '.MAKE.MAKEFILES', 'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE', 'PLIST_SRC',
+    '.MAKE.MAKEFILES', 'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE', 'PLIST_SRC', 'EMBERBSD_RECIPE_INPUTS',
     'PKG_SKIP_REASON', 'PKG_FAIL_REASON', 'PKG_OPTIONS', 'DISTFILES', 'LOCALPATCHES',
     'CONFIGURE_ARGS', 'CONFIGURE_ENV', 'MAKE_ENV', 'CFLAGS', 'CXXFLAGS',
     'CPPFLAGS', 'LDFLAGS', 'EMBERBSD_TARGET_BUILD_DEPENDS',
@@ -293,7 +293,7 @@ class Exporter:
         return normalize_makefile(
             text, roots, config_roots=config_roots, relocatable_variables=RELOCATABLE_MAKE_PATHS,
             config_exclusions={'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE',
-                               'PLIST_SRC', 'LOCALPATCHES'})
+                               'PLIST_SRC', 'LOCALPATCHES', 'EMBERBSD_RECIPE_INPUTS'})
 
     def normalized_text(self, value):
         """Normalize only known build roots embedded in a Make value."""
@@ -521,8 +521,8 @@ class Exporter:
         for path in directory.iterdir():
             if path.is_file():
                 paths.add(path.resolve(strict=True))
-        for variable in ('DISTINFO_FILE', 'PLIST_SRC'):
-            for value in shlex.split(metadata[variable]):
+        for variable in ('DISTINFO_FILE', 'PLIST_SRC', 'EMBERBSD_RECIPE_INPUTS'):
+            for value in shlex.split(metadata.get(variable, '')):
                 path = (directory / value).resolve()
                 if path.is_file():
                     paths.add(path)
@@ -568,7 +568,7 @@ class Exporter:
         # bound to the node and moving the query must preserve existing locks.
         inputs = {}
         for key, value in metadata.items():
-            if key == 'PKGBASE' or (key == 'EMBERBSD_TARGET_BUILD_DEPENDS' and not value):
+            if key in ('PKGBASE', 'EMBERBSD_RECIPE_INPUTS') or (key == 'EMBERBSD_TARGET_BUILD_DEPENDS' and not value):
                 continue
             if (key in ('PATCHDIR', 'FILESDIR', 'DISTINFO_FILE', 'PLIST_SRC', 'LOCALPATCHES') or
                     key.startswith('FILESDIR.')):

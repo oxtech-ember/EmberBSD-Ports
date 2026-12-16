@@ -39,6 +39,10 @@ digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
   Ignore Make comments, blank lines and job count controls. Preserve
   commands, conditions, escaped data, effective flags and unknown paths.
 - the remaining recipe files, distinfo, patches and local files by content.
+- shared files outside the recipe that `EMBERBSD_RECIPE_INPUTS` selects.
+  List the paths relative to the recipe or use `${_PKGSRCDIR}`.
+  The graph and package key read only the named files. Leave this variable
+  empty for recipes that use only their own files and parsed Make fragments.
 - the prepared target compiler identity and the other selected tools by
   command, content and version.
 

@@ -871,6 +871,16 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertEqual(len(variants), 2)
         self.assertIn('host:devel/bootstrap', variants)
 
+    def test_shared_patch_only_changes_the_consumer(self):
+        patch = self.path / 'shared.patch'
+        patch.write_text('first')
+        self.packages['devel/library']['EMBERBSD_RECIPE_INPUTS'] = str(patch)
+        before = self.nodes(self.run_export())
+        patch.write_text('second')
+        after = self.nodes(self.run_export())
+        self.assertEqual([key for key in before if before[key]['input_sha256'] != after[key]['input_sha256']],
+                         ['target:devel/library'])
+
     def test_localpatch_change_is_local(self):
         patches = self.path / 'local-patches' / 'devel/library'
         patches.mkdir(parents=True)

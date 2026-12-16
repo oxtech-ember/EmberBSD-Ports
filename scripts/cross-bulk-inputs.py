@@ -286,6 +286,8 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
             add(path)
     if values.get('DISTINFO_FILE'):
         add(values['DISTINFO_FILE'])
+    for path in shlex.split(values.get('EMBERBSD_RECIPE_INPUTS', '')):
+        add(path)
     trees = [values.get(name, '') for name in TREES]
     local = values.get('LOCALPATCHES', '')
     if local and values.get('PKGPATH'):
@@ -352,7 +354,8 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
     root = str(pkgsrc)
     variables = {}
     for name, value in values.items():
-        if name in ('.MAKE.MAKEFILES', 'PBULK_CACHE_DIRECTORY', '_EMBER_PROVIDER_OPTIONS'):
+        if name in ('.MAKE.MAKEFILES', 'PBULK_CACHE_DIRECTORY', '_EMBER_PROVIDER_OPTIONS',
+                    'EMBERBSD_RECIPE_INPUTS'):
             continue
         if name in PATH_STORAGE_VARIABLES or JOB_VARIABLES.fullmatch(name):
             continue

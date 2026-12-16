@@ -14,7 +14,7 @@ NAMES = ('PKGPATH MAKECONF WRKOBJDIR DISTDIR PACKAGES PKG_DBDIR LOCALBASE PREFIX
          'EMBERBSD_BUILD_ROOT EMBERBSD_HOST_PREFIX EMBERBSD_CROSS_HOST_PREFIX EMBERBSD_CROSS_SYSROOT '
          'EMBERBSD_CROSS_TOOLS EMBERBSD_SDK_SOURCE EMBERBSD_CACHE_ROOT TMPDIR TMP TEMP SYSROOT '
          'MAKE_JOBS MAKE_JOBS_SAFE MAKE_FLAGS _EMBER_TARGET_COMPILER_ID PKGVERSION_NOREV PATCHDIR FILESDIR '
-         'DISTINFO_FILE LOCALPATCHES CFLAGS CONFIGURE_ARGS CC LD PATH PBULK_CACHE_DIRECTORY '
+         'DISTINFO_FILE LOCALPATCHES EMBERBSD_RECIPE_INPUTS CFLAGS CONFIGURE_ARGS CC LD PATH PBULK_CACHE_DIRECTORY '
          '_EMBER_PROVIDER_OPTIONS .MAKE.MAKEFILES PKGNAME .CURDIR')
 
 
@@ -56,7 +56,8 @@ def digest(root, conf, wrkdir, revision='4', process_path=None, **override):
         'PKGVERSION_NOREV': '1.0', 'MAKE_FLAGS': '',
         'PKGPATH': 'cat/demo', 'PATCHDIR': str(recipe / 'patches'),
         'FILESDIR': str(recipe / 'files'), 'DISTINFO_FILE': str(recipe / 'distinfo'),
-        'LOCALPATCHES': '', 'CFLAGS': '-O2 -I' + str(root / 'cat/demo/files'),
+        'LOCALPATCHES': '', 'EMBERBSD_RECIPE_INPUTS': '',
+        'CFLAGS': '-O2 -I' + str(root / 'cat/demo/files'),
         'CONFIGURE_ARGS': '--prefix=/usr/pkg --sysroot=' + str(sysroot),
         'CC': 'democc -O2 --sysroot=' + str(sysroot), 'LD': '',
         'PATH': str(wrkdir / '.cwrapper/bin') + ':' + str(host / 'bin') + ':/usr/bin',
@@ -251,6 +252,14 @@ with tempfile.TemporaryDirectory() as temp:
     assert digest(root, conf, work, **{
         '.MAKE.MAKEFILES': 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf) + ' ' +
         str(work / '.extract_makevars.mk')}) == base
+
+    shared = root / 'mk/shared.patch'
+    shared.write_text('first')
+    selected = {'EMBERBSD_RECIPE_INPUTS': '../../mk/shared.patch'}
+    first = digest(root, conf, work, **selected)
+    shared.write_text('second')
+    assert digest(root, conf, work, **selected) != first
+    assert digest(root, conf, work) == base
 
     def changed(apply, revert, **override):
         apply()
