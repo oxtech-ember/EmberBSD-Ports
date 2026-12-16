@@ -1,0 +1,7 @@
+BUILDLINK_TREE+= sframe
+.if !defined(SFRAME_BUILDLINK3_MK)
+SFRAME_BUILDLINK3_MK:=
+BUILDLINK_API_DEPENDS.sframe+= sframe>=0.1.20260923
+BUILDLINK_PKGSRCDIR.sframe?= ../../security/sframe
+.endif
+BUILDLINK_TREE+= -sframe

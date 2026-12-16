@@ -1,0 +1,2 @@
+Cisco SFrame implements end-to-end encryption for media frames.
+It provides a C++ API and uses the shared OpenSSL library.

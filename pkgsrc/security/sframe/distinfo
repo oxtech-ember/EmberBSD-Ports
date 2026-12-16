@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (sframe-6a37f061f4eda0c6594c91ecf99b5ff498c8c124.tar.gz) = ee84e06e6b826c3c24958e2fb5d771a92aa6a330f31ef84fc4c6704ca64d19d7
+SHA512 (sframe-6a37f061f4eda0c6594c91ecf99b5ff498c8c124.tar.gz) = 631cf74b5cda4a69852d132a5a39d4bdcb6b5c9b1fa774d5cba9f4320922bb0045f218b7db7675896ac52c0481df30ed29bd9e60fb9c9d63537cade827212034
+Size (sframe-6a37f061f4eda0c6594c91ecf99b5ff498c8c124.tar.gz) = 75476 bytes
+SHA1 (patch-CMakeLists.txt) = 612888968ef8ee9ecfc1aaf8c6f57ac636049cd8

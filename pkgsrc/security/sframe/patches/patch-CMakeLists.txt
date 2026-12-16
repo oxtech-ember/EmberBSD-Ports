@@ -1,0 +1,45 @@
+# Use the EVP backend from OpenSSL 3 and 4 and install the shared library.
+# WebRTC and SFrame must use std::span in the public C++ interface.
+# Origin: EmberBSD (AI-assisted).
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1,4 +1,4 @@
+-cmake_minimum_required(VERSION 3.14)
++cmake_minimum_required(VERSION 3.19)
+ 
+ project(sframe
+   VERSION 0.1
+@@ -40,7 +40,7 @@
+-set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD 20)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ if (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+-  add_compile_options(-Wall -pedantic -Wextra -Werror -Wmissing-declarations)
++  add_compile_options(-Wall -pedantic -Wextra -Wmissing-declarations)
+ elseif(MSVC)
+   add_compile_options(/W4 /WX)
+ 
+@@ -84,7 +84,7 @@
+   set(CRYPTO_LIB OpenSSL::Crypto)
+ elseif(${CRYPTO} STREQUAL "OPENSSL_3")
+   message(STATUS "Configuring with OpenSSL 3")
+-  find_package(OpenSSL 3 EXACT REQUIRED)
++  find_package(OpenSSL 3...<5 REQUIRED COMPONENTS Crypto)
+   add_compile_definitions(OPENSSL_3)
+   set(CRYPTO_LIB OpenSSL::Crypto)
+ elseif(${CRYPTO} STREQUAL "BORINGSSL")
+@@ -116,6 +116,14 @@
+     $<INSTALL_INTERFACE:include/${PROJECT_NAME}-${PROJECT_VERSION}>
+ )
+ 
++include(GNUInstallDirs)
++target_compile_features(sframe PUBLIC cxx_std_20)
++set_target_properties(sframe PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
++install(TARGETS sframe EXPORT SFrameTargets LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
++install(DIRECTORY include/sframe DESTINATION include/sframe-${PROJECT_VERSION})
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/include/namespace.h DESTINATION include/sframe-${PROJECT_VERSION})
++install(EXPORT SFrameTargets NAMESPACE SFrame:: FILE SFrameConfig.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/SFrame)
++
+ ###
+ ### Tests
+ ###

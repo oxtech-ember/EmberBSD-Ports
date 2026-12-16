@@ -1,0 +1,13 @@
+@comment $NetBSD$
+include/sframe-0.1/namespace.h
+include/sframe-0.1/sframe/map.h
+include/sframe-0.1/sframe/result.h
+include/sframe-0.1/sframe/sframe.h
+include/sframe-0.1/sframe/span.h
+include/sframe-0.1/sframe/vector.h
+lib/cmake/SFrame/SFrameConfig-release.cmake
+lib/cmake/SFrame/SFrameConfig.cmake
+lib/libsframe.so
+lib/libsframe.so.0
+lib/libsframe.so.0.1
+share/licenses/sframe/LICENSE
