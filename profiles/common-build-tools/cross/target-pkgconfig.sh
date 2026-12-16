@@ -117,6 +117,9 @@ for root in $all_check; do
 	edit="$edit -e s#(^|[[:space:]\"'=])-f(file|debug|macro|profile)-prefix-map=$quoted(/[^[:space:]\"'=]*)?=[^[:space:]\"']*#\\1#g"
 	# ICU appends an absolute target tool name to the selected tool directory.
 	edit="$edit -e s#(^|[[:space:]\"'=])$quoted/bin//usr/bin/(ar|ranlib)([[:space:]\"';]|$)#\\1\\2\\3#g"
+	# qmake stores the archive commands with a caller-selected tool directory.
+	# Keep the program and its arguments, as for the standard cross-tools path.
+	edit="$edit -e s#^([[:blank:]]*QMAKE_(AR|RANLIB)[[:blank:]]*=[[:blank:]]*)$quoted/bin/([A-Za-z0-9._+-]+)([[:blank:]]|$)#\\1\\3\\4#"
 	case " $sysroots " in
 	*" $root "*) ;;
 	*) continue ;;

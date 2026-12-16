@@ -223,6 +223,8 @@ CM
 # qmake cross-tools
 cat > "$dest/usr/pkg/qt6/mkspecs/netbsd-g++/qmake.conf" <<QMAKE
 QMAKE_AR		= /opt/cross/build/aarch64/cross-tools/bin/aarch64--netbsd-ar cqs
+QMAKE_RANLIB		= $tools/bin/aarch64--netbsd-ranlib
+QMAKE_AR = $tools/bin/aarch64--netbsd-ar cqs
 QMAKE
 # Comment-only upstream example path must not fail.
 printf '#   C:/%s/qt/work/qt/qtbase\n' Users > "$dest/usr/pkg/lib/cmake/Example/QtComment.cmake"
@@ -297,6 +299,10 @@ grep -q 'set(Example_LIBS "/usr/pkg/lib/liba.so;/usr/pkg/lib/libb.so")' "$cm" ||
 
 grep -q 'QMAKE_AR		= aarch64--netbsd-ar cqs' \
 	"$dest/usr/pkg/qt6/mkspecs/netbsd-g++/qmake.conf" || fail 'qmake cross-tools AR not rewritten'
+spec=$dest/usr/pkg/qt6/mkspecs/netbsd-g++/qmake.conf
+grep -qx 'QMAKE_AR = aarch64--netbsd-ar cqs' "$spec" &&
+	grep -qx 'QMAKE_RANLIB		= aarch64--netbsd-ranlib' "$spec" ||
+	fail 'qmake tools depend on the TOOLDIR basename'
 
 py=$dest/usr/pkg/lib/python3.15/_sysconfigdata_netbsd11.py
 python3 -c "import ast,pathlib; t=pathlib.Path(r'''$py''').read_text(); d=ast.literal_eval(t[t.index('=')+1:].strip()); assert d['abs_srcdir']==''; assert d['AR']=='aarch64--netbsd-ar'; assert '--sysroot' not in d.get('CC',''); assert d['LN']=='gln'; assert d['INSTALL']=='bsdinstall -c'; assert d['INSTALL_PROGRAM']=='bsdinstall -c -s'; assert '$wrk' not in str(d)" || {
