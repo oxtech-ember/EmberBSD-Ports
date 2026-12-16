@@ -83,9 +83,13 @@ class DumpModes(unittest.TestCase):
                 self.assertEqual(replay.returncode, 0, replay.stderr)
                 self.assertNotIn('No stored GI dumps for', replay.stdout)
                 self.assertNotIn('target-query.py --check', replay.stdout)
-                live = bmake(recipe, 'EMBERBSD_GI_DUMP_MODE=live', self.query, '-n', 'emberbsd-gi-native')
-                self.assertEqual(live.returncode, 0, live.stderr)
-                self.assertIn('target-query.py --check', live.stdout)
+                for mode in ('live', 'capture'):
+                    assignment = f'EMBERBSD_GI_DUMP_MODE={mode}'
+                    result = bmake(recipe, assignment, self.query, self.capture, '-n', 'emberbsd-gi-native')
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    checks = [line for line in result.stdout.splitlines() if 'target-query.py --check' in line]
+                    self.assertEqual(len(checks), 1)
+                    self.assertIn(assignment, shlex.split(checks[0]))
 
     def test_missing_dump_directory_is_not_a_configure_gate(self):
         # GSettings has enum-only introspection and performs no target query.
