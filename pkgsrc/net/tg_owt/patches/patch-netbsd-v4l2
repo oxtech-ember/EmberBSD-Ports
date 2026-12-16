@@ -1,22 +1,11 @@
-# Use the native BSD video API and the V4L2 capability selection contract.
-# Origin: EmberBSD.
---- src/modules/video_capture/linux/device_info_linux.cc.orig
-+++ src/modules/video_capture/linux/device_info_linux.cc
-@@ -16,7 +16,7 @@
- #include <sys/ioctl.h>
- #include <unistd.h>
- // v4l includes
--#if defined(__OpenBSD__)
-+#if defined(__OpenBSD__) || defined(__NetBSD__)
- #include <sys/videoio.h>
- #else
- #include <linux/videodev2.h>
+# Use BSD device capabilities. Stop the stream before buffer cleanup and roll back failed starts.
+# Origin: EmberBSD (AI-assisted).
 --- src/modules/video_capture/linux/device_info_v4l2.cc.orig
 +++ src/modules/video_capture/linux/device_info_v4l2.cc
-@@ -18,7 +18,7 @@
- #include <sys/ioctl.h>
- #include <unistd.h>
- // v4l includes
+@@ -11,7 +11,7 @@
+ #include "modules/video_capture/linux/device_info_v4l2.h"
+ 
+ #include <fcntl.h>
 -#if defined(__OpenBSD__)
 +#if defined(__OpenBSD__) || defined(__NetBSD__)
  #include <sys/videoio.h>
@@ -54,34 +43,177 @@
          close(fd);
          continue;
        }
-@@ -180,7 +187,7 @@
+@@ -180,7 +187,8 @@
      struct v4l2_capability cap;
      if (ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) {
        // skip devices without video capture capability
 -      if (!(cap.device_caps & V4L2_CAP_VIDEO_CAPTURE)) {
 +      if (!(EffectiveCapabilities(cap) & V4L2_CAP_VIDEO_CAPTURE)) {
++        close(fd);
          continue;
        }
  
---- src/modules/video_capture/linux/video_capture_linux.cc.orig
-+++ src/modules/video_capture/linux/video_capture_linux.cc
-@@ -10,7 +10,7 @@
- 
- #include <errno.h>
- #include <fcntl.h>
--#if defined(__OpenBSD__)
-+#if defined(__OpenBSD__) || defined(__NetBSD__)
- #include <sys/videoio.h>
- #else
- #include <linux/videodev2.h>
 --- src/modules/video_capture/linux/video_capture_v4l2.cc.orig
 +++ src/modules/video_capture/linux/video_capture_v4l2.cc
-@@ -12,7 +12,7 @@
+@@ -11,7 +11,7 @@
+ #include "modules/video_capture/linux/video_capture_v4l2.h"
  
- #include <errno.h>
  #include <fcntl.h>
 -#if defined(__OpenBSD__)
 +#if defined(__OpenBSD__) || defined(__NetBSD__)
  #include <sys/videoio.h>
  #else
  #include <linux/videodev2.h>
+@@ -26,6 +26,9 @@
+ #include <cstdio>
+ #include <cstring>
+ #include <new>
++#include <utility>
++
++#include "absl/cleanup/cleanup.h"
+ 
+ #include "api/sequence_checker.h"
+ #include "api/video/video_common.h"
+@@ -61,9 +64,11 @@
+ namespace videocapturemodule {
+ VideoCaptureModuleV4L2::VideoCaptureModuleV4L2(Clock* clock)
+     : VideoCaptureImpl(clock),
++      quit_(false),
+       _deviceId(-1),
+       _deviceFd(-1),
+-      _buffersAllocatedByDevice(-1),
++      _buffersMapped(0),
++      _streaming(false),
+       _captureStarted(false),
+       _pool(nullptr) {}
+ 
+@@ -145,6 +150,7 @@
+     configured_capability_ = capability;
+ 
+     MutexLock lock(&capture_lock_);
++    auto rollback = absl::MakeCleanup([this] { ReleaseDevice(); });
+     // first open /dev/video device
+     char device[20];
+     snprintf(device, sizeof(device), "/dev/video%d", _deviceId);
+@@ -302,6 +308,7 @@
+     _captureStarted = true;
+     _streaming = true;
+     quit_ = false;
++    std::move(rollback).Cancel();
+   }
+   // Outside of `RTC_CHECK_RUNS_SERIALIZED(&capture_checker_);`
+ 
+@@ -333,15 +340,7 @@
+ 
+   RTC_CHECK_RUNS_SERIALIZED(&capture_checker_);
+   MutexLock lock(&capture_lock_);
+-  if (_streaming) {
+-    _streaming = false;
+-
+-    DeAllocateVideoBuffers();
+-    close(_deviceFd);
+-    _deviceFd = -1;
+-
+-    _requestedCapability = configured_capability_ = VideoCaptureCapability();
+-  }
++  ReleaseDevice();
+ 
+   return 0;
+ }
+@@ -365,10 +364,13 @@
+   if (rbuffer.count > kNoOfV4L2Bufffers)
+     rbuffer.count = kNoOfV4L2Bufffers;
+ 
+-  _buffersAllocatedByDevice = rbuffer.count;
++  if (rbuffer.count == 0)
++    return false;
+ 
+   // Map the buffers
+-  _pool = new Buffer[rbuffer.count];
++  _pool = new (std::nothrow) Buffer[rbuffer.count];
++  if (!_pool)
++    return false;
+ 
+   for (unsigned int i = 0; i < rbuffer.count; i++) {
+     struct v4l2_buffer buffer;
+@@ -385,12 +387,11 @@
+                           MAP_SHARED, _deviceFd, buffer.m.offset);
+ 
+     if (MAP_FAILED == _pool[i].start) {
+-      for (unsigned int j = 0; j < i; j++)
+-        munmap(_pool[j].start, _pool[j].length);
+       return false;
+     }
+ 
+     _pool[i].length = buffer.length;
++    ++_buffersMapped;
+ 
+     if (ioctl(_deviceFd, VIDIOC_QBUF, &buffer) < 0) {
+       return false;
+@@ -401,20 +402,39 @@
+ 
+ bool VideoCaptureModuleV4L2::DeAllocateVideoBuffers() {
+   RTC_CHECK_RUNS_SERIALIZED(&capture_checker_);
++
++  // Stop DMA before unmapping buffers. Partial StartCapture failures may have
++  // mapped buffers without ever having started a stream.
++  if (_streaming) {
++    enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++    if (ioctl(_deviceFd, VIDIOC_STREAMOFF, &type) < 0) {
++      RTC_LOG(LS_INFO) << "VIDIOC_STREAMOFF error. errno: " << errno;
++      // Closing the device also stops capture if STREAMOFF failed.
++      close(_deviceFd);
++      _deviceFd = -1;
++    }
++    _streaming = false;
++  }
++
+   // unmap buffers
+-  for (int i = 0; i < _buffersAllocatedByDevice; i++)
++  for (int i = 0; i < _buffersMapped; i++)
+     munmap(_pool[i].start, _pool[i].length);
+ 
+   delete[] _pool;
+-
+-  // turn off stream
+-  enum v4l2_buf_type type;
+-  type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+-  if (ioctl(_deviceFd, VIDIOC_STREAMOFF, &type) < 0) {
+-    RTC_LOG(LS_INFO) << "VIDIOC_STREAMOFF error. errno: " << errno;
+-  }
++  _pool = nullptr;
++  _buffersMapped = 0;
+ 
+   return true;
++}
++
++void VideoCaptureModuleV4L2::ReleaseDevice() {
++  DeAllocateVideoBuffers();
++  if (_deviceFd != -1) {
++    close(_deviceFd);
++    _deviceFd = -1;
++  }
++  _captureStarted = false;
++  _requestedCapability = configured_capability_ = VideoCaptureCapability();
+ }
+ 
+ bool VideoCaptureModuleV4L2::CaptureStarted() {
+--- src/modules/video_capture/linux/video_capture_v4l2.h.orig
++++ src/modules/video_capture/linux/video_capture_v4l2.h
+@@ -40,6 +40,7 @@
+   bool CaptureProcess();
+   bool AllocateVideoBuffers() RTC_EXCLUSIVE_LOCKS_REQUIRED(capture_lock_);
+   bool DeAllocateVideoBuffers() RTC_EXCLUSIVE_LOCKS_REQUIRED(capture_lock_);
++  void ReleaseDevice() RTC_EXCLUSIVE_LOCKS_REQUIRED(capture_lock_);
+ 
+   PlatformThread _captureThread RTC_GUARDED_BY(api_checker_);
+   Mutex capture_lock_ RTC_ACQUIRED_BEFORE(api_lock_);
+@@ -47,7 +48,7 @@
+   int32_t _deviceId RTC_GUARDED_BY(api_checker_);
+   int32_t _deviceFd RTC_GUARDED_BY(capture_checker_);
+ 
+-  int32_t _buffersAllocatedByDevice RTC_GUARDED_BY(capture_lock_);
++  int32_t _buffersMapped RTC_GUARDED_BY(capture_lock_);
+   VideoCaptureCapability configured_capability_
+       RTC_GUARDED_BY(capture_checker_);
+   bool _streaming RTC_GUARDED_BY(capture_checker_);

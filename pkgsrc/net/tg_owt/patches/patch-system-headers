@@ -1,51 +1,210 @@
+# Use the public headers of the shared libyuv, PFFFT and SFrame providers.
+# Origin: EmberBSD (AI-assisted).
+--- src/api/video/i010_buffer.cc.orig
++++ src/api/video/i010_buffer.cc
+@@ -22,10 +22,10 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/convert_from.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/convert_from.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
+ 
+ // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
+ static const int kBufferAlignment = 64;
+--- src/api/video/i210_buffer.cc.orig
++++ src/api/video/i210_buffer.cc
+@@ -23,10 +23,10 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
+ 
+ // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
+ static const int kBufferAlignment = 64;
+--- src/api/video/i410_buffer.cc.orig
++++ src/api/video/i410_buffer.cc
+@@ -22,10 +22,10 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
+ 
+ // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
+ static const int kBufferAlignment = 64;
+--- src/api/video/i420_buffer.cc.orig
++++ src/api/video/i420_buffer.cc
+@@ -21,10 +21,10 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
+ 
+ // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
+ static const int kBufferAlignment = 64;
+--- src/api/video/i422_buffer.cc.orig
++++ src/api/video/i422_buffer.cc
+@@ -22,11 +22,11 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/convert_from.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/convert_from.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
+ 
+ // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
+ static const int kBufferAlignment = 64;
+--- src/api/video/i444_buffer.cc.orig
++++ src/api/video/i444_buffer.cc
+@@ -22,10 +22,10 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
+ 
+ // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
+ static const int kBufferAlignment = 64;
+--- src/api/video/nv12_buffer.cc.orig
++++ src/api/video/nv12_buffer.cc
+@@ -21,9 +21,9 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/memory/aligned_malloc.h"
+ #include "rtc_base/numerics/safe_conversions.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/convert_from.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/convert.h"
++#include "libyuv/convert_from.h"
++#include "libyuv/scale.h"
+ 
+ namespace webrtc {
+ 
+--- src/api/video_codecs/test/video_encoder_functional_unittest.cc.orig
++++ src/api/video_codecs/test/video_encoder_functional_unittest.cc
+@@ -58,8 +58,8 @@
+ #include "test/gmock.h"
+ #include "test/gtest.h"
+ #include "test/testsupport/frame_reader.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
++#include "libyuv/convert.h"
++#include "libyuv/planar_functions.h"
+ 
+ // This file contains functional unit tests that any compliant implementation of
+ // `VideoEncoderInterface` MUST pass. They validate that the encoder follows the
+--- src/common_video/libyuv/webrtc_libyuv.cc.orig
++++ src/common_video/libyuv/webrtc_libyuv.cc
+@@ -21,13 +21,13 @@
+ #include "api/video/video_frame_buffer.h"
+ #include "common_video/include/video_frame_buffer.h"
+ #include "rtc_base/checks.h"
+-#include "third_party/libyuv/include/libyuv/compare.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/convert_from.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
+-#include "third_party/libyuv/include/libyuv/video_common.h"
++#include "libyuv/compare.h"
++#include "libyuv/convert.h"
++#include "libyuv/convert_from.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
++#include "libyuv/scale.h"
++#include "libyuv/video_common.h"
+ 
+ namespace webrtc {
+ 
+--- src/common_video/libyuv/webrtc_libyuv_unittest.cc.orig
++++ src/common_video/libyuv/webrtc_libyuv_unittest.cc
+@@ -34,8 +34,8 @@
+ #include "test/gmock.h"
+ #include "test/gtest.h"
+ #include "test/testsupport/file_utils.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
++#include "libyuv/convert.h"
++#include "libyuv/rotate.h"
+ 
+ namespace webrtc {
+ 
 --- src/common_video/video_frame_buffer.cc.orig
 +++ src/common_video/video_frame_buffer.cc
-@@ -12,7 +12,7 @@
- #include "api/make_ref_counted.h"
- #include "api/video/i420_buffer.h"
+@@ -19,7 +19,7 @@
+ #include "api/video/video_frame_buffer.h"
  #include "rtc_base/checks.h"
+ #include "rtc_base/ref_counted_object.h"
 -#include "third_party/libyuv/include/libyuv/convert.h"
 +#include "libyuv/convert.h"
  
  namespace webrtc {
  
---- src/modules/desktop_capture/desktop_frame_rotation.cc.orig
-+++ src/modules/desktop_capture/desktop_frame_rotation.cc
-@@ -11,7 +11,7 @@
- #include "modules/desktop_capture/desktop_frame_rotation.h"
- 
+--- src/modules/audio_processing/aec3/neural_residual_echo_estimator/neural_feature_extractor.cc.orig
++++ src/modules/audio_processing/aec3/neural_residual_echo_estimator/neural_feature_extractor.cc
+@@ -21,7 +21,7 @@
+ #include "common_audio/window_generator.h"
+ #include "modules/audio_processing/aec3/aec3_common.h"
  #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/rotate_argb.h"
-+#include "libyuv/rotate_argb.h"
+-#include "third_party/pffft/src/pffft.h"
++#include "pffft/pffft.h"
  
  namespace webrtc {
  
---- src/modules/desktop_capture/desktop_frame.cc.orig
-+++ src/modules/desktop_capture/desktop_frame.cc
-@@ -19,7 +19,7 @@
- #include "modules/desktop_capture/desktop_capture_types.h"
- #include "modules/desktop_capture/desktop_geometry.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
-+#include "libyuv/planar_functions.h"
+--- src/modules/audio_processing/aec3/neural_residual_echo_estimator/neural_feature_extractor.h.orig
++++ src/modules/audio_processing/aec3/neural_residual_echo_estimator/neural_feature_extractor.h
+@@ -17,7 +17,7 @@
+ #include <vector>
+ 
+ #include "modules/audio_processing/aec3/aec3_common.h"
+-#include "third_party/pffft/src/pffft.h"
++#include "pffft/pffft.h"
  
  namespace webrtc {
  
---- src/modules/video_capture/video_capture_impl.cc.orig
-+++ src/modules/video_capture/video_capture_impl.cc
-@@ -20,7 +20,7 @@
- #include "rtc_base/logging.h"
- #include "rtc_base/time_utils.h"
- #include "rtc_base/trace_event.h"
--#include "third_party/libyuv/include/libyuv.h"
-+#include "libyuv.h"
- 
- namespace webrtc {
- namespace videocapturemodule {
 --- src/modules/audio_processing/utility/pffft_wrapper.cc.orig
 +++ src/modules/audio_processing/utility/pffft_wrapper.cc
-@@ -11,7 +11,7 @@
- #include "modules/audio_processing/utility/pffft_wrapper.h"
+@@ -15,7 +15,7 @@
+ #include <span>
  
  #include "rtc_base/checks.h"
 -#include "third_party/pffft/src/pffft.h"
@@ -55,21 +214,126 @@
  namespace {
 --- src/modules/audio_processing/utility/pffft_wrapper_unittest.cc.orig
 +++ src/modules/audio_processing/utility/pffft_wrapper_unittest.cc
-@@ -15,7 +15,7 @@
- #include <memory>
+@@ -17,7 +17,7 @@
  
+ #include "test/gmock.h"
  #include "test/gtest.h"
 -#include "third_party/pffft/src/pffft.h"
 +#include "pffft/pffft.h"
  
  namespace webrtc {
  namespace test {
+--- src/modules/desktop_capture/desktop_frame.cc.orig
++++ src/modules/desktop_capture/desktop_frame.cc
+@@ -23,7 +23,7 @@
+ #include "modules/desktop_capture/desktop_geometry.h"
+ #include "modules/desktop_capture/shared_memory.h"
+ #include "rtc_base/checks.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
++#include "libyuv/planar_functions.h"
+ 
+ namespace webrtc {
+ 
+--- src/modules/desktop_capture/desktop_frame_rotation.cc.orig
++++ src/modules/desktop_capture/desktop_frame_rotation.cc
+@@ -13,8 +13,8 @@
+ #include "modules/desktop_capture/desktop_frame.h"
+ #include "modules/desktop_capture/desktop_geometry.h"
+ #include "rtc_base/checks.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
+-#include "third_party/libyuv/include/libyuv/rotate_argb.h"
++#include "libyuv/rotate.h"
++#include "libyuv/rotate_argb.h"
+ 
+ namespace webrtc {
+ 
+--- src/modules/sframe/sframe_context_factory.cc.orig
++++ src/modules/sframe/sframe_context_factory.cc
+@@ -13,7 +13,7 @@
+ #include <memory>
+ 
+ #include "api/sframe/sframe_types.h"
+-#include "third_party/sframe/src/include/sframe/sframe.h"
++#include "sframe/sframe.h"
+ 
+ namespace webrtc {
+ namespace {
+--- src/modules/sframe/sframe_context_factory.h.orig
++++ src/modules/sframe/sframe_context_factory.h
+@@ -15,7 +15,7 @@
+ 
+ #include "absl/base/nullability.h"
+ #include "api/sframe/sframe_types.h"
+-#include "third_party/sframe/src/include/sframe/sframe.h"
++#include "sframe/sframe.h"
+ 
+ namespace webrtc {
+ 
+--- src/modules/sframe/sframe_decryptor.cc.orig
++++ src/modules/sframe/sframe_decryptor.cc
+@@ -22,8 +22,8 @@
+ #include "api/sframe/sframe_types.h"
+ #include "modules/sframe/sframe_context_factory.h"
+ #include "modules/sframe/sframe_media_decryptor_interface.h"
+-#include "third_party/sframe/src/include/sframe/result.h"
+-#include "third_party/sframe/src/include/sframe/sframe.h"
++#include "sframe/result.h"
++#include "sframe/sframe.h"
+ 
+ namespace webrtc {
+ 
+--- src/modules/sframe/sframe_encryptor.cc.orig
++++ src/modules/sframe/sframe_encryptor.cc
+@@ -20,8 +20,8 @@
+ #include "api/sframe/sframe_types.h"
+ #include "modules/sframe/sframe_context_factory.h"
+ #include "rtc_base/race_checker.h"
+-#include "third_party/sframe/src/include/sframe/result.h"
+-#include "third_party/sframe/src/include/sframe/sframe.h"
++#include "sframe/result.h"
++#include "sframe/sframe.h"
+ 
+ namespace webrtc {
+ 
+--- src/modules/video_capture/video_capture_impl.cc.orig
++++ src/modules/video_capture/video_capture_impl.cc
+@@ -31,7 +31,7 @@
+ #include "rtc_base/time_utils.h"
+ #include "rtc_base/trace_event.h"
+ #include "system_wrappers/include/clock.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
++#include "libyuv/rotate.h"
+ 
+ namespace webrtc {
+ namespace videocapturemodule {
+--- src/modules/video_coding/codecs/av1/libaom_av1_encoder_v2_unittest.cc.orig
++++ src/modules/video_coding/codecs/av1/libaom_av1_encoder_v2_unittest.cc
+@@ -35,7 +35,7 @@
+ #include "third_party/libgav1/src/src/gav1/status_code.h"
+ #include "third_party/libgav1/src/src/obu_parser.h"
+ #include "third_party/libgav1/src/src/utils/types.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
++#include "libyuv/planar_functions.h"
+ 
+ // This file contains tests that are specific only for libaom encoder. Most
+ // tests should be done in the generic `video_encoder_functional_unittest.cc`
+--- src/modules/video_coding/codecs/h264/h264_encoder_impl.cc.orig
++++ src/modules/video_coding/codecs/h264/h264_encoder_impl.cc
+@@ -57,7 +57,7 @@
+ #include "rtc_base/checks.h"
+ #include "rtc_base/logging.h"
+ #include "system_wrappers/include/metrics.h"
+-#include "third_party/libyuv/include/libyuv/scale.h"
++#include "libyuv/scale.h"
+ #include <wels/codec_api.h>
+ #include <wels/codec_app_def.h>
+ #include <wels/codec_def.h>
 --- src/modules/video_coding/codecs/test/videoprocessor.cc.orig
 +++ src/modules/video_coding/codecs/test/videoprocessor.cc
-@@ -34,8 +34,8 @@
- #include "rtc_base/checks.h"
- #include "rtc_base/time_utils.h"
+@@ -52,8 +52,8 @@
  #include "test/gtest.h"
+ #include "test/testsupport/frame_reader.h"
+ #include "test/testsupport/frame_writer.h"
 -#include "third_party/libyuv/include/libyuv/compare.h"
 -#include "third_party/libyuv/include/libyuv/scale.h"
 +#include "libyuv/compare.h"
@@ -77,207 +341,23 @@
  
  namespace webrtc {
  namespace test {
---- src/modules/video_coding/codecs/av1/dav1d_decoder.cc.orig
-+++ src/modules/video_coding/codecs/av1/dav1d_decoder.cc
-@@ -19,8 +19,8 @@
- #include "modules/video_coding/include/video_error_codes.h"
- #include "rtc_base/logging.h"
- #include "third_party/dav1d/libdav1d/include/dav1d/dav1d.h"
+--- src/modules/video_coding/codecs/vp8/libvpx_vp8_decoder.cc.orig
++++ src/modules/video_coding/codecs/vp8/libvpx_vp8_decoder.cc
+@@ -38,7 +38,7 @@
+ #include <vpx/vp8dx.h>
+ #include <vpx/vpx_decoder.h>
+ #include <vpx/vpx_image.h>
 -#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
 +#include "libyuv/convert.h"
-+#include "libyuv/planar_functions.h"
  
  namespace webrtc {
  namespace {
---- src/modules/video_coding/codecs/vp9/libvpx_vp9_decoder.cc.orig
-+++ src/modules/video_coding/codecs/vp9/libvpx_vp9_decoder.cc
-@@ -23,7 +23,7 @@
- #include "modules/video_coding/utility/vp9_uncompressed_header_parser.h"
- #include "rtc_base/checks.h"
- #include "rtc_base/logging.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
-+#include "libyuv/convert.h"
- #include "vpx/vp8dx.h"
- #include "vpx/vpx_decoder.h"
- 
---- src/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc.orig
-+++ src/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
-@@ -43,7 +43,7 @@
- #include "rtc_base/strings/string_builder.h"
- #include "rtc_base/time_utils.h"
- #include "rtc_base/trace_event.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
-+#include "libyuv/convert.h"
- #include "vpx/vp8cx.h"
- #include "vpx/vpx_encoder.h"
- 
---- src/modules/video_coding/codecs/vp8/libvpx_vp8_decoder.cc.orig
-+++ src/modules/video_coding/codecs/vp8/libvpx_vp8_decoder.cc
-@@ -32,7 +32,7 @@
- #include "rtc_base/numerics/exp_filter.h"
- #include "rtc_base/time_utils.h"
- #include "system_wrappers/include/metrics.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
-+#include "libyuv/convert.h"
- #include "vpx/vp8.h"
- #include "vpx/vp8dx.h"
- #include "vpx/vpx_decoder.h"
---- src/modules/video_coding/codecs/vp8/libvpx_vp8_encoder.cc.orig
-+++ src/modules/video_coding/codecs/vp8/libvpx_vp8_encoder.cc
-@@ -41,7 +41,7 @@
- #include "rtc_base/logging.h"
- #include "rtc_base/trace_event.h"
- #include "system_wrappers/include/field_trial.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/scale.h"
- #include "vpx/vp8cx.h"
- 
- #if (defined(WEBRTC_ARCH_ARM) || defined(WEBRTC_ARCH_ARM64)) && \
---- src/modules/video_coding/codecs/h264/h264_encoder_impl.cc.orig
-+++ src/modules/video_coding/codecs/h264/h264_encoder_impl.cc
-@@ -32,8 +32,8 @@
- #include "rtc_base/logging.h"
- #include "rtc_base/time_utils.h"
- #include "system_wrappers/include/metrics.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/scale.h"
- #include <wels/codec_api.h>
- #include <wels/codec_app_def.h>
- #include <wels/codec_def.h>
---- src/api/video/i210_buffer.cc.orig
-+++ src/api/video/i210_buffer.cc
-@@ -15,8 +15,8 @@
- #include "api/video/i420_buffer.h"
- #include "api/video/i422_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/scale.h"
- 
- // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
- static const int kBufferAlignment = 64;
---- src/api/video/i422_buffer.cc.orig
-+++ src/api/video/i422_buffer.cc
-@@ -17,9 +17,9 @@
- #include "api/make_ref_counted.h"
- #include "api/video/i420_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/planar_functions.h"
-+#include "libyuv/scale.h"
- 
- // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
- static const int kBufferAlignment = 64;
---- src/api/video/i410_buffer.cc.orig
-+++ src/api/video/i410_buffer.cc
-@@ -17,9 +17,9 @@
- #include "api/make_ref_counted.h"
- #include "api/video/i420_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/planar_functions.h"
-+#include "libyuv/scale.h"
- 
- // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
- static const int kBufferAlignment = 64;
---- src/api/video/i420_buffer.cc.orig
-+++ src/api/video/i420_buffer.cc
-@@ -16,9 +16,9 @@
- 
- #include "api/make_ref_counted.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/planar_functions.h"
-+#include "libyuv/scale.h"
- 
- // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
- static const int kBufferAlignment = 64;
---- src/api/video/i010_buffer.cc.orig
-+++ src/api/video/i010_buffer.cc
-@@ -14,8 +14,8 @@
- #include "api/make_ref_counted.h"
- #include "api/video/i420_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/scale.h"
- 
- // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
- static const int kBufferAlignment = 64;
---- src/api/video/i444_buffer.cc.orig
-+++ src/api/video/i444_buffer.cc
-@@ -17,9 +17,9 @@
- #include "api/make_ref_counted.h"
- #include "api/video/i420_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/planar_functions.h"
-+#include "libyuv/scale.h"
- 
- // Aligning pointer to 64 bytes for improved performance, e.g. use SIMD.
- static const int kBufferAlignment = 64;
---- src/api/video/nv12_buffer.cc.orig
-+++ src/api/video/nv12_buffer.cc
-@@ -13,8 +13,8 @@
- #include "api/make_ref_counted.h"
- #include "api/video/i420_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/scale.h"
- 
- #include <cstring>
- 
---- src/sdk/android/src/jni/yuv_helper.cc.orig
-+++ src/sdk/android/src/jni/yuv_helper.cc
-@@ -12,8 +12,8 @@
- 
- #include "sdk/android/generated_video_jni/YuvHelper_jni.h"
- #include "sdk/android/src/jni/jni_helpers.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/planar_functions.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/planar_functions.h"
- 
- namespace webrtc {
- namespace jni {
---- src/sdk/android/src/jni/nv21_buffer.cc.orig
-+++ src/sdk/android/src/jni/nv21_buffer.cc
-@@ -15,8 +15,8 @@
- #include "common_video/libyuv/include/webrtc_libyuv.h"
- #include "rtc_base/checks.h"
- #include "sdk/android/generated_video_jni/NV21Buffer_jni.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
--#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
-+#include "libyuv/scale.h"
- 
- namespace webrtc {
- namespace jni {
 --- src/sdk/android/src/jni/java_i420_buffer.cc.orig
 +++ src/sdk/android/src/jni/java_i420_buffer.cc
-@@ -9,7 +9,7 @@
-  */
- 
+@@ -15,7 +15,7 @@
+ #include "rtc_base/checks.h"
  #include "sdk/android/generated_video_jni/JavaI420Buffer_jni.h"
+ #include "third_party/jni_zero/jni_zero.h"
 -#include "third_party/libyuv/include/libyuv/scale.h"
 +#include "libyuv/scale.h"
  
@@ -285,80 +365,86 @@
  namespace jni {
 --- src/sdk/android/src/jni/nv12_buffer.cc.orig
 +++ src/sdk/android/src/jni/nv12_buffer.cc
-@@ -14,8 +14,8 @@
+@@ -15,8 +15,8 @@
  
- #include "rtc_base/checks.h"
  #include "sdk/android/generated_video_jni/NV12Buffer_jni.h"
--#include "third_party/libyuv/include/libyuv/convert.h"
+ #include "third_party/jni_zero/jni_zero.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
 -#include "third_party/libyuv/include/libyuv/scale.h"
-+#include "libyuv/convert.h"
++#include "libyuv/planar_functions.h"
 +#include "libyuv/scale.h"
  
  namespace webrtc {
  namespace jni {
---- src/common_video/libyuv/webrtc_libyuv.cc.orig
-+++ src/common_video/libyuv/webrtc_libyuv.cc
-@@ -15,7 +15,7 @@
- #include "api/video/i420_buffer.h"
- #include "common_video/include/video_frame_buffer.h"
- #include "rtc_base/checks.h"
--#include "third_party/libyuv/include/libyuv.h"
-+#include "libyuv.h"
+--- src/sdk/android/src/jni/yuv_helper.cc.orig
++++ src/sdk/android/src/jni/yuv_helper.cc
+@@ -14,10 +14,10 @@
+ 
+ #include "sdk/android/generated_video_jni/YuvHelper_jni.h"
+ #include "third_party/jni_zero/jni_zero.h"
+-#include "third_party/libyuv/include/libyuv/convert.h"
+-#include "third_party/libyuv/include/libyuv/convert_from.h"
+-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+-#include "third_party/libyuv/include/libyuv/rotate.h"
++#include "libyuv/convert.h"
++#include "libyuv/convert_from.h"
++#include "libyuv/planar_functions.h"
++#include "libyuv/rotate.h"
  
  namespace webrtc {
+ namespace jni {
+--- src/sdk/objc/api/video_frame_buffer/RTCNativeI420Buffer.mm.orig
++++ src/sdk/objc/api/video_frame_buffer/RTCNativeI420Buffer.mm
+@@ -17,7 +17,7 @@
  
---- src/common_video/libyuv/libyuv_unittest.cc.orig
-+++ src/common_video/libyuv/libyuv_unittest.cc
-@@ -8,7 +8,7 @@
-  *  be found in the AUTHORS file in the root of the source tree.
-  */
+ #if !defined(NDEBUG) && defined(WEBRTC_IOS)
+ #import <UIKit/UIKit.h>
+-#include "third_party/libyuv/include/libyuv.h"
++#include "libyuv.h"
+ #endif
+ 
+ @implementation RTC_OBJC_TYPE (RTCI420Buffer)
+--- src/sdk/objc/components/video_codec/RTCVideoEncoderH264.mm.orig
++++ src/sdk/objc/components/video_codec/RTCVideoEncoderH264.mm
+@@ -38,7 +38,7 @@
+ #include "rtc_base/time_utils.h"
+ #include "sdk/objc/components/video_codec/nalu_rewriter.h"
+ #include "system_wrappers/include/clock.h"
+-#include "third_party/libyuv/include/libyuv/convert_from.h"
++#include "libyuv/convert_from.h"
+ 
+ @interface RTC_OBJC_TYPE (RTCVideoEncoderH264)
+ ()
+--- src/sdk/objc/components/video_frame_buffer/RTCCVPixelBuffer.mm.orig
++++ src/sdk/objc/components/video_frame_buffer/RTCCVPixelBuffer.mm
+@@ -15,7 +15,7 @@
+ #include "common_video/libyuv/include/webrtc_libyuv.h"
+ #include "rtc_base/checks.h"
+ #include "rtc_base/logging.h"
+-#include "third_party/libyuv/include/libyuv.h"
++#include "libyuv.h"
+ 
+ #if !defined(NDEBUG) && defined(WEBRTC_IOS)
+ #import <UIKit/UIKit.h>
+--- src/sdk/objc/unittests/RTCCVPixelBuffer_xctest.mm.orig
++++ src/sdk/objc/unittests/RTCCVPixelBuffer_xctest.mm
+@@ -19,7 +19,7 @@
+ #import "frame_buffer_helpers.h"
+ 
+ #include "common_video/libyuv/include/webrtc_libyuv.h"
+-#include "third_party/libyuv/include/libyuv.h"
++#include "libyuv.h"
+ 
+ namespace {
+ 
+--- src/sdk/objc/unittests/frame_buffer_helpers.mm.orig
++++ src/sdk/objc/unittests/frame_buffer_helpers.mm
+@@ -10,7 +10,7 @@
+ 
+ #include "sdk/objc/unittests/frame_buffer_helpers.h"
  
 -#include "third_party/libyuv/include/libyuv.h"
 +#include "libyuv.h"
  
- #include <math.h>
- #include <string.h>
---- CMakeLists.txt.orig
-+++ CMakeLists.txt
-@@ -72,9 +72,9 @@
- include(cmake/generate_target.cmake)
- include(cmake/generate_field_trials.cmake)
- include(cmake/external.cmake)
--include(cmake/libpffft.cmake)
-+find_library(EMBER_PFFFT pffft REQUIRED)
- include(cmake/librnnoise.cmake)
--include(cmake/libyuv.cmake)
-+find_library(EMBER_LIBYUV yuv REQUIRED)
- if (APPLE)
-     include(cmake/libsdkmacos.cmake)
- endif()
-@@ -128,9 +128,9 @@
- 
- target_link_libraries(tg_owt
- PRIVATE
--    tg_owt::libpffft
-+    ${EMBER_PFFFT}
-     tg_owt::librnnoise
--    tg_owt::libyuv
-+    ${EMBER_LIBYUV}
- )
- 
- if (is_x86 OR is_x64)
-@@ -2642,9 +2642,7 @@
- endif()
- list(APPEND export_targets
-     libwebrtcbuild
--    libpffft
-     librnnoise
--    libyuv
- )
- if (NOT absl_FOUND)
-     include(cmake/libabsl.cmake)
-@@ -2691,6 +2689,7 @@
-     DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/src/
-     DESTINATION ${webrtc_includedir}
-     FILES_MATCHING PATTERN "*.h"
-+    REGEX "/third_party/(pffft|libyuv)(/|$)" EXCLUDE
- )
- 
- install(
+ void DrawGradientInRGBPixelBuffer(CVPixelBufferRef pixelBuffer) {
+   CVPixelBufferLockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);

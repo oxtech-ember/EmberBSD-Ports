@@ -1,10 +1,9 @@
 # $NetBSD$
 # Packaged providers and native BSD camera integration.
-DISTNAME= tg_owt-020feec5c040fdae2cf752c2c2be62ddde7c236d
-PKGNAME= tg_owt-0.0.20261030
-PKGREVISION= 4
+DISTNAME= tg_owt-b0f60203a4348eb4062346a18276170a499f9234
+PKGNAME= tg_owt-0.0.20261209
 CATEGORIES= net
-MASTER_SITES= -https://github.com/desktop-app/tg_owt/archive/020feec5c040fdae2cf752c2c2be62ddde7c236d.tar.gz
+MASTER_SITES= -https://github.com/desktop-app/tg_owt/archive/b0f60203a4348eb4062346a18276170a499f9234.tar.gz
 HOMEPAGE= https://github.com/desktop-app/tg_owt/
 COMMENT= WebRTC library used by Telegram Desktop
 LICENSE= modified-bsd AND tg-owt-third-party
@@ -18,18 +17,10 @@ INSTALLATION_DIRS+= share/licenses/tg_owt
 post-install:
 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${WRKSRC}/src/AUTHORS ${WRKSRC}/src/PATENTS ${DESTDIR}${PREFIX}/share/licenses/tg_owt/
 	${INSTALL_DATA} ${WRKSRC}/src/third_party/rnnoise/COPYING ${WRKSRC}/src/third_party/rnnoise/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/common_audio/third_party/ooura
-	${INSTALL_DATA} ${WRKSRC}/src/common_audio/third_party/ooura/LICENSE ${WRKSRC}/src/common_audio/third_party/ooura/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/common_audio/third_party/ooura/
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/modules/third_party/g711
-	${INSTALL_DATA} ${WRKSRC}/src/modules/third_party/g711/LICENSE ${WRKSRC}/src/modules/third_party/g711/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/modules/third_party/g711/
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/modules/third_party/g722
-	${INSTALL_DATA} ${WRKSRC}/src/modules/third_party/g722/LICENSE ${WRKSRC}/src/modules/third_party/g722/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/modules/third_party/g722/
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/modules/third_party/portaudio
-	${INSTALL_DATA} ${WRKSRC}/src/modules/third_party/portaudio/LICENSE ${WRKSRC}/src/modules/third_party/portaudio/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/modules/third_party/portaudio/
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/rtc_base/third_party/base64
-	${INSTALL_DATA} ${WRKSRC}/src/rtc_base/third_party/base64/LICENSE ${WRKSRC}/src/rtc_base/third_party/base64/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/rtc_base/third_party/base64/
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/rtc_base/third_party/sigslot
-	${INSTALL_DATA} ${WRKSRC}/src/rtc_base/third_party/sigslot/LICENSE ${WRKSRC}/src/rtc_base/third_party/sigslot/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/rtc_base/third_party/sigslot/
+.for component in common_audio/third_party/ooura common_audio/third_party/spl_sqrt_floor modules/third_party/fft modules/third_party/g711 modules/third_party/g722
+	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/tg_owt/${component}
+	${INSTALL_DATA} ${WRKSRC}/src/${component}/LICENSE ${WRKSRC}/src/${component}/README.chromium ${DESTDIR}${PREFIX}/share/licenses/tg_owt/${component}/
+.endfor
 
 .include "../../audio/libopus/buildlink3.mk"
 .include "../../audio/pffft/buildlink3.mk"
@@ -38,7 +29,8 @@ post-install:
 .include "../../multimedia/libvpx/buildlink3.mk"
 .include "../../multimedia/openh264/buildlink3.mk"
 .include "../../multimedia/pipewire/buildlink3.mk"
-.include "../../devel/crc32c/buildlink3.mk"
+.include "../../multimedia/dav1d/buildlink3.mk"
+.include "../../security/sframe/buildlink3.mk"
 .include "../../security/libsrtp/buildlink3.mk"
 .include "../../multimedia/libyuv/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
