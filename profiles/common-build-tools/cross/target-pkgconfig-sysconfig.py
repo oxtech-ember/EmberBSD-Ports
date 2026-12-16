@@ -58,9 +58,26 @@ def longest_first(paths: List[str]) -> List[str]:
     return sorted({p.rstrip("/") for p in paths if p}, key=len, reverse=True)
 
 
+# Prefix maps describe the build host. Remove a selected mapping as one
+# argument before ordinary path rewriting can leave an empty source.
+PREFIX_MAP = re.compile(
+    r"""(?<![^\s"'=])-f(?:file|debug|macro|profile)-prefix-map=([^\s"'=]*)=[^\s"']*"""
+)
+
+
 def transform_string(value: str, sysroots: List[str], builddirs: List[str]) -> str:
     """Token-wise rewrite of a single string value."""
     out = value
+    if "-prefix-map=" in out:
+        roots = tuple(root.rstrip("/") for root in (*sysroots, *builddirs) if root)
+
+        def keep_target_map(match: "re.Match[str]") -> str:
+            source = match.group(1)
+            if not source or any(source == root or source.startswith(root + "/") for root in roots):
+                return ""
+            return match.group(0)
+
+        out = PREFIX_MAP.sub(keep_target_map, out)
 
     # Strip --sysroot=<selected>[/...] entirely (with or without trailing path).
     for root in sysroots:
@@ -214,7 +231,7 @@ def _assignment_needs_rewrite(
         return True
     if re.search(r"/(?:cross|target)-tools/", raw_val) or ".buildlink" in raw_val:
         return True
-    if "--sysroot=" in raw_val:
+    if "--sysroot=" in raw_val or "-prefix-map==" in raw_val:
         return True
     return False
 

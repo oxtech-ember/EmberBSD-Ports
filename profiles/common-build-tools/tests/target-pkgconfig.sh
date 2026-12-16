@@ -151,6 +151,7 @@ abs_srcdir=	$wrk/Python-3.15.2
 abs_builddir=	$wrk/Python-3.15.2
 AR=		$tt/bin/aarch64--netbsd-ar
 CC=		aarch64--netbsd-clang --sysroot=$sysroot
+CONFIGURE_CPPFLAGS= -ffile-prefix-map=$sysroot= -fdebug-prefix-map=$wrk/build=. -fmacro-prefix-map=$real/usr=/usr -ffile-prefix-map=/usr/src=/src -DFEATURE
 LN=		$hostsdk/bin/gln
 INSTALL=	$hostsdk/bin/bsdinstall -c -o smolev -g staff
 INSTALL_PROGRAM=$hostsdk/bin/bsdinstall -c -s -g staff -o smolev -m 755
@@ -326,6 +327,9 @@ from pathlib import Path
 import sys
 t = Path(sys.argv[1]).read_text()
 exp = Path(sys.argv[2]).read_text()
+flags = next(line for line in t.splitlines() if line.startswith("CONFIGURE_CPPFLAGS="))
+if flags.partition("=")[2].split() != ["-ffile-prefix-map=/usr/src=/src", "-DFEATURE"]:
+    raise SystemExit("host prefix maps survived or target flags changed")
 if exp not in t:
     raise SystemExit("untouched assignments changed")
 PY
