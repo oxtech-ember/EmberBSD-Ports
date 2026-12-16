@@ -101,6 +101,13 @@ CC="aarch64--netbsd-clang --sysroot=$sysroot"
 CFG
 chmod 755 "$dest/usr/pkg/bin/icu-config"
 
+# Tool directories can have any name. Keep target-only maps and adjacent flags.
+cat > "$dest/usr/pkg/bin/sample-config" <<CFG
+AR="$tools/bin//usr/bin/ar"
+RANLIB=$tools/bin//usr/bin/ranlib
+echo "'CPPFLAGS=-ffile-prefix-map=$wrk=. -fdebug-prefix-map=$sysroot= -fmacro-prefix-map=$hostsdk=$hostsdk -fprofile-prefix-map=$wrk/src=/src -ffile-prefix-map== -ffile-prefix-map=/usr/src=/src -DKEEP'"
+CFG
+
 # Same ICU form via os-tools stage-handoff target-tools (fr1 libtool6 failure).
 mkdir -p "$dest/usr/pkg/lib/icu/79.1" "$work/os-tools/target-tools/bin"
 tt=$work/os-tools/target-tools
@@ -240,6 +247,13 @@ grep -q 'AR="ar"' "$dest/usr/pkg/bin/icu-config" || {
 	echo "icu-config became: $(cat "$dest/usr/pkg/bin/icu-config")" >&2
 	fail 'ICU double-slash cross-tools path not normalized to ar'
 }
+sample=$dest/usr/pkg/bin/sample-config
+grep -qx 'AR="ar"' "$sample" && grep -qx 'RANLIB=ranlib' "$sample" ||
+	fail 'ICU tool names depend on the TOOLDIR basename'
+grep -q "'CPPFLAGS=.*-ffile-prefix-map=/usr/src=/src -DKEEP'" "$sample" ||
+	fail 'lost target map or adjacent flags'
+[ "$(grep -o -- '-f[a-z]*-prefix-map=' "$sample" | wc -l)" -eq 1 ] ||
+	fail 'extra or malformed build prefix maps in installed flags'
 grep -q 'CC="aarch64--netbsd-clang"' "$dest/usr/pkg/bin/icu-config" || {
 	echo "icu-config became: $(cat "$dest/usr/pkg/bin/icu-config")" >&2
 	fail '--sysroot=<selected> without trailing slash not stripped from CC'

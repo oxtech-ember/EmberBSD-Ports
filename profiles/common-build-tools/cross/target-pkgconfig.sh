@@ -41,7 +41,7 @@ add_unique sysroots "$sysroot"
 preal=$(CDPATH= cd -- "$sysroot" 2> /dev/null && pwd -P) || preal=
 [ -n "$preal" ] && add_unique sysroots "$preal"
 
-# Extra build directories: fail-closed only (WRKDIR, TOOLDIR, ...).
+# Extra build directories include WRKDIR, TOOLDIR and the host prefix.
 builddirs=
 for path in "$@"; do
 	path=${path%/}
@@ -109,12 +109,18 @@ sed_quote() {
 	printf '%s\n' "$1" | sed -e 's/[.+*^$(){}?|\\[&]/\\&/g'
 }
 
-# Build sed edits: only sysroot spellings are rewritten to target paths.
-# Use anchored boundaries: start of string or a delimiter before the root.
-# Also handle --sysroot=<root> with or without a trailing slash.
-edit=
-for root in $sysroots; do
+# Remove compiler maps before a sysroot rewrite can leave an empty source.
+# Keep maps for target paths and do not match unrelated directory names.
+edit="-e s#(^|[[:space:]\"'=])-f(file|debug|macro|profile)-prefix-map==[^[:space:]\"']*#\\1#g"
+for root in $all_check; do
 	quoted=$(sed_quote "$root")
+	edit="$edit -e s#(^|[[:space:]\"'=])-f(file|debug|macro|profile)-prefix-map=$quoted(/[^[:space:]\"'=]*)?=[^[:space:]\"']*#\\1#g"
+	# ICU appends an absolute target tool name to the selected tool directory.
+	edit="$edit -e s#(^|[[:space:]\"'=])$quoted/bin//usr/bin/(ar|ranlib)([[:space:]\"';]|$)#\\1\\2\\3#g"
+	case " $sysroots " in
+	*" $root "*) ;;
+	*) continue ;;
+	esac
 	# --sysroot=<root> first (with or without a trailing path) so a later
 	# exact-root rewrite cannot leave a dangling --sysroot=.
 	edit="$edit -e s#(^|[[:space:]])--sysroot=$quoted(/[^[:space:]\"]*)?##g"
