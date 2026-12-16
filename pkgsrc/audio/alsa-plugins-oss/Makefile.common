@@ -1,0 +1,20 @@
+# $NetBSD$
+# Shared OSS and PulseAudio inputs from NetBSD pkgsrc. EmberBSD changes are AI-assisted.
+
+DISTNAME=	alsa-plugins-1.2.12
+CATEGORIES=	audio
+MASTER_SITES=	https://www.alsa-project.org/files/pub/plugins/
+EXTRACT_SUFX=	.tar.bz2
+
+MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://www.alsa-project.org/
+LICENSE=	gnu-lgpl-v2.1 OR gnu-gpl-v2
+
+GNU_CONFIGURE=	yes
+USE_TOOLS=	pkg-config gmake
+USE_LIBTOOL=	yes
+
+DISTINFO_FILE=	../../audio/alsa-plugins-oss/distinfo
+PATCHDIR=	../../audio/alsa-plugins-oss/patches
+
+.include "../../audio/alsa-lib/buildlink3.mk"

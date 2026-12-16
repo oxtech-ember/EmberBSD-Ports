@@ -1,0 +1,11 @@
+$NetBSD$
+
+BLAKE2s (alsa-plugins-1.2.12.tar.bz2) = 1752856d75392e435ff3bb1e515b1f83f31507475988b84fc3feb8ff2917a6b0
+SHA512 (alsa-plugins-1.2.12.tar.bz2) = b2064eb32662662f422f6e7c71f503d82c68d7a7059c8197bdd61ee08735b3ee104c6a5f9e3451e81124634514b91fc89d05d33041d9c2bb0f55b3c2ac3271b1
+Size (alsa-plugins-1.2.12.tar.bz2) = 409514 bytes
+SHA1 (patch-configure) = ac2169b0a069bcf6ed60ca7ccd199ccd1988357f
+SHA1 (patch-oss_50-oss.conf) = 74bf27539f8bc6bd3ee559f29437b5cc057d1a34
+SHA1 (patch-oss_Makefile.in) = 9ca6c96d426f7f150c86ad7a3a15fa0999a3cfdd
+SHA1 (patch-oss_pcm__oss.c) = 82b837c91382438cdaef52faea7cd6f998ab4bcb
+SHA1 (patch-pulse_Makefile.in) = 44abe2470ee6a3bb9941c4c26a53333d21402946
+SHA1 (patch-pulse_pulse.h) = fdcb834dbac03fc52ab482e722452243a6c859e9

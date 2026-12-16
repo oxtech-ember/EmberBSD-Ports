@@ -651,3 +651,5 @@ x11/qtxdg-tools
 x11/luit
 x11/xterm
 inputmethod/ibus
+audio/alsa-plugins-oss
+audio/alsa-plugins-pulse
