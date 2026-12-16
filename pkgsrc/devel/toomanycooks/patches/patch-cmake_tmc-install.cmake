@@ -1,10 +1,14 @@
 # $NetBSD$
 
-Install a correct package version and preserve BSD platform and license paths.
+Keep patch backups out of the installed headers. Install the license in the package data directory.
 
 --- cmake/tmc-install.cmake.orig
 +++ cmake/tmc-install.cmake
-@@ -19,7 +19,7 @@
+@@ -16,10 +16,11 @@
+ install(DIRECTORY include/
+   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+   COMPONENT TooManyCooks_Development
++  PATTERN "*.orig" EXCLUDE
  )
  
  install(FILES LICENSE
