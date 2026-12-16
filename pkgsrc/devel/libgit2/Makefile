@@ -18,9 +18,6 @@ USE_CC_FEATURES=	c99
 USE_LANGUAGES=		c
 USE_TOOLS+=		pkg-config
 FORCE_C_STD=		gnu99 # src/cli/opt.c uses alloca(3)
-# In some environments, two tests might fail with permission problems
-# https://github.com/libgit2/libgit2/issues/6647
-TEST_TARGET=		test
 
 CMAKE_CONFIGURE_ARGS+=	-DREGEX_BACKEND="pcre2"
 CMAKE_CONFIGURE_ARGS+=	-DUSE_HTTP_PARSER=system -DUSE_SSH=libssh2
@@ -44,6 +41,15 @@ post-install:
 	${INSTALL_DATA} ${TOOLBASE}/share/git-xdiff-source/COPYING.EDL-1.0 ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/COPYING.EDL-1.0
 
 .include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# Target test programs cannot run on the build host.
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTS=OFF
+.else
+# In some environments, two tests might fail with permission problems
+# https://github.com/libgit2/libgit2/issues/6647
+TEST_TARGET=		test
+.endif
+
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
 PREFER.openssl=			pkgsrc
 BUILDLINK_ABI_DEPENDS.openssl+=	openssl>=4.1.0
