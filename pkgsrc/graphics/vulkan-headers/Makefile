@@ -2,9 +2,9 @@
 
 .include "Makefile.common"
 
-SDK_VERSION=	${VULKAN_LOADER_SDK_VERSION}
+GITHUB_TAG=	v${VULKAN_LOADER_VERSION}
 
-DISTNAME=	vulkan-headers-${SDK_VERSION}
+DISTNAME=	vulkan-headers-${VULKAN_LOADER_VERSION}
 CATEGORIES=	graphics
 GITHUB_PROJECT=	Vulkan-Headers
 EXTRACT_USING=	bsdtar
@@ -14,7 +14,7 @@ HOMEPAGE=	https://github.com/KhronosGroup/Vulkan-Headers
 COMMENT=	Headers for Vulkan Graphics API
 LICENSE=	apache-2.0
 
-WRKSRC=		${WRKDIR}/${GITHUB_PROJECT}-${GITHUB_TAG}
+WRKSRC=		${WRKDIR}/${GITHUB_PROJECT}-${VULKAN_LOADER_VERSION}
 
 REPLACE_PYTHON+=	registry/*.py
 REPLACE_PYTHON+=	registry/spec_tools/*.py

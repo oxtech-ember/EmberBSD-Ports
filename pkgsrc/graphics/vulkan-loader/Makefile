@@ -2,9 +2,9 @@
 
 .include "../../graphics/vulkan-headers/Makefile.common"
 
-SDK_VERSION=	${VULKAN_LOADER_SDK_VERSION}
+GITHUB_TAG=	v${VULKAN_LOADER_VERSION}
 
-DISTNAME=	vulkan-loader-${SDK_VERSION}
+DISTNAME=	vulkan-loader-${VULKAN_LOADER_VERSION}
 CATEGORIES=	graphics
 GITHUB_PROJECT=	Vulkan-Loader
 EXTRACT_USING=	bsdtar
@@ -14,15 +14,14 @@ HOMEPAGE=	https://github.com/KhronosGroup/Vulkan-Loader/
 COMMENT=	Loader for Vulkan Graphics API
 LICENSE=	apache-2.0
 
-WRKSRC=		${WRKDIR}/${GITHUB_PROJECT}-${GITHUB_TAG}
+WRKSRC=		${WRKDIR}/${GITHUB_PROJECT}-${VULKAN_LOADER_VERSION}
 USE_TOOLS+=	pkg-config
 
 USE_CC_FEATURES=	c99
 # Warning: reference to the libc supplied alloca(3); this most likely will not work. Please use the compiler provided version of alloca(3), by supplying the appropriate compiler flags (e.g. -std=gnu99).
 FORCE_C_STD=		gnu99
 
-LIBVERSION=	${PKGVERSION_NOREV:R}
-PLIST_SUBST+=	LIBVERSION=${LIBVERSION}
+PLIST_SUBST+=	LIBVERSION=${VULKAN_LOADER_VERSION}
 
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTS=OFF
 CMAKE_CONFIGURE_ARGS+=	-DFALLBACK_CONFIG_DIRS="${PKG_SYSCONFDIR}/xdg"
@@ -45,7 +44,7 @@ PLIST.elf=	yes
 .if ${OPSYS} != "Darwin"
 .include "../../sysutils/libpciaccess/buildlink3.mk"
 .endif
-BUILDLINK_API_DEPENDS.vulkan-headers+=	vulkan-headers>=${SDK_VERSION}
+BUILDLINK_API_DEPENDS.vulkan-headers+=	vulkan-headers>=${VULKAN_LOADER_VERSION}
 .include "../../graphics/vulkan-headers/buildlink3.mk"
 .include "../../x11/libX11/buildlink3.mk"
 .include "../../x11/libxcb/buildlink3.mk"

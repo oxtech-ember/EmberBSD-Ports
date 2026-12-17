@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (vulkan-headers-1.4.370.0.tar.gz) = f8de4bb85ffd605ae7ff30a635937bbf702bb12e25ed801b0ecf1553d2792a84
-SHA512 (vulkan-headers-1.4.370.0.tar.gz) = 9240ff52138e910394de1d27093ed8a412decb5b5bbd3160d01a7e2a33bf3096b59ffadab86734d2a97b0bff86eb41b06ada0e23f4f88d36fcc4eb0d56cc2ed2
-Size (vulkan-headers-1.4.370.0.tar.gz) = 3463206 bytes
+BLAKE2s (vulkan-headers-1.4.371.tar.gz) = fa8881b78b26d83013779ed77c9ec7df3bff6fbeec1ba3e53e08b8377cb5df80
+SHA512 (vulkan-headers-1.4.371.tar.gz) = 8cb87d02e38a084518843878d2d25994817df7e5b807f0c100d0bde393b8214a645be259ad34afaced75dbc55bbe7b4b57fb3c4ed7542f28d83df2b594118886
+Size (vulkan-headers-1.4.371.tar.gz) = 3479989 bytes
