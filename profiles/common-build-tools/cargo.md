@@ -116,6 +116,51 @@ The caller holds the normal prefix and link locks.
 derive and Unicode-width consumer with the selected Darwin host tools; its
 `--help` lists the prepared vendor and Cargo cache inputs.
 
+## Desktop application lockfiles
+
+Select one application by its Ports path. For example, select `math/gridcraft`
+for the spreadsheet editor. The other editors are independent package roots.
+The [desktop include](cargo-desktop.mk) resolves registry packages once at
+configure time. It keeps Git revisions from the release lockfile. The resolver
+can read only the archives in the package's verified vendor directory.
+The build then uses Cargo's frozen mode.
+
+Use `DESKTOP_GIT_PATCHES` for changes to a shared Git dependency.
+Each pair gives a workspace pattern and the patch name without `.patch`.
+For example, `egui-* egui-wgpu31` selects the same patch for all matching
+egui workspaces in this recipe. Export the file from
+[`desktop-patches`](desktop-patches) into `lang/rust/emberbsd-desktop-patches`.
+The include registers each file in `EMBERBSD_RECIPE_INPUTS`. Both reuse keys
+then track changes to the selected files.
+
+For a source update, change the dependency constraints in the application and
+its providers together. Keep shared crate patches in the registry. Use the
+same manifest changes to resolve a new lockfile with the SDK Cargo tool.
+Check the target graph with `cargo tree --target aarch64-unknown-netbsd -e normal,build`.
+Keep the release Git revisions pinned. Supply the resolved files under
+`LOCKS/NAME/Cargo.lock`, with the same case as the source archive.
+
+Run [artcraft-inputs.py](../../scripts/artcraft-inputs.py) with the SDK Python.
+Use `--distdir DISTDIR --locks LOCKS --output PKGDIR DISTNAME ...`.
+For one package, use its recipe directory and one source name, for example
+`OpenCADStudio-2026.51`. For the ICU4X generator, pass `--suffix .crate`.
+For the shared ArtCraft table, use
+`pkgsrc/editors/wordcraft` and all nine ArtCraft source names. The table
+groups identical inputs. Each recipe selects only its own groups.
+One release can use several revisions of a Git workspace. The generator
+selects each shared patch from the crate and revision in the application
+lockfile. Add the source change once under `desktop-patches/` and register
+the crate in `CRAFT_PATCHES`.
+Keep application patches in the recipe's `patches` directory. Start each
+patch name with `patch-APP_` to keep names unique. Link that recipe's
+`distinfo` to `../../editors/wordcraft/artcraft.distinfo` before regeneration.
+If only application patches changed, run the generator with
+`--patches-only --output pkgsrc/graphics/vectorcraft` for that recipe.
+This keeps the other recipes and archive checksums intact. Regenerate the
+full catalog for changes to source versions, manifests or lockfiles.
+The generator checks the registry checksums and Git revisions.
+Verify that an offline build reproduces the selected lockfile before release.
+
 ## Shared native library inputs
 
 A recipe may pass `--build-script-overrides /absolute/links.toml` through

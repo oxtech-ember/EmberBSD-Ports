@@ -1,0 +1,20 @@
+@comment $NetBSD$
+bin/deckcraft
+bin/deckcraft-cli
+share/applications/ai.storyteller.deckcraft.desktop
+share/icons/hicolor/128x128/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/16x16/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/24x24/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/256x256/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/32x32/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/48x48/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/512x512/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/64x64/apps/ai.storyteller.deckcraft.png
+share/icons/hicolor/scalable/apps/ai.storyteller.deckcraft.svg
+share/licenses/deckcraft/ATTRIBUTION.md
+share/licenses/deckcraft/LICENSE-APACHE
+share/licenses/deckcraft/LICENSE-MIT
+share/licenses/deckcraft/NOTICE
+share/licenses/deckcraft/UNICODE
+share/metainfo/ai.storyteller.deckcraft.metainfo.xml
+share/mime/packages/ai.storyteller.deckcraft.xml

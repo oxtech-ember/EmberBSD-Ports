@@ -1,0 +1,137 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/fonts/src/shape.rs
++++ crates/fonts/src/shape.rs
+@@ -7,7 +7,7 @@
+ 
+ use std::ops::Range;
+ 
+-use harfrust::{Direction, Feature, Language, Script, ShapeOptions, Tag, UnicodeBuffer};
++use harfrust::{Buffer, Direction, Feature, Language, Script, ShapeOptions, ShaperFont, Tag};
+ use skrifa::MetadataProvider;
+ use skrifa::instance::Size;
+ 
+@@ -54,49 +54,49 @@
+     };
+     let chunks = chunks(text, MAX_SHAPE_CHUNK);
+     let mut pieces: Vec<Vec<ShapedGlyph>> = Vec::with_capacity(chunks.len());
+-    let shaped = face.hb().map(|hb| {
+-        let shaper = face.shaper.shaper(&hb).instance(face.instance.as_ref()).build();
++    let shaped = face.hb().map(|font| {
++        let shaper = ShaperFont::new(font);
+         // Pieces of one item share the script the whole item would be guessed to have.
+         let item_script = (chunks.len() > 1 && params.script.is_none()).then(|| {
+-            let mut probe = UnicodeBuffer::new();
++            let mut probe = Buffer::new();
+             for c in text.chars() {
+-                probe.add(map(c), 0);
++                probe.push(map(c) as u32, 0);
+             }
+             probe.guess_segment_properties();
+-            probe.script()
++            probe.script().unwrap_or(Script::UNKNOWN)
+         });
+         for c in &chunks {
+             let r = (range.start + c.start)..(range.start + c.end);
+             let (Some(pre), Some(piece), Some(post)) = (para.get(..r.start), para.get(r.clone()), para.get(r.end..)) else { continue };
+-            let mut buf = UnicodeBuffer::new();
++            let mut buf = Buffer::new();
+             buf.set_pre_context(pre);
+             buf.set_post_context(post);
+             for (i, c) in piece.char_indices() {
+-                buf.add(map(c), (r.start + i) as u32);
++                buf.push(map(c) as u32, (r.start + i) as u32);
+             }
+             buf.guess_segment_properties();
+             if let Some(s) = params.script.and_then(|t| Script::from_iso15924_tag(Tag::new(&t))) {
+-                buf.set_script(s);
++                buf.set_script(Some(s));
+             } else if let Some(s) = item_script {
+-                buf.set_script(s);
++                buf.set_script(Some(s));
+             }
+             if let Some(l) =
+                 params.language.or_else(|| params.script.and_then(crate::script::default_language)).and_then(|l| l.parse::<Language>().ok())
+             {
+-                buf.set_language(l);
++                buf.set_language(Some(l));
+             }
+             buf.set_direction(if params.rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+-            let gb = shaper.shape(buf, ShapeOptions::new().features(params.features));
++            let result = harfrust::shape(&shaper, &mut buf, ShapeOptions::new().features(params.features));
+             let budget = piece.chars().count().saturating_mul(MAX_GLYPHS_PER_CHAR);
+-            if gb.len() > budget {
++            if result.is_err() || buf.len() > budget {
+                 // Font-controlled expansion past anything real text needs: keep it bounded.
+                 pieces.push(cmap_glyphs(face, para, r, params.rtl, &map));
+                 continue;
+             }
+             pieces.push(
+-                gb.glyph_infos()
++                buf.glyph_infos()
+                     .iter()
+-                    .zip(gb.glyph_positions())
++                    .zip(buf.glyph_positions())
+                     .map(|(info, pos)| ShapedGlyph {
+                         gid: info.glyph_id,
+                         cluster: info.cluster as usize,
+--- crates/fonts/src/fontdb.rs
++++ crates/fonts/src/fontdb.rs
+@@ -208,12 +208,12 @@
+     /// Strikethrough position (top edge, above the baseline) and thickness in font units (OS/2;
+     /// 0.26 and 0.05 em when the font has none). PowerPoint draws single strikethroughs there.
+     pub strikeout: (f64, f64),
+-    pub shaper: harfrust::ShaperData,
++    pub font: Option<harfrust::Font>,
+     /// Variable fonts: the named instance's axis settings (user units; empty = default instance),
+     /// the normalised location and the shaper's view of it.
+     pub coords: Vec<([u8; 4], f32)>,
+     location: Location,
+-    pub instance: Option<harfrust::ShaperInstance>,
++
+     /// Basic Multilingual Plane coverage bitset, built on first use.
+     bmp: std::sync::OnceLock<Box<[u64]>>,
+     /// Colour glyph tables present (`is_color`), looked up on first use.
+@@ -290,8 +290,8 @@
+     pub fn is_color(&self) -> bool {
+         *self.color.get_or_init(|| has_color_tables(self.data(), self.index))
+     }
+-    pub fn hb(&self) -> Option<harfrust::FontRef<'_>> {
+-        harfrust::FontRef::from_index(self.data(), self.index).ok()
++    pub fn hb(&self) -> Option<&harfrust::Font> {
++        self.font.as_ref()
+     }
+     /// Where in the design space glyphs, metrics and outlines come from.
+     pub fn location(&self) -> LocationRef<'_> {
+@@ -839,10 +839,13 @@
+     let location = if coords.is_empty() { Location::default() } else { f.axes().location(settings.iter().copied()) };
+     let m = f.metrics(Size::unscaled(), &location);
+     let a = f.attributes();
+-    let hb = harfrust::FontRef::from_index(data, index).ok()?;
+-    let shaper = harfrust::ShaperData::new(&hb);
+-    let instance = (!coords.is_empty())
+-        .then(|| harfrust::ShaperInstance::from_variations(&hb, settings.iter().map(|(t, v)| harfrust::Variation { tag: *t, value: *v })));
++    let source: std::sync::Arc<dyn AsRef<[u8]> + Send + Sync> = match &bytes {
++        FontBytes::Static(data) => std::sync::Arc::new(*data),
++        FontBytes::Owned(data) => data.clone(),
++    };
++    let font = harfrust::Font::new(source, index).map(|base| {
++        base.instance_builder().normalized_coords(location.coords().iter().copied()).build()
++    });
+     let axis = |tag: &[u8; 4]| coords.iter().find(|(t, _)| t == tag).map(|(_, v)| *v);
+     let weight = axis(b"wght").unwrap_or(if coords.is_empty() { a.weight.value() } else { style_weight(&style) });
+     let italic = axis(b"ital")
+@@ -865,10 +868,9 @@
+         line_split: line_split(&f, m.ascent as f64, -(m.descent as f64), m.units_per_em.max(1) as f64),
+         underline: underline_metrics(m.underline, m.units_per_em.max(1) as f64),
+         strikeout: strikeout_metrics(m.strikeout, m.units_per_em.max(1) as f64),
+-        shaper,
++        font,
+         coords,
+         location,
+-        instance,
+         bytes,
+         index,
+         bmp: std::sync::OnceLock::new(),

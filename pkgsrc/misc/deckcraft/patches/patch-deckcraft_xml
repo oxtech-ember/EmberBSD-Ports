@@ -1,0 +1,12 @@
+$NetBSD$
+
+Use the quick-xml 0.42 string API in Office document readers.
+
+--- crates/pptx/tests/it/comments.rs
++++ crates/pptx/tests/it/comments.rs
+@@ -260 +260 @@
+-                    assert!(!matches!(ns, ResolveResult::Unknown(_)), "{name}: unbound prefix on <{}>", String::from_utf8_lossy(e.name().as_ref()));
++                    assert!(!matches!(ns, ResolveResult::Unknown(_)), "{name}: unbound prefix on <{}>", e.name().as_ref());
+@@ -267 +267 @@
+-                            String::from_utf8_lossy(attr.key.as_ref())
++                            attr.key.as_ref()

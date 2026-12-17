@@ -1,0 +1,40 @@
+$NetBSD$
+
+Pass premultiplied pixels to Vello without a second allocation.
+
+--- crates/render/src/bevel.rs
++++ crates/render/src/bevel.rs
+@@ -170,3 +170,3 @@
+     }
+-    let pm = Arc::new(Pixmap::from_parts(data, pw as u16, ph as u16));
++    let pm = Arc::new(Pixmap::from_premultiplied(data, pw as u16, ph as u16));
+     ctx.set_transform(m);
+--- crates/render/src/images.rs
++++ crates/render/src/images.rs
+@@ -383,3 +383,3 @@
+         .collect();
+-    Some(Arc::new(Pixmap::from_parts(data, w as u16, h as u16)))
++    Some(Arc::new(Pixmap::from_premultiplied(data, w as u16, h as u16)))
+ }
+--- crates/render/src/metafile.rs
++++ crates/render/src/metafile.rs
+@@ -409,3 +409,3 @@
+         .collect();
+-    Some(Arc::new(Pixmap::from_parts(data, w as u16, h as u16)))
+-}
++    Some(Arc::new(Pixmap::from_premultiplied(data, w as u16, h as u16)))
++}
+--- crates/render/src/pathgrad.rs
++++ crates/render/src/pathgrad.rs
+@@ -324,3 +324,3 @@
+     }
+-    let pm = Arc::new(Pixmap::from_parts(data, pw as u16, ph as u16));
++    let pm = Arc::new(Pixmap::from_premultiplied(data, pw as u16, ph as u16));
+     ctx.set_transform(m);
+--- crates/render/src/pattern.rs
++++ crates/render/src/pattern.rs
+@@ -109,3 +109,3 @@
+     let data: Vec<vello_cpu::color::PremulRgba8> = (0..64).map(|i| if is_fg(&t, i % 8, i / 8) { f } else { b }).collect();
+-    let pm = Arc::new(Pixmap::from_parts(data, 8, 8));
++    let pm = Arc::new(Pixmap::from_premultiplied(data, 8, 8));
+     ctx.set_transform(m);
