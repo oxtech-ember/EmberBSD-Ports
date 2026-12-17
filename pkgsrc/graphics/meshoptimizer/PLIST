@@ -1,5 +1,6 @@
 @comment $NetBSD$
 include/meshoptimizer.h
+include/meshoptimizer/clusterlod.h
 lib/cmake/meshoptimizer/meshoptimizerConfig.cmake
 lib/cmake/meshoptimizer/meshoptimizerTargets-noconfig.cmake
 lib/cmake/meshoptimizer/meshoptimizerTargets.cmake

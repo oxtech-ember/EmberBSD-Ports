@@ -866,5 +866,14 @@
       }
     },
     "patch": "vello_common-0.5.0-pixels.patch"
+  },
+  "meshopt-0.7.0": {
+    "files": {
+      "build.rs": {
+        "before": "fcd7a5cfb1dfdc2c1ac29308ddb5aae0a30ce821f43e6a6fb1351638f7bb40b9",
+        "after": "538bf77c9fef92c8876c7c2ac99464472ed59955a4869d9bb862869a07cad321"
+      }
+    },
+    "patch": "meshopt-0.7.0-system.patch"
   }
 }

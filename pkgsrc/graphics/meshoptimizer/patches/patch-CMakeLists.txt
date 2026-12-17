@@ -1,0 +1,22 @@
+$NetBSD$
+
+Build the upstream cluster LOD implementation once for C and Rust consumers.
+
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -29,6 +29,7 @@
+     src/meshoptimizer.h
+     src/allocator.cpp
+     src/clusterizer.cpp
++    src/clusterlod.cpp
+     src/indexanalyzer.cpp
+     src/indexcodec.cpp
+     src/indexgenerator.cpp
+@@ -194,6 +195,7 @@
+ 	    install(TARGETS gltfpack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+ 	endif()
+ 
++	install(FILES demo/clusterlod.h COMPONENT meshoptimizer DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/meshoptimizer)
+ 	install(FILES src/meshoptimizer.h COMPONENT meshoptimizer DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+ 	install(EXPORT meshoptimizerTargets COMPONENT meshoptimizer DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/meshoptimizer NAMESPACE meshoptimizer::)
+ 

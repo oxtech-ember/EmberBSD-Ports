@@ -1,6 +1,7 @@
 # $NetBSD$
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME= meshoptimizer-1.3
+PKGREVISION= 1
 CATEGORIES= graphics
 MASTER_SITES= ${MASTER_SITE_GITHUB:=zeux/}
 GITHUB_TAG= v${PKGVERSION_NOREV}
@@ -18,5 +19,9 @@ BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 USE_LANGUAGES= c c++
 USE_CXX_FEATURES= c++11
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+
+post-extract:
+	${CP} ${FILESDIR}/clusterlod.cpp ${WRKSRC}/src/
+
 .include "../../devel/cmake/build.mk"
 .include "../../mk/bsd.pkg.mk"
