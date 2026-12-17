@@ -973,5 +973,14 @@
       }
     },
     "patch": "printpdf-0.13.2-lopdf.patch"
+  },
+  "rustix-1.1.6": {
+    "files": {
+      "src/clockid.rs": {
+        "before": "d277107e621f60e8daad25fe3aa62cd797499a3b3ab300f8d58bb74ea6c46e47",
+        "after": "3cf48cbeb435d095578a3211debf938204104666401fb3df062e716ec8adae99"
+      }
+    },
+    "patch": "rustix-1.1.6-netbsd-cpu-clocks.patch"
   }
 }

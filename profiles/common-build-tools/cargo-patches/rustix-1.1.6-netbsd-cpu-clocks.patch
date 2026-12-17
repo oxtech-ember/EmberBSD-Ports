@@ -1,0 +1,34 @@
+--- a/src/clockid.rs
++++ b/src/clockid.rs
+@@ -44,7 +44,6 @@
+     #[cfg(not(any(
+         solarish,
+         target_os = "horizon",
+-        target_os = "netbsd",
+         target_os = "redox",
+         target_os = "vita"
+     )))]
+@@ -55,7 +54,6 @@
+     #[cfg(not(any(
+         solarish,
+         target_os = "horizon",
+-        target_os = "netbsd",
+         target_os = "redox",
+         target_os = "vita"
+     )))]
+@@ -111,7 +109,6 @@
+             #[cfg(not(any(
+                 solarish,
+                 target_os = "horizon",
+-                target_os = "netbsd",
+                 target_os = "redox",
+                 target_os = "vita"
+             )))]
+@@ -119,7 +116,6 @@
+             #[cfg(not(any(
+                 solarish,
+                 target_os = "horizon",
+-                target_os = "netbsd",
+                 target_os = "redox",
+                 target_os = "vita"
+             )))]
