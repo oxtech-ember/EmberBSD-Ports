@@ -1,10 +1,11 @@
 # $NetBSD$
 # Origin: ArtCraft Team and contributors. EmberBSD packaging (AI-assisted).
 
-DISTNAME=	craft-i18n-b31b587b9b7635a628380fce75aae176d4bb8a49
+DISTNAME=	craft-i18n-b8387ff587855b18c9674844b58fac9e3310e6ae
 PKGNAME=	craft-i18n-0.0.20261216
+PKGREVISION=	1
 CATEGORIES=	devel
-MASTER_SITES=	-https://codeload.github.com/storytold/craft-i18n/tar.gz/b31b587b9b7635a628380fce75aae176d4bb8a49
+MASTER_SITES=	-https://codeload.github.com/storytold/craft-i18n/tar.gz/b8387ff587855b18c9674844b58fac9e3310e6ae
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://github.com/storytold/craft-i18n
