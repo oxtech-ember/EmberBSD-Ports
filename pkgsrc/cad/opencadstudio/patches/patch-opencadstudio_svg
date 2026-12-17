@@ -1,0 +1,111 @@
+$NetBSD$
+
+Use the CAD font database for page and OLE previews. Keep SVG import local.
+
+--- crates/ocs_io/src/io/svg_import.rs
++++ crates/ocs_io/src/io/svg_import.rs
+@@ -271,12 +271,21 @@
++/// Render generated SVG with the fonts registered by the CAD application.
++pub fn preview_tree(svg: &str) -> Result<usvg::Tree, String> {
++    let font = usvg::FontdbResolver::new(ocs_model::text::sysfont::fontdb_snapshot);
++    let resolvers = usvg::Resolvers { font: &font, ..Default::default() };
++    usvg::Tree::from_str(svg, &Default::default(), &resolvers)
++        .map_err(|error| error.to_string())
++}
++
+ /// Reads an SVG (or gzip-compressed SVGZ), scaled so the picture fits
+ /// within `fit` (width and height, drawing units).
+ pub fn read(bytes: &[u8], fit: [f64; 2]) -> Result<Picture, Error> {
+-    let mut options = usvg::Options::default();
++    let options = usvg::Options::default();
++    let mut resolvers = usvg::Resolvers::default();
+     // A document that names files or the network is read as drawn from
+     // what it carries: no external images are fetched.
+-    options.image_href_resolver = usvg::ImageHrefResolver {
+-        resolve_data: Box::new(|_, _, _| None),
+-        resolve_string: Box::new(|_, _| None),
++    resolvers.image_href = usvg::ImageHrefResolver {
++        resolve_data: Box::new(|_, _, _, _| None),
++        resolve_string: Box::new(|_, _, _| None),
+     };
+     let unpacked;
+     let bytes = if bytes.starts_with(&[0x1f, 0x8b]) {
+@@ -303,7 +312,7 @@
+     if !crate::xml_depth::within(text, MAX_XML_DEPTH) {
+         return Err(Error::NotSvg);
+     }
+-    let tree = usvg::Tree::from_str(text, &options).map_err(|_| Error::NotSvg)?;
++    let tree = usvg::Tree::from_str(text, &options, &resolvers).map_err(|_| Error::NotSvg)?;
+     let size = tree.size();
+     let (w, h) = (f64::from(size.width()), f64::from(size.height()));
+     if !(w > 0.0 && h > 0.0) {
+--- crates/ocs_io/src/io/ole_embed.rs
++++ crates/ocs_io/src/io/ole_embed.rs
+@@ -237,11 +237,7 @@
+ <text x="90" y="73" font-family="sans-serif" font-size="13" fill="#39495d">{unavailable}</text>
+ </svg>"##
+     );
+-    let options = resvg::usvg::Options {
+-        fontdb: ocs_model::text::sysfont::fontdb_snapshot(),
+-        ..Default::default()
+-    };
+-    let tree = resvg::usvg::Tree::from_str(&svg, &options).map_err(|error| error.to_string())?;
++    let tree = super::svg_import::preview_tree(&svg)?;
+     let mut pixels =
+         resvg::tiny_skia::Pixmap::new(520, 104).ok_or("Cannot allocate OLE preview")?;
+     resvg::render(
+--- src/app/update/file/mod.rs
++++ src/app/update/file/mod.rs
+@@ -67,11 +67,7 @@
+     height: u32,
+ ) -> Result<image::RgbaImage, String> {
+     let svg = crate::output::svg_export::build_svg(page, None)?;
+-    let options = resvg::usvg::Options {
+-        fontdb: crate::scene::text::sysfont::fontdb_snapshot(),
+-        ..Default::default()
+-    };
+-    let tree = resvg::usvg::Tree::from_str(&svg, &options).map_err(|e| e.to_string())?;
++    let tree = ocs_io::io::svg_import::preview_tree(&svg)?;
+     let mut pixmap =
+         resvg::tiny_skia::Pixmap::new(width, height).ok_or("image size out of range")?;
+     pixmap.fill(resvg::tiny_skia::Color::WHITE);
+--- crates/ocs_ui/src/input/spacemouse/navlib.rs
++++ crates/ocs_ui/src/input/spacemouse/navlib.rs
+@@ -411,7 +411,7 @@
+     }
+ }
+ fn icon_png(svg: &[u8]) -> Option<Vec<u8>> {
+-    let tree = resvg::usvg::Tree::from_data(svg, &resvg::usvg::Options::default()).ok()?;
++    let tree = resvg::usvg::Tree::from_data(svg, &resvg::usvg::Options::default(), &Default::default()).ok()?;
+     let mut pixmap = resvg::tiny_skia::Pixmap::new(32, 32)?;
+     let scale = 32.0 / tree.size().width().max(tree.size().height());
+     resvg::render(
+--- crates/ocs_ui/src/ui/icons/grid.rs
++++ crates/ocs_ui/src/ui/icons/grid.rs
+@@ -739,7 +739,7 @@
+                 let n = art * percent / 100;
+                 let out = fit(&text, art, n, u32::MAX)
+                     .unwrap_or_else(|| panic!("{} does not fit {n} px", path.display()));
+-                let tree = resvg::usvg::Tree::from_str(&out, &resvg::usvg::Options::default())
++                let tree = resvg::usvg::Tree::from_str(&out, &resvg::usvg::Options::default(), &Default::default())
+                     .unwrap_or_else(|error| panic!("{} at {n} px: {error}", path.display()));
+                 assert_eq!(tree.size().width(), n as f32, "{}", path.display());
+                 fitted += 1;
+--- crates/ocs_ui/src/ui/user_icons.rs
++++ crates/ocs_ui/src/ui/user_icons.rs
+@@ -82,7 +82,14 @@
+                 .into_rgba8();
+             return Ok(Read::Pixels(pixels));
+         }
+-        resvg::usvg::Tree::from_data(bytes, &resvg::usvg::Options::default())
++        {
++            let mut resolvers = resvg::usvg::Resolvers::default();
++            resolvers.image_href = resvg::usvg::ImageHrefResolver {
++                resolve_data: Box::new(|_, _, _, _| None),
++                resolve_string: Box::new(|_, _, _| None),
++            };
++            resvg::usvg::Tree::from_data(bytes, &resvg::usvg::Options::default(), &resolvers)
++        }
+             .map_err(|_| Refused::Unreadable)?;
+         Ok(Read::Vector(bytes.to_vec()))
+     }

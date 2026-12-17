@@ -1,0 +1,105 @@
+$NetBSD$
+
+Keep PDF coordinates at the precision of lopdf real objects.
+
+--- crates/ocs_io/src/io/pdf_compact.rs
++++ crates/ocs_io/src/io/pdf_compact.rs
+@@ -26,7 +26,7 @@
+ fn number(object: &Object) -> Option<f64> {
+     match object {
+         Object::Integer(value) => Some(*value as f64),
+-        Object::Real(value) => Some(*value as f64),
++        Object::Real(value) => Some(*value),
+         _ => None,
+     }
+ }
+@@ -37,7 +37,7 @@
+     if v == v.trunc() && v.abs() < 1e15 {
+         Object::Integer(v as i64)
+     } else {
+-        Object::Real(v as f32)
++        Object::Real(v)
+     }
+ }
+ 
+--- crates/ocs_io/src/io/pdf_publish.rs
++++ crates/ocs_io/src/io/pdf_publish.rs
+@@ -856,7 +856,7 @@
+                 Object::Name(b"A B#".to_vec()),
+                 Object::string_literal("a(b)\\c\r"),
+                 Object::Real(0.5),
+-                Object::Real(f32::NAN),
++                Object::Real(f64::NAN),
+             ]),
+         );
+         assert_eq!(out, b"[/A#20B#23 (a\\(b\\)\\\\c\\r) 0.5 0]".to_vec());
+--- crates/ocs_commands/src/output/pdf_export.rs
++++ crates/ocs_commands/src/output/pdf_export.rs
+@@ -1606,7 +1606,7 @@
+         ("Subtype", Object::Name(b"Link".to_vec())),
+         (
+             "Rect",
+-            Object::Array(rect.iter().map(|&v| Object::Real(v)).collect()),
++            Object::Array(rect.iter().map(|&v| Object::Real(f64::from(v))).collect()),
+         ),
+         ("Border", Object::Array(vec![0.into(), 0.into(), 0.into()])),
+         ("H", Object::Name(b"I".to_vec())),
+@@ -3150,7 +3150,7 @@
+         let t = t.clamp(0.0, 1.0) as f32;
+         std::array::from_fn(|i| color1[i] + (color2[i] - color1[i]) * t)
+     };
+-    let rgb = |c: [f32; 3]| Object::Array(c.iter().map(|&v| Object::Real(v)).collect());
++    let rgb = |c: [f32; 3]| Object::Array(c.iter().map(|&v| Object::Real(f64::from(v))).collect());
+     if kind == GradientKind::Linear {
+         let a = frame.half_u;
+         let [x0, y0] = page(frame.local(-a, 0.0));
+@@ -3167,7 +3167,7 @@
+             ("ColorSpace", Object::Name(b"DeviceRGB".to_vec())),
+             (
+                 "Coords",
+-                Object::Array([x0, y0, x1, y1].map(|v| Object::Real(v as f32)).to_vec()),
++                Object::Array([x0, y0, x1, y1].map(Object::Real).to_vec()),
+             ),
+             ("Function", Object::Dictionary(function)),
+             (
+@@ -3211,7 +3211,7 @@
+         data.extend(c.iter().map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
+     }
+     let decode = [xs[0], xs[1], ys[0], ys[1]]
+-        .map(|v| Object::Real(v as f32))
++        .map(Object::Real)
+         .into_iter()
+         .chain([0, 1, 0, 1, 0, 1].map(Object::Integer))
+         .collect();
+--- crates/ocs_commands/src/output/geopdf_export.rs
++++ crates/ocs_commands/src/output/geopdf_export.rs
+@@ -1,9 +1,7 @@
+ //! Opt-in ISO 32000-2 geospatial metadata for model-space plot frames.
+ //!
+-//! Standard GPTS arrays contain PDF numbers, not strings. lopdf stores Real as
+-//! f32, so those arrays are serialized as placeholders and replaced here with
+-//! their original f64 decimal tokens. The classic xref table is rebuilt to keep
+-//! every indirect-object offset and startxref correct.
++//! Write the original GPTS coordinates as decimal tokens. Update all indirect
++//! object offsets and startxref in the classic cross-reference table.
+ 
+ use crate::io::crs::CrsDefinition;
+ use crate::output::plot::PlotPage;
+@@ -181,7 +179,7 @@
+ fn viewport_geometry(
+     page: &PlotPage,
+     frame: &GeoPdfFrame,
+-) -> Result<([f64; 4], [[f32; 2]; 4]), String> {
++) -> Result<([f64; 4], [[f64; 2]; 4]), String> {
+     let scale = f64::from(page.scale);
+     if !scale.is_finite() || scale <= 0.0 {
+         return Err("The GeoPDF plot scale is not positive and finite".to_string());
+@@ -223,7 +221,7 @@
+     if width <= 0.0 || height <= 0.0 {
+         return Err("The GeoPDF viewport is degenerate".to_string());
+     }
+-    let lpts = points.map(|[x, y]| [((x - min_x) / width) as f32, ((y - min_y) / height) as f32]);
++    let lpts = points.map(|[x, y]| [(x - min_x) / width, (y - min_y) / height]);
+     Ok(([min_x, min_y, max_x, max_y], lpts))
+ }
+ 

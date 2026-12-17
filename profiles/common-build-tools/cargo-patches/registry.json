@@ -982,5 +982,14 @@
       }
     },
     "patch": "rustix-1.1.6-netbsd-cpu-clocks.patch"
+  },
+  "fontdb-0.24.0": {
+    "files": {
+      "src/lib.rs": {
+        "before": "da0fe96aa5244ada27b0ea37171ba7e8d29be00f3d2fad5e5643665ee8ca9cac",
+        "after": "8bebe3a5664f8de202c184e3ba456021a1887761dc0aff914d781c6893e5cc7f"
+      }
+    },
+    "patch": "fontdb-0.24.0-fontconfig.patch"
   }
 }

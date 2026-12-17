@@ -1,0 +1,488 @@
+$NetBSD$
+
+Adapt vertex slots and PDF groups. Verify packed colours by GPU readback.
+
+--- crates/ocs_render/src/gpu_backend.rs
++++ crates/ocs_render/src/gpu_backend.rs
+@@ -1000,6 +1000,7 @@
+             power_preference: wgpu::PowerPreference::None,
+             force_fallback_adapter: true,
+             compatible_surface: None,
++            apply_limit_buckets: false,
+         }))
+         .ok()?;
+         software.push(adapter);
+@@ -1023,17 +1024,8 @@
+         "[gpu-probe] trying {} ({:?}, {:?})",
+         info.name, info.backend, info.device_type
+     );
+-    // iced's quad shader packs colours with `unpack2x16float`; wgpu refuses
+-    // it where the adapter lacks F16-in-F32 (llvmpipe without SHADER_F16),
+-    // and the first UI frame would panic on it.
+-    if !adapter
+-        .get_downlevel_capabilities()
+-        .flags
+-        .contains(wgpu::DownlevelFlags::SHADER_F16_IN_F32)
+-    {
+-        eprintln!("[gpu-probe] {}: no F16-in-F32 shader support", info.name);
+-        return None;
+-    }
++    // wgpu 31 removed the old F16-in-F32 downlevel flag. The render probe
++    // below compiles and executes the same packing builtin used by iced.
+     // Mirror iced's compositor: full limits first, then the downlevel set.
+     let limits = [
+         wgpu::Limits::default().using_resolution(adapter.limits()),
+@@ -1101,7 +1093,10 @@
+         return false;
+     }
+     {
+-        let mut view = slice.get_mapped_range_mut();
++        let Ok(mut view) = slice.get_mapped_range_mut() else {
++            staging.unmap();
++            return false;
++        };
+         view.slice(0..1).copy_from_slice(&[0xABu8]);
+     }
+     staging.unmap();
+@@ -1134,7 +1129,9 @@
+ }
+ @fragment
+ fn fs(in: VsOut) -> @location(0) vec4<f32> {
+-    return in.colour + palette[0];
++    // Exercise the half-float unpack used by iced on a runtime input.
++    let rg = unpack2x16float(0x38003c00u ^ bitcast<u32>(in.colour.x));
++    return in.colour + palette[0] + vec4<f32>(rg, 0.0, 1.0);
+ }
+ "#;
+     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+@@ -1242,8 +1239,13 @@
+     if !ok.load(std::sync::atomic::Ordering::SeqCst) {
+         return false;
+     }
+-    let _ = slice.get_mapped_range();
+-    true
++    // Zero-initialized palette entries produce (1, 0.5, 0, 1) in RGBA.
++    let valid = match slice.get_mapped_range() {
++        Ok(view) => matches!(view.get(..4), Some([0, 127 | 128, 255, 255])),
++        Err(_) => false,
++    };
++    readback.unmap();
++    valid
+ }
+ 
+ #[cfg(test)]
+--- crates/ocs_render/src/scene/model/pdf_vector.rs
++++ crates/ocs_render/src/scene/model/pdf_vector.rs
+@@ -1145,7 +1145,7 @@
+                         for j in ys {
+                             for i in xs.clone() {
+                                 let offset = Affine::translate((i as f64 * dx, j as f64 * dy));
+-                                tile.interpret(self, tile.matrix * offset, false);
++                                tile.interpret(self, tile.matrix * offset);
+                             }
+                         }
+                         self.collecting_tile_images = false;
+@@ -1375,7 +1375,7 @@
+         });
+         self.clips.push(polygon);
+     }
+-    fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'a>>, _: BlendMode) {}
++    fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'a>>, _: BlendMode, _: bool, _: bool) {}
+     fn draw_glyph_run(&mut self, run: &GlyphRun<'_, 'a>, props: DrawProps<'a>, mode: &DrawMode) {
+         // Invisible text (render mode 3, as over a scan) is not drawn.
+         if self.collecting_tile_images || matches!(mode, DrawMode::Invisible) {
+--- crates/ocs_render/src/scene/pipeline/builder.rs
++++ crates/ocs_render/src/scene/pipeline/builder.rs
+@@ -348,7 +348,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &wire_shader,
+                     entry_point: Some("vs_main"),
+-                    buffers: &[wire_mode.layout()],
++                    buffers: &[Some(wire_mode.layout())],
+                     compilation_options: wgpu::PipelineCompilationOptions {
+                         constants: &[("selection_pull", selection_pull)],
+                         ..Default::default()
+@@ -412,7 +412,7 @@
+             vertex: wgpu::VertexState {
+                 module: &clip_mask_shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[wgpu::VertexBufferLayout {
++                buffers: &[Some(wgpu::VertexBufferLayout {
+                     array_stride: 8,
+                     step_mode: wgpu::VertexStepMode::Vertex,
+                     attributes: &[wgpu::VertexAttribute {
+@@ -420,7 +420,7 @@
+                         shader_location: 0,
+                         format: wgpu::VertexFormat::Float32x2,
+                     }],
+-                }],
++                })],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+@@ -477,7 +477,7 @@
+             vertex: wgpu::VertexState {
+                 module: &wire_shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[wire_mode.layout()],
++                buffers: &[Some(wire_mode.layout())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+@@ -520,7 +520,7 @@
+             vertex: wgpu::VertexState {
+                 module: &wire_shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[wire_mode.layout()],
++                buffers: &[Some(wire_mode.layout())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+@@ -560,7 +560,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &wire_shader,
+                     entry_point: Some("vs_main"),
+-                    buffers: &[wire_mode.layout()],
++                    buffers: &[Some(wire_mode.layout())],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+                 primitive: wgpu::PrimitiveState {
+@@ -583,12 +583,12 @@
+                 multiview_mask: None,
+                 cache: None,
+             });
+-        let block_wire_buffers: &[wgpu::VertexBufferLayout<'_>] = if wire_mode.uses_storage() {
+-            &[wire_gpu::BlockWireInstance::layout()]
++        let block_wire_buffers: &[Option<wgpu::VertexBufferLayout<'_>>] = if wire_mode.uses_storage() {
++            &[Some(wire_gpu::BlockWireInstance::layout())]
+         } else {
+             &[
+-                wire_gpu::BlockWireVertex::layout(),
+-                wire_gpu::BlockWireInstance::layout(),
++                Some(wire_gpu::BlockWireVertex::layout()),
++                Some(wire_gpu::BlockWireInstance::layout()),
+             ]
+         };
+         let make_block_wire_pipeline =
+@@ -749,8 +749,8 @@
+                 module: &wipeout_shader,
+                 entry_point: Some("vs_main"),
+                 buffers: &[
+-                    wipeout_gpu::HatchVertex::layout(),
+-                    wipeout_gpu::WipeoutPlacement::layout(),
++                    Some(wipeout_gpu::HatchVertex::layout()),
++                    Some(wipeout_gpu::WipeoutPlacement::layout()),
+                 ],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+@@ -1008,8 +1008,8 @@
+                 module: &shadow_shader,
+                 entry_point: Some("vs_main"),
+                 buffers: &[
+-                    mesh_gpu::MeshVertex::layout(),
+-                    mesh_gpu::MeshInstanceGpu::layout(),
++                    Some(mesh_gpu::MeshVertex::layout()),
++                    Some(mesh_gpu::MeshInstanceGpu::layout()),
+                 ],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+@@ -1042,8 +1042,8 @@
+                     module: &shadow_shader,
+                     entry_point: Some("vs_main"),
+                     buffers: &[
+-                        mesh_gpu::MeshPlainVertex::layout(),
+-                        mesh_gpu::MeshInstanceGpu::layout(),
++                        Some(mesh_gpu::MeshPlainVertex::layout()),
++                        Some(mesh_gpu::MeshInstanceGpu::layout()),
+                     ],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+@@ -1076,8 +1076,8 @@
+                 module: &mesh_shader,
+                 entry_point: Some("vs_main"),
+                 buffers: &[
+-                    mesh_gpu::MeshVertex::layout(),
+-                    mesh_gpu::MeshInstanceGpu::layout(),
++                    Some(mesh_gpu::MeshVertex::layout()),
++                    Some(mesh_gpu::MeshInstanceGpu::layout()),
+                 ],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+@@ -1122,8 +1122,8 @@
+                 module: &mesh_shader,
+                 entry_point: Some("vs_main_plain"),
+                 buffers: &[
+-                    mesh_gpu::MeshPlainVertex::layout(),
+-                    mesh_gpu::MeshInstanceGpu::layout(),
++                    Some(mesh_gpu::MeshPlainVertex::layout()),
++                    Some(mesh_gpu::MeshInstanceGpu::layout()),
+                 ],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+@@ -1174,8 +1174,8 @@
+                     module: &mesh_shader,
+                     entry_point: Some("vs_main"),
+                     buffers: &[
+-                        mesh_gpu::MeshVertex::layout(),
+-                        mesh_gpu::MeshInstanceGpu::layout(),
++                        Some(mesh_gpu::MeshVertex::layout()),
++                        Some(mesh_gpu::MeshInstanceGpu::layout()),
+                     ],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+@@ -1221,8 +1221,8 @@
+                     module: &mesh_shader,
+                     entry_point: Some("vs_main_plain"),
+                     buffers: &[
+-                        mesh_gpu::MeshPlainVertex::layout(),
+-                        mesh_gpu::MeshInstanceGpu::layout(),
++                        Some(mesh_gpu::MeshPlainVertex::layout()),
++                        Some(mesh_gpu::MeshInstanceGpu::layout()),
+                     ],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+@@ -1274,7 +1274,7 @@
+                     vertex: wgpu::VertexState {
+                         module: &mesh_shader,
+                         entry_point: Some(vertex_entry),
+-                        buffers: &[vertex_layout, mesh_gpu::MeshInstanceGpu::layout()],
++                        buffers: &[Some(vertex_layout), Some(mesh_gpu::MeshInstanceGpu::layout())],
+                         compilation_options: wgpu::PipelineCompilationOptions::default(),
+                     },
+                     primitive: wgpu::PrimitiveState {
+@@ -1352,7 +1352,7 @@
+                     vertex: wgpu::VertexState {
+                         module: &mesh_shader,
+                         entry_point: Some(vs),
+-                        buffers: &[vertex_layout, mesh_gpu::MeshInstanceGpu::layout()],
++                        buffers: &[Some(vertex_layout), Some(mesh_gpu::MeshInstanceGpu::layout())],
+                         compilation_options: wgpu::PipelineCompilationOptions::default(),
+                     },
+                     primitive: wgpu::PrimitiveState {
+@@ -1430,8 +1430,8 @@
+                     module: &silhouette_shader,
+                     entry_point: Some("vs_main"),
+                     buffers: &[
+-                        mesh_gpu::SilhouetteVertex::layout(),
+-                        mesh_gpu::SilhouetteInstance::layout(),
++                        Some(mesh_gpu::SilhouetteVertex::layout()),
++                        Some(mesh_gpu::SilhouetteInstance::layout()),
+                     ],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+@@ -1481,8 +1481,8 @@
+                 module: &mesh_shader,
+                 entry_point: Some("vs_main"),
+                 buffers: &[
+-                    mesh_gpu::MeshVertex::layout(),
+-                    mesh_gpu::MeshInstanceGpu::layout(),
++                    Some(mesh_gpu::MeshVertex::layout()),
++                    Some(mesh_gpu::MeshInstanceGpu::layout()),
+                 ],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+@@ -1528,8 +1528,8 @@
+                     module: &mesh_shader,
+                     entry_point: Some("vs_main_plain"),
+                     buffers: &[
+-                        mesh_gpu::MeshPlainVertex::layout(),
+-                        mesh_gpu::MeshInstanceGpu::layout(),
++                        Some(mesh_gpu::MeshPlainVertex::layout()),
++                        Some(mesh_gpu::MeshInstanceGpu::layout()),
+                     ],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+@@ -1584,7 +1584,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &mesh_shader,
+                     entry_point: Some(entry),
+-                    buffers: &[vertex_layout, mesh_gpu::MeshInstanceGpu::layout()],
++                    buffers: &[Some(vertex_layout), Some(mesh_gpu::MeshInstanceGpu::layout())],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+                 primitive: wgpu::PrimitiveState {
+@@ -1640,7 +1640,7 @@
+             vertex: wgpu::VertexState {
+                 module: &face3d_shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[face3d_gpu::Face3DVertex::layout()],
++                buffers: &[Some(face3d_gpu::Face3DVertex::layout())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+@@ -1688,7 +1688,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &face3d_shader,
+                     entry_point: Some("vs_main"),
+-                    buffers: &[face3d_gpu::Face3DVertex::layout()],
++                    buffers: &[Some(face3d_gpu::Face3DVertex::layout())],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+                 primitive: wgpu::PrimitiveState {
+@@ -1733,8 +1733,8 @@
+                     module: &block_face3d_shader,
+                     entry_point: Some("vs_main"),
+                     buffers: &[
+-                        face3d_gpu::Face3DVertex::layout(),
+-                        face3d_gpu::Face3DInstance::layout(),
++                        Some(face3d_gpu::Face3DVertex::layout()),
++                        Some(face3d_gpu::Face3DInstance::layout()),
+                     ],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+@@ -1838,8 +1838,8 @@
+                 module: &image_shader,
+                 entry_point: Some("vs_main"),
+                 buffers: &[
+-                    image_gpu::ImageVertex::layout(),
+-                    image_gpu::ImageInstance::layout(),
++                    Some(image_gpu::ImageVertex::layout()),
++                    Some(image_gpu::ImageInstance::layout()),
+                 ],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+@@ -1894,7 +1894,7 @@
+             vertex: wgpu::VertexState {
+                 module: &point_cloud_shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[point_cloud_gpu::instance_layout()],
++                buffers: &[Some(point_cloud_gpu::instance_layout())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+--- crates/ocs_render/src/scene/pipeline/circle_gpu.rs
++++ crates/ocs_render/src/scene/pipeline/circle_gpu.rs
+@@ -137,7 +137,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[CircleInstance::layout()],
++            buffers: &[Some(CircleInstance::layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+@@ -175,7 +175,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[CircleInstance::layout()],
++            buffers: &[Some(CircleInstance::layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+@@ -233,7 +233,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[CircleInstance::layout()],
++            buffers: &[Some(CircleInstance::layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+--- crates/ocs_render/src/scene/pipeline/ellipse_gpu.rs
++++ crates/ocs_render/src/scene/pipeline/ellipse_gpu.rs
+@@ -129,7 +129,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[EllipseInstance::layout()],
++            buffers: &[Some(EllipseInstance::layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+@@ -167,7 +167,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[EllipseInstance::layout()],
++            buffers: &[Some(EllipseInstance::layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+@@ -225,7 +225,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[EllipseInstance::layout()],
++            buffers: &[Some(EllipseInstance::layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+--- crates/ocs_render/src/scene/pipeline/hatch_gpu/mod.rs
++++ crates/ocs_render/src/scene/pipeline/hatch_gpu/mod.rs
+@@ -120,13 +120,13 @@
+         });
+         let vertex_layouts = if uses_storage {
+             vec![
+-                storage::HatchVertex::layout(),
+-                storage::HatchPlacement::layout(),
++                Some(storage::HatchVertex::layout()),
++                Some(storage::HatchPlacement::layout()),
+             ]
+         } else {
+             vec![
+-                texture::vertex_layout(),
+-                texture::TextureHatchPlacement::layout(),
++                Some(texture::vertex_layout()),
++                Some(texture::TextureHatchPlacement::layout()),
+             ]
+         };
+         let pipeline = crate::scene::pipeline::shared_render_pipeline(device, &wgpu::RenderPipelineDescriptor {
+--- crates/ocs_render/src/scene/pipeline/text_gpu.rs
++++ crates/ocs_render/src/scene/pipeline/text_gpu.rs
+@@ -425,7 +425,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[text_vertex_layout()],
++                buffers: &[Some(text_vertex_layout())],
+                 compilation_options: Default::default(),
+             },
+             fragment: Some(wgpu::FragmentState {
+@@ -471,7 +471,7 @@
+             vertex: wgpu::VertexState {
+                 module: &block_shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[text_vertex_layout(), BlockTextInstance::layout()],
++                buffers: &[Some(text_vertex_layout()), Some(BlockTextInstance::layout())],
+                 compilation_options: Default::default(),
+             },
+             fragment: Some(wgpu::FragmentState {
+@@ -561,7 +561,7 @@
+         vertex: wgpu::VertexState {
+             module: &shader,
+             entry_point: Some("vs_main"),
+-            buffers: &[text_vertex_layout()],
++            buffers: &[Some(text_vertex_layout())],
+             compilation_options: Default::default(),
+         },
+         fragment: Some(wgpu::FragmentState {
+--- crates/ocs_render/src/scene/pipeline/viewcube.rs
++++ crates/ocs_render/src/scene/pipeline/viewcube.rs
+@@ -460,7 +460,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[TextVertex::desc()],
++                buffers: &[Some(TextVertex::desc())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+@@ -1206,7 +1206,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[CubeVertex::desc()],
++                buffers: &[Some(CubeVertex::desc())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {
+@@ -1245,7 +1245,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("line_vs_main"),
+-                buffers: &[LineVertex::desc()],
++                buffers: &[Some(LineVertex::desc())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState {

@@ -1,0 +1,164 @@
+$NetBSD$
+
+Apply CAD joins to the raw offset before the library trims intersecting segments.
+
+--- crates/ocs_geom/Cargo.toml
++++ crates/ocs_geom/Cargo.toml
+@@ -16,8 +16,8 @@
+ nlib = []
+ 
+ [dependencies]
+-# Offsetting only. Pinned: the offset path reaches into the crate's internals.
+-cavalier_contours = { version = "=0.7.0", optional = true }
++# Offsetting only. Pinned: CAD join styles need customization before trimming.
++cavalier_contours = { version = "=0.9.0", optional = true }
+ i_overlay = "9"
+ rustc-hash = "2"
+ spade = { version = "=2.15.1" }
+--- crates/ocs_geom/src/geom2d/offset.rs
++++ crates/ocs_geom/src/geom2d/offset.rs
+@@ -10,9 +10,7 @@
+ //! tessellation does not pull the dependency in.
+ 
+ use cavalier_contours::core::math::Vector2 as CavVector2;
+-use cavalier_contours::polyline::internal::pline_offset::{
+-    create_raw_offset_polyline, slices_from_dual_raw_offsets, stitch_slices_together,
+-};
++use cavalier_contours::polyline::internal::pline_offset::parallel_offset_with_raw_transform;
+ use cavalier_contours::polyline::{
+     seg_tangent_vector, PlineOffsetOptions, PlineSource, PlineSourceMut, Polyline as CavPolyline,
+ };
+@@ -180,41 +178,29 @@
+     signed_offset: f64,
+     gap: OffsetGap,
+ ) -> Vec<CavPolyline<f64>> {
++    let index = source.create_approx_aabb_index();
+     let options = PlineOffsetOptions {
++        aabb_index: Some(&index),
+         handle_self_intersects: true,
+         pos_equal_eps: POSITION_EPSILON,
+-        slice_join_eps: JOIN_EPSILON,
+         offset_dist_eps: JOIN_EPSILON,
+         ..Default::default()
+     };
+-    let index = source.create_approx_aabb_index();
+-    let mut raw: CavPolyline<f64> = create_raw_offset_polyline(source, signed_offset, POSITION_EPSILON);
+-    if raw.is_empty() {
+-        return Vec::new();
+-    }
+-    let mut dual: CavPolyline<f64> =
+-        create_raw_offset_polyline(source, -signed_offset, POSITION_EPSILON);
+-    match gap {
+-        OffsetGap::Extend => {
+-            sharpen_joins(&mut raw, source);
+-            sharpen_joins(&mut dual, source);
+-        }
+-        // The raw offset already joins with arcs of the offset radius.
+-        OffsetGap::Fillet => {}
+-        OffsetGap::Chamfer => {
+-            chamfer_joins(&mut raw, source);
+-            chamfer_joins(&mut dual, source);
+-        }
+-    }
+-
+-    let slices = slices_from_dual_raw_offsets(source, &raw, &dual, &index, signed_offset, &options);
+-    stitch_slices_together::<_, f64, CavPolyline<f64>>(
+-        &raw,
+-        &slices,
+-        source.is_closed(),
+-        raw.vertex_count(),
+-        &options,
+-    )
++    parallel_offset_with_raw_transform(source, signed_offset, &options, |raw| {
++        match gap {
++            OffsetGap::Extend => {
++                sharpen_joins(&mut raw.polyline, &mut raw.invalid_segments, source)
++            }
++            OffsetGap::Fillet => {}
++            OffsetGap::Chamfer => chamfer_joins(&mut raw.polyline, source),
++        }
++        raw.invalid_segment_indexes = raw
++            .invalid_segments
++            .iter()
++            .enumerate()
++            .filter_map(|(i, invalid)| invalid.then_some(i))
++            .collect();
++    })
+ }
+ 
+ /// Replaces the round joins the offset generates between diverging straight
+@@ -226,7 +212,11 @@
+ /// radius and being centred on a vertex of the source — and leaves every other
+ /// arc alone. Runs before the self-intersection pass, so the sharpened corners
+ /// take part in it.
+-fn sharpen_joins(raw: &mut CavPolyline<f64>, source: &CavPolyline<f64>) {
++fn sharpen_joins(
++    raw: &mut CavPolyline<f64>,
++    invalid_segments: &mut Vec<bool>,
++    source: &CavPolyline<f64>,
++) {
+     loop {
+         let count = raw.vertex_data.len();
+         if count < 4 {
+@@ -296,6 +286,10 @@
+             raw.vertex_data[index].x = corner[0];
+             raw.vertex_data[index].y = corner[1];
+             raw.vertex_data[index].bulge = 0.0;
++            let merged_invalid = invalid_segments[index] || invalid_segments[next];
++            invalid_segments.remove(next);
++            let merged_index = if next < index { index - 1 } else { index };
++            invalid_segments[merged_index] = merged_invalid;
+             raw.vertex_data.remove(next);
+             changed = true;
+             break;
+@@ -534,4 +528,49 @@
+             "the arc should still be an arc after offsetting"
+         );
+     }
+-}
++    #[test]
++    fn custom_joins_precede_self_intersection_trimming() {
++        let u = Polyline {
++            vertices: vec![
++                PolylineVertex::straight([0.0, 0.0]),
++                PolylineVertex::straight([8.0, 0.0]),
++                PolylineVertex::straight([8.0, 8.0]),
++                PolylineVertex::straight([6.0, 8.0]),
++                PolylineVertex::straight([6.0, 2.0]),
++                PolylineVertex::straight([2.0, 2.0]),
++                PolylineVertex::straight([2.0, 8.0]),
++                PolylineVertex::straight([0.0, 8.0]),
++            ],
++            closed: true,
++        };
++        let extend = offset_polyline_with_gap(&u, 1.0, [4.0, 1.0], OffsetGap::Extend);
++        assert_eq!(extend.len(), 1);
++        let expected_extend = [
++            [1.0, 1.0], [7.0, 1.0], [7.0, 7.0],
++            [7.0, 1.0], [1.0, 1.0], [1.0, 7.0],
++        ];
++        assert_eq!(extend[0].vertices.len(), expected_extend.len());
++        for (vertex, expected) in extend[0].vertices.iter().zip(expected_extend) {
++            assert!((vertex.position[0] - expected[0]).abs() < 1e-9);
++            assert!((vertex.position[1] - expected[1]).abs() < 1e-9);
++        }
++
++        let chamfer = offset_polyline_with_gap(&u, 1.0, [4.0, 1.0], OffsetGap::Chamfer);
++        assert_eq!(chamfer.len(), 1);
++        let expected_chamfer = [
++            [1.585786437626905, 1.0], [6.414213562373095, 1.0],
++            [7.0, 1.0], [7.0, 1.585786437626905], [7.0, 7.0],
++            [7.0, 1.585786437626905], [6.414213562373095, 1.0],
++            [1.585786437626905, 1.0], [1.0, 1.585786437626905],
++            [1.0, 7.0], [1.0, 1.585786437626905], [1.0, 1.0],
++        ];
++        assert_eq!(chamfer[0].vertices.len(), expected_chamfer.len());
++        for (vertex, expected) in chamfer[0].vertices.iter().zip(expected_chamfer) {
++            assert!(vertex.bulge.abs() < 1e-12);
++            assert!((vertex.position[0] - expected[0]).abs() < 1e-9);
++            assert!((vertex.position[1] - expected[1]).abs() < 1e-9);
++        }
++        assert!(offset_polyline_with_gap(&u, 2.1, [4.0, 1.0], OffsetGap::Extend).is_empty());
++        assert!(offset_polyline_with_gap(&u, 2.1, [4.0, 1.0], OffsetGap::Chamfer).is_empty());
++    }
++}

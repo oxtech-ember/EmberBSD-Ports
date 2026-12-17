@@ -1,0 +1,5 @@
+Open CAD Studio is a Rust desktop application for 2D drafting and 3D
+modeling. It reads and writes DWG and DXF drawings and supports STEP
+solids, IFC floor plans, PDF plotting, plugins, and headless conversion.
+The OpenCADStudio executable provides the graphical editor and automation
+commands such as --export, --serve, and --mcp.

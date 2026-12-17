@@ -1,0 +1,62 @@
+$NetBSD$
+
+Return offscreen readback errors and assert mapped ranges in GPU tests.
+
+--- src/app/control/offscreen_gpu.rs
++++ src/app/control/offscreen_gpu.rs
+@@ -74,6 +74,7 @@
+     if let Ok(sw) = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+         power_preference: wgpu::PowerPreference::None,
+         force_fallback_adapter: true,
++        apply_limit_buckets: false,
+         compatible_surface: None,
+     })) {
+         let already = candidates
+@@ -270,7 +271,13 @@
+             .map_err(|e| format!("wgpu buffer map failed: {e}"))?;
+ 
+         let packed = {
+-            let view = readback.slice(..).get_mapped_range();
++            let view = match readback.slice(..).get_mapped_range() {
++                Ok(view) => view,
++                Err(error) => {
++                    readback.unmap();
++                    return Err(format!("Cannot read the mapped GPU buffer: {error}"));
++                }
++            };
+             let row_bytes = unpadded_bpr as usize;
+             let stride = padded_bpr as usize;
+             let mut out = vec![0u8; row_bytes * height as usize];
+--- src/scene_tests/dash_gpu.rs
++++ src/scene_tests/dash_gpu.rs
+@@ -152,7 +152,7 @@
+     });
+     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+     rx.recv().unwrap().unwrap();
+-    let bytes = readback.slice(..).get_mapped_range().to_vec();
++    let bytes = readback.slice(..).get_mapped_range().expect("mapped GPU test buffer").to_vec();
+     readback.unmap();
+     bytes
+ }
+--- src/scene_tests/block_draw_gpu.rs
++++ src/scene_tests/block_draw_gpu.rs
+@@ -453,7 +453,7 @@
+     });
+     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+     rx.recv().unwrap().unwrap();
+-    let bytes = readback.slice(..).get_mapped_range().to_vec();
++    let bytes = readback.slice(..).get_mapped_range().expect("mapped GPU test buffer").to_vec();
+     readback.unmap();
+     if let Ok(path) = std::env::var("OCS_BLOCK_TEST_IMAGES") {
+         let path = std::path::Path::new(&path);
+--- src/scene_tests/preview_transform.rs
++++ src/scene_tests/preview_transform.rs
+@@ -431,7 +431,7 @@
+                 device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+                 rx.recv().unwrap().unwrap();
+                 {
+-                    let bytes = readback.slice(..).get_mapped_range();
++                    let bytes = readback.slice(..).get_mapped_range().expect("mapped GPU test buffer");
+                     for midpoint in [5.0, 25.0, 55.0, 75.0] {
+                         let (x, y) = if rotate {
+                             (-2.5, midpoint)

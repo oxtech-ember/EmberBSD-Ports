@@ -1,0 +1,7 @@
+@comment $NetBSD$
+bin/OpenCADStudio
+share/applications/io.github.HakanSeven12.OpenCadStudio.desktop
+share/licenses/opencadstudio/LICENSE
+share/licenses/opencadstudio/THIRD_PARTY.md
+share/metainfo/io.github.HakanSeven12.OpenCadStudio.metainfo.xml
+share/pixmaps/io.github.HakanSeven12.OpenCadStudio.png

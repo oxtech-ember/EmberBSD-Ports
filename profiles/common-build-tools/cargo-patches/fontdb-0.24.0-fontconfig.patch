@@ -1,0 +1,15 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -529,8 +529,9 @@
+             };
+ 
++            let config_dir = Path::new(option_env!("PKG_FONTCONFIG_DIR").unwrap_or("/etc/fonts"));
+             if read_global {
+-                let _ = fontconfig.merge_config(Path::new("/etc/fonts/local.conf"));
+-            }
+-            let _ = fontconfig.merge_config(Path::new("/etc/fonts/fonts.conf"));
++                let _ = fontconfig.merge_config(&config_dir.join("local.conf"));
++            }
++            let _ = fontconfig.merge_config(&config_dir.join("fonts.conf"));
+         }
+ 
