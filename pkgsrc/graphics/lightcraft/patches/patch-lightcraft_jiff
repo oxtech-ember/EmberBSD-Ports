@@ -1,0 +1,15 @@
+$NetBSD$
+
+Keep the explicit daylight saving gap and fold handling with Jiff 1.
+
+--- crates/engine/src/import/commit.rs.orig
++++ crates/engine/src/import/commit.rs
+@@ -612,7 +612,7 @@
+ #[cfg(not(target_arch = "wasm32"))]
+ fn instant_in(civil: &str, zone: &jiff::tz::TimeZone) -> Option<i64> {
+     let when: jiff::civil::DateTime = civil.trim().parse().ok()?;
+-    let ambiguous = zone.to_ambiguous_zoned(when);
++    let ambiguous = zone.to_ambiguous_zoned_datetime(when);
+     match ambiguous.offset() {
+         jiff::tz::AmbiguousOffset::Gap { .. } => None,
+         _ => ambiguous.earlier().ok().map(|z| z.timestamp().as_second()),

@@ -1,0 +1,46 @@
+$NetBSD$
+
+Encode SHA-2 byte arrays as lowercase hexadecimal identifiers.
+
+--- crates/raw/tests/it/coverage_sweep_corpus.rs
++++ crates/raw/tests/it/coverage_sweep_corpus.rs
+@@ -30,7 +30,7 @@
+             }
+             Err(error) => panic!("{}: {error}", path.display()),
+         };
+-        assert_eq!(format!("{:x}", Sha256::digest(&bytes)), columns[5], "{name}: file SHA-256");
++        assert_eq!(hex::encode(Sha256::digest(&bytes)), columns[5], "{name}: file SHA-256");
+         let raw = decode(&bytes).unwrap_or_else(|error| panic!("{name}: {error}"));
+         raw.validate().unwrap();
+         assert_eq!(raw.info(), probe_info(&bytes).unwrap(), "{name}: probe and decode disagree");
+--- xtask/src/main.rs
++++ xtask/src/main.rs
+@@ -186,8 +186,16 @@
+     use sha2::{Digest, Sha256};
+     let mut file = std::fs::File::open(path).map_err(|e| format!("open {}: {e}", path.display()))?;
+     let mut hash = Sha256::new();
+-    std::io::copy(&mut file, &mut hash).map_err(|e| format!("read {}: {e}", path.display()))?;
+-    Ok(format!("{:x}", hash.finalize()))
++    let mut buffer = [0u8; 65536];
++    loop {
++        match std::io::Read::read(&mut file, &mut buffer) {
++            Ok(0) => break,
++            Ok(n) => hash.update(&buffer[..n]),
++            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
++            Err(e) => return Err(format!("read {}: {e}", path.display())),
++        }
++    }
++    Ok(hex::encode(hash.finalize()))
+ }
+ 
+ pub fn metadata() -> Result<serde_json::Value, String> {
+--- crates/raw/Cargo.toml
++++ crates/raw/Cargo.toml
+@@ -28 +28,2 @@
+ [dev-dependencies]
++hex = "0.4.3"
+--- xtask/Cargo.toml
++++ xtask/Cargo.toml
+@@ -11 +11,2 @@
+ [dependencies]
++hex = "0.4.3"
