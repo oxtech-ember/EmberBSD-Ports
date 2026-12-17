@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Real release patches and bounded cross links.
-require 'digest'
+require_relative 'webkit-archive'
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -14,15 +14,12 @@ abort 'Output must be new.' if File.exist?(output) || File.symlink?(output)
 root = File.expand_path('../../..', __dir__)
 abort 'Repository path must not contain CMake metacharacters.' unless root.match?(%r{\A[-+A-Za-z0-9_./]+\z})
 recipe = root + '/pkgsrc/www/webkit-gtk41'
-expected = '2779c1b46f88762e8400650271ba14452dc4e30b37059981552d8b562b7d0862'
-abort 'Wrong official WebKitGTK2.54.3 archive.' unless Digest::SHA256.file(archive).hexdigest == expected
-common = File.read(recipe + '/Makefile.common')
+distname = webkit_source(archive)
 gtk3_recipe = File.read(recipe + '/Makefile')
 gtk4_recipe = File.read(File.dirname(recipe) + '/webkit-gtk60/Makefile')
 raise 'GTK API recipes must share one source and patch owner.' unless
   gtk3_recipe.include?('include "Makefile.common"') &&
-  gtk4_recipe.include?('include "../../www/webkit-gtk41/Makefile.common"') &&
-  common.include?("DISTNAME=\twebkitgtk-2.54.3")
+  gtk4_recipe.include?('include "../../www/webkit-gtk41/Makefile.common"')
 raise 'GTK API recipes selected the wrong GTK version.' unless
   gtk3_recipe.include?('-DUSE_GTK4=OFF') && gtk4_recipe.include?('-DUSE_GTK4=ON') &&
   gtk3_recipe.include?('../../x11/gtk3/buildlink3.mk') &&
@@ -45,14 +42,14 @@ run.call('patch-checksums', ['awk', '-f', pkgsrc + '/mk/checksum/checksum.awk', 
 paths = patches.flat_map { |path| File.readlines(path).grep(/^\+\+\+ /).map { |line| line.split[1] } }.uniq
 raise 'Unsafe patch path.' unless paths.all? { |path| path == 'CMakeLists.txt' || (path.start_with?('Source/') && !path.split('/').include?('..')) }
 paths += %w[Source/cmake/VersioningUtils.cmake Source/cmake/OptionsGTK.cmake Source/cmake/WebKitCompilerFlags.cmake]
-run.call('extract', ['tar', '-xJf', archive, '-C', output, *paths.uniq.map { |path| 'webkitgtk-2.54.3/' + path }])
-source = output + '/webkitgtk-2.54.3'
+run.call('extract', ['tar', '-xJf', archive, '-C', output, *paths.uniq.map { |path| distname + '/' + path }])
+source = output + '/' + distname
 arm = 'Source/JavaScriptCore/assembler/ARM64Assembler.h'
-original_arm = File.read(source + '/' + arm)
+original_arm = File.binread(source + '/' + arm)
 patches.each do |path|
   run.call(File.basename(path), ['patch', '-f', '-p0', '-F', '0', '-d', source], input: File.read(path))
 end
-version_calls = File.read(source + '/Source/cmake/OptionsGTK.cmake')
+version_calls = File.binread(source + '/Source/cmake/OptionsGTK.cmake')
                     .scan(/CALCULATE_LIBRARY_VERSIONS_FROM_LIBTOOL_TRIPLE\((WEBKIT|JAVASCRIPTCORE) (\d+) (\d+) (\d+)\)/)
 raise 'Changed ABI version declaration shape.' unless version_calls.size == 4
 cmake = "include(\"#{source}/Source/cmake/VersioningUtils.cmake\")\n"
@@ -81,12 +78,12 @@ File.write(gi_project + '/CMakeLists.txt', "cmake_minimum_required(VERSION 3.20)
 gi_base = [ENV.fetch('CMAKE', 'cmake'), '-S', gi_project, '-DCMAKE_SYSTEM_NAME=NetBSD', '-DCMAKE_SYSTEM_PROCESSOR=aarch64']
 log = run.call('gi-missing-elf-reader', gi_base + ['-B', output + '/gi-missing-reader'],
                success: false, environment: {'GI_CROSS_LAUNCHER' => nil})
-raise 'Wrong GI reader refusal.' unless log.include?('Cross introspection requires an absolute GI_LDD_WRAPPER')
+raise 'Wrong GI reader refusal.' unless log.split.join(' ').include?('Cross introspection requires an absolute GI_LDD_WRAPPER')
 log = run.call('gi-missing-launcher', gi_base + ['-B', output + '/gi-missing-launcher',
                '-DGI_LDD_WRAPPER=' + root + '/pkgsrc/devel/gobject-introspection/files/elf-needed.sh'],
                success: false, environment: {'GI_CROSS_LAUNCHER' => nil})
-raise 'Wrong GI launcher refusal.' unless log.include?('Cross introspection requires a real GI_CROSS_LAUNCHER')
-{'original' => original_arm, 'patched' => File.read(source + '/' + arm)}.each do |mode, text|
+raise 'Wrong GI launcher refusal.' unless log.split.join(' ').include?('Cross introspection requires a real GI_CROSS_LAUNCHER')
+{'original' => original_arm, 'patched' => File.binread(source + '/' + arm)}.each do |mode, text|
   function = text[/    static void cacheFlush\(void\* code, size_t size\)\n    \{.*?\n    \}/m]
   raise 'Upstream cacheFlush boundary changed.' unless function
   unit = "#include <cstddef>\n#ifndef __NetBSD__\n#error Actual NetBSD compiler required\n#endif\n#define OS_NETBSD 1\n#define OS(feature) OS_##feature\nstruct ActualUpstreamCacheFlush {\n" + function + "\n};\nint main() { char code[16]{}; ActualUpstreamCacheFlush::cacheFlush(code, sizeof code); }\n"
@@ -98,7 +95,7 @@ raise 'Wrong GI launcher refusal.' unless log.include?('Cross introspection requ
 end
 elf = run.call('cache-elf', [readelf, '-h', '-Ws', output + '/cache-patched'])
 raise 'Target cache builtin was not linked.' unless elf.include?('AArch64') && elf.include?('__clear_cache')
-atomic = File.read(source + '/Source/cmake/WebKitCompilerFlags.cmake')[/set\(ATOMIC_TEST_SOURCE \[=\[\n(.*?)\n    \]=\]\)/m, 1]
+atomic = File.binread(source + '/Source/cmake/WebKitCompilerFlags.cmake')[/set\(ATOMIC_TEST_SOURCE \[=\[\n(.*?)\n    \]=\]\)/m, 1]
 raise 'Upstream atomic test boundary changed.' unless atomic
 File.write(output + '/atomic.cpp', atomic + "\n")
 checker = recipe + '/files/check-atomic.sh'

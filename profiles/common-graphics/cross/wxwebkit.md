@@ -73,47 +73,23 @@ The older GCC16 configure/header checks above establish only the provider
 lookup and cross flags they exercise. Full GTK4 library, installed package and
 GUI acceptance remain separate from those checks.
 
-## WebKitGTK 2.54.3
+## WebKitGTK
 
-The WebKitGTK API 4.1 and API 6.0 recipes share the 2.54.3 archive.
-Its SHA-256 is
-`2779c1b46f88762e8400650271ba14452dc4e30b37059981552d8b562b7d0862`.
-The source check verifies the API 4.1 and API 6.0 library versions.
-[Official source archive](https://webkitgtk.org/releases/webkitgtk-2.54.3.tar.xz)
+API 4.1 and API 6.0 share the [source recipe](../../../pkgsrc/www/webkit-gtk41/Makefile.common),
+patches and checksums. Keep the two [source entries](../sources.tsv) identical.
+Use the [official release archive](https://webkitgtk.org/releases/).
+Keep the library lists separate because the two GTK APIs have different ABIs.
 
-On EmberBSD AArch64, the API 6.0 MiniBrowser loaded a page over HTTP.
-JavaScript changed the page content and sent the result to the test server.
+The source test reads both ABI pairs from the release CMake files.
+It compares the library names with both packing lists.
+It also checks the AArch64 instruction cache and atomic operations.
+The target uses the compiler cache synchronization builtin.
 
-## Earlier checks for WebKitGTK 2.54.2
-
-For 2.54.2, the recipes shared the official
-[WebKitGTK 2.54.2 release](https://webkitgtk.org/2026/10/23/webkitgtk2.54.2-released.html),
-patch directory and distinfo. The archive SHA256 is
-`a76345b391bef6211fb5ab6cfab2e86b285d18cda17cbb9ade595f1252b86065`.
-The bytes match the publisher's checksum file. This does not establish
-verification of the separate detached signature.
-
-The shared patch set retains
-the X11 macro, numeric classification, DMA buffer and platform JIT boundaries.
-Upstream already supplies the old round-even and process-launch fixes.
-The ARM64 patch now calls GCC's real instruction-cache synchronization builtin.
-It does not replace an unsupported-platform error with a warning.
-
-GTK API 4.1 and API 6.0 keep their shared source version and separate libraries.
-The actual API 6.0 install output for 2.54.2 contains
-`libwebkitgtk-6.0.so.4.19.5` and `libjavascriptcoregtk-6.0.so.1.8.9`.
-The complete AArch64 package passed installed PLIST and package checks and
-was installed into the target sysroot.
-
-API 6.0 C/C++ compilation has completed for AArch64 with the selected Clang
-SDK. The real JavaScriptCore, WebKit and WebKitWebProcessExtension scanner
-queries ran on EmberBSD; all three commands then passed replay without a VM
-using the checked-in [GI dumps](../../../pkgsrc/www/webkit-gtk60/files/gi-dump/NetBSD-11.0-aarch64).
-The package and its runtime dependencies are available in the signed current
-repository. The final packaging retry reused the compiled payload and refreshed
-dependency metadata without C++ compilation. WebView runtime acceptance remains
-separate.
-The GCC16 and Skia locale results below retain their narrower 2.54.1 scope.
+Test the installed API 6.0 MiniBrowser on EmberBSD.
+Load a page from a local HTTP server. Have JavaScript change the page content
+and send the result to that server.
+Use the [AArch64 introspection data](../../../pkgsrc/www/webkit-gtk60/files/gi-dump/NetBSD-11.0-aarch64)
+for repeat builds. Collect new data for a new release.
 
 The recipes require C++23 and Ninja and use the compiler family selected by
 the SDK configuration. Canonical X11/Wayland, GL, video,
@@ -143,11 +119,8 @@ receive the native interpreter. Ruby uses CMake's `Ruby_EXECUTABLE` spelling.
 Build-only shebang replacements retain that separation. No installed target
 script acquires a private native interpreter path.
 
-Actual `bmake` metadata selects Python 3.15 and Ruby 4.0 for both API variants.
-The upstream builtins generator passes with native Python 3.15 on all 25 inputs
-from the release CMake file. The real color-table generator passes with gperf
-3.3. An earlier Ruby 3.3 diagnostic produced seven builtins/bytecode outputs;
-it does not validate the selected Ruby 4.0 provider. That run remains pending.
+Use the selected native Python, Ruby and gperf for the builtins, bytecode
+and color table generators. Check the generated output during the package build.
 
 LLInt settings and offset extractors describe target layouts. Upstream Ruby
 reads their ELF bytes; it does not execute them. Introspection uses the common
@@ -174,13 +147,9 @@ See [GObject introspection dumps](gi-dumps.md).
 configuration for both APIs. It verifies the replay input edges and the native,
 live and capture configurations using CMake and Ninja.
 
-The recipe removes the separate older `devel/libatomic` runtime dependency.
-Its cross preflight verifies the actual GCC16 driver, literal target triplet,
-staged library identity and target ELF ABI. Upstream atomic link checks remain.
-On the actual AArch64 compiler, the upstream atomic test fails without libatomic
-and links with the common GCC16 `libatomic.so.3`. Wrong-target and base-provider
-controls reject their inputs. Full WebKit wrapper generation remains gated by
-its ordinary dependencies; the present environment stops on missing x11-links.
+The cross check uses the Clang target and the target sysroot.
+The upstream atomic test must link inline or use the SDK compiler-rt provider.
+The AArch64 source test verifies inline operations and rejects the wrong target.
 
 ## NetBSD numeric locale
 
@@ -191,58 +160,26 @@ formatting and parsing use the actual NetBSD `*_l` APIs. Other platforms keep
 their existing locale implementation. This does not change process locale or
 claim control over external libraries and asynchronous tasks.
 
-The contract exercises actual SkString, SkSL string and SkParse APIs, nested
-scopes, short/heap formatting and two concurrent workers. All 13 selected
-source units compile with native and AArch64 GCC16. Native execution and strict
-Memcheck pass with zero errors and no live allocations. The extra adapted
-output/debug/JSON units are compiled, not exercised by this runtime contract.
+The locale test exercises SkString, SkSL and SkParse with nested scopes
+and two concurrent workers. It builds 13 Skia units for each platform.
+The target dependency file must select the libc++ locale header in the sysroot.
+On Darwin the native test uses AddressSanitizer with leak detection.
+On other hosts it runs under Valgrind Memcheck. Set `MEMCHECK` for a different
+Valgrind path. Set `COMMA_LOCALE` to an installed comma-decimal locale
+if `fr_FR.UTF-8` is unavailable.
 
-Clang 19 analyzes the six changed callsite units without diagnostics. GCC16
-retains reference-count, abort-path and exception-path warnings also found in
-the original translation units. The JSON writer adds a modeled exception from
-C `vsnprintf_l`; its normal return still reaches `va_end`. These raw warnings
-remain visible. Cppcheck 2.22 cannot complete the actual target-header parse,
-including a retry on genuine preprocessed inputs. This is not a clean full
-static-analysis result or coverage of arbitrary formatting failures.
-
-Target execution exposed a separate global-locale mutation in GCC16's generic
-C++ numeric conversion. The [common runtime source repair](../../development-toolchain/locale.md)
-passes its actual target before/after contract. The normal
-`gcc16-runtime-16.2.0nb3` package and its matching development headers are now
-installed in the AArch64 SDK. All 13 Skia units were rebuilt against the actual
-new `bits/c++locale.h`; compiler dependency output verifies the selected header.
-Native API output remains unchanged and strict Memcheck again reports zero
-errors and no live allocations.
-
-The rebuilt Skia contract also passes in EmberBSD 11 AArch64 with the normally
-installed nb3 runtime and genuine `fr_FR.UTF-8` locale data: formatting, parsing,
-nested scopes, both concurrent workers and ambient-locale restoration pass.
-The transferred executable and all installed runtime payload entries were
-hash-verified; execution used the installed loader paths without a library
-search override. This accepts the exercised Skia APIs with the repaired runtime.
-The extra output/debug/JSON units remain compile-only; whole Skia, WebKit and
-GUI acceptance remain pending. The earlier no-op and unrepaired-runtime failures
-are retained as causal evidence.
-
-Run the bounded source and locale checks with genuine tools and a new output:
+Run the checks from the Ports root. Select the SDK tools on PATH.
+Set `ARCHIVE` to the pinned release archive, `SYSROOT` to the target sysroot
+and `CROSS` to the directory with the AArch64 tools. Use new output paths.
 
 ```sh
-DIGEST=/native/bin/digest ruby profiles/common-graphics/tests/webkit-source.rb \
-  /pinned/pkgsrc /downloads/webkitgtk-2.54.3.tar.xz \
-  /cross/bin/aarch64--netbsd-g++ /sdk /new/source-check
-NATIVE_CXX='/native/bin/g++ -B/usr/bin/' \
-  ruby profiles/common-graphics/tests/webkit-locale/build.rb \
-  /downloads/webkitgtk-2.54.3.tar.xz /cross/bin/aarch64--netbsd-g++ \
-  /sdk /new/locale-check
+DIGEST="$SDK/bin/digest" "$SDK/bin/ruby40" profiles/common-graphics/tests/webkit-source.rb \
+  upstream/pkgsrc "$ARCHIVE" "$CROSS/aarch64--netbsd-clang++" "$SYSROOT" "$OUT/source"
+NATIVE_CXX="$SDK/bin/clang++ -fuse-ld=lld" \
+  "$SDK/bin/ruby40" profiles/common-graphics/tests/webkit-locale/build.rb \
+  "$ARCHIVE" "$CROSS/aarch64--netbsd-clang++" "$SYSROOT" "$OUT/locale"
 ```
 
-The native locale test requires a genuine comma-decimal locale. Set
-`COMMA_LOCALE` if its name differs from `fr_FR.UTF-8`. `MEMCHECK` can select the
-actual native Valgrind command. The helper does not deploy or run target code.
-
-For E14, compose the entire [common media profile](../../common-media/README.md):
-GStreamer 1.28.9 and FFmpeg 9.0.2. Core, plugin families and shared version
-metadata must change together. A partial plugin overlay would mix versions.
-This checkpoint supplies source recipes and bounded checks; full dependency
-composition, configure, packages, installed GI and GUI workflows
-remain required.
+Run the target contract on EmberBSD with the same locale.
+Select the [common media profile](../../common-media/README.md) for the
+GStreamer core and plug-ins. Update all plug-in families together.
