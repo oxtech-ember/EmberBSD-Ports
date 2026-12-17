@@ -1,0 +1,52 @@
+$NetBSD$
+
+Let wgpu 31 select the texture binding view dimension.
+
+--- vendor/egui-wgpu/src/capture.rs
++++ vendor/egui-wgpu/src/capture.rs
+@@ -80,6 +80,7 @@
+                 | wgpu::TextureUsages::TEXTURE_BINDING
+                 | wgpu::TextureUsages::COPY_SRC,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let padding = BufferPadding::new(surface_texture.width());
+--- vendor/egui-wgpu/src/winit.rs
++++ vendor/egui-wgpu/src/winit.rs
+@@ -481,6 +481,7 @@
+                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                             | wgpu::TextureUsages::TEXTURE_BINDING,
+                         view_formats: &[depth_format],
++                        texture_binding_view_dimension: None,
+                     })
+                     .create_view(&wgpu::TextureViewDescriptor::default()),
+             );
+@@ -508,6 +509,7 @@
+                         format: texture_format,
+                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                         view_formats: &[texture_format],
++                        texture_binding_view_dimension: None,
+                     })
+                     .create_view(&wgpu::TextureViewDescriptor::default()),
+             );
+--- vendor/egui-wgpu/src/renderer.rs
++++ vendor/egui-wgpu/src/renderer.rs
+@@ -702,6 +702,7 @@
+                     format: wgpu::TextureFormat::Rgba8Unorm,
+                     usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                     view_formats: &[wgpu::TextureFormat::Rgba8Unorm],
++                    texture_binding_view_dimension: None,
+                 })
+             };
+             let origin = wgpu::Origin3d::ZERO;
+--- apps/pdfcraft/src/tests.rs
++++ apps/pdfcraft/src/tests.rs
+@@ -321,6 +321,7 @@
+             format: wgpu::TextureFormat::Rgba8Unorm,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         })
+     };
+     let too_wide = device.limits().max_texture_dimension_2d.saturating_add(1);

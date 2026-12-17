@@ -1,0 +1,135 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/fonts/src/shaping.rs
++++ crates/fonts/src/shaping.rs
+@@ -2,7 +2,7 @@
+ 
+ use std::sync::OnceLock;
+ 
+-use harfrust::{BufferClusterLevel, Direction, ShapeOptions, ShaperData, UnicodeBuffer, script};
++use harfrust::{ClusterLevel, Direction, ShapeOptions, ShaperFont, Buffer, Script};
+ use skrifa::instance::{LocationRef, Size};
+ use skrifa::raw::TableProvider;
+ use skrifa::{FontRef, GlyphId, MetadataProvider};
+@@ -45,11 +45,11 @@
+     }
+ }
+ 
+-fn face(script: ShapedScript) -> Option<&'static (FontRef<'static>, ShaperData)> {
+-    static FACE: OnceLock<Option<(FontRef<'static>, ShaperData)>> = OnceLock::new();
+-    static HEBREW: OnceLock<Option<(FontRef<'static>, ShaperData)>> = OnceLock::new();
+-    static THAI: OnceLock<Option<(FontRef<'static>, ShaperData)>> = OnceLock::new();
+-    static LATIN: OnceLock<Option<(FontRef<'static>, ShaperData)>> = OnceLock::new();
++fn face(script: ShapedScript) -> Option<&'static (FontRef<'static>, harfrust::Font)> {
++    static FACE: OnceLock<Option<(FontRef<'static>, harfrust::Font)>> = OnceLock::new();
++    static HEBREW: OnceLock<Option<(FontRef<'static>, harfrust::Font)>> = OnceLock::new();
++    static THAI: OnceLock<Option<(FontRef<'static>, harfrust::Font)>> = OnceLock::new();
++    static LATIN: OnceLock<Option<(FontRef<'static>, harfrust::Font)>> = OnceLock::new();
+     let cache = match script {
+         ShapedScript::Arabic => &FACE,
+         ShapedScript::Hebrew => &HEBREW,
+@@ -59,7 +59,7 @@
+     cache
+         .get_or_init(|| {
+             let font = FontRef::new(script.font()?.bytes).ok()?;
+-            let data = ShaperData::new(&font);
++            let data = harfrust::Font::new(script.font()?.bytes, 0)?;
+             Some((font, data))
+         })
+         .as_ref()
+@@ -131,34 +131,34 @@
+ }
+ 
+ fn shape_script(text: &str, rtl: bool, kind: ShapedScript) -> Result<Vec<ShapedCluster>, GlyphError> {
+-    let (font, data) = face(kind).ok_or(GlyphError::NoFont)?;
+-    let shaper = data.shaper(font).build();
++    let (_, data) = face(kind).ok_or(GlyphError::NoFont)?;
++    let shaper = ShaperFont::new(data);
+     let scale = 1.0 / f64::from(shaper.units_per_em().max(1));
+-    let mut buffer = UnicodeBuffer::new();
++    let mut buffer = Buffer::new();
+     buffer.push_str(text);
+     buffer.set_direction(if rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+-    buffer.set_script(match kind {
+-        ShapedScript::Arabic => script::ARABIC,
+-        ShapedScript::Hebrew => script::HEBREW,
+-        ShapedScript::Thai => script::THAI,
++    buffer.set_script(Some(match kind {
++        ShapedScript::Arabic => Script::ARABIC,
++        ShapedScript::Hebrew => Script::HEBREW,
++        ShapedScript::Thai => Script::THAI,
+         ShapedScript::Latin => match latin_run(text) {
+-            LatinRun::Greek => script::GREEK,
+-            LatinRun::Cyrillic => script::CYRILLIC,
+-            LatinRun::Latin => script::LATIN,
++            LatinRun::Greek => Script::GREEK,
++            LatinRun::Cyrillic => Script::CYRILLIC,
++            LatinRun::Latin => Script::LATIN,
+         },
+-    });
++    }));
+     // Preserve the historical Arabic per-character mapping; Hebrew, Thai and Latin marks stay with their base.
+     buffer.set_cluster_level(match kind {
+-        ShapedScript::Arabic => BufferClusterLevel::Characters,
+-        ShapedScript::Hebrew | ShapedScript::Thai | ShapedScript::Latin => BufferClusterLevel::MonotoneGraphemes,
++        ShapedScript::Arabic => ClusterLevel::Characters,
++        ShapedScript::Hebrew | ShapedScript::Thai | ShapedScript::Latin => ClusterLevel::MonotoneGraphemes,
+     });
+-    let shaped = shaper.shape(buffer, ShapeOptions::new());
++    harfrust::shape(&shaper, &mut buffer, ShapeOptions::new()).map_err(|_| GlyphError::TooComplex)?;
+     // Clusters are byte offsets into `text`; a cluster shows the characters up to the next one.
+-    let mut starts: Vec<usize> = shaped.glyph_infos().iter().map(|g| g.cluster as usize).collect();
++    let mut starts: Vec<usize> = buffer.glyph_infos().iter().map(|g| g.cluster as usize).collect();
+     starts.sort_unstable();
+     starts.dedup();
+     let mut out: Vec<(usize, ShapedCluster)> = Vec::new();
+-    for (info, pos) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
++    for (info, pos) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
+         if info.glyph_id == 0 {
+             return Err(GlyphError::Missing);
+         }
+--- crates/fonts/src/source_shaping.rs
++++ crates/fonts/src/source_shaping.rs
+@@ -1,5 +1,5 @@
+ //! Shaping an explicitly selected source/document face, with OpenType features and UAX #9.
+-use harfrust::{BufferClusterLevel, Direction, ShapeOptions, ShaperData, UnicodeBuffer};
++use harfrust::{ClusterLevel, Direction, ShapeOptions, ShaperFont, Buffer};
+ use skrifa::raw::TableProvider;
+ use skrifa::{FontRef, GlyphId};
+ use unicode_bidi::{Level, ParagraphBidiInfo};
+@@ -78,8 +78,8 @@
+     {
+         return Err("the source subset has no contextual substitution tables; select its full font".into());
+     }
+-    let data = ShaperData::new(&face);
+-    let shaper = data.shaper(&face).build();
++    let data = harfrust::Font::new(bytes.to_vec(), 0).ok_or("Invalid source font")?;
++    let shaper = ShaperFont::new(&data);
+     let em = f64::from(shaper.units_per_em().max(1));
+     let base = if unicode_bidi::get_base_direction(text) == unicode_bidi::Direction::Rtl { Level::rtl() } else { Level::ltr() };
+     let bidi = ParagraphBidiInfo::new(text, Some(base));
+@@ -89,17 +89,17 @@
+     for run in runs {
+         let Some(input) = text.get(run.clone()) else { continue };
+         let rtl = levels.get(run.start).is_some_and(Level::is_rtl);
+-        let mut buffer = UnicodeBuffer::new();
++        let mut buffer = Buffer::new();
+         buffer.push_str(input);
+-        buffer.set_cluster_level(BufferClusterLevel::MonotoneGraphemes);
++        buffer.set_cluster_level(ClusterLevel::MonotoneGraphemes);
+         buffer.set_direction(if rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+         buffer.guess_segment_properties();
+-        let output = shaper.shape(buffer, ShapeOptions::new());
+-        let mut starts: Vec<_> = output.glyph_infos().iter().map(|g| g.cluster as usize).collect();
++        harfrust::shape(&shaper, &mut buffer, ShapeOptions::new()).map_err(|e| e.to_string())?;
++        let mut starts: Vec<_> = buffer.glyph_infos().iter().map(|g| g.cluster as usize).collect();
+         starts.sort_unstable();
+         starts.dedup();
+         let mut seen = std::collections::HashSet::new();
+-        for (g, p) in output.glyph_infos().iter().zip(output.glyph_positions()) {
++        for (g, p) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
+             if g.glyph_id == 0 {
+                 let missing = input.get(g.cluster as usize..).and_then(|s| s.chars().next()).unwrap_or('\u{fffd}');
+                 return Err(format!(

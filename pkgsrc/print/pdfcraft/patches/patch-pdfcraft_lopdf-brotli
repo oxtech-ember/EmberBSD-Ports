@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the shared Brotli decoder for PDF streams.
+
+--- vendor/lopdf/Cargo.toml
++++ vendor/lopdf/Cargo.toml
+@@ -346,7 +346,7 @@
+ version = "2.13"
+ 
+ [dependencies.brotli-decompressor]
+-version = "5.0"
++version = "6.4.2"
+ 
+ [dependencies.cbc]
+ version = "0.2"
