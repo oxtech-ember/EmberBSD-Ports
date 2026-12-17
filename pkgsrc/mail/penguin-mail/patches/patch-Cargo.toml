@@ -1,0 +1,40 @@
+# Use the registry tray and D-Bus providers, current EWS and system SQLite.
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -53,7 +53,7 @@
+ encodify = "1.0.3"
+ # Thunderbird's Exchange Web Services types (MPL-2.0); mailrs-ews sends
+ # them over its own connection.
+-ews = "0.1.2"
++ews = "0.2.0"
+ encoding_rs = "0.8.44"
+ futures = "0.3.34"
+ # A `.pkpass` is a zip of a few small files; mime reads its `pass.json`
+@@ -80,7 +80,7 @@
+ # so lettre brings no TLS stack, and without `hostname` no host name.
+ lettre = { version = "0.11.25", default-features = false, features = ["smtp-transport", "tokio1"] }
+ libc = "0.2.191"
+-ksni = "0.3.6"
++ksni = { version = "0.3.9", features = ["ayatana"] }
+ mail-builder = "2.0.1"
+ mail-parser = { version = "1.0.3", features = ["full_encoding"] }
+ notify-rust = "4.19.0"
+@@ -101,7 +101,7 @@
+ # Reads autoconfig files. It refuses a document type declaration, so a file
+ # cannot expand entities.
+ roxmltree = "0.21.2"
+-rusqlite = { version = "0.43.0", features = ["bundled"] }
++rusqlite = "0.44.0"
+ # reqwest already brings both; discovery's probe uses them directly, with
+ # the platform's certificate store.
+ rustls = "0.23.47"
+@@ -140,9 +140,3 @@
+ objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationTrigger", "UNUserNotificationCenter"] }
+ objc2-web-kit = "0.3.2"
+ wiremock = "0.6.5"
+-
+-# ksni with the Ayatana label added; see vendor/ksni/Cargo.toml. zbus 6 with
+-# the handshake older Flatpak D-Bus proxies accept; see vendor/zbus/Cargo.toml.
+-[patch.crates-io]
+-ksni = { path = "vendor/ksni" }
+-zbus = { path = "vendor/zbus" }

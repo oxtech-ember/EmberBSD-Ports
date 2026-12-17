@@ -1,0 +1,13 @@
+# Origin: Penguin Mail upstream contributors; NetBSD adaptation for EmberBSD.
+# Keep the native GTK/WebKitGTK path for NetBSD and use system SQLite.
+--- a/app/Cargo.toml
++++ b/app/Cargo.toml
+@@ -69,7 +69,7 @@
+ 
+ # WebKitGTK draws the conversation on Linux. It does not exist on macOS,
+ # where WKWebView draws it instead; see src/web.
+-[target.'cfg(target_os = "linux")'.dependencies]
++[target.'cfg(any(target_os = "linux", target_os = "netbsd"))'.dependencies]
+ libc.workspace = true
+ webkit.workspace = true
+ 

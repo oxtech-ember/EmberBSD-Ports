@@ -1,0 +1,12 @@
+@comment $NetBSD$
+bin/penguin-mail
+bin/penguin-mail-cli
+share/applications/io.github.c9dev.PenguinMail.desktop
+share/metainfo/io.github.c9dev.PenguinMail.metainfo.xml
+share/icons/hicolor/16x16/apps/io.github.c9dev.PenguinMail.png
+share/icons/hicolor/scalable/apps/io.github.c9dev.PenguinMail.svg
+share/icons/hicolor/scalable/apps/io.github.c9dev.PenguinMail-unread.svg
+share/icons/hicolor/symbolic/apps/io.github.c9dev.PenguinMail-symbolic.svg
+share/icons/hicolor/symbolic/apps/io.github.c9dev.PenguinMail-unread-symbolic.svg
+share/licenses/penguin-mail/LICENSE
+@comment Cargo dependency notices and manifests are generated from the vendored lockfile.

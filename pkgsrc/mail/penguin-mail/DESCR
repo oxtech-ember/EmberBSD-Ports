@@ -1,0 +1,5 @@
+Penguin Mail is a GTK4 and libadwaita desktop mail and calendar client.
+It supports IMAP, JMAP, SMTP, CalDAV and CardDAV. Message HTML and the
+newsletter unsubscribe workflow use WebKitGTK 6.0. TLS uses rustls and
+platform certificate roots. The application stores account secrets in
+the desktop Secret Service keyring.
