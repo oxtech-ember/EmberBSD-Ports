@@ -1,0 +1,18 @@
+# $NetBSD$
+# Origin: ArtCraft Team and contributors. EmberBSD packaging (AI-assisted).
+# Used by devel/craft-i18n/Makefile
+# Used by devel/craft-proof-data/Makefile
+
+CRAFT_I18N_REV=		b8387ff587855b18c9674844b58fac9e3310e6ae
+CRAFT_I18N_VERSION=	0.0.20261216
+DISTNAME=		craft-i18n-${CRAFT_I18N_REV}
+CATEGORIES=		devel
+MASTER_SITES=		-https://codeload.github.com/storytold/craft-i18n/tar.gz/${CRAFT_I18N_REV}
+DISTINFO_FILE=		${.CURDIR}/../craft-i18n/distinfo
+
+MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://github.com/storytold/craft-i18n
+
+USE_LANGUAGES=	# none
+NO_CONFIGURE=	yes
+NO_BUILD=	yes

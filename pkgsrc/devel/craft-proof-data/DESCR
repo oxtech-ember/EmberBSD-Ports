@@ -1,0 +1,3 @@
+Spelling dictionaries, word lists and hyphenation patterns for craft-proof.
+Applications embed these resources at build time. Editors that only use
+translation catalogs can use craft-i18n without these files.
