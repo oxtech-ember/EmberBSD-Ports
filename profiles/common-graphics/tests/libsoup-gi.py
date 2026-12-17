@@ -8,11 +8,20 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import sys
 import time
 
 sys.dont_write_bytecode = True
+
+
+def source_version(root):
+    meson = (root / 'meson.build').read_text()
+    match = re.search(r"(?m)^\s*version\s*:\s*'(\d+\.\d+\.\d+)'", meson)
+    if not match:
+        raise ValueError('Missing libsoup version in meson.build')
+    return match[1]
 
 
 def check_commands(run, meson, module, work, native_file, cross_file, env, native_env=None):
@@ -25,7 +34,7 @@ def check_commands(run, meson, module, work, native_file, cross_file, env, nativ
     project.mkdir()
     (project / 'probe.c').write_text('int soup_command_probe;\n')
     (project / 'meson.build').write_text(
-        "project('libsoup', 'c', version: '3.8.0')\n"
+        f"project('libsoup', 'c', version: '{source_version(module.parent.parent)}')\n"
         "gnome = import('gnome')\n"
         "gir = find_program('g-ir-scanner')\n"
         "enable_introspection = true\nenable_vapi = false\n"
@@ -73,7 +82,7 @@ def check_docs_commands(run, meson, root, work, native_file, cross_file, env):
         (docs / source.name).write_bytes(source.read_bytes())
     (project / 'Soup-3.0.gir').write_text('<repository/>\n')
     (project / 'meson.build').write_text(
-        "project('libsoup', version: '3.8.0')\n"
+        f"project('libsoup', version: '{source_version(root)}')\n"
         "enable_introspection = true\napiversion = '3.0'\n"
         "soup_gir_gen_sources = files('Soup-3.0.gir')\n"
         "subdir('docs/reference')\n"
@@ -122,7 +131,7 @@ def main():
     a = cli.parse_args()
     assert not os.path.lexists(a.output)
     source_root = a.module.parent.parent
-    inputs = [Path(__file__).resolve(), a.module, a.native_file, a.cross_file,
+    inputs = [Path(__file__).resolve(), a.module, a.native_file, a.cross_file, source_root / 'meson.build',
               source_root / 'meson_options.txt', source_root / 'docs/reference/meson.build',
               source_root / 'docs/reference/libsoup.toml.in',
               *sorted((source_root / 'docs/reference').glob('*.md'))]

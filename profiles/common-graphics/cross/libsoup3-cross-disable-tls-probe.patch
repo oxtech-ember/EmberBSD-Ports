@@ -1,5 +1,5 @@
 # Origin: NetBSD pkgsrc fff4deb639a1a640476203c80f752fb77b6cb14b.
-# EmberBSD AI-assisted adaptation selects official GNOME libsoup 3.8.0.
+# EmberBSD AI-assisted adaptation selects official GNOME libsoup 3.8.2.
 # Keep native and cross packages on the same release and GI/docs policy.
 
 --- a/net/libsoup3/Makefile
@@ -9,7 +9,7 @@
 +.include "../../mk/bsd.prefs.mk"
  
 -DISTNAME=	libsoup-3.6.6
-+DISTNAME=	libsoup-3.8.0
++DISTNAME=	libsoup-3.8.2
  PKGNAME=	${DISTNAME:S/soup/soup3/}
 -PKGREVISION=	2
  CATEGORIES=	net gnome
@@ -83,7 +83,7 @@
  lib/libsoup-3.0.so
  lib/libsoup-3.0.so.0
 -lib/libsoup-3.0.so.0.7.4
-+lib/libsoup-3.0.so.0.8.0
++lib/libsoup-3.0.so.0.8.2
  lib/pkgconfig/libsoup-3.0.pc
  share/gir-1.0/Soup-3.0.gir
  share/locale/ab/LC_MESSAGES/libsoup-3.0.mo
@@ -95,9 +95,9 @@
 -BLAKE2s (libsoup-3.6.6.tar.xz) = 25cb4330315286c1678edf7ebe7e659141e76bea9a5156414cf5ca0dbf8ea2f5
 -SHA512 (libsoup-3.6.6.tar.xz) = 4018dc6f9823fd82cde0fecbb50cd1b5dd0ff4963f92f7ea465e67faf81e71580709eec59914ddbdff317963a88e4a8024e60e44087041175bc21e04022857d2
 -Size (libsoup-3.6.6.tar.xz) = 1572004 bytes
-+BLAKE2s (libsoup-3.8.0.tar.xz) = 5779f7c9a4d668b11de03b88a25a94045a2cdf1aae16eed03abcc24d9e7a1fe0
-+SHA512 (libsoup-3.8.0.tar.xz) = 53e62f611f635a9df28ff805176edfd0e56b1e670ac11fdf537cf7d7b29f3584bec44b8d92c0744221082a33ae2afa9a8cfd63a655b0d250e66c57ccfde67770
-+Size (libsoup-3.8.0.tar.xz) = 1609676 bytes
++BLAKE2s (libsoup-3.8.2.tar.xz) = de15fd524548a52f9f56f3180039574d08400bb70a7e8ef5ea88a3ccd0631e3b
++SHA512 (libsoup-3.8.2.tar.xz) = 34c23058bb66c7ed88152bdd38d65553c7b066b03bbb080bb746f691fb1b38daad6fdf6e16cc3d7ca18dcd7f115a5fb146f0a0b56bdca306a35e1f9cec6dfe1d
++Size (libsoup-3.8.2.tar.xz) = 1622924 bytes
 --- a/net/libsoup3/buildlink3.mk
 +++ b/net/libsoup3/buildlink3.mk
 @@ -6,7 +6,7 @@

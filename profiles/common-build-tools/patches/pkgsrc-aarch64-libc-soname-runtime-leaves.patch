@@ -1182,18 +1182,6 @@
 +
  .include "../../mk/bsd.pkg.mk"
 
---- a/net/libsoup3/Makefile
-+++ b/net/libsoup3/Makefile
-@@ -83,4 +83,8 @@
- .include "../../security/gnutls/buildlink3.mk"
- .include "../../www/libpsl/buildlink3.mk"
- .include "../../www/nghttp2/buildlink3.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-+PKGREVISION=	1	# Require the libc SONAME on AArch64.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
-
 --- a/graphics/glu/Makefile
 +++ b/graphics/glu/Makefile
 @@ -20,4 +20,10 @@
