@@ -1,0 +1,397 @@
+Use quick-xml 0.42 string names at the SVG parser boundary.
+
+--- crates/svg/src/sniff.rs
++++ crates/svg/src/sniff.rs
+@@ -29 +29 @@
+-            Ok(Event::Start(tag) | Event::Empty(tag)) => return tag.local_name().as_ref() == b"svg",
++            Ok(Event::Start(tag) | Event::Empty(tag)) => return tag.local_name().as_ref() == "svg",
+@@ -39 +39 @@
+-                return name.is_some_and(|name| QName(name.as_bytes()).local_name().as_ref() == b"svg");
++                return name.is_some_and(|name| QName(name).local_name().as_ref() == "svg");
+--- crates/svg/src/neutral_document.rs
++++ crates/svg/src/neutral_document.rs
+@@ -101 +101 @@
+-        if a.key.into_inner() == name {
++        if a.key.into_inner().as_bytes() == name {
+@@ -470,2 +470,2 @@
+-            XmlEvent::Start(e) => walker.start(e.name().into_inner(), &e)?,
+-            XmlEvent::Empty(e) => walker.element(e.name().into_inner(), &e)?,
++            XmlEvent::Start(e) => walker.start(e.name().into_inner().as_bytes(), &e)?,
++            XmlEvent::Empty(e) => walker.element(e.name().into_inner().as_bytes(), &e)?,
+@@ -475 +475 @@
+-                } else if CONTAINERS.contains(&e.name().into_inner()) && walker.stack.len() > 1 {
++                } else if CONTAINERS.contains(&e.name().into_inner().as_bytes()) && walker.stack.len() > 1 {
+--- crates/svg/src/tree.rs
++++ crates/svg/src/tree.rs
+@@ -32,2 +32,130 @@
+ pub use usvg;
++
++#[cfg(any(feature = "tree-text", feature = "tree-render-system-fonts"))]
++pub use fontdb_resolver::FontDbResolver;
++
++#[cfg(any(feature = "tree-text", feature = "tree-render-system-fonts"))]
++mod fontdb_resolver {
++    //! A lazy fontdb-backed usvg resolver with caller-defined face and fallback policy.
++    use std::sync::{Arc, Mutex, OnceLock, PoisonError};
++
++    use super::usvg;
++
++    struct State {
++        db: Arc<usvg::fontdb::Database>,
++        ids: Vec<usvg::fontdb::ID>,
++    }
++
++    /// Shares fontdb key mapping and font-data loading while each consumer keeps its own font policy.
++    pub struct FontDbResolver<'a> {
++        load: Box<dyn Fn() -> Arc<usvg::fontdb::Database> + Send + Sync + 'a>,
++        select: Box<
++            dyn Fn(&usvg::Font, &mut Arc<usvg::fontdb::Database>) -> Option<usvg::fontdb::ID>
++                + Send
++                + Sync
++                + 'a,
++        >,
++        fallback: Box<
++            dyn Fn(
++                    char,
++                    &usvg::Font,
++                    &[usvg::fontdb::ID],
++                    &mut Arc<usvg::fontdb::Database>,
++                ) -> Option<usvg::fontdb::ID>
++                + Send
++                + Sync
++                + 'a,
++        >,
++        state: OnceLock<Mutex<State>>,
++    }
++
++    impl<'a> FontDbResolver<'a> {
++        /// Loads `fontdb` only when usvg first asks for a font.
++        pub fn new(
++            load: impl Fn() -> Arc<usvg::fontdb::Database> + Send + Sync + 'a,
++            select: impl Fn(&usvg::Font, &mut Arc<usvg::fontdb::Database>) -> Option<usvg::fontdb::ID>
++            + Send
++            + Sync
++            + 'a,
++            fallback: impl Fn(
++                char,
++                &usvg::Font,
++                &[usvg::fontdb::ID],
++                &mut Arc<usvg::fontdb::Database>,
++            ) -> Option<usvg::fontdb::ID>
++            + Send
++            + Sync
++            + 'a,
++        ) -> Self {
++            Self {
++                load: Box::new(load),
++                select: Box::new(select),
++                fallback: Box::new(fallback),
++                state: OnceLock::new(),
++            }
++        }
++
++        fn state(&self) -> &Mutex<State> {
++            self.state.get_or_init(|| {
++                Mutex::new(State {
++                    db: (self.load)(),
++                    ids: Vec::new(),
++                })
++            })
++        }
++
++        fn key(state: &mut State, id: usvg::fontdb::ID) -> usvg::FontKey {
++            if let Some(i) = state.ids.iter().position(|saved| *saved == id) {
++                return usvg::FontKey(i as u64);
++            }
++            let key = usvg::FontKey(state.ids.len() as u64);
++            state.ids.push(id);
++            key
++        }
++
++        fn id(state: &State, key: usvg::FontKey) -> Option<usvg::fontdb::ID> {
++            state.ids.get(usize::try_from(key.0).ok()?).copied()
++        }
++    }
++
++    impl usvg::FontResolver for FontDbResolver<'_> {
++        fn select_font(&self, font: &usvg::Font) -> Option<usvg::FontKey> {
++            let mut state = self.state().lock().unwrap_or_else(PoisonError::into_inner);
++            let id = (self.select)(font, &mut state.db)?;
++            Some(Self::key(&mut state, id))
++        }
++
++        fn select_fallback(
++            &self,
++            c: char,
++            font: &usvg::Font,
++            used: &[usvg::FontKey],
++        ) -> Option<usvg::FontKey> {
++            let mut state = self.state().lock().unwrap_or_else(PoisonError::into_inner);
++            let ids: Vec<_> = used
++                .iter()
++                .filter_map(|key| Self::id(&state, *key))
++                .collect();
++            let id = (self.fallback)(c, font, &ids, &mut state.db)?;
++            if ids.contains(&id) {
++                return None;
++            }
++            Some(Self::key(&mut state, id))
++        }
++
++        fn load(&self, key: usvg::FontKey) -> Option<usvg::FontData> {
++            let state = self.state().lock().unwrap_or_else(PoisonError::into_inner);
++            let id = Self::id(&state, key)?;
++            let (source, index) = state.db.face_source(id)?;
++            #[allow(unreachable_patterns)]
++            match source {
++                usvg::fontdb::Source::Binary(data) => Some(usvg::FontData { data, index }),
++                _ => state.db.with_face_data(id, |data, index| usvg::FontData {
++                    data: Arc::new(data.to_vec()),
++                    index,
++                }),
++            }
++        }
++    }
++}
+ 
+@@ -145,3 +145,8 @@
+-pub fn parse(bytes: &[u8], limits: &Limits, options: &usvg::Options<'_>) -> Result<usvg::Tree, Error> {
+-    parse_text(&svgz::text(bytes, limits.bytes)?, limits, options)
++pub fn parse(bytes: &[u8], limits: &Limits, options: &usvg::Options) -> Result<usvg::Tree, Error> {
++    parse_with_resolvers(bytes, limits, options, &usvg::Resolvers::default())
++}
++
++/// Parse SVG using the supplied font resolver and this crate's bounded image resolver.
++pub fn parse_with_resolvers(bytes: &[u8], limits: &Limits, options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Result<usvg::Tree, Error> {
++    parse_text_with_resolvers(&svgz::text(bytes, limits.bytes)?, limits, options, resolvers)
+ }
+@@ -149,4 +154,16 @@
+ /// [`parse`] for SVG text the caller already holds.
+-pub fn parse_text(svg: &str, limits: &Limits, options: &usvg::Options<'_>) -> Result<usvg::Tree, Error> {
+-    preflight(svg, limits)?.parse(options)
++pub fn parse_text(svg: &str, limits: &Limits, options: &usvg::Options) -> Result<usvg::Tree, Error> {
++    parse_text_with_resolvers(svg, limits, options, &usvg::Resolvers::default())
++}
++
++/// Parse SVG text using the supplied font resolver and this crate's bounded image resolver.
++pub fn parse_text_with_resolvers(svg: &str, limits: &Limits, options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Result<usvg::Tree, Error> {
++    let mut bounded = usvg::Resolvers::default();
++    #[cfg(feature = "tree")]
++    { bounded.image_href = image_resolver(*limits); }
++    #[cfg(not(feature = "tree"))]
++    { bounded.image_href = usvg::ImageHrefResolver { resolve_data: Box::new(|_, _, _, _| None), resolve_string: Box::new(|_, _, _| None) }; }
++    #[cfg(any(feature = "tree-text", feature = "tree-render"))]
++    { bounded.font = resolvers.font; }
++    preflight(svg, limits)?.parse_with_resolvers(options, &bounded)
+ }
+@@ -243,4 +260,14 @@
+     /// Converts this already-checked XML into the configured usvg tree.
+-    pub fn parse(self, options: &usvg::Options<'_>) -> Result<usvg::Tree, Error> {
+-        usvg::Tree::from_xmltree(&self.xml, options).map_err(|e| Error::Parse(e.to_string()))
++    pub fn parse(self, options: &usvg::Options) -> Result<usvg::Tree, Error> {
++        let mut resolvers = usvg::Resolvers::default();
++        resolvers.image_href = usvg::ImageHrefResolver {
++            resolve_data: Box::new(|_, _, _, _| None),
++            resolve_string: Box::new(|_, _, _| None),
++        };
++        self.parse_with_resolvers(options, &resolvers)
++    }
++
++    /// Convert the checked XML with the supplied usvg 0.51 resource and font resolvers.
++    pub fn parse_with_resolvers(self, options: &usvg::Options, resolvers: &usvg::Resolvers) -> Result<usvg::Tree, Error> {
++        usvg::Tree::from_xmltree(&self.xml, options, resolvers).map_err(|e| Error::Parse(e.to_string()))
+     }
+@@ -739,3 +766,3 @@
+ /// An embedded SVG document, if the budgets allow it.
+-fn embedded(used: &Used, limits: &Limits, data: &[u8], options: &usvg::Options<'_>) -> Option<usvg::ImageKind> {
++fn embedded(used: &Used, limits: &Limits, data: &[u8], options: &usvg::Options, resolvers: &usvg::Resolvers) -> Option<usvg::ImageKind> {
+     if used.depth.load(Ordering::Relaxed) >= limits.embedded_depth {
+@@ -787,3 +814,3 @@
+     account_invalid_data_urls(&checked.xml, used);
+-    let tree = checked.parse(options);
++    let tree = checked.parse_with_resolvers(options, resolvers);
+     used.xml_depth.store(previous_depth, Ordering::Relaxed);
+@@ -815,3 +842,3 @@
+     usvg::ImageHrefResolver {
+-        resolve_data: Box::new(move |mime, data, options| {
++        resolve_data: Box::new(move |mime, data, options, resolvers| {
+             if let Some(format) = declared_raster(mime, &data) {
+@@ -826,4 +853,4 @@
+             match mime {
+-                "image/svg+xml" => embedded(&used, &limits, &data, options),
+-                "text/plain" => embedded(&used, &limits, &data, options),
++                "image/svg+xml" => embedded(&used, &limits, &data, options, resolvers),
++                "text/plain" => embedded(&used, &limits, &data, options, resolvers),
+                 _ => None,
+@@ -831,3 +858,3 @@
+         }),
+-        resolve_string: Box::new(|_, _| None),
++        resolve_string: Box::new(|_, _, _| None),
+     }
+--- crates/svg/src/tree/draw.rs
++++ crates/svg/src/tree/draw.rs
+@@ -218,3 +218,3 @@
+ fn filter_cost(root: &usvg::Group, base: Transform, rec: usize, visits: &mut usize, max_depth: usize) -> u64 {
+-    use usvg::filter::Kind;
++    use usvg::filtra_types::Primitive as Kind;
+     let mut cost = 0u64;
+@@ -228,9 +228,9 @@
+             let window = |radius: f32, scale: f32, side: u64| ((radius * scale).ceil() as u64).saturating_mul(2).min(side);
+-            for primitive in filter.primitives() {
+-                let reads = match primitive.kind() {
+-                    Kind::ConvolveMatrix(conv) => u64::from(conv.matrix().columns()) * u64::from(conv.matrix().rows()),
++            for node in filter.nodes() {
++                let reads = match &node.primitive {
++                    Kind::ConvolveMatrix(conv) => u64::from(conv.order_x) * u64::from(conv.order_y),
+                     Kind::Morphology(morphology) => {
+-                        window(morphology.radius_x().get(), sx, width).saturating_mul(window(morphology.radius_y().get(), sy, height))
++                        window(morphology.radius_x, sx, width).saturating_mul(window(morphology.radius_y, sy, height))
+                     }
+-                    Kind::Turbulence(turbulence) => u64::from(turbulence.num_octaves()).saturating_mul(16),
++                    Kind::Turbulence(turbulence) => u64::try_from(turbulence.num_octaves.max(0)).unwrap_or(0).saturating_mul(16),
+                     _ => 0,
+@@ -385,3 +385,3 @@
+         }
+-        let Some(bb) = g.layer_bounding_box().transform(ts) else { return Ok(Profile::default()) };
++        let Some(bb) = g.layer_bounding_box().and_then(|bounds| bounds.transform(ts)) else { return Ok(Profile::default()) };
+         let own = px((f64::from(bb.width()).ceil() + 4.0) * (f64::from(bb.height()).ceil() + 4.0)).min(cx.cap);
+@@ -483,4 +483,4 @@
+     fn filter(&mut self, f: &usvg::filter::Filter, ts: Transform, cx: Cx, own: f64) -> Result<Profile, Refusal> {
+-        use usvg::filter::Kind;
+-        let prims = f.primitives().len();
++        use usvg::filtra_types::Primitive as Kind;
++        let prims = f.nodes().len();
+         if prims > MAX_PRIMITIVES {
+@@ -496,4 +496,4 @@
+         let (sx, sy) = ts.get_scale();
+-        let transient = |kind: &Kind| match kind {
+-            Kind::GaussianBlur(b) if b.std_dev_x().get() * sx >= 2.0 || b.std_dev_y().get() * sy >= 2.0 => 1.0,
++        let transient = |node: &usvg::filtra_types::Node<usvg::Group>| match &node.primitive {
++            Kind::GaussianBlur(b) if b.std_dev_x * sx >= 2.0 || b.std_dev_y * sy >= 2.0 => 1.0,
+             Kind::GaussianBlur(_) => 2.0,
+@@ -501,3 +501,3 @@
+             // A tile of the source graphic converts and tiles two copies.
+-            Kind::Tile(t) if matches!(t.input(), usvg::filter::Input::SourceGraphic) => 2.0,
++            Kind::Tile(_) if matches!(node.inputs.first(), Some(usvg::filtra_types::Input::SourceGraphic)) => 2.0,
+             Kind::DropShadow(_) => 4.0,
+@@ -505,3 +505,3 @@
+         };
+-        let most = f.primitives().iter().map(|p| transient(p.kind())).fold(0.0, f64::max);
++        let most = f.nodes().iter().map(transient).fold(0.0, f64::max);
+         let extra = own * 4.0 + slot * (prims as f64 + most);
+@@ -509,4 +509,4 @@
+         let mut profile = Profile { extra, ..Profile::default() };
+-        for (i, primitive) in f.primitives().iter().enumerate() {
+-            if let Kind::Image(fe) = primitive.kind() {
++        for (i, node) in f.nodes().iter().enumerate() {
++            if let Kind::Image(fe) = &node.primitive {
+                 // What an feImage draws sees the results kept so far.
+@@ -518,3 +518,3 @@
+                 let inside =
+-                    self.shared(key(std::ptr::from_ref(fe) as usize, scaled, nested), nested, |w| w.nodes(fe.root().children(), scaled, nested))?;
++                    self.shared(key(std::ptr::from_ref(fe) as usize, scaled, nested), nested, |w| w.nodes(fe.children(), scaled, nested))?;
+                 profile = profile.max(inside.under(bytes, [1, 0, 0, 1]));
+--- crates/svg/src/tree/document.rs
++++ crates/svg/src/tree/document.rs
+@@ -434,3 +434,3 @@
+                         omitted.blends += usize::from(child.blend_mode() != usvg::BlendMode::Normal);
+-                        let bounds = if self.local { child.layer_bounding_box().to_rect() } else { child.abs_layer_bounding_box().to_rect() };
++                        let bounds = if self.local { child.layer_bounding_box() } else { child.abs_layer_bounding_box() }.map(|bounds| bounds.to_rect()).unwrap_or_else(|| usvg::tiny_skia_path::Rect::from_xywh(0.0, 0.0, 0.0, 0.0).unwrap());
+                         result.push(Node::Group {
+--- crates/svg/src/tree/validated.rs
++++ crates/svg/src/tree/validated.rs
+@@ -166,3 +166,3 @@
+     /// The caller still supplies the stack/worker and font policy.
+-    pub fn parse_preflight(&self, checked: Preflight<'_>, mut options: usvg::Options<'_>) -> Result<usvg::Tree, Error> {
++    pub fn parse_preflight(&self, checked: Preflight<'_>, options: usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Result<usvg::Tree, Error> {
+         if checked.limits != self.limits {
+@@ -174,4 +174,4 @@
+         let _scope = self.root_scope(checked.height.saturating_sub(1))?;
+-        options.image_href_resolver = self.resolver();
+-        self.convert_checked(checked, &options)
++        let resolvers = self.with_resolver(resolvers);
++        self.convert_checked(checked, &options, &resolvers)
+     }
+@@ -181,6 +181,6 @@
+     /// As with parse_preflight, unrelated image callbacks are replaced.
+-    pub fn resolve_text(&self, text: &str, mut options: usvg::Options<'_>) -> Result<Option<usvg::ImageKind>, Error> {
++    pub fn resolve_text(&self, text: &str, options: usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Result<Option<usvg::ImageKind>, Error> {
+         let _scope = self.root_scope(0)?;
+-        options.image_href_resolver = self.resolver();
+-        Ok(self.embedded_text(text, &options))
++        let resolvers = self.with_resolver(resolvers);
++        Ok(self.embedded_text(text, &options, &resolvers))
+     }
+@@ -198,2 +198,10 @@
+ 
++    fn with_resolver<'a>(&self, resolvers: &usvg::Resolvers<'a>) -> usvg::Resolvers<'a> {
++        usvg::Resolvers {
++            image_href: self.resolver(),
++            #[cfg(any(feature = "tree-text", feature = "tree-render"))]
++            font: resolvers.font,
++        }
++    }
++
+     fn resolver(&self) -> usvg::ImageHrefResolver<'static> {
+@@ -201,4 +209,4 @@
+         usvg::ImageHrefResolver {
+-            resolve_string: Box::new(|_, _| None),
+-            resolve_data: Box::new(move |mime, data, options| {
++            resolve_string: Box::new(|_, _, _| None),
++            resolve_data: Box::new(move |mime, data, options, resolvers| {
+                 if let Some(format) = declared_raster(mime, &data) {
+@@ -213,3 +221,3 @@
+                 }
+-                this.embedded_bytes(&data, options)
++                this.embedded_bytes(&data, options, resolvers)
+             }),
+@@ -255,3 +263,3 @@
+ 
+-    fn embedded_bytes(&self, data: &[u8], options: &usvg::Options<'_>) -> Option<usvg::ImageKind> {
++    fn embedded_bytes(&self, data: &[u8], options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Option<usvg::ImageKind> {
+         if !self.can_start_child() {
+@@ -292,6 +300,6 @@
+         };
+-        self.precharge_and_parse(&text, options)
+-    }
+-
+-    fn embedded_text(&self, text: &str, options: &usvg::Options<'_>) -> Option<usvg::ImageKind> {
++        self.precharge_and_parse(&text, options, resolvers)
++    }
++
++    fn embedded_text(&self, text: &str, options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Option<usvg::ImageKind> {
+         if !self.can_start_child() {
+@@ -299,6 +307,6 @@
+         }
+-        self.precharge_and_parse(text, options)
+-    }
+-
+-    fn precharge_and_parse(&self, text: &str, options: &usvg::Options<'_>) -> Option<usvg::ImageKind> {
++        self.precharge_and_parse(text, options, resolvers)
++    }
++
++    fn precharge_and_parse(&self, text: &str, options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Option<usvg::ImageKind> {
+         {
+@@ -344,3 +352,3 @@
+         };
+-        let result = self.convert_checked(checked, options);
++        let result = self.convert_checked(checked, options, resolvers);
+         drop(scope);
+@@ -358,5 +366,5 @@
+     }
+-    fn convert_checked(&self, checked: Preflight<'_>, options: &usvg::Options<'_>) -> Result<usvg::Tree, Error> {
++    fn convert_checked(&self, checked: Preflight<'_>, options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Result<usvg::Tree, Error> {
+         match image_href::normalize(&checked) {
+-            Ok(std::borrow::Cow::Borrowed(_)) => checked.parse(options),
++            Ok(std::borrow::Cow::Borrowed(_)) => checked.parse_with_resolvers(options, resolvers),
+             Ok(std::borrow::Cow::Owned(text)) => {
+@@ -364,3 +372,3 @@
+                 drop(checked);
+-                preflight(&text, &limits)?.parse(options)
++                preflight(&text, &limits)?.parse_with_resolvers(options, resolvers)
+             }
+@@ -370,3 +378,3 @@
+                 let omitted = image_href::unrepaired_image_omissions(&checked).ok_or(repair_error)?;
+-                let tree = checked.parse(options)?;
++                let tree = checked.parse_with_resolvers(options, resolvers)?;
+                 let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);

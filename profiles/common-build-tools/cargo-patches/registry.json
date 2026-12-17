@@ -794,5 +794,77 @@
       }
     },
     "patch": "zoneinfo64-0.3.0.patch"
+  },
+  "arboard-3.7.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "b582ac4fbd0fa318993a683ba0f95e684fa4a2d613cace1bb22445caf5258a91",
+        "after": "045c3e0ac2a298a272a644385ea8ea780203db4d1b22a57d4d8692369a984b93"
+      }
+    },
+    "patch": "arboard-3.7.0-x11rb.patch"
+  },
+  "softbuffer-0.4.8": {
+    "files": {
+      "Cargo.toml": {
+        "before": "03d0b7990233f36fdd8f9f03fb8c463a212f2da2d00d47699d9318e59c7cb385",
+        "after": "880c79f8fda31fd7646aaea02dbc52c199611de8d06adaff05bff4c0bec9f044"
+      }
+    },
+    "patch": "softbuffer-0.4.8-x11rb.patch"
+  },
+  "x11rb-0.14.0": {
+    "files": {
+      "src/xcb_ffi/raw_ffi/ffi.rs": {
+        "after": "f03eb21aea1f96665c166f5b68860102956248dec657b0958abf3c0b3aca0758",
+        "before": "ec52cc2bc120c1afedafbf32da1c16f79ec85e3e63f3e40e2eab01dc5de47241"
+      }
+    },
+    "patch": "x11rb-0.13.2-ports-libxcb.patch"
+  },
+  "boa_engine-0.22.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "cdeb5b6d30a1f333ff221c5ade9869f894641c705b562dab809da7445786d8d8",
+        "after": "219b88a1962a40d00122225b3de594ff6b4de7add00d1b90283c9a43ec0a316a"
+      }
+    },
+    "patch": "boa_engine-0.22.0-icu.patch"
+  },
+  "boa_parser-0.22.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "40464f325cc901cebfa51fad5020b4bfee5f94ea0b6fc61bc0e61447fa0f8ad1",
+        "after": "d37b02f20188f595bccbf6de9c18d79ad5d1f035633d2a3524f7f149dd54e03d"
+      }
+    },
+    "patch": "boa_parser-0.22.0-icu.patch"
+  },
+  "cavalier_contours-0.9.0": {
+    "files": {
+      "src/polyline/internal/pline_offset.rs": {
+        "before": "ace8cb6e5729e398f1bc9d73f2347ea7c39b3666b76c3e7ae4eafcfd2fcd00e1",
+        "after": "9fb74cf4e08e105244654d140902c45d41b6d93abc1c43e4b1459bd9df5c91ef"
+      }
+    },
+    "patch": "cavalier_contours-0.9.0-offset.patch"
+  },
+  "cosmic-text-0.19.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "da18f50fdb123874469241e32d6ff4014638984ca995b724e90769ceaed1d560",
+        "after": "e52707ec486812bb12fab56cf63a5d58559d4300810ef297c0bacebb5af249e9"
+      }
+    },
+    "patch": "cosmic-text-0.19.0-fontdb.patch"
+  },
+  "vello_common-0.5.0": {
+    "files": {
+      "src/pixmap.rs": {
+        "before": "6210eb879b0fa5d96ef003c2c603891a70c63c8a5c5603e8bc5d9d0d7735b0e3",
+        "after": "1cba70a60fa2913b2f4ad0a738e3b6708228ea5bf97dcae927a6ef469a4ac721"
+      }
+    },
+    "patch": "vello_common-0.5.0-pixels.patch"
   }
 }

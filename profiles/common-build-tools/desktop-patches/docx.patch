@@ -1,0 +1,159 @@
+Use quick-xml 0.42 names and attributes in Word document readers and writers.
+
+--- crates/docx/src/flat.rs
++++ crates/docx/src/flat.rs
+@@ -61,2 +61,2 @@
+-                    ResolveResult::Bound(ns) => ns.as_ref().to_vec(),
+-                    _ => Vec::new(),
++                    ResolveResult::Bound(ns) => ns.as_ref().to_owned(),
++                    _ => String::new(),
+@@ -64,3 +64,3 @@
+-                return match (e.local_name().as_ref(), ns.as_slice()) {
+-                    (b"package", ns) if ns == PKG_NS.as_bytes() => XmlKind::FlatOpc,
+-                    (b"wordDocument", ns) if ns == W2003_NS.as_bytes() => XmlKind::WordMl2003,
++                return match (e.local_name().as_ref(), ns.as_str()) {
++                    ("package", ns) if ns == PKG_NS => XmlKind::FlatOpc,
++                    ("wordDocument", ns) if ns == W2003_NS => XmlKind::WordMl2003,
+@@ -141 +141 @@
+-        let in_pkg = matches!(&res, ResolveResult::Bound(ns) if ns.as_ref() == PKG_NS.as_bytes());
++        let in_pkg = matches!(&res, ResolveResult::Bound(ns) if ns.as_ref() == PKG_NS);
+@@ -160 +160 @@
+-                let local = e.local_name().as_ref().to_vec();
++                let local = e.local_name().as_ref().to_owned();
+@@ -162 +162 @@
+-                    1 if !(in_pkg && local == b"package") => {
++                    1 if !(in_pkg && local == "package") => {
+@@ -165,3 +165,3 @@
+-                    2 if in_pkg && local == b"part" => {
+-                        let name = attr(e, b"name").unwrap_or_default();
+-                        let content_type = attr(e, b"contentType").unwrap_or_default();
++                    2 if in_pkg && local == "part" => {
++                        let name = attr(e, "name").unwrap_or_default();
++                        let content_type = attr(e, "contentType").unwrap_or_default();
+@@ -173 +173 @@
+-                            p.data = match local.as_slice() {
++                            p.data = match local.as_str() {
+@@ -175,3 +175,3 @@
+-                                b"xmlData" if empty => Some(Data::Binary(String::new())),
+-                                b"xmlData" => Some(Data::Xml(pos)),
+-                                b"binaryData" => Some(Data::Binary(String::new())),
++                                "xmlData" if empty => Some(Data::Binary(String::new())),
++                                "xmlData" => Some(Data::Xml(pos)),
++                                "binaryData" => Some(Data::Binary(String::new())),
+@@ -227,2 +227,2 @@
+-            Event::Text(ref t) if depth == 3 => add_base64(&mut part, t, total)?,
+-            Event::CData(ref t) if depth == 3 => add_base64(&mut part, t, total)?,
++            Event::Text(ref t) if depth == 3 => add_base64(&mut part, t.as_ref().as_bytes(), total)?,
++            Event::CData(ref t) if depth == 3 => add_base64(&mut part, t.as_ref().as_bytes(), total)?,
+@@ -315 +315 @@
+-fn attr(e: &BytesStart, local: &[u8]) -> Option<String> {
++fn attr(e: &BytesStart, local: &str) -> Option<String> {
+@@ -319 +319 @@
+-            Err(_) => String::from_utf8_lossy(&a.value).into_owned(),
++            Err(_) => a.value.as_ref().to_owned(),
+@@ -329,3 +329,3 @@
+-        .filter(|a| a.key.as_ref() == b"xmlns" || a.key.as_ref().starts_with(b"xmlns:"))
+-        .filter(|a| !a.value.contains(&b'"'))
+-        .map(|a| (String::from_utf8_lossy(a.key.as_ref()).into_owned(), String::from_utf8_lossy(&a.value).into_owned()))
++        .filter(|a| a.key.as_ref() == "xmlns" || a.key.as_ref().starts_with("xmlns:"))
++        .filter(|a| !a.value.contains('"'))
++        .map(|a| (a.key.as_ref().to_owned(), a.value.as_ref().to_owned()))
+@@ -349 +349 @@
+-    let declared: HashSet<Vec<u8>> = start
++    let declared: HashSet<String> = start
+@@ -353,2 +353,2 @@
+-        .filter(|a| a.key.as_ref() == b"xmlns" || a.key.as_ref().starts_with(b"xmlns:"))
+-        .map(|a| a.key.as_ref().to_vec())
++        .filter(|a| a.key.as_ref() == "xmlns" || a.key.as_ref().starts_with("xmlns:"))
++        .map(|a| a.key.as_ref().to_owned())
+@@ -361 +361 @@
+-        if declared.contains(k.as_bytes()) || seen.contains(&k.as_str()) {
++        if declared.contains(k) || seen.contains(&k.as_str()) {
+@@ -486 +486 @@
+-                if !t.iter().all(u8::is_ascii_whitespace) {
++                if !t.as_ref().bytes().all(|b| b.is_ascii_whitespace()) {
+@@ -500 +500 @@
+-fn is_qname(name: &[u8]) -> bool {
++fn is_qname(name: &str) -> bool {
+@@ -513 +512,0 @@
+-    let Ok(name) = std::str::from_utf8(name) else { return false };
+--- crates/docx/src/write/embed.rs
++++ crates/docx/src/write/embed.rs
+@@ -756,3 +756,3 @@
+-    const WML: &[u8] = b"http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+-    const WML_STRICT: &[u8] = b"http://purl.oclc.org/ooxml/wordprocessingml/main";
+-    const W15: &[u8] = b"http://schemas.microsoft.com/office/word/2012/wordml";
++    const WML: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
++    const WML_STRICT: &str = "http://purl.oclc.org/ooxml/wordprocessingml/main";
++    const W15: &str = "http://schemas.microsoft.com/office/word/2012/wordml";
+@@ -763 +763 @@
+-    let ns_is = |r: &ResolveResult, ns: &[u8]| matches!(r, ResolveResult::Bound(n) if n.as_ref() == ns);
++    let ns_is = |r: &ResolveResult, ns: &str| matches!(r, ResolveResult::Bound(n) if n.as_ref() == ns);
+@@ -776 +776 @@
+-            Event::Start(ref e) | Event::Empty(ref e) if names && in_w15 && e.local_name().as_ref() == b"presenceInfo" => {
++            Event::Start(ref e) | Event::Empty(ref e) if names && in_w15 && e.local_name().as_ref() == "presenceInfo" => {
+@@ -778 +778 @@
+-                    let end = e.name().as_ref().to_vec();
++                    let end = e.name().as_ref().to_owned();
+@@ -792,5 +792,5 @@
+-                    let value: Option<&[u8]> = match local.as_ref() {
+-                        b"author" if names && (wml_attr || ns_is(&ares, W15)) => Some(super::ANONYMOUS_AUTHOR.as_bytes()),
+-                        b"initials" if names && wml_attr => Some(super::ANONYMOUS_INITIALS.as_bytes()),
+-                        b"date" if dates && wml_attr => None,
+-                        b"dateUtc" if dates => None,
++                    let value: Option<&str> = match local.as_ref() {
++                        "author" if names && (wml_attr || ns_is(&ares, W15)) => Some(super::ANONYMOUS_AUTHOR),
++                        "initials" if names && wml_attr => Some(super::ANONYMOUS_INITIALS),
++                        "date" if dates && wml_attr => None,
++                        "dateUtc" if dates => None,
+@@ -803,5 +803,5 @@
+-                            let value = if raw.contains(&b'"') {
+-                                let mut v = Vec::with_capacity(raw.len() + 8);
+-                                for &c in raw {
+-                                    if c == b'"' {
+-                                        v.extend_from_slice(b"&quot;");
++                            let value = if raw.contains('"') {
++                                let mut v = String::with_capacity(raw.len() + 8);
++                                for c in raw.chars() {
++                                    if c == '"' {
++                                        v.push_str("&quot;");
+--- crates/docx/src/write/mail_merge.rs
++++ crates/docx/src/write/mail_merge.rs
+@@ -159,2 +159,2 @@
+-                    quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == b"http://purl.oclc.org/ooxml/wordprocessingml/main" => STRICT,
+-                    quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == b"http://schemas.openxmlformats.org/wordprocessingml/2006/main" => {
++                    quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == "http://purl.oclc.org/ooxml/wordprocessingml/main" => STRICT,
++                    quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == "http://schemas.openxmlformats.org/wordprocessingml/2006/main" => {
+--- crates/docx/src/write/settings_merge.rs
++++ crates/docx/src/write/settings_merge.rs
+@@ -413 +413 @@
+-                break matches!(namespace, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == b"http://purl.oclc.org/ooxml/wordprocessingml/main");
++                break matches!(namespace, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == "http://purl.oclc.org/ooxml/wordprocessingml/main");
+--- crates/docx/tests/mail_merge.rs
++++ crates/docx/tests/mail_merge.rs
+@@ -74 +74 @@
+-            Event::Start(e) | Event::Empty(e) if e.name().as_ref() == name.as_bytes() => {
++            Event::Start(e) | Event::Empty(e) if e.name().as_ref() == name => {
+@@ -80 +80 @@
+-                                String::from_utf8(a.key.as_ref().to_vec()).unwrap(),
++                                a.key.as_ref().to_owned(),
+@@ -296,2 +296,2 @@
+-                        Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == b"mailMerge" => {
+-                            count += usize::from(matches!(namespace, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == W.as_bytes()));
++                        Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "mailMerge" => {
++                            count += usize::from(matches!(namespace, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == W));
+@@ -346 +346 @@
+-                        if e.name().as_ref().starts_with(b"w:") {
++                        if e.name().as_ref().starts_with("w:") {
+@@ -348 +348 @@
+-                                matches!(namespace, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == expected_w.as_bytes()),
++                                matches!(namespace, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == expected_w),
+@@ -352 +352 @@
+-                        merge_count += usize::from(e.local_name().as_ref() == b"mailMerge");
++                        merge_count += usize::from(e.local_name().as_ref() == "mailMerge");
+@@ -355 +355 @@
+-                            if attr.key.as_ref() == b"r:id" {
++                            if attr.key.as_ref() == "r:id" {
+@@ -357 +357 @@
+-                                    matches!(reader.resolver().resolve_attribute(attr.key).0, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == expected_r.as_bytes()),
++                                    matches!(reader.resolver().resolve_attribute(attr.key).0, quick_xml::name::ResolveResult::Bound(ns) if ns.as_ref() == expected_r),

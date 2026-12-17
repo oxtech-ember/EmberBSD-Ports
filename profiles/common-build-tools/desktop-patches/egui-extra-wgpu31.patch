@@ -1,0 +1,62 @@
+Adapt the application to wgpu 31 texture and queue descriptors.
+
+--- crates/egui-wgpu/src/renderer.rs
++++ crates/egui-wgpu/src/renderer.rs
+@@ -1403,6 +1404,7 @@
+                 format: FORMAT,
+                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             })
+             .create_view(&Default::default())
+     }
+--- crates/egui-wgpu/src/winit.rs
++++ crates/egui-wgpu/src/winit.rs
+@@ -129,6 +129,10 @@
+ }
+ 
+ impl PendingScreenshot {
++    fn submitted(index: Option<wgpu::SubmissionIndex>) -> Self {
++        index.map_or(Self::Recheck, Self::Wait)
++    }
++
+     fn poll_type(&self) -> wgpu::PollType {
+         match self {
+             Self::Wait(submission) => wgpu::PollType::Wait {
+@@ -1191,7 +1195,7 @@
+                 self.context.clone(),
+                 Arc::clone(&self.running_readbacks),
+             );
+-            self.pending_screenshot = Some(PendingScreenshot::Wait(submission));
++            self.pending_screenshot = Some(PendingScreenshot::submitted(submission));
+         }
+ 
+         let output_frame = output_frame?;
+@@ -1541,7 +1545,7 @@
+                 render_state
+                     .device
+                     .poll(wgpu::PollType::Wait {
+-                        submission_index: Some(later_submission),
++                        submission_index: later_submission,
+                         timeout: None,
+                     })
+                     .expect("the later submission finishes the readback");
+@@ -1555,7 +1559,7 @@
+                 painter.pending_screenshot = Some(if recheck {
+                     super::PendingScreenshot::Recheck
+                 } else {
+-                    super::PendingScreenshot::Wait(submission)
++                    super::PendingScreenshot::submitted(submission)
+                 });
+             }
+ 
+@@ -1593,7 +1597,8 @@
+             .context
+             .set_repaint_observer(move |info| observed.lock().push(info.delay));
+ 
+-        let wait = Wait(render_state.queue.submit([]));
++        assert!(matches!(super::PendingScreenshot::submitted(None).poll_type(), wgpu::PollType::Poll));
++        let wait = Wait(render_state.queue.submit([]).expect("the noop device returns a submission index"));
+         assert!(
+             matches!(
+                 wait.poll_type(),

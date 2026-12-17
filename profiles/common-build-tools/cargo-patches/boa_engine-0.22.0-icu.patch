@@ -1,0 +1,90 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -233,30 +233,30 @@
+ optional = true
+ 
+ [dependencies.icu_calendar]
+-version = "~2.3.0"
++version = "~2.4"
+ optional = true
+ default-features = false
+ 
+ [dependencies.icu_casemap]
+-version = "~2.3.0"
++version = "~2.4"
+ features = ["serde"]
+ optional = true
+ default-features = false
+ 
+ [dependencies.icu_collator]
+-version = "~2.3.1"
++version = "~2.4"
+ features = ["serde"]
+ optional = true
+ default-features = false
+ 
+ [dependencies.icu_datetime]
+-version = "~2.3.0"
++version = "~2.4"
+ features = ["serde"]
+ optional = true
+ default-features = false
+ 
+ [dependencies.icu_decimal]
+-version = "~2.3.0"
++version = "~2.4"
+ features = [
+     "serde",
+     "unstable",
+@@ -265,7 +265,7 @@
+ default-features = false
+ 
+ [dependencies.icu_list]
+-version = "~2.3.0"
++version = "~2.4"
+ features = [
+     "serde",
+     "alloc",
+@@ -274,13 +274,13 @@
+ default-features = false
+ 
+ [dependencies.icu_locale]
+-version = "~2.3.0"
++version = "~2.4"
+ features = ["serde"]
+ optional = true
+ default-features = false
+ 
+ [dependencies.icu_normalizer]
+-version = "~2.3.0"
++version = "~2.4"
+ features = [
+     "compiled_data",
+     "utf16_iter",
+@@ -288,7 +288,7 @@
+ default-features = false
+ 
+ [dependencies.icu_plurals]
+-version = "~2.3.0"
++version = "~2.4"
+ features = [
+     "serde",
+     "unstable",
+@@ -302,7 +302,7 @@
+ default-features = false
+ 
+ [dependencies.icu_segmenter]
+-version = "~2.3.0"
++version = "~2.4"
+ features = [
+     "auto",
+     "serde",
+@@ -311,7 +311,7 @@
+ default-features = false
+ 
+ [dependencies.icu_time]
+-version = "~2.3.0"
++version = "~2.4"
+ features = ["serde"]
+ optional = true
+ default-features = false

@@ -1,0 +1,8 @@
+$NetBSD$
+
+Use the image budget from icon_limits with the shared bounded SVG parser.
+
+--- crates/ui-contract/src/primitives/svg_tree.rs
++++ crates/ui-contract/src/primitives/svg_tree.rs
+@@ -45 +44,0 @@
+-        image_href_resolver: usvg::ImageHrefResolver { resolve_data: Box::new(|_, _, _| None), resolve_string: Box::new(|_, _| None) },

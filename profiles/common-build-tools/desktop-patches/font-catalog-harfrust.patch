@@ -1,0 +1,175 @@
+Share font bytes and cache shaping plans by HarfRust 0.16 font instance.
+
+--- crates/font-catalog/src/face_data.rs
++++ crates/font-catalog/src/face_data.rs
+@@ -56,6 +56,16 @@
+ 
+     /// Parse this face for shaping.
+-    pub fn harfrust(&self) -> Option<harfrust::FontRef<'_>> {
+-        harfrust::FontRef::from_index(self.bytes(), self.index).ok()
++    pub fn harfrust(&self) -> Option<harfrust::Font> {
++        match &self.bytes {
++            Bytes::Static(data) => harfrust::Font::new(*data, self.index),
++            Bytes::Owned(data) => {
++                let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = data.clone();
++                harfrust::Font::new(blob, self.index)
++            }
++            Bytes::Shared(data) => {
++                let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(data.clone());
++                harfrust::Font::new(blob, self.index)
++            }
++        }
+     }
+ }
+--- crates/font-catalog/src/plan_cache.rs
++++ crates/font-catalog/src/plan_cache.rs
+@@ -17,6 +17,5 @@
+     pub fn get_or_create(
+         &self,
+-        shaper: &harfrust::Shaper<'_>,
+-        instance: Option<&harfrust::ShaperInstance>,
++        font: &harfrust::Font,
+         direction: harfrust::Direction,
+         script: Option<harfrust::Script>,
+@@ -24,10 +23,10 @@
+         features: &[harfrust::Feature],
+     ) -> Arc<harfrust::ShapePlan> {
+-        let key = harfrust::ShapePlanKey::new(script, direction).language(language).instance(instance).features(features);
++        let key = harfrust::ShapePlanKey::new(font, script, direction).language(language).features(features);
+         let kept = |plans: &[Arc<harfrust::ShapePlan>]| plans.iter().rev().find(|p| key.matches(p)).cloned();
+         if let Some(plan) = kept(&self.plans.lock().unwrap_or_else(|e| e.into_inner())) {
+             return plan;
+         }
+-        let plan = Arc::new(harfrust::ShapePlan::new(shaper, direction, script, language, features));
++        let plan = Arc::new(harfrust::ShapePlan::new(font, direction, script, language, features));
+         let mut plans = self.plans.lock().unwrap_or_else(|e| e.into_inner());
+         if let Some(made) = kept(&plans) {
+--- crates/font-catalog/src/shape.rs
++++ crates/font-catalog/src/shape.rs
+@@ -3,5 +3,5 @@
+ use std::sync::Arc;
+ 
+-use harfrust::{BufferClusterLevel, Direction, Feature, Language, Script, ShapeOptions, ShapePlan, Shaper, UnicodeBuffer};
++use harfrust::{ClusterLevel, Direction, Feature, Language, Script, ShapeOptions, ShapePlan, ShaperFont, Buffer};
+ 
+ /// Parameters for a single directional run. Text is in logical order and `source_start` is its
+@@ -41,5 +41,5 @@
+ /// A run's source offsets cannot fit HarfRust's 32-bit clusters.
+ #[derive(Debug, thiserror::Error)]
+-#[error("shaping cluster exceeds the 32-bit source offset range")]
++#[error("text shaping failed or a cluster exceeded the source offset range")]
+ pub struct ShapeRunError;
+ 
+@@ -49,10 +49,10 @@
+ /// reuse plans for the particular shaper and its variable-font instance.
+ pub fn shape_run(
+-    shaper: &Shaper<'_>,
++    shaper: &ShaperFont<'_, '_>,
+     input: &RunInput<'_>,
+     mut map_character: impl FnMut(char) -> char,
+-    plan: impl FnOnce(&Shaper<'_>, Direction, Option<Script>, Option<&Language>, &[Feature]) -> Arc<ShapePlan>,
++    plan: impl FnOnce(&ShaperFont<'_, '_>, Direction, Option<Script>, Option<&Language>, &[Feature]) -> Arc<ShapePlan>,
+ ) -> Result<Vec<RunGlyph>, ShapeRunError> {
+-    let mut buffer = UnicodeBuffer::new();
++    let mut buffer = Buffer::new();
+     for (offset, character) in input.text.char_indices() {
+         let cluster = input.source_start.checked_add(offset).and_then(|n| u32::try_from(n).ok()).ok_or(ShapeRunError)?;
+@@ -60,8 +60,8 @@
+         if input.uppercase {
+             for upper in character.to_uppercase() {
+-                buffer.add(upper, cluster);
++                buffer.push(upper as u32, cluster);
+             }
+         } else {
+-            buffer.add(character, cluster);
++            buffer.push(character as u32, cluster);
+         }
+     }
+@@ -69,18 +69,18 @@
+     buffer.guess_segment_properties();
+     if input.character_clusters {
+-        buffer.set_cluster_level(BufferClusterLevel::Characters);
++        buffer.set_cluster_level(ClusterLevel::Characters);
+     }
+     if let Some(language) = input.language {
+-        buffer.set_language(language.clone());
++        buffer.set_language(Some(language.clone()));
+     }
+     buffer.set_pre_context(input.pre_context);
+     buffer.set_post_context(input.post_context);
+-    let script = Some(buffer.script()).filter(|s| *s != harfrust::script::UNKNOWN);
++    let script = buffer.script().filter(|s| *s != Script::UNKNOWN);
+     let plan = plan(shaper, buffer.direction(), script, input.language, input.features);
+-    let glyphs = shaper.shape(buffer, ShapeOptions::new().features(input.features).plan(Some(&plan)));
+-    Ok(glyphs
++    harfrust::shape(shaper, &mut buffer, ShapeOptions::new().features(input.features).plan(Some(&plan))).map_err(|_| ShapeRunError)?;
++    Ok(buffer
+         .glyph_infos()
+         .iter()
+-        .zip(glyphs.glyph_positions())
++        .zip(buffer.glyph_positions())
+         .map(|(info, pos)| RunGlyph {
+             glyph_id: info.glyph_id,
+@@ -97,5 +97,5 @@
+ mod tests {
+     use super::*;
+-    use harfrust::{FontRef, ShaperData};
++    use harfrust::Font;
+ 
+     #[test]
+@@ -122,7 +122,6 @@
+ 
+     fn check_run(bytes: &[u8]) {
+-        let font = FontRef::from_index(bytes, 0).unwrap();
+-        let data = ShaperData::new(&font);
+-        let shaper = data.shaper(&font).build();
++        let font = Font::new(bytes.to_vec(), 0).unwrap();
++        let shaper = ShaperFont::new(&font);
+         let overflow = RunInput {
+             text: "ab",
+@@ -154,23 +153,23 @@
+             let actual =
+                 shape_run(&shaper, &input, map, |s, d, script, lang, features| Arc::new(ShapePlan::new(s, d, script, lang, features))).unwrap();
+-            let mut buffer = UnicodeBuffer::new();
++            let mut buffer = Buffer::new();
+             for (i, c) in input.text.char_indices() {
+                 for upper in map(c).to_uppercase() {
+-                    buffer.add(upper, 19 + i as u32);
++                    buffer.push(upper as u32, 19 + i as u32);
+                 }
+             }
+             buffer.set_direction(direction);
+             buffer.guess_segment_properties();
+-            buffer.set_cluster_level(BufferClusterLevel::Characters);
+-            buffer.set_language(language.clone());
++            buffer.set_cluster_level(ClusterLevel::Characters);
++            buffer.set_language(Some(language.clone()));
+             buffer.set_pre_context(input.pre_context);
+             buffer.set_post_context(input.post_context);
+-            let script = Some(buffer.script()).filter(|s| *s != harfrust::script::UNKNOWN);
++            let script = buffer.script().filter(|s| *s != Script::UNKNOWN);
+             let plan = ShapePlan::new(&shaper, direction, script, Some(&language), &features);
+-            let expected = shaper.shape(buffer, ShapeOptions::new().features(&features).plan(Some(&plan)));
+-            let tuples: Vec<_> = expected
++            harfrust::shape(&shaper, &mut buffer, ShapeOptions::new().features(&features).plan(Some(&plan))).unwrap();
++            let tuples: Vec<_> = buffer
+                 .glyph_infos()
+                 .iter()
+-                .zip(expected.glyph_positions())
++                .zip(buffer.glyph_positions())
+                 .map(|(i, p)| (i.glyph_id, i.cluster, p.x_advance, p.y_advance, p.x_offset, p.y_offset))
+                 .collect();
+--- crates/font-catalog/src/tests.rs
++++ crates/font-catalog/src/tests.rs
+@@ -447,9 +447,7 @@
+ fn shape_plan_cache_reuses_and_evicts_plans() {
+     let data = font(&spec("Test", "Regular", 400));
+-    let face = harfrust::FontRef::from_index(&data, 0).unwrap();
+-    let shaper_data = harfrust::ShaperData::new(&face);
+-    let shaper = shaper_data.shaper(&face).build();
++    let face = harfrust::Font::new(data.to_vec(), 0).unwrap();
+     let cache = ShapePlanCache::default();
+-    let make = |language: &harfrust::Language| cache.get_or_create(&shaper, None, harfrust::Direction::LeftToRight, None, Some(language), &[]);
++    let make = |language: &harfrust::Language| cache.get_or_create(&face, harfrust::Direction::LeftToRight, None, Some(language), &[]);
+     let languages: Vec<harfrust::Language> = ('a'..='z').flat_map(|a| ['a', 'b'].map(move |b| format!("{a}{b}").parse().unwrap())).collect();
+     let first = make(&languages[0]);

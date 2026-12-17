@@ -19,6 +19,7 @@ CRAFT_PATCHES = {
     'craft-font-catalog': 'font-catalog-harfrust',
     'craft-metadata': 'metadata',
     'craft-svg': 'svg',
+    'craft-ui-contract': 'icon-svg',
     'craft-xml': 'craft-xml-042',
 }
 

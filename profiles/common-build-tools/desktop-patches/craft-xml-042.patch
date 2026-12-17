@@ -1,0 +1,129 @@
+Use the text API from quick-xml 0.42. Keep strict offset reporting and
+replace malformed input in lenient mode before the parser reads it.
+
+--- crates/xml/src/dtd.rs
++++ crates/xml/src/dtd.rs
+@@ -575,3 +575,3 @@
+         let attr = attr.map_err(|err| format!("invalid attribute: {err}"))?;
+-        attrs.push(String::from_utf8_lossy(attr.key.as_ref()).to_string());
++        attrs.push(attr.key.as_ref().to_string());
+     }
+@@ -581,3 +581,3 @@
+     }
+-    Ok(Node { name: String::from_utf8_lossy(e.name().as_ref()).to_string(), attrs, children: vec![], text: false, content: false })
++    Ok(Node { name: e.name().as_ref().to_string(), attrs, children: vec![], text: false, content: false })
+ }
+@@ -621,3 +621,3 @@
+                 let n = stack.pop().ok_or("unbalanced end tag")?;
+-                if n.name.as_bytes() != e.name().as_ref() {
++                if n.name != e.name().as_ref() {
+                     return Err("mismatched end tag".into());
+@@ -632,6 +632,6 @@
+                     p.content = true;
+-                    if !t.iter().all(u8::is_ascii_whitespace) {
++                    if !t.as_ref().bytes().all(|b| b.is_ascii_whitespace()) {
+                         p.text = true;
+                     }
+-                } else if !t.iter().all(u8::is_ascii_whitespace) {
++                } else if !t.as_ref().bytes().all(|b| b.is_ascii_whitespace()) {
+                     return Err("text outside the root element".into());
+@@ -646,3 +646,3 @@
+             Event::GeneralRef(reference) => {
+-                let name = reference.decode().map_err(|e| e.to_string())?;
++                let name = reference.as_ref();
+                 let accepted = if let Some(character) = reference.resolve_char_ref().map_err(|e| e.to_string())? {
+--- crates/xml/src/read.rs
++++ crates/xml/src/read.rs
+@@ -295,3 +295,6 @@
+         }
+-        let text = to_utf8(bytes);
++        let text = match reader_input(bytes, self.strict) {
++            Ok(text) => text,
++            Err(at) => return (None, Some(Error::Encoding(at).into())),
++        };
+         let mut events = Events::new(*self, &text, false);
+@@ -319,3 +322,3 @@
+         }
+-        let text = to_utf8(bytes);
++        let text = reader_input(bytes, self.strict).ok()?;
+         // No tree is built, and markup that never closes its tags would otherwise look deep.
+@@ -572,4 +575,4 @@
+                 };
+-                if (self.opts.strict || self.opts.strict_end_tags) && top.raw != e.name().as_ref() {
+-                    return self.syntax(format!("the end tag `{}` does not match its start tag", String::from_utf8_lossy(e.name().as_ref())));
++                if (self.opts.strict || self.opts.strict_end_tags) && top.raw != e.name().as_ref().as_bytes() {
++                    return self.syntax(format!("the end tag `{}` does not match its start tag", e.name().as_ref()));
+                 }
+@@ -583,9 +586,9 @@
+-                if self.outside_root() && t.iter().any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n')) {
++                if self.outside_root() && t.as_ref().bytes().any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n')) {
+                     return self.syntax("text outside the root element");
+                 }
+-                Event::Text(line_ends(self.decode(&t)?))
++                Event::Text(line_ends(self.decode(t.as_ref().as_bytes())?))
+             }
+             Q::CData(_) | Q::GeneralRef(_) if self.outside_root() => return self.syntax("text outside the root element"),
+-            Q::CData(t) => Event::CData(line_ends(self.decode(&t)?)),
++            Q::CData(t) => Event::CData(line_ends(self.decode(t.as_ref().as_bytes())?)),
+             Q::GeneralRef(r) => {
+-                let name = self.decode(&r)?;
++                let name = self.decode(r.as_ref().as_bytes())?;
+@@ -599,4 +602,4 @@
+             }
+-            Q::PI(p) => Event::Pi { target: self.decode(p.target())?.into_owned(), data: self.decode(p.content())?.trim_start().to_string() },
+-            Q::Comment(c) => Event::Comment(self.decode(&c)?.into_owned()),
++            Q::PI(p) => Event::Pi { target: self.decode(p.target().as_bytes())?.into_owned(), data: self.decode(p.content().as_bytes())?.trim_start().to_string() },
++            Q::Comment(c) => Event::Comment(self.decode(c.as_ref().as_bytes())?.into_owned()),
+             Q::DocType(d) => {
+@@ -605,3 +608,3 @@
+                     // A `[` in a quoted identifier is refused too, which fails safe.
+-                    Doctype::RejectInternalSubset => d.contains(&b'['),
++                    Doctype::RejectInternalSubset => d.as_bytes().contains(&b'['),
+                     Doctype::Reject => true,
+@@ -678,5 +681,5 @@
+             let key = a.key.as_ref();
+-            if is_ns_decl(key) {
+-                let prefix = self.decode(key.get(6..).unwrap_or_default())?.into_owned();
+-                let uri = self.attr_value(&a.value)?;
++            if is_ns_decl(key.as_bytes()) {
++                let prefix = self.decode(key.get(6..).unwrap_or_default().as_bytes())?.into_owned();
++                let uri = self.attr_value(a.value.as_ref().as_bytes())?;
+                 self.scope_ids.push(self.uri_id(&uri));
+@@ -730,3 +733,3 @@
+         let raw = e.name();
+-        let name = self.element_name(&self.decode(raw.as_ref())?);
++        let name = self.element_name(&self.decode(raw.as_ref().as_bytes())?);
+         let mut out = Vec::new();
+@@ -746,5 +749,5 @@
+             let key = a.key.as_ref();
+-            let decl = is_ns_decl(key);
++            let decl = is_ns_decl(key.as_bytes());
+             if self.opts.strict {
+-                let raw_key = self.decode(key)?;
++                let raw_key = self.decode(key.as_bytes())?;
+                 if !raw_names.insert(raw_key.to_string()) {
+@@ -774,5 +777,5 @@
+             }
+-            let key = self.decode(key)?;
++            let key = self.decode(key.as_bytes())?;
+             let key = if decl { key.into_owned() } else { self.attr_name(&key) };
+-            let mut value = self.attr_value(&a.value)?;
++            let mut value = self.attr_value(a.value.as_ref().as_bytes())?;
+             if let Some(hook) = canonical.and_then(|c| c.attr_value)
+@@ -787,3 +790,3 @@
+             scope,
+-            raw: if self.opts.strict || self.opts.strict_end_tags { raw.as_ref().to_vec() } else { Vec::new() },
++            raw: if self.opts.strict || self.opts.strict_end_tags { raw.as_ref().as_bytes().to_vec() } else { Vec::new() },
+             name: if keep_name { name.clone() } else { String::new() },
+@@ -930,2 +933,11 @@
+     Cow::Owned(char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)).collect::<String>().into_bytes())
++}
++
++fn reader_input(bytes: &[u8], strict: bool) -> Result<Cow<'_, [u8]>, usize> {
++    let input = to_utf8(bytes);
++    match std::str::from_utf8(&input) {
++        Ok(_) => Ok(input),
++        Err(err) if strict => Err(err.valid_up_to()),
++        Err(_) => Ok(Cow::Owned(String::from_utf8_lossy(&input).into_owned().into_bytes())),
++    }
+ }

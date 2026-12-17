@@ -1,0 +1,196 @@
+Validate 24-bit variation mappings with the same checks as 16-bit mappings.
+
+--- crates/font-store/src/preflight.rs
++++ crates/font-store/src/preflight.rs
+@@ -4,7 +4,7 @@
+ use std::collections::BTreeSet;
+ 
+ use skrifa::raw::ps::cff::CffFontRef;
+-use skrifa::raw::tables::cmap::{CmapSubtable, DefaultUvs, NonDefaultUvs, SequentialMapGroup, SubHeader};
++use skrifa::raw::tables::cmap::{CmapSubtable, DefaultUvs, NonDefaultUvs, NonDefaultUvs24, SequentialMapGroup, SubHeader};
+ use skrifa::raw::tables::glyf::{CompositeGlyphFlags, Glyph};
+ use skrifa::raw::types::{BigEndian, Version16Dot16};
+ use skrifa::raw::{FontData, FontRead, TableProvider, tables::compute_checksum};
+@@ -274,11 +274,71 @@
+         CmapSubtable::Format12(table) => table.length(),
+         CmapSubtable::Format13(table) => table.length(),
+         CmapSubtable::Format14(table) => table.length(),
++        CmapSubtable::Format15(table) => table.length(),
+     };
+     let length = usize::try_from(length).map_err(|_| TableData(CMAP))?;
+     let data = subtable.offset_data().slice(..length).ok_or(TableData(CMAP))?;
+     // Encoding offsets are relative to cmap; arrays must fit the declared subtable.
+     let bounded = CmapSubtable::read(data).map_err(|_| TableData(CMAP))?;
++    // Formats 14 and 15 share the same bounds checks. Only the glyph ID width differs.
++    macro_rules! check_variations {
++        ($table:ident, $non_default:ident) => {{
++            let selectors = $table.var_selector();
++            if usize::try_from($table.num_var_selector_records()).ok() != Some(selectors.len())
++                || selectors.windows(2).any(|pair| pair[0].var_selector().to_u32() >= pair[1].var_selector().to_u32())
++            {
++                return Err(TableData(CMAP));
++            }
++            let index_end = $table.var_selector_byte_range().end;
++            let mut ranges = Vec::new();
++            for record in selectors {
++                let default_start = record.default_uvs_offset().offset().to_u32() as usize;
++                let non_default_start = record.non_default_uvs_offset().offset().to_u32() as usize;
++                if [default_start, non_default_start].into_iter().any(|start| start != 0 && start < index_end) {
++                    return Err(TableData(CMAP));
++                }
++                if let Some(uvs) = record.default_uvs(data) {
++                    let uvs = uvs.map_err(|_| TableData(CMAP))?;
++                    if usize::try_from(uvs.num_unicode_value_ranges()).ok() != Some(uvs.ranges().len()) {
++                        return Err(TableData(CMAP));
++                    }
++                    ranges.push((default_start, default_start + uvs.ranges_byte_range().end, true));
++                }
++                if let Some(uvs) = record.non_default_uvs(data) {
++                    let uvs = uvs.map_err(|_| TableData(CMAP))?;
++                    if usize::try_from(uvs.num_uvs_mappings()).ok() != Some(uvs.uvs_mapping().len()) {
++                        return Err(TableData(CMAP));
++                    }
++                    ranges.push((non_default_start, non_default_start + uvs.uvs_mapping_byte_range().end, false));
++                }
++            }
++            // Records can share one payload. A distinct payload cannot fill a short array's tail.
++            ranges.sort_unstable();
++            ranges.dedup();
++            if ranges.windows(2).any(|pair| pair[0].1 > pair[1].0 && (pair[0].0, pair[0].1) != (pair[1].0, pair[1].1)) {
++                return Err(TableData(CMAP));
++            }
++            for (start, end, is_default) in ranges {
++                let data = data.slice(start..end).ok_or(TableData(CMAP))?;
++                let valid = if is_default {
++                    let uvs = DefaultUvs::read(data).map_err(|_| TableData(CMAP))?;
++                    let rows = uvs.ranges();
++                    rows.windows(2).all(|pair| {
++                        pair[0].start_unicode_value().to_u32() + u32::from(pair[0].additional_count()) < pair[1].start_unicode_value().to_u32()
++                    }) && rows.last().is_none_or(|row| row.start_unicode_value().to_u32() + u32::from(row.additional_count()) <= 0xff_ffff)
++                } else {
++                    let uvs = $non_default::read(data).map_err(|_| TableData(CMAP))?;
++                    let rows = uvs.uvs_mapping();
++                    rows.windows(2).all(|pair| pair[0].unicode_value().to_u32() < pair[1].unicode_value().to_u32())
++                        && rows.iter().all(|row| u32::from(row.glyph_id()) < u32::from(glyphs))
++                };
++                if !valid {
++                    return Err(TableData(CMAP));
++                }
++            }
++            true
++        }};
++    }
+     let complete = match bounded {
+         CmapSubtable::Format0(table) => table.glyph_id_array().len() == 256 && table.glyph_id_array().iter().all(|&id| u16::from(id) < glyphs),
+         CmapSubtable::Format2(table) => {
+@@ -369,62 +429,8 @@
+                 && table.groups().windows(2).all(|pair| pair[0].end_char_code() < pair[1].start_char_code())
+                 && table.groups().iter().all(|group| group.start_char_code() <= group.end_char_code() && group.glyph_id() < u32::from(glyphs))
+         }
+-        CmapSubtable::Format14(table) => {
+-            let selectors = table.var_selector();
+-            if usize::try_from(table.num_var_selector_records()).ok() != Some(selectors.len())
+-                || selectors.windows(2).any(|pair| pair[0].var_selector().to_u32() >= pair[1].var_selector().to_u32())
+-            {
+-                return Err(TableData(CMAP));
+-            }
+-            let index_end = table.var_selector_byte_range().end;
+-            let mut ranges = Vec::new();
+-            for record in selectors {
+-                let default_start = record.default_uvs_offset().offset().to_u32() as usize;
+-                let non_default_start = record.non_default_uvs_offset().offset().to_u32() as usize;
+-                if [default_start, non_default_start].into_iter().any(|start| start != 0 && start < index_end) {
+-                    return Err(TableData(CMAP));
+-                }
+-                if let Some(uvs) = record.default_uvs(data) {
+-                    let uvs = uvs.map_err(|_| TableData(CMAP))?;
+-                    if usize::try_from(uvs.num_unicode_value_ranges()).ok() != Some(uvs.ranges().len()) {
+-                        return Err(TableData(CMAP));
+-                    }
+-                    ranges.push((default_start, default_start + uvs.ranges_byte_range().end, true));
+-                }
+-                if let Some(uvs) = record.non_default_uvs(data) {
+-                    let uvs = uvs.map_err(|_| TableData(CMAP))?;
+-                    if usize::try_from(uvs.num_uvs_mappings()).ok() != Some(uvs.uvs_mapping().len()) {
+-                        return Err(TableData(CMAP));
+-                    }
+-                    ranges.push((non_default_start, non_default_start + uvs.uvs_mapping_byte_range().end, false));
+-                }
+-            }
+-            // Records can share one payload. A distinct payload cannot fill a short array's tail.
+-            ranges.sort_unstable();
+-            ranges.dedup();
+-            if ranges.windows(2).any(|pair| pair[0].1 > pair[1].0 && (pair[0].0, pair[0].1) != (pair[1].0, pair[1].1)) {
+-                return Err(TableData(CMAP));
+-            }
+-            for (start, end, is_default) in ranges {
+-                let data = data.slice(start..end).ok_or(TableData(CMAP))?;
+-                let valid = if is_default {
+-                    let uvs = DefaultUvs::read(data).map_err(|_| TableData(CMAP))?;
+-                    let rows = uvs.ranges();
+-                    rows.windows(2).all(|pair| {
+-                        pair[0].start_unicode_value().to_u32() + u32::from(pair[0].additional_count()) < pair[1].start_unicode_value().to_u32()
+-                    }) && rows.last().is_none_or(|row| row.start_unicode_value().to_u32() + u32::from(row.additional_count()) <= 0xff_ffff)
+-                } else {
+-                    let uvs = NonDefaultUvs::read(data).map_err(|_| TableData(CMAP))?;
+-                    let rows = uvs.uvs_mapping();
+-                    rows.windows(2).all(|pair| pair[0].unicode_value().to_u32() < pair[1].unicode_value().to_u32())
+-                        && rows.iter().all(|row| row.glyph_id() < glyphs)
+-                };
+-                if !valid {
+-                    return Err(TableData(CMAP));
+-                }
+-            }
+-            true
+-        }
++        CmapSubtable::Format14(table) => check_variations!(table, NonDefaultUvs),
++        CmapSubtable::Format15(table) => check_variations!(table, NonDefaultUvs24),
+     };
+     if !complete {
+         return Err(TableData(CMAP));
+@@ -474,7 +480,7 @@
+                 let mut has_instructions = false;
+                 let mut component_bytes = 0;
+                 for component in outline.components() {
+-                    if component.glyph.to_u16() >= glyphs {
++                    if component.glyph.to_u32() >= u32::from(glyphs) {
+                         return Err(TableData(GLYF));
+                     }
+                     let flags = component.flags;
+@@ -549,7 +555,7 @@
+     use write_fonts::tables::name::{Name, NameRecord};
+     use write_fonts::tables::os2::Os2;
+     use write_fonts::tables::post::Post;
+-    use write_fonts::types::{GlyphId, GlyphId16, NameId, Uint24};
++    use write_fonts::types::{GlyphId, NameId, Uint24};
+ 
+     const LOCATIONS: &[u8] = &[0; 8];
+ 
+@@ -771,6 +777,18 @@
+     }
+ 
+     #[test]
++    fn checks_all_three_bytes_of_format_15_glyph_ids() {
++        let mut bytes = [
++            0, 15, 0, 0, 0, 31, 0, 0, 0, 1, // format, length, selector count
++            0, 254, 15, 0, 0, 0, 0, 0, 0, 0, 21, // VS16 and offsets
++            0, 0, 0, 1, 0, 0, 65, 0, 0, 1, // one mapping to glyph 1
++        ];
++        assert!(check_cmap_subtable(FontData::new(&bytes), 2).is_ok());
++        bytes[28] = 1;
++        assert_eq!(check_cmap_subtable(FontData::new(&bytes), 2), Err(FontPreflightError::TableData(CMAP)));
++    }
++
++    #[test]
+     fn accepts_ordered_default_ranges_and_explicit_variation_glyphs() -> Result<(), String> {
+         let ranges = DefaultUvs::new(2, vec![UnicodeRange::new(Uint24::new(0x41), 1), UnicodeRange::new(Uint24::new(0x44), 0)]);
+         let mappings = NonDefaultUvs::new(2, vec![UvsMapping::new(Uint24::new(0x43), 1), UvsMapping::new(Uint24::new(0x45), 2)]);
+@@ -785,7 +803,7 @@
+     #[test]
+     fn accepts_a_composite_with_translated_components() -> Result<(), String> {
+         let bounds = Bbox::default();
+-        let component = |x| Component::new(GlyphId16::new(2), Anchor::Offset { x, y: 0 }, Transform::default(), ComponentFlags::default());
++        let component = |x| Component::new(GlyphId::new(2), Anchor::Offset { x, y: 0 }, Transform::default(), ComponentFlags::default());
+         let mut composite = CompositeGlyph::new(component(0), bounds);
+         composite.add_component(component(60), bounds);
+         composite.set_instructions(&[0x22]); // CLEAR, which leaves the glyph outline as drawn.

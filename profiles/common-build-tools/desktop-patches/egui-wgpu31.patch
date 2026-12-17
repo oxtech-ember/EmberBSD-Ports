@@ -1,0 +1,61 @@
+Adapt the application to wgpu 31 texture and queue descriptors.
+
+--- crates/egui_kittest/src/wgpu.rs
++++ crates/egui_kittest/src/wgpu.rs
+@@ -204,6 +204,7 @@
+                 format: self.render_state.target_format,
+                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+ 
+         let texture_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+--- crates/egui-wgpu/src/capture.rs
++++ crates/egui-wgpu/src/capture.rs
+@@ -82,6 +82,7 @@
+                 | wgpu::TextureUsages::TEXTURE_BINDING
+                 | wgpu::TextureUsages::COPY_SRC,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let padding = BufferPadding::new(size.width);
+--- crates/egui-wgpu/src/renderer.rs
++++ crates/egui-wgpu/src/renderer.rs
+@@ -729,6 +729,7 @@
+                     format: wgpu::TextureFormat::Rgba8Unorm,
+                     usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                     view_formats: &[wgpu::TextureFormat::Rgba8Unorm],
++                    texture_binding_view_dimension: None,
+                 })
+             };
+             let origin = wgpu::Origin3d::ZERO;
+--- crates/egui-wgpu/src/winit.rs
++++ crates/egui-wgpu/src/winit.rs
+@@ -495,6 +495,7 @@
+                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                             | wgpu::TextureUsages::TEXTURE_BINDING,
+                         view_formats: &[depth_format],
++                        texture_binding_view_dimension: None,
+                     })
+                     .create_view(&wgpu::TextureViewDescriptor::default()),
+             );
+@@ -522,6 +523,7 @@
+                         format: texture_format,
+                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                         view_formats: &[texture_format],
++                        texture_binding_view_dimension: None,
+                     })
+                     .create_view(&wgpu::TextureViewDescriptor::default()),
+             );
+--- crates/egui-wgpu/src/renderer.rs
++++ crates/egui-wgpu/src/renderer.rs
+@@ -432,7 +432,7 @@
+ 
+                 fragment: Some(wgpu::FragmentState {
+                     module: &module,
+-                    entry_point: Some(if output_color_format.is_srgb() {
++                    entry_point: Some(if output_color_format.has_srgb_suffix() {
+                         log::warn!("Detected a linear (sRGBA aware) framebuffer {output_color_format:?}. egui prefers Rgba8Unorm or Bgra8Unorm");
+                         "fs_main_linear_framebuffer"
+                     } else {

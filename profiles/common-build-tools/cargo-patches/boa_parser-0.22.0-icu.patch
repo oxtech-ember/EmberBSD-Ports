@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -63,7 +63,7 @@
+ version = "0.2.4"
+ 
+ [dependencies.icu_properties]
+-version = "~2.3.0"
++version = "~2.4"
+ default-features = true
+ 
+ [dependencies.num-bigint]

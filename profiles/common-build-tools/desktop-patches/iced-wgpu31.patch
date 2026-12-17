@@ -1,0 +1,351 @@
+Use the adapter, surface, queue and staging APIs of wgpu 31 in iced.
+
+--- wgpu/src/window/compositor.rs
++++ wgpu/src/window/compositor.rs
+@@ -92,6 +92,7 @@
+             power_preference: wgpu::PowerPreference::from_env().unwrap_or(power_preference),
+             compatible_surface: compatible_surface.as_ref(),
+             force_fallback_adapter: false,
++            apply_limit_buckets: false,
+         };
+ 
+         let adapter = instance
+@@ -121,9 +122,9 @@
+                 });
+ 
+                 let format = if color::GAMMA_CORRECTION {
+-                    formats.find(wgpu::TextureFormat::is_srgb)
++                    formats.find(wgpu::TextureFormat::has_srgb_suffix)
+                 } else {
+-                    formats.find(|format| !wgpu::TextureFormat::is_srgb(format))
++                    formats.find(|format| !wgpu::TextureFormat::has_srgb_suffix(format))
+                 };
+ 
+                 let format = format.or_else(|| {
+@@ -182,6 +183,7 @@
+                     memory_hints: wgpu::MemoryHints::MemoryUsage,
+                     trace: wgpu::Trace::Off,
+                     experimental_features: wgpu::ExperimentalFeatures::disabled(),
++                    default_queue: Default::default(),
+                 })
+                 .await;
+ 
+@@ -248,7 +250,7 @@
+ 
+             // Present the frame
+             on_pre_present();
+-            frame.present();
++            renderer.engine.queue.present(frame);
+ 
+             Ok(())
+         }
+@@ -320,6 +322,7 @@
+         surface.configure(
+             &self.engine.device,
+             &wgpu::SurfaceConfiguration {
++                color_space: wgpu::SurfaceColorSpace::Auto,
+                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                 format: self.format,
+                 present_mode: self.settings.present_mode,
+--- wgpu/src/image/atlas.rs
++++ wgpu/src/image/atlas.rs
+@@ -75,6 +75,7 @@
+                 | wgpu::TextureUsages::COPY_SRC
+                 | wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let texture_view = texture.create_view(&wgpu::TextureViewDescriptor {
+@@ -332,7 +333,7 @@
+ 
+         const PIXEL: usize = 4;
+ 
+-        let mut fragment = buffer_slice.get_mapped_range_mut();
++        let mut fragment = buffer_slice.get_mapped_range_mut().expect("staging belt range is valid");
+         let w = width as usize;
+         let h = height as usize;
+         let pad_w = padding.width as usize;
+@@ -476,6 +477,7 @@
+                 | wgpu::TextureUsages::COPY_SRC
+                 | wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let amount_to_copy = self.layers.len() - amount;
+--- wgpu/src/image/cache.rs
++++ wgpu/src/image/cache.rs
+@@ -124,7 +124,7 @@
+                 };
+ 
+                 let _ = device.poll(wgpu::PollType::Wait {
+-                    submission_index: Some(submission),
++                    submission_index: submission,
+                     timeout: None,
+                 });
+ 
+@@ -601,7 +601,7 @@
+             });
+ 
+             let _ = self.device.poll(wgpu::PollType::Wait {
+-                submission_index: Some(submission),
++                submission_index: submission,
+                 timeout: None,
+             });
+         }
+--- wgpu/src/image/mod.rs
++++ wgpu/src/image/mod.rs
+@@ -114,7 +114,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[wgpu::VertexBufferLayout {
++                buffers: &[Some(wgpu::VertexBufferLayout {
+                     array_stride: mem::size_of::<Instance>() as u64,
+                     step_mode: wgpu::VertexStepMode::Instance,
+                     attributes: &wgpu::vertex_attr_array!(
+@@ -137,7 +137,7 @@
+                         // Layer
+                         8 => Sint32,
+                     ),
+-                }],
++                })],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             fragment: Some(wgpu::FragmentState {
+--- wgpu/src/lib.rs
++++ wgpu/src/lib.rs
+@@ -163,7 +163,7 @@
+         _format: wgpu::TextureFormat,
+         frame: &wgpu::TextureView,
+         viewport: &Viewport,
+-    ) -> wgpu::SubmissionIndex {
++    ) -> Option<wgpu::SubmissionIndex> {
+         let encoder = self.draw(clear_color, frame, viewport);
+ 
+         self.staging_belt.finish();
+@@ -220,6 +220,7 @@
+                 | wgpu::TextureUsages::COPY_SRC
+                 | wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+@@ -265,11 +266,11 @@
+         slice.map_async(wgpu::MapMode::Read, |_| {});
+ 
+         let _ = self.engine.device.poll(wgpu::PollType::Wait {
+-            submission_index: Some(index),
++            submission_index: index,
+             timeout: None,
+         });
+ 
+-        let mapped_buffer = slice.get_mapped_range();
++        let mapped_buffer = slice.get_mapped_range().expect("offscreen output buffer is mapped");
+ 
+         mapped_buffer
+             .chunks(dimensions.padded_bytes_per_row)
+@@ -915,6 +916,7 @@
+             .request_adapter(&wgpu::RequestAdapterOptions {
+                 power_preference: wgpu::PowerPreference::HighPerformance,
+                 force_fallback_adapter: false,
++                apply_limit_buckets: false,
+                 compatible_surface: None,
+             })
+             .await
+@@ -931,6 +933,7 @@
+                 memory_hints: wgpu::MemoryHints::MemoryUsage,
+                 trace: wgpu::Trace::Off,
+                 experimental_features: wgpu::ExperimentalFeatures::disabled(),
++                default_queue: Default::default(),
+             })
+             .await
+             .ok()?;
+--- wgpu/src/color.rs
++++ wgpu/src/color.rs
+@@ -149,6 +149,7 @@
+         format,
+         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+ 
+     let view = &texture.create_view(&wgpu::TextureViewDescriptor::default());
+--- wgpu/src/triangle/msaa.rs
++++ wgpu/src/triangle/msaa.rs
+@@ -146,6 +146,7 @@
+             format,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let resolve = device.create_texture(&wgpu::TextureDescriptor {
+@@ -157,6 +158,7 @@
+             format,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let attachment = attachment.create_view(&wgpu::TextureViewDescriptor::default());
+--- wgpu/src/triangle.rs
++++ wgpu/src/triangle.rs
+@@ -710,7 +710,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &shader,
+                     entry_point: Some("solid_vs_main"),
+-                    buffers: &[wgpu::VertexBufferLayout {
++                    buffers: &[Some(wgpu::VertexBufferLayout {
+                         array_stride: std::mem::size_of::<mesh::SolidVertex2D>() as u64,
+                         step_mode: wgpu::VertexStepMode::Vertex,
+                         attributes: &wgpu::vertex_attr_array!(
+@@ -719,7 +719,7 @@
+                             // Color
+                             1 => Float32x4,
+                         ),
+-                    }],
++                    })],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+                 fragment: Some(wgpu::FragmentState {
+@@ -844,7 +844,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &shader,
+                     entry_point: Some("gradient_vs_main"),
+-                    buffers: &[wgpu::VertexBufferLayout {
++                    buffers: &[Some(wgpu::VertexBufferLayout {
+                         array_stride: std::mem::size_of::<mesh::GradientVertex2D>() as u64,
+                         step_mode: wgpu::VertexStepMode::Vertex,
+                         attributes: &wgpu::vertex_attr_array!(
+@@ -863,7 +863,7 @@
+                             // Direction
+                             6 => Float32x4
+                         ),
+-                    }],
++                    })],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+                 fragment: Some(wgpu::FragmentState {
+--- wgpu/src/quad/solid.rs
++++ wgpu/src/quad/solid.rs
+@@ -87,7 +87,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("solid_vs_main"),
+-                buffers: &[wgpu::VertexBufferLayout {
++                buffers: &[Some(wgpu::VertexBufferLayout {
+                     array_stride: std::mem::size_of::<Solid>() as u64,
+                     step_mode: wgpu::VertexStepMode::Instance,
+                     attributes: &wgpu::vertex_attr_array!(
+@@ -112,7 +112,7 @@
+                         // Snap
+                         9 => Uint32,
+                     ),
+-                }],
++                })],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             fragment: Some(wgpu::FragmentState {
+--- wgpu/src/quad/gradient.rs
++++ wgpu/src/quad/gradient.rs
+@@ -99,7 +99,7 @@
+                 vertex: wgpu::VertexState {
+                     module: &shader,
+                     entry_point: Some("gradient_vs_main"),
+-                    buffers: &[wgpu::VertexBufferLayout {
++                    buffers: &[Some(wgpu::VertexBufferLayout {
+                         array_stride: std::mem::size_of::<Gradient>() as u64,
+                         step_mode: wgpu::VertexStepMode::Instance,
+                         attributes: &wgpu::vertex_attr_array!(
+@@ -126,7 +126,7 @@
+                             // Snap
+                             10 => Uint32,
+                         ),
+-                    }],
++                    })],
+                     compilation_options: wgpu::PipelineCompilationOptions::default(),
+                 },
+                 fragment: Some(wgpu::FragmentState {
+--- benches/wgpu.rs
++++ benches/wgpu.rs
+@@ -34,6 +34,7 @@
+         memory_hints: wgpu::MemoryHints::MemoryUsage,
+         trace: wgpu::Trace::Off,
+         experimental_features: wgpu::ExperimentalFeatures::disabled(),
++        default_queue: Default::default(),
+     }))
+     .expect("request device");
+ 
+@@ -114,6 +115,7 @@
+         format,
+         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+ 
+     let texture_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+@@ -143,7 +145,7 @@
+         let submission = renderer.present(Some(Color::BLACK), format, &texture_view, &viewport);
+ 
+         let _ = device.poll(wgpu::PollType::Wait {
+-            submission_index: Some(submission),
++            submission_index: submission,
+             timeout: None,
+         });
+ 
+--- examples/integration/src/main.rs
++++ examples/integration/src/main.rs
+@@ -101,6 +101,7 @@
+                                 memory_hints: wgpu::MemoryHints::MemoryUsage,
+                                 trace: wgpu::Trace::Off,
+                                 experimental_features: wgpu::ExperimentalFeatures::disabled(),
++                                default_queue: Default::default(),
+                             })
+                             .await
+                             .expect("Request device");
+--- examples/custom_shader/src/scene/pipeline.rs
++++ examples/custom_shader/src/scene/pipeline.rs
+@@ -66,6 +66,7 @@
+             format: wgpu::TextureFormat::Depth32Float,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let depth_view = depth_texture.create_view(&wgpu::TextureViewDescriptor::default());
+@@ -88,6 +89,7 @@
+                 format: wgpu::TextureFormat::Rgba8Unorm,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             },
+             wgpu::util::TextureDataOrder::LayerMajor,
+             &normal_map_data,
+@@ -113,6 +115,7 @@
+                 format: wgpu::TextureFormat::Rgba8Unorm,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             },
+             wgpu::util::TextureDataOrder::LayerMajor,
+             &skybox_data,
+@@ -220,7 +223,7 @@
+             vertex: wgpu::VertexState {
+                 module: &shader,
+                 entry_point: Some("vs_main"),
+-                buffers: &[Vertex::desc(), cube::Raw::desc()],
++                buffers: &[Some(Vertex::desc()), Some(cube::Raw::desc())],
+                 compilation_options: wgpu::PipelineCompilationOptions::default(),
+             },
+             primitive: wgpu::PrimitiveState::default(),
+@@ -297,6 +300,7 @@
+                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                     | wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+ 
+             self.depth_view = text.create_view(&wgpu::TextureViewDescriptor::default());

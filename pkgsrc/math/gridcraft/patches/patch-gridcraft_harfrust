@@ -1,0 +1,112 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/pdf/src/arabic.rs
++++ crates/pdf/src/arabic.rs
+@@ -2,7 +2,8 @@
+ //! shaper; ActualText preserves the logical source independently of visual glyph order.
+ use std::{borrow::Cow, collections::BTreeMap, fmt::Write as _, sync::OnceLock};
+ 
+-use harfrust::{Direction, ShaperData, ShaperInstance, UnicodeBuffer};
++use harfrust::{Buffer, Direction, ShaperFont};
++use std::sync::Arc;
+ use skrifa::{
+     FontRef, MetadataProvider,
+     instance::Size,
+@@ -67,9 +68,8 @@
+ }
+ 
+ struct Face {
+-    bytes: Cow<'static, [u8]>,
+-    data: ShaperData,
+-    instance: ShaperInstance,
++    bytes: Arc<Cow<'static, [u8]>>,
++    instance: harfrust::Font,
+     synthetic_bold: bool,
+ }
+ 
+@@ -79,9 +79,14 @@
+         if !"العربية١٢٣".chars().all(|ch| font.charmap().map(ch).is_some()) {
+             return Err(Error("The PDF font lacks Arabic glyphs".into()));
+         }
+-        let data = ShaperData::new(&font);
+-        let instance = ShaperInstance::from_variations(&font, [("wght", if bold { 700.0 } else { 400.0 })]);
+-        Ok(Self { bytes, data, instance, synthetic_bold: false })
++        let bytes = Arc::new(bytes);
++        let source: Arc<dyn AsRef<[u8]> + Send + Sync> = bytes.clone();
++        let instance = harfrust::Font::new(source, 0)
++            .ok_or_else(|| Error("Invalid Arabic PDF font".into()))?
++            .instance_builder()
++            .variations([("wght", if bold { 700.0 } else { 400.0 })])
++            .build();
++        Ok(Self { bytes, instance, synthetic_bold: false })
+     }
+ 
+     fn font(&self) -> Result<FontRef<'_>, Error> {
+@@ -231,7 +236,7 @@
+     let direction = if direction == TextDirection::Context { direction.resolve(text) } else { direction };
+     let face = loaded_face(font)?;
+     let raw = face.font()?;
+-    let shaper = face.data.shaper(&raw).instance(Some(&face.instance)).build();
++    let shaper = ShaperFont::new(&face.instance);
+     let units = shaper.units_per_em();
+     if units <= 0 {
+         return Err(Error("Arabic PDF font has invalid units per em".into()));
+@@ -277,23 +282,24 @@
+                     }
+                     continue;
+                 }
+-                let mut buffer = UnicodeBuffer::new();
++                let mut buffer = Buffer::new();
+                 buffer.push_str(part);
+                 buffer.set_pre_context(run_text.get(..span.start).unwrap_or_default());
+                 buffer.set_post_context(run_text.get(span.end..).unwrap_or_default());
+                 buffer.set_direction(if rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+                 buffer.set_flags(harfrust::BufferFlags::REMOVE_DEFAULT_IGNORABLES);
+                 if needed(part) {
+-                    buffer.set_script(harfrust::script::ARABIC);
++                    buffer.set_script(Some(harfrust::Script::ARABIC));
+                 }
+                 buffer.guess_segment_properties();
+-                let shaped = shaper.shape(buffer, harfrust::ShapeOptions::new());
+-                let mut clusters: Vec<_> = shaped.glyph_infos().iter().map(|g| g.cluster as usize).collect();
++                harfrust::shape(&shaper, &mut buffer, harfrust::ShapeOptions::new())
++                    .map_err(|e| Error(format!("Cannot shape Arabic PDF text: {e}")))?;
++                let mut clusters: Vec<_> = buffer.glyph_infos().iter().map(|g| g.cluster as usize).collect();
+                 clusters.push(part.len());
+                 clusters.sort_unstable();
+                 clusters.dedup();
+                 let mut previous_cluster = None;
+-                for (info, pos) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
++                for (info, pos) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
+                     if info.glyph_id == 0 {
+                         return Err(Error("The Arabic PDF font produced a missing glyph".into()));
+                     }
+@@ -324,7 +330,7 @@
+     let layout = layout(font, text, direction)?;
+     let face = loaded_face(font)?;
+     let raw = face.font()?;
+-    let metrics = raw.glyph_metrics(Size::new(1000.0), skrifa::instance::LocationRef::new(face.instance.coords()));
++    let metrics = raw.glyph_metrics(Size::new(1000.0), skrifa::instance::LocationRef::new(face.instance.normalized_coords()));
+     let (mut ascent, mut descent) = (0.0_f32, 0.0_f32);
+     for item in layout.items {
+         match item {
+@@ -335,7 +341,7 @@
+                     let glyph = raw.outline_glyphs().get(id.into()).ok_or_else(|| Error("Missing Arabic PDF glyph outline".into()))?;
+                     let mut pen = Pen::default();
+                     glyph
+-                        .draw(DrawSettings::unhinted(Size::new(1000.0), skrifa::instance::LocationRef::new(face.instance.coords())), &mut pen)
++                        .draw(DrawSettings::unhinted(Size::new(1000.0), skrifa::instance::LocationRef::new(face.instance.normalized_coords())), &mut pen)
+                         .map_err(|e| Error(format!("Cannot measure Arabic PDF glyph: {e}")))?;
+                     if pen.full {
+                         return Err(Error("Arabic PDF glyph exceeds the outline size limit".into()));
+@@ -462,7 +468,7 @@
+         }
+         let face = loaded_face(font)?;
+         let raw = face.font()?;
+-        let location = skrifa::instance::LocationRef::new(face.instance.coords());
++        let location = skrifa::instance::LocationRef::new(face.instance.normalized_coords());
+         let glyph = raw.outline_glyphs().get(id.into()).ok_or_else(|| Error("Missing Arabic PDF glyph outline".into()))?;
+         let width =
+             raw.glyph_metrics(Size::new(1000.0), location).advance_width(id.into()).ok_or_else(|| Error("Missing Arabic PDF glyph width".into()))?;

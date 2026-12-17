@@ -1,0 +1,81 @@
+--- a/src/polyline/internal/pline_offset.rs
++++ b/src/polyline/internal/pline_offset.rs
+@@ -2072,16 +2072,18 @@
+ /// A closed source without self-intersection handling uses only primary raw contacts. An open
+ /// source, or one with self-intersection handling enabled, also builds the opposite-side raw offset
+ /// for clipping contacts.
+-fn parallel_offset_for_source<P, T, O>(
++fn parallel_offset_for_source<P, T, O, F>(
+     polyline: &P,
+     offset: T,
+     options: &PlineOffsetOptions<T>,
+     allow_external_index: bool,
++    raw_transform: &mut F,
+ ) -> Vec<O>
+ where
+     P: PlineSource<Num = T> + ?Sized,
+     T: Real,
+     O: PlineCreation<Num = T>,
++    F: FnMut(&mut RawOffsetResult<O>),
+ {
+     let constructed_index;
+     let index = if allow_external_index {
+@@ -2096,15 +2098,18 @@
+         &constructed_index
+     };
+ 
+-    let raw_offset: RawOffsetResult<O> = create_raw_offset(polyline, offset, options.pos_equal_eps);
++    let mut raw_offset: RawOffsetResult<O> =
++        create_raw_offset(polyline, offset, options.pos_equal_eps);
++    raw_transform(&mut raw_offset);
+     if raw_offset.polyline.is_empty() {
+         Vec::new()
+     } else if polyline.is_closed() && !options.handle_self_intersects {
+         let slices = slices_from_raw_offset(polyline, &raw_offset, index, offset, options);
+         stitch_slices_together(&raw_offset.polyline, &slices, true, options)
+     } else {
+-        let dual_raw_offset: RawOffsetResult<O> =
++        let mut dual_raw_offset: RawOffsetResult<O> =
+             create_raw_offset(polyline, -offset, options.pos_equal_eps);
++        raw_transform(&mut dual_raw_offset);
+         let slices = slices_from_dual_raw_offsets(
+             polyline,
+             &raw_offset,
+@@ -2129,6 +2134,24 @@
+     T: Real,
+     O: PlineCreation<Num = T>,
+ {
++    parallel_offset_with_raw_transform(polyline, offset, options, |_| {})
++}
++
++/// Builds a parallel offset after allowing the caller to adjust each raw offset before trimming.
++/// The transform must keep `invalid_segments` aligned with the resulting polyline segments and
++/// update `invalid_segment_indexes` to match.
++pub fn parallel_offset_with_raw_transform<P, T, O, F>(
++    polyline: &P,
++    offset: T,
++    options: &PlineOffsetOptions<T>,
++    mut raw_transform: F,
++) -> Vec<O>
++where
++    P: PlineSource<Num = T> + ?Sized,
++    T: Real,
++    O: PlineCreation<Num = T>,
++    F: FnMut(&mut RawOffsetResult<O>),
++{
+     if polyline.vertex_count() < 2 {
+         return Vec::new();
+     }
+@@ -2143,10 +2166,10 @@
+             Vec::<O>::new()
+         } else {
+             // user-provided aabb index is tied to the original polyline, rebuild for cleaned source
+-            parallel_offset_for_source(&cleaned, offset, options, false)
++            parallel_offset_for_source(&cleaned, offset, options, false, &mut raw_transform)
+         }
+     } else {
+-        parallel_offset_for_source(polyline, offset, options, true)
++        parallel_offset_for_source(polyline, offset, options, true, &mut raw_transform)
+     };
+ 
+     for pline in &mut result {

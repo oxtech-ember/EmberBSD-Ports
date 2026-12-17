@@ -1,0 +1,117 @@
+Apply font features when shaping text with HarfRust 0.16.
+
+--- crates/epaint/src/text/text_layout.rs
++++ crates/epaint/src/text/text_layout.rs
+@@ -273 +273 @@
+-/// Emit shaped glyphs from a [`harfrust::GlyphBuffer`] into a [`Paragraph`].
++/// Emit shaped glyphs from a [`harfrust::Buffer`] into a [`Paragraph`].
+@@ -290 +290 @@
+-    glyph_buffer: &harfrust::GlyphBuffer,
++    glyph_buffer: &harfrust::Buffer,
+@@ -711 +711 @@
+-    mut shape_buffer: harfrust::UnicodeBuffer,
++    mut shape_buffer: harfrust::Buffer,
+@@ -717 +717 @@
+-) -> harfrust::UnicodeBuffer {
++) -> harfrust::Buffer {
+@@ -806 +806,13 @@
+-            let glyph_buffer = shape_text(
++            let features: SmallVec<[harfrust::Feature; 2]> = format
++                .font_features
++                .as_ref()
++                .iter()
++                .map(|&(tag, value)| {
++                    harfrust::Feature::new(
++                        harfrust::Tag::from_be_bytes(tag.to_be_bytes()),
++                        value,
++                        ..,
++                    )
++                })
++                .collect();
++            if !shape_text(
+@@ -811,2 +823,2 @@
+-                &format.font_features,
+-                shape_buffer,
++                &features,
++                &mut shape_buffer,
+@@ -814 +826,3 @@
+-            );
++            ) {
++                continue;
++            }
+@@ -820 +834 @@
+-                &glyph_buffer,
++                &shape_buffer,
+@@ -826 +840 @@
+-            shape_buffer = glyph_buffer.clear();
++            shape_buffer.clear();
+@@ -2283 +2297 @@
+-/// Shape a text run and return the raw [`harfrust::GlyphBuffer`].
++/// Shape a text run in the reusable HarfRust buffer.
+@@ -2287 +2301 @@
+-/// After iteration, recycle the buffer via `glyph_buffer.clear()`.
++/// Clear the buffer after glyph emission to retain its allocation.
+@@ -2293,2 +2307,2 @@
+-    features: &FontFeatures,
+-    mut buffer: harfrust::UnicodeBuffer,
++    features: &[harfrust::Feature],
++    buffer: &mut harfrust::Buffer,
+@@ -2296,2 +2310 @@
+-) -> harfrust::GlyphBuffer {
+-    let font_ref = font_face.skrifa_font_ref();
++) -> bool {
+@@ -2300,17 +2313,7 @@
+-    // Build shaper with variable font instance if variation coordinates are set.
+-    let variations: Vec<harfrust::Variation> = iter::chain(tweak.coords.as_ref(), coords.as_ref())
+-        .map(|&(tag, value)| harfrust::Variation { tag, value })
+-        .collect();
+-
+-    let instance = if variations.is_empty() {
+-        None
+-    } else {
+-        Some(harfrust::ShaperInstance::from_variations(
+-            font_ref, variations,
+-        ))
+-    };
+-
+-    let shaper = font_face
+-        .shaper_data()
+-        .shaper(font_ref)
+-        .instance(instance.as_ref())
++    // Build a HarfRust font instance with the requested user-space variations.
++    let variations = iter::chain(tweak.coords.as_ref(), coords.as_ref())
++        .map(|&(tag, value)| (harfrust::Tag::from_be_bytes(tag.to_be_bytes()), value));
++    let font = font_face
++        .shaper_font()
++        .instance_builder()
++        .variations(variations)
+@@ -2317,0 +2321 @@
++    let shaper = harfrust::ShaperFont::new(&font);
+@@ -2319,0 +2324 @@
++    buffer.set_cluster_level(harfrust::ClusterLevel::MonotoneGraphemes);
+@@ -2321,3 +2326 @@
+-    // The direction is decided by the bidi algorithm, per run;
+-    // the shaper only guesses the script (and would guess the direction wrong
+-    // for digits inside right-to-left text).
++    // The bidi algorithm selects direction for each run.
+@@ -2331,8 +2334,12 @@
+-    // Each run lies within one section, so its features apply to the whole buffer:
+-    let features: SmallVec<[harfrust::Feature; 2]> = features
+-        .as_ref()
+-        .iter()
+-        .map(|&(tag, value)| harfrust::Feature::new(tag, value, ..))
+-        .collect();
+-
+-    shaper.shape(buffer, harfrust::ShapeOptions::new().features(&features))
++    if harfrust::shape(
++        &shaper,
++        buffer,
++        harfrust::ShapeOptions::new().features(&features),
++    )
++    .is_err()
++    {
++        buffer.clear();
++        return false;
++    }
++
++    true

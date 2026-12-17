@@ -1,0 +1,55 @@
+Adapt the application to wgpu 31 texture and queue descriptors.
+
+--- src/render/gpu.rs
++++ src/render/gpu.rs
+@@ -525,6 +525,7 @@
+             format: self.format,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         self.msaa_view = Some(texture.create_view(&wgpu::TextureViewDescriptor::default()));
+         self.msaa = Some(texture);
+@@ -761,6 +762,7 @@
+                 format: wgpu::TextureFormat::Rgba8Unorm,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+             let row = picture.width * 4;
+             let padded = row.div_ceil(256) * 256;
+@@ -1170,6 +1172,7 @@
+         format,
+         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     let target_view = target.create_view(&wgpu::TextureViewDescriptor::default());
+     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+@@ -1324,6 +1327,7 @@
+         format: wgpu::TextureFormat::R8Unorm,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     if pixels.len() as u32 >= size * size {
+         // Uploaded by the caller through the queue after this returns. The
+@@ -1754,6 +1758,7 @@
+         format: DEPTH_FORMAT,
+         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     })
+ }
+ 
+--- src/render/gpu.rs
++++ src/render/gpu.rs
+@@ -1783,7 +1783,7 @@
+ }
+ 
+ pub(super) fn clear_color(format: wgpu::TextureFormat, rgba: [f32; 4]) -> [f32; 4] {
+-    if !format.is_srgb() {
++    if !format.has_srgb_suffix() {
+         return rgba;
+     }
+     [

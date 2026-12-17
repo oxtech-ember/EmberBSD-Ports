@@ -1,0 +1,52 @@
+--- a/src/pixmap.rs
++++ b/src/pixmap.rs
+@@ -138,6 +138,24 @@
+         let data: Vec<PremulRgba8> = bytemuck::try_cast_vec(data)
+             .map_err(|(error, _data)| error)
+             .expect("The capacity of the vector needs to be divisible by 4.");
++        Self::from_pixels(data, width, height, may_have_transparency)
++    }
++
++    /// Take an existing premultiplied RGBA buffer without copying its pixels.
++    ///
++    /// # Panics
++    ///
++    /// Panics if the buffer does not contain one pixel per image position.
++    pub fn from_premultiplied(data: Vec<PremulRgba8>, width: u16, height: u16) -> Self {
++        Self::from_pixels(data, width, height, true)
++    }
++
++    fn from_pixels(
++        data: Vec<PremulRgba8>,
++        width: u16,
++        height: u16,
++        may_have_transparency: bool,
++    ) -> Self {
+         assert_eq!(
+             data.len(),
+             usize::from(width) * usize::from(height),
+@@ -772,3 +790,24 @@
+         assert_eq!(pixels, Pixels::Rgba8(data));
+     }
+ }
++
++#[cfg(test)]
++mod premultiplied_tests {
++    use super::*;
++
++    #[test]
++    fn keeps_allocation_and_alpha() {
++        let data = vec![PremulRgba8 { r: 79, g: 17, b: 0, a: 95 }];
++        let address = data.as_ptr();
++        let image = Pixmap::from_premultiplied(data, 1, 1);
++        assert_eq!(image.data().as_ptr(), address);
++        assert_eq!(image.data_as_u8_slice(), [79, 17, 0, 95]);
++        assert!(image.may_have_transparency);
++    }
++
++    #[test]
++    #[should_panic(expected = "width * height")]
++    fn validates_geometry() {
++        Pixmap::from_premultiplied(Vec::new(), 1, 1);
++    }
++}

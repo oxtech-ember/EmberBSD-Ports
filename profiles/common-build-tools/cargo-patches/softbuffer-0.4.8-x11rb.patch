@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -174,7 +174,7 @@
+ optional = true
+ 
+ [target.'cfg(not(any(target_os = "android", target_vendor = "apple", target_os = "redox", target_family = "wasm", target_os = "windows")))'.dependencies.x11rb]
+-version = "0.13.0"
++version = "0.14"
+ features = [
+     "allow-unsafe-code",
+     "shm",

@@ -1,0 +1,22 @@
+Share font data and parsed faces for video text layout.
+
+--- crates/text/src/fonts.rs
++++ crates/text/src/fonts.rs
+@@ -178 +178 @@
+-    shaper: OnceLock<harfrust::ShaperData>,
++    shaper: OnceLock<Option<harfrust::Font>>,
+@@ -267,3 +267,11 @@
+-    pub(crate) fn shaper_data(&self) -> Option<&harfrust::ShaperData> {
+-        let f = self.font()?;
+-        Some(self.shaper.get_or_init(|| harfrust::ShaperData::new(&f)))
++    pub(crate) fn shaper_font(&self) -> Option<&harfrust::Font> {
++        self.bytes()?;
++        self.shaper
++            .get_or_init(|| {
++                let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = match self.bytes.get()?.as_ref()? {
++                    FaceBytes::Static(data) => Arc::new(*data),
++                    FaceBytes::Shared(data) => data.clone(),
++                };
++                harfrust::Font::new(blob, self.info.index)
++            })
++            .as_ref()

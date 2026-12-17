@@ -1,0 +1,56 @@
+Use quick-xml 0.42 string names and normalize GPX and XMP attributes.
+
+--- crates/metadata/src/gpx.rs
++++ crates/metadata/src/gpx.rs
+@@ -125 +125 @@
+-                let name = local(e.name().as_ref()).to_vec();
++                let name = local(e.name().as_ref().as_bytes()).to_vec();
+@@ -146 +146 @@
+-                            match local(a.key.as_ref()) {
++                            match local(a.key.as_ref().as_bytes()) {
+@@ -148,2 +148 @@
+-                                    let v = a
+-                                        .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
++                                    let v = a.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+@@ -154,2 +153 @@
+-                                    let v = a
+-                                        .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
++                                    let v = a.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+@@ -176,2 +174,2 @@
+-            Event::Text(t) => text.push_str(&t.decode().map_err(|e| GpxError::Xml(e.to_string()))?),
+-            Event::CData(t) => text.push_str(&String::from_utf8_lossy(&t)),
++            Event::Text(t) => text.push_str(t.as_ref()),
++            Event::CData(t) => text.push_str(t.as_ref()),
+@@ -182 +180 @@
+-                    let name = r.decode().map_err(|e| GpxError::Xml(e.to_string()))?;
++                    let name = r.as_ref();
+--- crates/metadata/src/xmp.rs
++++ crates/metadata/src/xmp.rs
+@@ -485,2 +485,2 @@
+-                    let k = String::from_utf8_lossy(a.key.as_ref()).into_owned();
+-                    let v = unescape_attr(&String::from_utf8_lossy(&a.value));
++                    let k = a.key.as_ref().to_owned();
++                    let v = unescape_attr(a.value.as_ref());
+@@ -497 +497 @@
+-                let name = canonical_name(&String::from_utf8_lossy(e.name().as_ref()), &scopes, extra, &mut opaque_budget)?;
++                let name = canonical_name(e.name().as_ref(), &scopes, extra, &mut opaque_budget)?;
+@@ -522 +522 @@
+-                    top.text.push_str(&t.decode().map_err(|e| XmpError::Xml(e.to_string()))?);
++                    top.text.push_str(t.as_ref());
+@@ -527 +527 @@
+-                    top.text.push_str(&String::from_utf8_lossy(&t));
++                    top.text.push_str(t.as_ref());
+@@ -531 +531 @@
+-                let name = String::from_utf8_lossy(&r).into_owned();
++                let name = r.as_ref().to_owned();
+--- crates/metadata/src/xmp_merge.rs
++++ crates/metadata/src/xmp_merge.rs
+@@ -132 +132 @@
+-                    let k = String::from_utf8_lossy(a.key.as_ref()).into_owned();
++                    let k = a.key.as_ref().to_owned();
+@@ -138 +138 @@
+-                    let v = String::from_utf8_lossy(&a.value).into_owned();
++                    let v = a.value.as_ref().to_owned();
+@@ -148 +148 @@
+-                let raw_name = String::from_utf8_lossy(e.name().as_ref()).into_owned();
++                let raw_name = e.name().as_ref().to_owned();

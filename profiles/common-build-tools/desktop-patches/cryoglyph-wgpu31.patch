@@ -1,0 +1,122 @@
+Use optional vertex layouts and one upload path for new and existing glyph buffers.
+
+--- src/text_atlas.rs
++++ src/text_atlas.rs
+@@ -49,6 +49,7 @@
+             format: kind.texture_format(),
+             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         let texture_view = texture.create_view(&TextureViewDescriptor::default());
+@@ -139,6 +140,7 @@
+             format: self.kind.texture_format(),
+             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+ 
+         // Re-upload glyphs
+--- src/cache.rs
++++ src/cache.rs
+@@ -22,7 +22,7 @@
+ struct Inner {
+     sampler: Sampler,
+     shader: ShaderModule,
+-    vertex_buffers: [wgpu::VertexBufferLayout<'static>; 1],
++    vertex_buffers: [Option<wgpu::VertexBufferLayout<'static>>; 1],
+     atlas_layout: BindGroupLayout,
+     uniforms_layout: BindGroupLayout,
+     pipeline_layout: PipelineLayout,
+@@ -145,7 +145,7 @@
+         Self(Arc::new(Inner {
+             sampler,
+             shader,
+-            vertex_buffers: [vertex_buffer_layout],
++            vertex_buffers: [Some(vertex_buffer_layout)],
+             uniforms_layout,
+             atlas_layout,
+             pipeline_layout,
+--- src/text_render.rs
++++ src/text_render.rs
+@@ -287,32 +287,26 @@
+             )
+         };
+ 
+-        if self.vertex_buffer_size >= vertices_raw.len() as u64 {
+-            self.staging_belt
+-                .write_buffer(
+-                    encoder,
+-                    &self.vertex_buffer,
+-                    0,
+-                    NonZeroU64::new(vertices_raw.len() as u64).expect("Non-empty vertices"),
+-                )
+-                .copy_from_slice(vertices_raw);
+-        } else {
++        if self.vertex_buffer_size < vertices_raw.len() as u64 {
+             self.vertex_buffer.destroy();
+-
+-            let (buffer, buffer_size) = create_oversized_buffer(
+-                device,
+-                Some("glyphon vertices"),
+-                vertices_raw,
+-                BufferUsages::VERTEX | BufferUsages::COPY_DST,
+-            );
+-
+-            self.vertex_buffer = buffer;
+-            self.vertex_buffer_size = buffer_size;
+-
++            self.vertex_buffer_size = next_copy_buffer_size(vertices_raw.len() as u64);
++            self.vertex_buffer = device.create_buffer(&BufferDescriptor {
++                label: Some("glyphon vertices"),
++                size: self.vertex_buffer_size,
++                usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
++                mapped_at_creation: false,
++            });
+             self.staging_belt.finish();
+-            self.staging_belt = StagingBelt::new(device.clone(), buffer_size);
+-        }
+-
++            self.staging_belt = StagingBelt::new(device.clone(), self.vertex_buffer_size);
++        }
++        self.staging_belt
++            .write_buffer(
++                encoder,
++                &self.vertex_buffer,
++                0,
++                NonZeroU64::new(vertices_raw.len() as u64).expect("Non-empty vertices"),
++            )
++            .copy_from_slice(vertices_raw);
+         self.staging_belt.finish();
+ 
+         Ok(())
+@@ -382,28 +376,6 @@
+     ((size.next_power_of_two() + align_mask) & !align_mask).max(COPY_BUFFER_ALIGNMENT)
+ }
+ 
+-fn create_oversized_buffer(
+-    device: &Device,
+-    label: Option<&str>,
+-    contents: &[u8],
+-    usage: BufferUsages,
+-) -> (Buffer, u64) {
+-    let size = next_copy_buffer_size(contents.len() as u64);
+-    let buffer = device.create_buffer(&BufferDescriptor {
+-        label,
+-        size,
+-        usage,
+-        mapped_at_creation: true,
+-    });
+-    buffer
+-        .slice(..)
+-        .get_mapped_range_mut()
+-        .slice(..contents.len())
+-        .copy_from_slice(contents);
+-    buffer.unmap();
+-    (buffer, size)
+-}
+-
+ fn zero_depth(_: usize) -> f32 {
+     0f32
+ }
