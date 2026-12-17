@@ -8,6 +8,8 @@
 # used by parallel/spirv-tools/Makefile
 # used by graphics/shaderc/Makefile
 
+# Match the loader and its headers. The other components select their own release.
+VULKAN_LOADER_SDK_VERSION=	1.4.370.0
 SDK_VERSION=	1.4.357.0
 MASTER_SITES=	${MASTER_SITE_GITHUB:=KhronosGroup/}
 GITHUB_TAG=	vulkan-sdk-${SDK_VERSION}

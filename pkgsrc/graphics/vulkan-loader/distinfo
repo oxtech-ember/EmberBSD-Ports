@@ -1,11 +1,11 @@
 $NetBSD$
 
-BLAKE2s (vulkan-loader-1.4.363.0.tar.gz) = bab49813eba5277429b5927381762c9022ceb905ad6ad53afe1ff3de00aebaeb
-SHA512 (vulkan-loader-1.4.363.0.tar.gz) = dc1884b0af24b94c974aa4526e3534625a187effe21088adfebeda94179ebe5ee789e7839765f20a1b1a460aa05a64bf1247310dc5649e61ba90dcb8647915b9
-Size (vulkan-loader-1.4.363.0.tar.gz) = 1866201 bytes
+BLAKE2s (vulkan-loader-1.4.370.0.tar.gz) = 86e296e0d4722ef81c0a0c0ef55961c435fac43c76da170b8f672b5e1165a4bf
+SHA512 (vulkan-loader-1.4.370.0.tar.gz) = 9269ff01cb3cdb0a8db1794da55ca27906275bacb955b1164f5fe1ffe07ddc3e4286d820626fcda517673ec1cd8cff59b9c837ed85b16d5c4cc974d320113949
+Size (vulkan-loader-1.4.370.0.tar.gz) = 1864861 bytes
 SHA1 (patch-CMakeLists.txt) = 0dac09e541961752fec68e208587ade30c797b15
 SHA1 (patch-loader_CMakeLists.txt) = 9251e891cb3d71a8aaeb056e07a32ade9eaf25e4
-SHA1 (patch-loader_loader.c) = 2979c9f536afab5c574c4bf2cbc968970c8b9fce
-SHA1 (patch-loader_loader.h) = a87021196787caef39ffd838ea9f81cddd56d11e
-SHA1 (patch-loader_loader__environment.c) = 13b7c1ec84f17c332faafaf5bfe7d75ca0ea79f6
-SHA1 (patch-loader_settings.c) = e21a89127be5158b322b94a28e3c9a8be3214d3c
+SHA1 (patch-loader_loader.c) = 779bcb77fa3e95bb5d955fe1cd6ec011d0f023a7
+SHA1 (patch-loader_loader.h) = c6972e13bd8e43a485cf6e0323860948c3e9d469
+SHA1 (patch-loader_loader__environment.c) = f4524e93613e138a216aab9c19a091c95ad4fdde
+SHA1 (patch-loader_settings.c) = 0ee576a58ff73e0c279e8338ba0ad7b9b4be3dbd

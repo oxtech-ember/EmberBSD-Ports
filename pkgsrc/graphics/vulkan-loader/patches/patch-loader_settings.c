@@ -5,7 +5,7 @@ Use the installed Darwin package directories when looking for Vulkan settings.
 
 --- loader/settings.c.orig
 +++ loader/settings.c
-@@ -474,6 +474,25 @@
+@@ -486,6 +486,25 @@
      return VK_ERROR_INITIALIZATION_FAILED;
  }
  
@@ -31,7 +31,7 @@ Use the installed Darwin package directories when looking for Vulkan settings.
  // Follow the logic of read_data_files_in_search_paths but only look for "/vulkan/loader_settings.d/" VK_LOADER_SETTINGS_FILENAME
  VkResult get_unix_settings_path(const struct loader_instance* inst, char** settings_file_path) {
      // First, get XDG env-vars we use. Don't need to worry about free'ing because on linux getenv is non-allocating
-@@ -484,13 +503,15 @@
+@@ -496,13 +515,15 @@
  
      // Use fallback directories for xdg_config_dirs and xdg_data_dirs if they are NULL.
  #if !defined(__Fuchsia__) && !defined(__QNX__)
@@ -49,7 +49,7 @@ Use the installed Darwin package directories when looking for Vulkan settings.
          xdg_data_dirs = FALLBACK_DATA_DIRS;
      }
  #endif
-@@ -526,14 +547,14 @@
+@@ -538,14 +559,14 @@
          }
      }
  
@@ -57,7 +57,7 @@ Use the installed Darwin package directories when looking for Vulkan settings.
 -                                        settings_file_path);
 +    res = check_settings_directories(inst, xdg_config_dirs, "/" VULKAN_DIR "/loader_settings.d/" VK_LOADER_SETTINGS_FILENAME,
 +                                        settings_file_path, default_config);
-     if (res == VK_SUCCESS) {
+     if (res == VK_SUCCESS || res == VK_ERROR_OUT_OF_HOST_MEMORY) {
          return res;
      }
  
@@ -65,10 +65,10 @@ Use the installed Darwin package directories when looking for Vulkan settings.
 -                                        settings_file_path);
 +    res = check_settings_directories(inst, SYSCONFDIR, "/" VULKAN_DIR "/loader_settings.d/" VK_LOADER_SETTINGS_FILENAME,
 +                                        settings_file_path, true);
-     if (res == VK_SUCCESS) {
+     if (res == VK_SUCCESS || res == VK_ERROR_OUT_OF_HOST_MEMORY) {
          return res;
      }
-@@ -545,8 +566,8 @@
+@@ -557,8 +578,8 @@
          return res;
      }
  #endif
@@ -76,6 +76,6 @@ Use the installed Darwin package directories when looking for Vulkan settings.
 -                                        settings_file_path);
 +    res = check_settings_directories(inst, xdg_data_dirs, "/" VULKAN_DIR "/loader_settings.d/" VK_LOADER_SETTINGS_FILENAME,
 +                                        settings_file_path, default_data);
-     if (res == VK_SUCCESS) {
+     if (res == VK_SUCCESS || res == VK_ERROR_OUT_OF_HOST_MEMORY) {
          return res;
      }

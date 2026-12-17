@@ -2,8 +2,7 @@
 
 .include "Makefile.common"
 
-# These components use the current Vulkan SDK; other family recipes keep their pins.
-SDK_VERSION=	1.4.363.0
+SDK_VERSION=	${VULKAN_LOADER_SDK_VERSION}
 
 DISTNAME=	vulkan-headers-${SDK_VERSION}
 CATEGORIES=	graphics
@@ -39,8 +38,5 @@ CMAKE_CONFIGURE_ARGS+=	-DVULKAN_HEADERS_ENABLE_TESTS=OFF
 .include "../../x11/libX11/buildlink3.mk"
 .include "../../x11/libXrandr/buildlink3.mk"
 .include "../../x11/libxcb/buildlink3.mk"
-.endif
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
 .endif
 .include "../../mk/bsd.pkg.mk"

@@ -2,11 +2,9 @@
 
 .include "../../graphics/vulkan-headers/Makefile.common"
 
-# These components use the current Vulkan SDK; other family recipes keep their pins.
-SDK_VERSION=	1.4.363.0
+SDK_VERSION=	${VULKAN_LOADER_SDK_VERSION}
 
 DISTNAME=	vulkan-loader-${SDK_VERSION}
-PKGREVISION=	1
 CATEGORIES=	graphics
 GITHUB_PROJECT=	Vulkan-Loader
 EXTRACT_USING=	bsdtar
@@ -40,7 +38,6 @@ PKGCONFIG_OVERRIDE+=	loader/vulkan.pc.in
 PLIST_VARS+=	darwin elf
 .if ${OPSYS} == "Darwin"
 PLIST.darwin=	yes
-PKGREVISION=	2
 CMAKE_CONFIGURE_ARGS+=	-DLOADER_BUILD_FRAMEWORK=OFF
 .else
 PLIST.elf=	yes
@@ -55,9 +52,5 @@ BUILDLINK_API_DEPENDS.vulkan-headers+=	vulkan-headers>=${SDK_VERSION}
 .include "../../x11/libXext/buildlink3.mk"
 .include "../../mk/dlopen.buildlink3.mk"
 .include "../../mk/pthread.buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	2	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

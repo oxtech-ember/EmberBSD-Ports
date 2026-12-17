@@ -5,7 +5,7 @@ Resolve built-in Darwin search directories from the installed library.
 
 --- loader/loader.c.orig
 +++ loader/loader.c
-@@ -3322,8 +3322,13 @@
+@@ -2755,8 +2755,13 @@
  }
  
  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) - no safer ordering for these two path string parameters
@@ -13,13 +13,13 @@ Resolve built-in Darwin search directories from the installed library.
 +VkResult copy_search_paths(const struct loader_instance *inst, const char *cur_path, const char *relative_path,
 +                           size_t relative_path_size, struct loader_string_list *search_paths, bool configured) {
 +#else
- VkResult copy_data_file_info(const struct loader_instance *inst, const char *cur_path, const char *relative_path,
-                              size_t relative_path_size, struct loader_string_list *search_paths) {
+ VkResult copy_data_file_info(const struct loader_instance* inst, const char* cur_path, const char* relative_path,
+                              size_t relative_path_size, struct loader_string_list* search_paths) {
 +#endif
      if (NULL != cur_path) {
          uint32_t start = 0;
          uint32_t stop = 0;
-@@ -3336,7 +3341,31 @@
+@@ -2769,7 +2774,31 @@
              while (cur_path[stop] != PATH_SEPARATOR && cur_path[stop] != '\0') {
                  stop++;
              }
@@ -52,7 +52,7 @@ Resolve built-in Darwin search directories from the installed library.
              if (s) {
                  // space enough for base path, relative path, path separator, and null terminator
                  size_t new_str_len = s + relative_path_size + 2;
-@@ -3345,7 +3374,7 @@
+@@ -2778,7 +2807,7 @@
                  if (NULL == new_str) {
                      return VK_ERROR_OUT_OF_HOST_MEMORY;
                  }
@@ -61,10 +61,11 @@ Resolve built-in Darwin search directories from the installed library.
                  new_str[s] = '\0';
  
                  // If this is a specific JSON file, just add it and don't add any
-@@ -3374,6 +3403,13 @@
+@@ -2807,6 +2836,14 @@
      }
      return VK_SUCCESS;
  }
++
 +
 +#if defined(__APPLE__)
 +VkResult copy_data_file_info(const struct loader_instance *inst, const char *cur_path, const char *relative_path,
@@ -74,9 +75,9 @@ Resolve built-in Darwin search directories from the installed library.
 +#endif
  
  // If the file found is a manifest file name, add it to the end of out_files manifest list.
- VkResult add_if_manifest_file(const struct loader_instance *inst, const char *file_name, struct loader_string_list *out_files) {
-@@ -3541,7 +3577,8 @@
-     char *xdg_config_dirs = loader_secure_getenv("XDG_CONFIG_DIRS", inst);
+ VkResult add_if_manifest_file(const struct loader_instance* inst, const char* file_name, struct loader_string_list* out_files) {
+@@ -2993,7 +3030,8 @@
+     char* xdg_config_dirs = loader_secure_getenv("XDG_CONFIG_DIRS", inst);
  
  #if !defined(__Fuchsia__) && !defined(__QNX__)
 -    if (NULL == xdg_config_dirs || '\0' == xdg_config_dirs[0]) {
@@ -85,8 +86,8 @@ Resolve built-in Darwin search directories from the installed library.
          xdg_config_dirs = FALLBACK_CONFIG_DIRS;
      }
  #endif
-@@ -3550,7 +3587,8 @@
-     char *xdg_data_dirs = loader_secure_getenv("XDG_DATA_DIRS", inst);
+@@ -3002,7 +3040,8 @@
+     char* xdg_data_dirs = loader_secure_getenv("XDG_DATA_DIRS", inst);
  
  #if !defined(__Fuchsia__) && !defined(__QNX__)
 -    if (NULL == xdg_data_dirs || '\0' == xdg_data_dirs[0]) {
@@ -95,7 +96,7 @@ Resolve built-in Darwin search directories from the installed library.
          xdg_data_dirs = FALLBACK_DATA_DIRS;
      }
  #endif
-@@ -3758,11 +3796,11 @@
+@@ -3224,11 +3263,11 @@
                          goto out;
                      }
                  }
@@ -109,7 +110,7 @@ Resolve built-in Darwin search directories from the installed library.
                  if (VK_SUCCESS != vk_result) {
                      goto out;
                  }
-@@ -3780,7 +3818,7 @@
+@@ -3246,7 +3285,7 @@
                          goto out;
                      }
                  }
