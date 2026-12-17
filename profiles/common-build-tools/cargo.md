@@ -141,6 +141,9 @@ Keep the release Git revisions pinned. Supply the resolved files under
 `LOCKS/NAME/Cargo.lock`, with the same case as the source archive.
 
 Run [artcraft-inputs.py](../../scripts/artcraft-inputs.py) with the SDK Python.
+Set `EMBERBSD_SDK_SOURCE` to the absolute path of the SDK source tree.
+The generator reads each archive in blocks and calculates its digests in one pass.
+The SDK selects the number of parallel readers. Set `CROSS_JOBS` to override it.
 Use `--distdir DISTDIR --locks LOCKS --output PKGDIR DISTNAME ...`.
 For one package, use its recipe directory and one source name, for example
 `OpenCADStudio-2026.51`. For the ICU4X generator, pass `--suffix .crate`.

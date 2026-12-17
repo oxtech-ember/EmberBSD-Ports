@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
 """Test patch updates and multiple revisions of one Cargo workspace."""
+import hashlib
 from io import BytesIO
 from pathlib import Path
 import runpy
@@ -14,6 +15,17 @@ GEN = runpy.run_path(Path(__file__).resolve().parents[1] / 'artcraft-inputs.py')
 
 
 class CraftInputs(unittest.TestCase):
+    def test_archive_digests_and_cargo_identity(self):
+        data = bytes(range(256)) * 4096 + b'tail'
+        expected = hashlib.sha256(data).hexdigest()
+        rows = (f'BLAKE2s (a.crate) = {hashlib.blake2s(data).hexdigest()}',
+                f'SHA512 (a.crate) = {hashlib.sha512(data).hexdigest()}',
+                f'Size (a.crate) = {len(data)} bytes')
+        for checksum in (None, expected):
+            self.assertEqual(GEN['archive_digests'](BytesIO(data), 'a.crate', checksum), rows)
+        with self.assertRaisesRegex(ValueError, 'Cargo checksum mismatch: a.crate'):
+            GEN['archive_digests'](BytesIO(data[:-1]), 'a.crate', expected)
+
     def setUp(self):
         context = tempfile.TemporaryDirectory()
         self.addCleanup(context.cleanup)

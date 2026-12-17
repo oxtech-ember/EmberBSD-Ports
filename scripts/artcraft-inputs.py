@@ -5,9 +5,12 @@
 
 import argparse
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import os
 from pathlib import Path
 import re
+import sys
 import tarfile
 import tomllib
 
@@ -126,6 +129,47 @@ def refresh_patches(recipe):
         path.write_text('\n'.join(updated) + '\n')
 
 
+def archive_digests(stream, name, expected):
+    """Read a bounded block once for all required archive digests."""
+    blake = hashlib.blake2s()
+    sha512 = hashlib.sha512()
+    cargo = hashlib.sha256() if expected else None
+    size = 0
+    while block := stream.read(1024 * 1024):
+        size += len(block)
+        blake.update(block)
+        sha512.update(block)
+        if cargo is not None:
+            cargo.update(block)
+    if cargo is not None and cargo.hexdigest() != expected:
+        raise ValueError('Cargo checksum mismatch: ' + name)
+    return (f'BLAKE2s ({name}) = {blake.hexdigest()}',
+            f'SHA512 ({name}) = {sha512.hexdigest()}',
+            f'Size ({name}) = {size} bytes')
+
+
+def archive_rows(distdir, checksums):
+    """Use the SDK job budget and emit results in archive name order."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pkgsrc/lang/llvm/files'))
+    import sdk_source
+    sdk_source.load_sdk([])
+    from emberbsd_sdk.cpu_capacity import resolve_jobs
+    from emberbsd_sdk.paths import open_regular, verify_stable
+
+    def inspect(name):
+        path = distdir / name
+        stream, before = open_regular(path)
+        with stream:
+            rows = archive_digests(stream, name, checksums[name])
+        verify_stable(path, before)
+        return rows
+
+    jobs = resolve_jobs(os.environ.get('CROSS_JOBS'), option='CROSS_JOBS')
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for rows in pool.map(inspect, sorted(checksums)):
+            yield from rows
+
+
 def write_catalog(root, distdir, releases, locks, suffix='.tar.gz'):
     checksums, users, sources, settings = index(distdir, releases, locks, suffix)
     groups = defaultdict(list)
@@ -148,14 +192,7 @@ def write_catalog(root, distdir, releases, locks, suffix='.tar.gz'):
         if conditional:
             lines.append('.endif')
         lines.append('')
-    info = ['$NetBSD$', '']
-    for name, expected in sorted(checksums.items()):
-        data = (distdir / name).read_bytes()
-        if expected and hashlib.sha256(data).hexdigest() != expected:
-            raise ValueError('Cargo checksum mismatch: ' + name)
-        info += [f'BLAKE2s ({name}) = {hashlib.blake2s(data).hexdigest()}',
-                 f'SHA512 ({name}) = {hashlib.sha512(data).hexdigest()}',
-                 f'Size ({name}) = {len(data)} bytes']
+    info = ['$NetBSD$', '', *archive_rows(distdir, checksums)]
     shared = len(releases) > 1
     info.extend(patch_checksums(patch_inputs(root, releases)))
     (root / ('artcraft-lock.mk' if shared else 'cargo-depends.mk')).write_text('\n'.join(lines))
