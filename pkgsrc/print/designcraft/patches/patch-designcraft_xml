@@ -1,0 +1,15 @@
+$NetBSD$
+
+Read the UTF-8 document type as bytes with quick-xml 0.42.
+
+--- crates/images/src/lib.rs
++++ crates/images/src/lib.rs
+@@ -284,7 +284,7 @@
+             Event::DocType(doctype) => {
+                 // A '[' inside a quoted external identifier is not an internal subset.
+                 let mut quote = None;
+-                for &byte in &doctype[..] {
++                for byte in doctype.bytes() {
+                     match (quote, byte) {
+                         (Some(q), b) if b == q => quote = None,
+                         (None, b'\'' | b'"') => quote = Some(byte),

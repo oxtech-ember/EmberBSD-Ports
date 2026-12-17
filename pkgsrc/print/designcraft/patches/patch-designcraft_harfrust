@@ -1,0 +1,176 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/fonts/src/lib.rs
++++ crates/fonts/src/lib.rs
+@@ -25,7 +25,7 @@
+ };
+ pub use group::{FamilyInfo, FontGroup, sort_for_menu};
+ pub use harfrust::Feature;
+-use harfrust::{Direction, Language, ShapeOptions, Tag, UnicodeBuffer};
++use harfrust::{Buffer, Direction, Language, ShapeOptions, ShaperFont, Tag};
+ pub use kind::{FaceKind, FontClass, FontFormat, classify, panose_distance};
+ pub use kurbo::BezPath;
+ use skrifa::MetadataProvider;
+@@ -224,25 +224,25 @@
+     let mut out = Vec::with_capacity(text.len());
+     let features = script_features(features, script);
+     let features = &features[..];
+-    let shaped = face.hb().map(|hb| {
+-        let shaper = face.shaper.shaper(&hb).instance(face.instance.as_ref()).build();
+-        let mut buf = UnicodeBuffer::new();
++    let shaped = face.hb().and_then(|font| {
++        let shaper = ShaperFont::new(font);
++        let mut buf = Buffer::new();
+         for (i, c) in text.char_indices() {
+-            buf.add(map(c), i as u32);
++            buf.push(map(c) as u32, i as u32);
+         }
+         buf.set_pre_context(context.before);
+         buf.set_post_context(context.after);
+         if let Ok(script) = script.short_name().parse() {
+-            buf.set_script(script);
++            buf.set_script(Some(script));
+         }
+         if let Some(language) = context.language.and_then(|t| t.parse::<Language>().ok()) {
+-            buf.set_language(language);
++            buf.set_language(Some(language));
+         }
+         buf.set_flags(harfrust::BufferFlags::PRODUCE_SAFE_TO_INSERT_TATWEEL);
+         buf.guess_segment_properties();
+         buf.set_direction(if rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+-        let gb = shaper.shape(buf, ShapeOptions::new().features(features));
+-        for (info, pos) in gb.glyph_infos().iter().zip(gb.glyph_positions()) {
++        harfrust::shape(&shaper, &mut buf, ShapeOptions::new().features(features)).ok()?;
++        for (info, pos) in buf.glyph_infos().iter().zip(buf.glyph_positions()) {
+             out.push(ShapedGlyph {
+                 gid: info.glyph_id,
+                 cluster: info.cluster as usize,
+@@ -254,6 +254,7 @@
+                 rtl,
+             });
+         }
++        Some(())
+     });
+     if shaped.is_none()
+         && let Some(f) = face.skrifa()
+@@ -283,24 +284,25 @@
+ /// `features` turn them on. Advances and origins are the face's vertical metrics
+ /// ([`FontFace::v_advance`], [`FontFace::v_origin`]).
+ pub fn shape_vertical(face: &FontFace, text: &str, features: &[Feature], map: impl Fn(char) -> char, context: ShapeContext<'_>) -> Vec<ShapedGlyph> {
+-    let mut funcs = vertical::VerticalFuncs { face, metrics: vertical::VMetrics::new(face) };
++    let funcs = vertical::VerticalFuncs { face, metrics: vertical::VMetrics::new(face) };
+     let mut out = Vec::with_capacity(text.len());
+     let mut origins = Vec::with_capacity(text.len());
+-    let shaped = face.hb().map(|hb| {
+-        let shaper = face.shaper.shaper(&hb).instance(face.instance.as_ref()).build();
+-        let mut buf = UnicodeBuffer::new();
++    let shaped = face.hb().and_then(|font| {
++        let shaper = ShaperFont::new(font);
++        let mut buf = Buffer::new();
+         for (i, c) in text.char_indices() {
+-            buf.add(map(c), i as u32);
++            buf.push(map(c) as u32, i as u32);
+         }
+         buf.set_pre_context(context.before);
+         buf.set_post_context(context.after);
+         if let Some(language) = context.language.and_then(|t| t.parse::<Language>().ok()) {
+-            buf.set_language(language);
++            buf.set_language(Some(language));
+         }
+         buf.guess_segment_properties();
+         buf.set_direction(Direction::TopToBottom);
+-        let gb = shaper.shape(buf, ShapeOptions::new().features(features).font_funcs(Some(&mut funcs)));
+-        for (info, pos) in gb.glyph_infos().iter().zip(gb.glyph_positions()) {
++        let vertical_shaper = shaper.with_font_funcs(Some(&funcs));
++        harfrust::shape(&vertical_shaper, &mut buf, ShapeOptions::new().features(features)).ok()?;
++        for (info, pos) in buf.glyph_infos().iter().zip(buf.glyph_positions()) {
+             out.push(ShapedGlyph {
+                 gid: info.glyph_id,
+                 cluster: info.cluster as usize,
+@@ -312,6 +314,7 @@
+                 rtl: false,
+             });
+         }
++        Some(())
+     });
+     if shaped.is_none()
+         && let Some(f) = face.skrifa()
+--- crates/fonts/src/fontdb/face.rs
++++ crates/fonts/src/fontdb/face.rs
+@@ -99,12 +99,12 @@
+     /// baseline offsets.
+     pub cap_height: f64,
+     pub x_height: f64,
+-    pub shaper: harfrust::ShaperData,
++    pub font: Option<harfrust::Font>,
+     /// Variable fonts: the named instance's axis settings (user units; empty = default instance),
+     /// the normalised location and the shaper's view of it.
+     pub coords: Vec<([u8; 4], f32)>,
+     location: Location,
+-    pub instance: Option<harfrust::ShaperInstance>,
++
+     /// Basic Multilingual Plane coverage bitset, built on first use.
+     bmp: std::sync::OnceLock<Box<[u64]>>,
+     /// The ideographic em box, read on first use.
+@@ -153,8 +153,8 @@
+         })
+     }
+ 
+-    pub fn hb(&self) -> Option<harfrust::FontRef<'_>> {
+-        harfrust::FontRef::from_index(self.data(), self.index).ok()
++    pub fn hb(&self) -> Option<&harfrust::Font> {
++        self.font.as_ref()
+     }
+ 
+     /// Where in the design space glyphs, metrics and outlines come from.
+@@ -411,10 +411,13 @@
+     let upem = m.units_per_em.max(1) as f64;
+     let a = f.attributes();
+     let wws = wws_names(&f, &family, &style);
+-    let hb = harfrust::FontRef::from_index(data, index).ok()?;
+-    let shaper = harfrust::ShaperData::new(&hb);
+-    let instance = (!coords.is_empty())
+-        .then(|| harfrust::ShaperInstance::from_variations(&hb, settings.iter().map(|(t, v)| harfrust::Variation { tag: *t, value: *v })));
++    let font_bytes: Arc<dyn AsRef<[u8]> + Send + Sync> = match &bytes {
++        FontBytes::Static(data) => Arc::new(*data),
++        FontBytes::Owned(data) => data.clone(),
++    };
++    let font = harfrust::Font::new(font_bytes, index).map(|base| {
++        base.instance_builder().normalized_coords(location.coords().iter().copied()).build()
++    });
+     let axis = |tag: &[u8; 4]| coords.iter().find(|(t, _)| t == tag).map(|(_, v)| *v);
+     let weight = axis(b"wght").unwrap_or(if coords.is_empty() { a.weight.value() } else { style_weight(&style) });
+     let italic = axis(b"ital")
+@@ -443,10 +446,9 @@
+         x_height: plausible(m.x_height.map(f64::from), upem)
+             .or_else(|| measured_top(&f, (&location).into(), &['x', 'z', 'v'], upem))
+             .unwrap_or(m.ascent as f64 * 0.5),
+-        shaper,
++        font,
+         coords,
+         location,
+-        instance,
+         source,
+         bytes,
+         index,
+--- crates/fonts/src/vertical.rs
++++ crates/fonts/src/vertical.rs
+@@ -145,13 +145,13 @@
+     }
+ }
+ 
+-impl harfrust::font::FontFuncs for VerticalFuncs<'_> {
+-    fn advance_height(&mut self, _: &harfrust::font::BuiltinFontFuncs, glyph: harfrust::GlyphId) -> i32 {
++impl harfrust::FontFuncs for VerticalFuncs<'_> {
++    fn glyph_v_advance(&self, _: &harfrust::ShaperFont, glyph: harfrust::GlyphId) -> i32 {
+         // The shaper's y axis points up: advancing down the line is negative.
+         -(self.metrics.advance(GlyphId::new(glyph.to_u32())).round() as i32)
+     }
+ 
+-    fn vertical_origin(&mut self, _: &harfrust::font::BuiltinFontFuncs, glyph: harfrust::GlyphId) -> (i32, i32) {
++    fn glyph_v_origin(&self, _: &harfrust::ShaperFont, glyph: harfrust::GlyphId) -> (i32, i32) {
+         self.origin(glyph.to_u32())
+     }
+ }

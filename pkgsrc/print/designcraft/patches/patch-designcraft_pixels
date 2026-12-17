@@ -1,0 +1,93 @@
+$NetBSD$
+
+Pass premultiplied pixels to Vello without a second allocation.
+
+--- crates/render/src/color.rs
++++ crates/render/src/color.rs
+@@ -130,3 +130,3 @@
+     let part = plate_pixels(&part, &table, plate);
+-    Some((std::sync::Arc::new(vello_cpu::Pixmap::from_parts(part, x1 - x0, y1 - y0)), (x0, y0)))
++    Some((std::sync::Arc::new(vello_cpu::Pixmap::from_premultiplied(part, x1 - x0, y1 - y0)), (x0, y0)))
+ }
+@@ -191,3 +191,3 @@
+     let data = plate_pixels(pm.data(), &table, plate);
+-    let out = std::sync::Arc::new(vello_cpu::Pixmap::from_parts(data, pm.width(), pm.height()));
++    let out = std::sync::Arc::new(vello_cpu::Pixmap::from_premultiplied(data, pm.width(), pm.height()));
+     let bytes = plate_bytes(pm.width(), pm.height());
+@@ -407,3 +407,3 @@
+             .collect();
+-        std::sync::Arc::new(vello_cpu::Pixmap::from_parts(data, w, h))
++        std::sync::Arc::new(vello_cpu::Pixmap::from_premultiplied(data, w, h))
+     }
+--- crates/render/src/colorize.rs
++++ crates/render/src/colorize.rs
+@@ -134,3 +134,3 @@
+         .collect();
+-    let out = Arc::new(Pixmap::from_parts(data, pm.width(), pm.height()));
++    let out = Arc::new(Pixmap::from_premultiplied(data, pm.width(), pm.height()));
+     let bytes = (pm.width() as usize).saturating_mul(pm.height() as usize).saturating_mul(8);
+--- crates/render/src/decode.rs
++++ crates/render/src/decode.rs
+@@ -73,3 +73,3 @@
+         let (px, w, h) = designcraft_images::render_svg(bytes, VECTOR_SIDE)?;
+-        return Some(Pixmap::from_parts(premul_pixels(px), w.min(u16::MAX as u32) as u16, h.min(u16::MAX as u32) as u16));
++        return Some(Pixmap::from_premultiplied(premul_pixels(px), w.min(u16::MAX as u32) as u16, h.min(u16::MAX as u32) as u16));
+     }
+@@ -93,3 +93,3 @@
+     px.truncate(w as usize * h as usize * 4);
+-    Some(Pixmap::from_parts(premultiply(px), w as u16, h as u16))
++    Some(Pixmap::from_premultiplied(premultiply(px), w as u16, h as u16))
+ }
+@@ -140,3 +140,3 @@
+     }
+-    Pixmap::from_parts(out, nw as u16, nh as u16)
++    Pixmap::from_premultiplied(out, nw as u16, nh as u16)
+ }
+--- crates/render/src/fx.rs
++++ crates/render/src/fx.rs
+@@ -948,3 +948,3 @@
+     let data = alpha.into_iter().map(|a| vello_cpu::color::PremulRgba8 { r: a, g: a, b: a, a }).collect();
+-    vello_cpu::Pixmap::from_parts(data, pm.width(), pm.height())
++    vello_cpu::Pixmap::from_premultiplied(data, pm.width(), pm.height())
+ }
+@@ -1022,3 +1022,3 @@
+     }
+-    vello_cpu::Pixmap::from_parts(data, pm.width(), pm.height())
++    vello_cpu::Pixmap::from_premultiplied(data, pm.width(), pm.height())
+ }
+@@ -1147,3 +1147,3 @@
+         let half = vello_cpu::color::PremulRgba8 { r: 128, g: 128, b: 128, a: 128 };
+-        let pm = vello_cpu::Pixmap::from_parts(vec![half; 40 * 40], 40, 40);
++        let pm = vello_cpu::Pixmap::from_premultiplied(vec![half; 40 * 40], 40, 40);
+         let plain = satin_mask(&pm, Vec2::new(3.0, 0.0), false);
+@@ -1180,3 +1180,3 @@
+         let half = vello_cpu::color::PremulRgba8 { r: 128, g: 128, b: 128, a: 128 };
+-        let pm = vello_cpu::Pixmap::from_parts(vec![half; 40 * 40], 40, 40);
++        let pm = vello_cpu::Pixmap::from_premultiplied(vec![half; 40 * 40], 40, 40);
+         let out = erode(&pm, 5.0);
+@@ -1195,3 +1195,3 @@
+         data[20 * 40 + 20] = vello_cpu::color::PremulRgba8 { r: 0, g: 0, b: 0, a: 0 };
+-        let out = erode(&vello_cpu::Pixmap::from_parts(data, 40, 40), 5.0);
++        let out = erode(&vello_cpu::Pixmap::from_premultiplied(data, 40, 40), 5.0);
+         for (x, y) in [(20, 20), (24, 20), (16, 20), (20, 24), (20, 16), (23, 23), (17, 17), (23, 17), (17, 23)] {
+--- crates/render/src/images.rs
++++ crates/render/src/images.rs
+@@ -1267,3 +1267,3 @@
+     let data: Vec<_> = pm.data().chunks_exact(pw).take(h).flat_map(|row| &row[..w]).copied().collect();
+-    Some(Pixmap::from_parts(data, u16::try_from(w).ok()?, u16::try_from(h).ok()?))
++    Some(Pixmap::from_premultiplied(data, u16::try_from(w).ok()?, u16::try_from(h).ok()?))
+ }
+--- crates/render/src/pdf_raster.rs
++++ crates/render/src/pdf_raster.rs
+@@ -124,3 +124,3 @@
+     let data = raster.bytes().as_chunks::<4>().0.iter().map(|c| vello_cpu::color::PremulRgba8 { r: c[0], g: c[1], b: c[2], a: c[3] }).collect();
+-    Pixmap::from_parts(data, raster.width as u16, raster.height as u16)
++    Pixmap::from_premultiplied(data, raster.width as u16, raster.height as u16)
+ }
+--- crates/render/src/proxy.rs
++++ crates/render/src/proxy.rs
+@@ -114,3 +114,3 @@
+     }
+-    Some(Pixmap::from_parts(out, tw as u16, th as u16))
++    Some(Pixmap::from_premultiplied(out, tw as u16, th as u16))
+ }

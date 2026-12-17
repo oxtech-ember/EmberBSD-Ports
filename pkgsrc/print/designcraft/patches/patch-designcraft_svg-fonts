@@ -1,0 +1,138 @@
+$NetBSD$
+
+Keep the application font policy with the shared fontdb resolver.
+
+--- crates/images/src/lib.rs
++++ crates/images/src/lib.rs
+@@ -80,12 +80,10 @@
+     .clone()
+ }
+ 
+-/// usvg options with DesignCraft's font database and family/PostScript fallback policy.
+-fn svg_options() -> usvg::Options<'static> {
++/// usvg options with DesignCraft's default SVG font family.
++fn svg_options() -> usvg::Options {
+     usvg::Options {
+-        fontdb: svg_fontdb(),
+         font_family: "Source Sans 3".into(),
+-        font_resolver: usvg::FontResolver { select_font: select_font(), select_fallback: select_fallback() },
+         ..Default::default()
+     }
+ }
+@@ -99,9 +97,8 @@
+ /// Windows names faces outside the regular/bold/italic quartet (`'Segoe UI Semibold'`, whose
+ /// typographic family is `Segoe UI`), sets the text in that face (the closest to font-weight and
+ /// font-style when the legacy family has several). Families listed before it come first.
+-fn select_font() -> usvg::FontSelectionFn<'static> {
++fn select_font_in_db(font: &usvg::Font, db: &mut Arc<usvg::fontdb::Database>) -> Option<usvg::fontdb::ID> {
+     use usvg::fontdb::{Family, Query, Stretch, Style, Weight};
+-    Box::new(move |font, db| {
+         let fonts = designcraft_fonts::FontDb::global();
+         let spelled = |db: &usvg::fontdb::Database, name: &str| {
+             db.faces().flat_map(|f| &f.families).find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(n, _)| n.clone())
+@@ -207,8 +204,7 @@
+             usvg::FontStretch::ExtraExpanded => Stretch::ExtraExpanded,
+             usvg::FontStretch::UltraExpanded => Stretch::UltraExpanded,
+         };
+-        db.query(&Query { families: &families, weight: Weight(font.weight()), stretch, style: want_style })
+-    })
++    db.query(&Query { families: &families, weight: Weight(font.weight()), stretch, style: want_style })
+ }
+ 
+ /// Is `name` (ignoring case) a legacy family name (name ID 1) or full name (ID 4) of `face`?
+@@ -229,15 +225,33 @@
+ }
+ 
+ /// Characters the chosen fonts lack (Korean, Arabic…) fall back to a shared face that has them.
+-fn select_fallback() -> usvg::FallbackSelectionFn<'static> {
+-    let loaded = usvg::FontResolver::default_fallback_selector();
+-    Box::new(move |c, exclude, db| {
+-        loaded(c, exclude, db).or_else(|| {
+-            let id = add_face(db, designcraft_fonts::FontDb::global().fallback_for(c, 0, None)?)?;
+-            // usvg asks again until we run out: a face it already tried ends the search.
+-            (!exclude.contains(&id)).then_some(id)
+-        })
+-    })
++fn default_fallback(c: char, used: &[usvg::fontdb::ID], db: &usvg::fontdb::Database) -> Option<usvg::fontdb::ID> {
++    let base_id = *used.first()?;
++    let base = db.face(base_id)?;
++    for face in db.faces() {
++        if used.contains(&face.id) {
++            continue;
++        }
++        if base.style != face.style && base.weight != face.weight && base.stretch != face.stretch {
++            continue;
++        }
++        use skrifa::MetadataProvider;
++        let has_char = db.with_face_data(face.id, |data, index| {
++            skrifa::FontRef::from_index(data, index).ok().is_some_and(|font| font.charmap().map(c).is_some())
++        }).unwrap_or(false);
++        if !has_char {
++            continue;
++        }
++        let base_family = base.families.iter().find(|f| f.1 == usvg::fontdb::Language::English_UnitedStates).unwrap_or(&base.families[0]);
++        let new_family = face.families.iter().find(|f| f.1 == usvg::fontdb::Language::English_UnitedStates).unwrap_or(&base.families[0]);
++        log::warn!("Fallback from {} to {}.", base_family.0, new_family.0);
++        return Some(face.id);
++    }
++    None
++}
++
++fn select_design_fallback(c: char, _: &usvg::Font, used: &[usvg::fontdb::ID], db: &mut Arc<usvg::fontdb::Database>) -> Option<usvg::fontdb::ID> {
++    default_fallback(c, used, db).or_else(|| add_face(db, designcraft_fonts::FontDb::global().fallback_for(c, 0, None)?))
+ }
+ 
+ /// A shared face's bytes, handed to usvg without a copy.
+@@ -314,9 +328,10 @@
+         embedded_depth: 4,
+         ..Default::default()
+     };
+-    let mut options = svg_options();
+-    options.image_href_resolver = craft_svg::tree::image_resolver(limits);
+-    craft_svg::tree::parse(&xml, &limits, &options).ok()
++    let options = svg_options();
++    let font_resolver = craft_svg::tree::FontDbResolver::new(svg_fontdb, select_font_in_db, select_design_fallback);
++    let resolvers = usvg::Resolvers { image_href: craft_svg::tree::image_resolver(limits), font: &font_resolver };
++    craft_svg::tree::parse_with_resolvers(&xml, &limits, &options, &resolvers).ok()
+ }
+ 
+ pub use resolution::raster_resolution;
+--- crates/images/src/tests.rs
++++ crates/images/src/tests.rs
+@@ -189,13 +189,20 @@
+ 
+ /// The family of the font that sets each text glyph of `svg`, and the glyph's id.
+ fn glyph_families(svg: &str) -> Vec<(String, u32)> {
++    fn name(tree: &usvg::Tree, key: usvg::FontKey, id: skrifa::string::StringId) -> Option<String> {
++        use skrifa::MetadataProvider;
++        let data = tree.font(key)?;
++        let font = skrifa::FontRef::from_index(data.as_bytes(), data.index).ok()?;
++        font.localized_strings(id).next().map(|name| name.to_string())
++    }
++
+     fn walk(g: &usvg::Group, tree: &usvg::Tree, out: &mut Vec<(String, u32)>) {
+         for n in g.children() {
+             match n {
+                 usvg::Node::Group(g) => walk(g, tree, out),
+                 usvg::Node::Text(t) => {
+                     for g in t.layouted().iter().flat_map(|s| &s.positioned_glyphs) {
+-                        out.extend(tree.fontdb().face(g.font).map(|f| (f.families[0].0.clone(), g.id.0)));
++                        out.extend(name(tree, g.font, skrifa::string::StringId::FAMILY_NAME).map(|family| (family, g.id.0)));
+                     }
+                 }
+                 _ => {}
+@@ -253,7 +260,13 @@
+     for n in tree.root().children() {
+         if let usvg::Node::Text(t) = n {
+             for g in t.layouted().iter().flat_map(|s| &s.positioned_glyphs) {
+-                faces.extend(tree.fontdb().face(g.font).map(|f| f.post_script_name.clone()));
++                use skrifa::MetadataProvider;
++                if let Some(data) = tree.font(g.font)
++                    && let Ok(font) = skrifa::FontRef::from_index(data.as_bytes(), data.index)
++                    && let Some(name) = font.localized_strings(skrifa::string::StringId::POSTSCRIPT_NAME).next()
++                {
++                    faces.push(name.to_string());
++                }
+             }
+         }
+     }

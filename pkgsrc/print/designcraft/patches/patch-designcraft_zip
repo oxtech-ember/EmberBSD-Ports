@@ -1,0 +1,218 @@
+$NetBSD$
+
+Check decoded ZIP member names in document round-trip tests.
+
+--- crates/epub/src/tests.rs
++++ crates/epub/src/tests.rs
+@@ -13,7 +13,7 @@
+     d.add_text_frame(SpreadRef::Doc(0), Rect::new(36.0, 36.0, 300.0, 100.0), lid, "First\nline two", ParaFormat::default()).unwrap();
+     let bytes = export_epub(&d, &EpubOptions::default()).unwrap();
+     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+-    assert_eq!(z.by_index(0).unwrap().name(), "mimetype");
++    assert_eq!(z.by_index(0).unwrap().name().expect("valid ZIP entry name"), "mimetype");
+     let mut html = String::new();
+     z.by_name("OEBPS/content.xhtml").unwrap().read_to_string(&mut html).unwrap();
+     let a = html.find("First").unwrap();
+@@ -130,7 +130,7 @@
+         let mut z = zip::ZipArchive::new(std::io::Cursor::new(export_epub(d, opts).unwrap())).unwrap();
+         let mut s = String::new();
+         z.by_name("OEBPS/content.opf").unwrap().read_to_string(&mut s).unwrap();
+-        let names: Vec<String> = z.file_names().map(str::to_string).collect();
++        let names: Vec<String> = z.file_names().map(|name| name.expect("valid ZIP entry name").into_owned()).collect();
+         (s, names)
+     };
+     let id_of = |opf: &str| opf.split("<dc:identifier id=\"bookid\">").nth(1).and_then(|r| r.split('<').next()).unwrap_or_default().to_string();
+--- crates/engine/src/cmd/interchange.rs
++++ crates/engine/src/cmd/interchange.rs
+@@ -1010,7 +1010,7 @@
+         let mut actual = Vec::new();
+         for index in 0..package.len() {
+             let mut entry = package.by_index(index).unwrap();
+-            if !entry.name().ends_with(".xml") {
++            if !entry.name().expect("valid ZIP entry name").ends_with(".xml") {
+                 continue;
+             }
+             let mut xml = String::new();
+--- crates/engine/src/cmd/text/edit.rs
++++ crates/engine/src/cmd/text/edit.rs
+@@ -692,7 +692,7 @@
+             .map(|i| {
+                 let mut f = z.by_index(i).unwrap();
+                 let mut x = String::new();
+-                if f.name().starts_with("Stories/") {
++                if f.name().expect("valid ZIP entry name").starts_with("Stories/") {
+                     f.read_to_string(&mut x).unwrap();
+                 }
+                 x
+--- crates/idml/src/tests.rs
++++ crates/idml/src/tests.rs
+@@ -48,7 +48,7 @@
+     let mut out = String::new();
+     for i in 0..z.len() {
+         let mut f = z.by_index(i).unwrap();
+-        if f.name().starts_with(prefix) {
++        if f.name().expect("valid ZIP entry name").starts_with(prefix) {
+             f.read_to_string(&mut out).unwrap();
+         }
+     }
+@@ -2018,7 +2018,7 @@
+     let mut stories = String::new();
+     for i in 0..zip.len() {
+         let mut f = zip.by_index(i).unwrap();
+-        if f.name().starts_with("Stories/") {
++        if f.name().expect("valid ZIP entry name").starts_with("Stories/") {
+             std::io::Read::read_to_string(&mut f, &mut stories).unwrap();
+         }
+     }
+@@ -4370,7 +4370,7 @@
+     let mut spreads = String::new();
+     for i in 0..zip.len() {
+         let mut f = zip.by_index(i).unwrap();
+-        if f.name().starts_with("Spreads/") {
++        if f.name().expect("valid ZIP entry name").starts_with("Spreads/") {
+             std::io::Read::read_to_string(&mut f, &mut spreads).unwrap();
+         }
+     }
+--- crates/ui-egui/src/panels/typography.rs
++++ crates/ui-egui/src/panels/typography.rs
+@@ -352,7 +352,7 @@
+         let mut stories = String::new();
+         for i in 0..z.len() {
+             let mut f = z.by_index(i).unwrap();
+-            if f.name().starts_with("Stories/") {
++            if f.name().expect("valid ZIP entry name").starts_with("Stories/") {
+                 f.read_to_string(&mut stories).unwrap();
+             }
+         }
+--- crates/engine/src/tests/idml.rs
++++ crates/engine/src/tests/idml.rs
+@@ -378,7 +378,7 @@
+     let mut spreads = String::new();
+     for i in 0..zip.len() {
+         let mut f = zip.by_index(i).unwrap();
+-        if f.name().starts_with("Spreads/") {
++        if f.name().expect("valid ZIP entry name").starts_with("Spreads/") {
+             std::io::Read::read_to_string(&mut f, &mut spreads).unwrap();
+         }
+     }
+@@ -406,7 +406,7 @@
+         let mut f = zip.by_index(i).unwrap();
+         let mut body = String::new();
+         std::io::Read::read_to_string(&mut f, &mut body).unwrap();
+-        out.start_file(f.name(), zip::write::SimpleFileOptions::default()).unwrap();
++        out.start_file(f.name().expect("valid ZIP entry name"), zip::write::SimpleFileOptions::default()).unwrap();
+         std::io::Write::write_all(&mut out, body.replace(r#"PageNumber="2""#, r#"PageNumber="4294967295""#).as_bytes()).unwrap();
+     }
+     let hostile = designcraft_idml::import_idml(&out.finish().unwrap().into_inner()).unwrap();
+@@ -440,14 +440,14 @@
+         let mut f = zip.by_index(i).unwrap();
+         let mut body = Vec::new();
+         std::io::Read::read_to_end(&mut f, &mut body).unwrap();
+-        if f.name().starts_with("Spreads/") {
++        if f.name().expect("valid ZIP entry name").starts_with("Spreads/") {
+             let text = String::from_utf8(body).unwrap().replace(r#"PDFCrop="CropTrim""#, r#"PDFCrop="CropMedia""#);
+             let start = text.find("<GraphicBounds ").unwrap();
+             let end = start + text[start..].find("/>").unwrap() + 2;
+             body = format!("{}{}", &text[..start], &text[end..]).into_bytes();
+             edited = true;
+         }
+-        out.start_file(f.name(), zip::write::SimpleFileOptions::default()).unwrap();
++        out.start_file(f.name().expect("valid ZIP entry name"), zip::write::SimpleFileOptions::default()).unwrap();
+         std::io::Write::write_all(&mut out, &body).unwrap();
+     }
+     assert!(edited);
+@@ -622,7 +622,7 @@
+         let mut f = zip.by_index(i).unwrap();
+         let mut body = Vec::new();
+         std::io::Read::read_to_end(&mut f, &mut body).unwrap();
+-        if f.name().ends_with(".xml")
++        if f.name().expect("valid ZIP entry name").ends_with(".xml")
+             && let Ok(text) = String::from_utf8(body.clone())
+         {
+             let (text, a) = replace_values(&text, &format!(" {name}=\""), '"', value);
+@@ -632,7 +632,7 @@
+             count += a + b + c + d;
+             body = text.into_bytes();
+         }
+-        out.start_file(f.name(), zip::write::SimpleFileOptions::default()).unwrap();
++        out.start_file(f.name().expect("valid ZIP entry name"), zip::write::SimpleFileOptions::default()).unwrap();
+         std::io::Write::write_all(&mut out, &body).unwrap();
+     }
+     (out.finish().unwrap().into_inner(), count)
+--- crates/engine/src/cmd/package/tests.rs
++++ crates/engine/src/cmd/package/tests.rs
+@@ -214,7 +214,7 @@
+     let mut spreads = String::new();
+     for i in 0..zip.len() {
+         let mut f = zip.by_index(i).unwrap();
+-        if f.name().starts_with("Spreads/") {
++        if f.name().expect("valid ZIP entry name").starts_with("Spreads/") {
+             std::io::Read::read_to_string(&mut f, &mut spreads).unwrap();
+         }
+     }
+--- crates/engine/src/cmd/file/eps_place_tests.rs
++++ crates/engine/src/cmd/file/eps_place_tests.rs
+@@ -156,7 +156,7 @@
+         let source = s.doc().unwrap().doc.clone();
+         let idml = designcraft_idml::export_idml(&source);
+         let mut z = zip::ZipArchive::new(std::io::Cursor::new(&idml)).unwrap();
+-        let names: Vec<_> = z.file_names().filter(|n| n.starts_with("Spreads/")).map(str::to_string).collect();
++        let names: Vec<_> = z.file_names().map(|name| name.expect("valid ZIP entry name")).filter(|name| name.starts_with("Spreads/")).map(|name| name.into_owned()).collect();
+         let mut xml = String::new();
+         for name in names {
+             z.by_name(&name).unwrap().read_to_string(&mut xml).unwrap();
+--- crates/engine/src/cmd/export/linked_tests.rs
++++ crates/engine/src/cmd/export/linked_tests.rs
+@@ -144,7 +144,7 @@
+     assert!(html["text"].as_str().unwrap().contains("<img"), "the linked graphic is in the HTML");
+     let r = s.execute("file.exportEpub", &json!({})).unwrap();
+     let z = zip::ZipArchive::new(std::io::Cursor::new(crate::cmd::base64_decode(r["base64"].as_str().unwrap()))).unwrap();
+-    let names: Vec<String> = z.file_names().map(str::to_string).collect();
++    let names: Vec<String> = z.file_names().map(|name| name.expect("valid ZIP entry name").into_owned()).collect();
+     let image = names.iter().find(|n| n.starts_with("OEBPS/images/")).unwrap_or_else(|| panic!("no image in {names:?}")).clone();
+     // A modified link exports the file on disk, with a warning.
+     std::fs::write(&file, png(77, 33, false)).unwrap();
+--- crates/engine/src/cmd/native_links/tests.rs
++++ crates/engine/src/cmd/native_links/tests.rs
+@@ -92,7 +92,7 @@
+ /// The names of the entries in the package at `path` that hold placed files.
+ fn stored_assets(path: &Path) -> Vec<String> {
+     let zip = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+-    zip.file_names().filter(|n| n.starts_with("assets/")).map(str::to_string).collect()
++    zip.file_names().map(|name| name.expect("valid ZIP entry name")).filter(|name| name.starts_with("assets/")).map(|name| name.into_owned()).collect()
+ }
+ 
+ /// Set the file's modification time `secs` seconds into the past.
+--- crates/engine/src/cmd/links/tests.rs
++++ crates/engine/src/cmd/links/tests.rs
+@@ -777,7 +777,7 @@
+ fn bundle_version(bytes: &[u8]) -> (u64, Vec<String>) {
+     use std::io::Read;
+     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+-    let names: Vec<String> = zip.file_names().map(str::to_string).collect();
++    let names: Vec<String> = zip.file_names().map(|name| name.expect("valid ZIP entry name").into_owned()).collect();
+     let mut version = 0;
+     for name in names.iter().filter(|n| n.ends_with(".json")) {
+         let mut text = String::new();
+--- crates/pptx/src/tests.rs
++++ crates/pptx/src/tests.rs
+@@ -52,7 +52,7 @@
+ 
+ /// Every XML part parses.
+ fn well_formed(z: &mut zip::ZipArchive<std::io::Cursor<Vec<u8>>>) {
+-    let names: Vec<String> = z.file_names().map(str::to_string).collect();
++    let names: Vec<String> = z.file_names().map(|name| name.expect("valid ZIP entry name").into_owned()).collect();
+     for n in names.iter().filter(|n| n.ends_with(".xml") || n.ends_with(".rels")) {
+         let x = part(z, n);
+         let mut r = quick_xml::Reader::from_str(&x);
+--- crates/format/src/tests.rs
++++ crates/format/src/tests.rs
+@@ -43,7 +43,7 @@
+ 
+ fn asset_entries(bytes: &[u8]) -> usize {
+     let z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+-    z.file_names().filter(|n| n.starts_with("assets/")).count()
++    z.file_names().map(|name| name.expect("valid ZIP entry name")).filter(|name| name.starts_with("assets/")).count()
+ }
+ 
+ /// Zip `d` the way files were saved with one asset per placement (nothing merged or pruned).

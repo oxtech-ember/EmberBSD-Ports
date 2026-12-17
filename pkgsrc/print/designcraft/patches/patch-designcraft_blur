@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the same Gaussian blur radius on both axes in Vello 0.5.
+
+--- crates/render/src/fx.rs
++++ crates/render/src/fx.rs
+@@ -106,7 +106,7 @@
+ }
+ 
+ fn blur(sigma: f64) -> Filter {
+-    Filter::from_primitive(FilterPrimitive::GaussianBlur { std_deviation: std_dev(sigma), edge_mode: EdgeMode::None })
++    Filter::from_primitive(FilterPrimitive::GaussianBlur { std_deviation_x: std_dev(sigma), std_deviation_y: std_dev(sigma), edge_mode: EdgeMode::None })
+ }
+ 
+ fn shadow(sigma: f64, color: peniko::Color) -> Filter {
