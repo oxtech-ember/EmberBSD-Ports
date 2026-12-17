@@ -1,0 +1,245 @@
+$NetBSD$
+
+Adapt application audio calls to CPAL 0.18.2.
+
+--- apps/filmcraft/src/audio.rs
++++ apps/filmcraft/src/audio.rs
+@@ -81,13 +81,13 @@
+ fn stream_config(hw: &AudioHardwarePrefs, document_rate: Option<u32>, dev: &cpal::Device) -> Result<cpal::SupportedStreamConfig, String> {
+     let default = dev.default_output_config().map_err(|e| e.to_string())?;
+     let want = if hw.force_document_rate { document_rate.unwrap_or(hw.sample_rate) } else { hw.sample_rate };
+-    if !needs_rate_search(default.sample_rate().0, want) {
++    if !needs_rate_search(default.sample_rate(), want) {
+         return Ok(default);
+     }
+     let exact = dev.supported_output_configs().ok().and_then(|it| {
+-        it.filter(|c| c.channels() > 0 && (c.min_sample_rate().0..=c.max_sample_rate().0).contains(&want))
++        it.filter(|c| c.channels() > 0 && (c.min_sample_rate()..=c.max_sample_rate()).contains(&want))
+             .max_by_key(|c| (c.channels() == default.channels(), c.sample_format() == cpal::SampleFormat::F32, c.sample_format() == default.sample_format()))
+-            .and_then(|c| c.try_with_sample_rate(cpal::SampleRate(want)))
++            .and_then(|c| c.try_with_sample_rate(want))
+     });
+     Ok(exact.unwrap_or(default))
+ }
+@@ -95,7 +95,7 @@
+ /// Build the output stream for `config`'s sample format, rendering `fill` into it.
+ fn stream_for(
+     dev: &cpal::Device,
+-    config: &cpal::StreamConfig,
++    config: cpal::StreamConfig,
+     format: cpal::SampleFormat,
+     fill: Arc<Mutex<Fill>>,
+     played: Arc<AtomicU64>,
+@@ -129,10 +129,10 @@
+ 
+ fn converted_stream<T>(
+     dev: &cpal::Device,
+-    config: &cpal::StreamConfig,
++    config: cpal::StreamConfig,
+     fill: Arc<Mutex<Fill>>,
+     played: Arc<AtomicU64>,
+     health: Arc<Health>,
+-) -> Result<cpal::Stream, cpal::BuildStreamError>
++) -> Result<cpal::Stream, cpal::Error>
+ where
+     T: cpal::SizedSample + cpal::FromSample<f32>,
+@@ -202,7 +202,7 @@
+ fn output_device(h: &cpal::Host, name: &str, cache: &Mutex<Option<(String, String)>>) -> Option<DeviceChoice> {
+     if !name.is_empty()
+         && let Ok(mut devs) = h.output_devices()
+-        && let Some(d) = devs.find(|d| d.name().is_ok_and(|n| n == name))
++        && let Some(d) = devs.find(|d| d.to_string() == name)
+     {
+         return Some(DeviceChoice { device: d, fallback: None });
+     }
+@@ -213,7 +213,7 @@
+     }
+     let host_name = h.id().name().to_string();
+     let mut cache = cache.lock().unwrap_or_else(PoisonError::into_inner);
+-    let mut devs: Vec<(String, cpal::Device)> = h.output_devices().ok()?.filter_map(|d| d.name().ok().map(|n| (n, d))).collect();
++    let mut devs: Vec<(String, cpal::Device)> = h.output_devices().ok()?.map(|d| (d.to_string(), d)).collect();
+     if let Some((cached_host, cached)) = cache.as_ref()
+         && *cached_host == host_name
+         && let Some(i) = devs.iter().position(|(n, _)| n == cached)
+@@ -248,7 +248,7 @@
+             health: Arc::new(Health::default()),
+             watchdog: Watchdog::default(),
+             epoch: Instant::now(),
+-            rate: cfg.as_ref().map_or(48_000, |c| c.sample_rate().0),
++            rate: cfg.as_ref().map_or(48_000, |c| c.sample_rate()),
+             channels: cfg.as_ref().map_or(2, |c| c.channels()),
+             hw: AudioHardwarePrefs::default(),
+             document_rate: None,
+@@ -270,13 +270,13 @@
+         self.note = fallback;
+         let cfg = self.config(&dev)?;
+         let channels = cfg.channels() as usize;
+-        if channels == 0 || cfg.sample_rate().0 == 0 {
++        if channels == 0 || cfg.sample_rate() == 0 {
+             return Err("the output device returned an invalid channel count or sample rate".into());
+         }
+         if let Some((rate, ch)) = expect
+-            && (rate, ch) != (cfg.sample_rate().0, cfg.channels())
++            && (rate, ch) != (cfg.sample_rate(), cfg.channels())
+         {
+-            return Err(format!("the output device now runs at {} Hz with {} channels", cfg.sample_rate().0, cfg.channels()));
++            return Err(format!("the output device now runs at {} Hz with {} channels", cfg.sample_rate(), cfg.channels()));
+         }
+         let mut config: cpal::StreamConfig = cfg.clone().into();
+         if let cpal::SupportedBufferSize::Range { min, max } = cfg.buffer_size()
+@@ -284,9 +284,9 @@
+         {
+             config.buffer_size = cpal::BufferSize::Fixed(self.hw.buffer_size);
+         }
+-        self.rate = cfg.sample_rate().0;
++        self.rate = cfg.sample_rate();
+         self.channels = cfg.channels();
+-        let stream = stream_for(&dev, &config, cfg.sample_format(), fill, self.played.clone(), self.health.clone())?;
++        let stream = stream_for(&dev, config, cfg.sample_format(), fill, self.played.clone(), self.health.clone())?;
+         stream.play().map_err(|e| e.to_string())?;
+         self.stream = Some(stream);
+         Ok(())
+@@ -401,10 +401,11 @@
+     played.fetch_add((buf.len() / channels.max(1)) as u64, Ordering::SeqCst);
+ }
+ 
+-fn stream_error(health: &Health, e: cpal::StreamError) {
+-    match e {
+-        cpal::StreamError::DeviceNotAvailable => health.lost.store(true, Ordering::SeqCst),
+-        cpal::StreamError::BackendSpecific { .. } => health.errored.store(true, Ordering::SeqCst),
++fn stream_error(health: &Health, e: cpal::Error) {
++    if matches!(e.kind(), cpal::ErrorKind::DeviceNotAvailable) {
++        health.lost.store(true, Ordering::SeqCst);
++    } else {
++        health.errored.store(true, Ordering::SeqCst);
+     }
+     if !health.reported.swap(true, Ordering::SeqCst) {
+         eprintln!("filmcraft: audio stream error: {e}");
+@@ -467,8 +468,8 @@
+     }
+     fn devices(&self) -> AudioDevices {
+         let h = host(&self.hw.device_class);
+-        let outputs = h.output_devices().map(|d| d.filter_map(|x| x.name().ok()).collect()).unwrap_or_default();
+-        let inputs = h.input_devices().map(|d| d.filter_map(|x| x.name().ok()).collect()).unwrap_or_default();
++        let outputs = h.output_devices().map(|d| d.map(|x| x.to_string()).collect()).unwrap_or_default();
++        let inputs = h.input_devices().map(|d| d.map(|x| x.to_string()).collect()).unwrap_or_default();
+         let output_channels =
+             output_device(&h, &self.hw.default_output, &self.fallback).and_then(|c| self.config(&c.device).ok()).map(|cfg| cfg.channels()).unwrap_or(0);
+         AudioDevices { hosts: cpal::available_hosts().iter().map(|h| h.name().to_string()).collect(), inputs, outputs, output_channels }
+@@ -481,7 +482,7 @@
+         if let Some(choice) = output_device(&host, &self.hw.default_output, &self.fallback)
+             && let Ok(cfg) = self.config(&choice.device)
+         {
+-            self.rate = cfg.sample_rate().0;
++            self.rate = cfg.sample_rate();
+             self.channels = cfg.channels();
+             self.note = choice.fallback;
+         }
+@@ -635,7 +636,7 @@
+     let host = host(&hw.device_class);
+     output_device(&host, &hw.default_output, &Mutex::new(None))
+         .and_then(|c| stream_config(hw, document_rate, &c.device).ok())
+-        .map_or(48_000, |c| c.sample_rate().0)
++        .map_or(48_000, |c| c.sample_rate())
+ }
+ 
+ fn open_scrub(hw: &AudioHardwarePrefs, document_rate: Option<u32>, fill: Fill) -> Result<(cpal::Stream, Arc<Mutex<Fill>>), String> {
+@@ -649,7 +650,7 @@
+         config.buffer_size = cpal::BufferSize::Fixed(hw.buffer_size);
+     }
+     let fill = Arc::new(Mutex::new(fill));
+-    let stream = stream_for(&dev, &config, cfg.sample_format(), fill.clone(), Arc::new(AtomicU64::new(0)), Arc::new(Health::default()))?;
++    let stream = stream_for(&dev, config, cfg.sample_format(), fill.clone(), Arc::new(AtomicU64::new(0)), Arc::new(Health::default()))?;
+     stream.play().map_err(|e| e.to_string())?;
+     Ok((stream, fill))
+ }
+@@ -701,9 +702,9 @@
+     #[test]
+     fn stream_errors_ask_for_a_restart_instead_of_failing_playback() {
+         let health = Health::default();
+-        stream_error(&health, cpal::StreamError::BackendSpecific { err: cpal::BackendSpecificError { description: "`alsa::poll()` returned POLLERR".into() } });
++        stream_error(&health, cpal::Error::with_message(cpal::ErrorKind::BackendError, "`alsa::poll()` returned POLLERR"));
+         assert!(health.errored.load(Ordering::SeqCst) && !health.lost.load(Ordering::SeqCst));
+-        stream_error(&health, cpal::StreamError::DeviceNotAvailable);
++        stream_error(&health, cpal::Error::new(cpal::ErrorKind::DeviceNotAvailable));
+         assert!(health.lost.load(Ordering::SeqCst));
+         assert!(!health.failed.load(Ordering::SeqCst), "a stream error alone must not silence playback");
+         let output = CpalOut::new();
+--- apps/filmcraft/src/audio_in.rs
++++ apps/filmcraft/src/audio_in.rs
+@@ -55,7 +55,7 @@
+ fn device(h: &cpal::Host, name: &str) -> Option<cpal::Device> {
+     if !name.is_empty()
+         && let Ok(mut devs) = h.input_devices()
+-        && let Some(d) = devs.find(|d| d.name().is_ok_and(|n| n == name))
++        && let Some(d) = devs.find(|d| d.to_string() == name)
+     {
+         return Some(d);
+     }
+@@ -107,10 +107,10 @@
+ 
+ fn input_stream<T: cpal::SizedSample>(
+     dev: &cpal::Device,
+-    config: &cpal::StreamConfig,
++    config: cpal::StreamConfig,
+     buf: Arc<Mutex<Vec<Vec<f32>>>>,
+     error: Arc<Mutex<Option<String>>>,
+-) -> Result<cpal::Stream, cpal::BuildStreamError>
++) -> Result<cpal::Stream, cpal::Error>
+ where
+     f32: cpal::FromSample<T>,
+ {
+@@ -124,7 +124,7 @@
+         self.host = name.to_string();
+     }
+     fn devices(&self) -> Vec<String> {
+-        host(&self.host).input_devices().map(|d| d.filter_map(|x| x.name().ok()).collect()).unwrap_or_default()
++        host(&self.host).input_devices().map(|d| d.map(|x| x.to_string()).collect()).unwrap_or_default()
+     }
+     fn channels(&self, name: &str) -> u16 {
+         device(&host(&self.host), name).and_then(|d| d.default_input_config().ok()).map(|c| c.channels()).unwrap_or(0)
+@@ -152,29 +152,29 @@
+                             .supported_input_configs()
+                             .ok()
+                             .and_then(|it| {
+-                                it.filter(|c| c.channels() > 0 && (c.min_sample_rate().0..=c.max_sample_rate().0).contains(&sample_rate))
++                                it.filter(|c| c.channels() > 0 && (c.min_sample_rate()..=c.max_sample_rate()).contains(&sample_rate))
+                                     .max_by_key(|c| (c.channels() == default.channels(), c.sample_format() == cpal::SampleFormat::F32))
+-                                    .and_then(|c| c.try_with_sample_rate(cpal::SampleRate(sample_rate)))
++                                    .and_then(|c| c.try_with_sample_rate(sample_rate))
+                             })
+                             .unwrap_or(default);
+-                        if cfg.channels() == 0 || cfg.channels() > 256 || cfg.sample_rate().0 == 0 {
++                        if cfg.channels() == 0 || cfg.channels() > 256 || cfg.sample_rate() == 0 {
+                             return Err("the input device returned an invalid format".into());
+                         }
+-                        let fmt = InputFormat { sample_rate: cfg.sample_rate().0, channels: cfg.channels() };
++                        let fmt = InputFormat { sample_rate: cfg.sample_rate(), channels: cfg.channels() };
+                         let format = cfg.sample_format();
+                         let config = cfg.into();
+                         let stream = match format {
+-                            cpal::SampleFormat::I8 => input_stream::<i8>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::I16 => input_stream::<i16>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::I24 => input_stream::<cpal::I24>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::I32 => input_stream::<i32>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::I64 => input_stream::<i64>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::U8 => input_stream::<u8>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::U16 => input_stream::<u16>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::U32 => input_stream::<u32>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::U64 => input_stream::<u64>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::F32 => input_stream::<f32>(&dev, &config, buf.clone(), error.clone()),
+-                            cpal::SampleFormat::F64 => input_stream::<f64>(&dev, &config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::I8 => input_stream::<i8>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::I16 => input_stream::<i16>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::I24 => input_stream::<cpal::I24>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::I32 => input_stream::<i32>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::I64 => input_stream::<i64>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::U8 => input_stream::<u8>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::U16 => input_stream::<u16>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::U32 => input_stream::<u32>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::U64 => input_stream::<u64>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::F32 => input_stream::<f32>(&dev, config, buf.clone(), error.clone()),
++                            cpal::SampleFormat::F64 => input_stream::<f64>(&dev, config, buf.clone(), error.clone()),
+                             other => return Err(format!("unsupported input sample format {other:?}")),
+                         }
+                         .map_err(|e| e.to_string())?;

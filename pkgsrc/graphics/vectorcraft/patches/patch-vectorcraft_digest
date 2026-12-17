@@ -1,0 +1,26 @@
+$NetBSD$
+
+Import the current AES block cipher and HMAC key traits.
+
+--- crates/pdf/src/encrypt.rs
++++ crates/pdf/src/encrypt.rs
+@@ -13,7 +13,7 @@
+ //! Reading: [`user_password`] turns the permissions (owner) password of a file encrypted with RC4
+ //! or 128-bit AES into its open (user) password, so either password opens it.
+ 
+-use aes::cipher::{BlockEncrypt, KeyInit};
++use aes::cipher::{BlockCipherEncrypt, KeyInit};
+ use md5::Md5;
+ use sha2::{Digest, Sha256, Sha384, Sha512};
+ 
+--- crates/engine/src/store/grant_keys.rs
++++ crates/engine/src/store/grant_keys.rs
+@@ -202,7 +202,7 @@
+ /// go in with their lengths first.
+ #[cfg(not(target_arch = "wasm32"))]
+ fn mac_of(key: &GrantKey, folder: &Path, generation: u64, grants: &[u8]) -> Option<hmac::Hmac<sha2::Sha256>> {
+-    use hmac::Mac;
++    use hmac::{KeyInit, Mac};
+     let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(&key.0).ok()?;
+     let folder = folder.as_os_str().as_encoded_bytes();
+     let generation = generation.to_be_bytes();

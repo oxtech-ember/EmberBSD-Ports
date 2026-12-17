@@ -1,0 +1,74 @@
+$NetBSD$
+
+Read EPS Type 1 charstrings with the public read-fonts 0.47 API.
+
+--- crates/eps/src/import/cid.rs
++++ crates/eps/src/import/cid.rs
+@@ -13,6 +13,6 @@
+ use skrifa::raw::ps::cff::CffFontRef;
+ use skrifa::raw::ps::cff::index::Index;
+-use skrifa::raw::ps::cs::{CharstringContext, CharstringKind, CommandSink, NopFilterSink, TransformSink};
+-use skrifa::raw::ps::error::Error as CsError;
++use skrifa::raw::ps::charstring::{CharstringContext, CharstringKind, CommandSink, NopFilterSink, TransformSink};
++use skrifa::raw::model::Error as CsError;
+ use skrifa::raw::types::{Fixed, GlyphId};
+
+@@ -898,12 +898,12 @@
+         CharstringKind::Type1
+     }
+-    fn seac_components(&self, base: i32, _accent: i32) -> Result<[&[u8]; 2], CsError> {
+-        Err(CsError::InvalidSeacCode(base))
++    fn seac_components(&self, _base: i32, _accent: i32) -> Result<[&[u8]; 2], CsError> {
++        Err(CsError::InvalidOperation)
+     }
+     fn global_subr(&self, _index: i32) -> Result<&[u8], CsError> {
+-        Err(CsError::MissingSubroutines)
++        Err(CsError::MissingResource)
+     }
+     fn subr(&self, index: i32) -> Result<&[u8], CsError> {
+-        usize::try_from(index).ok().and_then(|i| self.subrs.get(i)).map(Vec::as_slice).ok_or(CsError::MissingSubroutines)
++        usize::try_from(index).ok().and_then(|i| self.subrs.get(i)).map(Vec::as_slice).ok_or(CsError::MissingResource)
+     }
+ }
+--- crates/eps/src/import/type1.rs
++++ crates/eps/src/import/type1.rs
+@@ -13,6 +13,6 @@
+ use skrifa::GlyphId;
+ use skrifa::outline::OutlinePen;
+-use skrifa::raw::ps::cs::{self, CharstringContext, CharstringKind, CommandSink, NopFilterSink, TransformSink};
+-use skrifa::raw::ps::error::Error as CsError;
++use skrifa::raw::ps::charstring::{self, CharstringContext, CharstringKind, CommandSink, NopFilterSink, TransformSink};
++use skrifa::raw::model::Error as CsError;
+ use skrifa::raw::ps::type1::Type1Font;
+ use skrifa::raw::types::Fixed;
+@@ -122,5 +122,6 @@
+             return None;
+         }
+-        let transform = self.font.transform(None);
++        let index = self.font.subfont_index(GlyphId::new(gid))?;
++        let transform = self.font.subfont(index)?.transform(None, self.font.upem());
+         let mut filter = NopFilterSink::new(pen);
+         let mut sink = TransformSink::new(&mut filter, transform);
+@@ -138,5 +139,5 @@
+ pub(super) fn evaluate(ctx: &impl CharstringContext, data: &[u8], sink: &mut impl CommandSink) -> (Result<Option<Fixed>, CsError>, u64) {
+     let counted = Counted { ctx, work: Cell::new(data.len() as u64 + 1) };
+-    let w = cs::evaluate(&counted, None, data, sink);
++    let w = charstring::evaluate(&counted, None, data, sink);
+     (w, counted.work.get())
+ }
+--- crates/eps/src/import/text.rs
++++ crates/eps/src/import/text.rs
+@@ -1839,5 +1839,5 @@
+ /// upper half named as Windows-1252 names it, with its soft `hyphen`.
+ fn standard_name(code: u8, iso: bool) -> &'static str {
+-    use skrifa::raw::ps::encoding::PredefinedEncoding;
++    use skrifa::raw::ps::PredefinedEncoding;
+     match (iso, code) {
+         (false, _) => PredefinedEncoding::Standard.name(code),
+@@ -1895,5 +1895,5 @@
+         c => return Some(c),
+     }
+-    use skrifa::raw::ps::encoding::PredefinedEncoding;
++    use skrifa::raw::ps::PredefinedEncoding;
+     if let Some(c) = (0x20u8..0x7F).find(|c| PredefinedEncoding::Standard.name(*c) == name) {
+         // The standard encoding has curly quotes where ASCII has the straight quote and the grave.

@@ -1,0 +1,167 @@
+$NetBSD$
+
+Use the Parley 0.14 line bounds, font metrics and normalized coordinates.
+
+--- crates/text/src/fonts.rs
++++ crates/text/src/fonts.rs
+@@ -619,6 +619,15 @@
+ 
+     /// Faces of a family, preserving names even when multiple faces share CSS attributes.
+     pub fn faces(&mut self, family: &str) -> Vec<FaceInfo> {
++        let mut faces = self.collection_faces(family);
++        if faces.iter().all(|face| face.style.parse::<u32>().is_ok()) {
++            faces.sort_by_key(|face| face.style.parse::<u32>().ok());
++        }
++        faces
++    }
++
++    // Fontique indexes refer to the original collection order, even after a menu sort.
++    fn collection_faces(&mut self, family: &str) -> Vec<FaceInfo> {
+         if let Some(faces) = self.face_cache.get(family) {
+             return faces.clone();
+         }
+@@ -684,7 +693,7 @@
+     /// tried in this order: exact PostScript name, named instance, then style, weight and italic.
+     pub(crate) fn select_named_face(&mut self, style: &mut photocraft_doc::text::CharStyle) {
+         let family = style.font_family.clone();
+-        let faces = self.faces(&family);
++        let faces = self.collection_faces(&family);
+         let index = style.postscript_name.as_ref().and_then(|ps| faces.iter().position(|f| f.postscript_name.as_ref() == Some(ps)));
+         // The named instance is tried before the style-and-weight fallback: a variable face's own
+         // style ("Regular") can match a populated `font_style` and would drop the instance's axes.
+--- crates/text/src/layout.rs
++++ crates/text/src/layout.rs
+@@ -390,8 +390,7 @@
+     /// Breaks one paragraph and stacks its lines below the previous paragraph's.
+     fn layout_paragraph(&mut self, fonts: &mut FontDb, out: &mut TextLayout, flow: &mut Flow, para: Para<'_>) {
+         let env = para.env;
+-        let (mut layout, area_slots, area_full) = para.break_paragraph(&mut self.lcx, &mut fonts.fcx, flow);
+-        layout.align(para.alignment(), para.align_options());
++        let (layout, area_slots, area_full) = para.break_paragraph(&mut self.lcx, &mut fonts.fcx, flow);
+         if flow.prev_baseline.is_some() {
+             flow.pending_space += para.ps.space_before_pt * env.k;
+         }
+--- crates/text/src/layout/area.rs
++++ crates/text/src/layout/area.rs
+@@ -110,7 +110,7 @@
+             .lines()
+             .map(|l| {
+                 let lm = l.metrics();
+-                (l.text_range().start, (lm.advance - lm.trailing_whitespace) * scale)
++                (l.text_range().start, (lm.advance - lm.hanging_advance) * scale)
+             })
+             .collect();
+         // A line still wider than its span that some span of the shape would hold: the shape ran
+@@ -204,6 +204,8 @@
+ ) -> LineMetrics {
+     let first_px = fallback.size_pt * k;
+     let m = line.metrics();
++    let ascent = m.baseline - m.content_block_min_coord;
++    let descent = m.content_block_max_coord - m.baseline;
+     // Largest leading among the glyph runs, and half the largest em (a vertical column's half width).
+     let mut leading = 0.0f32;
+     let mut half = 0.0f32;
+@@ -221,8 +223,8 @@
+     let (ascent, descent) = if vertical {
+         let h = if half > 0.0 { half } else { first_px * 0.5 };
+         (h, h)
+-    } else if m.ascent > 0.0 || m.descent > 0.0 {
+-        (m.ascent, m.descent)
++    } else if ascent > 0.0 || descent > 0.0 {
++        (ascent, descent)
+     } else {
+         (first_px * 0.8, first_px * 0.2)
+     };
+--- crates/text/src/layout/lines.rs
++++ crates/text/src/layout/lines.rs
+@@ -144,11 +144,11 @@
+                 first,
+                 last,
+                 font: run.font().clone(),
+-                coords: run.normalized_coords().to_vec(),
++                coords: run.normalized_coords().iter().map(|coord| coord.to_bits()).collect(),
+                 size: run.font_size(),
+                 rtl: c.is_rtl(),
+                 blank: first.is_none() || c.is_space_or_nbsp() || c.text_range().end <= para.prefix.len(),
+-                upright: env.vertical && c.first_style().brush.1 != VClass::Rotate as u8,
++                upright: env.vertical && c.style().brush.1 != VClass::Rotate as u8,
+                 advance: c.advance() * hs,
+                 growth: c.advance() * (hs - 1.0),
+                 tab: para.tabs.binary_search(&c.text_range().start).is_ok(),
+@@ -256,7 +256,7 @@
+ 
+ /// Underline and strikethrough rects of one run.
+ fn push_decorations(out: &mut TextLayout, vertical: bool, gr: &GlyphRun<'_>, baseline: f32, shift: f32, span: &RunSpan) {
+-    let rm = gr.run().metrics();
++    let rm = gr.run().font_metrics();
+     let (x0, x1, si) = (span.x0, span.x1, span.style);
+     if vertical {
+         // Underline to the right of the column, strikethrough through its centre
+@@ -411,7 +411,7 @@
+     pub(super) fn place_line(&self, optical: &mut crate::optical::Cache, out: &mut TextLayout, line: &Line<'_>, f: &LineFrame) {
+         let env = self.env;
+         let m = *line.metrics();
+-        let adv = m.advance - m.trailing_whitespace;
++        let adv = m.advance - m.hanging_advance;
+         let slots = collect_kern_slots(line, self);
+         let mut kern_px = self.kerning(optical, &slots);
+         let (trailing_tabs, trailing_growth) = self.apply_tab_stops(&slots, &mut kern_px, f.index);
+@@ -461,7 +461,7 @@
+         let face = out.faces.len() as u32;
+         out.faces.push(GlyphFace {
+             font: run.font().clone(),
+-            coords: run.normalized_coords().to_vec(),
++            coords: run.normalized_coords().iter().map(|coord| coord.to_bits()).collect(),
+             size_px: run.font_size(),
+             embolden: synthetic_bold(synth.embolden(), st.weight, run.font_attrs().weight.value()),
+             skew_deg: synth.skew().unwrap_or(0.0),
+@@ -499,8 +499,8 @@
+     /// The glyphs of one run, with the kerning of the clusters before each.
+     fn push_glyphs(&self, out: &mut TextLayout, lc: &LineCtx<'_>, state: &mut LineState, gr: &GlyphRun<'_>, face: u32, hs: f32) {
+         let run = gr.run();
+-        let rm = run.metrics();
+-        let vm = if self.env.vertical { Some(VMetrics::new(run.font(), run.normalized_coords(), run.font_size())) } else { None };
++        let rm = run.font_metrics();
++        let vm = if self.env.vertical { out.faces.get(face as usize).map(|f| VMetrics::new(run.font(), &f.coords, run.font_size())) } else { None };
+         let class = gr.style().brush.1;
+         // Glyphs of the run's own characters (not substituted by `vert`).
+         let plain: Vec<u32> = match (&vm, class) {
+--- crates/text/src/layout/style.rs
++++ crates/text/src/layout/style.rs
+@@ -204,7 +204,7 @@
+         let Ok(font) = skrifa::FontRef::from_index(fd.data.as_ref(), fd.index) else {
+             continue;
+         };
+-        let coords: Vec<skrifa::instance::NormalizedCoord> = run.normalized_coords().iter().map(|&c| skrifa::instance::NormalizedCoord::from_bits(c)).collect();
++        let coords: Vec<skrifa::instance::NormalizedCoord> = run.normalized_coords().iter().map(|&c| skrifa::instance::NormalizedCoord::from_bits(c.to_bits())).collect();
+         let loc = skrifa::instance::LocationRef::new(&coords);
+         let size = skrifa::instance::Size::new(run.font_size());
+         let h = font.charmap().map('d').and_then(|g| font.glyph_metrics(size, loc).bounds(g)).map(|b| b.y_max).or_else(|| {
+--- crates/text/src/layout/shaping.rs
++++ crates/text/src/layout/shaping.rs
+@@ -380,6 +380,8 @@
+         for p in style_props(&env.styles[self.si0], env.k, &self.fallback, self.si0 as u32, env.small_caps[self.si0]) {
+             b.push_default(p);
+         }
++        // RangedBuilder keeps source offsets. Exclude trailing tabs from aligned extents.
++        b.push_default(StyleProperty::WhiteSpaceCollapse(parley::WhiteSpaceCollapse::PreserveBreaks));
+         // Paragraph text breaks a word wider than the box at the box edge, as Photoshop
+         // does (#6694): parley's default only breaks at UAX #14 opportunities and lets the
+         // word run out of the box. Point text has no width to overflow.
+@@ -442,6 +444,7 @@
+     /// shape ran full.
+     fn break_lines(&self, layout: &mut Layout<RunBrush>, flow: &Flow) -> (Vec<Slot>, bool) {
+         let env = self.env;
++        layout.set_alignment(self.alignment(), self.align_options());
+         if self.first_indent != 0.0 {
+             layout.set_text_indent(self.first_indent / self.break_scale, parley::IndentOptions::default());
+         }
+@@ -529,7 +532,7 @@
+     }
+ 
+     pub(super) fn align_options(&self) -> AlignmentOptions {
+-        AlignmentOptions { align_when_overflowing: !self.env.wraps }
++        AlignmentOptions { align_when_overflowing: !self.env.wraps, ..Default::default() }
+     }
+ }
+ 

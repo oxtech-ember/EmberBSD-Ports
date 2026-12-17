@@ -1,6 +1,6 @@
 $NetBSD$
 
-Use the ring provider already in the TLS stack for model downloads.
+Use AWS-LC through the shared rustls provider for model downloads.
 
 --- crates/fetch/Cargo.toml
 +++ crates/fetch/Cargo.toml
@@ -13,7 +13,7 @@ Use the ring provider already in the TLS stack for model downloads.
  log = { workspace = true }
 -rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
 -rustls-rustcrypto = "0.0.2-alpha"
-+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
++rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
  webpki-roots = "1"
 --- crates/fetch/src/http.rs
 +++ crates/fetch/src/http.rs
@@ -22,10 +22,10 @@ Use the ring provider already in the TLS stack for model downloads.
 -//! `https://`, rustls with the RustCrypto provider (`rustls-rustcrypto`; no `ring` or
 -//! `aws-lc-rs`, so nothing is compiled from C or assembly) and the Mozilla root certificates
 -//! (`webpki-roots`).
-+//! Fetch models with HTTP/1.1. HTTPS uses rustls with ring and the Mozilla root certificates.
++//! Fetch models with HTTP/1.1. HTTPS uses rustls with AWS-LC and the Mozilla root certificates.
  //!
 @@ -127,3 +124,3 @@
      let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
 -    let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls_rustcrypto::provider()))
-+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
++    let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
          .with_safe_default_protocol_versions()

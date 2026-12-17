@@ -1,0 +1,26 @@
+$NetBSD$
+
+Use the D50 white point accessor from moxcms 0.9.
+
+--- crates/color/src/cms/icc.rs
++++ crates/color/src/cms/icc.rs
+@@ -676,7 +676,7 @@
+     p.color_space = DataColorSpace::Cmyk;
+     p.pcs = DataColorSpace::Lab;
+     p.rendering_intent = RenderingIntent::RelativeColorimetric;
+-    p.white_point = moxcms::WHITE_POINT_D50.to_xyzd();
++    p.white_point = moxcms::white_point_d50().to_xyzd();
+     p.media_white_point = Some(moxcms::Xyzd::new(f64::from(paper[0]), f64::from(paper[1]), f64::from(paper[2])));
+     p.lut_a_to_b_perceptual = Some(a2b.clone());
+     p.lut_a_to_b_saturation = Some(a2b.clone());
+--- crates/color/src/cms/tests_icc.rs
++++ crates/color/src/cms/tests_icc.rs
+@@ -422,7 +422,7 @@
+     profile.profile_class = ProfileClass::InputDevice;
+     profile.color_space = DataColorSpace::Rgb;
+     profile.pcs = DataColorSpace::Lab;
+-    profile.white_point = moxcms::WHITE_POINT_D50.to_xyzd();
++    profile.white_point = moxcms::white_point_d50().to_xyzd();
+     profile.lut_a_to_b_colorimetric = Some(table(0.35));
+     profile.lut_a_to_b_perceptual = Some(table(0.45));
+     profile.lut_a_to_b_saturation = Some(table(0.55));

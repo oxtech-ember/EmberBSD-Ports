@@ -1,0 +1,538 @@
+$NetBSD$
+
+Pass resource resolvers and nested image budgets to usvg 0.51.
+
+--- crates/svg/src/import.rs
++++ crates/svg/src/import.rs
+@@ -185,10 +185,10 @@
+         let opt = usvg::Options {
+             dpi: units.dpi as f32,
+             font_size: DEFAULT_FONT_SIZE as f32,
+-            image_href_resolver: files.resolver(height),
+             ..usvg::Options::default()
+         };
+-        usvg::Tree::from_str(&src, &opt).map_err(|e| SvgError::Parse(e.to_string()))?
++        let resolvers = usvg::Resolvers { image_href: files.resolver(height), ..usvg::Resolvers::default() };
++        usvg::Tree::from_str(&src, &opt, &resolvers).map_err(|e| SvgError::Parse(e.to_string()))?
+     };
+     if let Some(err) = files.refused() {
+         return Err(err);
+--- crates/svg/src/import/files.rs
++++ crates/svg/src/import/files.rs
+@@ -627,23 +627,23 @@
+     pub(in crate::import) fn resolver(&self, height: usize) -> ImageHrefResolver<'_> {
+         self.depth.store(height, Ordering::Relaxed);
+         ImageHrefResolver {
+-            resolve_data: Box::new(move |mime, bytes, opts| {
++            resolve_data: Box::new(move |mime, bytes, opts, resolvers| {
+                 let spent = self.data_bytes.load(Ordering::Relaxed).saturating_add(bytes.len() as u64);
+                 if spent > MAX_DATA_URL_BYTES {
+                     return leave_out(&self.too_much_data, true);
+                 }
+                 self.data_bytes.store(spent, Ordering::Relaxed);
+-                self.show(self.decoded(mime, bytes), opts)
++                self.show(self.decoded(mime, bytes), opts, resolvers)
+             }),
+-            resolve_string: Box::new(move |h, opts| {
+-                let link = match self.data_number(h).map(|n| self.data_url(n, opts)) {
++            resolve_string: Box::new(move |h, opts, resolvers| {
++                let link = match self.data_number(h).map(|n| self.data_url(n, opts, resolvers)) {
+                     Some(Ok(image)) => return image,
+                     Some(Err(link)) => link,
+                     None => Arc::from(h),
+                 };
+                 match self.find(&link)? {
+                     Source::Raster(kind, bytes) => Some(kind(bytes)),
+-                    Source::Svg(file) => self.svg(&file.text.clone(), Some(file), opts),
++                    Source::Svg(file) => self.svg(&file.text.clone(), Some(file), opts, resolvers),
+                 }
+             }),
+         }
+@@ -665,7 +665,7 @@
+ 
+     /// The image of data URL `n`: decoded the first time ([`Files::decode`]), then kept; the link
+     /// when href `n` is one.
+-    fn data_url(&self, n: usize, opts: &usvg::Options) -> Result<Option<ImageKind>, Arc<str>> {
++    fn data_url(&self, n: usize, opts: &usvg::Options, resolvers: &usvg::Resolvers) -> Result<Option<ImageKind>, Arc<str>> {
+         // The lock is let go before the image is shown: an SVG image takes it again.
+         let state = match self.data.lock().ok().as_deref().and_then(|d| d.urls.get(n)) {
+             Some(DataUrl::Decoded(decoded)) => Ok(decoded.clone()),
+@@ -674,7 +674,7 @@
+             None => return Ok(None),
+         };
+         let url = match state {
+-            Ok(decoded) => return Ok(self.show(decoded, opts)),
++            Ok(decoded) => return Ok(self.show(decoded, opts, resolvers)),
+             Err(url) => url,
+         };
+         let decoded = self.decode(&url);
+@@ -683,7 +683,7 @@
+         {
+             *slot = DataUrl::Decoded(decoded.clone());
+         }
+-        Ok(self.show(decoded, opts))
++        Ok(self.show(decoded, opts, resolvers))
+     }
+ 
+     /// What data URL `url` decodes to, as usvg decodes it, in what is left of
+@@ -753,10 +753,10 @@
+     }
+ 
+     /// The image usvg gets for `decoded`: an SVG image read here, where it is shown.
+-    fn show(&self, decoded: Decoded, opts: &usvg::Options) -> Option<ImageKind> {
++    fn show(&self, decoded: Decoded, opts: &usvg::Options, resolvers: &usvg::Resolvers) -> Option<ImageKind> {
+         match decoded {
+             Decoded::Raster(kind, bytes) => Some(kind(bytes)),
+-            Decoded::Svg(text) => self.svg(&text, None, opts),
++            Decoded::Svg(text) => self.svg(&text, None, opts, resolvers),
+             Decoded::Nothing => None,
+         }
+     }
+@@ -767,7 +767,7 @@
+     /// images decoded inside it, counts toward [`MAX_NESTED_SVG_IMAGES`]; every image read counts
+     /// toward [`MAX_NESTED_SVG_READS`] and [`MAX_NESTED_SVG_TEXT`]. `file` is the linked SVG file
+     /// the text is, whose own links the hrefs in it are looked up in.
+-    fn svg(&self, text: &str, file: Option<Arc<SvgFile>>, opts: &usvg::Options) -> Option<ImageKind> {
++    fn svg(&self, text: &str, file: Option<Arc<SvgFile>>, opts: &usvg::Options, resolvers: &usvg::Resolvers) -> Option<ImageKind> {
+         let decoded = self.svg_images.load(Ordering::Relaxed);
+         if decoded >= MAX_NESTED_SVG_IMAGES {
+             return leave_out(&self.too_many_svg_images, true);
+@@ -782,7 +782,7 @@
+         // The image's place is taken while usvg reads it, so the images inside it get what is left.
+         // usvg reads them all on this thread, so no other read comes between these steps.
+         self.svg_images.store(decoded + 1, Ordering::Relaxed);
+-        let tree = self.svg_tree(text, file, opts);
++        let tree = self.svg_tree(text, file, opts, resolvers);
+         if tree.is_none() {
+             self.svg_images.store(decoded, Ordering::Relaxed);
+         }
+@@ -790,7 +790,7 @@
+     }
+ 
+     /// [`Files::svg`]'s image once it is counted.
+-    fn svg_tree(&self, text: &str, file: Option<Arc<SvgFile>>, opts: &usvg::Options) -> Option<ImageKind> {
++    fn svg_tree(&self, text: &str, file: Option<Arc<SvgFile>>, opts: &usvg::Options, resolvers: &usvg::Resolvers) -> Option<ImageKind> {
+         // The SVG holding it is refused already: no more images are read.
+         if self.refused().is_some() {
+             return None;
+@@ -839,13 +839,10 @@
+             text_rendering: opts.text_rendering,
+             image_rendering: opts.image_rendering,
+             default_size: opts.default_size,
+-            image_href_resolver: ImageHrefResolver {
+-                resolve_data: Box::new(|mime, bytes, o| (opts.image_href_resolver.resolve_data)(mime, bytes, o)),
+-                resolve_string: Box::new(|h, o| (opts.image_href_resolver.resolve_string)(h, o)),
+-            },
+             ..usvg::Options::default()
+         };
+-        let tree = usvg::Tree::from_str(&keyed, &nested);
++        let nested_resolvers = usvg::Resolvers { image_href: self.resolver(used + height), font: resolvers.font };
++        let tree = usvg::Tree::from_str(&keyed, &nested, &nested_resolvers);
+         if within && let Ok(mut w) = self.within.lock() {
+             w.pop();
+         }
+@@ -1077,7 +1074,7 @@
+         let files = Files::default();
+         let resolver = files.resolver(2);
+         let opts = usvg::Options::default();
+-        let read = |mime: &str, bytes: &Arc<Vec<u8>>| matches!((resolver.resolve_data)(mime, bytes.clone(), &opts), Some(ImageKind::SVG(_)));
++        let read = |mime: &str, bytes: &Arc<Vec<u8>>| matches!((resolver.resolve_data)(mime, bytes.clone(), &opts, &usvg::Resolvers::default()), Some(ImageKind::SVG(_)));
+         assert!(read("image/svg+xml", &gz) && read("text/plain", &gz) && read("image/svg+xml", &plain));
+         assert_eq!(files.unpacked.load(Ordering::Relaxed), 2 * inner.len() as u64);
+         assert!(!read("image/svg+xml", &Arc::new(vec![0x1f, 0x8b, 8, 0, 1, 2])));
+@@ -1107,7 +1104,7 @@
+         files.sources.insert("a.svgz".into(), source);
+         assert_eq!(files.unpacked.load(Ordering::Relaxed), inner.len() as u64);
+         let resolver = files.resolver(2);
+-        assert!(matches!((resolver.resolve_string)("a.svgz", &usvg::Options::default()), Some(ImageKind::SVG(_))));
++        assert!(matches!((resolver.resolve_string)("a.svgz", &usvg::Options::default(), &usvg::Resolvers::default()), Some(ImageKind::SVG(_))));
+         assert_eq!(files.unpacked.load(Ordering::Relaxed), inner.len() as u64);
+         drop(resolver);
+         files.unpacked.store(MAX_SVGZ, Ordering::Relaxed);
+@@ -1121,7 +1118,7 @@
+         let read = |around: usize, n: usize| {
+             let files = Files::default();
+             let resolver = files.resolver(around);
+-            let kind = (resolver.resolve_data)("image/svg+xml", Arc::new(svg(n).into_bytes()), &usvg::Options::default());
++            let kind = (resolver.resolve_data)("image/svg+xml", Arc::new(svg(n).into_bytes()), &usvg::Options::default(), &usvg::Resolvers::default());
+             (matches!(kind, Some(ImageKind::SVG(_))), files.left_out().len())
+         };
+         assert_eq!(read(1, MAX_ELEMENT_DEPTH - 2), (true, 0));
+@@ -1140,7 +1137,7 @@
+         let files = Files::default();
+         // Three levels left: the XML is two deep, the `<use>` copies four.
+         let resolver = files.resolver(MAX_ELEMENT_DEPTH - 3);
+-        let kind = (resolver.resolve_data)("image/svg+xml", Arc::new(svg.into_bytes()), &usvg::Options::default());
++        let kind = (resolver.resolve_data)("image/svg+xml", Arc::new(svg.into_bytes()), &usvg::Options::default(), &usvg::Resolvers::default());
+         assert!(kind.is_none() && files.left_out().len() == 1, "{:?}", files.left_out());
+         assert!(files.spent().rule_tests >= 20, "{:?}", files.spent());
+     }
+@@ -1151,7 +1148,7 @@
+         let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="0" height="2"><style>svg > path{fill:red}</style><path d="M0 0h1"/></svg>"#;
+         let files = Files::default();
+         let resolver = files.resolver(1);
+-        let kind = (resolver.resolve_data)("image/svg+xml", Arc::new(svg.as_bytes().to_vec()), &usvg::Options::default());
++        let kind = (resolver.resolve_data)("image/svg+xml", Arc::new(svg.as_bytes().to_vec()), &usvg::Options::default(), &usvg::Resolvers::default());
+         assert!(kind.is_none());
+         let spent = files.spent();
+         assert_eq!((spent.elements, spent.bytes), (0, 0));
+@@ -1168,7 +1165,7 @@
+             );
+             let files = Files::default();
+             let resolver = files.resolver(1);
+-            matches!((resolver.resolve_data)("image/svg+xml", Arc::new(svg.into_bytes()), &usvg::Options::default()), Some(ImageKind::SVG(_)))
++            matches!((resolver.resolve_data)("image/svg+xml", Arc::new(svg.into_bytes()), &usvg::Options::default(), &usvg::Resolvers::default()), Some(ImageKind::SVG(_)))
+         };
+         assert!(!read("2147483647"));
+         assert!(read("1"));
+@@ -1359,8 +1356,9 @@
+         let text = edits.apply(svg).into_owned();
+         let tree = {
+             let height = depth::height(&xml, MAX_ELEMENT_DEPTH).unwrap();
+-            let opts = usvg::Options { image_href_resolver: files.resolver(height), ..usvg::Options::default() };
+-            usvg::Tree::from_str(&text, &opts).unwrap()
++            let opts = usvg::Options::default();
++            let resolvers = usvg::Resolvers { image_href: files.resolver(height), ..usvg::Resolvers::default() };
++            usvg::Tree::from_str(&text, &opts, &resolvers).unwrap()
+         };
+         // Filters' images and SVG images' trees are subroots.
+         fn pngs(g: &usvg::Group, out: &mut Vec<Arc<Vec<u8>>>) {
+@@ -1475,7 +1473,7 @@
+         let files = Files::default();
+         files.data_bytes.store(MAX_DATA_URL_BYTES, Ordering::Relaxed);
+         let resolver = files.resolver(1);
+-        assert!((resolver.resolve_data)("image/png", Arc::new(small.clone()), &usvg::Options::default()).is_none());
++        assert!((resolver.resolve_data)("image/png", Arc::new(small.clone()), &usvg::Options::default(), &usvg::Resolvers::default()).is_none());
+         drop(resolver);
+         assert_eq!(files.left_out().len(), 1);
+     }
+@@ -1514,7 +1512,7 @@
+         let resolver = files.resolver(1);
+         let opts = usvg::Options::default();
+         let read =
+-            |text: &str| matches!((resolver.resolve_data)("image/svg+xml", Arc::new(text.as_bytes().to_vec()), &opts), Some(ImageKind::SVG(_)));
++            |text: &str| matches!((resolver.resolve_data)("image/svg+xml", Arc::new(text.as_bytes().to_vec()), &opts, &usvg::Resolvers::default()), Some(ImageKind::SVG(_)));
+         assert!(!read(broken));
+         assert_eq!(files.svg_text.load(Ordering::Relaxed), broken.len() as u64);
+         assert_eq!((files.svg_reads.load(Ordering::Relaxed), files.svg_images.load(Ordering::Relaxed)), (1, 0));
+--- crates/svg/src/import/layers.rs
++++ crates/svg/src/import/layers.rs
+@@ -4,6 +4,17 @@
+ use crate::ImportSizing;
+ use craft_svg::tree::usvg;
+ use std::collections::HashMap;
++
++/// These dimension probes never contain external images; deny href resolution explicitly.
++fn probe_resolvers() -> usvg::Resolvers<'static> {
++    usvg::Resolvers {
++        image_href: usvg::ImageHrefResolver {
++            resolve_data: Box::new(|_, _, _, _| None),
++            resolve_string: Box::new(|_, _, _| None),
++        },
++        ..usvg::Resolvers::default()
++    }
++}
+ 
+ /// What marks a nested `<g>` as a sublayer rather than a group: our export writes it on the layers
+ /// it writes inside layers. (Inkscape's `inkscape:groupmode="layer"` counts too.)
+@@ -187,7 +198,7 @@
+     let prefix = probe;
+     let probe = format!(r#"{prefix} style="{style}"><rect width="1" height="1"/></svg>"#);
+     let opt = usvg::Options { dpi: RootUnits::of(root, sizing).dpi as f32, font_size: DEFAULT_FONT_SIZE as f32, ..usvg::Options::default() };
+-    let resolved = usvg::Tree::from_str(&probe, &opt).map_err(|e| crate::SvgError::Parse(e.to_string()))?;
++    let resolved = usvg::Tree::from_str(&probe, &opt, &probe_resolvers()).map_err(|e| crate::SvgError::Parse(e.to_string()))?;
+     fn path_mapping(group: &usvg::Group) -> Option<Affine> {
+         group.children().iter().find_map(|node| match node {
+             usvg::Node::Path(path) => Some(super::convert::aff(path.abs_transform())),
+@@ -223,7 +234,7 @@
+     }
+     let mapping = |scale| -> Result<Option<Affine>, crate::SvgError> {
+         let probe = format!(r#"{prefix} style="{origin_style}transform:scale({scale})!important;"><rect width="1" height="1"/></svg>"#);
+-        let tree = usvg::Tree::from_str(&probe, &opt).map_err(|e| crate::SvgError::Parse(e.to_string()))?;
++        let tree = usvg::Tree::from_str(&probe, &opt, &probe_resolvers()).map_err(|e| crate::SvgError::Parse(e.to_string()))?;
+         Ok(path_mapping(tree.root()))
+     };
+     let (Some(identity), Some(doubled)) = (mapping(1)?, mapping(2)?) else { return Ok(viewport) };
+@@ -268,13 +279,13 @@
+ 
+ /// `'id' (feA, feB)` for each filter: its id and the primitives it uses, for warnings.
+ pub(super) fn filter_names(filters: &[Arc<usvg::filter::Filter>]) -> String {
+-    use craft_svg::tree::usvg::filter::Kind as K;
++    use craft_svg::tree::usvg::filtra_types::Primitive as K;
+     let names: Vec<String> = filters
+         .iter()
+         .map(|f| {
+             let mut kinds: Vec<&str> = Vec::new();
+-            for p in f.primitives() {
+-                let k = match p.kind() {
++            for p in f.nodes() {
++                let k = match &p.primitive {
+                     K::Blend(_) => "feBlend",
+                     K::ColorMatrix(_) => "feColorMatrix",
+                     K::ComponentTransfer(_) => "feComponentTransfer",
+--- crates/svg/src/import/budget.rs
++++ crates/svg/src/import/budget.rs
+@@ -740,10 +740,10 @@
+     fn a_loop_usvg_copies_without_end_is_refused_as_usvg_refuses_it() {
+         let looped = svg("<g id='a'><use href='#b'/></g><g id='b'><use href='#a'/></g>");
+         assert_eq!(past(&looped, u64::MAX, u64::MAX), Some(Past::Depth));
+-        assert!(usvg::Tree::from_str(&looped, &usvg::Options::default()).is_err());
++        assert!(usvg::Tree::from_str(&looped, &usvg::Options::default(), &usvg::Resolvers::default()).is_err());
+         // Without the loop, usvg reads it.
+         let open = svg("<g id='a'><use href='#b'/></g><g id='b'><rect width='1' height='1'/></g>");
+-        assert!(past(&open, u64::MAX, u64::MAX).is_none() && usvg::Tree::from_str(&open, &usvg::Options::default()).is_ok());
++        assert!(past(&open, u64::MAX, u64::MAX).is_none() && usvg::Tree::from_str(&open, &usvg::Options::default(), &usvg::Resolvers::default()).is_ok());
+     }
+ 
+     /// A chain of `<use>`s nested past the depth is too deep, as `depth::height` finds it, before
+--- crates/svg/src/import/importer.rs
++++ crates/svg/src/import/importer.rs
+@@ -37,6 +37,13 @@
+ }
+ 
+ impl Importer {
++    fn import_blend(&mut self, mode: usvg::BlendMode) -> BlendMode {
++        if mode == usvg::BlendMode::PlusLighter {
++            self.warn("SVG blend mode plus-lighter is unsupported. The group uses Normal.".into());
++        }
++        blend(mode)
++    }
++
+     pub(super) fn warn(&mut self, s: String) {
+         if !self.warnings.contains(&s) {
+             self.warnings.push(s);
+@@ -344,7 +351,7 @@
+         let mask = g.mask().and_then(|m| self.opacity_mask(m, ts, &label));
+         let mut n = self.named(g.id(), NodeKind::SymbolInstance { symbol: name, xf })?;
+         n.opacity = g.opacity().get();
+-        n.blend = blend(g.blend_mode());
++        n.blend = self.import_blend(g.blend_mode());
+         n.isolate = g.isolate();
+         n.extras_mut().mask = mask;
+         Some(n)
+@@ -488,7 +495,7 @@
+                 let mut c = Arc::unwrap_or_clone(only);
+                 c.opacity *= g.opacity().get();
+                 if g.blend_mode() != usvg::BlendMode::Normal {
+-                    c.blend = blend(g.blend_mode());
++                    c.blend = self.import_blend(g.blend_mode());
+                 }
+                 c.isolate |= g.isolate();
+                 if mask.is_some() {
+@@ -502,7 +509,7 @@
+             n
+         };
+         n.opacity = g.opacity().get();
+-        n.blend = blend(g.blend_mode());
++        n.blend = self.import_blend(g.blend_mode());
+         n.isolate = g.isolate();
+         n.extras_mut().mask = mask;
+         if !is_text && self.sublayers.contains(g.id()) {
+@@ -1032,7 +1039,7 @@
+             wanted: HashSet::new(),
+             found: HashMap::new(),
+         };
+-        let tree = usvg::Tree::from_str(r#"<svg xmlns="http://www.w3.org/2000/svg"/>"#, &usvg::Options::default()).unwrap();
++        let tree = usvg::Tree::from_str(r#"<svg xmlns="http://www.w3.org/2000/svg"/>"#, &usvg::Options::default(), &usvg::Resolvers::default()).unwrap();
+         let res = im.svg_image(&tree, Affine::IDENTITY);
+         assert!(res.is_none());
+         assert!(matches!(im.error, Some(SvgError::TooManyImages(crate::MAX_NESTED_SVG_IMAGES))));
+--- crates/svg/src/import/convert.rs
++++ crates/svg/src/import/convert.rs
+@@ -124,6 +124,8 @@
+         B::Saturation => BlendMode::Saturation,
+         B::Color => BlendMode::Color,
+         B::Luminosity => BlendMode::Luminosity,
++        // VectorCraft's document model has no additive PlusLighter mode yet.
++        B::PlusLighter => BlendMode::Normal,
+     }
+ }
+ 
+@@ -315,7 +317,7 @@
+         let svg = format!(
+             r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs>{defs}</defs><rect width="20" height="20" clip-path="url(#c7)"/></svg>"#
+         );
+-        let tree = usvg::Tree::from_str(&svg, &usvg::Options::default()).unwrap();
++        let tree = usvg::Tree::from_str(&svg, &usvg::Options::default(), &usvg::Resolvers::default()).unwrap();
+         let cp = tree
+             .root()
+             .children()
+--- crates/svg/src/import/fx.rs
++++ crates/svg/src/import/fx.rs
+@@ -12,9 +12,8 @@
+ use std::sync::Arc;
+ 
+ use craft_geom::{Affine, Vec2};
+-use craft_svg::tree::usvg::filter::{
+-    ColorInterpolation, ColorMatrixKind, CompositeOperator, Filter, Input, Kind, MorphologyOperator, TransferFunction,
+-};
++use craft_svg::tree::usvg::filtra_types::{ColorInterpolation, ColorMatrix, CompositeOperator, Input, MorphologyOperator, Primitive, TransferFunction};
++use craft_svg::tree::usvg::filter::Filter;
+ use craft_svg::tree::usvg::roxmltree;
+ use serde_json::json;
+ use vectorcraft_color::Color;
+@@ -114,7 +113,7 @@
+ }
+ 
+ /// The element name of primitive `k` (`feGaussianBlur`).
+-fn element_name(k: &Kind) -> String {
++fn element_name(k: &Primitive<usvg::Group>) -> String {
+     let debug = format!("{k:?}");
+     format!("fe{}", debug.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or_default())
+ }
+@@ -129,12 +128,12 @@
+     if let Some(s) = sources.get(filter.id()) {
+         return Some(s);
+     }
+-    let names: Vec<String> = filter.primitives().iter().map(|p| element_name(p.kind())).collect();
++    let names: Vec<String> = filter.nodes().iter().map(|p| element_name(&p.primitive)).collect();
+     let same: Vec<&Source> = sources.values().filter(|s| s.primitives == names).collect();
+     if let [one] = same.as_slice() {
+         return Some(one);
+     }
+-    let forms: Vec<String> = filter.primitives().iter().map(|p| format!("{:?}", p.kind())).collect();
++    let forms: Vec<String> = filter.nodes().iter().map(|p| format!("{:?}", p.primitive)).collect();
+     let read_alike: Vec<&Source> = same.into_iter().filter(|s| s.forms() == Some(&forms)).collect();
+     let first = read_alike.iter().copied().min_by_key(|s| s.order)?;
+     let unnamed = |s: &Source| with_id(&s.xml, "");
+@@ -365,8 +364,8 @@
+     effects(filters, ts, blends, Blurs::Nearest).map(|fx| (fx, true))
+ }
+ 
+-fn color(c: usvg::Color) -> Color {
+-    Color::rgb8(c.red, c.green, c.blue)
++fn color(c: usvg::filtra_types::Color) -> Color {
++    Color::rgb8((c.r * 255.0).round() as u8, (c.g * 255.0).round() as u8, (c.b * 255.0).round() as u8)
+ }
+ 
+ /// Transfer functions on the source or its silhouette, separately from filter graph traversal.
+@@ -413,40 +412,40 @@
+ /// when that scale is the same in every direction ([`even_space`]), blurs read as `blurs` says.
+ /// `None` when one does something the effects cannot represent.
+ fn eval(f: &Filter, k: f64, even: bool, blurs: Blurs) -> Option<V> {
+-    let mut results: HashMap<&str, V> = HashMap::new();
++    let mut results: Vec<V> = Vec::new();
+     let mut last = V::Graphic;
+-    for p in f.primitives() {
+-        let input = |i: &Input| -> Option<V> {
+-            match i {
++    for p in f.nodes() {
++        let input = |index: usize| -> Option<V> {
++            match *p.inputs.get(index)? {
+                 Input::SourceGraphic => Some(V::Graphic),
+                 Input::SourceAlpha => Some(V::Alpha(Shape::default())),
+-                Input::Reference(r) => results.get(r.as_str()).cloned(),
++                Input::Result(index) => results.get(index).cloned(),
+             }
+         };
+-        let v = match p.kind() {
+-            Kind::GaussianBlur(b) => {
+-                let linear = p.color_interpolation() == ColorInterpolation::LinearRGB;
+-                input(b.input())?.blur(sd(b.std_dev_x().get(), b.std_dev_y().get(), even, blurs)?, linear)?
+-            }
+-            Kind::Offset(o) => input(o.input())?.offset(o.dx() as f64, o.dy() as f64)?,
+-            Kind::Flood(fl) => V::Flood(color(fl.color()), fl.opacity().get()),
+-            Kind::Blend(b) => {
+-                let (a, b_in) = (input(b.input1())?, input(b.input2())?);
++        let v = match &p.primitive {
++            Primitive::GaussianBlur(b) => {
++                let linear = p.color_interpolation == ColorInterpolation::LinearRgb;
++                input(0)?.blur(sd(b.std_dev_x, b.std_dev_y, even, blurs)?, linear)?
++            }
++            Primitive::Offset(o) => input(0)?.offset(f64::from(o.dx), f64::from(o.dy))?,
++            Primitive::Flood(fl) => V::Flood(color(fl.color), fl.opacity * fl.color.a),
++            Primitive::Blend(b) => {
++                let (a, b_in) = (input(0)?, input(1)?);
+                 let transparent = |v: &V| matches!(v, V::Flood(_, o) if *o <= 1e-6);
+                 if transparent(&b_in) {
+                     a
+                 } else if transparent(&a) {
+                     b_in
+-                } else if b.mode() == usvg::BlendMode::Normal {
++                } else if b.mode == usvg::filtra_types::BlendMode::Normal {
+                     V::stack(b_in.layers().into_iter().chain(a.layers()).collect())?
+                 } else {
+                     return None;
+                 }
+             }
+-            Kind::Composite(c) => {
+-                let (a, b) = (input(c.input1())?, input(c.input2())?);
++            Primitive::Composite(c) => {
++                let (a, b) = (input(0)?, input(1)?);
+                 let transparent = |v: &V| matches!(v, V::Flood(_, o) if *o <= 1e-6);
+-                match c.operator() {
++                match c.operator {
+                     CompositeOperator::In => a.inside(b)?,
+                     CompositeOperator::Over => {
+                         if transparent(&b) {
+@@ -460,11 +459,14 @@
+                     _ => return None,
+                 }
+             }
+-            Kind::Merge(m) => {
+-                let mut layers: Vec<V> = m
+-                    .inputs()
++            Primitive::Merge(_) => {
++                let mut layers: Vec<V> = p.inputs
+                     .iter()
+-                    .map(input)
++                    .map(|i| match i {
++                        Input::SourceGraphic => Some(V::Graphic),
++                        Input::SourceAlpha => Some(V::Alpha(Shape::default())),
++                        Input::Result(index) => results.get(*index).cloned(),
++                    })
+                     .collect::<Option<Vec<_>>>()?
+                     .into_iter()
+                     .flat_map(V::layers)
+@@ -476,33 +478,35 @@
+                     _ => V::stack(layers)?,
+                 }
+             }
+-            Kind::ColorMatrix(c) => match c.kind() {
+-                ColorMatrixKind::Matrix(m) => input(c.input())?.color_matrix(m)?,
+-                _ => return None,
+-            },
+-            Kind::ComponentTransfer(c) => {
+-                transferred(input(c.input())?, [c.func_r(), c.func_g(), c.func_b(), c.func_a()], p.color_interpolation() == ColorInterpolation::SRGB)?
++            Primitive::ColorMatrix(ColorMatrix::Matrix(m)) => {
++                input(0)?.color_matrix(m)?
++            }
++            Primitive::ColorMatrix(_) => {
++                return None;
++            }
++            Primitive::ComponentTransfer(c) => {
++                transferred(input(0)?, [&c.red, &c.green, &c.blue, &c.alpha], p.color_interpolation == ColorInterpolation::Srgb)?
+             }
+             // Our Outer Glow's silhouette grown by a quarter raster pixel (`export`): a dilation of a
+             // plain silhouette by up to that much at 72 ppi is that step.
+-            Kind::Morphology(m)
+-                if m.operator() == MorphologyOperator::Dilate
+-                    && m.radius_x().get() == m.radius_y().get()
+-                    && f64::from(m.radius_x().get()) * k <= 0.25 + 1e-6 =>
++            Primitive::Morphology(m)
++                if m.operator == MorphologyOperator::Dilate
++                    && m.radius_x == m.radius_y
++                    && f64::from(m.radius_x) * k <= 0.25 + 1e-6 =>
+             {
+-                match input(m.input())? {
++                match input(0)? {
+                     V::Alpha(s) if s.plain() => V::Alpha(s),
+                     _ => return None,
+                 }
+             }
+-            Kind::DropShadow(d) if matches!(input(d.input())?, V::Graphic) => {
+-                let sd = sd(d.std_dev_x().get(), d.std_dev_y().get(), even, blurs)?;
+-                let shape = Shape { sd, dx: d.dx() as f64, dy: d.dy() as f64, moved: true, inverted: false };
+-                V::Stack(vec![V::Paint { shape, color: color(d.color()), opacity: d.opacity().get(), clipped: false }, V::Graphic])
++            Primitive::DropShadow(d) if matches!(input(0)?, V::Graphic) => {
++                let sd = sd(d.std_dev_x, d.std_dev_y, even, blurs)?;
++                let shape = Shape { sd, dx: f64::from(d.dx), dy: f64::from(d.dy), moved: true, inverted: false };
++                V::Stack(vec![V::Paint { shape, color: color(d.color), opacity: d.opacity * d.color.a, clipped: false }, V::Graphic])
+             }
+             _ => return None,
+         };
+-        results.insert(p.result(), v.clone());
++        results.push(v.clone());
+         last = v;
+     }
+     Some(last)

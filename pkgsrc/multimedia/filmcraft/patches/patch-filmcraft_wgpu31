@@ -1,0 +1,98 @@
+$NetBSD$
+
+Use the wgpu 31 view descriptors and optional queue submission indices.
+
+--- crates/gpu/src/fx.rs
++++ crates/gpu/src/fx.rs
+@@ -136,6 +136,7 @@
+         format: wgpu::TextureFormat::Rgba32Float,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     let bytes: Vec<u8> = texels.iter().flat_map(|v| v.to_le_bytes()).collect();
+     queue.write_texture(
+@@ -455,6 +456,7 @@
+                     | wgpu::TextureUsages::STORAGE_BINDING
+                     | wgpu::TextureUsages::COPY_SRC,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+             let view = t.create_view(&Default::default());
+             v.push((t, view));
+--- crates/gpu/src/tests.rs
++++ crates/gpu/src/tests.rs
+@@ -736,6 +736,7 @@
+                     format: wgpu::TextureFormat::Rgba8Unorm,
+                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+                     view_formats: &[],
++                    texture_binding_view_dimension: None,
+                 });
+                 let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+                 let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+--- crates/gpu/src/lib.rs
++++ crates/gpu/src/lib.rs
+@@ -501,6 +501,7 @@
+             format: wgpu::TextureFormat::R8Unorm,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let dummy = dummy_tex.create_view(&Default::default());
+         // The effect stage's pipelines can still be invalid on a device that passes the limits
+@@ -578,6 +579,7 @@
+             format,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | extra,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let v = t.create_view(&Default::default());
+         *slot = Some((t, v.clone(), (w, h)));
+@@ -594,6 +596,7 @@
+             format,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         self.queue.write_texture(
+             wgpu::TexelCopyTextureInfo { texture: &t, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+@@ -1288,7 +1291,7 @@
+         slice.map_async(wgpu::MapMode::Read, move |r| {
+             let _ = tx.send(r);
+         });
+-        wait_submission_mapped(&self.device, Some(submission), &rx)?;
++        wait_submission_mapped(&self.device, submission, &rx)?;
+         let data = slice.get_mapped_range().ok()?;
+         let mut out = Vec::with_capacity((w * h * 4) as usize);
+         let mut line = Vec::with_capacity((w * 16) as usize);
+@@ -1341,8 +1344,8 @@
+ 
+     /// Wait for the staging buffer filled by [`copy_accumulator`](Self::copy_accumulator) and
+     /// convert its half floats to f32.
+-    fn map_accumulator(&mut self, dimensions: (u32, u32, u32), submission: wgpu::SubmissionIndex) -> Option<(u32, u32, Vec<f32>)> {
+-        self.map_accumulator_with_wait(dimensions, |device, rx| wait_submission_mapped(device, Some(submission), rx))
++    fn map_accumulator(&mut self, dimensions: (u32, u32, u32), submission: Option<wgpu::SubmissionIndex>) -> Option<(u32, u32, Vec<f32>)> {
++        self.map_accumulator_with_wait(dimensions, |device, rx| wait_submission_mapped(device, submission, rx))
+     }
+ 
+     /// Keep the wait injectable so failure cleanup can be checked without stalling a driver.
+@@ -1462,8 +1465,8 @@
+ 
+     /// Wait for the staging buffer filled by [`copy_output`](Self::copy_output) and copy its rows
+     /// out without their padding.
+-    fn map_output(&mut self, dimensions: (u32, u32, u32), submission: wgpu::SubmissionIndex) -> Option<(u32, u32, Vec<u8>)> {
+-        self.map_output_with_wait(dimensions, |device, rx| wait_submission_mapped(device, Some(submission), rx))
++    fn map_output(&mut self, dimensions: (u32, u32, u32), submission: Option<wgpu::SubmissionIndex>) -> Option<(u32, u32, Vec<u8>)> {
++        self.map_output_with_wait(dimensions, |device, rx| wait_submission_mapped(device, submission, rx))
+     }
+ 
+     /// Keep the wait injectable so failure cleanup can be checked without stalling a driver.
+@@ -1527,7 +1530,7 @@
+         slice.map_async(wgpu::MapMode::Read, move |r| {
+             let _ = tx.send(r);
+         });
+-        wait_submission_mapped(&self.device, Some(submission), &rx)?;
++        wait_submission_mapped(&self.device, submission, &rx)?;
+         let data = slice.get_mapped_range().ok()?;
+         let mut out = Vec::with_capacity((w * h * 4) as usize);
+         for y in 0..*h {

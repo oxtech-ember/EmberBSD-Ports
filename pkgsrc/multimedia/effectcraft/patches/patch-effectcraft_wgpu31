@@ -1,0 +1,178 @@
+$NetBSD$
+
+Use the wgpu 31 view descriptors and optional queue submission indices.
+
+--- crates/gpu/src/context.rs
++++ crates/gpu/src/context.rs
+@@ -994,6 +994,7 @@
+                 format: FORMAT,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             })
+         })?;
+         let dummy_buf =
+@@ -1104,7 +1105,7 @@
+     /// frees resources dropped before that submission without holding `poll_lock` for seconds at a
+     /// time. A timeout simply moves on without retiring the context or its readbacks; any other
+     /// poll error retires the readbacks through the failure path.
+-    fn poll_wait(&self, submission_index: wgpu::SubmissionIndex, timeout: std::time::Duration) {
++    fn poll_wait(&self, submission_index: Option<wgpu::SubmissionIndex>, timeout: std::time::Duration) {
+         if self.readbacks.check().is_err() {
+             return;
+         }
+@@ -1116,7 +1117,7 @@
+                 let _guard = self.poll_lock.lock().unwrap_or_else(|e| e.into_inner());
+                 match self
+                     .readbacks
+-                    .run_device(|| self.device.poll(wgpu::PollType::Wait { submission_index: Some(submission_index.clone()), timeout: Some(slice) }))
++                    .run_device(|| self.device.poll(wgpu::PollType::Wait { submission_index: submission_index.clone(), timeout: Some(slice) }))
+                 {
+                     Ok(result) => result,
+                     Err(_) => return,
+@@ -1662,6 +1663,7 @@
+             format: FORMAT,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         })
+     }
+ 
+@@ -2184,9 +2186,9 @@
+ 
+     /// Closing the pool record must also happen when finishing or submitting commands panics.
+     /// Otherwise the removed encoder can never release the textures waiting behind its id.
+-    pub(crate) fn submit_with(&mut self, submit: impl FnOnce(wgpu::CommandEncoder) -> wgpu::SubmissionIndex) {
++    pub(crate) fn submit_with(&mut self, submit: impl FnOnce(wgpu::CommandEncoder) -> Option<wgpu::SubmissionIndex>) {
+         if let Some((enc, id)) = self.enc.take() {
+-            self.last_submit = self.g.readbacks.run_device(|| submit(enc)).ok();
++            self.last_submit = self.g.readbacks.run_device(|| submit(enc)).ok().flatten();
+             if let Ok(mut p) = self.g.pool.lock() {
+                 p.close(id);
+             }
+@@ -2216,7 +2218,7 @@
+             p.flush_owned(self.owner);
+         }
+         let idx = match self.last_submit.take() {
+-            Some(idx) => idx,
++            idx @ Some(_) => idx,
+             None => {
+                 let Ok(idx) = self.g.readbacks.run_device(|| self.g.queue.submit([])) else { return };
+                 idx
+@@ -2427,6 +2429,7 @@
+             format: wgpu::TextureFormat::Rgba8Unorm,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::COPY_SRC,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let level = |l: u32| tex.create_view(&wgpu::TextureViewDescriptor { base_mip_level: l, mip_level_count: Some(1), ..Default::default() });
+         // Level 0 from the frame, then each level the 2 × 2 mean of the one above.
+--- crates/gpu/src/fx_depth.rs
++++ crates/gpu/src/fx_depth.rs
+@@ -316,6 +316,7 @@
+         format,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     g.queue.write_texture(
+         wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+--- crates/gpu/src/tests.rs
++++ crates/gpu/src/tests.rs
+@@ -1002,6 +1002,7 @@
+         format: wgpu::TextureFormat::Rgba8Unorm,
+         usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     let mut e = crate::context::Enc::new(&g.ctx);
+     e.record(&[]).copy_texture_to_texture(
+@@ -1173,6 +1174,7 @@
+         format: wgpu::TextureFormat::Rgba8Unorm,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     assert!(pollster::block_on(scope.pop()).is_some(), "the device rejected the texture");
+     t
+@@ -2092,7 +2094,7 @@
+         })
+         .collect();
+     let idx = ctx.queue.submit([]);
+-    let _ = ctx.poll_readbacks(wgpu::PollType::Wait { submission_index: Some(idx), timeout: Some(std::time::Duration::from_secs(1)) });
++    let _ = ctx.poll_readbacks(wgpu::PollType::Wait { submission_index: idx, timeout: Some(std::time::Duration::from_secs(1)) });
+     assert!(ctx.allocated_bytes() > (8 << 20), "uploads should put the allocator over the 8 MiB cap (got {} B)", ctx.allocated_bytes());
+     {
+         let mut e = crate::context::Enc::new(ctx);
+--- crates/gpu/src/adv3d.rs
++++ crates/gpu/src/adv3d.rs
+@@ -482,6 +482,7 @@
+             format,
+             usage,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         })
+     };
+     let rt = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::TEXTURE_BINDING;
+@@ -715,6 +716,7 @@
+                     format,
+                     usage,
+                     view_formats: &[],
++                    texture_binding_view_dimension: None,
+                 })
+                 .create_view(&Default::default())
+         };
+--- crates/ui-egui/src/display_gpu.rs
++++ crates/ui-egui/src/display_gpu.rs
+@@ -214,6 +214,7 @@
+             format: wgpu::TextureFormat::Rgba32Float,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         DisplayGpu {
+             bake: pipeline("viewer display pass", &bake_layout, "fs"),
+@@ -248,6 +249,7 @@
+                     format,
+                     usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                     view_formats: &[],
++                    texture_binding_view_dimension: None,
+                 })
+             });
+             let px = if format == wgpu::TextureFormat::Rgba16Float { 8 } else { 4 };
+@@ -287,6 +289,7 @@
+             format: wgpu::TextureFormat::Rgba32Float,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         // data[(r · n + g) · n + b]: x = b, y = g, z = r.
+         let mut texels: Vec<f32> = Vec::with_capacity((n * n * n * 4) as usize);
+@@ -314,6 +317,7 @@
+             format: wgpu::TextureFormat::Rgba8Unorm,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         })
+     }
+ 
+--- crates/ui-egui/src/frames/tests.rs
++++ crates/ui-egui/src/frames/tests.rs
+@@ -3297,6 +3297,7 @@
+         format: eframe::wgpu::TextureFormat::Rgba8Unorm,
+         usage: eframe::wgpu::TextureUsages::TEXTURE_BINDING,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     let gpu_frame = || FrameImage::Gpu(Arc::new(DisplayFrame { texture: texture.clone(), width: 2, height: 2 }));
+     let frames = Frames::default();
+--- crates/ui-egui/src/display_gpu/tests.rs
++++ crates/ui-egui/src/display_gpu/tests.rs
+@@ -388,6 +388,7 @@
+         format: wgpu::TextureFormat::Rgba8Unorm,
+         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     let view = target.create_view(&Default::default());
+     let mut enc = d.device.create_command_encoder(&Default::default());

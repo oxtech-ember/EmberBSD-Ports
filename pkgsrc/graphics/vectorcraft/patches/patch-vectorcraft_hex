@@ -1,0 +1,47 @@
+$NetBSD$
+
+Encode SHA-2 byte arrays as lowercase hexadecimal identifiers.
+
+--- crates/color/src/cms/icc.rs
++++ crates/color/src/cms/icc.rs
+@@ -172,7 +172,7 @@
+         self.identity.get_or_init(|| {
+             let digest = if self.source.is_empty() { encode(&self.profile).map(Sha256::digest) } else { Ok(Sha256::digest(&self.source)) };
+             match digest {
+-                Ok(digest) => format!("icc:{digest:x}"),
++                Ok(digest) => format!("icc:{}", hex::encode(digest)),
+                 Err(_) => format!("instance:{}", self.id),
+             }
+         })
+--- crates/color/src/cms.rs
++++ crates/color/src/cms.rs
+@@ -590,7 +590,7 @@
+     if registered_or_builtin(name) {
+         return profile(name).map(|info| (info, None)).ok_or_else(|| CmsError::UnknownProfile(name.into()));
+     }
+-    let digest = format!("{:x}", Sha256::digest(bytes));
++    let digest = hex::encode(Sha256::digest(bytes));
+     let saved = document_profile_identity(name);
+     if let Some((label, recorded)) = saved
+         && recorded != digest
+--- crates/engine/src/cmd/clipboard/resources.rs
++++ crates/engine/src/cmd/clipboard/resources.rs
+@@ -2149,7 +2149,7 @@
+     let suffix = if plate && (source_tag || needs_shortening || could_be_legacy_plate_prefix(base)) {
+         use sha2::Digest as _;
+         let digest = sha2::Sha256::digest(base.as_bytes());
+-        format!("~{digest:x}{number}")
++        format!("~{}{number}", hex::encode(digest))
+     } else {
+         number
+     };
+--- crates/color/Cargo.toml
++++ crates/color/Cargo.toml
+@@ -11 +11,2 @@
+ [dependencies]
++hex = "0.4.3"
+--- crates/engine/Cargo.toml
++++ crates/engine/Cargo.toml
+@@ -21 +21,2 @@
+ [dependencies]
++hex = "0.4.3"

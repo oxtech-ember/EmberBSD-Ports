@@ -1,0 +1,134 @@
+$NetBSD$
+
+Pass premultiplied pixels to Vello without a second allocation.
+
+--- crates/render/src/contour.rs
++++ crates/render/src/contour.rs
+@@ -147,3 +147,3 @@
+         bounds: raster.bounds,
+-        pixels: Arc::new(Pixmap::from_parts(data, raster.width, raster.height)),
++        pixels: Arc::new(Pixmap::from_premultiplied(data, raster.width, raster.height)),
+         hard_edge_path: raster.hard_edge_path.map(Arc::new),
+--- crates/render/src/dither.rs
++++ crates/render/src/dither.rs
+@@ -109,3 +109,3 @@
+         .collect();
+-    Pixmap::from_parts(data, w, h)
++    Pixmap::from_premultiplied(data, w, h)
+ }
+--- crates/render/src/freeform.rs
++++ crates/render/src/freeform.rs
+@@ -72,3 +72,3 @@
+     };
+-    Pixmap::from_parts(data, cols, rows)
++    Pixmap::from_premultiplied(data, cols, rows)
+ }
+--- crates/render/src/group.rs
++++ crates/render/src/group.rs
+@@ -373,3 +373,3 @@
+ pub(crate) fn blank_pixmap(w: u16, h: u16) -> Pixmap {
+-    Pixmap::from_parts(bytemuck::zeroed_vec(usize::from(w) * usize::from(h)), w, h)
++    Pixmap::from_premultiplied(bytemuck::zeroed_vec(usize::from(w) * usize::from(h)), w, h)
+ }
+--- crates/render/src/images.rs
++++ crates/render/src/images.rs
+@@ -503,3 +503,3 @@
+     });
+-    Pixmap::from_parts(data, ow as u16, oh as u16)
++    Pixmap::from_premultiplied(data, ow as u16, oh as u16)
+ }
+@@ -567,3 +567,3 @@
+     let data: Vec<PremulRgba8> = rows.flat_map(|row| row.get(x..x + w).unwrap_or_default().iter().copied()).collect();
+-    (data.len() == w * h as usize).then(|| Pixmap::from_parts(data, w as u16, h as u16))
++    (data.len() == w * h as usize).then(|| Pixmap::from_premultiplied(data, w as u16, h as u16))
+ }
+@@ -826,3 +826,3 @@
+     let (ow, oh) = (u16::try_from(ow).ok()?, u16::try_from(oh).ok()?);
+-    Some(out.into_iter().map(|data| Pixmap::from_parts(data, ow, oh)).collect())
++    Some(out.into_iter().map(|data| Pixmap::from_premultiplied(data, ow, oh)).collect())
+ }
+@@ -1059,3 +1059,3 @@
+         let px = |v: u8| PremulRgba8 { r: v, g: v, b: v, a: 255 };
+-        let pm = Pixmap::from_parts(vec![px(0), px(100), px(200), px(40), px(60), px(80)], 3, 2);
++        let pm = Pixmap::from_premultiplied(vec![px(0), px(100), px(200), px(40), px(60), px(80)], 3, 2);
+         let h = half(&pm);
+@@ -1098,3 +1098,3 @@
+             let v = ((u16::from(gray) * u16::from(alpha) + 127) / 255) as u8;
+-            let pm = Pixmap::from_parts(vec![PremulRgba8 { r: v, g: v, b: v, a: alpha }], 1, 1);
++            let pm = Pixmap::from_premultiplied(vec![PremulRgba8 { r: v, g: v, b: v, a: alpha }], 1, 1);
+             assert_eq!(bilevel(&pm, false), mask, "mask {gray} at alpha {alpha}");
+@@ -1122,3 +1122,3 @@
+         };
+-        let images: Vec<Arc<Pixmap>> = (0..3).map(|_| Arc::new(Pixmap::from_parts((0..w * h).map(|_| gray()).collect(), w, h))).collect();
++        let images: Vec<Arc<Pixmap>> = (0..3).map(|_| Arc::new(Pixmap::from_premultiplied((0..w * h).map(|_| gray()).collect(), w, h))).collect();
+         let colors = [[255u8, 0, 0], [0, 0, 255], [0, 160, 0]];
+@@ -1172,3 +1172,3 @@
+             .map(|i| {
+-                Arc::new(Pixmap::from_parts(
++                Arc::new(Pixmap::from_premultiplied(
+                     (0..u32::from(w) * u32::from(h))
+--- crates/render/src/ink.rs
++++ crates/render/src/ink.rs
+@@ -650,3 +650,3 @@
+     };
+-    Some(Pixmap::from_parts(data, w, h))
++    Some(Pixmap::from_premultiplied(data, w, h))
+ }
+@@ -1314,3 +1314,3 @@
+         };
+-        let source = Arc::new(Pixmap::from_parts(
++        let source = Arc::new(Pixmap::from_premultiplied(
+             vec![PremulRgba8 { r: 200, g: 80, b: 40, a: 255 }, PremulRgba8 { r: 100, g: 40, b: 20, a: 128 }, PremulRgba8 { r: 0, g: 0, b: 0, a: 0 }],
+@@ -1351,3 +1351,3 @@
+         let pm =
+-            Arc::new(Pixmap::from_parts(vec![PremulRgba8 { r: 204, g: 102, b: 51, a: 255 }, PremulRgba8 { r: 102, g: 51, b: 26, a: 128 }], 2, 1));
++            Arc::new(Pixmap::from_premultiplied(vec![PremulRgba8 { r: 204, g: 102, b: 51, a: 255 }, PremulRgba8 { r: 102, g: 51, b: 26, a: 128 }], 2, 1));
+         let (k25, p25) = ink_image(&key, &pm, Ink::Display.darkened(0.25), None, false);
+@@ -1385,3 +1385,3 @@
+         };
+-        let pm = Arc::new(Pixmap::from_parts(vec![PremulRgba8 { r: 204, g: 102, b: 51, a: 255 }], 1, 1));
++        let pm = Arc::new(Pixmap::from_premultiplied(vec![PremulRgba8 { r: 204, g: 102, b: 51, a: 255 }], 1, 1));
+         let (k, p) = ink_image(&key, &pm, dark, None, false);
+--- crates/render/src/live.rs
++++ crates/render/src/live.rs
+@@ -326,3 +326,3 @@
+     spread_to_edges(&mut px, filled, w, h);
+-    let pm = Arc::new(vello_cpu::Pixmap::from_parts(px, w as u16, h as u16));
++    let pm = Arc::new(vello_cpu::Pixmap::from_premultiplied(px, w as u16, h as u16));
+     ctx.set_transform(Affine::translate((x0, y0)));
+--- crates/render/src/paint.rs
++++ crates/render/src/paint.rs
+@@ -642,3 +642,3 @@
+         let (w, h) = (u16::try_from(self.to.0).ok()?, u16::try_from(self.to.1).ok()?);
+-        (self.out.len() == w as usize * h as usize).then(|| vello_cpu::Pixmap::from_parts(self.out, w, h))
++        (self.out.len() == w as usize * h as usize).then(|| vello_cpu::Pixmap::from_premultiplied(self.out, w, h))
+     }
+@@ -741,3 +741,3 @@
+         .collect();
+-    Some(vello_cpu::Pixmap::from_parts(data, w as u16, h as u16))
++    Some(vello_cpu::Pixmap::from_premultiplied(data, w as u16, h as u16))
+ }
+--- crates/render/src/placed_document.rs
++++ crates/render/src/placed_document.rs
+@@ -546,3 +546,3 @@
+     let data = img.pixels.as_chunks::<4>().0.iter().map(|&[r, g, b, a]| vello_cpu::color::PremulRgba8 { r, g, b, a }).collect();
+-    Some((Pixmap::from_parts(data, w, h), Inputs { plugins, fonts, trim, unread: false }))
++    Some((Pixmap::from_premultiplied(data, w, h), Inputs { plugins, fonts, trim, unread: false }))
+ }
+--- crates/render/src/tests/colorize.rs
++++ crates/render/src/tests/colorize.rs
+@@ -957,3 +957,3 @@
+                     let px = PremulRgba8 { r: gray, g: gray, b: gray, a: alpha };
+-                    let pm = Arc::new(vello_cpu::Pixmap::from_parts(vec![px; 4], 2, 2));
++                    let pm = Arc::new(vello_cpu::Pixmap::from_premultiplied(vec![px; 4], 2, 2));
+                     let converted = crate::images::colorized(&pm, tint.clone());
+@@ -1755,3 +1755,3 @@
+     let sample = vello_cpu::color::PremulRgba8 { r: 128, g: 128, b: 128, a: 255 };
+-    let source = vello_cpu::Pixmap::from_parts(vec![sample], 1, 1);
++    let source = vello_cpu::Pixmap::from_premultiplied(vec![sample], 1, 1);
+     let (tint, expected) = cms::with_active(conversions[0].clone(), || {
+@@ -1952,3 +1952,3 @@
+         .collect();
+-    let pm = Arc::new(vello_cpu::Pixmap::from_parts(data, 7, 5));
++    let pm = Arc::new(vello_cpu::Pixmap::from_premultiplied(data, 7, 5));
+     for region in [(0, 0, 7, 5), (2, 2, 5, 3), (6, 4, 1, 1)] {

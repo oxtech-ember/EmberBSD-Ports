@@ -1,0 +1,23 @@
+@comment $NetBSD$
+bin/filmcraft
+bin/filmcraft-cli
+share/applications/ai.storyteller.filmcraft.desktop
+share/icons/hicolor/128x128/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/16x16/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/24x24/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/256x256/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/32x32/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/48x48/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/512x512/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/64x64/apps/ai.storyteller.filmcraft.png
+share/icons/hicolor/scalable/apps/ai.storyteller.filmcraft.svg
+share/licenses/filmcraft/ATTRIBUTION.md
+share/licenses/filmcraft/LICENSE-APACHE
+share/licenses/filmcraft/LICENSE-MIT
+share/licenses/filmcraft/NOTICE
+share/licenses/filmcraft/OFL-Inter.txt
+share/licenses/filmcraft/OFL-JetBrainsMono.txt
+share/licenses/filmcraft/OFL-NotoSerif.txt
+share/licenses/filmcraft/UNICODE
+share/metainfo/ai.storyteller.filmcraft.metainfo.xml
+share/mime/packages/ai.storyteller.filmcraft.xml

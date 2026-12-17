@@ -60,17 +60,17 @@ DESKTOP_CARGO_ARGS=	${ARTCRAFT_PROGRAMS:@p@-p ${p}@}
 SUBST_CLASSES+=		craft-deps
 SUBST_STAGE.craft-deps=	post-patch
 SUBST_FILES.craft-deps=	../egui-*/Cargo.toml
-_CRAFT_MODULES=		ai dialogs docx metadata svg xml
+_CRAFT_MODULES=		ai dialogs docx metadata svg update xml
 SUBST_FILES.craft-deps+= Cargo.toml
 .if ${ARTCRAFT_NAME} != "designcraft"
 _CRAFT_MODULES+=	platform
 .endif
-.if !empty(ARTCRAFT_NAME:Mlightcraft) || !empty(ARTCRAFT_NAME:Mpdfcraft) || \
-    !empty(ARTCRAFT_NAME:Mphotocraft) || !empty(ARTCRAFT_NAME:Mvectorcraft)
-_CRAFT_MODULES+=	update
-.endif
 SUBST_FILES.craft-deps+= ${_CRAFT_MODULES:@m@../craft-libs-*/crates/${m}/Cargo.toml@}
+# Keep the platform verifier. Use the AWS-LC provider from ureq 3.6
+# without adding its optional root store to craft-update.
 SUBST_SED.craft-deps=	-e '/^rfd = /s/"0\.17[.0-9]*"/"0.18"/' \
+			-e '/^ureq = /s/"3\.4"/"3.6"/' \
+			-e '/^ureq = /s/"_ring"/"_aws-lc-rs"/' \
 			-e '/^image-webp = /s/"=0\.2\.4"/"=0.2.5"/' \
 			-e '/^usvg = /s/"=0\.48\.1"/"=0.51.0"/' \
 			-e '/^resvg = /s/"=0\.48\.1"/"=0.51.0"/' \
@@ -148,6 +148,7 @@ do-install:
 	    ${DESTDIR}${PREFIX}/share/licenses/${ARTCRAFT_NAME}/
 
 .include "../../lang/rust/emberbsd-cargo-desktop.mk"
+.include "../../security/aws-lc/buildlink3.mk"
 .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
 .include "../../databases/shared-mime-info/mimedb.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"

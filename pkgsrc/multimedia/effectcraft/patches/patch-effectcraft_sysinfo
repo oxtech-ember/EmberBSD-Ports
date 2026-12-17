@@ -1,0 +1,67 @@
+$NetBSD$
+
+Keep crash reporting and exit detection available when sysinfo cannot start.
+
+--- apps/effectcraft/src/crash_observation.rs
++++ apps/effectcraft/src/crash_observation.rs
+@@ -37,5 +37,5 @@
+ pub struct Observation {
+     pid: Pid,
+-    system: System,
++    system: Option<System>,
+     birth: Option<u64>,
+     started: Instant,
+@@ -50,8 +50,8 @@
+ }
+
+-fn target_system(pid: Pid) -> System {
+-    let mut system = System::new();
++fn target_system(pid: Pid) -> Option<System> {
++    let mut system = System::new().ok()?;
+     system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), false, ProcessRefreshKind::nothing().with_memory());
+-    system
++    Some(system)
+ }
+
+@@ -62,5 +62,5 @@
+         let pid = Pid::from_u32(pid);
+         let system = target_system(pid);
+-        let birth = system.process(pid).map(|p| p.start_time());
++        let birth = system.as_ref().and_then(|s| s.process(pid)).map(|p| p.start_time());
+         let (send, exit) = mpsc::sync_channel(1);
+         #[cfg(windows)]
+@@ -68,5 +68,5 @@
+             let waiting = target_system(pid);
+             let _ = std::thread::Builder::new().name("ec-exit-status".into()).spawn(move || {
+-                let status = waiting.process(pid).and_then(|p| p.wait());
++                let status = waiting.as_ref().and_then(|s| s.process(pid)).and_then(|p| p.wait());
+                 let _ = send.send(status);
+             });
+@@ -93,11 +93,13 @@
+
+     fn sample(&mut self) {
+-        self.system.refresh_processes_specifics(ProcessesToUpdate::Some(&[self.pid]), false, ProcessRefreshKind::nothing().with_memory());
+-        self.system.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
+-        let process = self.system.process(self.pid).filter(|p| Some(p.start_time()) == self.birth && p.exists());
+-        self.alive = self.birth.map(|_| process.is_some());
+-        if let Some(process) = process {
+-            self.memory.last_uptime_secs = Some(process.run_time());
+-            self.memory.sample(process.memory(), process.virtual_memory(), self.system.available_memory(), self.system.total_memory());
++        if let Some(system) = &mut self.system {
++            system.refresh_processes_specifics(ProcessesToUpdate::Some(&[self.pid]), false, ProcessRefreshKind::nothing().with_memory());
++            system.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
++            let process = system.process(self.pid).filter(|p| Some(p.start_time()) == self.birth && p.exists());
++            self.alive = self.birth.map(|_| process.is_some());
++            if let Some(process) = process {
++                self.memory.last_uptime_secs = Some(process.run_time());
++                self.memory.sample(process.memory(), process.virtual_memory(), system.available_memory(), system.total_memory());
++            }
+         }
+         if let Ok(status) = self.exit.try_recv() {
+@@ -214,5 +216,5 @@
+         let observation = Observation {
+             pid: Pid::from_u32(1),
+-            system: System::new(),
++            system: System::new().ok(),
+             birth: Some(1),
+             started: now,

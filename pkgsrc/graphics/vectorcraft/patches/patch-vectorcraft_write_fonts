@@ -1,0 +1,34 @@
+$NetBSD$
+
+Build GSUB lookup variants with the write-fonts 0.56 conversions.
+
+--- crates/engine/src/font_opentype.rs
++++ crates/engine/src/font_opentype.rs
+@@ -791,5 +791,5 @@
+             features.push(FeatureRecord::new(Tag::new(b"rlig"), Feature::new(None, vec![index])));
+         }
+-        lookups.push(SubstitutionLookup::Ligature(Lookup::new(LookupFlag::empty(), vec![sub])));
++        lookups.push(SubstitutionLookup::Ligature(Lookup::new(LookupFlag::empty(), vec![sub.into()])));
+     }
+     if !plan.alternates.is_empty() {
+@@ -798,5 +798,5 @@
+         let sub = AlternateSubstFormat1::new(coverage, sets);
+         features.push(FeatureRecord::new(Tag::new(b"salt"), Feature::new(None, vec![lookups.len() as u16])));
+-        lookups.push(SubstitutionLookup::Alternate(Lookup::new(LookupFlag::empty(), vec![sub])));
++        lookups.push(SubstitutionLookup::Alternate(Lookup::new(LookupFlag::empty(), vec![sub.into()])));
+     }
+     if !plan.fractions.is_empty() {
+@@ -816,5 +816,5 @@
+             rules.push(ChainedSequenceContextFormat3::new(Vec::new(), coverages, Vec::new(), vec![SequenceLookupRecord::new(0, ligature_lookup)]));
+         }
+-        lookups.push(SubstitutionLookup::Ligature(Lookup::new(LookupFlag::empty(), vec![ligature_table(&plan.fractions)])));
++        lookups.push(SubstitutionLookup::Ligature(Lookup::new(LookupFlag::empty(), vec![ligature_table(&plan.fractions).into()])));
+         features.push(FeatureRecord::new(Tag::new(b"frac"), Feature::new(None, vec![lookups.len() as u16])));
+         let subtables = rules.into_iter().map(|rule| SubstitutionChainContext::from(ChainedSequenceContext::from(rule))).collect();
+@@ -827,5 +827,5 @@
+             .iter()
+             .map(|((before, source, after), target)| {
+-                ReverseChainSingleSubstFormat1::new(cover(source), vec![cover(before)], vec![cover(after)], vec![id(target)])
++                ReverseChainSingleSubstFormat1::new(cover(source), vec![cover(before)], vec![cover(after)], vec![id(target)]).into()
+             })
+             .collect();

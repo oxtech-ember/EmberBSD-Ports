@@ -1,0 +1,551 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/text/src/test_fonts.rs
++++ crates/text/src/test_fonts.rs
+@@ -803,7 +803,7 @@
+         let coverage = CoverageFormat1::new(vec![gid('K')?]);
+         let subst = LigatureSubstFormat1::new(coverage.into(), vec![LigatureSet::new(vec![Ligature::new(gid('k')?, vec![gid('.')?])])]);
+         let features = FeatureList::new(vec![FeatureRecord::new(Tag::new(b"half"), Feature::new(None, vec![0]))]);
+-        let lookups = SubstitutionLookupList::new(vec![SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![subst]))]);
++        let lookups = SubstitutionLookupList::new(vec![SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![subst.into()]))]);
+         (features, lookups)
+     } else {
+         (FeatureList::new(vec![]), SubstitutionLookupList::new(vec![]))
+@@ -862,7 +862,7 @@
+     ]);
+     let lookups = SubstitutionLookupList::new(vec![
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![aalt.into()])),
+-        SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![half])),
++        SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![half.into()])),
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![salt.into()])),
+     ]);
+     let langsys = || Script::new(Some(LangSys::new(vec![0, 1, 2])), vec![]);
+@@ -914,7 +914,7 @@
+         FeatureRecord::new(Tag::new(b"salt"), Feature::new(None, vec![1])),
+     ]);
+     let lookups = SubstitutionLookupList::new(vec![
+-        SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![nukt])),
++        SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![nukt.into()])),
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![salt.into()])),
+     ]);
+     let scripts = ScriptList::new(vec![ScriptRecord::new(Tag::new(b"dev2"), Script::new(Some(LangSys::new(vec![0, 1])), vec![]))]);
+@@ -980,7 +980,7 @@
+         FeatureRecord::new(Tag::new(b"salt"), Feature::new(None, vec![1])),
+     ]);
+     let lookups = SubstitutionLookupList::new(vec![
+-        SubstitutionLookup::Ligature(Lookup::new(LookupFlag::IGNORE_MARKS, vec![subst])),
++        SubstitutionLookup::Ligature(Lookup::new(LookupFlag::IGNORE_MARKS, vec![subst.into()])),
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![salt.into()])),
+     ]);
+     let scripts = ScriptList::new(vec![ScriptRecord::new(Tag::new(b"arab"), Script::new(Some(LangSys::new(vec![0, 1])), vec![]))]);
+@@ -1114,7 +1114,7 @@
+     let single = |to: GlyphId16| SingleSubst::from(SingleSubstFormat2::new(cover().into(), vec![to]));
+     let lookup = |subtable: SingleSubst| SubstitutionLookup::Single(Lookup::new(Default::default(), vec![subtable]));
+     let alternates = |set: Vec<GlyphId16>| {
+-        SubstitutionLookup::Alternate(Lookup::new(Default::default(), vec![AlternateSubstFormat1::new(cover().into(), vec![AlternateSet::new(set)])]))
++        SubstitutionLookup::Alternate(Lookup::new(Default::default(), vec![AlternateSubstFormat1::new(cover().into(), vec![AlternateSet::new(set)]).into()]))
+     };
+     let delta = i16::try_from(i32::from(u2.to_u16()) - i32::from(a.to_u16())).ok()?;
+     let extension = ExtensionSubtable::Single(ExtensionSubstFormat1::new(1, single(u4)));
+@@ -1175,7 +1175,7 @@
+     let alternates = AlternateSubstFormat1::new(cover().into(), vec![AlternateSet::new(vec![gid('b')?; 512])]);
+     let salt = SingleSubst::from(SingleSubstFormat2::new(cover().into(), vec![gid('c')?]));
+     let lookups = SubstitutionLookupList::new(vec![
+-        SubstitutionLookup::Alternate(Lookup::new(Default::default(), vec![alternates])),
++        SubstitutionLookup::Alternate(Lookup::new(Default::default(), vec![alternates.into()])),
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![salt])),
+     ]);
+     let records =
+@@ -1225,8 +1225,8 @@
+     let liga = LigatureSubstFormat1::new(cover('f')?.into(), vec![LigatureSet::new(vec![Ligature::new(gid('L')?, vec![gid('i')?])])]);
+     let onum = AlternateSubstFormat1::new(cover('1')?.into(), vec![AlternateSet::new(vec![gid('7')?, gid('8')?])]);
+     let lookups = SubstitutionLookupList::new(vec![
+-        SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![liga])),
+-        SubstitutionLookup::Alternate(Lookup::new(Default::default(), vec![onum])),
++        SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![liga.into()])),
++        SubstitutionLookup::Alternate(Lookup::new(Default::default(), vec![onum.into()])),
+         // The second subtable's substitution of a is never made: the first one covers a.
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![single('a', 'B')?, single('a', 'C')?])),
+         SubstitutionLookup::Single(Lookup::new(Default::default(), vec![single('g', 'G')?])),
+@@ -1309,7 +1309,7 @@
+         let sets = ids.into_iter().map(|p| AlternateSet::new(p.1)).collect();
+         Some(SubstitutionLookup::Alternate(Lookup::new(
+             Default::default(),
+-            vec![AlternateSubstFormat1::new(CoverageFormat1::new(from).into(), sets)],
++            vec![AlternateSubstFormat1::new(CoverageFormat1::new(from).into(), sets).into()],
+         )))
+     };
+     // Lookups: 0 init, 1 medi, 2 fina, 3 salt, 4 ss01, 5 cv01.
+@@ -1448,7 +1448,7 @@
+         vec![LigatureSet::new(vec![Ligature::new(ligature, vec![gid('i')?])])],
+     );
+     let features = FeatureList::new(vec![FeatureRecord::new(Tag::new(b"liga"), Feature::new(None, vec![0]))]);
+-    let lookups = SubstitutionLookupList::new(vec![SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![subst]))]);
++    let lookups = SubstitutionLookupList::new(vec![SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![subst.into()]))]);
+     let langsys = || Script::new(Some(LangSys::new(vec![0])), vec![]);
+     let scripts = ScriptList::new(vec![ScriptRecord::new(Tag::new(b"DFLT"), langsys()), ScriptRecord::new(Tag::new(b"latn"), langsys())]);
+     builder.add_table(&Gsub::new(scripts, features, lookups)).ok()?;
+@@ -1535,7 +1535,7 @@
+         vec![LigatureSet::new(vec![Ligature::new(ligature, vec![gid('i')?])])],
+     );
+     let features = FeatureList::new(vec![FeatureRecord::new(Tag::new(b"ccmp"), Feature::new(None, vec![0]))]);
+-    let lookups = SubstitutionLookupList::new(vec![SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![subst]))]);
++    let lookups = SubstitutionLookupList::new(vec![SubstitutionLookup::Ligature(Lookup::new(Default::default(), vec![subst.into()]))]);
+     let gsub = Gsub::new(scripts(), features, lookups);
+     let pos = SinglePos::format_1(CoverageFormat1::new(vec![ligature]).into(), ValueRecord::new().with_y_advance(y_advance));
+     let features = FeatureList::new(vec![FeatureRecord::new(Tag::new(b"vpal"), Feature::new(None, vec![0]))]);
+--- crates/text/src/fontdb/gsub.rs
++++ crates/text/src/fontdb/gsub.rs
+@@ -15,7 +15,18 @@
+ 
+ use skrifa::MetadataProvider;
+ use skrifa::raw::TableProvider;
+-use skrifa::raw::tables::gsub::{AlternateSubstFormat1, LigatureSubstFormat1, MultipleSubstFormat1, SingleSubst, SubstitutionSubtables};
++use skrifa::raw::tables::gsub::{AlternateSubst, LigatureSubst, MultipleSubst, SingleSubst, SubstitutionSubtables};
++
++// Both formats use the same traversal with different glyph and offset widths.
++macro_rules! with_subtable {
++    ($kind:ident, $table:ident, $body:block) => {
++        match $table {
++            $kind::Format1($table) => $body,
++            $kind::Format2($table) => $body,
++        }
++    };
++}
++
+ 
+ use super::FontFace;
+ 
+@@ -243,22 +254,25 @@
+                     };
+                     let count = MAX_SUBTABLES.min(ligature_reads);
+                     'tables: for table in tables.iter().take(count).inspect(|_| ligature_reads -= 1).flatten() {
+-                        let Ok(coverage) = table.coverage() else { continue };
+-                        let Some(index) = coverage.get(sequence[0]) else { continue };
+-                        let Ok(set) = table.ligature_sets().get(usize::from(index)) else { continue };
+-                        for glyph in set.ligatures().iter().take(1024).flatten() {
+-                            let components = glyph.component_glyph_ids();
+-                            if !components.is_empty()
+-                                && let Some(prefix) = sequence.get(1..=components.len())
+-                                && components.iter().map(|id| id.get()).eq(prefix.iter().copied())
+-                            {
+-                                let id = u32::from(glyph.ligature_glyph().to_u16());
+-                                if id != 0 && id < glyphs && contextual_fractions.len() < MAX_ENTRIES {
+-                                    contextual_fractions.insert(id);
++                        with_subtable!(LigatureSubst, table, {
++                            let Ok(coverage) = table.coverage() else { continue };
++                            let Some(index) = coverage.get(sequence[0]) else { continue };
++                            let Ok(index) = usize::try_from(index) else { continue };
++                            let Ok(set) = table.ligature_sets().get(index) else { continue };
++                            for glyph in set.ligatures().iter().take(1024).flatten() {
++                                let components = glyph.component_glyph_ids();
++                                if !components.is_empty()
++                                    && let Some(prefix) = sequence.get(1..=components.len())
++                                    && components.iter().map(|id| id.get().to_u32()).eq(prefix.iter().map(|id| id.to_u32()))
++                                {
++                                    let id = glyph.ligature_glyph().to_u32();
++                                    if id != 0 && id < glyphs && contextual_fractions.len() < MAX_ENTRIES {
++                                        contextual_fractions.insert(id);
++                                    }
++                                    break 'tables;
+                                 }
+-                                break 'tables;
+                             }
+-                        }
++                        });
+                     }
+                 }
+             }
+@@ -359,66 +373,78 @@
+     categories
+ }
+ 
+-/// The glyph single substitution `t` puts in place of each glyph its coverage holds.
++/// Return the glyphs mapped by the covered entries, including 24-bit IDs.
+ fn single_pairs(t: &SingleSubst<'_>, room: usize) -> Vec<(u32, u32)> {
++    macro_rules! delta {
++        ($sub:ident, $mask:expr) => {{
++            let Ok(coverage) = $sub.coverage() else { return vec![] };
++            let delta = i32::from($sub.delta_glyph_id());
++            coverage.iter().take(room).map(|g| (g.to_u32(), g.to_u32().wrapping_add_signed(delta) & $mask)).collect()
++        }};
++    }
++    macro_rules! explicit {
++        ($sub:ident) => {{
++            let Ok(coverage) = $sub.coverage() else { return vec![] };
++            coverage.iter().zip($sub.substitute_glyph_ids()).take(room).map(|(g, to)| (g.to_u32(), to.get().to_u32())).collect()
++        }};
++    }
+     match t {
+-        SingleSubst::Format1(t) => {
+-            let Ok(coverage) = t.coverage() else { return vec![] };
+-            // The delta is added modulo 65536.
+-            let delta = i32::from(t.delta_glyph_id());
+-            coverage.iter().take(room).map(|g| (g.to_u32(), (g.to_u32() as i32 + delta).rem_euclid(0x1_0000) as u32)).collect()
+-        }
+-        SingleSubst::Format2(t) => {
+-            let Ok(coverage) = t.coverage() else { return vec![] };
+-            let out = t.substitute_glyph_ids();
+-            coverage.iter().zip(out).take(room).map(|(g, to)| (g.to_u32(), u32::from(to.get().to_u16()))).collect()
+-        }
++        SingleSubst::Format1(t) => delta!(t, 0xffff),
++        SingleSubst::Format2(t) => explicit!(t),
++        SingleSubst::Format3(t) => delta!(t, 0xff_ffff),
++        SingleSubst::Format4(t) => explicit!(t),
+     }
+ }
+ 
+ /// The alternate set of each glyph alternate substitution `t`'s coverage holds.
+-fn alternate_sets(t: &AlternateSubstFormat1<'_>, room: usize) -> Vec<(u32, Vec<u32>)> {
+-    let Ok(coverage) = t.coverage() else { return vec![] };
+-    let sets = t.alternate_sets();
+-    coverage
+-        .iter()
+-        .enumerate()
+-        .take(room)
+-        .filter_map(|(i, g)| {
+-            let set = sets.get(i).ok()?;
+-            Some((g.to_u32(), set.alternate_glyph_ids().iter().take(MAX_SET).map(|g| u32::from(g.get().to_u16())).collect()))
+-        })
+-        .collect()
++fn alternate_sets(t: &AlternateSubst<'_>, room: usize) -> Vec<(u32, Vec<u32>)> {
++    with_subtable!(AlternateSubst, t, {
++        let Ok(coverage) = t.coverage() else { return vec![] };
++        let sets = t.alternate_sets();
++        coverage
++            .iter()
++            .enumerate()
++            .take(room)
++            .filter_map(|(i, g)| {
++                let set = sets.get(i).ok()?;
++                Some((g.to_u32(), set.alternate_glyph_ids().iter().take(MAX_SET).map(|g| g.get().to_u32()).collect()))
++            })
++            .collect()
++    })
+ }
+ 
+ /// The glyphs multiple substitution `t` puts in place of its covered glyphs, and the ligature
+ /// glyphs of ligature substitution `l`, as (glyph, glyphs it becomes).
+-fn multiple_pairs(t: &MultipleSubstFormat1<'_>, room: usize) -> Vec<(u32, Vec<u32>)> {
+-    let Ok(coverage) = t.coverage() else { return vec![] };
+-    let sequences = t.sequences();
+-    coverage
+-        .iter()
+-        .enumerate()
+-        .take(room)
+-        .filter_map(|(i, g)| {
+-            let sequence = sequences.get(i).ok()?;
+-            Some((g.to_u32(), sequence.substitute_glyph_ids().iter().map(|g| u32::from(g.get().to_u16())).collect()))
+-        })
+-        .collect()
+-}
+-
+-fn ligature_glyphs(t: &LigatureSubstFormat1<'_>, room: usize) -> Vec<u32> {
+-    let Ok(coverage) = t.coverage() else { return vec![] };
+-    let sets = t.ligature_sets();
+-    let mut out = vec![];
+-    for (i, _) in coverage.iter().enumerate().take(room) {
+-        let Ok(set) = sets.get(i) else { continue };
+-        out.extend(set.ligatures().iter().flatten().take(room).map(|l| u32::from(l.ligature_glyph().to_u16())));
+-        if out.len() >= room {
+-            break;
+-        }
+-    }
+-    out
++fn multiple_pairs(t: &MultipleSubst<'_>, room: usize) -> Vec<(u32, Vec<u32>)> {
++    with_subtable!(MultipleSubst, t, {
++        let Ok(coverage) = t.coverage() else { return vec![] };
++        let sequences = t.sequences();
++        coverage
++            .iter()
++            .enumerate()
++            .take(room)
++            .filter_map(|(i, g)| {
++                let sequence = sequences.get(i).ok()?;
++                Some((g.to_u32(), sequence.substitute_glyph_ids().iter().map(|g| g.get().to_u32()).collect()))
++            })
++            .collect()
++    })
++}
++
++fn ligature_glyphs(t: &LigatureSubst<'_>, room: usize) -> Vec<u32> {
++    with_subtable!(LigatureSubst, t, {
++        let Ok(coverage) = t.coverage() else { return vec![] };
++        let sets = t.ligature_sets();
++        let mut out = vec![];
++        for (i, _) in coverage.iter().enumerate().take(room) {
++            let Ok(set) = sets.get(i) else { continue };
++            out.extend(set.ligatures().iter().flatten().take(room).map(|l| l.ligature_glyph().to_u32()));
++            if out.len() >= room {
++                break;
++            }
++        }
++        out
++    })
+ }
+ 
+ /// Does `features` (a `GSUB` or `GPOS` feature list) have feature `tag` with at least one lookup?
+--- crates/text/src/fontdb/build.rs
++++ crates/text/src/fontdb/build.rs
+@@ -38,10 +38,14 @@
+     let location = if variations.is_empty() { Location::default() } else { f.axes().location(variations.iter().map(|(t, v)| (Tag::new(t), *v))) };
+     let m = f.metrics(Size::unscaled(), &location);
+     let a = f.attributes();
+-    let hb = harfrust::FontRef::from_index(data, index).ok()?;
+-    let shaper = harfrust::ShaperData::new(&hb);
+-    let instance =
+-        (!variations.is_empty()).then(|| harfrust::ShaperInstance::from_variations(&hb, variations.iter().map(|(t, v)| (harfrust::Tag::new(t), *v))));
++    let hb = match &bytes {
++        FontBytes::Static(data) => harfrust::Font::new(*data, index)?,
++        FontBytes::Owned(data) => {
++            let blob: std::sync::Arc<dyn AsRef<[u8]> + Send + Sync> = data.clone();
++            harfrust::Font::new(blob, index)?
++        }
++    };
++    let shaper = hb.instance_builder().normalized_coords(location.coords().iter().copied()).build();
+     let upem = m.units_per_em.max(1) as f64;
+     let x_height = m.x_height.map(|v| v as f64).filter(|v| *v > 0.0).unwrap_or(m.ascent as f64 * 0.5);
+     let decoration = |d: Option<skrifa::metrics::Decoration>, fallback: (f64, f64)| {
+@@ -64,7 +68,6 @@
+         italic: italic || !matches!(a.style, skrifa::attribute::Style::Normal),
+         variations,
+         location,
+-        instance,
+         upem,
+         ascent: m.ascent as f64,
+         descent: -(m.descent as f64),
+--- crates/text/src/fontdb/face.rs
++++ crates/text/src/fontdb/face.rs
+@@ -237,14 +237,12 @@
+     /// font units (the `post` and OS/2 tables', else a common placement).
+     pub(crate) underline: (f64, f64),
+     pub(crate) strikeout: (f64, f64),
+-    pub(crate) shaper: harfrust::ShaperData,
++    pub(crate) shaper: harfrust::Font,
+     /// The axis settings of the variable font's named instance this face is (user units: `wght`
+     /// 700); empty for a static face or a variable font's default instance.
+     pub(super) variations: Vec<Variation>,
+     /// [`Self::variations`] in the font's normalized design space (outlines and metrics).
+     pub(super) location: Location,
+-    /// [`Self::variations`] for the shaper (advances, kerning, feature variations).
+-    pub(crate) instance: Option<harfrust::ShaperInstance>,
+     /// The shaping plans made for this face, newest last ([`Self::shape_plan`]).
+     pub(super) plans: std::sync::Mutex<Vec<Arc<harfrust::ShapePlan>>>,
+     /// [`Self::ideographic_centre`], read once: layout asks for it per glyph.
+@@ -329,9 +327,6 @@
+     pub(crate) fn skrifa(&self) -> Option<skrifa::FontRef<'_>> {
+         skrifa::FontRef::from_index(self.data(), self.index).ok()
+     }
+-    pub(crate) fn hb(&self) -> Option<harfrust::FontRef<'_>> {
+-        harfrust::FontRef::from_index(self.data(), self.index).ok()
+-    }
+     /// The shaping plan for a buffer of `direction`, `script` and `language` shaped with
+     /// `features` by `shaper` (made from this face at [`Self::instance`]): the plan made earlier for
+     /// the same properties, else a new one, which the face keeps for later (at most [`MAX_PLANS`]).
+@@ -339,7 +334,7 @@
+     /// made for it.
+     pub(crate) fn shape_plan(
+         &self,
+-        shaper: &harfrust::Shaper<'_>,
++        shaper: &harfrust::ShaperFont<'_, '_>,
+         direction: harfrust::Direction,
+         script: Option<harfrust::Script>,
+         language: Option<&harfrust::Language>,
+@@ -349,7 +344,7 @@
+         if !crate::test_fonts::keeps_shape_plans() {
+             return Arc::new(harfrust::ShapePlan::new(shaper, direction, script, language, features));
+         }
+-        let key = harfrust::ShapePlanKey::new(script, direction).language(language).instance(self.instance.as_ref()).features(features);
++        let key = harfrust::ShapePlanKey::new(shaper, script, direction).language(language).features(features);
+         let kept = |plans: &[Arc<harfrust::ShapePlan>]| plans.iter().rev().find(|p| key.matches(p)).cloned();
+         if let Some(plan) = kept(&self.plans.lock().unwrap_or_else(|e| e.into_inner())) {
+             return plan;
+@@ -454,7 +449,7 @@
+         // A variable font's MVAR table moves usWinAscent (`hcla`) and usWinDescent (`hcld`):
+         // https://learn.microsoft.com/en-us/typography/opentype/spec/mvar
+         let varied = |tag: &[u8; 4]| {
+-            f.mvar().ok().and_then(|m| m.metric_delta(skrifa::Tag::new(tag), self.location().coords()).ok()).map_or(0.0, |d| d.to_f64())
++            f.mvar().ok().and_then(|m| m.metric_delta(skrifa::Tag::new(tag), self.location().coords())).map_or(0.0, |d| d.to_f64())
+         };
+         let (a, d) = (f64::from(o.us_win_ascent()) + varied(b"hcla"), f64::from(o.us_win_descent()) + varied(b"hcld"));
+         (a + d > 0.0 && (a + d).is_finite()).then_some((a, d))
+@@ -508,7 +503,7 @@
+         let gdef = font.gdef().ok()?;
+         let list = gdef.lig_caret_list()?.ok()?;
+         let index = list.coverage().ok()?.get(GlyphId::new(gid))?;
+-        let glyph = list.lig_glyphs().get(usize::from(index)).ok()?;
++        let glyph = list.lig_glyphs().get(usize::try_from(index).ok()?).ok()?;
+         if usize::from(glyph.caret_count()) != count {
+             return None;
+         }
+@@ -527,7 +522,7 @@
+                         DeviceOrVariationIndex::VariationIndex(ix) => {
+                             let store = gdef.item_var_store()?.ok()?;
+                             let index = DeltaSetIndex { outer: ix.delta_set_outer_index(), inner: ix.delta_set_inner_index() };
+-                            Some(coordinate + store.compute_delta(index, self.location.coords()).ok()?.to_f64())
++                            Some(coordinate + store.compute_delta(index, self.location.coords())?.to_f64())
+                         }
+                     }
+                 }
+@@ -664,7 +659,7 @@
+         // (`hdsc`); it has no tags for the `hhea` ascender and descender, which do not vary:
+         // https://learn.microsoft.com/en-us/typography/opentype/spec/mvar
+         let varied = |tag: &[u8; 4]| {
+-            f.mvar().ok().and_then(|m| m.metric_delta(skrifa::Tag::new(tag), self.location().coords()).ok()).map_or(0.0, |d| d.to_f64())
++            f.mvar().ok().and_then(|m| m.metric_delta(skrifa::Tag::new(tag), self.location().coords())).map_or(0.0, |d| d.to_f64())
+         };
+         let typo = f
+             .os2()
+--- crates/text/src/shape.rs
++++ crates/text/src/shape.rs
+@@ -1689,8 +1689,8 @@
+             .and_then(|l| l.parse::<harfrust::Language>().ok());
+         let mut shaped = Shaped::default();
+         let Shaped { raw, proportional, vpal, chars, unkerned } = &mut shaped;
+-        let hb_shaped = face.hb().filter(|_| !unshaped).map(|hb| {
+-            let shaper = face.shaper.shaper(&hb).instance(face.instance.as_ref()).build();
++        let hb_shaped = (!unshaped).then(|| {
++            let shaper = harfrust::ShaperFont::new(&face.shaper);
+             // The baseline and character-level pass use exactly the same resolved features.
+             // Alternate positioning passes still resolve their own features, with `more` last.
+             let with_more = |variant: &dyn Fn(&CharStyle) -> Vec<Feature>| {
+--- crates/text/src/tests/shape_plans.rs
++++ crates/text/src/tests/shape_plans.rs
+@@ -1,7 +1,7 @@
+ //! The shaping plans a face keeps: text shaped with a kept plan is laid out as text shaped with a
+ //! plan of its own, and text in one style makes one plan however many objects hold it.
+ 
+-use harfrust::{Feature, ShapeOptions, Tag, UnicodeBuffer};
++use harfrust::{Feature, ShapeOptions, Tag, Buffer};
+ use kurbo::Point;
+ use vectorcraft_doc::{CharStyle, TextObject, TextRun};
+ 
+@@ -124,23 +124,25 @@
+ fn a_kept_plan_takes_the_ranges_of_the_features_it_shapes_with() {
+     let db = db();
+     let face = db.style_face(&style()).unwrap();
+-    let hb = face.hb().unwrap();
+-    let shaper = face.shaper.shaper(&hb).instance(face.instance.as_ref()).build();
++    let shaper = harfrust::ShaperFont::new(&face.shaper);
+     let buffer = || {
+-        let mut buf = UnicodeBuffer::new();
++        let mut buf = Buffer::new();
+         buf.push_str("AVAVAV");
+         buf.guess_segment_properties();
+         buf
+     };
+-    let positions = |gb: harfrust::GlyphBuffer| gb.glyph_positions().iter().map(|p| (p.x_advance, p.x_offset)).collect::<Vec<_>>();
++    let positions = |gb: harfrust::Buffer| gb.glyph_positions().iter().map(|p| (p.x_advance, p.x_offset)).collect::<Vec<_>>();
+     let kern_off = |from: usize| [Feature::new(Tag::new(b"kern"), 0, from..6)];
+     let mut seen = vec![];
+     for from in [1, 3] {
+         let features = kern_off(from);
+-        let buf = buffer();
+-        let plan = face.shape_plan(&shaper, buf.direction(), Some(buf.script()), None, &features);
+-        let kept = positions(shaper.shape(buf, ShapeOptions::new().features(&features).plan(Some(&plan))));
+-        let own = positions(shaper.shape(buffer(), ShapeOptions::new().features(&features)));
++        let mut buf = buffer();
++        let plan = face.shape_plan(&shaper, buf.direction(), buf.script(), None, &features);
++        harfrust::shape(&shaper, &mut buf, ShapeOptions::new().features(&features).plan(Some(&plan))).unwrap();
++        let kept = positions(buf);
++        let mut other = buffer();
++        harfrust::shape(&shaper, &mut other, ShapeOptions::new().features(&features)).unwrap();
++        let own = positions(other);
+         assert_eq!(kept, own, "kerning off from {from}");
+         seen.push(kept);
+     }
+--- crates/engine/src/font_export.rs
++++ crates/engine/src/font_export.rs
+@@ -179,10 +179,10 @@
+ 
+ fn proof_instance(
+     face: &mut ttf_parser::Face<'_>,
+-    hb: &harfrust::FontRef<'_>,
++    hb: &harfrust::Font,
+     letters: &Letters,
+     features: &Features,
+-) -> Result<harfrust::ShaperInstance, String> {
++) -> Result<harfrust::Font, String> {
+     let mut set_variation = |tag: &[u8; 4], value| {
+         let tag = ttf_parser::Tag::from_bytes(tag);
+         if !face.variation_axes().into_iter().any(|axis| axis.tag == tag) {
+@@ -207,13 +207,13 @@
+         set_variation(b"slnt", f32::from(features.preview_slant))?;
+     }
+     // Use the outline parser's normalized coordinates in axis order for shaping, too.
+-    let coords = face.variation_coordinates().iter().map(|coord| harfrust::NormalizedCoord::from_bits(coord.get()));
+-    Ok(harfrust::ShaperInstance::from_coords(hb, coords))
++    let coords = face.variation_coordinates().iter().map(|coord| harfrust::font::NormalizedCoord::from_bits(coord.get()));
++    Ok(hb.instance_builder().normalized_coords(coords).build())
+ }
+ 
+ pub fn proof(bytes: &[u8], sample: &str, letters: &Letters, features: &Features) -> Result<tiny_skia::Pixmap, String> {
+     let mut face = ttf_parser::Face::parse(bytes, 0).map_err(|e| e.to_string())?;
+-    let hb = harfrust::FontRef::from_index(bytes, 0).map_err(|e| e.to_string())?;
++    let hb = harfrust::Font::new(bytes.to_vec(), 0).ok_or("Invalid proof font")?;
+     let instance = proof_instance(&mut face, &hb, letters, features)?;
+     let mut image = tiny_skia::Pixmap::new(840, 180).ok_or("Cannot allocate the preview.")?;
+     image.fill(tiny_skia::Color::WHITE);
+@@ -223,8 +223,7 @@
+     let bounds = face.global_bounding_box();
+     let mut top = f32::from(bounds.y_max.max(face.ascender()));
+     let mut bottom = f32::from(bounds.y_min.min(face.descender()));
+-    let data = harfrust::ShaperData::new(&hb);
+-    let shaper = data.shaper(&hb).instance(Some(&instance)).build();
++    let shaper = harfrust::ShaperFont::new(&instance);
+     let text: String = sample.chars().take(80).collect();
+     let layers: std::collections::BTreeMap<_, _> =
+         letters.plan.layers.iter().filter_map(|(ch, colors)| Some((face.glyph_index(*ch)?.0, colors))).collect();
+@@ -241,7 +240,7 @@
+                 previous = None;
+             }
+             let run = &text[range.clone()];
+-            let mut buffer = harfrust::UnicodeBuffer::new();
++            let mut buffer = harfrust::Buffer::new();
+             buffer.push_str(run);
+             buffer.set_direction(if levels[range.start].is_rtl() { harfrust::Direction::RightToLeft } else { harfrust::Direction::LeftToRight });
+             buffer.guess_segment_properties();
+@@ -250,18 +249,18 @@
+                 let bytes: &[u8; 4] = tag.as_bytes().try_into().ok()?;
+                 Some(harfrust::Feature::new(harfrust::Tag::new(bytes), 1, ..))
+             }));
+-            let shaped = shaper.shape(buffer, harfrust::ShapeOptions::new().features(&options));
+-            if let (Some(left_id), Some(first)) = (previous, shaped.glyph_infos().first())
++            harfrust::shape(&shaper, &mut buffer, harfrust::ShapeOptions::new().features(&options)).map_err(|e| e.to_string())?;
++            if let (Some(left_id), Some(first)) = (previous, buffer.glyph_infos().first())
+                 && let Some(kern) = face.tables().kern.and_then(|k| k.subtables.into_iter().next())
+                 && let Some(amount) = kern.glyphs_kerning(left_id, ttf_parser::GlyphId(first.glyph_id as u16))
+             {
+                 x += f32::from(amount);
+             }
+-            previous = shaped.glyph_infos().last().map(|g| ttf_parser::GlyphId(g.glyph_id as u16));
+-            for (info, pos) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
++            previous = buffer.glyph_infos().last().map(|g| ttf_parser::GlyphId(g.glyph_id as u16));
++            for (info, pos) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
+                 let id = ttf_parser::GlyphId(info.glyph_id as u16);
+                 if id.0 == 0 {
+-                    let end = shaped.glyph_infos().iter().map(|g| g.cluster).filter(|&offset| offset > info.cluster).min();
++                    let end = buffer.glyph_infos().iter().map(|g| g.cluster).filter(|&offset| offset > info.cluster).min();
+                     let cluster = run.get(info.cluster as usize..end.map_or(run.len(), |n| n as usize)).unwrap_or(run);
+                     return Err(format!("The font cannot display this part of the sample.\n{cluster}"));
+                 }
+@@ -2776,7 +2775,7 @@
+         let mut features = Features { width_axis: true, slant_axis: true, ..Default::default() };
+         features.apply(&mut letters)?;
+         let bytes = export(&letters, "Proof Axes", "", "ttf")?;
+-        let hb = harfrust::FontRef::from_index(&bytes, 0).map_err(|e| e.to_string())?;
++        let hb = harfrust::Font::new(bytes.to_vec(), 0).ok_or("Invalid proof font")?;
+         let mut face = ttf_parser::Face::parse(&bytes, 0).map_err(|e| e.to_string())?;
+ 
+         for (width, slant) in [(78, -11), (100, 0), (75, -12), (99, -1)] {
+@@ -2786,7 +2785,7 @@
+             let outlines: Vec<_> = face.variation_coordinates().iter().map(|coord| coord.get()).collect();
+             assert_eq!(outlines.len(), 2);
+             // HarfRust represents an all-default instance with no coordinate entries.
+-            let coords = instance.coords();
++            let coords = instance.normalized_coords();
+             let shaping = if coords.is_empty() { vec![0; outlines.len()] } else { coords.iter().map(|coord| coord.to_bits()).collect() };
+             assert_eq!(outlines, shaping, "proof width {width}, slant {slant}");
+         }

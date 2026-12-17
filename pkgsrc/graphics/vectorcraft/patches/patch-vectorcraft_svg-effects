@@ -1,0 +1,96 @@
+$NetBSD$
+
+Use filter nodes for SVG effects with usvg 0.51.
+
+--- crates/effects/src/svg_filter.rs
++++ crates/effects/src/svg_filter.rs
+@@ -774,7 +774,8 @@
+         "<svg xmlns=\"{SVG_NS}\" xmlns:xlink=\"{XLINK_NS}\" width=\"10\" height=\"10\"><defs>{drawn}</defs><rect width=\"10\" height=\"10\" filter=\"url(#{DRAWN_ID})\"/></svg>"
+     );
+     let over = Arc::new(AtomicBool::new(false));
+-    let drawn = usvg::Tree::from_str(&svg, &options_with(None, Some(Arc::clone(&over))));
++    let (options, resolvers) = options_with(None, Some(Arc::clone(&over)));
++    let drawn = usvg::Tree::from_str(&svg, &options, &resolvers);
+     if over.load(Ordering::Relaxed) {
+         return Err(format!("an SVG filter's images have at most {MAX_IMAGE_PIXELS} pixels in all"));
+     }
+@@ -1083,8 +1084,9 @@
+     let svg = format!(
+         "<svg xmlns=\"{SVG_NS}\" xmlns:xlink=\"{XLINK_NS}\" width=\"10\" height=\"10\"><defs>{drawn}</defs><rect width=\"10\" height=\"10\" filter=\"url(#{DRAWN_ID})\"/></svg>"
+     );
+-    let tree = usvg::Tree::from_str(&svg, &options()).ok()?;
+-    Some(first_filter(tree.root())?.primitives().iter().map(|p| format!("{:?}", p.kind())).collect())
++    let (options, resolvers) = options();
++    let tree = usvg::Tree::from_str(&svg, &options, &resolvers).ok()?;
++    Some(first_filter(tree.root())?.nodes().iter().map(|n| format!("{:?}", n.primitive)).collect())
+ }
+ 
+ /// Is filter `xml` at most [`SvgFilter::MAX_XML`] bytes? Checked before the text is copied.
+@@ -1114,7 +1116,7 @@
+ 
+ /// usvg's options for drawing a filter: images only from `data:` URLs, and only the ones
+ /// [`raster_image_sized`] takes.
+-fn options() -> usvg::Options<'static> {
++fn options() -> (usvg::Options, usvg::Resolvers<'static>) {
+     options_with(None, None)
+ }
+ 
+@@ -1133,11 +1135,11 @@
+ /// [`options`], also taking the PNG `source` (the object's pixels that [`SvgFilterFx::apply`]
+ /// gives the filter) whatever its size. The filter's own images share [`MAX_IMAGE_PIXELS`]. An
+ /// image that exceeds the remaining budget is left out and `over` is set.
+-fn options_with(source: Option<Arc<Vec<u8>>>, over: Option<Arc<AtomicBool>>) -> usvg::Options<'static> {
++fn options_with(source: Option<Arc<Vec<u8>>>, over: Option<Arc<AtomicBool>>) -> (usvg::Options, usvg::Resolvers<'static>) {
+     let left = AtomicU64::new(MAX_IMAGE_PIXELS);
+-    usvg::Options {
+-        image_href_resolver: usvg::ImageHrefResolver {
+-            resolve_data: Box::new(move |_, data, _| match &source {
++    let resolvers = usvg::Resolvers {
++        image_href: usvg::ImageHrefResolver {
++            resolve_data: Box::new(move |_, data, _, _| match &source {
+                 Some(s) if **s == *data => Some(usvg::ImageKind::PNG(data)),
+                 _ => {
+                     let (kind, pixels) = raster_image_sized(data)?;
+@@ -1150,10 +1152,11 @@
+                     Some(kind)
+                 }
+             }),
+-            resolve_string: Box::new(|_, _| None),
++            resolve_string: Box::new(|_, _, _| None),
+         },
+-        ..Default::default()
+-    }
++        ..usvg::Resolvers::default()
++    };
++    (usvg::Options::default(), resolvers)
+ }
+ 
+ /// Filter `xml` (a rebuilt one, [`rebuilt`]) with attributes `set` on its `<filter>` element.
+@@ -1602,7 +1605,8 @@
+                 ih,
+                 matrix(place)
+             );
+-            usvg::Tree::from_str(&svg, &options_with(Some(png.clone()), None)).ok().filter(|t| has_filter(t.root()))
++            let (options, resolvers) = options_with(Some(png.clone()), None);
++            usvg::Tree::from_str(&svg, &options, &resolvers).ok().filter(|t| has_filter(t.root()))
+         };
+         // On coarser pixels than the raster's, a filter that ends by drawing the object unchanged
+         // over the rest runs without that layer, and the object is drawn over it afterwards inside
+@@ -1619,7 +1623,7 @@
+             let xml = format!("{before}{}{after}", under.put);
+             let tree = tree_of(self.with_region(&xml, b))?;
+             let filter = first_filter(tree.root())?;
+-            if filter.primitives().len() != under.primitives {
++            if filter.nodes().len() != under.primitives {
+                 return None;
+             }
+             resvg::render(&tree, tiny_skia::Transform::identity(), &mut small.as_mut());
+@@ -1633,7 +1637,7 @@
+                     r#"<feComponentTransfer in="SourceAlpha"><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>"#,
+                 );
+                 let tree = tree_of(self.with_region(&probe, b))?;
+-                if first_filter(tree.root())?.primitives().len() != under.primitives + 1 {
++                if first_filter(tree.root())?.nodes().len() != under.primitives + 1 {
+                     return None;
+                 }
+                 resvg::render(&tree, tiny_skia::Transform::identity(), &mut small.as_mut());

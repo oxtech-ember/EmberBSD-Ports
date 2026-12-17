@@ -1,0 +1,245 @@
+$NetBSD$
+
+Use the wgpu 31 view descriptors and optional queue submission indices.
+
+--- crates/gpu/src/textures.rs
++++ crates/gpu/src/textures.rs
+@@ -187,6 +187,7 @@
+             format,
+             usage,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let view = texture.create_view(&Default::default());
+         Tex { texture, view }
+--- crates/gpu/src/prefix.rs
++++ crates/gpu/src/prefix.rs
+@@ -219,6 +219,7 @@
+                 format: src.format(),
+                 usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+             self.bytes = self.bytes.saturating_add(cell_bytes);
+             self.chunks.insert(cell, Chunk { tex, covered: Vec::new(), checkpoint, bytes: cell_bytes });
+--- crates/gpu/src/camera_raw.rs
++++ crates/gpu/src/camera_raw.rs
+@@ -53,6 +53,7 @@
+             format: FORMAT,
+             usage,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let view = texture.create_view(&Default::default());
+         Image { key: None, size, texture, view }
+@@ -184,6 +185,7 @@
+             // Whites and Blacks' rows are rendered in when Shadows and Highlights measure the points.
+             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::RENDER_ATTACHMENT,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let luts_view = luts.create_view(&Default::default());
+         CameraRawDevelop {
+@@ -434,13 +436,13 @@
+         match health {
+             Some(hl) => {
+-                if !hl.wait(device, Some(index)) {
++                if !hl.wait(device, index) {
+                     return Err(Unsupported(hl.fault().map_or_else(|| "GPU device lost".into(), |f| f.to_string())));
+                 }
+             }
+             None => {
+-                device.poll(wgpu::PollType::Wait { submission_index: Some(index), timeout: None }).map_err(|e| Unsupported(format!("GPU wait failed: {e}")))?;
++                device.poll(wgpu::PollType::Wait { submission_index: index, timeout: None }).map_err(|e| Unsupported(format!("GPU wait failed: {e}")))?;
+             }
+         }
+         let mut out = Vec::with_capacity(source.len());
+         {
+             let data = buffer.slice(..).get_mapped_range().map_err(|e| Unsupported(format!("GPU readback failed: {e:?}")))?;
+--- crates/gpu/src/suffix.rs
++++ crates/gpu/src/suffix.rs
+@@ -192,6 +192,7 @@
+                 format,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             })
+         });
+         let views = std::array::from_fn(|k: usize| tex[k].create_view(&Default::default()));
+@@ -226,6 +227,7 @@
+                 format,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+             let v = t.create_view(&Default::default());
+             (t, v)
+--- crates/gpu/src/camera_raw_tone.rs
++++ crates/gpu/src/camera_raw_tone.rs
+@@ -100,6 +100,7 @@
+             format,
+             usage,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let view = texture.create_view(&Default::default());
+         Tex { texture, view }
+--- crates/gpu/examples/compositor_build_probe.rs
++++ crates/gpu/examples/compositor_build_probe.rs
+@@ -82,6 +82,7 @@
+                     format: wgpu::TextureFormat::Rgba8Unorm,
+                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                     view_formats: &[],
++                    texture_binding_view_dimension: None,
+                 });
+                 let view = target.create_view(&Default::default());
+                 let mut last_cpu = start;
+--- crates/gpu/src/cells.rs
++++ crates/gpu/src/cells.rs
+@@ -172,6 +172,7 @@
+                     | wgpu::TextureUsages::COPY_SRC
+                     | wgpu::TextureUsages::COPY_DST,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+             let v = t.create_view(&Default::default());
+             self.pool.push((t, v));
+@@ -548,6 +549,7 @@
+                 format: kind.format(),
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             };
+             let bytes = region.width() as u64 * region.height() as u64 * kind.bytes_per_pixel() as u64;
+             let texture = self.create_layer_texture(device, &desc, key, bytes, stats)?;
+--- crates/gpu/examples/zero_block_probe.rs
++++ crates/gpu/examples/zero_block_probe.rs
+@@ -83,6 +83,7 @@
+                 format: fmt,
+                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             });
+             let view = rt.create_view(&Default::default());
+             let mut enc = device.create_command_encoder(&Default::default());
+@@ -119,6 +120,7 @@
+                 format: fmt,
+                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                 view_formats: &[],
++                texture_binding_view_dimension: None,
+             },
+             wgpu::util::TextureDataOrder::LayerMajor,
+             &px,
+@@ -132,6 +134,7 @@
+             format: fmt,
+             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         });
+         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+             label: None,
+--- crates/gpu/src/convert.rs
++++ crates/gpu/src/convert.rs
+@@ -33,6 +33,7 @@
+         format: r.kind.format(),
+         usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     queue.write_texture(
+         wgpu::TexelCopyTextureInfo { texture: &scratch, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+@@ -378,6 +379,7 @@
+         format: wgpu::TextureFormat::R32Float,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     let bytes: Vec<u8> = rows.iter().flat_map(|r| r.iter().flat_map(|v| v.to_le_bytes())).collect();
+     queue.write_texture(
+--- crates/ui-egui/src/canvas/gpu_canvas/doc_textures.rs
++++ crates/ui-egui/src/canvas/gpu_canvas/doc_textures.rs
+@@ -124,6 +124,7 @@
+                         | wgpu::TextureUsages::COPY_SRC
+                         | wgpu::TextureUsages::RENDER_ATTACHMENT,
+                     view_formats: &[],
++                    texture_binding_view_dimension: None,
+                 });
+                 let levels = (0..levels_n)
+                     .map(|l| texture.create_view(&wgpu::TextureViewDescriptor { base_mip_level: l, mip_level_count: Some(1), ..Default::default() }))
+@@ -220,6 +221,7 @@
+                         format: self.format,
+                         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                         view_formats: &[],
++                        texture_binding_view_dimension: None,
+                     });
+                     let view = scratch.create_view(&Default::default());
+                     (scratch, view)
+--- crates/ui-egui/src/canvas/gpu_canvas/pages.rs
++++ crates/ui-egui/src/canvas/gpu_canvas/pages.rs
+@@ -133,6 +133,7 @@
+                     format,
+                     usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                     view_formats: &[],
++                    texture_binding_view_dimension: None,
+                 });
+                 let view = texture.create_view(&Default::default());
+                 let uniform = init_buffer(
+--- crates/ui-egui/src/canvas/gpu_canvas/resources.rs
++++ crates/ui-egui/src/canvas/gpu_canvas/resources.rs
+@@ -92,6 +92,7 @@
+         format: FORMAT,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     queue.write_texture(
+         wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+@@ -124,6 +125,7 @@
+         format: wgpu::TextureFormat::Rgba32Float,
+         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+         view_formats: &[],
++        texture_binding_view_dimension: None,
+     });
+     queue.write_texture(
+         wgpu::TexelCopyTextureInfo { texture: &curves_texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+--- crates/ui-egui/src/canvas/gpu_canvas/mip_gpu_tests.rs
++++ crates/ui-egui/src/canvas/gpu_canvas/mip_gpu_tests.rs
+@@ -46,7 +46,7 @@
+     let submission = queue.submit([encoder.finish()]);
+     let slice = buffer.slice(..);
+     slice.map_async(wgpu::MapMode::Read, |result| result.expect("map mip readback"));
+-    assert!(gpu.health.wait_idle(device, Some(submission)));
++    assert!(gpu.health.wait_idle(device, submission));
+     let data = slice.get_mapped_range().expect("read mip snapshot");
+     levels
+         .into_iter()
+@@ -99,6 +99,7 @@
+             format: FORMAT,
+             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+             view_formats: &[],
++            texture_binding_view_dimension: None,
+         })
+     });
+     drop(texture);
+--- crates/ui-egui/src/canvas/gpu_canvas/resources.rs
++++ crates/ui-egui/src/canvas/gpu_canvas/resources.rs
+@@ -366,7 +366,7 @@
+             encode_pipeline_high,
+             docs: HashMap::new(),
+             views: HashMap::new(),
+-            out_linear: target.is_srgb(),
++            out_linear: target.has_srgb_suffix(),
+             separate_mip_targets: false,
+             compositor: None,
+             compositor_failed: None,
+--- crates/gpu/src/batch.rs
++++ crates/gpu/src/batch.rs
+@@ -217,7 +217,7 @@
+         // One refresh, several command buffers: the measurement spans all of them.
+         t.split(&mut done, encoder);
+     }
+-    let prev = last.replace(queue.submit([done.finish()]));
++    let prev = std::mem::replace(last, queue.submit([done.finish()]));
+     #[cfg(not(target_arch = "wasm32"))]
+     if let Some(prev) = prev {
+         match health {

@@ -1,0 +1,50 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/text/src/layout.rs
++++ crates/text/src/layout.rs
+@@ -19,7 +19,7 @@
+ use std::ops::Range;
+ use std::sync::{Arc, Mutex, OnceLock};
+ 
+-use harfrust::{Direction, Feature, Tag, UnicodeBuffer};
++use harfrust::{Buffer, Direction, Feature, Tag};
+ use unicode_bidi::{BidiInfo, Level};
+ use unicode_segmentation::UnicodeSegmentation;
+ 
+@@ -348,11 +348,11 @@
+ 
+ fn shape_item(text: &str, chars: &[(usize, char, char)], rtl: bool, face: FaceId, size: f32, style: &TextStyle, vertical: bool) -> Vec<ShapedGlyph> {
+     let f = fonts::face(face);
+-    let (Some(font), Some(data)) = (f.font(), f.shaper_data()) else { return Vec::new() };
+-    let shaper = data.shaper(&font).build();
+-    let mut buf = UnicodeBuffer::new();
++    let Some(font) = f.shaper_font() else { return Vec::new() };
++    let shaper = harfrust::ShaperFont::new(font);
++    let mut buf = Buffer::new();
+     for &(b, _, sc) in chars {
+-        buf.add(if sc == '\t' { ' ' } else { sc }, b as u32);
++        buf.push((if sc == '\t' { ' ' } else { sc }) as u32, b as u32);
+     }
+     buf.set_direction(if rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+     buf.guess_segment_properties();
+@@ -368,12 +368,14 @@
+         feats.push(Feature::new(Tag::new(b"liga"), 0, ..));
+         feats.push(Feature::new(Tag::new(b"clig"), 0, ..));
+     }
+-    let out = shaper.shape(buf, harfrust::ShapeOptions::new().features(&feats));
+-    let k = size / f.units_per_em();
++    if harfrust::shape(&shaper, &mut buf, harfrust::ShapeOptions::new().features(&feats)).is_err() {
++        return Vec::new();
++    }
++    let k = size / font.units_per_em() as f32;
+     let _ = text;
+-    out.glyph_infos()
++    buf.glyph_infos()
+         .iter()
+-        .zip(out.glyph_positions())
++        .zip(buf.glyph_positions())
+         .map(|(i, p)| ShapedGlyph {
+             face,
+             id: i.glyph_id,

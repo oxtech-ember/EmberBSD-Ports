@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the same Gaussian blur radius on both axes in Vello 0.5.
+
+--- crates/render/src/fx/raster.rs
++++ crates/render/src/fx/raster.rs
+@@ -13,7 +13,7 @@
+ 
+ /// The layer filter of a drop shadow with Darkness: source paints are adjusted before blur.
+ pub(super) fn shade_filter(blur: f64) -> Filter {
+-    Filter::from_primitive(FilterPrimitive::GaussianBlur { std_deviation: (blur / 2.0).max(0.0) as f32, edge_mode: EdgeMode::None })
++    Filter::from_primitive(FilterPrimitive::GaussianBlur { std_deviation_x: (blur / 2.0).max(0.0) as f32, std_deviation_y: (blur / 2.0).max(0.0) as f32, edge_mode: EdgeMode::None })
+ }
+ 
+ /// What a shadow or glow raster is made from ([`Made::pixels`]): the silhouette's alpha, or its

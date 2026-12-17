@@ -1,0 +1,48 @@
+$NetBSD$
+
+Encode SHA-2 byte arrays as lowercase hexadecimal identifiers.
+
+--- crates/speech/src/models.rs
++++ crates/speech/src/models.rs
+@@ -210,10 +210,16 @@
+     }
+     let Ok(mut input) = std::fs::File::open(path) else { return false };
+     let mut hasher = sha2::Sha256::new();
+-    if std::io::copy(&mut input, &mut hasher).is_err() {
+-        return false;
+-    }
+-    format!("{:x}", hasher.finalize()).eq_ignore_ascii_case(file.sha256)
++    let mut buffer = [0u8; 65536];
++    loop {
++        match std::io::Read::read(&mut input, &mut buffer) {
++            Ok(0) => break,
++            Ok(n) => hasher.update(&buffer[..n]),
++            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
++            Err(_) => return false,
++        }
++    }
++    hex::encode(hasher.finalize()).eq_ignore_ascii_case(file.sha256)
+ }
+ 
+ /// All files present and matching their pinned size and SHA-256.
+--- crates/tts/src/kokoro/weights.rs
++++ crates/tts/src/kokoro/weights.rs
+@@ -149,7 +149,7 @@
+         }
+         hasher.update(&buf[..n]);
+     }
+-    let actual = format!("{:x}", hasher.finalize());
++    let actual = hex::encode(hasher.finalize());
+     if actual != file.sha256 {
+         return Err(err(format!("{}: checkpoint digest does not match the official package", path.display())));
+     }
+--- crates/speech/Cargo.toml
++++ crates/speech/Cargo.toml
+@@ -19 +19,2 @@
+ [dependencies]
++hex = "0.4.3"
+--- crates/tts/Cargo.toml
++++ crates/tts/Cargo.toml
+@@ -17 +17,2 @@
+ [dependencies]
++hex = "0.4.3"

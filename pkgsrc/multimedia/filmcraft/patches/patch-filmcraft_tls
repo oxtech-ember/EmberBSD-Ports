@@ -1,0 +1,32 @@
+$NetBSD$
+
+Use AWS-LC through the shared rustls provider for model downloads.
+
+--- crates/speech/Cargo.toml
++++ crates/speech/Cargo.toml
+@@ -15,4 +15,4 @@
+ whisper = ["dep:candle-core", "dep:candle-nn"]
+-# Model downloads over HTTPS (pure-Rust TLS: rustls + RustCrypto, OS certificate verification).
+-download = ["dep:ureq", "dep:rustls", "dep:rustls-rustcrypto"]
++# Model downloads over HTTPS (rustls with AWS-LC, OS certificate verification).
++download = ["dep:ureq", "dep:rustls"]
+
+@@ -27,4 +27,3 @@
+ rayon = { workspace = true }
+ ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"], optional = true }
+-rustls = { version = "0.23", default-features = false, optional = true }
+-rustls-rustcrypto = { version = "0.0.2-alpha", optional = true }
++rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"], optional = true }
+--- crates/speech/src/models.rs
++++ crates/speech/src/models.rs
+@@ -241,4 +241,3 @@
+ /// its SHA-256 is checked, then it is renamed into place. A wrong checksum deletes the part file
+-/// and fails. Pure Rust TLS (rustls + RustCrypto) with the operating system's certificate
+-/// verifier.
++/// and fails. Use rustls with AWS-LC and the operating system certificate verifier.
+ #[cfg(feature = "download")]
+@@ -304,3 +303,3 @@
+ fn agent() -> ureq::Agent {
+-    let provider = std::sync::Arc::new(rustls_rustcrypto::provider());
++    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+     ureq::Agent::config_builder()

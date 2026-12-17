@@ -1,0 +1,100 @@
+$NetBSD$
+
+Use the async color management API on the display reader thread.
+Limit the direct D-Bus dependency to the platform that calls it.
+
+--- apps/vectorcraft/Cargo.toml
++++ apps/vectorcraft/Cargo.toml
+@@ -99,6 +99,10 @@
+ eframe = { workspace = true, features = ["glow"] }
+ 
+ [target.'cfg(target_os = "linux")'.dependencies]
++# Reads the display profile through colord (src/display_profile.rs).
++# The async D-Bus call runs on its background reader thread.
++zbus = { version = "=6.6.0", default-features = false, features = ["proxy", "default-rt"] }
++futures-lite = "2"
+ # GNOME/Wayland needs client-side window controls without a bundled title font.
+ winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita-notitle"] }
+ # A drawing tablet's pen pressure under X11 and XWayland (src/tablet.rs): XInput2 raw events on a
+@@ -126,10 +130,7 @@
+ # Apache-2.0 OR MIT, already in the build through the workspace.
+ rustix = { workspace = true, features = ["std", "event", "fs"] }
+ 
+-# The display's color profile over D-Bus (src/display_profile.rs). MIT, already in the build through
+-# accesskit. Pinned exactly: review the diff before bumping.
+ [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "dragonfly", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
+-zbus = "=5.19.0"
+ # Tells whether arboard reads through the compositor's data-control protocol or through X11, the
+ # same check arboard makes (src/clipboard.rs); on Linux, Copy offers text, SVG, PDF and PNG in one
+ # offer through it, and Paste reads SVG and PDF (src/clipboard/data_control.rs). MIT OR Apache-2.0,
+--- apps/vectorcraft/src/display_profile.rs
++++ apps/vectorcraft/src/display_profile.rs
+@@ -489,8 +489,7 @@
+     use x11rb::connection::Connection as _;
+     use x11rb::protocol::randr;
+     use x11rb::protocol::xproto::{self, AtomEnum};
+-    use zbus::blocking::{connection::Builder, proxy::Proxy};
+-    use zbus::zvariant::OwnedObjectPath;
++    use zbus::{OwnedObjectPath, Proxy, connection::Builder};
+ 
+     const COLORD: &str = "org.freedesktop.ColorManager";
+     const COLORD_ROOT: &str = "/org/freedesktop/ColorManager";
+@@ -505,29 +504,35 @@
+ 
+     /// The file colord assigns the RandR output `output`.
+     fn colord_profile(output: &str) -> Result<Option<String>, String> {
+-        let connection = Builder::system()
+-            .map_err(|e| format!("couldn't connect to the system bus: {e}"))?
+-            .method_timeout(Duration::from_secs(2))
+-            .build()
+-            .map_err(|e| format!("couldn't connect to the system bus: {e}"))?;
+-        let manager = Proxy::new(&connection, COLORD, COLORD_ROOT, COLORD_MANAGER).map_err(|e| format!("couldn't reach colord: {e}"))?;
+-        let devices: Vec<OwnedObjectPath> =
+-            manager.call("GetDevicesByKind", &("display",)).map_err(|e| format!("colord couldn't list the displays: {e}"))?;
+-        for path in devices {
+-            let Ok(device) = Proxy::new(&connection, COLORD, &path, COLORD_DEVICE) else { continue };
+-            let Ok(metadata) = device.get_property::<HashMap<String, String>>("Metadata") else { continue };
+-            if metadata.get("XRANDR_name").map(String::as_str) != Some(output) {
+-                continue;
+-            }
+-            // `*` asks for the device's default profile.
+-            let Ok(profile_path) = device.call::<_, _, OwnedObjectPath>("GetProfileForQualifiers", &(vec!["*"],)) else { return Ok(None) };
+-            let profile =
+-                Proxy::new(&connection, COLORD, &profile_path, COLORD_PROFILE).map_err(|e| format!("couldn't reach colord's profile: {e}"))?;
+-            return Ok(profile.get_property::<String>("Filename").ok().filter(|f| !f.is_empty()));
+-        }
+-        Ok(None)
+-    }
+-
++        futures_lite::future::block_on(async {
++            let connection = Builder::system()
++                .method_timeout(Duration::from_secs(2))
++                .build()
++                .await
++                .map_err(|e| format!("couldn't connect to the system bus: {e}"))?;
++            let manager = Proxy::new(&connection, COLORD, COLORD_ROOT, COLORD_MANAGER)
++                .await
++                .map_err(|e| format!("couldn't reach colord: {e}"))?;
++            let devices: Vec<OwnedObjectPath> = manager
++                .call("GetDevicesByKind", &("display",))
++                .await
++                .map_err(|e| format!("colord couldn't list the displays: {e}"))?;
++            for path in devices {
++                let Ok(device) = Proxy::new(&connection, COLORD, &path, COLORD_DEVICE).await else { continue };
++                let Ok(metadata) = device.get_property::<HashMap<String, String>>("Metadata").await else { continue };
++                if metadata.get("XRANDR_name").map(String::as_str) != Some(output) {
++                    continue;
++                }
++                // `*` asks for the device's default profile.
++                let Ok(profile_path) = device.call::<_, _, OwnedObjectPath>("GetProfileForQualifiers", &(vec!["*"],)).await else { return Ok(None) };
++                let profile = Proxy::new(&connection, COLORD, &profile_path, COLORD_PROFILE)
++                    .await
++                    .map_err(|e| format!("couldn't reach colord's profile: {e}"))?;
++                return Ok(profile.get_property::<String>("Filename").await.ok().filter(|f| !f.is_empty()));
++            }
++            Ok(None)
++        })
++    }
+     /// The `_ICC_PROFILE` property of the RandR output `output`, or of the screen when only one
+     /// output is active.
+     fn properties(output: Option<&str>) -> Result<Option<Found>, String> {

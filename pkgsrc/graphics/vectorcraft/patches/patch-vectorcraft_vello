@@ -1,0 +1,29 @@
+$NetBSD$
+
+Keep clip state and source-over compositing with Vello 0.5.
+
+--- crates/render/src/group.rs
++++ crates/render/src/group.rs
+@@ -93,7 +93,7 @@
+             self.clip_paths.push((path.clone(), rule, f.view));
+             draw(self, ctx, f);
+             self.clip_paths.pop();
+-            ctx.pop_clip_path();
++            ctx.pop_clip();
+             return;
+         }
+         if c.blends && (c.isolated || self.nested == 0) {
+@@ -235,7 +235,7 @@
+             return pm;
+         };
+         let mut pm = Arc::unwrap_or_clone(below);
+-        let over = vello_cpu::RasterizerSettings { composite_mode: vello_cpu::CompositeMode::SrcOver, ..settings };
++        let over = vello_cpu::RasterizerSettings { target_init: vello_cpu::TargetInit::SrcOver, ..settings };
+         ctx.render_with(&mut pm, &mut self.resources, over);
+         #[cfg(test)]
+         FINISHED.with(|p| p.set(pm.data().as_ptr() as usize));
+@@ -378,3 +378,3 @@
+ pub(crate) fn into_bytes(pm: Pixmap) -> Vec<u8> {
+-    bytes_of(pm.take())
++    pm.take_rgba8(peniko::ImageAlphaType::AlphaPremultiplied)
+ }

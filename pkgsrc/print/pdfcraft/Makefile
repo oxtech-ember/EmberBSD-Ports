@@ -25,6 +25,5 @@ ARTCRAFT_DEP_SED=	-e '/^ocrs = /s/"0\.13\.1"/"0.14.0"/' \
 ARTCRAFT_TEXT_MANIFESTS=	crates/fonts/Cargo.toml crates/print/Cargo.toml crates/render/Cargo.toml crates/ui-egui/Cargo.toml
 
 .include "../../editors/wordcraft/artcraft.mk"
-.include "../../security/aws-lc/buildlink3.mk"
 .include "../../fonts/fontconfig/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

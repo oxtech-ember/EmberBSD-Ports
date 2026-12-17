@@ -1,0 +1,98 @@
+$NetBSD$
+
+Use HarfRust 0.16 font instances and in-place shaping buffers.
+
+--- crates/text/src/layout.rs
++++ crates/text/src/layout.rs
+@@ -15,7 +15,7 @@
+ use std::ops::Range;
+ use std::sync::{Arc, Mutex, OnceLock};
+ 
+-use harfrust::{Direction, Feature, Tag, UnicodeBuffer};
++use harfrust::{Buffer, Direction, Feature, Tag};
+ use unicode_bidi::{BidiInfo, Level};
+ 
+ use effectcraft_keyframe::{OpenType, text_doc::paragraph_ranges};
+@@ -439,20 +439,22 @@
+     }
+     let f = fonts::face(face);
+     let v = f.has_feature(tag)
+-        && match (f.font(), f.shaper_data()) {
+-            (Some(font), Some(data)) => {
+-                let shaper = data.shaper(&font).build();
+-                let shape = |feats: &[Feature]| -> Vec<u32> {
+-                    let mut buf = UnicodeBuffer::new();
+-                    buf.add(c, 0);
+-                    buf.guess_segment_properties();
+-                    shaper.shape(buf, harfrust::ShapeOptions::new().features(feats)).glyph_infos().iter().map(|i| i.glyph_id).collect()
++        && match f.shaper_font() {
++            Some(font) => {
++                let shaper = harfrust::ShaperFont::new(font);
++                let shape = |feats: &[Feature]| -> Option<Vec<u32>> {
++                    let mut buffer = Buffer::new();
++                    buffer.push(c as u32, 0);
++                    buffer.guess_segment_properties();
++                    harfrust::shape(&shaper, &mut buffer, harfrust::ShapeOptions::new().features(feats)).ok()?;
++                    Some(buffer.glyph_infos().iter().map(|info| info.glyph_id).collect())
+                 };
+-                let plain = shape(&[]);
+-                let with = shape(&[Feature::new(Tag::new(tag), 1, ..)]);
+-                plain != with && !with.contains(&0)
+-            }
+-            _ => false,
++                match (shape(&[]), shape(&[Feature::new(Tag::new(tag), 1, ..)])) {
++                    (Some(plain), Some(with)) => plain != with && !with.contains(&0),
++                    _ => false,
++                }
++            }
++            None => false,
+         };
+     let mut m = cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+     if m.len() > 100_000 {
+@@ -474,17 +476,19 @@
+ 
+ fn shape_item(chars: &[(usize, char, char)], rtl: bool, face: FaceId, size: f32, style: &TextStyle, run: usize, form: Form) -> Vec<ShapedGlyph> {
+     let f = fonts::face(face);
+-    let (Some(font), Some(data)) = (f.font(), f.shaper_data()) else { return Vec::new() };
++    let Some(font) = f.shaper_font() else { return Vec::new() };
+     let instance = (!style.variations.is_empty()).then(|| {
+-        harfrust::ShaperInstance::from_variations(
+-            &font,
+-            style.variations.iter().map(|(t, v)| harfrust::Variation { tag: crate::variable::tag_of(t), value: *v }),
+-        )
++        font.instance_builder()
++            .variations(style.variations.iter().map(|(tag, value)| {
++                harfrust::font::Variation::new(crate::variable::tag_of(tag), *value)
++            }))
++            .build()
+     });
+-    let shaper = data.shaper(&font).instance(instance.as_ref()).build();
+-    let mut buf = UnicodeBuffer::new();
++    let font = instance.as_ref().unwrap_or(font);
++    let shaper = harfrust::ShaperFont::new(font);
++    let mut buf = Buffer::new();
+     for &(b, _, sc) in chars {
+-        buf.add(if sc == '\t' { ' ' } else { sc }, b as u32);
++        buf.push((if sc == '\t' { ' ' } else { sc }) as u32, b as u32);
+     }
+     buf.set_direction(if rtl { Direction::RightToLeft } else { Direction::LeftToRight });
+     buf.guess_segment_properties();
+@@ -524,12 +528,14 @@
+         Form::TrueScript => feats.push(Feature::new(Tag::new(if style.script == Script::Sub { b"subs" } else { b"sups" }), 1, ..)),
+         _ => {}
+     }
+-    let out = shaper.shape(buf, harfrust::ShapeOptions::new().features(&feats));
+-    let k = size / f.units_per_em();
++    if harfrust::shape(&shaper, &mut buf, harfrust::ShapeOptions::new().features(&feats)).is_err() {
++        return Vec::new();
++    }
++    let k = size / font.units_per_em() as f32;
+     let hs = style.h_scale;
+-    out.glyph_infos()
++    buf.glyph_infos()
+         .iter()
+-        .zip(out.glyph_positions())
++        .zip(buf.glyph_positions())
+         .map(|(i, p)| ShapedGlyph {
+             face,
+             id: i.glyph_id,

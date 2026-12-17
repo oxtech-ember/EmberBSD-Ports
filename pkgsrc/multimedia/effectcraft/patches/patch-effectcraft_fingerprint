@@ -1,0 +1,27 @@
+$NetBSD$
+
+Stream media data into SHA-2. Keep the size limit and the concurrent change checks.
+
+--- crates/engine/src/services.rs.orig
++++ crates/engine/src/services.rs
+@@ -97,7 +97,19 @@
+             return Err(Error::new(ErrorKind::InvalidInput, "not a regular media file"));
+         }
+         let mut digest = Sha256::new();
+-        let read = std::io::copy(&mut (&file).take(before.len().saturating_add(1)), &mut digest)?;
++        let mut input = (&file).take(before.len().saturating_add(1));
++        let mut buffer = [0u8; 65536];
++        let mut read = 0u64;
++        loop {
++            let count = match input.read(&mut buffer) {
++                Ok(0) => break,
++                Ok(n) => n,
++                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
++                Err(e) => return Err(e),
++            };
++            digest.update(&buffer[..count]);
++            read += count as u64;
++        }
+         if read != before.len() || file.metadata()?.modified()? != before.modified()? {
+             return Err(Error::new(ErrorKind::InvalidData, "media changed while being read"));
+         }
