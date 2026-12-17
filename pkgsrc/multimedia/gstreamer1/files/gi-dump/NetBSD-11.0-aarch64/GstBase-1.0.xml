@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: multimedia/gstreamer1
-package: gstreamer1-1.28.9
+package: gstreamer1-1.28.10
 program: GstBase-1.0
 types-sha256: 73b8414f944068f1e9e143c2311fb36472df6f10ca948903032514bf06c97c15
 dump-sha256: e18c49cf64f9b49838db97ba707f9e04e6fe86d359a09a4edd40cf92f11fb46d
