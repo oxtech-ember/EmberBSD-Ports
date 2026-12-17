@@ -13,8 +13,7 @@ ARTCRAFT_NOTICES=	assets/fonts/OFL-Inter.txt \
 
 ARTCRAFT_DEP_MANIFESTS=	Cargo.toml crates/compose/Cargo.toml crates/engine/Cargo.toml
 ARTCRAFT_DEP_SED=	-e '/^miniz_oxide = /s/"0\.8"/"0.9.1"/' \
-			-e '/^fancy-regex = /s/"0\.19\.2"/"0.21.0"/' \
-			-e '/^zip = /s/"3"/"9.9.0"/'
+			-e '/^fancy-regex = /s/"0\.19\.2"/"0.21.0"/'
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

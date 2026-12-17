@@ -14,6 +14,7 @@ DESKTOP_WGPU_MANIFESTS=	Cargo.toml
 MAKE_ENV+=		CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=debuginfo
 
 ARTCRAFT_DEP_MANIFESTS=	Cargo.toml crates/fetch/Cargo.toml crates/raw/Cargo.toml
+ARTCRAFT_JXL_MANIFESTS+=	Cargo.toml
 ARTCRAFT_DEP_SED=	-e '/^jiff = /s/"0\.2"/"1.1.1"/'
 ARTCRAFT_TEXT_MANIFESTS=	crates/engine/Cargo.toml
 

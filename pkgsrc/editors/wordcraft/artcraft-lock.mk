@@ -1270,7 +1270,10 @@ CARGO_CRATE_DEPENDS+=	heic-rs-0.1.4
 .endif
 
 .if ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	jixel-0.3.4
+CARGO_CRATE_DEPENDS+=	cvvdp-lite-0.1.4
+CARGO_CRATE_DEPENDS+=	jixel-0.5.16
+CARGO_CRATE_DEPENDS+=	msssim-lite-0.1.1
+CARGO_CRATE_DEPENDS+=	ssimu2-lite-0.1.4
 .endif
 
 .if ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft"
@@ -1308,7 +1311,6 @@ CARGO_CRATE_DEPENDS+=	xxhash-rust-0.8.21
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft"
-CARGO_CRATE_DEPENDS+=	derive_arbitrary-1.5.0
 CARGO_CRATE_DEPENDS+=	hayro-ccitt-0.4.0
 CARGO_CRATE_DEPENDS+=	hayro-jbig2-0.3.1
 CARGO_CRATE_DEPENDS+=	hayro-syntax-0.7.2
@@ -1317,7 +1319,6 @@ CARGO_CRATE_DEPENDS+=	i_key_sort-0.12.0
 CARGO_CRATE_DEPENDS+=	i_overlay-9.3.0
 CARGO_CRATE_DEPENDS+=	i_shape-5.0.0
 CARGO_CRATE_DEPENDS+=	i_tree-0.20.0
-CARGO_CRATE_DEPENDS+=	zip-3.0.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft"
@@ -1349,19 +1350,6 @@ ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d svg
 .if ${ARTCRAFT_NAME} == "effectcraft"
 DISTFILES+=	filmcraft-e7345f6e04a9bb921c2613a6aa92d162edf39b3b.tar.gz
 SITES.filmcraft-e7345f6e04a9bb921c2613a6aa92d162edf39b3b.tar.gz=	-https://codeload.github.com/storytold/filmcraft/tar.gz/e7345f6e04a9bb921c2613a6aa92d162edf39b3b
-CARGO_CRATE_DEPENDS+=	symphonia-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-bundle-flac-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-bundle-mp3-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-codec-aac-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-codec-alac-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-codec-pcm-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-codec-vorbis-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-core-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-format-isomp4-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-format-ogg-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-format-riff-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-metadata-0.5.5
-CARGO_CRATE_DEPENDS+=	symphonia-utils-xiph-0.5.5
 CARGO_CRATE_DEPENDS+=	wasm-bindgen-test-0.3.79
 CARGO_CRATE_DEPENDS+=	wasm-bindgen-test-macro-0.3.79
 CARGO_CRATE_DEPENDS+=	wasm-bindgen-test-shared-0.2.129
@@ -1486,6 +1474,7 @@ ARTCRAFT_GIT_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft
 ARTCRAFT_GIT_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 font-catalog-harfrust
 ARTCRAFT_GIT_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 icon-svg
 ARTCRAFT_GIT_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 svg
+ARTCRAFT_JXL_MANIFESTS+=	../craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39/Cargo.toml
 DESKTOP_X11_MANIFESTS+=	../craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4/crates/platform/Cargo.toml
 DESKTOP_X11_MANIFESTS+=	../craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4/crates/window/Cargo.toml
 .endif
@@ -1698,6 +1687,7 @@ ARTCRAFT_GIT_PATCHES+=	craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c font-
 ARTCRAFT_GIT_PATCHES+=	craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c icon-svg
 ARTCRAFT_GIT_PATCHES+=	craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c metadata
 ARTCRAFT_GIT_PATCHES+=	craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c svg
+ARTCRAFT_JXL_MANIFESTS+=	../craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c/Cargo.toml
 DESKTOP_X11_MANIFESTS+=	../craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c/crates/platform/Cargo.toml
 DESKTOP_X11_MANIFESTS+=	../craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c/crates/tablet/Cargo.toml
 DESKTOP_X11_MANIFESTS+=	../craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c/crates/window/Cargo.toml

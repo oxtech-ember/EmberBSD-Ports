@@ -70,6 +70,8 @@ def index(distdir, releases, locks, suffix='.tar.gz'):
                         raise ValueError(f'Invalid workspace component: {component}')
                     path = f'../craft-libs-{revision}/crates/{component}/Cargo.toml'
                     settings['DESKTOP_X11_MANIFESTS+=\t' + path].add(app)
+                if repo == 'storytold/craft-libs' and pkg['name'] == 'craft-jxl':
+                    settings[f'ARTCRAFT_JXL_MANIFESTS+=\t../craft-libs-{revision}/Cargo.toml'].add(app)
                 if repo == 'storytold/craft-libs' and pkg['name'] in CRAFT_PATCHES:
                     patch = CRAFT_PATCHES[pkg['name']]
                     settings[f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{revision} {patch}'].add(app)

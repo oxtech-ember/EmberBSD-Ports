@@ -8,5 +8,7 @@ CATEGORIES=		misc
 COMMENT=		Presentation editor with PPTX and PDF support
 ARTCRAFT_NOTICES=	ATTRIBUTION.md
 
+ARTCRAFT_DEP_MANIFESTS=	Cargo.toml
+
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

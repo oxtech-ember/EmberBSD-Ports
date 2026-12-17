@@ -62,7 +62,7 @@ class CraftInputs(unittest.TestCase):
         lock = ''.join(
             f'[[package]]\nname = "craft-{name}"\n'
             f'source = "git+https://github.com/storytold/craft-libs.git?rev={rev}#{rev}"\n'
-            for name, rev in [('svg', first), ('ui-contract', first), ('xml', second)]
+            for name, rev in [('svg', first), ('ui-contract', first), ('xml', second), ('jxl', second)]
         ).encode()
         app = self.root / 'one'
         app.mkdir()
@@ -76,6 +76,7 @@ class CraftInputs(unittest.TestCase):
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} svg': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} icon-svg': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} craft-xml-042': {'one'},
+            f'ARTCRAFT_JXL_MANIFESTS+=\t../craft-libs-{second}/Cargo.toml': {'one'},
         })
 
 

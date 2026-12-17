@@ -51,7 +51,7 @@ DESKTOP_GIT_PATCHES+=	egui-* epaint-basic
 DESKTOP_GIT_PATCHES+=	egui-* epaint-features
 .endif
 .if ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "effectcraft"
-DESKTOP_GIT_PATCHES+=	${DISTNAME} text-face-cache
+DESKTOP_GIT_PATCHES+=	${DISTNAME} text-face-cache filmcraft-* filmcraft-symphonia
 .endif
 ARTCRAFT_PROGRAMS=	${ARTCRAFT_NAME} ${ARTCRAFT_NAME}-cli ${ARTCRAFT_WORKERS}
 DESKTOP_CARGO_ARGS=	${ARTCRAFT_PROGRAMS:@p@-p ${p}@}
@@ -80,6 +80,14 @@ SUBST_SED.craft-deps=	-e '/^rfd = /s/"0\.17[.0-9]*"/"0.18"/' \
 			-e '/^sysinfo = /s/0\.3[79][.0-9]*/0.40.5/' \
 			-e '/^cpal = /s/"0\.16"/"0.18.2"/'
 
+.if defined(ARTCRAFT_JXL_MANIFESTS)
+# The RAW tests and the shared JPEG XL encoder must select the same crate.
+SUBST_CLASSES+=		craft-jixel
+SUBST_STAGE.craft-jixel=	post-patch
+SUBST_FILES.craft-jixel=	${ARTCRAFT_JXL_MANIFESTS}
+SUBST_SED.craft-jixel=	-e '/^jixel = /s/"=0\.3\.4"/"=0.5.16"/'
+.endif
+
 .if !empty(CARGO_CRATE_DEPENDS:Mvello_cpu-0.5.0)
 EMBER_CARGO_PATCH_CRATES+=	vello_common-0.5.0
 .if ${ARTCRAFT_NAME} == "vectorcraft"
@@ -95,6 +103,7 @@ SUBST_STAGE.craft-app=	post-patch
 SUBST_FILES.craft-app=	${ARTCRAFT_DEP_MANIFESTS}
 SUBST_SED.craft-app=	-e '/^sha2 = /s/"0\.10"/"0.11.3"/' \
 			-e '/^sha2 = /s/, features = \["std"\]//' \
+			-e '/^zip = /s/"3"/"9.9.0"/' \
 			${ARTCRAFT_DEP_SED:U}
 .endif
 
