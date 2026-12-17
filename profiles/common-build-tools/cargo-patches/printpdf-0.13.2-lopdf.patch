@@ -1,0 +1,648 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -645,7 +645,7 @@
+ default-features = false
+ 
+ [dependencies.lopdf]
+-version = "0.47.0"
++version = "0.48.0"
+ default-features = false
+ 
+ [dependencies.rust-fontconfig]
+@@ -710,7 +710,7 @@
+ default-features = false
+ 
+ [dev-dependencies.lopdf]
+-version = "0.47.0"
++version = "0.48.0"
+ default-features = false
+ 
+ [dev-dependencies.pretty_assertions]
+--- a/Cargo.toml.orig
++++ b/Cargo.toml.orig
+@@ -47,7 +47,7 @@
+ # the first usable one) — J-F-Liu/lopdf#518. Enabling it made printpdf 0.11.0/0.11.1
+ # uninstallable for every consumer whose lockfile or MSRV-aware resolution picked
+ # time <= 0.3.47 (#279).
+-lopdf = { version = "0.47.0", default-features = false }
++lopdf = { version = "0.48.0", default-features = false }
+ # Floor 0.3.36: `time` 0.3.25–0.3.35 no longer passes type inference on rustc >= 1.80
+ # (E0282 on `Box<_>`), so the old 0.3.25 floor admitted resolutions that cannot compile —
+ # the same breakage class as #279, just via our own requirement instead of lopdf's.
+@@ -152,7 +152,7 @@
+ # widths, /ToUnicode) rather than trusting printpdf's own parser to round-trip.
+ # No `time` feature here either — feature unification would re-enable the broken lopdf
+ # code for every `cargo test` build (see the [dependencies] entry and #279).
+-lopdf = { version = "0.47.0", default-features = false }
++lopdf = { version = "0.48.0", default-features = false }
+ 
+ [features]
+ default = ["html"]
+--- a/src/deserialize/form_xobject.rs
++++ b/src/deserialize/form_xobject.rs
+@@ -525,7 +525,7 @@
+     for (slot, entry) in matrix.iter_mut().zip(entries) {
+         *slot = match entry {
+             Object::Integer(i) => *i as f32,
+-            Object::Real(r) => *r,
++            Object::Real(r) => *r as f32,
+             _ => return None,
+         };
+     }
+--- a/src/deserialize/pattern.rs
++++ b/src/deserialize/pattern.rs
+@@ -747,7 +747,7 @@
+ fn number(object: &Object) -> Option<f32> {
+     match object {
+         Object::Integer(i) => Some(*i as f32),
+-        Object::Real(r) => Some(*r),
++        Object::Real(r) => Some(*r as f32),
+         _ => None,
+     }
+ }
+--- a/src/deserialize.rs
++++ b/src/deserialize.rs
+@@ -922,7 +922,7 @@
+     fn as_f32(o: &LopdfObject) -> Option<f32> {
+         match o {
+             LopdfObject::Integer(i) => Some(*i as f32),
+-            LopdfObject::Real(r) => Some(*r),
++            LopdfObject::Real(r) => Some(*r as f32),
+             _ => None,
+         }
+     }
+@@ -1026,7 +1026,7 @@
+                     a.iter()
+                         .filter_map(|x| match x {
+                             LopdfObject::Integer(i) => Some(*i as f32),
+-                            LopdfObject::Real(r) => Some(*r),
++                            LopdfObject::Real(r) => Some(*r as f32),
+                             _ => None,
+                         })
+                         .collect()
+@@ -2957,7 +2957,7 @@
+                 items.push(decode_show_text_string(bytes, kind, page, op_id, warnings));
+             }
+             Object::Integer(i) => items.push(TextItem::Offset(*i as f32)),
+-            Object::Real(r) => items.push(TextItem::Offset(*r)),
++            Object::Real(r) => items.push(TextItem::Offset(*r as f32)),
+             _ => {}
+         }
+     }
+@@ -4494,7 +4494,7 @@
+         };
+         let number = |o: &Object| match o {
+             Object::Integer(i) => Ok(*i as f32),
+-            Object::Real(r) => Ok(*r),
++            Object::Real(r) => Ok(*r as f32),
+             _ => Err("Rectangle element is not a number".to_string()),
+         };
+         // In PDF the rectangle is given as [llx, lly, urx, ury].
+@@ -4519,7 +4519,7 @@
+ fn to_f32(obj: &Object) -> f32 {
+     match obj {
+         Object::Integer(i) => *i as f32,
+-        Object::Real(r) => *r,
++        Object::Real(r) => *r as f32,
+         _ => 0.0,
+     }
+ }
+@@ -4708,7 +4708,7 @@
+                             let coords: Vec<f32> = rect_arr
+                                 .iter()
+                                 .filter_map(|obj| match obj {
+-                                    Object::Real(r) => Some(*r),
++                                    Object::Real(r) => Some(*r as f32),
+                                     Object::Integer(i) => Some(*i as f32),
+                                     _ => None,
+                                 })
+@@ -4774,7 +4774,7 @@
+             .iter()
+             .filter_map(|obj| match obj {
+                 Object::Integer(i) => Some(*i as f32),
+-                Object::Real(r) => Some(*r),
++                Object::Real(r) => Some(*r as f32),
+                 _ => None,
+             })
+             .collect();
+@@ -4797,7 +4797,7 @@
+             .iter()
+             .filter_map(|obj| match obj {
+                 Object::Integer(i) => Some(*i as f32),
+-                Object::Real(r) => Some(*r),
++                Object::Real(r) => Some(*r as f32),
+                 _ => None,
+             })
+             .collect();
+@@ -4823,17 +4823,17 @@
+                     0
+                 };
+                 let left = arr.get(2).and_then(|obj| match obj {
+-                    Object::Real(r) => Some(*r),
++                    Object::Real(r) => Some(*r as f32),
+                     Object::Integer(i) => Some(*i as f32),
+                     _ => None,
+                 });
+                 let top = arr.get(3).and_then(|obj| match obj {
+-                    Object::Real(r) => Some(*r),
++                    Object::Real(r) => Some(*r as f32),
+                     Object::Integer(i) => Some(*i as f32),
+                     _ => None,
+                 });
+                 let zoom = arr.get(4).and_then(|obj| match obj {
+-                    Object::Real(r) => Some(*r),
++                    Object::Real(r) => Some(*r as f32),
+                     Object::Integer(i) => Some(*i as f32),
+                     _ => None,
+                 });
+@@ -5215,7 +5215,7 @@
+     /// Helper: Convert a PDF Object into an f32, if possible.
+     fn parse_f32(obj: &Object) -> Option<f32> {
+         match obj {
+-            Object::Real(r) => Some(*r),
++            Object::Real(r) => Some(*r as f32),
+             Object::Integer(i) => Some(*i as f32),
+             _ => None,
+         }
+--- a/src/forms.rs
++++ b/src/forms.rs
+@@ -483,7 +483,7 @@
+ fn number(object: &Object) -> Option<f32> {
+     match object {
+         Object::Integer(i) => Some(*i as f32),
+-        Object::Real(r) => Some(*r),
++        Object::Real(r) => Some(*r as f32),
+         _ => None,
+     }
+ }
+@@ -1058,7 +1058,7 @@
+     dict.set("Subtype", Object::Name(b"Form".to_vec()));
+     dict.set(
+         "BBox",
+-        Object::Array(vec![0.into(), 0.into(), Object::Real(w), Object::Real(h)]),
++        Object::Array(vec![0.into(), 0.into(), Object::from(w), Object::from(h)]),
+     );
+     dict.set("Resources", Object::Dictionary(resources));
+     doc.add_object(Stream::new(dict, appearance_content(field, widget, da, w, h)))
+--- a/src/graphics.rs
++++ b/src/graphics.rs
+@@ -1293,7 +1293,7 @@
+     let mut gs_operations = Vec::<(String, lopdf::Object)>::new();
+ 
+     if val.changed_fields.contains(&ChangedField::LineWidth) {
+-        gs_operations.push(("LW".to_string(), Real(val.line_width)));
++        gs_operations.push(("LW".to_string(), lopdf::Object::from(val.line_width)));
+     }
+ 
+     if val.changed_fields.contains(&ChangedField::LineCap) {
+@@ -1305,14 +1305,14 @@
+     }
+ 
+     if val.changed_fields.contains(&ChangedField::MiterLimit) {
+-        gs_operations.push(("ML".to_string(), Real(val.miter_limit)));
++        gs_operations.push(("ML".to_string(), lopdf::Object::from(val.miter_limit)));
+     }
+ 
+     if val
+         .changed_fields
+         .contains(&ChangedField::FlatnessTolerance)
+     {
+-        gs_operations.push(("FL".to_string(), Real(val.flatness_tolerance)));
++        gs_operations.push(("FL".to_string(), lopdf::Object::from(val.flatness_tolerance)));
+     }
+ 
+     if val.changed_fields.contains(&ChangedField::RenderingIntent) {
+@@ -1337,14 +1337,14 @@
+ 
+     // `ca` is the nonstroking (fill) alpha, `CA` the stroking (stroke) alpha.
+     if val.changed_fields.contains(&ChangedField::CurrentFillAlpha) {
+-        gs_operations.push(("ca".to_string(), Real(val.current_fill_alpha)));
++        gs_operations.push(("ca".to_string(), lopdf::Object::from(val.current_fill_alpha)));
+     }
+ 
+     if val
+         .changed_fields
+         .contains(&ChangedField::CurrentStrokeAlpha)
+     {
+-        gs_operations.push(("CA".to_string(), Real(val.current_stroke_alpha)));
++        gs_operations.push(("CA".to_string(), lopdf::Object::from(val.current_stroke_alpha)));
+     }
+ 
+     if val.changed_fields.contains(&ChangedField::BlendMode) {
+@@ -1361,7 +1361,7 @@
+ 
+     if let Some(ldp) = &val.line_dash_pattern {
+         if val.changed_fields.contains(&ChangedField::LineDashPattern) {
+-            let array = ldp.pattern.iter().copied().map(Real).collect();
++            let array = ldp.pattern.iter().copied().map(lopdf::Object::from).collect();
+             gs_operations.push(("D".to_string(), Array(array)));
+         }
+     }
+--- a/src/serialize/form_xobject.rs
++++ b/src/serialize/form_xobject.rs
+@@ -233,7 +233,7 @@
+     if let Some(matrix) = f.matrix.as_ref() {
+         dict.set(
+             "Matrix",
+-            Array(matrix.as_array().into_iter().map(Real).collect()),
++            Array(matrix.as_array().into_iter().map(lopdf::Object::from).collect()),
+         );
+     }
+ 
+@@ -295,10 +295,10 @@
+ /// `[x0 y0 x1 y1]`, the corners of the rectangle.
+ pub(super) fn bbox_array(rect: &Rect) -> Object {
+     Array(vec![
+-        Real(rect.x.0),
+-        Real(rect.y.0),
+-        Real(rect.x.0 + rect.width.0),
+-        Real(rect.y.0 + rect.height.0),
++        lopdf::Object::from(rect.x.0),
++        lopdf::Object::from(rect.y.0),
++        lopdf::Object::from(rect.x.0 + rect.width.0),
++        lopdf::Object::from(rect.y.0 + rect.height.0),
+     ])
+ }
+ 
+--- a/src/serialize/pattern.rs
++++ b/src/serialize/pattern.rs
+@@ -199,8 +199,8 @@
+     dict.set("TilingType", Integer(1));
+     dict.set("BBox", bbox_array(&finite_rect(tiling.bbox)));
+     let (xstep, ystep) = steps(tiling, name, warnings);
+-    dict.set("XStep", Real(xstep));
+-    dict.set("YStep", Real(ystep));
++    dict.set("XStep", lopdf::Object::from(xstep));
++    dict.set("YStep", lopdf::Object::from(ystep));
+     dict.set("Matrix", matrix_object(tiling.matrix, name, warnings));
+     dict.set("Resources", Dictionary(local_scope.resources));
+ 
+@@ -226,7 +226,7 @@
+         ));
+         crate::pattern::IDENTITY_MATRIX
+     };
+-    Array(matrix.iter().copied().map(Real).collect())
++    Array(matrix.iter().copied().map(lopdf::Object::from).collect())
+ }
+ 
+ /// The rectangle with every value that is not a number replaced by 0.
+--- a/src/serialize/standards.rs
++++ b/src/serialize/standards.rs
+@@ -122,7 +122,7 @@
+ fn number(object: &Object) -> Option<f32> {
+     match object {
+         Object::Integer(i) => Some(*i as f32),
+-        Object::Real(r) => Some(*r),
++        Object::Real(r) => Some(*r as f32),
+         _ => None,
+     }
+ }
+--- a/src/serialize.rs
++++ b/src/serialize.rs
+@@ -587,7 +587,7 @@
+                     format!("PDF color {color:?} is out of range, must be normalized to 0.0 - 1.0"),
+                 ));
+             }
+-            operands.extend(color.into_vec().into_iter().map(Real));
++            operands.extend(color.into_vec().into_iter().map(lopdf::Object::from));
+             pattern::pattern_space(color).0
+         }
+     };
+@@ -693,14 +693,14 @@
+ 
+ fn flush_glyph_run(run: &mut Option<PendingGlyphRun>, content: &mut Vec<LoOp>) {
+     if let Some(r) = run.take() {
+-        content.push(LoOp::new("Tm", r.matrix.iter().copied().map(Real).collect()));
++        content.push(LoOp::new("Tm", r.matrix.iter().copied().map(lopdf::Object::from).collect()));
+         content.push(LoOp::new("TJ", vec![Array(r.array)]));
+     }
+ }
+ 
+ fn flush_pending_tm(tm: &mut Option<[f32; 6]>, content: &mut Vec<LoOp>) {
+     if let Some(m) = tm.take() {
+-        content.push(LoOp::new("Tm", m.iter().copied().map(Real).collect()));
++        content.push(LoOp::new("Tm", m.iter().copied().map(lopdf::Object::from).collect()));
+     }
+ }
+ 
+@@ -848,7 +848,7 @@
+                     for item in items {
+                         match item {
+                             TextItem::Offset(o) => {
+-                                r.array.push(Real(*o));
++                                r.array.push(lopdf::Object::from(*o));
+                                 r.pen -= *o as f64;
+                             }
+                             TextItem::GlyphIds(glyphs) => {
+@@ -879,7 +879,7 @@
+                                     }
+                                     r.pen += width as f64;
+                                     if cp.offset != 0.0 {
+-                                        r.array.push(Real(cp.offset));
++                                        r.array.push(lopdf::Object::from(cp.offset));
+                                         r.pen -= cp.offset as f64;
+                                     }
+                                 }
+@@ -913,7 +913,7 @@
+             }
+             Op::SetHorizontalScaling { percent } => {
+                 current_horiz_scaling = *percent;
+-                content.push(LoOp::new("Tz", vec![Real(*percent)]));
++                content.push(LoOp::new("Tz", vec![lopdf::Object::from(*percent)]));
+             }
+             Op::AddLineBreak => {
+                 content.push(LoOp::new("T*", vec![]));
+@@ -987,10 +987,10 @@
+                 );
+             }
+             Op::SetLineHeight { lh } => {
+-                content.push(LoOp::new("TL", vec![Real(lh.0)]));
++                content.push(LoOp::new("TL", vec![lopdf::Object::from(lh.0)]));
+             }
+             Op::SetWordSpacing { pt } => {
+-                content.push(LoOp::new("Tw", vec![Real(pt.0)]));
++                content.push(LoOp::new("Tw", vec![lopdf::Object::from(pt.0)]));
+             }
+             Op::SetTextCursor { pos } => {
+                 content.push(LoOp::new("Td", vec![pos.x.0.into(), pos.y.0.into()]));
+@@ -1011,7 +1011,7 @@
+                         ),
+                     ));
+                 }
+-                let cvec = col.into_vec().into_iter().map(Real).collect();
++                let cvec = col.into_vec().into_iter().map(lopdf::Object::from).collect();
+                 content.push(LoOp::new(ci, cvec));
+             }
+             Op::SetOutlineColor { col } => {
+@@ -1029,24 +1029,24 @@
+                         ),
+                     ));
+                 }
+-                let cvec = col.into_vec().into_iter().map(Real).collect();
++                let cvec = col.into_vec().into_iter().map(lopdf::Object::from).collect();
+                 content.push(LoOp::new(ci, cvec));
+             }
+             Op::SetOutlineThickness { pt } => {
+-                content.push(LoOp::new("w", vec![Real(pt.0)]));
++                content.push(LoOp::new("w", vec![lopdf::Object::from(pt.0)]));
+             }
+             Op::SetLineDashPattern { dash } => {
+-                let dash_array_floats = dash.pattern.iter().copied().map(Real).collect();
++                let dash_array_floats = dash.pattern.iter().copied().map(lopdf::Object::from).collect();
+                 content.push(LoOp::new(
+                     "d",
+-                    vec![Array(dash_array_floats), Real(dash.offset)],
++                    vec![Array(dash_array_floats), lopdf::Object::from(dash.offset)],
+                 ));
+             }
+             Op::SetLineJoinStyle { join } => {
+                 content.push(LoOp::new("j", vec![Integer(join.id())]));
+             }
+             Op::SetMiterLimit { limit } => {
+-                content.push(LoOp::new("M", vec![Real(limit.0)]));
++                content.push(LoOp::new("M", vec![lopdf::Object::from(limit.0)]));
+             }
+             Op::SetLineCapStyle { cap } => {
+                 content.push(LoOp::new("J", vec![Integer(cap.id())]));
+@@ -1056,10 +1056,10 @@
+             }
+             Op::SetCharacterSpacing { multiplier } => {
+                 current_char_spacing = *multiplier;
+-                content.push(LoOp::new("Tc", vec![Real(*multiplier)]));
++                content.push(LoOp::new("Tc", vec![lopdf::Object::from(*multiplier)]));
+             }
+             Op::SetLineOffset { multiplier } => {
+-                content.push(LoOp::new("Ts", vec![Real(*multiplier)]));
++                content.push(LoOp::new("Ts", vec![lopdf::Object::from(*multiplier)]));
+             }
+             Op::DrawLine { line } => {
+                 content.append(&mut line_to_stream_ops(line));
+@@ -1073,13 +1073,13 @@
+             Op::SetTransformationMatrix { matrix } => {
+                 content.push(LoOp::new(
+                     "cm",
+-                    matrix.as_array().iter().copied().map(Real).collect(),
++                    matrix.as_array().iter().copied().map(lopdf::Object::from).collect(),
+                 ));
+             }
+             Op::SetTextMatrix { matrix } => {
+                 content.push(LoOp::new(
+                     "Tm",
+-                    matrix.as_array().iter().copied().map(Real).collect(),
++                    matrix.as_array().iter().copied().map(lopdf::Object::from).collect(),
+                 ));
+             }
+             Op::LinkAnnotation { link: _ } => {}
+@@ -1101,7 +1101,7 @@
+                 content.push(LoOp::new("q", vec![]));
+                 content.push(LoOp::new(
+                     "cm",
+-                    t.as_array().into_iter().map(Real).collect(),
++                    t.as_array().into_iter().map(lopdf::Object::from).collect(),
+                 ));
+                 content.push(LoOp::new("Do", vec![Name(id.0.as_bytes().to_vec())]));
+                 content.push(LoOp::new("Q", vec![]));
+@@ -1181,14 +1181,14 @@
+                 content.push(LoOp::new(
+                     "\"",
+                     vec![
+-                        Real(*word_spacing),
+-                        Real(*char_spacing),
++                        lopdf::Object::from(*word_spacing),
++                        lopdf::Object::from(*char_spacing),
+                         encode_text_for_font(text, font_info, builtin_font.as_ref()),
+                     ],
+                 ));
+             }
+             Op::MoveTextCursorAndSetLeading { tx, ty } => {
+-                content.push(LoOp::new("TD", vec![Real(*tx), Real(*ty)]));
++                content.push(LoOp::new("TD", vec![lopdf::Object::from(*tx), lopdf::Object::from(*ty)]));
+             }
+             Op::Unknown { key, value } => {
+                 // `Op::Unknown` is written only when `secure` is off.
+@@ -1291,7 +1291,7 @@
+                 tj_array.push(encode_text_for_font(text, font_info, builtin_font));
+             }
+             TextItem::Offset(offset) => {
+-                tj_array.push(Real(*offset));
++                tj_array.push(lopdf::Object::from(*offset));
+             }
+             TextItem::GlyphIds(glyphs) => {
+                 // Glyph ids go through `gid_remap` when the font is subset. A standard font shows
+@@ -1307,7 +1307,7 @@
+                     };
+                     tj_array.push(LoString(bytes, Hexadecimal));
+                     if codepoint.offset != 0.0 {
+-                        tj_array.push(Real(codepoint.offset));
++                        tj_array.push(lopdf::Object::from(codepoint.offset));
+                     }
+                 }
+             }
+@@ -2406,14 +2406,14 @@
+         stream_dict.set(
+             "Range",
+             Array(vec![
+-                Real(0.0),
+-                Real(1.0),
+-                Real(0.0),
+-                Real(1.0),
+-                Real(0.0),
+-                Real(1.0),
+-                Real(0.0),
+-                Real(1.0),
++                lopdf::Object::from(0.0),
++                lopdf::Object::from(1.0),
++                lopdf::Object::from(0.0),
++                lopdf::Object::from(1.0),
++                lopdf::Object::from(0.0),
++                lopdf::Object::from(1.0),
++                lopdf::Object::from(0.0),
++                lopdf::Object::from(1.0),
+             ]),
+         );
+     }
+@@ -2430,19 +2430,19 @@
+     dict.set("Subtype", Name("Link".into()));
+     dict.set(
+         "Rect",
+-        Array(vec![Real(ll.x.0), Real(ll.y.0), Real(ur.x.0), Real(ur.y.0)]),
++        Array(vec![lopdf::Object::from(ll.x.0), lopdf::Object::from(ll.y.0), lopdf::Object::from(ur.x.0), lopdf::Object::from(ur.y.0)]),
+     );
+     dict.set("A", Dictionary(actions_to_dict(&la.actions, page_ids)));
+     dict.set(
+         "Border",
+-        Array(la.border.to_array().into_iter().map(Real).collect()),
++        Array(la.border.to_array().into_iter().map(lopdf::Object::from).collect()),
+     );
+     dict.set(
+         "C",
+         Array(
+             color_array_to_f32(&la.color)
+                 .into_iter()
+-                .map(Real)
++                .map(lopdf::Object::from)
+                 .collect(),
+         ),
+     );
+@@ -2478,9 +2478,9 @@
+                 .map(Reference)
+                 .unwrap_or(Null),
+             Name("XYZ".into()),
+-            left.map(Real).unwrap_or(Null),
+-            top.map(Real).unwrap_or(Null),
+-            zoom.map(Real).unwrap_or(Null),
++            left.map(lopdf::Object::from).unwrap_or(Null),
++            top.map(lopdf::Object::from).unwrap_or(Null),
++            zoom.map(lopdf::Object::from).unwrap_or(Null),
+         ]),
+     }
+ }
+--- a/src/shading.rs
++++ b/src/shading.rs
+@@ -110,8 +110,8 @@
+         use lopdf::Object::*;
+ 
+         let (shading_type, coords): (i64, Vec<lopdf::Object>) = match &self.geometry {
+-            ShadingGeometry::Axial { coords } => (2, coords.iter().map(|v| Real(*v)).collect()),
+-            ShadingGeometry::Radial { coords } => (3, coords.iter().map(|v| Real(*v)).collect()),
++            ShadingGeometry::Axial { coords } => (2, coords.iter().map(|v| lopdf::Object::from(*v)).collect()),
++            ShadingGeometry::Radial { coords } => (3, coords.iter().map(|v| lopdf::Object::from(*v)).collect()),
+         };
+ 
+         let mut dict = LoDictionary::new();
+@@ -177,14 +177,14 @@
+         let bounds: Vec<lopdf::Object> = segs
+             .iter()
+             .take(segs.len().saturating_sub(1))
+-            .map(|s| Real(s.1))
++            .map(|s| lopdf::Object::from(s.1))
+             .collect();
+         // Each segment maps its sub-domain onto the [0, 1] domain of its function.
+-        let encode: Vec<lopdf::Object> = segs.iter().flat_map(|_| [Real(0.0), Real(1.0)]).collect();
++        let encode: Vec<lopdf::Object> = segs.iter().flat_map(|_| [lopdf::Object::from(0.0), lopdf::Object::from(1.0)]).collect();
+ 
+         let mut dict = LoDictionary::new();
+         dict.set("FunctionType", Integer(3));
+-        dict.set("Domain", Array(vec![Real(0.0), Real(1.0)]));
++        dict.set("Domain", Array(vec![lopdf::Object::from(0.0), lopdf::Object::from(1.0)]));
+         dict.set("Functions", Array(functions));
+         dict.set("Bounds", Array(bounds));
+         dict.set("Encode", Array(encode));
+@@ -197,10 +197,10 @@
+     use lopdf::Object::*;
+     let mut dict = LoDictionary::new();
+     dict.set("FunctionType", Integer(2));
+-    dict.set("Domain", Array(vec![Real(0.0), Real(1.0)]));
+-    dict.set("C0", Array(c0.iter().map(|v| Real(*v)).collect()));
+-    dict.set("C1", Array(c1.iter().map(|v| Real(*v)).collect()));
+-    dict.set("N", Real(1.0));
++    dict.set("Domain", Array(vec![lopdf::Object::from(0.0), lopdf::Object::from(1.0)]));
++    dict.set("C0", Array(c0.iter().map(|v| lopdf::Object::from(*v)).collect()));
++    dict.set("C1", Array(c1.iter().map(|v| lopdf::Object::from(*v)).collect()));
++    dict.set("N", lopdf::Object::from(1.0));
+     dict
+ }
+ 
+--- a/src/text.rs
++++ b/src/text.rs
+@@ -232,7 +232,7 @@
+                 items.push(TextItem::Offset(*i as f32));
+             }
+             Object::Real(r) => {
+-                items.push(TextItem::Offset(*r));
++                items.push(TextItem::Offset(*r as f32));
+             }
+             _ => {
+                 // Other object types are skipped.
+@@ -285,7 +285,7 @@
+                 if !current_glyphs.is_empty() {
+                     items.push(TextItem::GlyphIds(std::mem::take(&mut current_glyphs)));
+                 }
+-                items.push(TextItem::Offset(*r));
++                items.push(TextItem::Offset(*r as f32));
+             }
+             _ => {
+                 // Ignore unsupported types
+@@ -413,7 +413,7 @@
+             }
+             TextItem::Offset(n) => {
+                 // A real number keeps fractional kerning.
+-                objs.push(Object::Real(*n));
++                objs.push(Object::from(*n));
+             }
+             TextItem::GlyphIds(glyphs) => {
+                 // Encode glyph IDs as hex string (2 bytes per glyph ID)
+--- a/src/units.rs
++++ b/src/units.rs
+@@ -114,7 +114,7 @@
+ 
+ impl From<Pt> for ::lopdf::Object {
+     fn from(value: Pt) -> Self {
+-        Self::Real(value.0)
++        ::lopdf::Object::from(value.0)
+     }
+ }
+ 
+--- a/src/xobject.rs
++++ b/src/xobject.rs
+@@ -252,9 +252,9 @@
+                 Object::String(data.clone(), StringFormat::Hexadecimal)
+             }
+             DictItem::Bool(b) => Object::Boolean(*b),
+-            DictItem::Float(f) => Object::Real(*f),
++            DictItem::Float(f) => Object::from(*f),
+             DictItem::Int(i) => Object::Integer(*i),
+-            DictItem::Real(f) => Object::Real(*f),
++            DictItem::Real(f) => Object::from(*f),
+             DictItem::Name(name) => Object::Name(name.clone()),
+             DictItem::Ref { obj, gen } => Object::Reference((*obj, *gen)),
+             DictItem::Dict { map } => {
+@@ -306,7 +306,7 @@
+             Object::Null => DictItem::Null,
+             Object::Boolean(t) => DictItem::Bool(*t),
+             Object::Integer(i) => DictItem::Int(*i),
+-            Object::Real(r) => DictItem::Real(*r),
++            Object::Real(r) => DictItem::Real(*r as f32),
+             Object::Name(items) => DictItem::Name(items.clone()),
+             Object::String(items, string_format) => DictItem::String {
+                 data: items.clone(),

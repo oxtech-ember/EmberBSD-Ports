@@ -1,0 +1,762 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -53,7 +53,7 @@
+     "dep:futures-lite",
+     "dep:futures-channel",
+     "dep:task-local",
+-    "zbus/async-io",
++    "zbus/default-rt",
+ ]
+ ayatana = []
+ blocking = []
+@@ -183,7 +183,8 @@
+ optional = true
+ 
+ [dependencies.zbus]
+-version = "5"
++version = "6.6"
++features = ["proxy", "service"]
+ default-features = false
+ 
+ [dev-dependencies.ashpd]
+@@ -209,7 +210,9 @@
+ [dev-dependencies.smol-macros]
+ version = "0.1"
+ 
+-[dev-dependencies.zbus]
++# Only the test bus uses the blocking API removed in zbus 6.
++[dev-dependencies.zbus-test]
++package = "zbus"
+ version = "5"
+ features = ["blocking-api"]
+ default-features = false
+--- a/src/dbus_interface.rs
++++ b/src/dbus_interface.rs
+@@ -7,7 +7,7 @@
+ use crossbeam_queue::SegQueue;
+ use serde::Serialize;
+ use zbus::names::InterfaceName;
+-use zbus::zvariant::{self, ObjectPath, OwnedValue, Type, Value};
++use zbus::{ObjectPath, OwnedVariant, Structure, Type, Variant};
+ use zbus::{object_server::SignalEmitter, Connection};
+ 
+ use crate::compat::task_local;
+@@ -576,17 +576,17 @@
+ #[derive(Debug, Default, Type, Serialize, PartialEq)]
+ pub struct Layout {
+     pub id: i32,
+-    pub properties: HashMap<Cow<'static, str>, OwnedValue>,
+-    // The construction of OwnedValue is recursive
++    pub properties: HashMap<Cow<'static, str>, OwnedVariant>,
++    // The construction of OwnedVariant is recursive
+     // which may overflow menu with very depth submenu
+-    // so we use Value<'static> here
+-    pub children: Vec<Value<'static>>,
+-}
+-
+-impl TryFrom<Value<'static>> for Layout {
+-    type Error = zvariant::Error;
+-    fn try_from(value: Value<'static>) -> zvariant::Result<Self> {
+-        let mut fields = zvariant::Structure::try_from(value)?.into_fields();
++    // so we use Variant<'static> here
++    pub children: Vec<Variant<'static>>,
++}
++
++impl TryFrom<Variant<'static>> for Layout {
++    type Error = zbus::Error;
++    fn try_from(value: Variant<'static>) -> zbus::Result<Self> {
++        let mut fields = Structure::try_from(value)?.into_fields();
+         Ok(Self {
+             id: fields.remove(0).downcast()?,
+             properties: fields.remove(0).downcast::<ItemPropsValueHelper>()?.0,
+@@ -595,17 +595,17 @@
+     }
+ }
+ 
+-impl TryFrom<OwnedValue> for Layout {
+-    type Error = zvariant::Error;
+-    fn try_from(value: OwnedValue) -> zvariant::Result<Self> {
+-        <Self as TryFrom<Value<'static>>>::try_from(value.into())
+-    }
+-}
+-
+-impl<'a> From<Layout> for Value<'a> {
++impl TryFrom<OwnedVariant> for Layout {
++    type Error = zbus::Error;
++    fn try_from(value: OwnedVariant) -> zbus::Result<Self> {
++        <Self as TryFrom<Variant<'static>>>::try_from(value.into())
++    }
++}
++
++impl<'a> From<Layout> for Variant<'a> {
+     fn from(s: Layout) -> Self {
+-        Value::from(
+-            zvariant::StructureBuilder::new()
++        Variant::from(
++            Structure::builder()
+                 .add_field(s.id)
+                 .add_field(s.properties)
+                 .add_field(s.children)
+@@ -615,28 +615,28 @@
+     }
+ }
+ 
+-impl From<Layout> for OwnedValue {
++impl From<Layout> for OwnedVariant {
+     fn from(s: Layout) -> Self {
+-        Value::from(s)
++        Variant::from(s)
+             .try_into_owned()
+             .expect("Layout should not contains any fd")
+     }
+ }
+ 
+-/// FIXME: remove this after `From<zbus::zvariant::Value<'_>>` is implemented for `Cow<'_, str>`
+-struct ItemPropsValueHelper(HashMap<Cow<'static, str>, OwnedValue>);
+-
+-impl<'a> TryFrom<Value<'a>> for ItemPropsValueHelper {
+-    type Error = zvariant::Error;
+-
+-    fn try_from(value: Value<'a>) -> Result<Self, Self::Error> {
+-        if let Value::Dict(v) = value {
++/// FIXME: remove this after `From<zbus::zvariant::Variant<'_>>` is implemented for `Cow<'_, str>`
++struct ItemPropsValueHelper(HashMap<Cow<'static, str>, OwnedVariant>);
++
++impl<'a> TryFrom<Variant<'a>> for ItemPropsValueHelper {
++    type Error = zbus::Error;
++
++    fn try_from(value: Variant<'a>) -> Result<Self, Self::Error> {
++        if let Variant::Dict(v) = value {
+             v.into_iter()
+                 .map(|(key, value)| {
+-                    let key = String::try_from(if let Value::Value(v) = key { *v } else { key })
++                    let key = String::try_from(if let Variant::Variant(v) = key { *v } else { key })
+                         .map(Into::into)?;
+ 
+-                    let value = OwnedValue::try_from(if let Value::Value(v) = value {
++                    let value = OwnedVariant::try_from(if let Variant::Variant(v) = value {
+                         *v
+                     } else {
+                         value
+@@ -644,7 +644,7 @@
+ 
+                     Ok((key, value))
+                 })
+-                .collect::<Result<HashMap<Cow<'static, str>, OwnedValue>, _>>()
++                .collect::<Result<HashMap<Cow<'static, str>, OwnedVariant>, _>>()
+                 .map(ItemPropsValueHelper)
+         } else {
+             Err(Self::Error::IncorrectType)
+@@ -690,7 +690,7 @@
+         &self,
+         ids: Vec<i32>,
+         property_names: Vec<String>,
+-    ) -> zbus::fdo::Result<Vec<(i32, HashMap<Cow<'static, str>, OwnedValue>)>> {
++    ) -> zbus::fdo::Result<Vec<(i32, HashMap<Cow<'static, str>, OwnedVariant>)>> {
+         self.0
+             .lock_state(false, async |state| {
+                 if ids.is_empty() {
+@@ -709,7 +709,7 @@
+             .await
+     }
+ 
+-    async fn get_property(&self, id: i32, name: String) -> zbus::fdo::Result<OwnedValue> {
++    async fn get_property(&self, id: i32, name: String) -> zbus::fdo::Result<OwnedVariant> {
+         self.0
+             .lock_state(false, async |state| {
+                 state
+@@ -729,7 +729,7 @@
+         #[zbus(connection)] conn: &Connection,
+         id: i32,
+         event_id: String,
+-        data: OwnedValue,
++        data: OwnedVariant,
+         timestamp: u32,
+     ) -> zbus::fdo::Result<()> {
+         self.0
+@@ -748,7 +748,7 @@
+     async fn event_group(
+         &self,
+         #[zbus(connection)] conn: &Connection,
+-        events: Vec<(i32, String, OwnedValue, u32)>,
++        events: Vec<(i32, String, OwnedVariant, u32)>,
+     ) -> zbus::fdo::Result<Vec<i32>> {
+         if events.is_empty() {
+             return Err(zbus::fdo::Error::InvalidArgs("Empty events".into()));
+@@ -875,7 +875,7 @@
+     #[zbus(signal)]
+     pub async fn items_properties_updated(
+         ctxt: &SignalEmitter<'_>,
+-        updated_props: Vec<(i32, HashMap<Cow<'static, str>, OwnedValue>)>,
++        updated_props: Vec<(i32, HashMap<Cow<'static, str>, OwnedVariant>)>,
+         removed_props: Vec<(i32, Vec<Cow<'static, str>>)>,
+     ) -> zbus::Result<()>;
+ 
+@@ -1212,3 +1212,27 @@
+         );
+     }
+ }
++
++
++#[cfg(test)]
++mod zbus_6_tests {
++    use super::{ItemPropsValueHelper, Variant};
++    use std::collections::HashMap;
++
++    #[test]
++    fn item_property_dictionary_unwraps_zbus_6_variants() {
++        let mut properties = HashMap::new();
++        properties.insert(
++            "label".to_owned(),
++            Variant::from("Inbox")
++                .try_into_owned()
++                .expect("owned string variant"),
++        );
++        let parsed = ItemPropsValueHelper::try_from(Variant::from(properties))
++            .expect("a{sv} properties decode");
++        assert_eq!(parsed.0.len(), 1);
++        assert_eq!(parsed.0.keys().next().map(|key| key.as_ref()), Some("label"));
++        let value = parsed.0.get("label").expect("label property").clone();
++        assert_eq!(String::try_from(value).expect("string variant"), "Inbox");
++    }
++}
+--- a/src/menu/mod.rs
++++ b/src/menu/mod.rs
+@@ -13,7 +13,7 @@
+ use std::sync::{Arc, Mutex};
+ 
+ use serde::Serialize;
+-use zbus::zvariant::{OwnedValue, Str, Type, Value};
++use zbus::{OwnedVariant, Str, Type, Variant};
+ 
+ // pub struct Properties {
+ //     /// Tells if the menus are in a normal state or they believe that they
+@@ -39,9 +39,9 @@
+     RightToLeft,
+ }
+ 
+-// The Value dervie macro can only handle `dict` or `a{sv}` values
++// The Variant dervie macro can only handle `dict` or `a{sv}` values
+ // so we impl it manually
+-impl From<TextDirection> for Value<'_> {
++impl From<TextDirection> for Variant<'_> {
+     fn from(value: TextDirection) -> Self {
+         value.to_string().into()
+     }
+@@ -61,9 +61,9 @@
+     Notice,
+ }
+ 
+-// The Value dervie macro can only handle `dict` or `a{sv}` values
++// The Variant dervie macro can only handle `dict` or `a{sv}` values
+ // so we impl it manually
+-impl From<Status> for Value<'_> {
++impl From<Status> for Variant<'_> {
+     fn from(value: Status) -> Self {
+         value.to_string().into()
+     }
+@@ -627,7 +627,7 @@
+         {
+             $map.insert(
+                 $property_name.into(),
+-                OwnedValue::from($to_refarg($item.$property.clone())),
++                OwnedVariant::from($to_refarg($item.$property.clone())),
+             );
+         }
+     };
+@@ -644,8 +644,8 @@
+         &self,
+         property_filter: &[String],
+         has_children: bool,
+-    ) -> HashMap<Cow<'static, str>, OwnedValue> {
+-        let mut properties: HashMap<Cow<'static, str>, OwnedValue> = HashMap::with_capacity(12);
++    ) -> HashMap<Cow<'static, str>, OwnedVariant> {
++        let mut properties: HashMap<Cow<'static, str>, OwnedVariant> = HashMap::with_capacity(12);
+         if has_children
+             && (property_filter.is_empty()
+                 || property_filter.iter().any(|s| s == "children-display"))
+@@ -684,10 +684,10 @@
+             property_filter,
+             icon_data,
+             "icon-data",
+-            (|r: Vec<u8>| -> OwnedValue {
+-                Value::from(r)
++            (|r: Vec<u8>| -> OwnedVariant {
++                Variant::from(r)
+                     .try_into()
+-                    .expect("unreachable: Vec<u8> to OwnedValue")
++                    .expect("unreachable: Vec<u8> to OwnedVariant")
+             })
+         );
+         if_not_default_then_insert!(
+@@ -696,10 +696,10 @@
+             default,
+             property_filter,
+             shortcut,
+-            (|r: Vec<Vec<String>>| -> OwnedValue {
+-                Value::from(r)
++            (|r: Vec<Vec<String>>| -> OwnedVariant {
++                Variant::from(r)
+                     .try_into()
+-                    .expect("unreachable: Vec<Vec<String>> to OwnedValue")
++                    .expect("unreachable: Vec<Vec<String>> to OwnedVariant")
+             })
+         );
+         if_not_default_then_insert!(
+@@ -727,11 +727,11 @@
+         &self,
+         other: &Self,
+     ) -> Option<(
+-        HashMap<Cow<'static, str>, OwnedValue>,
++        HashMap<Cow<'static, str>, OwnedVariant>,
+         Vec<Cow<'static, str>>,
+     )> {
+         let default = Self::default();
+-        let mut updated_props: HashMap<Cow<'static, str>, OwnedValue> = HashMap::new();
++        let mut updated_props: HashMap<Cow<'static, str>, OwnedVariant> = HashMap::new();
+         let mut removed_props: Vec<Cow<'static, str>> = Vec::new();
+         if self.r#type != other.r#type {
+             if other.r#type == default.r#type {
+@@ -739,7 +739,7 @@
+             } else {
+                 updated_props.insert(
+                     "type".into(),
+-                    <OwnedValue as From<Str>>::from(other.r#type.to_string().into()),
++                    <OwnedVariant as From<Str>>::from(other.r#type.to_string().into()),
+                 );
+             }
+         }
+@@ -749,7 +749,7 @@
+             } else {
+                 updated_props.insert(
+                     "label".into(),
+-                    <OwnedValue as From<Str>>::from(other.label.clone().into()),
++                    <OwnedVariant as From<Str>>::from(other.label.clone().into()),
+                 );
+             }
+         }
+@@ -757,14 +757,14 @@
+             if other.enabled == default.enabled {
+                 removed_props.push("enabled".into());
+             } else {
+-                updated_props.insert("enabled".into(), OwnedValue::from(other.enabled));
++                updated_props.insert("enabled".into(), OwnedVariant::from(other.enabled));
+             }
+         }
+         if self.visible != other.visible {
+             if other.visible == default.visible {
+                 removed_props.push("visible".into());
+             } else {
+-                updated_props.insert("visible".into(), OwnedValue::from(other.visible));
++                updated_props.insert("visible".into(), OwnedVariant::from(other.visible));
+             }
+         }
+         if self.icon_name != other.icon_name {
+@@ -773,7 +773,7 @@
+             } else {
+                 updated_props.insert(
+                     "icon-name".into(),
+-                    <OwnedValue as From<Str>>::from(other.icon_name.clone().into()),
++                    <OwnedVariant as From<Str>>::from(other.icon_name.clone().into()),
+                 );
+             }
+         }
+@@ -783,8 +783,8 @@
+             } else {
+                 updated_props.insert(
+                     "icon-data".into(),
+-                    <OwnedValue as TryFrom<Value>>::try_from(other.icon_data.clone().into())
+-                        .expect("unreachable: Vec<u8> to OwnedValue"),
++                    <OwnedVariant as TryFrom<Variant>>::try_from(other.icon_data.clone().into())
++                        .expect("unreachable: Vec<u8> to OwnedVariant"),
+                 );
+             }
+         }
+@@ -794,8 +794,8 @@
+             } else {
+                 updated_props.insert(
+                     "shortcut".into(),
+-                    <OwnedValue as TryFrom<Value>>::try_from(other.shortcut.clone().into())
+-                        .expect("unreachable: Vec<Vec<u8>> to OwnedValue"),
++                    <OwnedVariant as TryFrom<Variant>>::try_from(other.shortcut.clone().into())
++                        .expect("unreachable: Vec<Vec<u8>> to OwnedVariant"),
+                 );
+             }
+         }
+@@ -805,7 +805,7 @@
+             } else {
+                 updated_props.insert(
+                     "toggle-type".into(),
+-                    <OwnedValue as From<Str>>::from(other.toggle_type.to_string().into()),
++                    <OwnedVariant as From<Str>>::from(other.toggle_type.to_string().into()),
+                 );
+             }
+         }
+@@ -815,7 +815,7 @@
+             } else {
+                 updated_props.insert(
+                     "toggle-state".into(),
+-                    OwnedValue::from(other.toggle_state as i32),
++                    OwnedVariant::from(other.toggle_state as i32),
+                 );
+             }
+         }
+@@ -825,7 +825,7 @@
+             } else {
+                 updated_props.insert(
+                     "disposition".into(),
+-                    <OwnedValue as From<Str>>::from(other.disposition.to_string().into()),
++                    <OwnedVariant as From<Str>>::from(other.disposition.to_string().into()),
+                 );
+             }
+         }
+@@ -875,7 +875,7 @@
+     }
+ }
+ 
+-impl From<ItemType> for OwnedValue {
++impl From<ItemType> for OwnedVariant {
+     fn from(value: ItemType) -> Self {
+         use ItemType::*;
+         let s = match value {
+@@ -908,7 +908,7 @@
+     }
+ }
+ 
+-impl From<ToggleType> for OwnedValue {
++impl From<ToggleType> for OwnedVariant {
+     fn from(value: ToggleType) -> Self {
+         use ToggleType::*;
+         let s = match value {
+@@ -927,7 +927,7 @@
+     Indeterminate = -1,
+ }
+ 
+-impl From<ToggleState> for OwnedValue {
++impl From<ToggleState> for OwnedVariant {
+     fn from(value: ToggleState) -> Self {
+         (value as i32).into()
+     }
+@@ -961,7 +961,7 @@
+     }
+ }
+ 
+-impl From<Disposition> for OwnedValue {
++impl From<Disposition> for OwnedVariant {
+     fn from(value: Disposition) -> Self {
+         use Disposition::*;
+         let s = match value {
+--- a/src/service.rs
++++ b/src/service.rs
+@@ -10,10 +10,10 @@
+ use pastey::paste;
+ use zbus::fdo::DBusProxy;
+ use zbus::object_server::SignalEmitter;
+-use zbus::zvariant::{OwnedValue, Value};
++use zbus::{OwnedVariant, Variant};
+ use zbus::Connection;
+ 
+-use crate::compat::{self, mpsc, select, Mutex};
++use crate::compat::{mpsc, select, Mutex};
+ use crate::dbus_interface::{
+     Context, DbusMenu, Layout, MenuOnlyStatusNotifierItem, StatusNotifierItem,
+     StatusNotifierWatcherProxy, MENU_INTERFACE, MENU_PATH, SNI_INTERFACE, SNI_PATH,
+@@ -31,34 +31,18 @@
+ ) -> Result<impl Future<Output = ()>, Error> {
+     let menu_obj = DbusMenu::new(service.clone());
+ 
+-    // for those `expect`, see: https://github.com/dbus2/zbus/issues/403
+-    let builder = zbus::connection::Builder::session()
+-        .map_err(|e| Error::Dbus(e))?
+-        .internal_executor(false); // avoid extra thread when async-io enabled
++    let builder = zbus::connection::Builder::session();
+     let builder = if T::MENU_ON_ACTIVATE {
+         builder.serve_at(SNI_PATH, MenuOnlyStatusNotifierItem::new(service.clone()))
+     } else {
+         builder.serve_at(SNI_PATH, StatusNotifierItem::new(service.clone()))
+     };
+     let conn = builder
+-        .expect("SNI_PATH should be valid")
+         .serve_at(MENU_PATH, menu_obj)
+-        .expect("MENU_PATH should be valid")
+         .build()
+         .await
+         .map_err(|e| Error::Dbus(e))?;
+     let Service { state, .. } = service;
+-
+-    if cfg!(feature = "async-io") {
+-        let executor = conn.executor().clone();
+-        // must start the executor before register_status_notifier_item
+-        compat::spawn(async move {
+-            // won't empty until conn stopped
+-            while !executor.is_empty() {
+-                executor.tick().await;
+-            }
+-        });
+-    }
+ 
+     let name = if own_name {
+         let name = format!(
+@@ -256,8 +240,8 @@
+             .interface::<_, DbusMenu<T>>(MENU_PATH)
+             .await?;
+ 
+-        let mut sni_changed: HashMap<&str, Value> = HashMap::new();
+-        let mut menu_changed: HashMap<&str, Value> = HashMap::new();
++        let mut sni_changed: HashMap<&str, Variant> = HashMap::new();
++        let mut menu_changed: HashMap<&str, Variant> = HashMap::new();
+ 
+         if self.text_direction_changed() {
+             menu_changed.insert("TextDirection", self.get_text_direction().into());
+@@ -492,7 +476,7 @@
+         let root = self.id2index(parent_id)?;
+ 
+         let mut stack = vec![(root, 0, false)];
+-        let mut pending_children: Vec<Value<'static>> = Vec::new();
++        let mut pending_children: Vec<Variant<'static>> = Vec::new();
+ 
+         while let Some((index, depth, all_childs_processed)) = stack.pop() {
+             let (item, child_idxs) = &self.flattened_menu[index];
+@@ -535,7 +519,7 @@
+     pub fn get_all_item(
+         &self,
+         property_filter: &[String],
+-    ) -> Vec<(i32, HashMap<Cow<'static, str>, OwnedValue>)> {
++    ) -> Vec<(i32, HashMap<Cow<'static, str>, OwnedVariant>)> {
+         self.flattened_menu
+             .iter()
+             .enumerate()
+@@ -552,7 +536,7 @@
+         &self,
+         id: i32,
+         property_filter: &[String],
+-    ) -> Option<HashMap<Cow<'static, str>, OwnedValue>> {
++    ) -> Option<HashMap<Cow<'static, str>, OwnedVariant>> {
+         self.id2index(id).map(|index| {
+             let (item, children) = &self.flattened_menu[index];
+             item.to_dbus_map(property_filter, !children.is_empty())
+@@ -566,7 +550,7 @@
+         do_update: bool,
+         id: i32,
+         event_id: &str,
+-        _data: OwnedValue,
++        _data: OwnedVariant,
+         _timestamp: u32,
+     ) -> zbus::fdo::Result<bool> {
+         let Some(index) = self.id2index(id) else {
+@@ -733,7 +717,7 @@
+     use macro_rules_attribute::apply;
+     #[cfg(feature = "async-io")]
+     use smol_macros::test;
+-    use zbus::zvariant::OwnedValue;
++    use zbus::OwnedVariant;
+ 
+     #[derive(Clone, Default)]
+     struct TestTray;
+@@ -817,7 +801,7 @@
+                 const { repetition_utils!(@count $($key),*) }
+             );
+             $(
+-                let value = zbus::zvariant::Value::from($value).try_into_owned().unwrap();
++                let value = zbus::Variant::from($value).try_into_owned().unwrap();
+                 map.insert($key.into(), value);
+             )*
+             map
+@@ -1883,7 +1867,7 @@
+         let mut service = service.lock().await;
+ 
+         let err = service
+-            .event(&conn, false, 0, "clicked", OwnedValue::from(0_u8), 0)
++            .event(&conn, false, 0, "clicked", OwnedVariant::from(0_u8), 0)
+             .await
+             .expect_err("root menu clicked should return InvalidArgs");
+ 
+--- a/src/tray.rs
++++ b/src/tray.rs
+@@ -1,6 +1,6 @@
+ use serde::{Deserialize, Serialize};
+ use std::fmt;
+-use zbus::zvariant::{Type, Value};
++use zbus::{Type, Variant};
+ 
+ /// Represent the horizontal or vertical orientation of the scroll request
+ // In org.freedesktop.StatusNotifierItem it's "horizontal" and "vertical"
+@@ -40,9 +40,9 @@
+     Hardware,
+ }
+ 
+-// The Value dervie macro can only handle `dict` or `a{sv}` values
++// The Variant dervie macro can only handle `dict` or `a{sv}` values
+ // so we impl it manually
+-impl From<Category> for Value<'_> {
++impl From<Category> for Variant<'_> {
+     fn from(value: Category) -> Self {
+         value.to_string().into()
+     }
+@@ -72,9 +72,9 @@
+     NeedsAttention,
+ }
+ 
+-// The Value dervie macro can only handle `dict` or `a{sv}` values
++// The Variant dervie macro can only handle `dict` or `a{sv}` values
+ // so we impl it manually
+-impl From<Status> for Value<'_> {
++impl From<Status> for Variant<'_> {
+     fn from(value: Status) -> Self {
+         value.to_string().into()
+     }
+@@ -103,7 +103,7 @@
+ /// See [`Tray::tool_tip`]
+ ///
+ /// [`Tray::tool_tip`]: crate::Tray::tool_tip
+-#[derive(Clone, Debug, Default, Hash, Type, Value, Serialize)]
++#[derive(Clone, Debug, Default, Hash, Type, Variant, Serialize)]
+ pub struct ToolTip {
+     /// Freedesktop-compliant name for an icon.
+     pub icon_name: String,
+@@ -147,7 +147,7 @@
+ /// ```
+ ///
+ /// [image crate]: https://crates.io/crates/image/
+-#[derive(Clone, Debug, Hash, Type, Value, Serialize)]
++#[derive(Clone, Debug, Hash, Type, Variant, Serialize)]
+ pub struct Icon {
+     pub width: i32,
+     pub height: i32,
+--- a/tests/common/mod.rs
++++ b/tests/common/mod.rs
+@@ -6,9 +6,9 @@
+     CheckmarkItem, Disposition, RadioGroup, RadioItem, StandardItem, SubMenu, TextDirection,
+ };
+ use ksni::{Category, Icon, MenuItem, Status, ToolTip};
+-use zbus::blocking::{connection, Connection, Proxy};
+-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+-use zbus::Message;
++use zbus_test::blocking::{connection, Connection, Proxy};
++use zbus_test::zvariant::{OwnedObjectPath, OwnedValue};
++use zbus_test::Message;
+ 
+ pub const WATCHER_NAME: &str = "org.kde.StatusNotifierWatcher";
+ pub const WATCHER_PATH: &str = "/StatusNotifierWatcher";
+@@ -47,7 +47,7 @@
+             const { $crate::common::repetition_utils!(@count $($key),*) }
+         );
+         $(
+-            let value = zbus::zvariant::Value::from($value).try_into_owned().unwrap();
++            let value = zbus_test::zvariant::Value::from($value).try_into_owned().unwrap();
+             map.insert($key.into(), value);
+         )*
+         map
+@@ -63,10 +63,10 @@
+ }
+ 
+ impl RegisterItemError {
+-    pub fn into_fdo_error(self) -> zbus::fdo::Error {
++    pub fn into_fdo_error(self) -> zbus_test::fdo::Error {
+         match self {
+-            Self::InvalidArgs(message) => zbus::fdo::Error::InvalidArgs(message),
+-            Self::Failed(message) => zbus::fdo::Error::Failed(message),
++            Self::InvalidArgs(message) => zbus_test::fdo::Error::InvalidArgs(message),
++            Self::Failed(message) => zbus_test::fdo::Error::Failed(message),
+         }
+     }
+ }
+@@ -82,9 +82,9 @@
+     pub state: Arc<Mutex<WatcherState>>,
+ }
+ 
+-#[zbus::interface(name = "org.kde.StatusNotifierWatcher")]
++#[zbus_test::interface(name = "org.kde.StatusNotifierWatcher")]
+ impl MockWatcher {
+-    async fn register_status_notifier_item(&self, service: &str) -> zbus::fdo::Result<()> {
++    async fn register_status_notifier_item(&self, service: &str) -> zbus_test::fdo::Result<()> {
+         let mut state = self.state.lock().unwrap();
+         if let Some(error) = state.register_item_error.clone() {
+             return Err(error.into_fdo_error());
+@@ -93,22 +93,22 @@
+         Ok(())
+     }
+ 
+-    async fn register_status_notifier_host(&self, _service: &str) -> zbus::fdo::Result<()> {
++    async fn register_status_notifier_host(&self, _service: &str) -> zbus_test::fdo::Result<()> {
+         Ok(())
+     }
+ 
+-    #[zbus(property)]
+-    fn registered_status_notifier_items(&self) -> zbus::fdo::Result<Vec<String>> {
++    #[zbus_test(property)]
++    fn registered_status_notifier_items(&self) -> zbus_test::fdo::Result<Vec<String>> {
+         Ok(self.state.lock().unwrap().registered_items.clone())
+     }
+ 
+-    #[zbus(property)]
+-    fn is_status_notifier_host_registered(&self) -> zbus::fdo::Result<bool> {
++    #[zbus_test(property)]
++    fn is_status_notifier_host_registered(&self) -> zbus_test::fdo::Result<bool> {
+         Ok(self.state.lock().unwrap().host_registered)
+     }
+ 
+-    #[zbus(property)]
+-    fn protocol_version(&self) -> zbus::fdo::Result<i32> {
++    #[zbus_test(property)]
++    fn protocol_version(&self) -> zbus_test::fdo::Result<i32> {
+         Ok(self.state.lock().unwrap().protocol_version)
+     }
+ }
+@@ -629,7 +629,7 @@
+ 
+ pub fn message_body<T>(message: Message) -> T
+ where
+-    T: serde::de::DeserializeOwned + zbus::zvariant::Type,
++    T: serde::de::DeserializeOwned + zbus_test::zvariant::Type,
+ {
+     message
+         .body()
+--- a/tests/blocking.rs
++++ b/tests/blocking.rs
+@@ -1,8 +1,8 @@
+ use std::collections::HashMap;
+ use std::sync::{Arc, Mutex};
+ use std::time::Duration;
+-use zbus::blocking::{connection, Connection};
+-use zbus::zvariant::OwnedValue;
++use zbus_test::blocking::{connection, Connection};
++use zbus_test::zvariant::OwnedValue;
+ 
+ mod common;
+ 
+@@ -22,14 +22,14 @@
+ }
+ 
+ impl WatcherHandle {
+-    fn start(host_registered: bool) -> zbus::Result<Self> {
++    fn start(host_registered: bool) -> zbus_test::Result<Self> {
+         Self::start_with_register_error(host_registered, None)
+     }
+ 
+     fn start_with_register_error(
+         host_registered: bool,
+         register_item_error: Option<RegisterItemError>,
+-    ) -> zbus::Result<Self> {
++    ) -> zbus_test::Result<Self> {
+         let state = Arc::new(Mutex::new(WatcherState {
+             registered_items: Vec::new(),
+             host_registered,
+@@ -134,7 +134,7 @@
+     };
+     assert!(matches!(
+         err,
+-        ksni::Error::Watcher(zbus::fdo::Error::ServiceUnknown(_))
++        ksni::Error::Watcher(zbus_test::fdo::Error::ServiceUnknown(_))
+     ));
+ }
+ 
+@@ -190,7 +190,7 @@
+     };
+     assert!(matches!(
+         err,
+-        ksni::Error::Watcher(zbus::fdo::Error::InvalidArgs(_))
++        ksni::Error::Watcher(zbus_test::fdo::Error::InvalidArgs(_))
+     ));
+     watcher.close();
+ }

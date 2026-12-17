@@ -875,5 +875,103 @@
       }
     },
     "patch": "meshopt-0.7.0-system.patch"
+  },
+  "ksni-0.3.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "eac7a280ff468294238bcf0b0c7a389b5c04f78486d07b61ea59bd045f1cbae8",
+        "after": "2741c2c34163195520c4b6f57cf71e7fe6cb361a4b25ba43dbc5449494c3d5a6"
+      },
+      "src/dbus_interface.rs": {
+        "before": "6ba1a16a48b4aa46a6c4969b7c97d94d3b446a47f029e389ddef64f859df505a",
+        "after": "7b5c93c02658a7d194a7167f5d754c96fc4a2f1254ec18eddd95b3034b2e2e02"
+      },
+      "src/menu/mod.rs": {
+        "before": "5a63167570df8d719c450fd638d75d49a959dd0db152634cb9675550899d9d39",
+        "after": "2e9ca178c283c1df50d3307db255ad7bd378352e21047d6719130e556e383d9a"
+      },
+      "src/service.rs": {
+        "before": "0b53319c88c6b1b1710d79e987c9c09cc4af7900d5bb2fedf2981ed65991b9b0",
+        "after": "b04072d4261ccbafcaf2a1b40ef1dead744b655967c32e4994521f963c3e084c"
+      },
+      "src/tray.rs": {
+        "before": "5562221496ec27424d1f0930124ec6a7de406fc785fa3e86bb8c12d0d6086db0",
+        "after": "00ec1923ea510c946fa4804509a77c9226d560040b4f7b004f3513a8d3a1ad99"
+      },
+      "tests/common/mod.rs": {
+        "before": "21d6b3e3587788ce731ed5b14d6f13ae59b6a6c9b42f800bda65a955e8c0e270",
+        "after": "73c6241d70aa788fff7d00a7bdef3f11c5747e025fe1c20e64c367e51505abd4"
+      },
+      "tests/blocking.rs": {
+        "before": "6e0d1b0a35d0dcd0aff6af246f271a5c9f6f4353628f360d2e3bf957e93dc96a",
+        "after": "e9e3b56c1f511e92f0620bae11065aeefd556687e6bb08140d2ca049069edf12"
+      }
+    },
+    "patch": "ksni-0.3.9-zbus.patch"
+  },
+  "printpdf-0.13.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e1bc4acc64f76ffef32f978243af3ffa99b35e572979fbe6430cc77bd5ebc092",
+        "after": "6ca5fb734cc064bbe5b6720be072061982d7df4f26113a69e400fc7c99b81c82"
+      },
+      "Cargo.toml.orig": {
+        "before": "56308c2e1dfbf979899f3a1713a60c00aa6f5641e1d0cd2a2cda87e98cad0728",
+        "after": "39931818453c0489ec1eecd1bfaa7ab06a28450c910c382166535cae173181e6"
+      },
+      "src/deserialize/form_xobject.rs": {
+        "before": "1186c328106756852ba5ed4af2673e15cdde76645c93e6a8bf7b262b00b1bb34",
+        "after": "30db53b8722a98bc570f06cca6bef96f44253f77d685a8b9f190812bc66d5d73"
+      },
+      "src/deserialize/pattern.rs": {
+        "before": "012e458d5badd4a700f6002175fdb65f610d0b3279a1be8d606e2560294b9f6b",
+        "after": "b89deda22ec8dcdea4b36cbee759f10bd9ab0e6b20cf04de655927c9327c55ae"
+      },
+      "src/deserialize.rs": {
+        "before": "587a6cfcac9a904e09ff6db9a16f7b5134a95e8d8abae7f56266d84bdff8b356",
+        "after": "87061b32f1711645cbc5661435db0b5a93dc469a9130eb9e8ecbbad441393444"
+      },
+      "src/forms.rs": {
+        "before": "53d46ec9ac1cf9b7a0915b2b409effc737a67490ce21bee4feff0798a838ffd9",
+        "after": "2fa1f2311180acacc67ddf311497230ee3c0eed653cf5be5577eac9b4f1c5f6a"
+      },
+      "src/graphics.rs": {
+        "before": "42fa245276ba90ac5eebd8ca172414ed078f9a17949299f85fcb23eb6492baef",
+        "after": "861b6c13b5796e96dbac1f601110cf263cfa7667b3f691f55248a2897e9b4b5b"
+      },
+      "src/serialize/form_xobject.rs": {
+        "before": "21ed256f866959fc65d1f8576d50e89c9981fcfe034e153cc2fcbd136d4ffc62",
+        "after": "b52e054ee10a2af11a4b413c70b6867bd877c78386665ca135467533287c32bd"
+      },
+      "src/serialize/pattern.rs": {
+        "before": "705cf73919207ef8ad7fe7af4ab7714362c75fe26f0c4bf7139a2c791a73cdd1",
+        "after": "71e9f69815672a05679d66bd40731c9663518e6b3a8e3df3563a9d5ff6c894f3"
+      },
+      "src/serialize/standards.rs": {
+        "before": "de47a55e20b260c22c69547328438692e5fb33bfa84165b42b1e5213ed6dc1c9",
+        "after": "b09629c4fdf7b74581bfb3f7297fe90933394b0e1a3382cda628f9a2319b6111"
+      },
+      "src/serialize.rs": {
+        "before": "98abbc60ac8389f8668a8af0679c7980c350d1005f7e98f272fbb86462b9d5df",
+        "after": "f9cc3975fc067b78eccad7fb7c1c52e8182dcea74958cf06f6b1c11aea450ad8"
+      },
+      "src/shading.rs": {
+        "before": "577b08d5c90685de6d5298067b0639ca8ce4bee90bac1a440ea97a41bfd016f5",
+        "after": "dd96997ba1ea1f5a28bf588c6c4185fd4271ee8d08f7a4eb05895192e4ab978b"
+      },
+      "src/text.rs": {
+        "before": "86fd80929904591f22841a5c34eb74ed9e02b0234b47c05e519c42acfd1e6a1b",
+        "after": "09fc6cfa872c1796889918f84d31fedc8b0e133a34520edd8cee92ef2b9ad115"
+      },
+      "src/units.rs": {
+        "before": "f82a271beaab94d37e2bd52235b2c54ae194142ec58bed7e19225413eb7297d8",
+        "after": "01c6cd1fc1b62ac5998a1363697740180be136780ce600c7fcff4708da1b2011"
+      },
+      "src/xobject.rs": {
+        "before": "3d2e4ac7817e8ac6a7afa60d9de6daedfe939531ad06222e96b1bac38098dad2",
+        "after": "a20ca345d232e05442480b0692cfd0f7701d3d1b1bd5da410f1ee9b95e8551bb"
+      }
+    },
+    "patch": "printpdf-0.13.2-lopdf.patch"
   }
 }
