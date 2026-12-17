@@ -22,6 +22,12 @@ loaded after startup. The default preserves upstream's `DEFAULT` selection.
 support its target CPU baseline. Other systems use the upstream default.
 A CPU-specific build can select `-generic-arch` to use upstream optimizations.
 
+On NetBSD, the allocator declares future read and write access with
+`PROT_MPROTECT`. Pages stay inaccessible until the allocator commits them.
+To check this behavior, compile `tests/arena-commit.c` with the target SDK.
+Link it with `-lmimalloc-embed` and run the executable on the target.
+The test writes to memory from an exclusive arena with deferred page access.
+
 The current direct shared-library consumers in the pinned catalog are
 `devel/mold` 2.42.1 and `cad/solvespace` 3.1. Pinned Mold selects system mimalloc as its general
 malloc replacement and needs the default override mode. SolveSpace explicitly
