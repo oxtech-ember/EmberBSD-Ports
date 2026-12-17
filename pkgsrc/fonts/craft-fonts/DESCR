@@ -1,0 +1,3 @@
+Craft applications use these manifests to select typefaces for text,
+documents and presentations. Each application embeds its selected fonts
+at build time. The shared input includes the family licenses and sources.
