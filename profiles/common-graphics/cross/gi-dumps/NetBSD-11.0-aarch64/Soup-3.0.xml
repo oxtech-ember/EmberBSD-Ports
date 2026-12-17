@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: net/libsoup3
-package: libsoup3-3.8.0
+package: libsoup3-3.8.2
 program: Soup-3.0
 types-sha256: cf5d2b76068e0c22603ee081312f2a4592e7aaef95604c53c863f3500ce527d0
 dump-sha256: 2292ff4470798547b7d66b92efb09f8678357cb14edf078969496d20c4a3d69e
