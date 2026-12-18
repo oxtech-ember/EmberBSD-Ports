@@ -37,12 +37,12 @@ for module in (emberbsd_sdk, errors, inventory, jsonio, paths, process):
     if not module_path.is_relative_to(sdk_package):
         parser.error(f'SDK module is outside the selected SDK source: {module.__name__}')
 
-COMMIT = '27291dfc39398af90e6b7f6283855abb3e946f6a'
+COMMIT = '623ee2b88f3009fa970de859611a504b021effaf'
 ARCHIVE = f'pci.ids-{COMMIT}.tar.gz'
-ARCHIVE_SHA256 = '11d597ceb5c1d0c1b44b1ca5da978c74dbf8198e214bb5568481a4832b5da5a6'
-ARCHIVE_SIZE = 383840
-VERSION = '2026.12.08'
-PKGNAME = 'pciids-20261208'
+ARCHIVE_SHA256 = 'fea4ba433e7f1ddee2099479b23352a7e4f3e1a14aa7a3c7fd3b35ea0622d11d'
+ARCHIVE_SIZE = 385114
+VERSION = '2026.12.18'
+PKGNAME = "pciids-" + VERSION.replace(".", "")
 EXPECTED = {
     ('1002', '7550'): 'Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]',
     ('10de', '2b85'): 'GB202 [GeForce RTX 5090]',
@@ -158,7 +158,7 @@ def main():
             'The common source pin does not match this exact upstream archive.')
     recipe = ports / 'pkgsrc/misc/pciids'
     makefile = (recipe / 'Makefile').read_text()
-    require(f'PKGNAME=\tpciids-20261208' in makefile and
+    require(f'PKGNAME=\t{PKGNAME}' in makefile and
             f'GITHUB_TAG=\t{COMMIT}' in makefile and
             'LICENSE=\tmodified-bsd OR gnu-gpl-v2' in makefile,
             'Package version, source commit or license expression differs.')
@@ -206,7 +206,7 @@ def main():
     jsonio.write_json(work / 'export-success.json', passed)
     require(passed['status'] == 0, 'The exporter failed to replace the pinned package.')
     exported_makefile = (work / 'exported-pkgsrc/misc/pciids/Makefile').read_text()
-    require(f'PKGNAME=\tpciids-20261208' in exported_makefile and
+    require(f'PKGNAME=\t{PKGNAME}' in exported_makefile and
             f'GITHUB_TAG=\t{COMMIT}' in exported_makefile and
             'PKGNAME=\tpciids-20200222' not in exported_makefile,
             'The export did not contain the current package recipe.')

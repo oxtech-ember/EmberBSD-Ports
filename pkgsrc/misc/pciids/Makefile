@@ -1,10 +1,10 @@
 # EmberBSD: current upstream PCI ID data snapshot.
 DISTNAME=	pci.ids
-PKGNAME=	pciids-20261208
+PKGNAME=	pciids-20261218
 CATEGORIES=	misc
 MASTER_SITES=	${MASTER_SITE_GITHUB:=pciutils/}
 GITHUB_PROJECT=	pciids
-GITHUB_TAG=	27291dfc39398af90e6b7f6283855abb3e946f6a
+GITHUB_TAG=	623ee2b88f3009fa970de859611a504b021effaf
 WRKSRC=		${WRKDIR}/pciids-${GITHUB_TAG}
 
 MAINTAINER=	pkgsrc-users@NetBSD.org

@@ -1,10 +1,10 @@
 Project: PCI ID Database (pci.ids)
-Version: 2026.12.08
-Date: 2026-12-08 03:15:02 (upstream database header)
-Revision: 27291dfc39398af90e6b7f6283855abb3e946f6a
+Version: 2026.12.18
+Date: 2026-12-18 03:15:02 (upstream database header)
+Revision: 623ee2b88f3009fa970de859611a504b021effaf
 Repository: https://github.com/pciutils/pciids
 Canonical database: https://pci-ids.ucw.cz/
-Archive: https://github.com/pciutils/pciids/archive/27291dfc39398af90e6b7f6283855abb3e946f6a.tar.gz
-Archive SHA256: 11d597ceb5c1d0c1b44b1ca5da978c74dbf8198e214bb5568481a4832b5da5a6
+Archive: https://github.com/pciutils/pciids/archive/623ee2b88f3009fa970de859611a504b021effaf.tar.gz
+Archive SHA256: fea4ba433e7f1ddee2099479b23352a7e4f3e1a14aa7a3c7fd3b35ea0622d11d
 License: GNU GPL version 2 or later OR 3-clause BSD
 Data: Unmodified upstream snapshot.

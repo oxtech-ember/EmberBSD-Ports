@@ -17,6 +17,7 @@ devel/libidn2
 devel/libadwaita
 textproc/hyphen
 sysutils/libnotify
+sysutils/libpciaccess
 sysutils/runit
 textproc/gspell
 devel/editline
