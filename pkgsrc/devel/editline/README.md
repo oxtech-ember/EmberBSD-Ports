@@ -52,6 +52,12 @@ actual configured `readline.c` translation unit. Its allocator always moves
 resized buffers and checks ownership on every exit. Run it with `ownership`
 or `boundaries` to isolate failure paths and exact allocation boundaries.
 
+The patches to `src/el.c`, `src/el.h`, `src/histedit.h`, `src/filecomplete.c`
+and `src/filecomplete.h` also add `EL_MATCH_HIDDEN_FILES` and
+`FN_MATCH_HIDDEN_FILES` from NetBSD-current (NetBSD/src bf8158378446 and
+0e5b7997a038). The NetBSD-current `sh(1)` uses them for `dotglob` file
+completion. They add no exported symbol and keep the library ABI.
+
 The local `patch-src_el.c` keeps the `secure_getenv` fallback private.
 This preserves the base library ABI when the target libc lacks that function.
 Run `tests/private-symbols.py --nm /absolute/nm /absolute/libedit.so.3`
