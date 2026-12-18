@@ -1370,6 +1370,14 @@
       "Cargo.toml": {
         "before": "3d386c9b36abfb4425afb1762f88676f4048da464ed6db59f08247925c8ee55f",
         "after": "d75a8dd25e6bf589ee8500cad61b30b8658cacce8e634638978b55caba35ee9d"
+      },
+      "src/mutex.rs": {
+        "before": "8ef498edb66d246285bf57cc5381a98dab84db35e0b70aa9c3fa0616663c5225",
+        "after": "f926e0b38d8bdd8000134de90d9c976a24f3f94fe0e7f60a02aaee9ffedb33a2"
+      },
+      "src/rwlock.rs": {
+        "before": "ac3cd68311e918f8c7487bd31adc5b2fa6406eab94a207ee1a38f53ef2930c9e",
+        "after": "6971f6a06ccb0600cdcc1507b252f1e83e7bb6287e19575a58a0da1ed98d4e4d"
       }
     },
     "patch": "wgpu-sync-31.0.1-dependencies.patch"

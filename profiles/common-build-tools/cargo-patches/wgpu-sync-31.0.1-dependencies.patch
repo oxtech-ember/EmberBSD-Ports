@@ -1,20 +1,239 @@
+Pass the lock token through lock_api 0.5 operations. Preserve the local
+non-Send guards when the crate builds without the standard library.
+
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -50,7 +50,7 @@
- version = "1"
+@@ -51,5 +51,5 @@
  
  [dependencies.lock_api]
 -version = "0.4.6"
 +version = "0.5.0"
  default-features = false
  
- [dependencies.once_cell]
-@@ -62,7 +62,7 @@
- default-features = false
+@@ -63,5 +63,5 @@
  
  [dependencies.parking_lot]
 -version = "0.12.3"
 +version = "0.13.0"
  optional = true
  
- [target.'cfg(any(not(target_has_atomic = "ptr"), not(target_has_atomic = "64"), not(target_has_atomic = "32"), not(target_has_atomic = "16"), not(target_has_atomic = "8")))'.dependencies.portable-atomic]
+--- a/src/mutex.rs
++++ b/src/mutex.rs
+@@ -69,19 +69,18 @@
+ // modify it. Both methods ensure the state of the lock is sound.
+ unsafe impl lock_api::RawMutex for RawMutex {
+-    type GuardMarker = lock_api::GuardNoSend;
++    #[cfg(feature = "std")]
++    type Guard = <RawMutexInner as lock_api::RawMutex>::Guard;
++    #[cfg(not(feature = "std"))]
++    type Guard = lock_api::GuardNoSend;
+ 
+     const INIT: RawMutex = RawMutex::new();
+ 
+     #[inline]
+-    fn lock(&self) {
++    fn lock(&self) -> Self::Guard {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 lock_api::RawMutex::lock(&self.0)
+             } else {
+-                if !self.try_lock() {
+-                    // Since this "mutex" is `!Sync`, any attempt to lock it twice
+-                    // must be from the same thread, which means a deadlock.
+-                    deadlock()
+-                }
++                self.try_lock().unwrap_or_else(|| deadlock())
+             }
+         }
+@@ -89,10 +88,10 @@
+ 
+     #[inline]
+-    fn try_lock(&self) -> bool {
++    fn try_lock(&self) -> Option<Self::Guard> {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 lock_api::RawMutex::try_lock(&self.0)
+             } else {
+-                !self.0.replace(true)
++                (!self.0.replace(true)).then(lock_api::GuardNoSend::new)
+             }
+         }
+@@ -100,9 +99,9 @@
+ 
+     #[inline]
+-    unsafe fn unlock(&self) {
++    unsafe fn unlock(&self, _guard: Self::Guard) {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 // SAFETY: directly delegating to an accepted implementation
+-                unsafe { lock_api::RawMutex::unlock(&self.0) }
++                unsafe { lock_api::RawMutex::unlock(&self.0, _guard) }
+             } else {
+                 self.0.set(false);
+@@ -134,9 +133,9 @@
+     type Instant = <RawMutexInner as lock_api::RawMutexTimed>::Instant;
+ 
+-    fn try_lock_for(&self, timeout: Self::Duration) -> bool {
++    fn try_lock_for(&self, timeout: Self::Duration) -> Option<Self::Guard> {
+         lock_api::RawMutexTimed::try_lock_for(&self.0, timeout)
+     }
+ 
+-    fn try_lock_until(&self, timeout: Self::Instant) -> bool {
++    fn try_lock_until(&self, timeout: Self::Instant) -> Option<Self::Guard> {
+         lock_api::RawMutexTimed::try_lock_until(&self.0, timeout)
+     }
+--- a/src/rwlock.rs
++++ b/src/rwlock.rs
+@@ -75,25 +75,28 @@
+ // shared locks.
+ unsafe impl lock_api::RawRwLock for RawRwLock {
+-    type GuardMarker = lock_api::GuardNoSend;
++    #[cfg(feature = "std")]
++    type SharedGuard = <RawRwLockInner as lock_api::RawRwLock>::SharedGuard;
++    #[cfg(not(feature = "std"))]
++    type SharedGuard = lock_api::GuardNoSend;
++    #[cfg(feature = "std")]
++    type ExclusiveGuard = <RawRwLockInner as lock_api::RawRwLock>::ExclusiveGuard;
++    #[cfg(not(feature = "std"))]
++    type ExclusiveGuard = lock_api::GuardNoSend;
+ 
+     const INIT: RawRwLock = RawRwLock::new();
+ 
+     #[inline]
+-    fn lock_exclusive(&self) {
++    fn lock_exclusive(&self) -> Self::ExclusiveGuard {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 lock_api::RawRwLock::lock_exclusive(&self.0)
+             } else {
+-                if !self.try_lock_exclusive() {
+-                    // Since this "lock" is `!Sync`, any failing attempt to lock it
+-                    // must be from the same thread, which means a deadlock.
+-                    deadlock()
+-                }
+-            }
+-        }
+-    }
+-
+-    #[inline]
+-    fn try_lock_exclusive(&self) -> bool {
++                self.try_lock_exclusive().unwrap_or_else(|| deadlock())
++            }
++        }
++    }
++
++    #[inline]
++    fn try_lock_exclusive(&self) -> Option<Self::ExclusiveGuard> {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+@@ -101,19 +104,19 @@
+             } else {
+                 if self.0.get() != BorrowCount::Unlocked as _ {
+-                    false
++                    None
+                 } else {
+                     self.0.set(BorrowCount::LockedExclusive as _);
+-                    true
+-                }
+-            }
+-        }
+-    }
+-
+-    #[inline]
+-    unsafe fn unlock_exclusive(&self) {
++                    Some(lock_api::GuardNoSend::new())
++                }
++            }
++        }
++    }
++
++    #[inline]
++    unsafe fn unlock_exclusive(&self, _guard: Self::ExclusiveGuard) {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 // SAFETY: directly delegating to an accepted implementation
+-                unsafe { lock_api::RawRwLock::unlock_exclusive(&self.0) }
++                unsafe { lock_api::RawRwLock::unlock_exclusive(&self.0, _guard) }
+             } else {
+                 self.0.set(BorrowCount::Unlocked as _);
+@@ -123,20 +126,16 @@
+ 
+     #[inline]
+-    fn lock_shared(&self) {
++    fn lock_shared(&self) -> Self::SharedGuard {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 lock_api::RawRwLock::lock_shared(&self.0)
+             } else {
+-                if !self.try_lock_shared() {
+-                    // Since this "lock" is `!Sync`, any failing attempt to lock it
+-                    // must be from the same thread, which means a deadlock.
+-                    deadlock()
+-                }
+-            }
+-        }
+-    }
+-
+-    #[inline]
+-    fn try_lock_shared(&self) -> bool {
++                self.try_lock_shared().unwrap_or_else(|| deadlock())
++            }
++        }
++    }
++
++    #[inline]
++    fn try_lock_shared(&self) -> Option<Self::SharedGuard> {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+@@ -144,15 +143,15 @@
+             } else {
+                 if self.0.get() == BorrowCount::LockedExclusive as _ {
+-                    false
++                    None
+                 } else {
+                     match self.0.get().checked_add(1) {
+                         Some(value) => {
+                             self.0.set(value);
+-                            true
++                            Some(lock_api::GuardNoSend::new())
+                         }
+                         None => {
+                             // Instead of panicking, we can simply fail to lock,
+                             // preventing the count for overflowing.
+-                            false
++                            None
+                         }
+                     }
+@@ -163,9 +162,9 @@
+ 
+     #[inline]
+-    unsafe fn unlock_shared(&self) {
++    unsafe fn unlock_shared(&self, _guard: Self::SharedGuard) {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 // SAFETY: directly delegating to an accepted implementation
+-                unsafe { lock_api::RawRwLock::unlock_shared(&self.0) }
++                unsafe { lock_api::RawRwLock::unlock_shared(&self.0, _guard) }
+             } else {
+                 match self.0.get().checked_sub(1) {
+@@ -220,13 +219,14 @@
+ // of the reader-writer lock to shared with one reader.
+ unsafe impl lock_api::RawRwLockDowngrade for RawRwLock {
+-    unsafe fn downgrade(&self) {
++    unsafe fn downgrade(&self, guard: Self::ExclusiveGuard) -> Self::SharedGuard {
+         cfg_if::cfg_if! {
+             if #[cfg(feature = "std")] {
+                 // SAFETY: directly delegating to an accepted implementation
+-                unsafe { lock_api::RawRwLockDowngrade::downgrade(&self.0) }
++                unsafe { lock_api::RawRwLockDowngrade::downgrade(&self.0, guard) }
+             } else {
+                 self.0.set(BorrowCount::SingleLockedShared as _);
+-            }
+-        }
+-    }
+-}
++                guard
++            }
++        }
++    }
++}

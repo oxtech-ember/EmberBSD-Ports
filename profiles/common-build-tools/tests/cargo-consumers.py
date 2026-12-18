@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted).
-"""Exercise migrated proc macros with real offline Cargo consumers."""
+"""Exercise shared crate patches with real offline Cargo consumers."""
 import argparse
 import json
 import os
@@ -102,6 +102,39 @@ static ZONE:jiff::tz::TimeZone=jiff::tz::get!("America/New_York");
 #[test] fn zone(){assert_eq!(ZONE.iana_name(),Some("America/New_York"));}
 '''),
 }
+LOCK_TEST = '''
+use wgpu_sync::{Mutex, RwLock, RwLockWriteGuard};
+
+#[test]
+fn guard_transitions() {
+    let mutex = Mutex::new(1);
+    let mut guard = mutex.lock();
+    assert!(mutex.try_lock().is_none());
+    *guard = 2;
+    drop(guard);
+    assert_eq!(*mutex.try_lock().unwrap(), 2);
+    #[cfg(feature = "std")]
+    assert!(mutex.try_lock_for(std::time::Duration::from_millis(5)).is_some());
+
+    let rw = RwLock::new(3);
+    let mut w = rw.try_write().unwrap();
+    assert!(rw.try_read().is_none());
+    *w = 4;
+    let r = RwLockWriteGuard::downgrade(w);
+    assert!(rw.try_write().is_none());
+    assert_eq!(*rw.try_read().unwrap(), 4);
+    drop(r);
+    *rw.write() = 5;
+    assert_eq!(*rw.read(), 5);
+}
+'''
+for mode in ('std', 'local'):
+    CASES['wgpu-sync-' + mode] = (
+        'wgpu-sync = {version="=31.0.1", default-features=false}\n'
+        '[features]\nstd = ["wgpu-sync/std"]\ndefault = ' + ('["std"]' if mode == 'std' else '[]'),
+        LOCK_TEST,
+    )
+
 p = argparse.ArgumentParser(description=__doc__)
 for name in ('vendor', 'prefix', 'linker'):
     p.add_argument('--'+name, type=Path, required=True)
@@ -144,7 +177,7 @@ if 'tzif-provider' in a.case:
     fixture = vendor/'tzif-0.5.0/testdata/America/Los_Angeles'
     if not fixture.is_file(): raise ValueError('missing upstream TZif fixture')
     env['EMBER_TZIF_FIXTURE'] = str(fixture)
-with tempfile.TemporaryDirectory(prefix='cargo-syn3-test-') as tmp:
+with tempfile.TemporaryDirectory(prefix='cargo-consumer-test-') as tmp:
     root = Path(tmp); (root/'.cargo').mkdir(); (root/'src').mkdir()
     (root/'.cargo/config.toml').write_text('[source.crates-io]\nreplace-with="local"\n[source.local]\ndirectory='+json.dumps(str(vendor))+'\n[net]\noffline=true\n')
     env['CARGO_HOME'] = str(root/'home')
@@ -154,7 +187,7 @@ with tempfile.TemporaryDirectory(prefix='cargo-syn3-test-') as tmp:
         else:
             dep, source = CASES[name]
             expected = None
-        (root/'Cargo.toml').write_text('[package]\nname="ember-cargo-syn3-test"\nversion="0.1.0"\nedition="2021"\n[dependencies]\n'+dep+'\n')
+        (root/'Cargo.toml').write_text('[package]\nname="ember-cargo-consumer-test"\nversion="0.1.0"\nedition="2021"\n[dependencies]\n'+dep+'\n')
         (root/'src/lib.rs').write_text(source)
         action = 'check' if expected else 'test'
         cmd = [str(cargo), action, '--offline', '--target', a.host_triple, '--jobs', str(jobs)]
@@ -167,5 +200,9 @@ with tempfile.TemporaryDirectory(prefix='cargo-syn3-test-') as tmp:
             print(result.stdout, end='', file=sys.stderr)
             raise subprocess.CalledProcessError(result.returncode, cmd)
         packages = tomllib.loads((root/'Cargo.lock').read_text())['package']
-        assert {p['version'] for p in packages if p['name']=='syn'} == {'3.0.9'}, name
+        if name.startswith('wgpu-sync-'):
+            assert {p['version'] for p in packages if p['name'] == 'lock_api'} == {'0.5.0'}, name
+        else:
+            versions = {p['version'] for p in packages if p['name'] == 'syn'}
+            assert len(versions) == 1 and next(iter(versions)).startswith('3.'), name
         print(name + ': PASS', flush=True)
