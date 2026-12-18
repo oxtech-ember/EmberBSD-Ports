@@ -9,3 +9,12 @@
  
  [dependencies.image]
  version = "0.25"
+@@ -374,7 +374,7 @@
+ version = "0.25.1"
+ 
+ [dependencies.weezl]
+-version = "0.1"
++version = "0.2.1"
+ 
+ [dev-dependencies.clap]
+ version = "4.0"

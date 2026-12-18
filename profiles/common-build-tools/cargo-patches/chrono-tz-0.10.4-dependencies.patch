@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -99,7 +99,7 @@
+ default-features = false
+ 
+ [dependencies.phf]
+-version = "0.12"
++version = "0.14.0"
+ default-features = false
+ 
+ [dependencies.serde]

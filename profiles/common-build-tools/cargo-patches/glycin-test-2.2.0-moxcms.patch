@@ -1,0 +1,13 @@
+Use the same color conversion library in the loader and the image codecs.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,7 @@
+ default-features = false
+ 
+ [dependencies.moxcms]
+-version = "0.8.1"
++version = "0.9.3"
+ 
+ [lints.clippy]
+ dbg_macro = "warn"

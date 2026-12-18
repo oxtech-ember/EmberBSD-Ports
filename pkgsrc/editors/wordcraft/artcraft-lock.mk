@@ -58,7 +58,7 @@ CARGO_CRATE_DEPENDS+=	chacha20-0.10.2
 CARGO_CRATE_DEPENDS+=	chrono-0.4.46
 CARGO_CRATE_DEPENDS+=	clipboard-win-5.5.0
 CARGO_CRATE_DEPENDS+=	cmake-0.1.58
-CARGO_CRATE_DEPENDS+=	cobs-0.3.0
+CARGO_CRATE_DEPENDS+=	cobs-0.5.1
 CARGO_CRATE_DEPENDS+=	codespan-reporting-0.13.1
 CARGO_CRATE_DEPENDS+=	color-0.3.3
 CARGO_CRATE_DEPENDS+=	concurrent-queue-2.5.0
@@ -105,7 +105,7 @@ CARGO_CRATE_DEPENDS+=	euclid-0.22.14
 CARGO_CRATE_DEPENDS+=	event-listener-5.4.2
 CARGO_CRATE_DEPENDS+=	event-listener-strategy-0.5.4
 CARGO_CRATE_DEPENDS+=	fastrand-2.5.0
-CARGO_CRATE_DEPENDS+=	fax-0.2.7
+CARGO_CRATE_DEPENDS+=	fax-0.3.0
 CARGO_CRATE_DEPENDS+=	fdeflate-0.3.7
 CARGO_CRATE_DEPENDS+=	fearless_simd-1.3.0
 CARGO_CRATE_DEPENDS+=	filetime-0.2.30
@@ -117,7 +117,7 @@ CARGO_CRATE_DEPENDS+=	find-msvc-tools-0.1.18
 CARGO_CRATE_DEPENDS+=	fixed_decimal-0.7.3
 CARGO_CRATE_DEPENDS+=	fixedbitset-0.5.9
 CARGO_CRATE_DEPENDS+=	flate2-1.1.11
-CARGO_CRATE_DEPENDS+=	float-cmp-0.9.0
+CARGO_CRATE_DEPENDS+=	float-cmp-0.10.0
 CARGO_CRATE_DEPENDS+=	foldhash-0.2.0
 CARGO_CRATE_DEPENDS+=	font-types-0.12.7
 CARGO_CRATE_DEPENDS+=	foreign-types-0.5.0
@@ -145,7 +145,9 @@ CARGO_CRATE_DEPENDS+=	gpu-allocator-0.28.0
 CARGO_CRATE_DEPENDS+=	guillotiere-0.7.0
 CARGO_CRATE_DEPENDS+=	half-2.7.1
 CARGO_CRATE_DEPENDS+=	harfrust-0.16.2
+CARGO_CRATE_DEPENDS+=	hash32-1.0.0
 CARGO_CRATE_DEPENDS+=	hashbrown-0.17.2
+CARGO_CRATE_DEPENDS+=	heapless-0.9.4
 CARGO_CRATE_DEPENDS+=	heck-0.5.0
 CARGO_CRATE_DEPENDS+=	hermit-abi-0.5.3
 CARGO_CRATE_DEPENDS+=	hex-0.4.3
@@ -306,7 +308,6 @@ CARGO_CRATE_DEPENDS+=	rfd-0.18.0
 CARGO_CRATE_DEPENDS+=	rgb-0.8.53
 CARGO_CRATE_DEPENDS+=	ring-0.17.14
 CARGO_CRATE_DEPENDS+=	roxmltree-0.21.3
-CARGO_CRATE_DEPENDS+=	rustc-hash-1.1.0
 CARGO_CRATE_DEPENDS+=	rustc-hash-2.1.5
 CARGO_CRATE_DEPENDS+=	rustc_version-0.4.1
 CARGO_CRATE_DEPENDS+=	rustix-0.38.44
@@ -350,7 +351,7 @@ CARGO_CRATE_DEPENDS+=	smol_str-0.2.2
 CARGO_CRATE_DEPENDS+=	spirv-0.4.0+sdk-1.4.341.0
 CARGO_CRATE_DEPENDS+=	stable_deref_trait-1.2.1
 CARGO_CRATE_DEPENDS+=	static_assertions-1.1.0
-CARGO_CRATE_DEPENDS+=	strict-num-0.1.1
+CARGO_CRATE_DEPENDS+=	strict-num-0.2.0
 CARGO_CRATE_DEPENDS+=	subtle-2.6.1
 CARGO_CRATE_DEPENDS+=	svgtypes-0.16.2
 CARGO_CRATE_DEPENDS+=	syn-2.0.119
@@ -414,7 +415,7 @@ CARGO_CRATE_DEPENDS+=	wayland-scanner-0.31.11
 CARGO_CRATE_DEPENDS+=	wayland-sys-0.31.11
 CARGO_CRATE_DEPENDS+=	web-time-1.1.0
 CARGO_CRATE_DEPENDS+=	webpki-root-certs-1.0.12
-CARGO_CRATE_DEPENDS+=	weezl-0.1.12
+CARGO_CRATE_DEPENDS+=	weezl-0.2.1
 CARGO_CRATE_DEPENDS+=	wgpu-31.0.1
 CARGO_CRATE_DEPENDS+=	wgpu-core-31.0.1
 CARGO_CRATE_DEPENDS+=	wgpu-core-deps-apple-31.0.1
@@ -499,7 +500,7 @@ CARGO_CRATE_DEPENDS+=	lazy_static-1.5.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	color_quant-1.1.0
+CARGO_CRATE_DEPENDS+=	color_quant-2.0.0
 CARGO_CRATE_DEPENDS+=	gif-0.14.2
 CARGO_CRATE_DEPENDS+=	image-webp-0.2.5
 .endif
@@ -580,6 +581,8 @@ CARGO_CRATE_DEPENDS+=	zvariant_utils-4.2.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
+CARGO_CRATE_DEPENDS+=	borsh-1.9.0
+CARGO_CRATE_DEPENDS+=	borsh-derive-1.9.0
 CARGO_CRATE_DEPENDS+=	fearless_simd-0.4.1
 CARGO_CRATE_DEPENDS+=	fnv-1.0.7
 CARGO_CRATE_DEPENDS+=	socket2-0.6.7
@@ -629,8 +632,6 @@ CARGO_CRATE_DEPENDS+=	unicode-linebreak-0.1.5
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	borsh-1.9.0
-CARGO_CRATE_DEPENDS+=	borsh-derive-1.9.0
 CARGO_CRATE_DEPENDS+=	proptest-1.12.0
 CARGO_CRATE_DEPENDS+=	quick-error-1.2.3
 CARGO_CRATE_DEPENDS+=	rand_xorshift-0.5.0
@@ -790,10 +791,6 @@ CARGO_CRATE_DEPENDS+=	aes-0.9.4
 CARGO_CRATE_DEPENDS+=	cipher-0.5.2
 CARGO_CRATE_DEPENDS+=	cpubits-0.1.1
 CARGO_CRATE_DEPENDS+=	inout-0.2.6
-CARGO_CRATE_DEPENDS+=	phf-0.13.1
-CARGO_CRATE_DEPENDS+=	phf_generator-0.13.1
-CARGO_CRATE_DEPENDS+=	phf_macros-0.13.1
-CARGO_CRATE_DEPENDS+=	phf_shared-0.13.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
@@ -851,11 +848,6 @@ CARGO_CRATE_DEPENDS+=	rav1e-0.8.1
 CARGO_CRATE_DEPENDS+=	simd_helpers-0.1.1
 CARGO_CRATE_DEPENDS+=	v_frame-0.3.9
 CARGO_CRATE_DEPENDS+=	y4m-0.8.0
-.endif
-
-.if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft"
-CARGO_CRATE_DEPENDS+=	bit-set-0.8.0
-CARGO_CRATE_DEPENDS+=	bit-vec-0.8.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
@@ -1271,7 +1263,6 @@ CARGO_CRATE_DEPENDS+=	ron-0.12.3
 .if ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	block-padding-0.4.2
 CARGO_CRATE_DEPENDS+=	cbc-0.2.1
-CARGO_CRATE_DEPENDS+=	weezl-0.2.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
@@ -1658,8 +1649,6 @@ CARGO_CRATE_DEPENDS+=	nusb-0.2.9
 CARGO_CRATE_DEPENDS+=	objc2-quick-look-thumbnailing-0.3.2
 CARGO_CRATE_DEPENDS+=	objc2-quick-look-ui-0.3.2
 CARGO_CRATE_DEPENDS+=	oem_cp-2.1.2
-CARGO_CRATE_DEPENDS+=	phf-0.11.3
-CARGO_CRATE_DEPENDS+=	phf_shared-0.11.3
 CARGO_CRATE_DEPENDS+=	rusb-0.9.4
 CARGO_CRATE_DEPENDS+=	secret-service-6.0.0
 CARGO_CRATE_DEPENDS+=	serialport-4.10.1

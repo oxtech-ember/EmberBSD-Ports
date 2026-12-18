@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -104,7 +104,7 @@
+ version = "1.0"
+ 
+ [dependencies.strict-num]
+-version = "0.1.1"
++version = "0.2.0"
+ 
+ [dependencies.svgtypes]
+ version = "0.15.3"

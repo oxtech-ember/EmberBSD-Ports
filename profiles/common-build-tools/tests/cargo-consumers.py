@@ -126,6 +126,28 @@ fn readers_and_writers() {
 }
 ''')
 
+CASES['postcard-frames'] = ('postcard = {version="=1.2.0", default-features=false}', '''
+#[test]
+fn consecutive_frames_and_optional_delimiter() {
+    let mut buf = [0u8; 128];
+    let first = [0u8, 9, 0, 42];
+    let second = [1u8, 0, 7, 2];
+    let start = postcard::to_slice_cobs(&first, &mut buf).unwrap().len();
+    let count = postcard::to_slice_cobs(&second, &mut buf[start..]).unwrap().len();
+    let (a, tail) = postcard::take_from_bytes_cobs::<[u8; 4]>(&mut buf[..start + count]).unwrap();
+    assert_eq!(a, first);
+    assert_eq!(tail.len(), count);
+    let (b, rest) = postcard::take_from_bytes_cobs::<[u8; 4]>(tail).unwrap();
+    assert_eq!(b, second);
+    assert!(rest.is_empty());
+    let n = postcard::to_slice_cobs(&first, &mut buf).unwrap().len();
+    let (frame, rest) = postcard::take_from_bytes_cobs::<[u8; 4]>(&mut buf[..n - 1]).unwrap();
+    assert_eq!(frame, first);
+    assert!(rest.is_empty());
+    assert!(postcard::take_from_bytes_cobs::<u8>(&mut [5, 1, 0]).is_err());
+}
+''')
+
 CASES['tensor-reads'] = ('parking_lot = "=0.13.0"', '''
 #[test]
 fn nested_read_with_waiting_writer() {
@@ -254,7 +276,9 @@ with tempfile.TemporaryDirectory(prefix='cargo-consumer-test-') as tmp:
             print(result.stdout, end='', file=sys.stderr)
             raise subprocess.CalledProcessError(result.returncode, cmd)
         packages = tomllib.loads((root/'Cargo.lock').read_text())['package']
-        if name.startswith('wgpu-sync-') or name in ('dashmap-locks', 'tensor-reads'):
+        if name == 'postcard-frames':
+            assert {p['version'] for p in packages if p['name'] == 'cobs'} == {'0.5.1'}, name
+        elif name.startswith('wgpu-sync-') or name in ('dashmap-locks', 'tensor-reads'):
             assert {p['version'] for p in packages if p['name'] == 'lock_api'} == {'0.5.0'}, name
         else:
             versions = {p['version'] for p in packages if p['name'] == 'syn'}

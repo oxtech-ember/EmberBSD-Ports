@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -26,7 +26,7 @@
+ repository = "https://github.com/RazrFalcon/strict-num"
+ 
+ [dependencies.float-cmp]
+-version = "0.9"
++version = "0.10.0"
+ features = ["std"]
+ optional = true
+ default-features = false

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -58,7 +58,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.bit-vec]
+-version = "0.9.1"
++version = "0.10.2"
+ optional = true
+ default-features = false
+ 

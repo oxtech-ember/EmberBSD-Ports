@@ -25,35 +25,43 @@ EMBER_CARGO_PATCH_CRATES+=	zbus-secret-service-keyring-store-1.0.1
 .for _crate in ash-0.38.0+1.3.281 async-imap-0.12.0 atk-sys-0.18.2 \
 		bindgen-0.72.1 boa_engine-0.22.0 cairo-rs-0.18.5 \
 		cairo-sys-rs-0.18.2 cairo-sys-rs-0.22.9 calloop-0.13.0 \
-		candle-core-0.11.1 clang-sys-1.9.1 criterion-0.8.2 \
-		criterion-plot-0.8.2 dashmap-6.2.1 dav1d-sys-0.8.3 \
-		dhat-0.3.3 dlib-0.5.3 earcutr-0.5.0 \
-		exr-1.74.3 fallible_collections-0.4.9 flo_curves-0.8.1 \
-		gdk-pixbuf-sys-0.18.0 gdk-pixbuf-sys-0.22.9 gdk-sys-0.18.2 \
-		gdk4-sys-0.11.5 gdk4-win32-sys-0.11.5 gio-0.18.4 \
+		candle-core-0.11.1 chrono-tz-0.10.4 clang-sys-1.9.1 \
+		criterion-0.8.2 criterion-plot-0.8.2 dashmap-6.2.1 \
+		dav1d-sys-0.8.3 dhat-0.3.3 dlib-0.5.3 \
+		earcutr-0.5.0 exr-1.74.3 fallible_collections-0.4.9 \
+		fancy-regex-0.17.0 fancy-regex-0.19.2 fancy-regex-0.20.2 \
+		fancy-regex-0.21.0 flo_curves-0.8.1 gdk-pixbuf-sys-0.18.0 \
+		gdk-pixbuf-sys-0.22.9 gdk-sys-0.18.2 gdk4-sys-0.11.5 \
+		gdk4-win32-sys-0.11.5 gif-0.14.2 gio-0.18.4 \
 		gio-sys-0.18.1 gio-sys-0.22.11 gio-unix-sys-0.22.11 \
 		gio-win32-sys-0.22.9 glib-0.18.5 glib-sys-0.18.1 \
 		glib-sys-0.22.11 glutin-0.32.3 gobject-sys-0.18.0 \
 		gobject-sys-0.22.9 gpu-allocator-0.28.0 graphene-sys-0.22.9 \
 		gsk4-sys-0.11.5 gtk-sys-0.18.2 gtk4-sys-0.11.5 \
-		hashbrown-0.17.2 hayro-syntax-0.10.0 hickory-resolver-0.26.4 \
-		i18n-config-0.4.8 i18n-embed-0.16.0 javascriptcore6-sys-0.6.0 \
+		hashbrown-0.17.2 hayro-font-0.6.0 hayro-syntax-0.10.0 \
+		heapless-0.9.4 hickory-resolver-0.26.4 i18n-config-0.4.8 \
+		i18n-embed-0.16.0 image-0.25.10 javascriptcore6-sys-0.6.0 \
 		jni-0.21.1 jsonschema-0.49.9 khronos-egl-6.0.0 \
 		libadwaita-sys-0.9.2 libspa-0.10.1 libspa-sys-0.10.1 \
 		lopdf-0.38.0 minicov-0.3.8 moka-0.12.16 \
-		ndk-0.9.0 notify-9.0.0 pango-sys-0.18.0 \
+		naga-31.0.1 naga-types-31.0.1 ndk-0.9.0 \
+		notify-9.0.0 oem_cp-2.1.2 pango-sys-0.18.0 \
 		pango-sys-0.22.11 pangocairo-sys-0.22.9 petgraph-0.8.3 \
 		pipewire-sys-0.10.1 png-0.17.16 png-0.18.1 \
-		rand_core-0.9.5 ratex-lexer-0.1.16 ratex-parser-0.1.16 \
-		rav1e-0.8.1 rayon-cond-0.4.0 referencing-0.49.9 \
-		referencing-0.66.1 rust-embed-8.14.0 rust-embed-impl-8.14.0 \
+		postcard-1.2.0 rand_core-0.9.5 ratex-font-0.1.16 \
+		ratex-lexer-0.1.16 ratex-parser-0.1.16 rav1e-0.8.1 \
+		rayon-cond-0.4.0 referencing-0.49.9 referencing-0.66.1 \
+		rstar-0.13.1 rust-embed-8.14.0 rust-embed-impl-8.14.0 \
 		rust-embed-utils-8.14.0 safetensors-0.7.0 safetensors-0.8.0 \
 		serde-reflection-0.7.0 serial_test-4.0.1 smithay-client-toolkit-0.19.2 \
-		soup3-sys-0.9.0 spade-2.15.1 string-interner-0.19.0 \
-		string_cache-0.11.0 sysctl-0.5.5 sysctl-0.6.0 \
-		tiny-xlib-0.2.5 tokenizers-0.23.2 wasmtimer-0.4.6 \
-		wayland-backend-0.3.17 wayland-server-0.31.14 webkit6-sys-0.6.0 \
-		wgpu-core-31.0.1 wgpu-hal-31.0.1 wgpu-sync-31.0.1
+		soup3-sys-0.9.0 spade-2.15.1 strict-num-0.2.0 \
+		string-interner-0.19.0 string_cache-0.11.0 sysctl-0.5.5 \
+		sysctl-0.6.0 tiff-0.11.3 tiny-skia-path-0.11.4 \
+		tiny-skia-path-0.12.0 tiny-xlib-0.2.5 tokenizers-0.23.2 \
+		usvg-0.45.1 usvg-0.47.0 usvg-0.51.0 \
+		wasmtimer-0.4.6 wayland-backend-0.3.17 wayland-server-0.31.14 \
+		webkit6-sys-0.6.0 wgpu-core-31.0.1 wgpu-hal-31.0.1 \
+		wgpu-sync-31.0.1 yasna-0.6.0
 .if !empty(CARGO_CRATE_DEPENDS:M${_crate})
 EMBER_CARGO_PATCH_CRATES+=	${_crate}
 .endif

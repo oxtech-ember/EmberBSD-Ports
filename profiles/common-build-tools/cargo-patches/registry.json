@@ -726,6 +726,10 @@
   },
   "wgpu-core-31.0.1": {
     "files": {
+      "Cargo.toml": {
+        "before": "a9ce515504ff080433f3e7404d338936cfd0b9c6917c052a4c0c15e25ddebd98",
+        "after": "5061a0b7614f59b4825c1607c204eb01ff968c74baeb7feaac6a843ddc7350fd"
+      },
       "src/lock/mod.rs": {
         "before": "95d16bcb57d65fc51f5925ef730302c38951cdf2fffd43881b9fdcb6795c6233",
         "after": "75874cb63e2212e8ce40481e1f9e1afe15593bbc1616a0b24a1d8f6d9b136924"
@@ -1036,7 +1040,7 @@
     "files": {
       "Cargo.toml": {
         "before": "b45592b42e4f065d5258379bac78e2a00ab6e50bbeec265fcceeea9cf5829c26",
-        "after": "07a9f7cbb23ab8f24c09570f97dc1682d1fea338a00e9399e8359e97ce9bd0cb"
+        "after": "498e4625ef6fe07e9adca492793f8ea01ad6323c4113d0b23d73f6ed504142b4"
       }
     },
     "patch": "image-0.25.10-moxcms.patch"
@@ -1518,7 +1522,7 @@
     "files": {
       "Cargo.toml": {
         "before": "209395cac9c63d42d67369d6e67efbe581a80d8f8a6d6d5e4d7ddb3c612a2442",
-        "after": "6dbfad9ba95e04f13f8960d1ca964ee80002ab80d92b80fc35ca20a7b880cc28"
+        "after": "fee3d549526df1d6cfc50d803df4653f5c958c033fa4a7b65c71882deadb76b4"
       }
     },
     "patch": "dhat-0.3.3-dependencies.patch"
@@ -2105,7 +2109,7 @@
     "files": {
       "Cargo.toml": {
         "before": "16b50c5538ac3e4a50cc8e6e47f4be7d890fb5b3d79bca85b1dd3c5431ef6fa2",
-        "after": "98a22c34dbf15ec44c994c95f02ebe05ca897b94e5392d4526973736d5f78b33"
+        "after": "34a31f72661ec2a93a3e86b60992d90d28cad3c24dc3a2b3788317d6b82f2625"
       }
     },
     "patch": "lopdf-0.38.0-dependencies.patch"
@@ -2185,5 +2189,246 @@
       }
     },
     "patch": "wgpu-hal-31.0.1-dependencies.patch"
+  },
+  "chrono-tz-0.10.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "27fea19d54e96f666a78cb5630a28bc3f9d716b544ea37c6a102d5c17cdcfe3b",
+        "after": "123da7b139cad2c8f347b26421d5ecdc80a7b87f47f070e7a2e81509ed58caab"
+      }
+    },
+    "patch": "chrono-tz-0.10.4-dependencies.patch"
+  },
+  "fancy-regex-0.17.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "c11d369e11774192a6b1a94c74b34ab53d7ec2151a8d16254405a2e8263c1491",
+        "after": "1e6370637ae2d397774f1a9cc263ad12e04dcfdf96fa674d09f10fbd6c6195e3"
+      }
+    },
+    "patch": "fancy-regex-0.17.0-dependencies.patch"
+  },
+  "fancy-regex-0.19.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "5296c3d4930cb7afe9d589902041dd9a0afa76f521d46e110bad42f6abc530b3",
+        "after": "696d2433a015e86acd07bbabe336d112700af4fec3f8632ca9f706ee683b7e47"
+      }
+    },
+    "patch": "fancy-regex-0.19.2-dependencies.patch"
+  },
+  "fancy-regex-0.20.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "6bbf0f052a47043b0dfc771054fd9baa9607527d1f20ff557e9d4bd543bad4fe",
+        "after": "3bbcea018a0743b69899d6b0f6409365758ddc559e6a554f23fe44d8715843c0"
+      }
+    },
+    "patch": "fancy-regex-0.20.2-dependencies.patch"
+  },
+  "fancy-regex-0.21.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "53ffc7f993335a18668f20ef88e4a7490d7524e456c165ae92dfff6900b52c69",
+        "after": "04496ce751f7820aa7e37ab0a29149f001e55b6967f0a2ebe7ac45dc64c81589"
+      }
+    },
+    "patch": "fancy-regex-0.21.0-dependencies.patch"
+  },
+  "gif-0.14.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "46fc2e9680048ac63668bb39b1ce086b9195a142a31d5f82869dbe0ccc417ca9",
+        "after": "9e09ae2a9d7ba07b2235aaae3527df309ae77f057769312c666650ed6998d2e2"
+      }
+    },
+    "patch": "gif-0.14.2-dependencies.patch"
+  },
+  "hayro-font-0.6.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8e831a2717e2d0047fb723da6b0a86c85439ce4800f773ca3ed25319eea44522",
+        "after": "2d69f1f74662a6aa544b391a3e0f299dfc2bba72a8820ef2f637f0713daf2b48"
+      }
+    },
+    "patch": "hayro-font-0.6.0-dependencies.patch"
+  },
+  "heapless-0.9.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bbd4cf05fe5e1c1340470820ed18d689eebf20fa69b40fe429780560d541c39c",
+        "after": "92b9d194c9696ce8eb02b142ee729b99aa3f17453a022f6a49f09fe8e392b4ef"
+      },
+      "src/index_map.rs": {
+        "before": "e9cc6427e55f149d383d856233da6c79ee0ab09fbc89fac110fb94503d0af37f",
+        "after": "e0514463ba57fd92371fe4b0ff75c2f3d793c72eef9d6b6472878afdbc10cbc0"
+      },
+      "src/index_set.rs": {
+        "before": "0893c78155277cd8b6e824537dd199f284547328dc0b9ec6f8a2ec21cf837274",
+        "after": "3c45eb0e1ac03769eef9037e2a88a2a57b7d6b8d87e21c81a62a6a88422d886f"
+      }
+    },
+    "patch": "heapless-0.9.4-dependencies.patch"
+  },
+  "naga-31.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "324a972b71d6178a0d60ebef9ca134f233cbcfac6572dc7e01313b578f4f777b",
+        "after": "cf502b3dc2c3c56cf57c0493b434ed0946dc7f5653abe2e3e339e3d8e003abc0"
+      }
+    },
+    "patch": "naga-31.0.1-dependencies.patch"
+  },
+  "naga-types-31.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "4e8f18dc573e5bcb6fb598e906d780c382299b4195d4b863922f5da9ec9de1df",
+        "after": "0f3b513797dc508d8c0f1f828df0c65965555c883eb572b7f2ba1957584b4c2f"
+      }
+    },
+    "patch": "naga-types-31.0.1-dependencies.patch"
+  },
+  "oem_cp-2.1.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "fdfca2fc997497e567229a6f79fc6153d342df2aecaa486e037a551495197615",
+        "after": "6d6f2a4df217bcc38cbed3180ba44b3e8aaf03156f75ba5c6b7a491fa7ef0243"
+      }
+    },
+    "patch": "oem_cp-2.1.2-dependencies.patch"
+  },
+  "postcard-1.2.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a00a58b17c2b8530c7b391e1549b8699341af0206917fa3bbddce841b6c015a8",
+        "after": "132f366faf3c36308a34ca911a3777becfc6925ff8938c83b1a376bbc736c0db"
+      },
+      "src/de/mod.rs": {
+        "before": "0672b81c7bb1e0e1cc9f812661631e2b43dcd2ddba8dbb89d8d2cb72375f35a7",
+        "after": "8555600e9480bd266e35fb7f7d2ad2300f96a83e965a9ea51b1fef32f2c5fbe0"
+      }
+    },
+    "patch": "postcard-1.2.0-dependencies.patch"
+  },
+  "ratex-font-0.1.16": {
+    "files": {
+      "Cargo.toml": {
+        "before": "4bfc0654d7a8b7e95af7520c6a5c89f8c882ee1044c609e8177bd17019606437",
+        "after": "2b2fde3cc48461dba2c9047cc58cd8cf5997ec874e663961b6e9d52e04f03a98"
+      }
+    },
+    "patch": "ratex-font-0.1.16-dependencies.patch"
+  },
+  "rstar-0.13.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "229f50dbe65324481566f8d57d7bc884a7ea6a9ce4dda56606441f58336a8351",
+        "after": "52238860e195468df702d8b1bac771859d66381fd5754ea5650219fbc4d48865"
+      }
+    },
+    "patch": "rstar-0.13.1-dependencies.patch"
+  },
+  "strict-num-0.2.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e485938be78a599e151dfd1f0a41197853078cb4cee6de165b9391ece2baaad3",
+        "after": "2f363653b4030f5b1210fedc5a704e539fa0013a9c6a9553a2f59b4f45a7d77c"
+      }
+    },
+    "patch": "strict-num-0.2.0-dependencies.patch"
+  },
+  "tiff-0.11.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "23e41bed42487a7cf94160b99e7e40fe572a06c5e7702366bcf9bf3421f91c96",
+        "after": "576a47964094a58592fdb47a63b903c7671c6495bf71d7ed75fb79b6ee6b728f"
+      },
+      "src/decoder/stream.rs": {
+        "before": "9fa6e5a55b49f2fe563dc3e7369589f9e5d64708da9c3d1fe3fe26069ca140b5",
+        "after": "8203c43d0875a062ff98c64262035e943407b8c1907316402c66c76d601a9ecb"
+      }
+    },
+    "patch": "tiff-0.11.3-dependencies.patch"
+  },
+  "tiny-skia-path-0.11.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "353de859699a92b541a06b08af74ae595c586aa4ae9eaaaf6193d3f4a2bd0393",
+        "after": "bda3b46f5c52065e501a84f2b4cc8f05f7f03d75d33e636c480a90ea8486b2b8"
+      }
+    },
+    "patch": "tiny-skia-path-0.11.4-dependencies.patch"
+  },
+  "tiny-skia-path-0.12.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "57385d5a00ab54c415cd63a08ef1365e87b661019c74cccd4b50d6d9e6d659ad",
+        "after": "61bb326c38ff3712e771e7ec53bea7ff2e76d46a764f93213a9c9f89f1179764"
+      }
+    },
+    "patch": "tiny-skia-path-0.12.0-dependencies.patch"
+  },
+  "usvg-0.45.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "053775d4bd8b9bdb49524e44c3f0feccef8d4f24c51751642a23ba9e3d9f0079",
+        "after": "bdae8ce0ada2aadc78fe8eea620be8eae638b60b47f5fb934368621caea9ebdb"
+      }
+    },
+    "patch": "usvg-0.45.1-dependencies.patch"
+  },
+  "usvg-0.47.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "be218372a2aadad0b28e39ac6470674f1c79492fe64055a9612b715f441b1dac",
+        "after": "f6b37ed0d757f48e179a78d5085a23af421d46ab81491badfb5d7e233931966b"
+      }
+    },
+    "patch": "usvg-0.47.0-dependencies.patch"
+  },
+  "usvg-0.51.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "f2f02246f510bcb9b1a853772e7e86da7a46aff2dfe069edf529a2e6e901c72b",
+        "after": "81b5c8891be003866675ddbbd0b6d82aa8de366bb31b2d0d0c3ac0652dd885f3"
+      }
+    },
+    "patch": "usvg-0.51.0-dependencies.patch"
+  },
+  "yasna-0.6.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "95d1cf9bfdefd6f2f096d49bd0e5f99c2ba36f996bfc36b71b81385a559b84b2",
+        "after": "f4c2f02c9711f352e816aa076173f40871d5465991fe9850a47345bb87b96d03"
+      }
+    },
+    "patch": "yasna-0.6.0-dependencies.patch"
+  },
+  "glycin-core-4.0.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "db4f60fee6cef2bace2da36a3c427e3e98d9d308684a1783e4bc9c464266f350",
+        "after": "4005631ac07b0ffaf213051d5c5e2605a8eb0dc93c73092fe5679239e25a8ae0"
+      }
+    },
+    "patch": "glycin-core-4.0.5-moxcms.patch"
+  },
+  "glycin-image-rs-2.2.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0721e974711d1689e2bd45b31a0ac16f1170768ac248fd348a84ac8f89495a8a",
+        "after": "2ac79f1cad59ccd4b844c0a78560c17b417440ba80dd2b255f8a633d9e05f85f"
+      }
+    },
+    "patch": "glycin-image-rs-2.2.4-moxcms.patch"
+  },
+  "glycin-test-2.2.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "929fa265b4f5f6fce055264a6b04f154ae8d8f38ae6a7da61984cbf331058662",
+        "after": "4f94979cbbdaf415380425a12c86f48913e6e9c2579e4a11379335383fb27a20"
+      }
+    },
+    "patch": "glycin-test-2.2.0-moxcms.patch"
   }
 }

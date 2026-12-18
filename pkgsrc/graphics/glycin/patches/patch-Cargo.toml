@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use shared moxcms 0.9.3.
+Origin: EmberBSD (AI-assisted).
+
+--- Cargo.toml.orig
++++ Cargo.toml
+@@ -88,7 +88,7 @@
+ libseccomp = "0.4.0"
+ log = "0.4.0"
+ memmap = { package = "memmap2", version = "0.9.0" }
+-moxcms = "0.8.1"
++moxcms = "0.9.3"
+ nix = { version = "0.31.0", features = ["fs", "resource", "signal"] }
+ paste = "1.0.0"
+ png = "0.18.0"

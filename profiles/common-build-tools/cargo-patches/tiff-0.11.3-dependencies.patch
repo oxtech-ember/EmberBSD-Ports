@@ -1,0 +1,42 @@
+Pass the checked TIFF width to the 32-bit fax decoder.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -108,7 +108,7 @@
+ harness = false
+ 
+ [dependencies.fax34]
+-version = "0.2.6"
++version = "0.3.0"
+ optional = true
+ package = "fax"
+ 
+@@ -127,7 +127,7 @@
+ version = "2.0.1"
+ 
+ [dependencies.weezl]
+-version = "0.1.10"
++version = "0.2.1"
+ optional = true
+ 
+ [dependencies.zstd]
+--- a/src/decoder/stream.rs
++++ b/src/decoder/stream.rs
+@@ -278,7 +278,7 @@
+         Ok(Self {
+             decoder: fax34::decoder::Group4Decoder::new(
+                 io::BufReader::new(reader.take(compressed_length)).bytes(),
+-                width,
++                width.into(),
+             )?,
+             line_buf: io::Cursor::new(Vec::with_capacity(width.into())),
+             width,
+@@ -307,7 +307,7 @@
+                     // memory especially for long runs can be much quicker. The `transitions` are
+                     // the positions at which each run-length ends, i.e. the prefix sum of run
+                     // lengths. Runs in fax4 start with white.
+-                    let transitions = fax34::decoder::pels(self.decoder.transition(), self.width);
++                    let transitions = fax34::decoder::pels(self.decoder.transition(), self.width.into());
+ 
+                     let buffer = self.line_buf.get_mut();
+                     buffer.resize(usize::from(self.width).div_ceil(8), 0u8);

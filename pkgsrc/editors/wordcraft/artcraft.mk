@@ -65,12 +65,25 @@ DESKTOP_CARGO_ARGS=	${ARTCRAFT_PROGRAMS:@p@-p ${p}@}
 SUBST_CLASSES+=		craft-deps
 SUBST_STAGE.craft-deps=	post-patch
 SUBST_FILES.craft-deps=	../egui-*/Cargo.toml
-_CRAFT_MODULES=		ai control control-protocol dialogs docx metadata odf offcrypto svg text update xfl xml ${ARTCRAFT_DIGEST_MODULES:U}
+_CRAFT_MODULES=		ai control control-protocol dialogs docx metadata odf offcrypto stream-codecs svg text update xfl xml ${ARTCRAFT_DIGEST_MODULES:U}
 .if !empty(CARGO_CRATE_DEPENDS:Mhayro-jpeg2000-0.3.5)
 EMBER_CARGO_PATCH_CRATES+=	hayro-jpeg2000-0.3.5
 .endif
 SUBST_FILES.craft-deps+= Cargo.toml ../craft-libs-*/Cargo.toml \
-			../craft-libs-*/vendor/hayro-interpret/Cargo.toml
+			../craft-libs-*/vendor/hayro-interpret/Cargo.toml \
+			../craft-libs-*/vendor/krilla/Cargo.toml \
+			../craft-libs-*/crates/stream-codecs/src/ccitt.rs
+.if ${ARTCRAFT_NAME} == "vectorcraft"
+_CRAFT_VECTOR=		.
+.elif !empty(DISTFILES:Mvectorcraft-*.tar.gz)
+_CRAFT_VECTOR=		../vectorcraft-*
+.endif
+.if defined(_CRAFT_VECTOR)
+SUBST_FILES.craft-deps+=	${_CRAFT_VECTOR}/crates/eps/Cargo.toml \
+				${_CRAFT_VECTOR}/crates/testkit/Cargo.toml \
+				${_CRAFT_VECTOR}/crates/eps/src/import/tests_images.rs \
+				${_CRAFT_VECTOR}/crates/testkit/src/tiff.rs
+.endif
 .if ${ARTCRAFT_NAME} != "designcraft"
 _CRAFT_MODULES+=	automation platform
 .endif
@@ -80,6 +93,12 @@ SUBST_FILES.craft-deps+= ${_CRAFT_MODULES:O:u:@m@../craft-libs-*/crates/${m}/Car
 _CRAFT_SHA2_SED=	-e '/^sha2 = /s/"0\.10[.0-9]*"/"0.11.3"/' \
 			-e '/^sha2 = /s/, features = \["std"\]//'
 SUBST_SED.craft-deps=	${_CRAFT_SHA2_SED} \
+			-e '/^weezl = /s/"0\.1\(\.[0-9][0-9]*\)*"/"0.2.1"/' \
+			-e '/^fax = /s/"0\.2\(\.[0-9][0-9]*\)*"/"0.3.0"/' \
+			-e '/^\[dependencies\.phf\]/{n;s/"0\.13\.1"/"0.14.0"/;}' \
+			-e '/^\[dependencies\.float-cmp\]/{n;s/"0\.9\.0"/"0.10.0"/;}' \
+			-e 's/encoder\.encode_line(pels, width)/encoder.encode_line(pels, width.into())/' \
+			-e '/encoder\.encode_line(/s/row\.len() as u16/u32::try_from(row.len()).unwrap()/' \
 			-e '/^itertools = /s/"0\.15\(\.[0-9][0-9]*\)*"/"0.16.0"/' \
 			-e '/^getrandom = /s/"0\.3\(\.[0-9][0-9]*\)*"/"0.4.4"/' \
 			-e '/^miniz_oxide = /s/"0\.8\(\.[0-9][0-9]*\)*"/"0.9.1"/' \

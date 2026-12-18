@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use shared moxcms 0.9.3.
+Origin: EmberBSD (AI-assisted).
+
+--- glycin-loaders/glycin-image-rs/Cargo.toml.orig
++++ glycin-loaders/glycin-image-rs/Cargo.toml
+@@ -47,6 +47,6 @@
+ image-extras.workspace = true
+ hayro-jpeg2000 = { workspace = true, features = ["image"] }
+ exr = "1.74.0"
+-moxcms = "0.8.1"
++moxcms = "0.9.3"
+ tiff = "0.11.3"
+ bytemuck.workspace = true

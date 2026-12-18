@@ -118,6 +118,7 @@ patched vendor tree using the selected host Cargo, linker and SDK job resolver;
 `--help` lists the selected SDK source, jobs override, vendor paths and cases.
 Use `--case wgpu-sync-std --case wgpu-sync-local --case dashmap-locks --case tensor-reads` with a patched desktop
 vendor directory to test nested reads, contention, deferred unlock and write-to-read downgrade.
+Use `--case postcard-frames` to test consecutive COBS frames, optional delimiters and invalid input.
 The caller holds the normal prefix and link locks.
 `tests/cargo-miette-compat-darwin.py` compiles and runs a small offline miette
 derive and Unicode-width consumer with the selected Darwin host tools; its

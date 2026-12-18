@@ -1,0 +1,37 @@
+Use the core hasher builder with hash32 1.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -108,7 +108,7 @@
+ optional = true
+ 
+ [dependencies.hash32]
+-version = "0.3.0"
++version = "1.0.0"
+ 
+ [dependencies.portable-atomic]
+ version = "1.0"
+--- a/src/index_map.rs
++++ b/src/index_map.rs
+@@ -12,7 +12,8 @@
+ #[cfg(feature = "zeroize")]
+ use zeroize::Zeroize;
+ 
+-use hash32::{BuildHasherDefault, FnvHasher};
++use core::hash::BuildHasherDefault;
++use hash32::FnvHasher;
+ 
+ use crate::Vec;
+ 
+--- a/src/index_set.rs
++++ b/src/index_set.rs
+@@ -10,7 +10,8 @@
+ #[cfg(feature = "zeroize")]
+ use zeroize::Zeroize;
+ 
+-use hash32::{BuildHasherDefault, FnvHasher};
++use core::hash::BuildHasherDefault;
++use hash32::FnvHasher;
+ 
+ use crate::index_map::{self, IndexMap};
+ 
