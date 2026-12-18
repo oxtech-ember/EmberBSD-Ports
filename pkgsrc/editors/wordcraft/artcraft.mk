@@ -69,7 +69,9 @@ DESKTOP_CARGO_ARGS=	${ARTCRAFT_PROGRAMS:@p@-p ${p}@}
 SUBST_CLASSES+=		craft-deps
 SUBST_STAGE.craft-deps=	post-patch
 SUBST_FILES.craft-deps=	../egui-*/Cargo.toml
-_CRAFT_MODULES=		ai control control-protocol dialogs docx metadata odf offcrypto stream-codecs svg text update xfl xml ${ARTCRAFT_DIGEST_MODULES:U}
+# The pinned workspaces put getrandom in control or control-protocol.
+# Match both as one pattern. At least one manifest must change.
+_CRAFT_MODULES=		ai control* dialogs docx metadata odf offcrypto stream-codecs svg text update xfl xml ${ARTCRAFT_DIGEST_MODULES:U}
 .if !empty(CARGO_CRATE_DEPENDS:Mhayro-jpeg2000-0.3.5)
 EMBER_CARGO_PATCH_CRATES+=	hayro-jpeg2000-0.3.5
 .endif
