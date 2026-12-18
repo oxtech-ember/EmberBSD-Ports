@@ -13,7 +13,7 @@ EMBERBSD_CROSS_HOST_PREFIX=/absolute/native-ports-prefix
 EMBERBSD_CROSS_COMPILER_FAMILY=clang
 # Host and target compiler families are separate selections.
 EMBERBSD_HOST_COMPILER_FAMILY=clang
-# Optional: amd64 rather than the AArch64 default.
+# Optional: amd64 or earmv7hf rather than the AArch64 default.
 EMBERBSD_CROSS_TARGET=amd64
 # For the explicit GCC route only, set both matching tools and:
 # EMBERBSD_CROSS_COMPILER_FAMILY=gcc

@@ -9,7 +9,8 @@ Completed producer failures retain their exit status. Imports do not install
 handlers. If the SDK cannot prove the producer session has stopped, it raises
 `ProcessOwnershipError`. Preserve the affected work for a process audit.
 
-This profile defaults to Clang for EmberBSD/AArch64 or amd64 pkgsrc packages.
+This profile defaults to Clang for EmberBSD/AArch64, amd64 or earmv7hf pkgsrc
+packages.
 It selects `USE_CROSS_COMPILE?=yes` before the shared package defaults,
 so their Darwin native block (Mach-O load commands, graphviz without gd)
 stays with native builds; `tests/cross-darwin-native-defaults.sh BMAKE
@@ -64,7 +65,8 @@ native/cross metadata checks retain the strict unsupported run-tool refusal.
 Prepare these separate directories, outside Git:
 
 - The selected native Ports host prefix and its generated native-tool mapping.
-- A completed SDK Clang application sysroot for `aarch64` or `amd64`, and the
+- A completed SDK Clang application sysroot for `aarch64`, `amd64` or
+  `earmv7hf`, and the
   matching SDK source and native host prefix used to prepare cross tools.
 - For the explicit GCC profile only: a working GCC16 cross prefix and matching
   runtime provider, as described in the [GCC cross compiler guide](../../../development-toolchain/cross/README.md).
@@ -166,9 +168,13 @@ target linker: pass `--wrapper`, `--wrapper-config`, `--runtime-stage`,
 `--readelf` and a new absolute `--work`. It checks that an explicit stage
 RPATH becomes a target path rather than embedding the build machine's path.
 
-The default remains AArch64. For amd64, pass `--target amd64` before paths.
-Also set `EMBERBSD_CROSS_TARGET=amd64` in the cross MAKECONF. This selects
-`MACHINE_ARCH=x86_64` and the `x86_64--netbsd` compiler and CRT paths.
+The default remains AArch64. For amd64 or earmv7hf, pass `--target amd64`
+or `--target earmv7hf` before paths.
+Also set the matching `EMBERBSD_CROSS_TARGET` in the cross MAKECONF.
+`amd64` selects `MACHINE_ARCH=x86_64` and the `x86_64--netbsd` compiler and
+CRT paths. `earmv7hf` selects `MACHINE_ARCH=earmv7hf` and the
+`armv7--netbsdelf-eabihf` compiler and CRT paths and uses the full Clang
+LLVM runtime of the earmv7hf OS build.
 Unknown targets and conflicting compiler or machine overrides fail.
 The selector does not prove an amd64 package build or desktop session.
 

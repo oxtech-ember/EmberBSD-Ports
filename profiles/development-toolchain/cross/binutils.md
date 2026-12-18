@@ -2,7 +2,8 @@
 
 `build-binutils.py` builds the common `devel/binutils` 2.47 source and its
 complete Ports patch set. It supports the application targets `aarch64` and
-`amd64`, the existing kernel-only `earmv7hf` target, and `riscv32` object tools.
+`amd64`, the `earmv7hf` target of the full Clang OS build, and `riscv32`
+object tools.
 The RV32 selection uses `riscv32--netbsd` and requires BFD's
 `elf32-littleriscv` vector. It supplies the host BFD inputs for the OS's
 RV32 Clang kernel build; it does not enable the GCC compiler, application,

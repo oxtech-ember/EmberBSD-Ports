@@ -394,7 +394,7 @@ def main():
     parser.add_argument('--runtime-base')
     parser.add_argument('--c-foundation-result')
     parser.add_argument('--c-foundation-base')
-    parser.add_argument('--target', choices=('aarch64', 'amd64', 'riscv32'), required=True)
+    parser.add_argument('--target', choices=('aarch64', 'amd64', 'earmv7hf', 'riscv32'), required=True)
     parser.add_argument('--compiler-family', choices=('clang', 'gcc'), default='clang')
     parser.add_argument('--host-compiler-family', choices=('clang', 'gcc'), default='clang')
     parser.add_argument('--jobs', type=int, default=1)
@@ -492,7 +492,7 @@ def main():
                     command += ['--runtime-base', paths.canonical_existing(a.runtime_base)]
             # The SDK validates the actual foundation and runtime before any reuse.
             triplet = {'aarch64': 'aarch64--netbsd', 'amd64': 'x86_64--netbsd',
-                       'riscv32': 'riscv32--netbsd'}[a.target]
+                       'earmv7hf': 'armv7--netbsdelf-eabihf', 'riscv32': 'riscv32--netbsd'}[a.target]
             if a.compiler_family == 'clang':
                 compiler_record = target_toolchain.clang_compiler(compiler, triplet, host=native.host, env=env)
                 if a.c_foundation_result:
@@ -561,7 +561,7 @@ def main():
                 'WRKOBJDIR=' + str(tmp / 'obj'), 'CREATE_WRKDIR_SYMLINK=no', 'DISTDIR=' + chosen_distdir,
                 'PACKAGES=' + str(tmp / 'packages'), 'MAKE_JOBS=' + str(a.jobs),
                 '.include "' + str(exported / 'EMBERBSD-CROSS-MK.CONF') + '"', '.endif', '']))
-            arch = {'aarch64': 'aarch64', 'amd64': 'x86_64', 'riscv32': 'riscv32'}[a.target]
+            arch = {'aarch64': 'aarch64', 'amd64': 'x86_64', 'earmv7hf': 'earmv7hf', 'riscv32': 'riscv32'}[a.target]
             recipe = str(exported / 'cross/cross-libtool-base')
             query = [native.tool('make'), '-C', recipe, 'MAKECONF=' + str(conf),
                      '-V', '${CROSS_OS_VERSION}', '-V', '${CROSS_OPSYS_VERSION}']
@@ -601,7 +601,7 @@ def main():
             config_env = dict(env, PATH=str(target_tools / 'bin') + os.pathsep + env['PATH'])
             config = process.capture([str(tool), '--config'], env=config_env).stdout.decode('utf-8')
             triplet = {'aarch64': 'aarch64--netbsd', 'amd64': 'x86_64--netbsd',
-                       'riscv32': 'riscv32--netbsd'}[a.target]
+                       'earmv7hf': 'armv7--netbsdelf-eabihf', 'riscv32': 'riscv32--netbsd'}[a.target]
             if ('host=' + triplet) not in config.splitlines() or str(target_tools / 'bin') not in config:
                 raise SDKError('cross-libtool configuration differs from the selected target tools')
             aliases = context / 'bin'

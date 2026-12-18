@@ -1,8 +1,9 @@
 # Cross-build common packages
 
 This profile cross-builds selected pkgsrc packages for EmberBSD on macOS.
-Clang is the default compiler. AArch64 is the default target; amd64 is also
-supported. Native build tools come from the selected Ports prefix. Target
+Clang is the default compiler. AArch64 is the default target; amd64 and
+earmv7hf are also supported. Native build tools come from the selected Ports
+prefix. Target
 headers, libraries and compilers come from the SDK toolchain and sysroot.
 
 Prepare one pkgsrc export for the host. Reuse it for all builds:

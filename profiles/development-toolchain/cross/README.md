@@ -17,14 +17,15 @@ executes target ELF files. VM and boards run acceptance tests only.
 Application and runtime entry points accept `--target aarch64|amd64`. The default is `aarch64`.
 Unknown, empty and repeated target options fail before output creation. The
 kernel compiler, Binutils builder and compiler probes additionally accept the
-kernel-only `earmv7hf` target; the ordinary compiler and runtime interfaces
-continue to reject it.
+`earmv7hf` target; the ordinary GCC compiler and runtime interfaces
+continue to reject it. The Binutils builder supplies the `earmv7hf` host BFD
+inputs for the Clang OS build, which includes the full userland and runtime.
 
 | Target | GNU triplet | Validation |
 | --- | --- | --- |
 | `aarch64` | `aarch64--netbsd` | GCC16 cross C/C++ LTO links with Ports Binutils 2.47; target checks remain separate |
 | `amd64` | `x86_64--netbsd` | Real macOS arm64 application build, POSIX threads, split DWARF and installed EmberBSD 11.0 runtime contracts pass |
-| `earmv7hf` | `armv7--netbsdelf-eabihf` | Kernel-only; verifies GCC hard-float macros and a freestanding ELF32 ARM relocatable object |
+| `earmv7hf` | `armv7--netbsdelf-eabihf` | GCC builds the kernel compiler only; verifies GCC hard-float macros and a freestanding ELF32 ARM relocatable object. Host BFD serves the full Clang OS build |
 
 The triplets follow the fork's [machine selection](https://github.com/oxtech-ember/EmberBSD/blob/main/build.sh)
 and [GNU platform definitions](https://github.com/oxtech-ember/EmberBSD/blob/main/share/mk/bsd.own.mk).
@@ -71,10 +72,11 @@ The explicit `--kernel --bootstrap-libgcc` option also builds static support
 for the first OS seed. None of these modes builds the POSIX target runtime or
 creates a distribution image.
 
-The ARMv7 target is available only through kernel-oriented entry points. Build
-its compiler with `build.py --target earmv7hf --kernel`; this keeps
-`earmv7hf` out of the application `TARGETS` table and does not qualify an
-application sysroot or runtime. The build verifies the compiler's EABI
+The GCC ARMv7 compiler is built through the kernel-oriented entry point
+`build.py --target earmv7hf --kernel`; this keeps `earmv7hf` out of the GCC
+application `TARGETS` table and does not qualify a GCC application sysroot or
+runtime. The Clang OS build uses the `earmv7hf` host BFD from the Binutils
+builder together with the full Clang LLVM runtime. The build verifies the compiler's EABI
 hard-float macros, compiles a freestanding floating-point object, checks for
 ELF32 machine 40, EABI5, and the VFP-register calling-convention attribute.
 It then links that object without libc and verifies the hard-float EABI flag

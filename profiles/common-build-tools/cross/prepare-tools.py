@@ -93,7 +93,7 @@ def prepare_clang(options):
     env = process.sanitized_environment()
     env['PATH'] = native.path
     triplet = {'aarch64':'aarch64--netbsd', 'amd64':'x86_64--netbsd',
-               'riscv32':'riscv32--netbsd'}[options.target]
+               'earmv7hf':'armv7--netbsdelf-eabihf', 'riscv32':'riscv32--netbsd'}[options.target]
     compiler = target_toolchain.clang_compiler(options.compiler, triplet,
         host=native.host, env=env)
     # Keep the selected spelling of the sysroot. A caller-owned alias (for
@@ -190,7 +190,7 @@ def prepare_clang(options):
 
 def prepare(args):
     parser = argparse.ArgumentParser(description='Compose selected SDK cross tools without rebuilding.')
-    parser.add_argument('--target', choices=('aarch64','amd64','riscv32'), default='aarch64')
+    parser.add_argument('--target', choices=('aarch64','amd64','earmv7hf','riscv32'), default='aarch64')
     parser.add_argument('--compiler-family', choices=('clang','gcc'), default='clang')
     parser.add_argument('--host-compiler-family', choices=('clang','gcc'), default='clang')
     parser.add_argument('--host-prefix')
