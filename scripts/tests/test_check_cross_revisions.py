@@ -211,6 +211,17 @@ class CrossRevisionTest(unittest.TestCase):
         self.assertEqual(since({'devel/libfoo/Makefile': rev + 'CONFIGURE_ARGS+= --x\n'}), (0, ''))
         # A lower or removed revision (a version update) is not a bump.
         self.assertEqual(since({'devel/libfoo/Makefile': 'DISTNAME= libfoo-1.1\n'}), (0, ''))
+        # One catalog supplies the crate inputs for several applications.
+        shared = 'x11/common/catalog.mk'
+        editor = 'DISTNAME= editor-1.0\n.include "../../x11/common/suite.mk"\n'
+        suite = {'x11/editor/Makefile': editor,
+                 'x11/common/suite.mk': '.include "catalog.mk"\n',
+                 shared: 'CARGO_CRATE_DEPENDS+= image-1.0\n'}
+        revision = {'x11/editor/Makefile': editor + 'PKGREVISION= 1\n'}
+        self.assertEqual(since({**revision, shared: 'CARGO_CRATE_DEPENDS+= image-1.1\n'}, suite), (0, ''))
+        for other in ('# More text\n', 'PKGREVISION= 1\n'):
+            self.assertEqual(since({**revision, shared: suite[shared] + other}, suite)[0], 1)
+        self.assertEqual(since({**revision, 'x11/other/catalog.mk': 'CARGO_CRATE_DEPENDS+= image-1.1\n'}, suite)[0], 1)
         # A consumer bump needs a raised BUILDLINK_ABI_DEPENDS of a provider
         # that it includes, directly or through another buildlink3.mk.
         app = 'DISTNAME= app-3.0\nPKGREVISION= 5\n.include "../../x11/libbar/buildlink3.mk"\n'

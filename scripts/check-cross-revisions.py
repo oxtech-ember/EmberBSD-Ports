@@ -28,7 +28,8 @@ that the change since REV (commits and the working tree) raises or adds is a
 new package, so the same change must change what the package installs. A
 bump is accepted when, in the directory of the file that sets it, another
 statement or file changes (a patch, distinfo, PLIST, files/, options, a
-dependency), or when the change raises BUILDLINK_ABI_DEPENDS in a
+dependency), when an included recipe fragment changes its inputs, or
+when the change raises BUILDLINK_ABI_DEPENDS in a
 buildlink3.mk that the package includes directly or through literal
 recipe includes. This covers a provider whose SONAME changed (see
 scripts/compare-built-providers.py). Comments, blank lines, *.md, README
@@ -517,7 +518,7 @@ def bookkeeping(tree, base):
         path = tree.resolve(rel)
         return _statements(path.read_text(encoding='utf-8', errors='replace')) if path else []
 
-    def provider_lines(rel, side, parents=()):
+    def recipe_lines(rel, side, parents=()):
         """Follow literal recipe includes in order, including shared version files."""
         for line in statements(rel, side):
             include = INC_RE.match(line)
@@ -525,13 +526,18 @@ def bookkeeping(tree, base):
                 target = _recipe_include(rel, include)
                 # Check each provider buildlink separately.
                 if target and not target.endswith('/buildlink3.mk') and target not in (*parents, rel):
-                    yield from provider_lines(target, side, (*parents, rel))
+                    yield from recipe_lines(target, side, (*parents, rel))
             else:
                 yield line
 
+    def inputs(rel, side):
+        # Do not count a revision or its conditional wrapper in a shared file.
+        return [line for line in recipe_lines(rel, side)
+                if not REV_RE.match(line) and not COND_RE.match(line)]
+
     @functools.lru_cache(maxsize=None)
     def raised(rel):
-        old, new = list(provider_lines(rel, 0)), list(provider_lines(rel, 1))
+        old, new = list(recipe_lines(rel, 0)), list(recipe_lines(rel, 1))
         return old != new and _raised_abi_floor(old, new)
 
     def includes(rel, seen):
@@ -569,6 +575,8 @@ def bookkeeping(tree, base):
         if any(other != rel and (other + '/').startswith(directory + '/') and not _ignored(other) and
                (not other.endswith(('Makefile', '.mk')) or _statements(changed[other][0]) != _statements(changed[other][1]))
                for other in changed):
+            continue
+        if inputs(rel, 0) != inputs(rel, 1):
             continue
         seen = set()
         for recipe in [rel] + [d + '/' + n for d in [directory] for n in ('Makefile', 'Makefile.common', 'options.mk')]:

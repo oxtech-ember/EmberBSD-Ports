@@ -24,7 +24,9 @@ Before you publish a revision change, run this check from the repository root.
 python3 scripts/check-cross-revisions.py pkgsrc --base origin/main
 ```
 
-The check rejects a bookkeeping-only revision increase. It resolves package
+The check rejects a bookkeeping-only revision increase.
+It follows literal includes to find changes in shared recipe inputs such as Cargo catalogs.
+A provider buildlink must raise its ABI floor to justify a consumer revision. It resolves package
 versions from literal recipe includes, compares dependency floors in pkgsrc
 version order and checks included `buildlink3.mk` ABI floors. It cannot infer
 versions generated only during a build. Review any such package explicitly.
