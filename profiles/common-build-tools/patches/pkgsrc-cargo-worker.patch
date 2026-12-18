@@ -1,8 +1,16 @@
-Share the SDK worker budget with Cargo.
+Use the selected host SDK and share the worker budget with Cargo.
 
 --- a/lang/rust/cargo.mk
 +++ b/lang/rust/cargo.mk
-@@ -102,3 +102,10 @@
+@@ -65,3 +65,7 @@
+ .include "../../mk/bsd.prefs.mk"
++# Use the selected host SDK for build scripts and procedural macros.
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${NATIVE_OPSYS:U} == "Darwin"
++MAKE_ENV+=		SDKROOT=${OSX_SDK_PATH:Q}
++.endif
+ # Triggers NetBSD ld.so bug (PR toolchain/54192)
+ # See Makefile for further information.
+@@ -102,3 +106,10 @@
  .endif
 -DEFAULT_CARGO_ARGS=	--offline -j${_MAKE_JOBS_N}	\
 +_EMBER_CARGO_JOBS=	-j${_MAKE_JOBS_N}
@@ -14,12 +22,12 @@ Share the SDK worker budget with Cargo.
 +.endif
 +DEFAULT_CARGO_ARGS=	--offline ${_EMBER_CARGO_JOBS}	\
  			  ${CARGO_NO_DEFAULT_FEATURES:M[yY][eE][sS]:C/[yY][eE][sS]/--no-default-features/}	\
-@@ -120,3 +127,3 @@
+@@ -120,3 +131,3 @@
  do-cargo-build:
 -	${RUN} cd ${CARGO_WRKSRC} && ${SETENV} ${MAKE_ENV} ${CARGO} ${CARGO_ARGS}
 +	${RUN} cd ${CARGO_WRKSRC} && ${SETENV} ${MAKE_ENV} ${_EMBER_CARGO_RUN} ${CARGO} ${CARGO_ARGS}
  
-@@ -128,3 +135,3 @@
+@@ -128,3 +139,3 @@
  do-cargo-install:
 -	${RUN} cd ${CARGO_WRKSRC} && ${SETENV} ${MAKE_ENV} ${CARGO} ${CARGO_INSTALL_ARGS}
 +	${RUN} cd ${CARGO_WRKSRC} && ${SETENV} ${MAKE_ENV} ${_EMBER_CARGO_RUN} ${CARGO} ${CARGO_INSTALL_ARGS}

@@ -54,10 +54,6 @@ TOOLS_PATH.${_rust_tool}= ${TOOLBASE}/bin/${_rust_tool}
 .endfor
 MAKE_ENV+= RUSTC=${TOOLBASE}/bin/rustc
 MAKE_ENV+= CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=${MAKE_JOBS:U1}
-# Rust uses the selected macOS SDK to link build scripts for the host.
-.if ${NATIVE_OPSYS} == "Darwin"
-MAKE_ENV+= SDKROOT=${OSX_SDK_PATH:Q}
-.endif
 MAKE_ENV+= CARGO_TARGET_${_EMBER_RSVG_RUST_KEY}_LINKER=${WRAPPER_BINDIR}/cc
 EMBERBSD_NATIVE_RUST_VERSION= 1.100.1
 EMBERBSD_NATIVE_RUST_COMMIT= 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf

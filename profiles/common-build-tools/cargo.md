@@ -22,6 +22,11 @@ with another compiler.
 
 Cross recipes must supply `EMBER_CARGO_TARGET` as the upstream Rust triple and
 declare their matching target std component as a host tool/data dependency.
+On a Darwin cross host, the shared Cargo rules set `SDKROOT` from
+`OSX_SDK_PATH` for build scripts and procedural macros. This keeps the
+host linker usable after a macOS SDK update. The target compiler and
+linker keep their explicit target sysroot.
+
 Native recipes may leave the target empty; configure reads it from the selected
 `rustc -vV`. A supplied native target must match that host. Cross host and target
 must differ. The caller still owns agreement between the Rust target, C/C++
