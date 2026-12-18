@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -24,7 +24,7 @@
+ repository = "https://github.com/vcombey/fallible_collections.git"
+ 
+ [dependencies.hashbrown]
+-version = "0.13"
++version = "0.17.2"
+ optional = true
+ 
+ [features]

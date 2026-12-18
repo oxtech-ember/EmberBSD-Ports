@@ -1,0 +1,8 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -83,4 +83,4 @@
+ version = "3"
+ 
+ [build-dependencies.system-deps]
+-version = "9"
++version = "10.0.0"

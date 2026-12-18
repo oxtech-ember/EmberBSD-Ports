@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -62,7 +62,7 @@
+ harness = false
+ 
+ [dependencies.hashbrown]
+-version = "0.16.1"
++version = "0.17.2"
+ 
+ [dependencies.mint]
+ version = "0.5.9"

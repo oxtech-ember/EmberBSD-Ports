@@ -3,6 +3,8 @@ $NetBSD$
 Update librsvg to current CSS selector/parser and HTML/XML dependencies.
 Origin: EmberBSD (AI-assisted).
 
+Use the shared system-deps 10 build probes.
+
 --- Cargo.toml.orig
 +++ Cargo.toml
 @@ -45,8 +45,8 @@
@@ -35,8 +37,9 @@ Origin: EmberBSD (AI-assisted).
  serde_json = "1.0"
  shell-words = "1.1"
 -string_cache = "0.10.0"
+-system-deps = "9.0.0"
 +string_cache = "0.11.0"
- system-deps = "9.0.0"
++system-deps = "10.0.0"
  tempfile = "3"
  tinyvec = "1.2.0"
  url = "2"

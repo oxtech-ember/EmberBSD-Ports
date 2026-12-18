@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the shared system-deps 10 build probes.
+
+--- librsvg-rebind/librsvg-rebind/sys/Cargo.toml.orig
++++ librsvg-rebind/librsvg-rebind/sys/Cargo.toml
+@@ -47,7 +47,7 @@
+ workspace = true
+ 
+ [build-dependencies]
+-system-deps = "9"
++system-deps = "10.0.0"
+ 
+ [dev-dependencies]
+ shell-words.workspace = true

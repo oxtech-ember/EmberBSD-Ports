@@ -1,0 +1,8 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -60,4 +60,4 @@
+ version = "0.11"
+ 
+ [dependencies.walkdir]
+-version = "2.3.1"
++version = "3.1.1"

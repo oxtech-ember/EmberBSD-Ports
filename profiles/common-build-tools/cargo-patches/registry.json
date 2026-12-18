@@ -1385,7 +1385,7 @@
     "files": {
       "Cargo.toml": {
         "before": "d938225cb9fd2de0ce7b782e93d7cf7581b8414f83576a081d5f2179e0ccffbe",
-        "after": "b0fa0a664e059937d4bb86bd4506ba9d7dc8770827484309ca4ed2c56c3afbdf"
+        "after": "5211b731080b51086642ffa26f83886711abf3635e8bf0d1a9fa12209b2b541b"
       }
     },
     "patch": "sysctl-0.6.0-dependencies.patch"
@@ -1483,7 +1483,7 @@
     "files": {
       "Cargo.toml": {
         "before": "2fda05f58a29d6d9adc0cf69e1b313f3a25ab7d403d89bb05ca9eed48fd243dc",
-        "after": "ce75e2f624a087f6e1c733134a416747ffafdff7d920c654de638335c4471139"
+        "after": "a7ff808128fdcdb3ae3cb459b2ac837f82a1431430edceb6dbeb75be8ac8a1cf"
       }
     },
     "patch": "jni-0.21.1-dependencies.patch"
@@ -1519,7 +1519,7 @@
     "files": {
       "Cargo.toml": {
         "before": "ea70225936a67be9a53c34030dd096a16ce6888d7446411014350fb808681845",
-        "after": "c0f3ade5b237dd9e5f18b6b976e63033ba601a3e9a3a8262bffca29dbd93f576"
+        "after": "05ed7128ce733d4450968b7958954ec20e72200c5c4cfc7b01c41613aebf5525"
       }
     },
     "patch": "sysctl-0.5.5-dependencies.patch"
@@ -1559,5 +1559,428 @@
         "after": "3481d80325edbbe3cac32141e94f204b9c60b431b2f40467503df42c2ab20d2b"
       }
     }
+  },
+  "atk-sys-0.18.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8979e93500eb192a7abc30569fa142ab9ca2c5082bacf1e97c5f07a9d1779311",
+        "after": "c5b63aad41b3af11ec4dbb06cb9f9330f05c1d613ae21288171fa8594272aedc"
+      }
+    },
+    "patch": "atk-sys-0.18.2-dependencies.patch"
+  },
+  "cairo-sys-rs-0.18.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "76c8422c53f6853de858f6cca46640ec3c3fe6729207f69e37bb59ff8006dfeb",
+        "after": "7e773378e02ad983366cc592f77143655b46c5ba4a3f532cbeb9ae55aea5b2f2"
+      }
+    },
+    "patch": "cairo-sys-rs-0.18.2-dependencies.patch"
+  },
+  "cairo-sys-rs-0.22.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "beecf00f91e767e724c4faff655c5384da39d7f38c1ffc90e84e792f9996ca21",
+        "after": "8b8b9ac123ebb473b0bbc7bd47ce2fc94bee8353dda81a5284e5b6816b3f6f97"
+      }
+    },
+    "patch": "cairo-sys-rs-0.22.9-dependencies.patch"
+  },
+  "criterion-0.8.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "058e4ce4a339af60716255c0d662c3efe6efac9da0905371c7f3ff3019822352",
+        "after": "28e9305686883be75a010041e7032ba9657b89a655b47bc05fc5ef9198fbf1c7"
+      }
+    },
+    "patch": "criterion-0.8.2-dependencies.patch"
+  },
+  "dav1d-sys-0.8.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "44552e36caecf3d3da82d1917419115dcd76a6ae69ebde9b7a7182fa1f13e887",
+        "after": "5b3af947abb28f36bf378374a4a70f4d5c2de9635c8502df310d76765fd6c709"
+      }
+    },
+    "patch": "dav1d-sys-0.8.3-dependencies.patch"
+  },
+  "fallible_collections-0.4.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "050bb460a70e6ddd572fdf118e5d52ae8dc1c7801af6475ef2ab9dfd34d963ab",
+        "after": "7c0cb6785bea8d25b8ee1daff4569f72a5c1c467fad4f7f1ab02c493769bc730"
+      }
+    },
+    "patch": "fallible_collections-0.4.9-dependencies.patch"
+  },
+  "gdk-pixbuf-sys-0.18.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "51623ca57007f6c59d41c4ddbcca4f41a7d666dcde77fef58c0b01e3d2a6a633",
+        "after": "69ed1373efd799133c29d7b80c218e7c1432460768e3c73f679a9b3d00595404"
+      }
+    },
+    "patch": "gdk-pixbuf-sys-0.18.0-dependencies.patch"
+  },
+  "gdk-pixbuf-sys-0.22.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "fc3d9fb16e37934eb4dfe9c6507539ad734b89fd1600550207fe0ca3511d0805",
+        "after": "005198f381ed802130e3059a636375b74d78d585ea61784827a976d685967498"
+      }
+    },
+    "patch": "gdk-pixbuf-sys-0.22.9-dependencies.patch"
+  },
+  "gdk-sys-0.18.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "2bece5a75f7ac1bf509c0551b031f01f83d6df9071e7c2f87137ec99a392be98",
+        "after": "7fa45eae41a5a017fcfc26230820954f18a514903b8b3fbc925dc45ff600711a"
+      }
+    },
+    "patch": "gdk-sys-0.18.2-dependencies.patch"
+  },
+  "gdk4-sys-0.11.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0ec007cf1523796b10c9da5067dd464c918b3240ed8795500bdf65483ece1515",
+        "after": "44971c682c452cef7c746b139b8f3b592400bc37a1b8057ce13ecd6fa66b90ab"
+      }
+    },
+    "patch": "gdk4-sys-0.11.5-dependencies.patch"
+  },
+  "gdk4-win32-sys-0.11.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8585d6921dd53175f2a71a9ae3a02c1f9a137e6b541462b45a771c9059e655fe",
+        "after": "34828b874e3b89d9459f9b59b2ef64832e123b9387bfe1d2ca705d6dfd45c9c0"
+      }
+    },
+    "patch": "gdk4-win32-sys-0.11.5-dependencies.patch"
+  },
+  "gio-sys-0.18.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "62612db6fdc380745ea127be3966699e63c48cd72df9172386605051c8ad7652",
+        "after": "c17d7997e7d571112acc1b8908a34032c8271be3f5be7bcdcbb436a1c7425e4f"
+      }
+    },
+    "patch": "gio-sys-0.18.1-dependencies.patch"
+  },
+  "gio-sys-0.22.11": {
+    "files": {
+      "Cargo.toml": {
+        "before": "275588966bb5fdaf868aec401b159af4c88385fc78109f96cbd116771ea8a53b",
+        "after": "2e71b86d9050941ef4b922e5e46b2d19dd7078fac64a0c31aabfcbb52e127e1b"
+      }
+    },
+    "patch": "gio-sys-0.22.11-dependencies.patch"
+  },
+  "gio-unix-sys-0.22.11": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ffccb54811a6b36317bfe98b2908e149c5a22b298e6ea51af1d840bfa46700d0",
+        "after": "9d2ec93afbc60fa9854cfc52a68f9ab995aa078b10c7b68ced423b7fb1874b75"
+      }
+    },
+    "patch": "gio-unix-sys-0.22.11-dependencies.patch"
+  },
+  "gio-win32-sys-0.22.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1f8bc1c84cfe3a66c12743337de35c7bf30287c926827e08af4eacde411504e4",
+        "after": "accee9df5f8a80a44621da8d5c955fcfa61c2c692e9652a13c1e1dfd1b6f4010"
+      }
+    },
+    "patch": "gio-win32-sys-0.22.9-dependencies.patch"
+  },
+  "glib-sys-0.18.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "f27389565e1ce6669c24417c245ccaac974b7b808e8270fa879a859ac8ffb08c",
+        "after": "0c695ed890d16fa6c83a640f2ad0586ef3abebe5ec627e523298381589fb13f9"
+      }
+    },
+    "patch": "glib-sys-0.18.1-dependencies.patch"
+  },
+  "glib-sys-0.22.11": {
+    "files": {
+      "Cargo.toml": {
+        "before": "9962434b35cbe61277417588b5b76144460dc426ab9fdcab13c3a29ef7ce72a6",
+        "after": "e6fcccce05882eb2dfd0557a3902a50a6b6c7f4b538fa1743740f13699e3610c"
+      }
+    },
+    "patch": "glib-sys-0.22.11-dependencies.patch"
+  },
+  "gobject-sys-0.18.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "51562f37c0d815b0255b2b21725573da81859e4454a25717228d0d463c3f9025",
+        "after": "403f62ba866a03464adb826256a2dfe2779a675372fa5731fc070de1159fac55"
+      }
+    },
+    "patch": "gobject-sys-0.18.0-dependencies.patch"
+  },
+  "gobject-sys-0.22.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "592abeff5453f63e4813ff5963cff82a2ca006a357254f63144d8677ad6e60a1",
+        "after": "e4ea926c34739515805012647201d6b5aca19f2dc5969151e93048c9f122a58b"
+      }
+    },
+    "patch": "gobject-sys-0.22.9-dependencies.patch"
+  },
+  "gpu-allocator-0.28.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "34fdab93c86a4bc928db3b4d776f6792a536f4c6fd83a51db7e923be3f4da786",
+        "after": "aa6f2df6d0c56338f64ab7058689d703965891f9d1e64fbb95ad24ed9f68ff0e"
+      }
+    },
+    "patch": "gpu-allocator-0.28.0-dependencies.patch"
+  },
+  "graphene-sys-0.22.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "38795dbebd6589f0c0022b9c4dd45194064418b85a98c785a0eeaadef68546b0",
+        "after": "085fdf63e97dc70379045f6ddf8f5778a42ba3b19dad671bfae62607ca062e2b"
+      }
+    },
+    "patch": "graphene-sys-0.22.9-dependencies.patch"
+  },
+  "gsk4-sys-0.11.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bcda07fe509b808cb21a805747167026db59487770d9e832fefa2699cfa0ce5d",
+        "after": "c784ac6b5f40aee5285cb466201830d4a5e59a97841e72f051c4a450fa95aeba"
+      }
+    },
+    "patch": "gsk4-sys-0.11.5-dependencies.patch"
+  },
+  "gtk-sys-0.18.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "64dc813d5dd2e54bb1ef983f72ffa580924ba6a1cdc4695ba699e97f031d6abe",
+        "after": "538c7782dbafdc720d2cd1f03b8e1a4a32e828bb6a24fb96fdcde8d0399058f7"
+      }
+    },
+    "patch": "gtk-sys-0.18.2-dependencies.patch"
+  },
+  "gtk4-sys-0.11.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "c9481c9a8aa900d0335b0830a24f7899e52b4419c1af54a56abd7c8608068a57",
+        "after": "b749fc79b4f49a0a7b8951259ef3d98ff63393245f54c088537b87bf7b17c3b6"
+      }
+    },
+    "patch": "gtk4-sys-0.11.5-dependencies.patch"
+  },
+  "hashbrown-0.17.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "9a0455dd00e68c6dc1d9e9acd3af92ee9e544d550c82a45c29dd8e087c1bf11f",
+        "after": "01cb10c8653d00a580cdbf45d5166e8efee77a73842cecfaf3a06c7b4d236458"
+      }
+    },
+    "patch": "hashbrown-0.17.2-dependencies.patch"
+  },
+  "javascriptcore6-sys-0.6.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1b1780e4cc769b0a96c453bfd082733e33d2c3fe717461af0902557fbf8a557a",
+        "after": "ac7f9598b440b57be37aeab3bec84c398237f2c2a594e5f0ab0bcb8a5fb0b309"
+      }
+    },
+    "patch": "javascriptcore6-sys-0.6.0-dependencies.patch"
+  },
+  "libadwaita-sys-0.9.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "4dccd2a4152f34439ebacad280f92e3be4a3439f10d7d68a91387d2e8e4896fa",
+        "after": "1ff36f2630f93d138c0f2178f55995bf2dc353f614651fe63e4853fcadc894ac"
+      }
+    },
+    "patch": "libadwaita-sys-0.9.2-dependencies.patch"
+  },
+  "libspa-0.10.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "48fcc7b9bc37e5f4c4450c107b6f5a6a3cc4fb750c3759d8fa36b5e87f17bd34",
+        "after": "f93582bc1460039592cfa3ba8a8d0c81a51afaa84ad6962a65161100e914a924"
+      }
+    },
+    "patch": "libspa-0.10.1-dependencies.patch"
+  },
+  "libspa-sys-0.10.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d9d49fae400a34073e4400e876c910e65fd00091d7f208d06f97b44724e4cd16",
+        "after": "2d3b948cb994e1788b4335068c8c66b3f71b6ee772a6f35fa60f30ed72ca5a7d"
+      }
+    },
+    "patch": "libspa-sys-0.10.1-dependencies.patch"
+  },
+  "minicov-0.3.8": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d114d86f7c6d9f3d28089c7d62767b889e465d4c2bf9c184dbe03935cc366966",
+        "after": "0c6d0a771796c0ceb84a4af6bbfdf29cd66e65b3f96a86a6f6e0f504e1622955"
+      }
+    },
+    "patch": "minicov-0.3.8-dependencies.patch"
+  },
+  "notify-9.0.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "79f16dc648e50e2d8b1aa4ebfab1b8d91ff76221791c98c11423389c29fd2ab9",
+        "after": "c17658288c4cea568cb144f378d599d98897194efea7a18548911e570013bd1e"
+      }
+    },
+    "patch": "notify-9.0.0-dependencies.patch"
+  },
+  "pango-sys-0.18.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "6312dc3b16a5eb11ca143daacaae00e29ffd1275e85f1680c0aaaa32198b9647",
+        "after": "71038f2f66ecd0e3c994266f7746eb2e2bc06a0bc7dbbdace7f849fc1c2c63ca"
+      }
+    },
+    "patch": "pango-sys-0.18.0-dependencies.patch"
+  },
+  "pango-sys-0.22.11": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bb689ccb4775c2afe4b9e697aeda5d64322d8f328163d7557ebf7b3324c1dcd6",
+        "after": "e90cb10156b83f14b4f6bcaba8e706dc23123b328a7286fea5d3300d10c18814"
+      }
+    },
+    "patch": "pango-sys-0.22.11-dependencies.patch"
+  },
+  "pangocairo-sys-0.22.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "33ab4fd4256c93a870468474819f9f0365edf83789c5c998c0b77b2ea9184fed",
+        "after": "63bd80b69774c00e73de53f008d5e2afc14fc11f25eb41fcd5822acf03c2e4a9"
+      }
+    },
+    "patch": "pangocairo-sys-0.22.9-dependencies.patch"
+  },
+  "petgraph-0.8.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "87116e6cade1288df44b843bd31a52725fe8e62e4b6ab7ca06d7be64fcd45c64",
+        "after": "eb78203061578e550992dc7e260c92072b089c17eceee530e712ee6f75db631c"
+      }
+    },
+    "patch": "petgraph-0.8.3-dependencies.patch"
+  },
+  "pipewire-sys-0.10.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3196dae3fb782921268b4cf5eb1d55fc4c5982cc3ccc0132bf76447eb5ce1a20",
+        "after": "586f87ffae269923e4f217b387ed4b6365f8a2f37ef166b484dd1b1b93422d2c"
+      }
+    },
+    "patch": "pipewire-sys-0.10.1-dependencies.patch"
+  },
+  "rust-embed-8.14.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "f9f1dc6d67430e0a1e06bdd6d843ad9481d79a344e3b26d3ea4088e6c167822d",
+        "after": "a64ccd95608f66bb3bea5f2bfe6876d27e79415344d6e8fc410ee6938641de2c"
+      }
+    },
+    "patch": "rust-embed-8.14.0-dependencies.patch"
+  },
+  "rust-embed-impl-8.14.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "070e49af2a45b0c2319e8e718c5332486e7f2b2ba14a513a41879b866d0e338c",
+        "after": "b939dc5401a02ee4589a3c537c33ac20d74ba58782792e365b0ea7044f468d24"
+      }
+    },
+    "patch": "rust-embed-impl-8.14.0-dependencies.patch"
+  },
+  "rust-embed-utils-8.14.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "acc2f4a6091c82fd67455397774182bd87feb00f88fa67df5dcff694789478fb",
+        "after": "2ed63a17ade045ad30b832da75efb825dd8c5af5a01a0f2f9063ca4f312fa9f4"
+      }
+    },
+    "patch": "rust-embed-utils-8.14.0-dependencies.patch"
+  },
+  "safetensors-0.7.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "14b517ef9777c2184e5808a00746541592839360929a8d7e97bb8d10c87d1922",
+        "after": "d997dcd2b1650e94353d0c8742ea89c6f6c60ed90be9f8f108a9d60a102b6499"
+      }
+    },
+    "patch": "safetensors-0.7.0-dependencies.patch"
+  },
+  "safetensors-0.8.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1f4db0ee1c944b02490780cfb10f97a1b62a40f5e851133d6245753897cbc712",
+        "after": "f7eeb76e52391864da745954b40dd7f1a1f583b97012f777b8b418fd74f8a2f3"
+      }
+    },
+    "patch": "safetensors-0.8.0-dependencies.patch"
+  },
+  "soup3-sys-0.9.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "79fa6cd11705d01b3fc6f5da14a576eb6acffafb676e3bec5b34edcf2644d81d",
+        "after": "292e9e8fc59f33241109cccdd390fc0c519313673956f3ae32c91ee24bcb4d1e"
+      }
+    },
+    "patch": "soup3-sys-0.9.0-dependencies.patch"
+  },
+  "spade-2.15.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d20a8aa3830d0f1bef095f1db7f712eb5e31f7188101747928f36c7d3958cecf",
+        "after": "4a13e9935a7e77b899dcea3f5edf8597bb5cdb6cc6ef50935dd703d114557292"
+      }
+    },
+    "patch": "spade-2.15.1-dependencies.patch"
+  },
+  "string-interner-0.19.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8df9b36b1e7ef53de91f22a920e81afeead8738949fe7bbbb0507c0978fd4375",
+        "after": "c78f7995437eb7b1c30f8b33dc8297030a7ff70b9217b8c07f825911ec6874be"
+      }
+    },
+    "patch": "string-interner-0.19.0-dependencies.patch"
+  },
+  "wayland-backend-0.3.17": {
+    "files": {
+      "Cargo.toml": {
+        "before": "856dde0a224d8443808c433727a51886be14a07b9a1f8d211a1c51d725680eb3",
+        "after": "e81f87b3453404693ea08dda459e4c1a01d749415a004901bfb1e18ec1510ea3"
+      }
+    },
+    "patch": "wayland-backend-0.3.17-dependencies.patch"
+  },
+  "wayland-server-0.31.14": {
+    "files": {
+      "Cargo.toml": {
+        "before": "afb1774afc47732b71bf8422940f9896d360ba649a7bb7758add324e7487010d",
+        "after": "a48084606be2bf4f114911d3cc3fa2304aa211692138e1d3d071ca750eee8cba"
+      }
+    },
+    "patch": "wayland-server-0.31.14-dependencies.patch"
+  },
+  "webkit6-sys-0.6.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8a3036cc6984227ef24e4b73a9cbb804d3a4135025a85357e5c29128c81a9c74",
+        "after": "f2cd83141552e1d77e35243c8766d5c9048781799c72e7873a33e9ad0cba0752"
+      }
+    },
+    "patch": "webkit6-sys-0.6.0-dependencies.patch"
   }
 }

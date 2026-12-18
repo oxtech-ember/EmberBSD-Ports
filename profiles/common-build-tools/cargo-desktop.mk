@@ -21,16 +21,32 @@ EMBER_CARGO_PATCH_CRATES+=	atspi-0.30.0 atspi-common-0.14.0 atspi-proxies-0.14.0
 .if !empty(CARGO_CRATE_DEPENDS:Mzbus-secret-service-keyring-store-1.0.1) && !empty(CARGO_CRATE_DEPENDS:Msecret-service-6.0.0)
 EMBER_CARGO_PATCH_CRATES+=	zbus-secret-service-keyring-store-1.0.1
 .endif
-# Select the shared lock and error adapters for the resolved inputs only.
-.for _crate in async-imap-0.12.0 cairo-rs-0.18.5 calloop-0.13.0 \
-		candle-core-0.11.1 dashmap-6.2.1 dhat-0.3.3 \
-		gio-0.18.4 glib-0.18.5 hickory-resolver-0.26.4 \
-		i18n-config-0.4.8 i18n-embed-0.16.0 jni-0.21.1 \
-		moka-0.12.16 ndk-0.9.0 ratex-lexer-0.1.16 \
+# Select the shared patches for the resolved desktop inputs.
+.for _crate in async-imap-0.12.0 atk-sys-0.18.2 cairo-rs-0.18.5 \
+		cairo-sys-rs-0.18.2 cairo-sys-rs-0.22.9 calloop-0.13.0 \
+		candle-core-0.11.1 criterion-0.8.2 dashmap-6.2.1 \
+		dav1d-sys-0.8.3 dhat-0.3.3 fallible_collections-0.4.9 \
+		gdk-pixbuf-sys-0.18.0 gdk-pixbuf-sys-0.22.9 gdk-sys-0.18.2 \
+		gdk4-sys-0.11.5 gdk4-win32-sys-0.11.5 gio-0.18.4 \
+		gio-sys-0.18.1 gio-sys-0.22.11 gio-unix-sys-0.22.11 \
+		gio-win32-sys-0.22.9 glib-0.18.5 glib-sys-0.18.1 \
+		glib-sys-0.22.11 gobject-sys-0.18.0 gobject-sys-0.22.9 \
+		gpu-allocator-0.28.0 graphene-sys-0.22.9 gsk4-sys-0.11.5 \
+		gtk-sys-0.18.2 gtk4-sys-0.11.5 hashbrown-0.17.2 \
+		hickory-resolver-0.26.4 i18n-config-0.4.8 i18n-embed-0.16.0 \
+		javascriptcore6-sys-0.6.0 jni-0.21.1 libadwaita-sys-0.9.2 \
+		libspa-0.10.1 libspa-sys-0.10.1 minicov-0.3.8 \
+		moka-0.12.16 ndk-0.9.0 notify-9.0.0 \
+		pango-sys-0.18.0 pango-sys-0.22.11 pangocairo-sys-0.22.9 \
+		petgraph-0.8.3 pipewire-sys-0.10.1 ratex-lexer-0.1.16 \
 		ratex-parser-0.1.16 referencing-0.49.9 referencing-0.66.1 \
-		serde-reflection-0.7.0 serial_test-4.0.1 smithay-client-toolkit-0.19.2 \
-		string_cache-0.11.0 sysctl-0.5.5 sysctl-0.6.0 \
-		wasmtimer-0.4.6 wgpu-core-31.0.1 wgpu-sync-31.0.1
+		rust-embed-8.14.0 rust-embed-impl-8.14.0 rust-embed-utils-8.14.0 \
+		safetensors-0.7.0 safetensors-0.8.0 serde-reflection-0.7.0 \
+		serial_test-4.0.1 smithay-client-toolkit-0.19.2 soup3-sys-0.9.0 \
+		spade-2.15.1 string-interner-0.19.0 string_cache-0.11.0 \
+		sysctl-0.5.5 sysctl-0.6.0 wasmtimer-0.4.6 \
+		wayland-backend-0.3.17 wayland-server-0.31.14 webkit6-sys-0.6.0 \
+		wgpu-core-31.0.1 wgpu-sync-31.0.1
 .if !empty(CARGO_CRATE_DEPENDS:M${_crate})
 EMBER_CARGO_PATCH_CRATES+=	${_crate}
 .endif

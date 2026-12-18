@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -59,7 +59,7 @@
+ path = "benches/setup.rs"
+ 
+ [dependencies.hashbrown]
+-version = "0.15.1"
++version = "0.17.2"
+ features = [
+     "default-hasher",
+     "raw-entry",

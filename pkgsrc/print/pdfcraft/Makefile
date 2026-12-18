@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		pdfcraft
 ARTCRAFT_VERSION=	0.23.2
-PKGREVISION=		2
+PKGREVISION=		3
 ARTCRAFT_DATE=		2026-12-02
 CATEGORIES=		print
 COMMENT=		PDF editor with tools for forms and annotations

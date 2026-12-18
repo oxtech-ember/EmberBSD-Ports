@@ -1,0 +1,8 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -62,4 +62,4 @@
+ default-features = false
+ 
+ [build-dependencies.system-deps]
+-version = "7.0.5"
++version = "10.0.0"

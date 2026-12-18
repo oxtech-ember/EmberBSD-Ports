@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		deckcraft
 ARTCRAFT_VERSION=	0.20.0
-PKGREVISION=		2
+PKGREVISION=		3
 ARTCRAFT_DATE=		2026-11-28
 CATEGORIES=		misc
 COMMENT=		Presentation editor with PPTX and PDF support

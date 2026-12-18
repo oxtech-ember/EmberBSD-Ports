@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -316,7 +316,7 @@
+ default-features = false
+ 
+ [dependencies.hashbrown]
+-version = "^0.15.0"
++version = "0.17.2"
+ features = [
+     "default-hasher",
+     "inline-more",

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -91,7 +91,7 @@
+ package = "x11-dl"
+ 
+ [build-dependencies.system-deps]
+-version = "9"
++version = "10.0.0"
+ 
+ [target."cfg(windows)".dependencies.windows-sys]
+ version = ">=0.52, <=0.61"

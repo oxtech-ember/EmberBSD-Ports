@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		effectcraft
 ARTCRAFT_VERSION=	0.26.0
-PKGREVISION=		2
+PKGREVISION=		3
 ARTCRAFT_DATE=		2026-11-29
 CATEGORIES=		multimedia
 COMMENT=		Compositing and motion graphics editor

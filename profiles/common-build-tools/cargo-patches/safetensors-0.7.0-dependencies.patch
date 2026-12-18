@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -63,7 +63,7 @@
+ harness = false
+ 
+ [dependencies.hashbrown]
+-version = "0.16"
++version = "0.17.2"
+ features = ["serde"]
+ 
+ [dependencies.serde]

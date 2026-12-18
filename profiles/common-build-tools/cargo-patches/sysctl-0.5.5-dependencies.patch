@@ -8,4 +8,5 @@
 +version = "2.0.21"
  
  [target."cfg(any(target_os = \"android\", target_os = \"linux\"))".dependencies.walkdir]
- version = "^2.2.8"
+-version = "^2.2.8"
++version = "3.1.1"

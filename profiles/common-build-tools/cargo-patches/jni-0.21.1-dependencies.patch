@@ -9,3 +9,12 @@
  
  [dev-dependencies.assert_matches]
  version = "1.5.0"
+@@ -65,7 +65,7 @@
+ version = "0.3.0"
+ 
+ [build-dependencies.walkdir]
+-version = "2"
++version = "3.1.1"
+ 
+ [features]
+ default = []

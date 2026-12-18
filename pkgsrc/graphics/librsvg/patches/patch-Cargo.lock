@@ -3,9 +3,53 @@ $NetBSD$
 Update librsvg to current CSS selector/parser and HTML/XML dependencies.
 Origin: EmberBSD (AI-assisted).
 
+Use the shared system-deps 10 build probes.
+
 --- Cargo.lock.orig
 +++ Cargo.lock
-@@ -333,9 +333,9 @@
+@@ -20,19 +20,6 @@
+ ]
+ 
+ [[package]]
+-name = "ahash"
+-version = "0.8.17"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
+-dependencies = [
+- "cfg-if",
+- "getrandom",
+- "once_cell",
+- "version_check",
+- "zerocopy",
+-]
+-
+-[[package]]
+ name = "aho-corasick"
+ version = "1.1.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -49,6 +36,12 @@
+ dependencies = [
+  "cc",
+ ]
++
++[[package]]
++name = "allocator-api2"
++version = "0.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c880a97d28a3681c0267bd29cff89621202715b065127cd445fa0f0fe0aa2880"
+ 
+ [[package]]
+ name = "android_system_properties"
+@@ -313,7 +306,7 @@
+ dependencies = [
+  "glib-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -333,9 +326,9 @@
  
  [[package]]
  name = "cc"
@@ -18,7 +62,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "find-msvc-tools",
   "jobserver",
-@@ -613,9 +613,9 @@
+@@ -613,9 +606,9 @@
  
  [[package]]
  name = "cssparser"
@@ -31,7 +75,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "cssparser-macros",
   "dtoa-short",
-@@ -626,9 +626,9 @@
+@@ -626,9 +619,9 @@
  
  [[package]]
  name = "cssparser-color"
@@ -44,7 +88,16 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "cssparser",
  ]
-@@ -695,7 +695,7 @@
+@@ -668,7 +661,7 @@
+ checksum = "c3c91aea6668645415331133ed6f8ddf0e7f40160cd97a12d59e68716a58704b"
+ dependencies = [
+  "libc",
+- "system-deps 7.0.8",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -695,7 +688,7 @@
   "proc-macro2",
   "quote",
   "rustc_version",
@@ -53,7 +106,128 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -1438,9 +1438,9 @@
+@@ -807,7 +800,7 @@
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a88c69768c0a15262df21899142bc6df9b9b823546d4b4b9a7bc2d6c448ec6fd"
+ dependencies = [
+- "hashbrown 0.13.2",
++ "hashbrown",
+ ]
+ 
+ [[package]]
+@@ -856,6 +849,12 @@
+ version = "1.0.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
++
++[[package]]
++name = "foldhash"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+ 
+ [[package]]
+ name = "form_urlencoded"
+@@ -950,7 +949,7 @@
+  "glib-sys",
+  "gobject-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -960,11 +959,9 @@
+ checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
+ dependencies = [
+  "cfg-if",
+- "js-sys",
+  "libc",
+  "r-efi",
+  "rand_core",
+- "wasm-bindgen",
+ ]
+ 
+ [[package]]
+@@ -1003,7 +1000,7 @@
+  "glib-sys",
+  "gobject-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+  "windows-sys 0.61.2",
+ ]
+ 
+@@ -1029,7 +1026,7 @@
+  "glib-sys",
+  "gobject-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -1053,7 +1050,7 @@
+  "glib-sys",
+  "gobject-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+  "windows-sys 0.61.2",
+ ]
+ 
+@@ -1121,7 +1118,7 @@
+ checksum = "8b01e8b94529c2698b98f765b887f1e001b76195c1e25d1139aa9336019e745d"
+ dependencies = [
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -1132,7 +1129,7 @@
+ dependencies = [
+  "glib-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -1148,18 +1145,14 @@
+ 
+ [[package]]
+ name = "hashbrown"
+-version = "0.13.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "43a3c133739dddd0d2990f9a4bdf8eb4b21ef50e4851ca85ab661199821d510e"
+-dependencies = [
+- "ahash",
+-]
+-
+-[[package]]
+-name = "hashbrown"
+ version = "0.17.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
++dependencies = [
++ "allocator-api2",
++ "equivalent",
++ "foldhash",
++]
+ 
+ [[package]]
+ name = "heck"
+@@ -1341,7 +1334,7 @@
+ checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+ dependencies = [
+  "equivalent",
+- "hashbrown 0.17.2",
++ "hashbrown",
+ ]
+ 
+ [[package]]
+@@ -1438,9 +1431,9 @@
  
  [[package]]
  name = "jobserver"
@@ -66,7 +240,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "getrandom",
   "libc",
-@@ -1487,9 +1487,9 @@
+@@ -1487,9 +1480,9 @@
  
  [[package]]
  name = "libloading"
@@ -79,16 +253,27 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "cfg-if",
   "windows-link 0.2.1",
-@@ -1536,7 +1536,7 @@
+@@ -1536,8 +1529,8 @@
   "selectors",
   "serde",
   "serde_json",
 - "string_cache 0.10.0",
+- "system-deps 9.0.1",
 + "string_cache",
-  "system-deps 9.0.1",
++ "system-deps",
   "tempfile",
   "tinyvec",
-@@ -1616,9 +1616,9 @@
+  "url",
+@@ -1585,7 +1578,7 @@
+  "gobject-sys",
+  "libc",
+  "shell-words",
+- "system-deps 9.0.1",
++ "system-deps",
+  "tempfile",
+ ]
+ 
+@@ -1616,9 +1609,9 @@
  
  [[package]]
  name = "lock_api"
@@ -101,7 +286,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "scopeguard",
  ]
-@@ -1670,9 +1670,9 @@
+@@ -1670,9 +1663,9 @@
  
  [[package]]
  name = "markup5ever"
@@ -114,7 +299,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "log",
   "tendril",
-@@ -1733,9 +1733,9 @@
+@@ -1733,9 +1726,9 @@
  
  [[package]]
  name = "moxcms"
@@ -127,7 +312,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "num-traits",
   "pxfm",
-@@ -1795,7 +1795,7 @@
+@@ -1795,7 +1788,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -136,7 +321,7 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -1846,13 +1846,13 @@
+@@ -1846,13 +1839,13 @@
  
  [[package]]
  name = "num-derive"
@@ -154,7 +339,22 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -1991,9 +1991,9 @@
+@@ -1961,7 +1954,7 @@
+  "glib-sys",
+  "gobject-sys",
+  "libc",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -1986,14 +1979,14 @@
+  "glib-sys",
+  "libc",
+  "pango-sys",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
  
  [[package]]
  name = "parking_lot"
@@ -167,7 +367,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "lock_api",
   "parking_lot_core",
-@@ -2001,11 +2001,10 @@
+@@ -2001,11 +1994,10 @@
  
  [[package]]
  name = "parking_lot_core"
@@ -183,7 +383,7 @@ Origin: EmberBSD (AI-assisted).
   "libc",
   "redox_syscall",
   "smallvec",
-@@ -2020,55 +2019,46 @@
+@@ -2020,55 +2012,46 @@
  
  [[package]]
  name = "phf"
@@ -256,7 +456,16 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -2356,9 +2346,9 @@
+@@ -2093,7 +2076,7 @@
+  "gdk-pixbuf",
+  "gio",
+  "glib",
+- "system-deps 9.0.1",
++ "system-deps",
+ ]
+ 
+ [[package]]
+@@ -2356,9 +2339,9 @@
  
  [[package]]
  name = "redox_syscall"
@@ -269,7 +478,15 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "bitflags",
  ]
-@@ -2451,9 +2441,9 @@
+@@ -2444,16 +2427,16 @@
+  "pango",
+  "png",
+  "predicates",
+- "system-deps 9.0.1",
++ "system-deps",
+  "tempfile",
+  "url",
+ ]
  
  [[package]]
  name = "rustc-hash"
@@ -282,7 +499,7 @@ Origin: EmberBSD (AI-assisted).
  
  [[package]]
  name = "rustc_version"
-@@ -2512,17 +2502,16 @@
+@@ -2512,17 +2495,16 @@
  
  [[package]]
  name = "selectors"
@@ -296,7 +513,7 @@ Origin: EmberBSD (AI-assisted).
   "bitflags",
   "cssparser",
   "derive_more",
-+ "hashbrown 0.17.2",
++ "hashbrown",
   "log",
   "new_debug_unreachable",
 - "phf",
@@ -304,7 +521,7 @@ Origin: EmberBSD (AI-assisted).
   "precomputed-hash",
   "rustc-hash",
   "servo_arc",
-@@ -2589,9 +2578,9 @@
+@@ -2589,9 +2571,9 @@
  
  [[package]]
  name = "servo_arc"
@@ -317,7 +534,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "stable_deref_trait",
  ]
-@@ -2675,37 +2664,25 @@
+@@ -2675,37 +2657,25 @@
  
  [[package]]
  name = "string_cache"
@@ -363,9 +580,36 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
  ]
-@@ -2788,9 +2765,9 @@
+@@ -2762,9 +2732,9 @@
  
  [[package]]
+ name = "system-deps"
+-version = "7.0.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7"
++version = "10.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3974f72a9ffbcd74f65488dca4296bf2bc1b41246e7531201a3ce046de6a539c"
+ dependencies = [
+  "cfg-expr",
+  "heck",
+@@ -2774,23 +2744,10 @@
+ ]
+ 
+ [[package]]
+-name = "system-deps"
+-version = "9.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d"
+-dependencies = [
+- "cfg-expr",
+- "heck",
+- "pkg-config",
+- "toml",
+- "version-compare",
+-]
+-
+-[[package]]
  name = "target-lexicon"
 -version = "0.13.5"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -376,7 +620,7 @@ Origin: EmberBSD (AI-assisted).
  
  [[package]]
  name = "tempfile"
-@@ -2922,9 +2899,9 @@
+@@ -2922,9 +2879,9 @@
  
  [[package]]
  name = "toml_edit"
@@ -389,20 +633,46 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "indexmap",
   "toml_datetime",
-@@ -3021,9 +2998,9 @@
+@@ -3021,15 +2978,9 @@
  
  [[package]]
  name = "version-compare"
 -version = "0.2.1"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
 -checksum = "03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e"
+-
+-[[package]]
+-name = "version_check"
+-version = "0.9.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 +version = "0.2.2"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
 +checksum = "0d4a1f349e2ec5ca1ec3dcaa1baae4dac542a45b9d7ea1778f88ab1ed96e48c9"
  
  [[package]]
- name = "version_check"
-@@ -3106,13 +3083,13 @@
+ name = "wait-timeout"
+@@ -3042,12 +2993,14 @@
+ 
+ [[package]]
+ name = "walkdir"
+-version = "2.5.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
+-dependencies = [
++version = "3.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d99cfc326f8bdfc7d9b8db9c2f02873a493eb56853f75a568893b4a9eaa843c2"
++dependencies = [
++ "cc",
++ "libc",
+  "same-file",
+- "winapi-util",
++ "windows-sys 0.101.0",
+ ]
+ 
+ [[package]]
+@@ -3106,13 +3059,13 @@
  
  [[package]]
  name = "web_atoms"
@@ -420,7 +690,7 @@ Origin: EmberBSD (AI-assisted).
   "string_cache_codegen",
  ]
  
-@@ -3176,7 +3153,7 @@
+@@ -3176,7 +3129,7 @@
  dependencies = [
   "windows-implement",
   "windows-interface",
@@ -429,7 +699,7 @@ Origin: EmberBSD (AI-assisted).
   "windows-result",
   "windows-strings",
  ]
-@@ -3211,6 +3188,12 @@
+@@ -3211,6 +3164,12 @@
  
  [[package]]
  name = "windows-link"
@@ -442,7 +712,7 @@ Origin: EmberBSD (AI-assisted).
  version = "0.101.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
-@@ -3221,7 +3204,7 @@
+@@ -3221,7 +3180,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
  dependencies = [
@@ -451,7 +721,7 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -3230,7 +3213,7 @@
+@@ -3230,7 +3189,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
  dependencies = [
@@ -460,7 +730,7 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -3239,7 +3222,7 @@
+@@ -3239,7 +3198,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
  dependencies = [
@@ -469,7 +739,7 @@ Origin: EmberBSD (AI-assisted).
  ]
  
  [[package]]
-@@ -3268,9 +3251,9 @@
+@@ -3268,9 +3227,9 @@
  
  [[package]]
  name = "xml5ever"
@@ -482,7 +752,7 @@ Origin: EmberBSD (AI-assisted).
  dependencies = [
   "log",
   "markup5ever",
-@@ -3392,9 +3375,9 @@
+@@ -3392,9 +3351,9 @@
  
  [[package]]
  name = "zlib-rs"
@@ -495,7 +765,7 @@ Origin: EmberBSD (AI-assisted).
  
  [[package]]
  name = "zmij"
-@@ -3404,15 +3387,15 @@
+@@ -3404,15 +3363,15 @@
  
  [[package]]
  name = "zune-core"

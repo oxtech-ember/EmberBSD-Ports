@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -232,7 +232,7 @@
+ optional = true
+ 
+ [dependencies.walkdir]
+-version = "2.3.2"
++version = "3.1.1"
+ 
+ [dependencies.warp]
+ version = "0.3"
