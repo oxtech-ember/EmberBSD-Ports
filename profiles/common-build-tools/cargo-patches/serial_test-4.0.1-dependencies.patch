@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -108,7 +108,7 @@
+ default-features = false
+ 
+ [dependencies.parking_lot]
+-version = "^0.12"
++version = "0.13.0"
+ default-features = false
+ 
+ [dependencies.serial_test_derive]

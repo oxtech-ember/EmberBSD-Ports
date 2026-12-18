@@ -2,7 +2,7 @@
 # EmberBSD contributors (AI-assisted); retains stable SharedValue and guards.
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -65,8 +65,7 @@
+@@ -65,18 +65,17 @@
  version = "0.8"
  
  [dependencies.hashbrown]
@@ -12,6 +12,18 @@
  default-features = false
  
  [dependencies.lock_api]
+-version = "0.4.13"
++version = ">=0.4.13, <0.6"
+ 
+ [dependencies.once_cell]
+ version = "1.21.4"
+ 
+ [dependencies.parking_lot_core]
+-version = "0.9.11"
++version = ">=0.9.11, <0.11"
+ 
+ [dependencies.rayon]
+ version = "1.10.0"
 @@ -91,3 +90,4 @@
  version = "0.1.14"
  optional = true

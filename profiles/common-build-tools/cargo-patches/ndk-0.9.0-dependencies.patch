@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -78,7 +78,7 @@
+ package = "raw-window-handle"
+ 
+ [dependencies.thiserror]
+-version = "1.0.23"
++version = "2.0.21"
+ 
+ [dev-dependencies.libc]
+ version = "0.2.3"

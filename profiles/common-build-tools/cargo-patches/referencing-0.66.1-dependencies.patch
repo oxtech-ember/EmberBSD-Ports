@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -89,7 +89,7 @@
+ version = "0.3.0"
+ 
+ [dependencies.parking_lot]
+-version = "0.12.3"
++version = "0.13.0"
+ 
+ [dependencies.percent-encoding]
+ version = "2.3.1"

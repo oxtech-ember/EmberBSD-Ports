@@ -3,7 +3,7 @@
 
 DISTNAME=	OpenCADStudio-2026.51
 PKGNAME=	opencadstudio-2026.51.0
-PKGREVISION=	1
+PKGREVISION=	2
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITHUB:=HakanSeven12/}
 GITHUB_PROJECT=	OpenCADStudio
@@ -48,6 +48,11 @@ SUBST_STAGE.drawing-crates=	post-patch
 SUBST_FILES.drawing-crates=	../open-bim-drawing-*/crates/bim-drawing-ifc/Cargo.toml
 SUBST_SED.drawing-crates=	-e '/^ifc-lite-.* = /s/"=30\.0\.0"/"=35.0.0"/' \
 				-e '/^sha2 = /s/"=0\.11\.1"/"=0.11.3"/'
+
+SUBST_CLASSES+=		ifccad-errors
+SUBST_STAGE.ifccad-errors=	post-patch
+SUBST_FILES.ifccad-errors=	../ifccad-*/Cargo.toml
+SUBST_SED.ifccad-errors=	-e '/^thiserror = /s/"1\.0"/"2.0.21"/'
 
 SUBST_CLASSES+=		drawing-formats
 SUBST_STAGE.drawing-formats=	post-patch

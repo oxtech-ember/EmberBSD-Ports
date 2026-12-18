@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -38,7 +38,7 @@
+ version = "0.1.2"
+ 
+ [dependencies.parking_lot]
+-version = "0.12"
++version = "0.13.0"
+ 
+ [dependencies.rustc-hash]
+ version = "1.1"

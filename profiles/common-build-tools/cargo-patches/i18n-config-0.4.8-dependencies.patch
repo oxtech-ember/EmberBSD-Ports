@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -57,7 +57,7 @@
+ version = "1.0"
+ 
+ [dependencies.thiserror]
+-version = "1.0"
++version = "2.0.21"
+ 
+ [dependencies.unic-langid]
+ version = "0.9"

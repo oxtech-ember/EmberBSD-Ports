@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -111,7 +111,7 @@
+ ]
+ 
+ [dependencies.thiserror]
+-version = "1"
++version = "2.0.21"
+ 
+ [dev-dependencies.criterion]
+ version = "0.5.1"

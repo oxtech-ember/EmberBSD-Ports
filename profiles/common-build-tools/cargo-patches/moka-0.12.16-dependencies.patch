@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -144,7 +144,7 @@
+ optional = true
+ 
+ [dependencies.parking_lot]
+-version = "0.12"
++version = "0.13.0"
+ 
+ [dependencies.portable-atomic]
+ version = "1.6"

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -80,7 +80,7 @@
+ version = "^0.3"
+ 
+ [dependencies.parking_lot]
+-version = "^0.12"
++version = "0.13.0"
+ optional = true
+ 
+ [dependencies.pin-project-lite]

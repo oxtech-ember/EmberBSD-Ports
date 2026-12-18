@@ -9,3 +9,12 @@
  features = [
      "serde",
      "serialize",
+@@ -58,7 +58,7 @@
+ version = "0.1.11"
+ 
+ [dependencies.thiserror]
+-version = "1.0.57"
++version = "2.0.21"
+ 
+ [dependencies.time]
+ version = "0.3.36"

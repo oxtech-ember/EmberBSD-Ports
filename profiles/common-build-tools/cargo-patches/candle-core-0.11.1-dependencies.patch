@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -243,7 +243,7 @@
+ optional = true
+ 
+ [dependencies.parking_lot]
+-version = "0.12.5"
++version = "0.13.0"
+ 
+ [dependencies.rand]
+ version = "0.9.0"

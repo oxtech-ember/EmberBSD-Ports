@@ -146,7 +146,7 @@
     "files": {
       "Cargo.toml": {
         "before": "e106c81b532f1aa7b98b969afc144003827d9f67b353d5d973d286ae62117273",
-        "after": "41de1ccec9a8ab3d80f39270e71e66a73ed1dc0e8f1705c5267cd0805b9ae892"
+        "after": "d699401c5f222dd3111033cee2753dd1d13af3c15c3aeb8ccd1d35cbe9f2a752"
       },
       "src/iter.rs": {
         "before": "e40b934ac1ed00f2a04427cf16c175996281a85786283089f83196d8c0991d63",
@@ -799,7 +799,7 @@
     "files": {
       "Cargo.toml": {
         "before": "b582ac4fbd0fa318993a683ba0f95e684fa4a2d613cace1bb22445caf5258a91",
-        "after": "045c3e0ac2a298a272a644385ea8ea780203db4d1b22a57d4d8692369a984b93"
+        "after": "a3926ad8c75778ba2d958a7a77082700e9ebc09bb9bb754ec6f29b0d5b1672a5"
       }
     },
     "patch": "arboard-3.7.0-x11rb.patch"
@@ -940,7 +940,7 @@
     "files": {
       "Cargo.toml": {
         "before": "9340fd36da4a67e0082407150457411a948b7bcd4f914e8a1fd491880f1e9180",
-        "after": "50564c91e31b618504dea9b2798da1091bf917e8bf933443961c2013e6ad5a9e"
+        "after": "c1ede76c0459fcc393cab65e9c42bbbf58d7f839b222f714f55c2fa51adc8138"
       }
     },
     "patch": "ews-0.2.0-xml.patch"
@@ -949,7 +949,7 @@
     "files": {
       "Cargo.toml": {
         "before": "8446a8306992e0793d03bac81462dc42bb04a16c97762eef22c01ec30efaae21",
-        "after": "bc9e00c034067a133cc5179ecab077cc1db71a2e2809cfe1c5ff1b656e0c3b1e"
+        "after": "e9e781ab6231cbf3ca284a59631fda40369a989b4213d29592b953dbeb34cf78"
       }
     },
     "patch": "xml_struct-1.0.1-xml.patch"
@@ -1301,5 +1301,221 @@
       }
     },
     "patch": "string_cache-0.11.0-dependencies.patch"
+  },
+  "cairo-rs-0.18.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "11cc6d56411ec5a4534c9ae2278623898a7055cc4e03fb364193d33bd29b6847",
+        "after": "39564a26fbf862e844c43ac79d7bc1c7dea59f61bb1d3dfe176367c18063432c"
+      }
+    },
+    "patch": "cairo-rs-0.18.5-dependencies.patch"
+  },
+  "calloop-0.13.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "5de8eda097adb23bf1933f5175b80913eb160cd5f49a442698a36004cfbc2c11",
+        "after": "6864836ff5b3378c25ef9a2ea899aa1f1cbddb09579d89c65b2b9959c853e8ac"
+      }
+    },
+    "patch": "calloop-0.13.0-dependencies.patch"
+  },
+  "gio-0.18.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "baf02d49e921042821f0d54b09038f98ee9c66eea12594c1f614099b5e1ba96f",
+        "after": "16c091e457d7598ab57995cce4468eeadb6e30c5591c2ea8746917098ea2cdc0"
+      }
+    },
+    "patch": "gio-0.18.4-dependencies.patch"
+  },
+  "glib-0.18.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132",
+        "after": "d7be99462d48ba5cf76d2de55f6f9f51ab2ea23c1352a3a0cc201e210adc4e22"
+      }
+    },
+    "patch": "glib-0.18.5-dependencies.patch"
+  },
+  "ndk-0.9.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e2fd0c3c8be9826bfc4a52735e948e38588621edb3df9314ca60e819080e9835",
+        "after": "1836bd33829ae704cd328962d67578eebfd5fb31ab84014ad3bbee9bd7a1ee9d"
+      }
+    },
+    "patch": "ndk-0.9.0-dependencies.patch"
+  },
+  "smithay-client-toolkit-0.19.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "171f33e042612d0dfd1b07c2d12843951a8e21e685e5ee436537aa648cd0ff34",
+        "after": "a299c7cb14e6194b2733819f8dd52e56da7e04cd0339726fdbefc579e26bbf12"
+      }
+    },
+    "patch": "smithay-client-toolkit-0.19.2-dependencies.patch"
+  },
+  "sysctl-0.6.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d938225cb9fd2de0ce7b782e93d7cf7581b8414f83576a081d5f2179e0ccffbe",
+        "after": "b0fa0a664e059937d4bb86bd4506ba9d7dc8770827484309ca4ed2c56c3afbdf"
+      }
+    },
+    "patch": "sysctl-0.6.0-dependencies.patch"
+  },
+  "wgpu-sync-31.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3d386c9b36abfb4425afb1762f88676f4048da464ed6db59f08247925c8ee55f",
+        "after": "d75a8dd25e6bf589ee8500cad61b30b8658cacce8e634638978b55caba35ee9d"
+      }
+    },
+    "patch": "wgpu-sync-31.0.1-dependencies.patch"
+  },
+  "i18n-config-0.4.8": {
+    "files": {
+      "Cargo.toml": {
+        "before": "529a33a471dd8d4c8f0b83e9678822f78d06eadf8a815734cdf6e2206065d463",
+        "after": "18b7180f949d79e7ac76c6f33c22be83f1d9ee7921ecadd8d8d19e0904e6cfb3"
+      }
+    },
+    "patch": "i18n-config-0.4.8-dependencies.patch"
+  },
+  "i18n-embed-0.16.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a091bcc66932620db01d2cacd606cc592384f3b37de05702547e84bdc2495730",
+        "after": "7234f5d8d079bb15e9fca9197b53a33aa7f63c3629591eae1c1bd9500aaa218f"
+      }
+    },
+    "patch": "i18n-embed-0.16.0-dependencies.patch"
+  },
+  "referencing-0.49.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "b9f6fbaa0a03fb3371daadc4d756c32a1790d2d1922c98b55d7679e1a6c20750",
+        "after": "9bb4db830e374fe7f6a3d3e3247183ee119fea028cc4bc492259a10c94306fc5"
+      }
+    },
+    "patch": "referencing-0.49.9-dependencies.patch"
+  },
+  "referencing-0.66.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a1ba914ef42f437686f85f75ee99cd1f372b1402ea0f5c84ceeabe29ee523b28",
+        "after": "1b209c492fe6191392a632bd0da9ee0c178e6f57904e61a80fe763b98eca4e26"
+      }
+    },
+    "patch": "referencing-0.66.1-dependencies.patch"
+  },
+  "serde-reflection-0.7.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "c3449e65bc126b48d0badef6f069fee3b1c79f839538b0d31c0aa49c71384a0b",
+        "after": "dd17a5dbc52fe2e050e5c96a97a8fd14d779eafab8e4fbea63b95734f48711d4"
+      }
+    },
+    "patch": "serde-reflection-0.7.0-dependencies.patch"
+  },
+  "serial_test-4.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bca174a058374d52f1f952bf42940072d7b62d3f16110a6410d3a915f8c5f0af",
+        "after": "ff44be7a11965e03bb3d3fc583f181166f362b4ebe6f1fbc1d117fd158ab9f0c"
+      }
+    },
+    "patch": "serial_test-4.0.1-dependencies.patch"
+  },
+  "wasmtimer-0.4.6": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a5328fc9c231041fd6988e814469c8ecdc331ee3fd651263a4993f4ff24d5a60",
+        "after": "f89bb3e1793fa77a78da456fccd108f16c44ed26eeb5a856001d007a36044c43"
+      }
+    },
+    "patch": "wasmtimer-0.4.6-dependencies.patch"
+  },
+  "candle-core-0.11.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "21c8c9f0801fa67c559dc96334f4b479240f4e8225542b09df5b591e2080c472",
+        "after": "7874d13b30e1a1d956b6d1af1ed310fcbe0830e0ec0714468401a8c09be05fa7"
+      }
+    },
+    "patch": "candle-core-0.11.1-dependencies.patch"
+  },
+  "jni-0.21.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "2fda05f58a29d6d9adc0cf69e1b313f3a25ab7d403d89bb05ca9eed48fd243dc",
+        "after": "ce75e2f624a087f6e1c733134a416747ffafdff7d920c654de638335c4471139"
+      }
+    },
+    "patch": "jni-0.21.1-dependencies.patch"
+  },
+  "ratex-lexer-0.1.16": {
+    "files": {
+      "Cargo.toml": {
+        "before": "285baacfa93a78895cc6762f8dce3d33b93690df0312198a1e22d7b9ce379559",
+        "after": "18012e8a30d10d46b1df7a245c1c47cef77a3c3062aeea21555e1ed6d4708240"
+      }
+    },
+    "patch": "ratex-lexer-0.1.16-dependencies.patch"
+  },
+  "ratex-parser-0.1.16": {
+    "files": {
+      "Cargo.toml": {
+        "before": "b58928b2e116c8b29f71968315dd6e0e8cd6694b84fd41b4769f21f33581c401",
+        "after": "fc4be04564800aae70dafb02d35fd0367294483f9d279a3128bd7f5cdbe8652c"
+      }
+    },
+    "patch": "ratex-parser-0.1.16-dependencies.patch"
+  },
+  "dhat-0.3.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "209395cac9c63d42d67369d6e67efbe581a80d8f8a6d6d5e4d7ddb3c612a2442",
+        "after": "6dbfad9ba95e04f13f8960d1ca964ee80002ab80d92b80fc35ca20a7b880cc28"
+      }
+    },
+    "patch": "dhat-0.3.3-dependencies.patch"
+  },
+  "sysctl-0.5.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ea70225936a67be9a53c34030dd096a16ce6888d7446411014350fb808681845",
+        "after": "c0f3ade5b237dd9e5f18b6b976e63033ba601a3e9a3a8262bffca29dbd93f576"
+      }
+    },
+    "patch": "sysctl-0.5.5-dependencies.patch"
+  },
+  "async-imap-0.12.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "20615da76bfb2d42c46e38c4860bdcbc8ffd396ba7d16896e13093161ed5788a",
+        "after": "a729dc21e931f15b324e027e9ac66c27f0e4ffb0fa4d5348e66be1b39c72767b"
+      }
+    },
+    "patch": "async-imap-0.12.0-dependencies.patch"
+  },
+  "hickory-resolver-0.26.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d42b48e4eb43d399801615cfc2f0d64ebf39be8ae3efa8d0a4951609fca9ad48",
+        "after": "574f28fc76f7d9560e559adea004d57021deec8f7c55b1cae93f8fe9320018d7"
+      }
+    },
+    "patch": "hickory-resolver-0.26.4-dependencies.patch"
+  },
+  "moka-0.12.16": {
+    "files": {
+      "Cargo.toml": {
+        "before": "2821ad823ad61dc16eabbb6a0e3be7b5cca037cc92f85f893390bb14fd728c3f",
+        "after": "dfb6d3fb73e0b20dea438b9f075eabf857d4462a5b029f608e4ce7e96dbddd60"
+      }
+    },
+    "patch": "moka-0.12.16-dependencies.patch"
   }
 }

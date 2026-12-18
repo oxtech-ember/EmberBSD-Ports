@@ -44,6 +44,11 @@ DISTINFO_FILE=	../../editors/wordcraft/artcraft.distinfo
 .include "../../mk/bsd.prefs.mk"
 
 DESKTOP_WGPU_MANIFESTS+=	../egui-*/Cargo.toml ../craft-libs-*/Cargo.toml
+SUBST_CLASSES+=		egui-lock
+SUBST_STAGE.egui-lock=	post-patch
+SUBST_FILES.egui-lock=	../egui-*/Cargo.toml
+SUBST_SED.egui-lock=	-e '/^parking_lot = /s/"0\.12\.5"/"0.13.0"/'
+
 DESKTOP_GIT_PATCHES=	egui-* egui-wgpu31 egui-* epaint ${ARTCRAFT_GIT_PATCHES}
 .if ${ARTCRAFT_NAME} == "designcraft"
 DESKTOP_GIT_PATCHES+=	egui-* epaint-basic
