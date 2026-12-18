@@ -3,6 +3,7 @@
 
 DISTNAME=	OpenCADStudio-2026.51
 PKGNAME=	opencadstudio-2026.51.0
+PKGREVISION=	1
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITHUB:=HakanSeven12/}
 GITHUB_PROJECT=	OpenCADStudio
@@ -19,8 +20,8 @@ USE_TOOLS+=	pkg-config
 DISTFILES=	${DEFAULT_DISTFILES}
 .include "cargo-depends.mk"
 
-EMBER_CARGO_PATCH_CRATES=	softbuffer-0.4.8 cavalier_contours-0.9.0 cosmic-text-0.19.0 meshopt-0.7.0 printpdf-0.13.2
-EMBER_CARGO_PATCH_CRATES+=	fontdb-0.24.0
+EMBER_CARGO_PATCH_CRATES=	softbuffer-0.4.8 cavalier_contours-0.9.0 cosmic-text-0.19.0 meshopt-0.7.0 printpdf-0.13.4
+EMBER_CARGO_PATCH_CRATES+=	fontdb-0.24.0 hayro-interpret-0.10.0 hayro-jpeg2000-0.6.0
 # The text shaper needs a default face before the first frame.
 DEPENDS+=	fontconfig>=2.18.4:../../fonts/fontconfig
 DEPENDS+=	dejavu-ttf>=2.37:../../fonts/dejavu-ttf
@@ -42,10 +43,11 @@ SUBST_FILES.web-sys=	Cargo.toml ../iced-*/Cargo.toml \
 		crates/ocs_prefs/Cargo.toml crates/ocs_render/Cargo.toml
 SUBST_SED.web-sys=	-e 's/"=0\.3\.85"/"0.3.107"/'
 
-SUBST_CLASSES+=		drawing-sha2
-SUBST_STAGE.drawing-sha2=	post-patch
-SUBST_FILES.drawing-sha2=	../open-bim-drawing-*/crates/bim-drawing-ifc/Cargo.toml
-SUBST_SED.drawing-sha2=	-e '/^sha2 = /s/"=0\.11\.1"/"=0.11.3"/'
+SUBST_CLASSES+=		drawing-crates
+SUBST_STAGE.drawing-crates=	post-patch
+SUBST_FILES.drawing-crates=	../open-bim-drawing-*/crates/bim-drawing-ifc/Cargo.toml
+SUBST_SED.drawing-crates=	-e '/^ifc-lite-.* = /s/"=30\.0\.0"/"=35.0.0"/' \
+				-e '/^sha2 = /s/"=0\.11\.1"/"=0.11.3"/'
 
 SUBST_CLASSES+=		drawing-formats
 SUBST_STAGE.drawing-formats=	post-patch

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -183,7 +183,7 @@
+ optional = true
+ 
+ [dependencies.moxcms]
+-version = "0.8.0"
++version = "0.9.3"
+ 
+ [dependencies.mp4parse]
+ version = "0.17.0"

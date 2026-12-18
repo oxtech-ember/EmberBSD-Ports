@@ -3,6 +3,7 @@
 
 ARTCRAFT_NAME=		lightcraft
 ARTCRAFT_VERSION=	0.23.0
+PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-13
 CATEGORIES=		graphics
 COMMENT=		RAW photo processor and image editor

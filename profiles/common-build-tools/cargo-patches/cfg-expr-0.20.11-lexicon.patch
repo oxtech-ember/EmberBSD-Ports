@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -64,7 +64,7 @@
+ version = "1.15"
+ 
+ [dependencies.target-lexicon]
+-version = "=0.13.5"
++version = "=0.13.6"
+ optional = true
+ 
+ [dev-dependencies.similar-asserts]

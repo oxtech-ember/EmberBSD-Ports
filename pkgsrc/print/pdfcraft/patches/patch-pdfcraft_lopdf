@@ -1,0 +1,90 @@
+$NetBSD$
+
+Use the registry inspector with the PdfCraft object limits. Keep real numbers as f64.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -105,7 +105,7 @@
+ # pdf
+ hayro = "0.7.1"
+ hayro-syntax = "0.7.2"
+-lopdf = "0.45"
++lopdf = "0.48"
+ # zlib-rs: miniz_oxide took about 1.7 µs for every fixed-Huffman block, empty or not
+ # (`pdfcraft_filters::FLATE_READ_WORK`). Other dependencies still build flate2's default
+ # miniz_oxide backend; flate2 prefers zlib-rs when both are built, as the Windows build already did
+@@ -205,7 +205,6 @@
+ egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "f5025284445ea19c35f746d96fc0b75468b3f560" }
+ egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "f5025284445ea19c35f746d96fc0b75468b3f560" }
+ winit = { git = "https://github.com/storytold/winit.git", rev = "0dfcec0eb62fda5904137a63a6dd0c3d83295f45" }
+-lopdf = { path = "vendor/lopdf" }
+ vello_common = { path = "vendor/vello_common" }
+ vello_cpu = { path = "vendor/vello_cpu" }
+ 
+--- xtask/Cargo.toml
++++ xtask/Cargo.toml
+@@ -12,7 +12,7 @@
+ pdfcraft-oracle = { workspace = true }
+ pdfcraft-cos = { workspace = true }
+ anyhow = "1"
+-lopdf = "0.45"
++lopdf = "0.48"
+ craft-image-codecs = { workspace = true }
+ serde_json = "1"
+ serde = { version = "1", features = ["derive"] }
+--- xtask/src/pdf_deps.rs
++++ xtask/src/pdf_deps.rs
+@@ -26,12 +26,12 @@
+         return Err(format!("cargo metadata: {}", String::from_utf8_lossy(&output.stderr)));
+     }
+     let metadata: Value = serde_json::from_slice(&output.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
+-    validate(root, &metadata)?;
+-    println!("PDF reader: craft-pdf and Hayro packages pinned to {SHARED_REV}; local lopdf inspector retained");
++    validate(&metadata)?;
++    println!("PDF reader: craft-pdf and Hayro packages pinned to {SHARED_REV}; registry lopdf inspector");
+     Ok(())
+ }
+ 
+-fn validate(root: &Path, metadata: &Value) -> Result<(), String> {
++fn validate(metadata: &Value) -> Result<(), String> {
+     let packages = metadata.get("packages").and_then(Value::as_array).ok_or("cargo metadata has no packages")?;
+     let one_package = |name: &str| -> Result<&Value, String> {
+         let matches: Vec<_> = packages.iter().filter(|p| p.get("name").and_then(Value::as_str) == Some(name)).collect();
+@@ -48,12 +48,10 @@
+         }
+     }
+     let inspector = one_package("lopdf")?;
+-    let manifest = root.join("vendor/lopdf/Cargo.toml");
+-    if inspector.get("version").and_then(Value::as_str) != Some("0.45.0")
+-        || inspector.get("source") != Some(&Value::Null)
+-        || inspector.get("manifest_path").and_then(Value::as_str).map(Path::new) != Some(manifest.as_path())
++    if inspector.get("version").and_then(Value::as_str) != Some("0.48.0")
++        || !inspector.get("source").and_then(Value::as_str).is_some_and(|source| source.starts_with("registry+"))
+     {
+-        return Err("lopdf: expected the existing local vendor/lopdf inspector at version 0.45.0".into());
++        return Err("lopdf: expected the registry inspector at version 0.48.0".into());
+     }
+     let nodes = metadata.get("resolve").and_then(|r| r.get("nodes")).and_then(Value::as_array).ok_or("cargo metadata has no resolved nodes")?;
+     let shared_id = one_package("craft-pdf")?.get("id").and_then(Value::as_str).ok_or("craft-pdf has no package id")?;
+--- xtask/src/demo_pdf/postprocess.rs
++++ xtask/src/demo_pdf/postprocess.rs
+@@ -477,7 +477,7 @@
+         .and_then(Object::as_str)
+         .map(|s| String::from_utf8_lossy(s).into_owned())
+         .unwrap_or_else(|_| "Chrome".into());
+-    format!("{chrome}; lopdf 0.45 via pdfcraft xtask")
++    format!("{chrome}; lopdf 0.48 via pdfcraft xtask")
+ }
+ 
+ fn info_dict(producer: &str, now: &Stamp) -> Dictionary {
+--- crates/render/src/structure.rs
++++ crates/render/src/structure.rs
+@@ -222,7 +222,7 @@
+         CosObject::Null => Object::Null,
+         CosObject::Bool(value) => Object::Boolean(*value),
+         CosObject::Int(value) => Object::Integer(*value),
+-        CosObject::Real(value) => Object::Real(*value as f32),
++        CosObject::Real(value) => Object::Real(*value),
+         CosObject::Name(value) => Object::Name(value.clone()),
+         CosObject::String(value) => {
+             Object::String(value.bytes.clone(), if value.hex { lopdf::StringFormat::Hexadecimal } else { lopdf::StringFormat::Literal })

@@ -1,6 +1,6 @@
 $NetBSD$
 
-Adapt ZIP entry name decoding and iterator errors for zip 9.9.0.
+Adapt ZIP entry name decoding and iterator errors for zip 9.
 
 --- apps/deckcraft-cli/tests/it/damaged.rs
 +++ apps/deckcraft-cli/tests/it/damaged.rs

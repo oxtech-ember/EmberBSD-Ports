@@ -5,6 +5,14 @@
 .if defined(DESKTOP_WGPU_MANIFESTS)
 EMBER_CARGO_PATCH_SET=	yes
 EMBER_CARGO_PATCH_CRATES+=	x11rb-0.14.0 arboard-3.7.0
+EMBER_CARGO_PATCH_CRATES+=	image-0.25.10 wayland-scanner-0.31.11
+.endif
+# Apply adapters only when this application selects both sides of the API.
+.if !empty(CARGO_CRATE_DEPENDS:Mtarget-lexicon-0.13.6)
+EMBER_CARGO_PATCH_CRATES+=	cfg-expr-0.20.11
+.endif
+.if !empty(CARGO_CRATE_DEPENDS:Mxcb-1.7.1) && !empty(CARGO_CRATE_DEPENDS:Mquick-xml-0.42.0)
+EMBER_CARGO_PATCH_CRATES+=	xcb-1.7.1
 .endif
 .include "../../lang/rust/emberbsd-cargo.mk"
 

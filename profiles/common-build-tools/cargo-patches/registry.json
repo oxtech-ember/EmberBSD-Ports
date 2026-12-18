@@ -909,15 +909,139 @@
     },
     "patch": "ksni-0.3.9-zbus.patch"
   },
-  "printpdf-0.13.2": {
+  "rustix-1.1.6": {
+    "files": {
+      "src/clockid.rs": {
+        "before": "d277107e621f60e8daad25fe3aa62cd797499a3b3ab300f8d58bb74ea6c46e47",
+        "after": "3cf48cbeb435d095578a3211debf938204104666401fb3df062e716ec8adae99"
+      }
+    },
+    "patch": "rustix-1.1.6-netbsd-cpu-clocks.patch"
+  },
+  "fontdb-0.24.0": {
+    "files": {
+      "src/lib.rs": {
+        "before": "da0fe96aa5244ada27b0ea37171ba7e8d29be00f3d2fad5e5643665ee8ca9cac",
+        "after": "8bebe3a5664f8de202c184e3ba456021a1887761dc0aff914d781c6893e5cc7f"
+      }
+    },
+    "patch": "fontdb-0.24.0-fontconfig.patch"
+  },
+  "cfg-expr-0.20.11": {
     "files": {
       "Cargo.toml": {
-        "before": "e1bc4acc64f76ffef32f978243af3ffa99b35e572979fbe6430cc77bd5ebc092",
-        "after": "6ca5fb734cc064bbe5b6720be072061982d7df4f26113a69e400fc7c99b81c82"
+        "before": "7da18fb38cc57436401de72363acaf3b9abcd5fec1db70766d54b0b111655c5e",
+        "after": "43bc28b5ea4367552c12c31b22b11671dd88198889ab985dfc79693f9fc773e7"
+      }
+    },
+    "patch": "cfg-expr-0.20.11-lexicon.patch"
+  },
+  "ews-0.2.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "9340fd36da4a67e0082407150457411a948b7bcd4f914e8a1fd491880f1e9180",
+        "after": "50564c91e31b618504dea9b2798da1091bf917e8bf933443961c2013e6ad5a9e"
+      }
+    },
+    "patch": "ews-0.2.0-xml.patch"
+  },
+  "xml_struct-1.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8446a8306992e0793d03bac81462dc42bb04a16c97762eef22c01ec30efaae21",
+        "after": "bc9e00c034067a133cc5179ecab077cc1db71a2e2809cfe1c5ff1b656e0c3b1e"
+      }
+    },
+    "patch": "xml_struct-1.0.1-xml.patch"
+  },
+  "wayland-scanner-0.31.11": {
+    "files": {
+      "Cargo.toml": {
+        "before": "013f4b3178d50703f46109d517d86f89998f33c515ab2dd2482792d18e3c8f13",
+        "after": "db9dbaf989fcc2b3f08ca01e547d12ee1bcd461b5c33b4b665b562e172f97278"
+      },
+      "src/parse.rs": {
+        "before": "add4ee3bfcadcc4f4469b5f8b8a833370cd962e147ed629fd4dc515f5c1e0b17",
+        "after": "ed658cf526f4e584b491fd5924b1e172712a57991fca3f0c42fb79385e9ffaf3"
+      }
+    },
+    "patch": "wayland-scanner-0.31.11-xml.patch"
+  },
+  "xcb-1.7.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "7a030b5327484e0e8e3aa53f8076fa76b07c06dec20f02f33280c132b4fefdc7",
+        "after": "6cb0258421f05702af49712a382584ecde435d0b72d11e1b40eacb5cb81bdc1b"
+      },
+      "build/parse.rs": {
+        "before": "af1be225bae13f0b13e31cb1c6a243e988d5ff731c0a41ef8880e440fc6b8b80",
+        "after": "acdfb597fb6c7953d171139413ea33364a85038c4a126e94621cca0658fe9409"
+      }
+    },
+    "patch": "xcb-1.7.1-xml.patch"
+  },
+  "hayro-interpret-0.10.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "231d8769199e6196025bf29452111337d48c43702d1ca04e682bf4707e7f857a",
+        "after": "17e4c736268ba346350c04a8d67f99335fd96bdcc0ea9ee82371898fce8dbee3"
+      }
+    },
+    "patch": "hayro-interpret-0.10.0-moxcms.patch"
+  },
+  "hayro-jpeg2000-0.3.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "c93d193001e13bde4b599012b39da2dda9b36d042e7a15c4cf6553ea68c1b782",
+        "after": "0335231514bd86e42b74b1c330adfdc372fd3a1e9366b5be408149dbf6b041e2"
+      }
+    },
+    "patch": "hayro-jpeg2000-0.3.5-moxcms.patch"
+  },
+  "hayro-jpeg2000-0.6.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "66672ce923872bfedd0755725b191ef098416d490c037bf543373945e9bf86f5",
+        "after": "766aaee799f4fa2905fe26388aa0a38b4834d635930b702f311e3278166868ae"
+      }
+    },
+    "patch": "hayro-jpeg2000-0.6.0-moxcms.patch"
+  },
+  "image-0.25.10": {
+    "files": {
+      "Cargo.toml": {
+        "before": "b45592b42e4f065d5258379bac78e2a00ab6e50bbeec265fcceeea9cf5829c26",
+        "after": "07a9f7cbb23ab8f24c09570f97dc1682d1fea338a00e9399e8359e97ce9bd0cb"
+      }
+    },
+    "patch": "image-0.25.10-moxcms.patch"
+  },
+  "serialport-4.10.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "cbf7fd24486b433dd640d1464b7d65e1f7af5c657aabb3e8569da92c754d1cc1",
+        "after": "3b5c3fd448c633194e95c3320368b2145d79365845a64f28e6819cd3e5aa4ecf"
+      },
+      "src/posix/poll.rs": {
+        "before": "1d8179cf29d04cbf1061e0e94d0864bb09eb8167b585feec9c6d4e1768c76364",
+        "after": "46fa1b49241e85ad73200c9b7427f299d0b908a3177f5c43bed26c248053cd62"
+      },
+      "src/posix/tty.rs": {
+        "before": "40d864181367a1ce90c5d96c7da12c2864c1f0005b1a662afbe7ae10ebd161f1",
+        "after": "df9c1277d2bbd14d46dfcd958f3ffd728b2aa9881d7bccc4b7638fc315f9b7ee"
+      }
+    },
+    "patch": "serialport-4.10.1-nix.patch"
+  },
+  "printpdf-0.13.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "9fa5999d6ff67744df92dffc619731f610a15cf9cf3ad09f74be6c271f460081",
+        "after": "e7bf448be7cee343afb2a07f6ed556594e9f0f2899d5801f0ee01d4ece009459"
       },
       "Cargo.toml.orig": {
-        "before": "56308c2e1dfbf979899f3a1713a60c00aa6f5641e1d0cd2a2cda87e98cad0728",
-        "after": "39931818453c0489ec1eecd1bfaa7ab06a28450c910c382166535cae173181e6"
+        "before": "085c9f382b6b18b232f884a8424ddf410342c5fe83fc1d8af8a110e80cdbfd2f",
+        "after": "3367c38c8ed5594729f98e170a4a1d79e8e3cd44d317ba4b0716d2cc0634a421"
       },
       "src/deserialize/form_xobject.rs": {
         "before": "1186c328106756852ba5ed4af2673e15cdde76645c93e6a8bf7b262b00b1bb34",
@@ -972,24 +1096,31 @@
         "after": "a20ca345d232e05442480b0692cfd0f7701d3d1b1bd5da410f1ee9b95e8551bb"
       }
     },
-    "patch": "printpdf-0.13.2-lopdf.patch"
+    "patch": "printpdf-0.13.4-lopdf.patch"
   },
-  "rustix-1.1.6": {
-    "files": {
-      "src/clockid.rs": {
-        "before": "d277107e621f60e8daad25fe3aa62cd797499a3b3ab300f8d58bb74ea6c46e47",
-        "after": "3cf48cbeb435d095578a3211debf938204104666401fb3df062e716ec8adae99"
-      }
-    },
-    "patch": "rustix-1.1.6-netbsd-cpu-clocks.patch"
-  },
-  "fontdb-0.24.0": {
+  "lopdf-0.48.0": {
     "files": {
       "src/lib.rs": {
-        "before": "da0fe96aa5244ada27b0ea37171ba7e8d29be00f3d2fad5e5643665ee8ca9cac",
-        "after": "8bebe3a5664f8de202c184e3ba456021a1887761dc0aff914d781c6893e5cc7f"
+        "before": "b710dde8c6f468e9a49190bdee6103bf48a969fea989a269a308433078a761ed",
+        "after": "11858891ea5f0b10d3378d9cc1ec49f76cd34e24de2a718d3913e4f205e8cee7"
+      },
+      "src/object_stream.rs": {
+        "before": "0d6a04fdf60eed05931e321c3360d2d92ab9a3d8e0b537bc2c01245f124c779a",
+        "after": "12446895004d83da2e66885b700a7a6271bad5b3285f3a2efc6653a7bd5aa88f"
+      },
+      "src/parser/inline_image_parser.rs": {
+        "before": "0b0b2cfc4d09bf33c582b1013c277c2200caf35a14af921ceaad9c4f5578cba7",
+        "after": "4c2c5c704acd6c84dbafd3d9114b33f13ec8d8159b0de6680c888b3b830c6068"
+      },
+      "src/parser/mod.rs": {
+        "before": "04aa4d640a6781bee013da6662b15a7ce5a9dcfd654431c22ea464cada32fab5",
+        "after": "df1107d2d4c547f12a8cec4705d29f3ee44367de26be138d1f15746617797fa0"
+      },
+      "src/reader.rs": {
+        "before": "e71490772981dd9daf02acab26d28e027dbbd8c3b2ff871e20dac76207b8d409",
+        "after": "820ac67ac70f49dd9a1b225cd6a29332ce644b728ba652c3830f8eddc1b1784f"
       }
     },
-    "patch": "fontdb-0.24.0-fontconfig.patch"
+    "patch": "lopdf-0.48.0-pdfcraft.patch"
   }
 }

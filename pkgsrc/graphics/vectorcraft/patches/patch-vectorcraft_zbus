@@ -11,7 +11,7 @@ Limit the direct D-Bus dependency to the platform that calls it.
  [target.'cfg(target_os = "linux")'.dependencies]
 +# Reads the display profile through colord (src/display_profile.rs).
 +# The async D-Bus call runs on its background reader thread.
-+zbus = { version = "=6.6.0", default-features = false, features = ["proxy", "default-rt"] }
++zbus = { version = "=6.7.0", default-features = false, features = ["proxy", "default-rt"] }
 +futures-lite = "2"
  # GNOME/Wayland needs client-side window controls without a bundled title font.
  winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita-notitle"] }

@@ -3,6 +3,7 @@
 
 ARTCRAFT_NAME=		pdfcraft
 ARTCRAFT_VERSION=	0.23.2
+PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-02
 CATEGORIES=		print
 COMMENT=		PDF editor with tools for forms and annotations
@@ -19,6 +20,7 @@ SUBST_FILES.pdf-rsa=	crates/sign/Cargo.toml \
 			../craft-libs-*/crates/pkcs7/Cargo.toml
 SUBST_SED.pdf-rsa=	-e '/^rsa = /s/"=0\.10\.0\-rc\.18"/"=0.10.0"/'
 
+EMBER_CARGO_PATCH_CRATES+=	lopdf-0.48.0
 ARTCRAFT_DEP_MANIFESTS=	crates/ocr/Cargo.toml
 ARTCRAFT_DEP_SED=	-e '/^ocrs = /s/"0\.13\.1"/"0.14.0"/' \
 			-e '/^rten[- ]/s/"0\.26\.0"/"0.28.0"/'

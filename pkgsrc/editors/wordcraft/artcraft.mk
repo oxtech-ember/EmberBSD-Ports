@@ -60,15 +60,22 @@ DESKTOP_CARGO_ARGS=	${ARTCRAFT_PROGRAMS:@p@-p ${p}@}
 SUBST_CLASSES+=		craft-deps
 SUBST_STAGE.craft-deps=	post-patch
 SUBST_FILES.craft-deps=	../egui-*/Cargo.toml
-_CRAFT_MODULES=		ai dialogs docx metadata svg update xml
-SUBST_FILES.craft-deps+= Cargo.toml
+_CRAFT_MODULES=		ai dialogs docx metadata svg update xml affinity cms crw font-store image-codecs keymap raw testkit
+.if !empty(CARGO_CRATE_DEPENDS:Mhayro-jpeg2000-0.3.5)
+EMBER_CARGO_PATCH_CRATES+=	hayro-jpeg2000-0.3.5
+.endif
+SUBST_FILES.craft-deps+= Cargo.toml ../craft-libs-*/vendor/hayro-interpret/Cargo.toml
 .if ${ARTCRAFT_NAME} != "designcraft"
-_CRAFT_MODULES+=	platform
+_CRAFT_MODULES+=	automation platform ui-contract
 .endif
 SUBST_FILES.craft-deps+= ${_CRAFT_MODULES:@m@../craft-libs-*/crates/${m}/Cargo.toml@}
 # Keep the platform verifier. Use the AWS-LC provider from ureq 3.6
 # without adding its optional root store to craft-update.
-SUBST_SED.craft-deps=	-e '/^rfd = /s/"0\.17[.0-9]*"/"0.18"/' \
+_CRAFT_SHA2_SED=	-e '/^sha2 = /s/"0\.10[.0-9]*"/"0.11.3"/' \
+			-e '/^sha2 = /s/, features = \["std"\]//'
+SUBST_SED.craft-deps=	${_CRAFT_SHA2_SED} \
+			-e '/^\[dependencies\.moxcms\]/{n;s/"0\.8[.0-9]*"/"0.9.3"/;}' \
+			-e '/^rfd = /s/"0\.17[.0-9]*"/"0.18"/' \
 			-e '/^ureq = /s/"3\.4"/"3.6"/' \
 			-e '/^ureq = /s/"_ring"/"_aws-lc-rs"/' \
 			-e '/^image-webp = /s/"=0\.2\.4"/"=0.2.5"/' \
@@ -101,9 +108,8 @@ SUBST_SED.craft-deps+=	-e '/^vello_.* = /s/"0\.2"/"0.5.0"/' \
 SUBST_CLASSES+=		craft-app
 SUBST_STAGE.craft-app=	post-patch
 SUBST_FILES.craft-app=	${ARTCRAFT_DEP_MANIFESTS}
-SUBST_SED.craft-app=	-e '/^sha2 = /s/"0\.10"/"0.11.3"/' \
-			-e '/^sha2 = /s/, features = \["std"\]//' \
-			-e '/^zip = /s/"3"/"9.9.0"/' \
+SUBST_SED.craft-app=	${_CRAFT_SHA2_SED} \
+			-e '/^zip = /s/"3"/"9.10.0"/' \
 			${ARTCRAFT_DEP_SED:U}
 .endif
 

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -75,7 +75,7 @@
+ version = "0.13.0"
+ 
+ [dependencies.moxcms]
+-version = "0.8.1"
++version = "0.9.3"
+ features = ["in_place"]
+ 
+ [dependencies.rustc-hash]

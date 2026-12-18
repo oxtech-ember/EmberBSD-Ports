@@ -136,7 +136,17 @@ then track changes to the selected files.
 For a source update, change the dependency constraints in the application and
 its providers together. Keep shared crate patches in the registry. Use the
 same manifest changes to resolve a new lockfile with the SDK Cargo tool.
-Check the target graph with `cargo tree --target aarch64-unknown-netbsd -e normal,build`.
+Use the same Cargo configuration, packages and features as the release build.
+For AArch64, add `--target aarch64-unknown-netbsd -e normal,build --frozen` to `cargo tree`.
+Compare each selected registry version with the latest stable, non-yanked release.
+Use `cargo tree -i NAME@VERSION` with the same selection to find the consumer that pins an old API.
+Check Git forks and path overrides separately. A lockfile also lists unused platforms and test packages.
+
+PdfCraft uses the registry version of lopdf with its object and reference limits.
+Its [adapter](cargo-patches/lopdf-0.48.0-pdfcraft.patch) carries the changes from
+[PdfCraft 0.23.2](https://github.com/storytold/pdfcraft/tree/v0.23.2/vendor/lopdf).
+The original crate license applies. Open CAD Studio uses the upstream library without that adapter.
+
 Keep the release Git revisions pinned. Supply the resolved files under
 `LOCKS/NAME/Cargo.lock`, with the same case as the source archive.
 

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -63,7 +63,7 @@
+ default-features = false
+ 
+ [dependencies.moxcms]
+-version = "0.8.1"
++version = "0.9.3"
+ optional = true
+ 
+ [dev-dependencies.image]

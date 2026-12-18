@@ -3,6 +3,7 @@
 
 ARTCRAFT_NAME=		vectorcraft
 ARTCRAFT_VERSION=	0.26.0
+PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-16
 CATEGORIES=		graphics
 COMMENT=		Vector drawing application and SVG editor
@@ -12,6 +13,7 @@ ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			assets/fonts/OFL-SourceSans3.txt \
 			assets/fonts/OFL-SourceSerif4.txt
 RUST_REQ=		1.100
+EMBER_CARGO_PATCH_CRATES+=	serialport-4.10.1
 ARTCRAFT_WORKERS=	vectorcraft-plugin-worker
 
 DESKTOP_X11_MANIFESTS+=	apps/vectorcraft/Cargo.toml

@@ -1,6 +1,7 @@
 # $NetBSD$
 # Origin: Upstream contributors. EmberBSD packaging (AI-assisted).
 DISTNAME=	penguin-mail-1.1.1
+PKGREVISION=	1
 CATEGORIES=	mail
 MASTER_SITES=	${MASTER_SITE_GITHUB:=c9dev/}
 GITHUB_PROJECT=	penguin-mail
@@ -27,7 +28,8 @@ MAKE_ENV+=	GETTEXT_BIN_DIR=${TOOLS_PATH.msgfmt:H}
 MAKE_ENV+=	GLIB_COMPILE_RESOURCES=${TOOLBASE}/bin/glib-compile-resources
 
 .include "cargo-depends.mk"
-EMBER_CARGO_PATCH_CRATES+=	ksni-0.3.9
+EMBER_CARGO_PATCH_SET=	yes
+EMBER_CARGO_PATCH_CRATES+=	ksni-0.3.9 ews-0.2.0 xml_struct-1.0.1
 DESKTOP_CARGO_ARGS=	-p mailrs -p mailrs-cli
 
 APP_ID=	io.github.c9dev.PenguinMail

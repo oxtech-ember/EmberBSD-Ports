@@ -1,0 +1,420 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -278,4 +278,4 @@
+ ]
+ 
+ [build-dependencies.quick-xml]
+-version = "0.41"
++version = "0.42"
+--- a/build/parse.rs
++++ b/build/parse.rs
+@@ -76,7 +76,7 @@
+     fn next(&mut self) -> Option<Self::Item> {
+         self.buf.clear();
+         match self.xml.read_event_into(&mut self.buf) {
+-            Ok(XmlEv::Empty(ref e)) => match e.name().into_inner() {
++            Ok(XmlEv::Empty(ref e)) => match e.name().into_inner().as_bytes() {
+                 b"typedef" => {
+                     let names: [&[u8]; 2] = [b"oldname", b"newname"];
+                     let mut vals: [Option<String>; 2] = [None, None];
+@@ -163,7 +163,7 @@
+                     str::from_utf8(name).unwrap()
+                 )))),
+             },
+-            Ok(XmlEv::Start(ref e)) => match e.name().into_inner() {
++            Ok(XmlEv::Start(ref e)) => match e.name().into_inner().as_bytes() {
+                 b"xcb" => {
+                     let names: [&[u8]; 5] = [
+                         b"header",
+@@ -321,7 +321,7 @@
+     fn expect_text(&mut self) -> Result<String> {
+         match self.xml.read_event_into(&mut self.buf)? {
+             XmlEv::Text(e) => text_content(e),
+-            XmlEv::CData(e) => Ok(str::from_utf8(&e)?.into()),
++            XmlEv::CData(e) => Ok(e.into_inner().into_owned()),
+             ev => Err(Error::Parse(format!("expected text, found {:?}", ev))),
+         }
+     }
+@@ -329,14 +329,14 @@
+     fn expect_text_trim(&mut self, close_tag: &[u8]) -> Result<String> {
+         let txt = match self.xml.read_event_into(&mut self.buf)? {
+             XmlEv::Text(e) => text_content(e).map(String::into_bytes)?,
+-            XmlEv::CData(e) => Vec::from(e.into_inner()),
++            XmlEv::CData(e) => e.into_inner().into_owned().into_bytes(),
+             XmlEv::End(e) => {
+-                if e.name().0 == close_tag {
++                if e.name().0.as_bytes() == close_tag {
+                     return Ok(String::new());
+                 } else {
+                     return Err(Error::Parse(format!(
+                         "expected text, found </{}>",
+-                        str::from_utf8(e.name().0).unwrap()
++                        str::from_utf8(e.name().0.as_bytes()).unwrap()
+                     )));
+                 }
+             }
+@@ -346,7 +346,7 @@
+         if !close_tag.is_empty() {
+             match self.xml.read_event_into(&mut self.buf)? {
+                 XmlEv::End(e) => {
+-                    if e.name().0 == close_tag {
++                    if e.name().0.as_bytes() == close_tag {
+                         return Ok(txt);
+                     }
+                     Err(Error::Parse(format!(
+@@ -367,7 +367,7 @@
+ 
+     fn expect_start(&mut self) -> Result<Vec<u8>> {
+         match self.xml.read_event_into(&mut self.buf)? {
+-            XmlEv::Start(e) | XmlEv::Empty(e) => Ok(Vec::from(e.name().0)),
++            XmlEv::Start(e) | XmlEv::Empty(e) => Ok(Vec::from(e.name().0.as_bytes())),
+             ev => Err(Error::Parse(format!("expected start tag, found {:?}", ev))),
+         }
+     }
+@@ -376,13 +376,13 @@
+         loop {
+             match self.xml.read_event_into(&mut self.buf)? {
+                 XmlEv::End(e) => {
+-                    if e.name().0 == tag {
++                    if e.name().0.as_bytes() == tag {
+                         return Ok(());
+                     } else {
+                         return Err(Error::Parse(format!(
+                             "expected </{}>, got </{}>",
+                             str::from_utf8(tag).unwrap(),
+-                            str::from_utf8(e.name().0)?
++                            str::from_utf8(e.name().0.as_bytes())?
+                         )));
+                     }
+                 }
+@@ -415,7 +415,7 @@
+ 
+         loop {
+             match self.xml.read_event_into(&mut self.buf)? {
+-                XmlEv::Start(ref e) => match e.name().0 {
++                XmlEv::Start(ref e) => match e.name().0.as_bytes() {
+                     b"brief" => {
+                         brief = Some(self.expect_text_trim(b"brief")?);
+                     }
+@@ -443,7 +443,7 @@
+                     _ => {}
+                 },
+                 XmlEv::Empty(ref e) => {
+-                    if e.name().0 == b"field" {
++                    if e.name().0.as_bytes() == b"field" {
+                         let name = expect_attribute(e.attributes(), b"name")?;
+                         fields.push(DocField {
+                             name,
+@@ -454,7 +454,7 @@
+                 XmlEv::Text(_) | XmlEv::CData(_) => {
+                     return Err(Error::Parse("Unexpected doc text out of element".into()));
+                 }
+-                XmlEv::End(ref e) if e.name().0 == b"doc" => {
++                XmlEv::End(ref e) if e.name().0.as_bytes() == b"doc" => {
+                     break;
+                 }
+                 _ => {}
+@@ -539,7 +539,7 @@
+                 let e = e.to_owned();
+                 Ok(Some(self.parse_expr_content(
+                     e.attributes(),
+-                    e.name().0,
++                    e.name().0.as_bytes(),
+                     false,
+                 )?))
+             }
+@@ -547,18 +547,18 @@
+                 let e = e.to_owned();
+                 Ok(Some(self.parse_expr_content(
+                     e.attributes(),
+-                    e.name().0,
++                    e.name().0.as_bytes(),
+                     true,
+                 )?))
+             }
+             XmlEv::Comment(_) => self.parse_expr(empty_end_tag), // in case of comment, we just parse the next one
+             XmlEv::End(e) => {
+-                if e.name().0 == empty_end_tag {
++                if e.name().0.as_bytes() == empty_end_tag {
+                     Ok(None)
+                 } else {
+                     Err(Error::Parse(format!(
+                         "Unexpected </{}> while parsing expression",
+-                        str::from_utf8(e.name().0).unwrap()
++                        str::from_utf8(e.name().0.as_bytes()).unwrap()
+                     )))
+                 }
+             }
+@@ -580,7 +580,7 @@
+ 
+         loop {
+             match self.xml.read_event_into(&mut self.buf)? {
+-                XmlEv::Start(ref e) => match e.name().0 {
++                XmlEv::Start(ref e) => match e.name().0.as_bytes() {
+                     b"type" => {
+                         let typ = self.expect_text_trim(b"type")?;
+                         xidtypes.push(typ);
+@@ -592,7 +592,7 @@
+                         )));
+                     }
+                 },
+-                XmlEv::End(ref e) => match e.name().0 {
++                XmlEv::End(ref e) => match e.name().0.as_bytes() {
+                     b"xidunion" => break,
+                     _ => unreachable!(),
+                 },
+@@ -614,7 +614,7 @@
+ 
+         loop {
+             match self.xml.read_event_into(&mut self.buf)? {
+-                XmlEv::Empty(ref e) | XmlEv::Start(ref e) => match e.name().0 {
++                XmlEv::Empty(ref e) | XmlEv::Start(ref e) => match e.name().0.as_bytes() {
+                     b"item" => {
+                         let name = expect_attribute(e.attributes(), b"name")?;
+                         let (tag, value) = self.expect_text_element()?;
+@@ -650,7 +650,7 @@
+                         )));
+                     }
+                 },
+-                XmlEv::End(ref e) => match e.name().0 {
++                XmlEv::End(ref e) => match e.name().0.as_bytes() {
+                     b"enum" => break,
+                     b"item" => continue,
+                     tag => {
+@@ -672,7 +672,7 @@
+ 
+     fn parse_field_content(&mut self, e: &BytesStart, empty_tag: bool) -> Result<Option<Field>> {
+         if empty_tag {
+-            match e.name().0 {
++            match e.name().0.as_bytes() {
+                 b"required_start_align" => {
+                     // this is meant for checking if padding is correct in the  XML
+                     // we simply ignore this in the rust bindings
+@@ -687,27 +687,27 @@
+                     let mut altmask = None;
+                     for attr in e.attributes() {
+                         match attr {
+-                            Ok(attr) if attr.key.0 == b"type" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"type" => {
+                                 r#type = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"name" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"name" => {
+                                 name = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"enum" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"enum" => {
+                                 r#enum = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"mask" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"mask" => {
+                                 mask = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"altenum" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"altenum" => {
+                                 altenum = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"altmask" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"altmask" => {
+                                 altmask = Some(attr_value(&attr).unwrap());
+                             }
+                             Ok(attr) => unreachable!(
+                                 "field attribute {}",
+-                                str::from_utf8(attr.key.0).unwrap()
++                                str::from_utf8(attr.key.0.as_bytes()).unwrap()
+                             ),
+                             Err(err) => return Err(quick_xml::Error::InvalidAttr(err).into()),
+                         }
+@@ -756,21 +756,21 @@
+                     let mut mask = None;
+                     for attr in e.attributes() {
+                         match attr {
+-                            Ok(attr) if attr.key.0 == b"type" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"type" => {
+                                 r#type = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"name" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"name" => {
+                                 name = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"enum" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"enum" => {
+                                 r#enum = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"mask" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"mask" => {
+                                 mask = Some(attr_value(&attr).unwrap());
+                             }
+                             Ok(attr) => unreachable!(
+                                 "field attribute {}",
+-                                str::from_utf8(attr.key.0).unwrap()
++                                str::from_utf8(attr.key.0.as_bytes()).unwrap()
+                             ),
+                             Err(err) => return Err(quick_xml::Error::InvalidAttr(err).into()),
+                         }
+@@ -818,7 +818,7 @@
+                 ))),
+             }
+         } else {
+-            match e.name().0 {
++            match e.name().0.as_bytes() {
+                 b"list" => {
+                     let mut r#type = None;
+                     let mut name = None;
+@@ -826,21 +826,21 @@
+                     let mut mask = None;
+                     for attr in e.attributes() {
+                         match attr {
+-                            Ok(attr) if attr.key.0 == b"type" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"type" => {
+                                 r#type = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"name" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"name" => {
+                                 name = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"enum" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"enum" => {
+                                 r#enum = Some(attr_value(&attr).unwrap());
+                             }
+-                            Ok(attr) if attr.key.0 == b"mask" => {
++                            Ok(attr) if attr.key.0.as_bytes() == b"mask" => {
+                                 mask = Some(attr_value(&attr).unwrap());
+                             }
+                             Ok(attr) => unreachable!(
+                                 "field attribute {}",
+-                                str::from_utf8(attr.key.0).unwrap()
++                                str::from_utf8(attr.key.0.as_bytes()).unwrap()
+                             ),
+                             Err(err) => return Err(quick_xml::Error::InvalidAttr(err).into()),
+                         }
+@@ -876,7 +876,7 @@
+                     if let (Some(typ), Some(name)) = (typ, nam) {
+                         let expr = self.parse_expr(b"")?.unwrap();
+                         self.xml.read_to_end_into(
+-                            quick_xml::name::QName(b"exprfield"),
++                            quick_xml::name::QName("exprfield"),
+                             &mut self.buf,
+                         )?;
+                         Ok(Some(Field::Expr { name, typ, expr }))
+@@ -913,7 +913,7 @@
+                         fields.push(f);
+                     }
+                 }
+-                XmlEv::Start(ref e) => match e.name().0 {
++                XmlEv::Start(ref e) => match e.name().0.as_bytes() {
+                     b"list" | b"exprfield" | b"switch" => {
+                         let e = e.to_owned();
+                         let f = self.parse_field_content(&e, false)?;
+@@ -938,7 +938,7 @@
+                     }
+                 },
+                 XmlEv::End(ref e) => {
+-                    if e.name().0 == end_tag {
++                    if e.name().0.as_bytes() == end_tag {
+                         break;
+                     }
+                 }
+@@ -984,7 +984,7 @@
+             }
+             _ => Err(Error::Parse(format!(
+                 "<{}> without name or number",
+-                str::from_utf8(start.name().0)?
++                str::from_utf8(start.name().0.as_bytes())?
+             ))),
+         }
+     }
+@@ -995,7 +995,7 @@
+ 
+         loop {
+             match self.xml.read_event_into(&mut self.buf)? {
+-                XmlEv::Empty(ref e) if e.name().0 == b"allowed" => {
++                XmlEv::Empty(ref e) if e.name().0.as_bytes() == b"allowed" => {
+                     let names: [&[u8]; 4] = [b"extension", b"xge", b"opcode-min", b"opcode-max"];
+                     let mut vals: [Option<String>; 4] = [None, None, None, None];
+                     get_attributes(e.attributes(), &names, &mut vals)?;
+@@ -1022,7 +1022,7 @@
+                         }
+                     }
+                 }
+-                XmlEv::End(ref e) if e.name().0 == b"eventstruct" => {
++                XmlEv::End(ref e) if e.name().0.as_bytes() == b"eventstruct" => {
+                     break;
+                 }
+                 XmlEv::Comment(..) => {}
+@@ -1079,8 +1079,8 @@
+             match self.xml.read_event_into(&mut self.buf)? {
+                 XmlEv::Start(ref e) => {
+                     let e = e.to_owned();
+-                    if is_expr_tag(e.name().0) {
+-                        let expr = self.parse_expr_content(e.attributes(), e.name().0, false)?;
++                    if is_expr_tag(e.name().0.as_bytes()) {
++                        let expr = self.parse_expr_content(e.attributes(), e.name().0.as_bytes(), false)?;
+                         exprs.push(expr);
+                     } else {
+                         let field = self.parse_field_content(&e, false)?;
+@@ -1091,8 +1091,8 @@
+                 }
+                 XmlEv::Empty(ref e) => {
+                     let e = e.to_owned();
+-                    if is_expr_tag(e.name().0) {
+-                        let expr = self.parse_expr_content(e.attributes(), e.name().0, true)?;
++                    if is_expr_tag(e.name().0.as_bytes()) {
++                        let expr = self.parse_expr_content(e.attributes(), e.name().0.as_bytes(), true)?;
+                         exprs.push(expr);
+                     } else {
+                         let field = self.parse_field_content(&e, true)?;
+@@ -1103,7 +1103,7 @@
+                 }
+                 XmlEv::Comment(_) => {}
+                 XmlEv::End(ref e) => {
+-                    if e.name().0 == end_tag {
++                    if e.name().0.as_bytes() == end_tag {
+                         break;
+                     }
+                 }
+@@ -1136,7 +1136,7 @@
+                     let mut vals: [Option<String>; 1] = [None];
+                     get_attributes(e.attributes(), &names, &mut vals)?;
+                     let [name] = vals;
+-                    match e.name().0 {
++                    match e.name().0.as_bytes() {
+                         b"bitcase" => {
+                             cases.push(self.parse_switch_case(name, b"bitcase")?);
+                         }
+@@ -1151,7 +1151,7 @@
+                         }
+                     }
+                 }
+-                XmlEv::End(ref e) if e.name().0 == b"switch" => {
++                XmlEv::End(ref e) if e.name().0.as_bytes() == b"switch" => {
+                     break;
+                 }
+                 _ => {}
+@@ -1205,7 +1205,7 @@
+ }
+ 
+ fn text_content(text: BytesText<'_>) -> Result<String> {
+-    let decoded = text.xml10_content().map_err(quick_xml::Error::from)?;
++    let decoded = text.xml10_content();
+     Ok(escape::unescape(&decoded)
+         .map_err(quick_xml::Error::from)?
+         .into_owned())
+@@ -1215,7 +1215,7 @@
+     for attr in attrs {
+         match attr {
+             Ok(attr) => {
+-                if attr.key.0 == name {
++                if attr.key.0.as_bytes() == name {
+                     return attr_value(&attr);
+                 }
+             }
+@@ -1234,7 +1234,7 @@
+         match attr {
+             Ok(attr) => {
+                 for (i, nam) in names.iter().enumerate() {
+-                    if attr.key.0 == *nam {
++                    if attr.key.0.as_bytes() == *nam {
+                         output[i] = Some(attr_value(&attr)?);
+                     }
+                 }

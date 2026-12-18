@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -41,7 +41,7 @@
+ version = "1.0.69"
+ 
+ [dependencies.quick-xml]
+-version = "0.41.0"
++version = "0.42"
+ 
+ [dependencies.thiserror]
+ version = "1.0.56"
