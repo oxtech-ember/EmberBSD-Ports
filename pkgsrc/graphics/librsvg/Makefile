@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.189 2026/09/02 19:02:46 wiz Exp $
 
-DISTNAME=	librsvg-2.63.4
-PKGREVISION=	2
+DISTNAME=	librsvg-2.63.5
 CATEGORIES=	graphics gnome
 MASTER_SITES=	${MASTER_SITE_GNOME:=sources/librsvg/${PKGVERSION_NOREV:R}/}
 EXTRACT_SUFX=	.tar.xz
@@ -90,11 +89,4 @@ EMBER_CARGO_PREFIX?=	${TOOLBASE}
 EMBER_CARGO_PATCH_SET=	yes
 .include "../../lang/rust/emberbsd-cargo-patches.mk"
 .include "../../lang/python/pyversion.mk"
-.if ${OPSYS} == "NetBSD" && (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	3
-.endif
-
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	4	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"

@@ -1,9 +1,9 @@
-<!-- EmberBSD GI dump 1
+<!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: graphics/librsvg
-package: librsvg-2.63.4
+package: librsvg-2.63.5
 program: Rsvg-2.0
-types-sha256: 6675c5756fe634ed256936e36262d1111ef3596e99d2f18ab04515448b7a129f
+types-sha256: 0958a6fa3a9ab9601603fbc76d1cdb82c1c43e97b45aacac64433722a7dac832
 dump-sha256: 144795b99b355422d0ca13d6511f091d2792a49ea7c4dfb5e25b847fe4f9ab56
 -->
 <?xml version="1.0"?>

@@ -120,7 +120,7 @@ def add_llvm_runtime_paths(command, sysroot, needed):
 
 
 def css_only(sysroot, package_prefix, work, compiler, readelf):
-    library = package_prefix / "lib/librsvg-2.so.2.63.4"
+    library = package_prefix / "lib/librsvg-2.so.2.63.5"
     header = package_prefix / "include/librsvg-2.0/librsvg/rsvg.h"
     require(library.is_file() and header.is_file(),
             "staged librsvg shared library/header is missing")
@@ -204,12 +204,12 @@ def verify_archive(archive, expected_name, installed_roots, expected_files):
 def full_consumer(sysroot, package, mime_package, source, package_prefix, work,
                   tools, compiler, readelf):
     package_names, manifest = verify_archive(
-        package, "librsvg-2.63.4nb1", [package_prefix, sysroot / "usr/pkg"],
+        package, "librsvg-2.63.5", [package_prefix, sysroot / "usr/pkg"],
         RENDERER_FILES)
     mime_names, mime_manifest = verify_archive(
         mime_package, "shared-mime-info-2.5.1", [sysroot / "usr/pkg"], MIME_FILES)
     manifest.extend(mime_manifest)
-    require("lib/librsvg-2.so.2.63.4" in package_names,
+    require("lib/librsvg-2.so.2.63.5" in package_names,
             "incomplete renderer shared library")
     fixture_paths = {}
     for relative, expected in UPSTREAM_FIXTURES.items():
@@ -258,7 +258,7 @@ def full_consumer(sysroot, package, mime_package, source, package_prefix, work,
     (work / "librsvg-fixtures.h").write_text(header, encoding="utf-8")
     (work / "librsvg-fixtures.S").write_text(assembly, encoding="utf-8")
     elf_files = [item for item in files if item[2] == "0700" or item[0] == "svg-loader.so"]
-    elf_files.append(("librsvg library", package_prefix / "lib/librsvg-2.so.2.63.4", "0600"))
+    elf_files.append(("librsvg library", package_prefix / "lib/librsvg-2.so.2.63.5", "0600"))
     needed = sorted({name for _label, path, _mode in elf_files for name in elf_needed(readelf, path)})
     source_c = Path(__file__).with_name("librsvg-package.c").resolve(strict=True)
     include_dirs = ("include/glib-2.0", "lib/glib-2.0/include", "include/gdk-pixbuf-2.0",

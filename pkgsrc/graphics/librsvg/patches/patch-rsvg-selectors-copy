@@ -15,7 +15,7 @@ Origin: EmberBSD (AI-assisted).
  use std::fmt;
  use std::str;
  use std::str::FromStr;
-@@ -581,94 +583,110 @@
+@@ -598,94 +600,110 @@
      type PseudoElement = PseudoElement;
  }
  
@@ -26,6 +26,14 @@ Origin: EmberBSD (AI-assisted).
 -/// `RsvgElement` wrapper instead.
 -#[derive(Clone, PartialEq)]
 -pub struct RsvgElement(Node);
+-
+-impl From<Node> for RsvgElement {
+-    fn from(n: Node) -> RsvgElement {
+-        RsvgElement(n)
+-    }
+-}
+-
+-impl fmt::Debug for RsvgElement {
 +/// Copyable handle into the nodes retained for one CSS cascade.
 +#[derive(Clone, Copy)]
 +struct RsvgElement<'a> {
@@ -49,10 +57,7 @@ Origin: EmberBSD (AI-assisted).
 +        if let Some(index) = self.indices.borrow().get(&identity).copied() {
 +            return RsvgElement { arena: self, index };
 +        }
- 
--impl From<Node> for RsvgElement {
--    fn from(n: Node) -> RsvgElement {
--        RsvgElement(n)
++
 +        let index = {
 +            let mut nodes = self.nodes.borrow_mut();
 +            let index = nodes.len();
@@ -61,10 +66,9 @@ Origin: EmberBSD (AI-assisted).
 +        };
 +        self.indices.borrow_mut().insert(identity, index);
 +        RsvgElement { arena: self, index }
-     }
- }
- 
--impl fmt::Debug for RsvgElement {
++    }
++}
++
 +impl RsvgElement<'_> {
 +    /// Runs a read-only operation on the retained node without cloning its Rc handle.
 +    fn with_node<T>(&self, f: impl FnOnce(&Node) -> T) -> T {
@@ -116,11 +120,13 @@ Origin: EmberBSD (AI-assisted).
  
      fn parent_element(&self) -> Option<Self> {
 -        self.0.parent().map(|n| n.into())
+-    }
+-
+-    /// Whether the parent node of this element is a shadow root.
 +        let parent = self.with_node(|node| node.parent());
 +        parent.map(|node| self.intern(node))
-     }
- 
--    /// Whether the parent node of this element is a shadow root.
++    }
++
      fn parent_node_is_shadow_root(&self) -> bool {
 -        // unsupported
          false
@@ -178,21 +184,25 @@ Origin: EmberBSD (AI-assisted).
          None
      }
  
-@@ -677,17 +695,21 @@
+@@ -694,17 +712,21 @@
      }
  
      fn has_local_name(&self, local_name: &LocalName) -> bool {
 -        self.0.borrow_element().element_name().local == local_name.0
-+        self.with_node(|node| node.borrow_element().element_name().local == local_name.0)
-     }
- 
+-    }
+-
 -    /// Empty string for no namespace
++        self.with_node(|node| node.borrow_element().element_name().local == local_name.0)
++    }
++
      fn has_namespace(&self, ns: &Namespace) -> bool {
 -        self.0.borrow_element().element_name().ns == *ns
-+        self.with_node(|node| node.borrow_element().element_name().ns == *ns)
-     }
- 
+-    }
+-
 -    /// Whether this element and the `other` element have the same local name and namespace.
++        self.with_node(|node| node.borrow_element().element_name().ns == *ns)
++    }
++
      fn is_same_type(&self, other: &Self) -> bool {
 -        self.0.borrow_element().element_name() == other.0.borrow_element().element_name()
 +        self.with_node(|node| {
@@ -205,7 +215,7 @@ Origin: EmberBSD (AI-assisted).
      }
  
      fn attr_matches(
-@@ -696,47 +718,41 @@
+@@ -713,47 +735,41 @@
          local_name: &LocalName,
          operation: &AttrSelectorOperation<&AttributeValue>,
      ) -> bool {
@@ -275,7 +285,7 @@ Origin: EmberBSD (AI-assisted).
          }
      }
  
-@@ -745,50 +761,43 @@
+@@ -762,50 +778,43 @@
          _pe: &<Self::Impl as SelectorImpl>::PseudoElement,
          _context: &mut MatchingContext<'_, Self::Impl>,
      ) -> bool {
@@ -298,6 +308,9 @@ Origin: EmberBSD (AI-assisted).
 -                crate::element::ElementData::Link(ref link) => link.link.is_some(),
 -                _ => false,
 -            }
+-    }
+-
+-    /// Returns whether the element is an HTML `<slot>` element.
 +        self.with_node(|node| {
 +            node.is_element()
 +                && match *node.borrow_element_data() {
@@ -305,9 +318,8 @@ Origin: EmberBSD (AI-assisted).
 +                    _ => false,
 +                }
 +        })
-     }
- 
--    /// Returns whether the element is an HTML `<slot>` element.
++    }
++
      fn is_html_slot_element(&self) -> bool {
          false
      }
@@ -349,7 +361,7 @@ Origin: EmberBSD (AI-assisted).
      }
  
      fn has_custom_state(&self, _name: &<Self::Impl as SelectorImpl>::Identifier) -> bool {
-@@ -796,48 +805,32 @@
+@@ -813,48 +822,32 @@
      }
  
      fn imported_part(&self, _name: &Identifier) -> Option<Identifier> {
@@ -371,17 +383,19 @@ Origin: EmberBSD (AI-assisted).
 -        self.0
 -            .children()
 -            .all(|child| child.is_chars() && child.borrow_chars().is_empty())
-+        self.with_node(|node| {
-+            node.children()
-+                .all(|child| child.is_chars() && child.borrow_chars().is_empty())
-+        })
-     }
- 
+-    }
+-
 -    /// Returns whether this element matches `:root`,
 -    /// i.e. whether it is the root element of a document.
 -    ///
 -    /// Note: this can be false even if `.parent_element()` is `None`
 -    /// if the parent node is a `DocumentFragment`.
++        self.with_node(|node| {
++            node.children()
++                .all(|child| child.is_chars() && child.borrow_chars().is_empty())
++        })
++    }
++
      fn is_root(&self) -> bool {
 -        self.0.parent().is_none()
 +        self.with_node(|node| node.parent().is_none())
@@ -397,15 +411,17 @@ Origin: EmberBSD (AI-assisted).
 -            .children()
 -            .find(|child| child.is_element())
 -            .map(|n| n.into())
+-    }
+-
+-    /// Applies the given selector flags to this element.
 +        let child = self.with_node(|node| node.children().find(|child| child.is_element()));
 +        child.map(|node| self.intern(node))
-     }
- 
--    /// Applies the given selector flags to this element.
++    }
++
      fn apply_selector_flags(&self, _: ElementSelectorFlags) {
          todo!()
      }
-@@ -1025,7 +1018,7 @@
+@@ -1042,7 +1035,7 @@
      /// Appends the style declarations that match a specified node to a given vector
      fn get_matches<'a>(
          &'a self,
@@ -414,31 +430,27 @@ Origin: EmberBSD (AI-assisted).
          match_ctx: &mut MatchingContext<'_, Selector>,
          acc: &mut Vec<Match<'a>>,
      ) {
-@@ -1033,11 +1026,7 @@
-             for selector in rule.selectors.slice() {
-                 // This magic call is stolen from selectors::matching::matches_selector_list()
-                 let matches = selectors::matching::matches_selector(
--                    selector,
--                    0,
--                    None,
--                    &RsvgElement(node.clone()),
--                    match_ctx,
-+                    selector, 0, None, element, match_ctx,
-                 );
+@@ -1054,7 +1047,7 @@
+                         selector,
+                         0,
+                         None,
+-                        &RsvgElement(node.clone()),
++                        element,
+                         match_ctx,
+                     );
  
-                 if matches {
-@@ -1062,6 +1051,7 @@
+@@ -1081,6 +1074,7 @@
      user_stylesheets: &[Stylesheet],
      session: &Session,
  ) {
 +    let selector_arena = SelectorArena::default();
-     for mut node in root.descendants().filter(|n| n.is_element()) {
-         let mut matches = Vec::new();
- 
-@@ -1082,12 +1072,13 @@
-             MatchingForInvalidation::No,
-         );
- 
+     let mut caches = SelectorCaches::default();
+     let mut match_ctx = MatchingContext::new(
+         MatchingMode::Normal,
+@@ -1103,12 +1097,13 @@
+         // which is called by cascade() and runs after matching.
+         let parent = node.parent().clone();
+         node.borrow_element_mut().inherit_xml_lang(parent);
 +        let selector_element = selector_arena.intern(node.clone());
          for s in ua_stylesheets
              .iter()
@@ -450,7 +462,7 @@ Origin: EmberBSD (AI-assisted).
          }
  
          matches.as_mut_slice().sort();
-@@ -1210,10 +1201,16 @@
+@@ -1231,10 +1226,16 @@
          assert!(is_element_of_type!(c, Circle));
          assert!(is_element_of_type!(d, Rect));
  
@@ -471,7 +483,7 @@ Origin: EmberBSD (AI-assisted).
  
          // Tree navigation
  
-@@ -1229,6 +1226,35 @@
+@@ -1250,6 +1251,35 @@
          assert_eq!(b.prev_sibling_element(), None);
          assert_eq!(c.prev_sibling_element(), Some(b.clone()));
          assert_eq!(d.prev_sibling_element(), Some(c.clone()));

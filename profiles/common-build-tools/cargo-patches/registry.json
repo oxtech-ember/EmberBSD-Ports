@@ -1292,5 +1292,14 @@
       }
     },
     "patch": "zbus-secret-service-keyring-store-1.0.1-zbus6.patch"
+  },
+  "string_cache-0.11.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "27854ba59d9a54d9318b3c9122ada0181142bccf3171984ae237f27be9f6a016",
+        "after": "2cd6d9d36d9647cf4b6263141525167560482af61bd777714fe7c227eef7aa4d"
+      }
+    },
+    "patch": "string_cache-0.11.0-dependencies.patch"
   }
 }

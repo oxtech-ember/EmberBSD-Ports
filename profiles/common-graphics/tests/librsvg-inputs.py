@@ -41,8 +41,11 @@ required = {
     'cssparser-macros': '0.7.1',
     'dav1d': '0.11.1',
     'image': '0.25.10',
+    'lock_api': '0.5.0',
     'markup5ever': '0.40.0',
     'num-derive': '0.5.1',
+    'parking_lot': '0.13.0',
+    'parking_lot_core': '0.10.0',
     'phf': '0.14.0',
     'phf_codegen': '0.14.0',
     'phf_generator': '0.14.0',
@@ -84,12 +87,24 @@ for owner, dependency in (('image', 'dav1d'), ('dav1d', 'av-data'),
                           ('av-data', 'num-derive'), ('num-derive', 'syn')):
     if not has_dependency(owner, dependency):
         fail(f'AVIF dependency chain is missing {owner} -> {dependency}')
-if 'syn 3.0.9' not in package('num-derive').get('dependencies', []):
-    fail('num-derive must resolve through Syn 3')
-if 'syn 3.0.9' not in package('cssparser-macros').get('dependencies', []):
-    fail('cssparser-macros must resolve through Syn 3')
-if 'hashbrown 0.17.1' not in package('selectors').get('dependencies', []):
-    fail('selectors must use shared hashbrown 0.17.1')
+
+
+def require_series(owner, name, series):
+    # Cargo omits version qualifiers when only one version is locked.
+    edges = [edge.split() for edge in package(owner).get('dependencies', [])
+             if edge.split()[0] == name]
+    if len(edges) != 1:
+        fail(f'{owner} must select one {name} dependency')
+    edge = edges[0]
+    version = edge[1] if len(edge) > 1 else package(name)['version']
+    if version not in versions[name] or not version.startswith(series + '.'):
+        fail(f'{owner} must use {name} {series}.x')
+
+
+require_series('num-derive', 'syn', '3')
+require_series('cssparser-macros', 'syn', '3')
+require_series('selectors', 'hashbrown', '0.17')
+require_series('string_cache', 'parking_lot', '0.13')
 selectors_manifest = tomllib.loads(
     (vendor / 'selectors-0.42.0/Cargo.toml').read_text())
 hashbrown_config = selectors_manifest.get('dependencies', {}).get('hashbrown', {})

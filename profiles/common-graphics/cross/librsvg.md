@@ -1,6 +1,6 @@
 # Cross-packaged librsvg
 
-The common graphics profile selects librsvg 2.63.4, including its C library,
+The common graphics profile selects librsvg 2.63.5, including its C library,
 `rsvg-convert`, the dynamic GdkPixbuf SVG loader and Rsvg GIR/typelib.
 Embedded AVIF is enabled through dav1d 1.5.4. xxHash 0.8.4 supplies dav1d's
 build dependency. [GdkPixbuf and shared MIME data](gdk-pixbuf.md),
@@ -8,18 +8,12 @@ build dependency. [GdkPixbuf and shared MIME data](gdk-pixbuf.md),
 [native Rust toolchain with target std](../../common-build-tools/rust-target-std.md)
 are prerequisites, not alternate dependency stacks.
 
-## Current validation boundary
+## Sources and checks
 
-The 2.63.4nb2 package builds on macOS and installs in the EmberBSD AArch64
-cross sysroot. The locked AVIF/pixbuf build compiled its recipe-patched
-Cargo closure, including num-derive 0.5.1 and av-data 0.4.4. Source checks cover
-the patched lock, selected crate versions and complete patch inventory. Rsvg
-GIR and typelib generation used a successful real target GType query. The
-rebuilt CSS-only C API consumer adds ID, adjacent-sibling and child-selector
-pixel coverage; these new target assertions have not yet run against nb2. The
-earlier nb1 consumer pass covered pixel colors, `:lang`, malformed SVG
-rejection and pseudo/at-rule diagnostics; it does not validate the selectors/
-servo_arc adapter.
+The AArch64 build uses the recorded Rsvg target types. Run the CSS consumer
+on the target to check selector matching, pixel colors, malformed input and
+diagnostics. Run the full consumer separately to check the loader, AVIF,
+text, the CLI and the typelib.
 
 The recipe follows the current CSS and HTML/XML dependency family: cssparser
 0.38 with cssparser-color 0.6, selectors 0.42 and servo_arc 0.6;
@@ -32,36 +26,8 @@ PHF generations are absent from the active lock. A focused source patch adapts
 librsvg to cssparser 0.38's owned parse errors and selectors' error API;
 CSS diagnostics use the rule/declaration boundary exposed by stylesheet
 iterators and retain unknown pseudo-class and at-rule names in owned errors.
-The selectors/servo_arc refresh and cascade-wide Copy-handle adapter are
-packaged as 2.63.4nb2. The final target package build passed; its new target
-CSS runtime assertions remain pending hardware runtime validation.
-
-Historical 2.63.2 evidence: the packaged consumer passed four CPU-rendering
-lifecycles on physical CM5 with C API RGB pixels, CLI PNG, the dynamic
-GdkPixbuf SVG loader, embedded AVIF, text with Ahem, and construction through
-the Rsvg typelib. Malformed SVG was rejected through both the C API and CLI;
-recursive providers were hash-checked before and after execution. Those CM5
-results used the 2.63.2 package and a GCC16 consumer; they were not repeated for
-2.63.4. The earlier 2.63.4nb1 Zero3W result above is the focused CSS C API
-check and does not validate the nb2 selectors adapter.
-
-The earlier loader failure was a test-bundle defect: GdkPixbuf uses GIO MIME
-detection, but the isolated consumer omitted the shared MIME database.
-The corrected bundle verifies all 84 shared-mime-info package files and
-generates a private database from its original XML before image detection.
-It sets both XDG data directories explicitly. GError diagnostics now name
-the failing domain and code. The CLI negative accepts only normal exit 1;
-an actual-process regression rejects missing exec, signals and setup errors.
-Omitting only MIME database generation reproduces the original format error
-with the same packaged renderer and library providers.
-The conditional AVIF/dav1d consumer buildlink correction is saved;
-downstream labwc packaging and its accelerated session remain separate work.
-
-The final exporter passed 99 refusal checks and a complete common-graphics
-export. All five added recipe directories matched the exported copies byte
-for byte. Other profile compositions were not rerun at this checkpoint.
-This accepts the bounded packaged SVG consumer, not the full upstream suite,
-GPU rendering or a complete desktop.
+The shared string_cache patch selects parking_lot 0.13. The lock must contain
+one version of parking_lot, parking_lot_core and lock_api.
 
 Sources come from [GNOME](https://download.gnome.org/sources/librsvg/2.63/),
 [VideoLAN](https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/) and
@@ -125,7 +91,7 @@ unchanged. The regression executes both selections and checks the actual
 module installation path in Meson's generated target metadata.
 
 The inherited pkgsrc big-endian fixes were refreshed for matrixmultiply
-0.3.11, memchr 2.8.3, wide 1.7.1 and zune-jpeg 0.5.15. New matching NEON branches
+0.3.11, memchr 2.8.4, wide 1.8.0 and zune-jpeg 0.5.17. New matching NEON branches
 in wide use the same scalar fallback. These changes retain their pkgsrc
 authorship and checksum records. This work validates little-endian AArch64;
 it does not establish big-endian runtime support.
@@ -202,12 +168,6 @@ The build-tools regression `profiles/common-build-tools/tests/native-rust-provid
 checks that graph metadata works before Rust is installed and accepts an older
 host compiler. It also checks that the build guard rejects a wrong version or
 commit and preserves separate host and target Cargo linker settings.
-The 2.63.4nb2 package and target GType query are current AArch64 results. The
-focused Zero3W CSS consumer result is from nb1. Full four-cycle CM5 consumer
-acceptance remains the historical 2.63.2 result; the nb2 target runtime and
-amd64 renderer build remain pending. The target receives no compiler or
-development tools.
-
 ## Packaged target consumer
 
 [`prepare-librsvg-package.py`](../tests/prepare-librsvg-package.py) compares
