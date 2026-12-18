@@ -25,6 +25,13 @@ The other original pkgsrc patches remain in the same ordered patch set.
 It supplies the integer types and RELR definitions for both ELF classes.
 It also permits either inclusion order with the NetBSD executable header.
 
+`patch-01-netbsd-exec-elf-names` adds the NetBSD `<sys/exec_elf.h>` names
+that ELF Tool Chain 0.7.1 does not define. Examples are `ELF_ST_TYPE`,
+`VER_NDX`, `Elf_Byte` and the `DF_1_*` flags. `<elf.h>` includes the
+generated header first. NetBSD-current `<sys/exec_elf.h>` then omits these
+names and expects the generated header to supply them. The values come from
+[NetBSD-current `sys/sys/exec_elf.h`](https://github.com/NetBSD/src/blob/3793889c9808638d5de229e77b4fb1b26e61f7a0/sys/sys/exec_elf.h).
+
 `patch-02-symbol-table-indices` backports only the NetBSD r4309 definition of
 `STN_UNDEF` and its generated-header invocation. The source is the upstream
 sync in [NetBSD commit c441046e](https://github.com/NetBSD/src/commit/c441046e2806d3fa9be50528c9ca08f6a871582d).
@@ -40,7 +47,8 @@ and SHA256. Source files use the Git regular-file mode 0644.
 - `libelf/Makefile` uses major 2 and minor 0.
 - `libelf/Version.map` exports the existing BSD `elf_getversion` function.
 - `common/sys/elfconstants.m4` defines `STN_UNDEF`, `DT_SYMTAB_SHNDX` and the RELR constants.
-- `common/sys/elfdefinitions.m4` emits the types and constants in the generated header.
+- `common/sys/elfdefinitions.m4` emits the types and constants in the generated header,
+  including the NetBSD `<sys/exec_elf.h>` names.
 - `libelf/libelf_data.c` maps `SHT_RELR` to `ELF_T_ADDR` for ELF32 and ELF64.
 
 Each override binds its original `base_sha256` and its final size, mode and

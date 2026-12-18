@@ -245,6 +245,15 @@ def main():
                 decl = f'typedef Elf{bits}_{word} Elf{bits}_Relr;'.encode()
                 require(decl in b' '.join(generated_header.split()), 'wrong ELF relative relocation type')
             checks.append('generated-relative-relocations')
+            for name in ('ELF_ST_BIND', 'ELF_ST_TYPE', 'ELF_ST_INFO', 'ELF_ST_VISIBILITY',
+                         'VER_NDX', 'VER_NDX_HIDDEN', 'VER_NEED_IDX', 'DF_1_PIE', 'ELF_VER_CHR'):
+                pattern = rb'(?m)^#define[ \t]+%s(?:\(|[ \t])' % name.encode()
+                require(len(re.findall(pattern, generated_header)) == 1,
+                        'missing NetBSD ELF name ' + name)
+            for decl in (b'typedef uint8_t Elf_Byte;', b'typedef int32_t Elf32_SOff;',
+                         b'typedef int64_t Elf64_SOff;'):
+                require(decl in b' '.join(generated_header.split()), 'missing NetBSD ELF type')
+            checks.append('generated-netbsd-exec-elf-names')
             stn_undef = re.compile(rb'(?m)^#define[ \t]+STN_UNDEF[ \t]+0(?:[ \t]|$)')
             require(len(stn_undef.findall(generated_header)) == 1,
                     'patched M4 output does not define STN_UNDEF exactly once')
