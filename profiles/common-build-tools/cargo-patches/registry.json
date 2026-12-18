@@ -800,6 +800,10 @@
       "Cargo.toml": {
         "before": "b582ac4fbd0fa318993a683ba0f95e684fa4a2d613cace1bb22445caf5258a91",
         "after": "a3926ad8c75778ba2d958a7a77082700e9ebc09bb9bb754ec6f29b0d5b1672a5"
+      },
+      "src/platform/linux/x11.rs": {
+        "before": "f6076b753597cb1d3cdaa90e09083c988b491d96272c94e493f55822ded444c3",
+        "after": "02eca817a81f8067eb24bca937a3bd684cbd25f65e30a2bc6ad634be881e9e40"
       }
     },
     "patch": "arboard-3.7.0-x11rb.patch"
