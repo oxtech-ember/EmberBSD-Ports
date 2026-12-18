@@ -35,18 +35,19 @@ libelf consumers. No other r4309 changes are included.
 `common` and `libelf` Git tree IDs, and every file in that BSD snapshot.
 Its `files` map contains 128 relative paths. Each entry has a byte size, mode
 and SHA256. Source files use the Git regular-file mode 0644.
-`packaging_overrides` replaces four expected entries in the prepared source:
+`packaging_overrides` replaces five expected entries in the prepared source:
 
 - `libelf/Makefile` uses major 2 and minor 0.
 - `libelf/Version.map` exports the existing BSD `elf_getversion` function.
 - `common/sys/elfconstants.m4` defines `STN_UNDEF`, `DT_SYMTAB_SHNDX` and the RELR constants.
 - `common/sys/elfdefinitions.m4` emits the types and constants in the generated header.
+- `libelf/libelf_data.c` maps `SHT_RELR` to `ELF_T_ADDR` for ELF32 and ELF64.
 
 Each override binds its original `base_sha256` and its final size, mode and
 SHA256. Merge these overrides over `files` to check the complete prepared
 subset. No extra file or link is allowed under `common/` or `libelf/`.
 The two M4 overrides are the only code-generation source differences from the
-OS snapshot. The other 70 C, header and M4 files remain byte-identical.
+OS snapshot. The other 69 C, header and M4 files remain byte-identical.
 The prepared upstream root is still `elftoolchain-0.7.1`.
 It contains sibling `common/` and `libelf/` directories.
 

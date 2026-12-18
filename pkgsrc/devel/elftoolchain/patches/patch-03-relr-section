@@ -1,0 +1,14 @@
+$NetBSD$
+
+Handle packed relative relocations as address-sized words. Both ELF
+classes use the address width for each relocation address or bitmap.
+Reuse the existing address translator for byte order conversion.
+
+--- libelf/libelf_data.c.orig
++++ libelf/libelf_data.c
+@@ -57,4 +57,5 @@
+ 	case SHT_HASH:
+ 		return (ELF_T_WORD);
++	case SHT_RELR:
+ 	case SHT_INIT_ARRAY:
+ 		return (ELF_T_ADDR);

@@ -691,6 +691,13 @@
       "sha256": "754e7429afa1eaf82518982770783d9bbbc583621d7ea5d592f1f4f80ff18ddf",
       "base_sha256": "1e3175d879d34e83fb7e5eaf0fd30b42104c463116e00d57524029a2f64368aa",
       "reason": "Provide self-contained ELF definitions, STN_UNDEF and the NetBSD relative relocation types."
+    },
+    "libelf/libelf_data.c": {
+      "mode": 420,
+      "size": 3436,
+      "sha256": "8a99c35fffe8a618c758d78a7360d84250d92db287b5eedf60363cfbcbfa9a35",
+      "base_sha256": "d5b5103b9fb1153a8d6d21b49d74cbde181a3e273d2882d390a46e21ca31437b",
+      "reason": "Translate each packed relative relocation as an address-sized word in either ELF class."
     }
   }
 }
