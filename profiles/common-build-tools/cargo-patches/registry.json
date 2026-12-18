@@ -1843,6 +1843,14 @@
       "Cargo.toml": {
         "before": "79f16dc648e50e2d8b1aa4ebfab1b8d91ff76221791c98c11423389c29fd2ab9",
         "after": "c17658288c4cea568cb144f378d599d98897194efea7a18548911e570013bd1e"
+      },
+      "src/poll.rs": {
+        "before": "7a2466b512e6b7dc0a4272381387e32f2213ef8b940023206c1d1c639667cb09",
+        "after": "a851a995750fe0b2d2aaeed727565641d9496205df0554f14a13adb3d7c77d2b"
+      },
+      "src/kqueue.rs": {
+        "before": "d6456708b1aa6d13a6d2c601674d59d839cb1b44e49f57f80e75e9c10a5337b7",
+        "after": "91d8ab69377d6268dd0d477bdb8ffabff57a9543fe89dbdef51321ca25a45bff"
       }
     },
     "patch": "notify-9.0.0-dependencies.patch"

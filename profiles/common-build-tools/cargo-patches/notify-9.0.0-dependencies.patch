@@ -1,3 +1,6 @@
+Use the walkdir 3 entry types. Keep the metadata from the directory walk
+so the poller does not issue a second stat call for each path.
+
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -120,7 +120,7 @@
@@ -9,3 +12,31 @@
  
  [dependencies.xxhash-rust]
  version = "0.8.15"
+--- a/src/poll.rs
++++ b/src/poll.rs
+@@ -81,12 +81,12 @@
+         cell::RefCell,
+         collections::HashMap,
+         fmt::{self, Debug},
+-        fs::{self, File, FileType, Metadata},
++        fs::{self, File},
+         io::{self, Read},
+         path::{Path, PathBuf},
+         time::Instant,
+     };
+-    use walkdir::WalkDir;
++    use walkdir::{FileType, Metadata, WalkDir};
+     use xxhash_rust::xxh3::Xxh3Default;
+ 
+     use super::ScanEventHandler;
+--- a/src/kqueue.rs
++++ b/src/kqueue.rs
+@@ -617,7 +617,7 @@
+     /// Add one walk entry, returning whether to skip its directory after a failed registration.
+     fn add_walk_entry(
+         &mut self,
+-        entry: walkdir::Result<walkdir::DirEntry>,
++        entry: std::result::Result<walkdir::DirEntry, walkdir::Error>,
+         roots: &mut WalkRoots,
+         is_user_watch: bool,
+         errors: &mut WatchErrors,
