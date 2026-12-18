@@ -102,6 +102,30 @@ static ZONE:jiff::tz::TimeZone=jiff::tz::get!("America/New_York");
 #[test] fn zone(){assert_eq!(ZONE.iana_name(),Some("America/New_York"));}
 '''),
 }
+CASES['dashmap-locks'] = ('dashmap = {version="=6.2.1", features=["raw-api"]}', '''
+#[test]
+fn readers_and_writers() {
+    let table = dashmap::DashMap::new();
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                for _ in 0..1000 {
+                    *table.entry(1).or_insert(0) += 1;
+                }
+            });
+        }
+    });
+    assert_eq!(*table.get(&1).unwrap(), 4000);
+    let guard = table.get_mut(&1).unwrap();
+    assert!(table.try_get(&1).is_locked());
+    let reader = guard.downgrade();
+    assert_eq!(*reader, 4000);
+    assert_eq!(*table.try_get(&1).unwrap(), 4000);
+    drop(reader);
+    assert_eq!(table.remove(&1), Some((1, 4000)));
+}
+''')
+
 LOCK_TEST = '''
 use wgpu_sync::{Mutex, RwLock, RwLockWriteGuard};
 
@@ -200,7 +224,7 @@ with tempfile.TemporaryDirectory(prefix='cargo-consumer-test-') as tmp:
             print(result.stdout, end='', file=sys.stderr)
             raise subprocess.CalledProcessError(result.returncode, cmd)
         packages = tomllib.loads((root/'Cargo.lock').read_text())['package']
-        if name.startswith('wgpu-sync-'):
+        if name.startswith('wgpu-sync-') or name == 'dashmap-locks':
             assert {p['version'] for p in packages if p['name'] == 'lock_api'} == {'0.5.0'}, name
         else:
             versions = {p['version'] for p in packages if p['name'] == 'syn'}

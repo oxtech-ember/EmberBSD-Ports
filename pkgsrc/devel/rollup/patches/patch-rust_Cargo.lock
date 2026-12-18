@@ -45,16 +45,20 @@ Use the current shared Cargo dependency graph.
  dependencies = [
   "find-msvc-tools",
   "shlex",
-@@ -268,7 +256,7 @@
+@@ -268,10 +256,9 @@
  dependencies = [
   "cfg-if",
   "crossbeam-utils",
 - "hashbrown 0.14.5",
+- "lock_api",
 + "hashbrown",
-  "lock_api",
   "once_cell",
-  "parking_lot_core",
-@@ -298,7 +286,7 @@
+- "parking_lot_core",
++ "parking_lot",
+ ]
+ 
+ [[package]]
+@@ -298,7 +285,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -63,7 +67,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -320,10 +308,16 @@
+@@ -320,10 +307,16 @@
  checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
  
  [[package]]
@@ -83,7 +87,7 @@ Use the current shared Cargo dependency graph.
  
  [[package]]
  name = "fixedbitset"
-@@ -353,7 +347,7 @@
+@@ -353,7 +346,7 @@
  checksum = "e5ff35a391aef949120a0340d690269b3d9f63460a6106e99bd07b961f345ea9"
  dependencies = [
   "swc_macros_common",
@@ -92,7 +96,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -418,7 +412,7 @@
+@@ -418,7 +411,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -101,7 +105,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -464,19 +458,9 @@
+@@ -464,19 +457,9 @@
  
  [[package]]
  name = "hashbrown"
@@ -124,7 +128,7 @@ Use the current shared Cargo dependency graph.
  dependencies = [
   "allocator-api2",
   "equivalent",
-@@ -484,12 +468,6 @@
+@@ -484,12 +467,6 @@
  ]
  
  [[package]]
@@ -137,7 +141,7 @@ Use the current shared Cargo dependency graph.
  name = "heck"
  version = "0.5.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
-@@ -507,7 +485,7 @@
+@@ -507,7 +484,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "2b904c58532ecdbf77f46013daec3ecfa9aec83ec17cf4c8053be80a9c1d8d15"
  dependencies = [
@@ -146,7 +150,7 @@ Use the current shared Cargo dependency graph.
   "new_debug_unreachable",
   "once_cell",
   "rustc-hash",
-@@ -632,7 +610,7 @@
+@@ -632,7 +609,7 @@
  checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
  dependencies = [
   "equivalent",
@@ -155,7 +159,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -644,7 +622,7 @@
+@@ -644,7 +621,7 @@
   "heck",
   "proc-macro2",
   "quote",
@@ -164,7 +168,20 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -754,7 +732,7 @@
+@@ -699,9 +676,9 @@
+ 
+ [[package]]
+ name = "lock_api"
+-version = "0.4.14"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+ dependencies = [
+  "scopeguard",
+ ]
+@@ -754,7 +731,7 @@
   "napi-derive-backend",
   "proc-macro2",
   "quote",
@@ -173,7 +190,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -767,7 +745,7 @@
+@@ -767,7 +744,7 @@
   "proc-macro2",
   "quote",
   "semver",
@@ -182,7 +199,36 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -930,44 +908,45 @@
+@@ -872,9 +849,9 @@
+ 
+ [[package]]
+ name = "parking_lot"
+-version = "0.12.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
++version = "0.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+ dependencies = [
+  "lock_api",
+  "parking_lot_core",
+@@ -882,11 +859,10 @@
+ 
+ [[package]]
+ name = "parking_lot_core"
+-version = "0.9.12"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
+-dependencies = [
+- "cfg-if",
++version = "0.10.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
++dependencies = [
+  "libc",
+  "redox_syscall",
+  "smallvec",
+@@ -930,44 +906,45 @@
  
  [[package]]
  name = "phf"
@@ -245,12 +291,10 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1024,21 +1003,6 @@
- version = "1.0.0"
- source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -1026,25 +1003,10 @@
  checksum = "ce082a9940a7ace2ad4a8b7d0b1eac6aa378895f18be598230c5f2284ac05426"
--
--[[package]]
+ 
+ [[package]]
 -name = "rand"
 -version = "0.8.8"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -264,10 +308,19 @@ Use the current shared Cargo dependency graph.
 -version = "0.6.4"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
 -checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
- 
- [[package]]
+-
+-[[package]]
  name = "redox_syscall"
-@@ -1084,7 +1048,7 @@
+-version = "0.5.18"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
+ dependencies = [
+  "bitflags",
+ ]
+@@ -1084,7 +1046,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "158a764437582235e3501f683b93a0a6f8d825d04a789dbe5ed30b8799b8908a"
  dependencies = [
@@ -276,7 +329,7 @@ Use the current shared Cargo dependency graph.
   "memchr",
  ]
  
-@@ -1163,7 +1127,7 @@
+@@ -1163,7 +1125,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -285,7 +338,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1187,12 +1151,6 @@
+@@ -1187,12 +1149,6 @@
  
  [[package]]
  name = "siphasher"
@@ -298,7 +351,7 @@ Use the current shared Cargo dependency graph.
  version = "1.0.4"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
-@@ -1205,9 +1163,9 @@
+@@ -1205,9 +1161,9 @@
  
  [[package]]
  name = "smallvec"
@@ -311,7 +364,7 @@ Use the current shared Cargo dependency graph.
  
  [[package]]
  name = "stable_deref_trait"
-@@ -1242,7 +1200,7 @@
+@@ -1242,7 +1198,7 @@
  dependencies = [
   "quote",
   "swc_macros_common",
@@ -320,7 +373,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1253,7 +1211,7 @@
+@@ -1253,7 +1209,7 @@
  dependencies = [
   "allocator-api2",
   "bumpalo",
@@ -329,7 +382,7 @@ Use the current shared Cargo dependency graph.
   "rustc-hash",
  ]
  
-@@ -1285,7 +1243,7 @@
+@@ -1285,7 +1241,7 @@
   "parking_lot",
   "rustc-hash",
   "serde",
@@ -338,7 +391,7 @@ Use the current shared Cargo dependency graph.
   "swc_atoms",
   "swc_eq_ignore_macros",
   "swc_sourcemap",
-@@ -1350,7 +1308,7 @@
+@@ -1350,7 +1306,7 @@
   "proc-macro2",
   "quote",
   "swc_macros_common",
@@ -347,7 +400,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1405,7 +1363,7 @@
+@@ -1405,7 +1361,7 @@
  dependencies = [
   "proc-macro2",
   "swc_macros_common",
@@ -356,7 +409,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1564,7 +1522,7 @@
+@@ -1564,7 +1520,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -365,7 +418,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1575,7 +1533,7 @@
+@@ -1575,7 +1531,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -374,7 +427,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1608,17 +1566,6 @@
+@@ -1608,17 +1564,6 @@
  
  [[package]]
  name = "syn"
@@ -392,7 +445,7 @@ Use the current shared Cargo dependency graph.
  version = "3.0.9"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
-@@ -1636,7 +1583,7 @@
+@@ -1636,7 +1581,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -401,7 +454,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1674,7 +1621,7 @@
+@@ -1674,7 +1619,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -410,7 +463,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1716,9 +1663,9 @@
+@@ -1716,9 +1661,9 @@
  
  [[package]]
  name = "unicode-width"
@@ -423,7 +476,7 @@ Use the current shared Cargo dependency graph.
  
  [[package]]
  name = "url"
-@@ -1747,12 +1694,6 @@
+@@ -1747,12 +1692,6 @@
   "js-sys",
   "wasm-bindgen",
  ]
@@ -436,7 +489,7 @@ Use the current shared Cargo dependency graph.
  
  [[package]]
  name = "vsimd"
-@@ -1792,7 +1733,7 @@
+@@ -1792,7 +1731,7 @@
   "bumpalo",
   "proc-macro2",
   "quote",
@@ -445,7 +498,7 @@ Use the current shared Cargo dependency graph.
   "wasm-bindgen-shared",
  ]
  
-@@ -1807,9 +1748,9 @@
+@@ -1807,9 +1746,9 @@
  
  [[package]]
  name = "windows-link"
@@ -458,7 +511,7 @@ Use the current shared Cargo dependency graph.
  
  [[package]]
  name = "windows-sys"
-@@ -1868,28 +1809,8 @@
+@@ -1868,28 +1807,8 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -488,7 +541,7 @@ Use the current shared Cargo dependency graph.
  ]
  
  [[package]]
-@@ -1909,7 +1830,7 @@
+@@ -1909,7 +1828,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -497,7 +550,7 @@ Use the current shared Cargo dependency graph.
   "synstructure",
  ]
  
-@@ -1943,7 +1864,7 @@
+@@ -1943,7 +1862,7 @@
  dependencies = [
   "proc-macro2",
   "quote",

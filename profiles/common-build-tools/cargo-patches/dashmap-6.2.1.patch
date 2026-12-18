@@ -1,8 +1,9 @@
 # Adapted from Conrad Ludgate, upstream 46005cb614c806605785c66864d0f7f02137e965 (MIT).
 # EmberBSD contributors (AI-assisted); retains stable SharedValue and guards.
+# Use the shared parking_lot reader-writer lock for each shard.
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -65,18 +65,17 @@
+@@ -65,18 +65,14 @@
  version = "0.8"
  
  [dependencies.hashbrown]
@@ -10,21 +11,21 @@
 -features = ["raw"]
 +version = "0.17.1"
  default-features = false
- 
- [dependencies.lock_api]
+-
+-[dependencies.lock_api]
 -version = "0.4.13"
-+version = ">=0.4.13, <0.6"
  
  [dependencies.once_cell]
  version = "1.21.4"
  
- [dependencies.parking_lot_core]
+-[dependencies.parking_lot_core]
 -version = "0.9.11"
-+version = ">=0.9.11, <0.11"
++[dependencies.parking_lot]
++version = "0.13.0"
  
  [dependencies.rayon]
  version = "1.10.0"
-@@ -91,3 +90,4 @@
+@@ -91,3 +87,4 @@
  version = "0.1.14"
  optional = true
  default-features = false
@@ -128,6 +129,15 @@
          assert_eq!(c, 1);
 --- a/src/lib.rs
 +++ b/src/lib.rs
+@@ -4,7 +4,7 @@
+ mod arbitrary;
+ pub mod iter;
+ pub mod iter_set;
+-mod lock;
++use parking_lot as lock;
+ pub mod mapref;
+ mod read_only;
+ #[cfg(feature = "serde")]
 @@ -54,7 +54,7 @@
      }
  }

@@ -116,7 +116,7 @@ real selected-prefix patch tool and a checksum-preserved crate fixture.
 `tests/cargo-consumers.py` runs offline consumers of the shared patches against a prepared
 patched vendor tree using the selected host Cargo, linker and SDK job resolver;
 `--help` lists the selected SDK source, jobs override, vendor paths and cases.
-Use `--case wgpu-sync-std --case wgpu-sync-local` with a patched desktop
+Use `--case wgpu-sync-std --case wgpu-sync-local --case dashmap-locks` with a patched desktop
 vendor directory to test lock contention, unlock and write-to-read downgrade.
 The caller holds the normal prefix and link locks.
 `tests/cargo-miette-compat-darwin.py` compiles and runs a small offline miette

@@ -2,12 +2,12 @@
 
 DISTNAME=	rollup-4.65.1
 .include "../../mk/bsd.prefs.mk"
-PKGREVISION=	5
+PKGREVISION=	6
 .if ${OPSYS} == "Darwin"
-PKGREVISION=	7
+PKGREVISION=	8
 .elif ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     (!empty(EMBER_LLVM_CXX_STAGE:U) || !empty(EMBER_LLVM_CXX_SYSROOT:U))
-PKGREVISION=	6
+PKGREVISION=	7
 .endif
 CATEGORIES=	devel
 ROLLUP_REVISION=	7879c65994dd591d287b177b8d0b88d7d76c2a49

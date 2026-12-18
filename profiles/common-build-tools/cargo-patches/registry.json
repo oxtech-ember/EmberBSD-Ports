@@ -146,7 +146,7 @@
     "files": {
       "Cargo.toml": {
         "before": "e106c81b532f1aa7b98b969afc144003827d9f67b353d5d973d286ae62117273",
-        "after": "d699401c5f222dd3111033cee2753dd1d13af3c15c3aeb8ccd1d35cbe9f2a752"
+        "after": "ad1792861ee6fe04a5bec962ade0f7f41610a24f9e15f62709b937a101957844"
       },
       "src/iter.rs": {
         "before": "e40b934ac1ed00f2a04427cf16c175996281a85786283089f83196d8c0991d63",
@@ -154,7 +154,7 @@
       },
       "src/lib.rs": {
         "before": "64b90c70475da6b2def36975f9ae21ed3c71b1d0fb8d4ccd1fcbd3bb260be582",
-        "after": "de1ed66ca60b09c2717ef0bcc89328230d6ad3279703de076c90b36c19732216"
+        "after": "ac1eabc0f2989dee962dd13cc8d22c403718eb438b15eabf3650c6b2e7863a5b"
       },
       "src/mapref/entry.rs": {
         "before": "3f782101321f02567e60970c0fb66a3f5ff714a810a0fd4892cfa32c3f03030c",
@@ -459,13 +459,13 @@
     "patch": "swc_allocator-5.0.0.patch"
   },
   "swc_common-26.0.0": {
+    "patch": "swc_common-26.0.0.patch",
     "files": {
       "Cargo.toml": {
         "before": "e1e535693f08ce93d41c2ca99fc9b030b2c18ff9c68b6f5ab410e0993190b856",
-        "after": "2a8971ff95d9f18b952d65747983ba78d73f4b4d6c88dc630a23175c8f760aaa"
+        "after": "4db29779559bfcf5366413f632e892002fe1a98b7306802d0fc2197cad923a47"
       }
-    },
-    "patch": "swc_common-26.0.0.patch"
+    }
   },
   "swc_config_macro-1.0.1": {
     "files": {
@@ -495,13 +495,13 @@
     "patch": "swc_ecma_codegen_macros-2.0.2.patch"
   },
   "swc_ecma_minifier-63.0.4": {
+    "patch": "swc_ecma_minifier-63.0.4.patch",
     "files": {
       "Cargo.toml": {
-        "after": "d4ca64326774e812ff6379884beb23635091ab8516fae35dad8e2c084d1d048b",
-        "before": "1f9b12d8447a39158b2df7a0c1ef922e422e59c9874bb2065c36b20e492639e4"
+        "before": "1f9b12d8447a39158b2df7a0c1ef922e422e59c9874bb2065c36b20e492639e4",
+        "after": "9a9390ce0a0d444e5f82dd6f99e1c438dd87e0db21746aeb0c0123ac8b77aa51"
       }
-    },
-    "patch": "swc_ecma_minifier-63.0.4.patch"
+    }
   },
   "swc_ecma_parser-46.1.2": {
     "files": {
@@ -1529,5 +1529,14 @@
       }
     },
     "patch": "moka-0.12.16-dependencies.patch"
+  },
+  "parking_lot_core-0.10.0": {
+    "patch": "parking_lot_core-0.10.0.patch",
+    "files": {
+      "Cargo.toml": {
+        "before": "aa0ccb198836bc885dd5af6643e8d4d4da1e9921f86f844456edc94008330671",
+        "after": "3481d80325edbbe3cac32141e94f204b9c60b431b2f40467503df42c2ab20d2b"
+      }
+    }
   }
 }
