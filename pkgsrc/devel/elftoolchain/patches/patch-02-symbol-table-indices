@@ -6,7 +6,7 @@ Upstream: https://github.com/NetBSD/src/commit/c441046e2806d3fa9be50528c9ca08f6a
 
 --- common/sys/elfconstants.m4.orig
 +++ common/sys/elfconstants.m4
-@@ -1570,6 +1570,10 @@ define(`DEFINE_SECTION_TYPE_ALIASES',`
+@@ -1580,6 +1580,10 @@ define(`DEFINE_SECTION_TYPE_ALIASES',`
  _(SHT_GNU_versym,	SHT_SUNW_versym)
  ')
  
@@ -19,7 +19,7 @@ Upstream: https://github.com/NetBSD/src/commit/c441046e2806d3fa9be50528c9ca08f6a
  #
 --- common/sys/elfdefinitions.m4.orig
 +++ common/sys/elfdefinitions.m4
-@@ -191,6 +191,11 @@ DEFINE_SECTION_TYPE_ALIASES()
+@@ -194,6 +194,11 @@ DEFINE_SECTION_TYPE_ALIASES()
  
  #define	PN_XNUM			0xFFFFU /* Use extended section numbering. */
  

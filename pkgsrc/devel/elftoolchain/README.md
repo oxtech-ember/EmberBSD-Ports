@@ -20,6 +20,11 @@ NetBSD CVS identifiers. Patch assembly and checks are AI-assisted EmberBSD work.
 It does not include the native makefiles outside the OS `dist/` directory.
 The other original pkgsrc patches remain in the same ordered patch set.
 
+`patch-01-netbsd-relr` adapts the ELF definitions from
+[NetBSD-current](https://github.com/NetBSD/src/commit/3793889c9808638d5de229e77b4fb1b26e61f7a0).
+It supplies the integer types and RELR definitions for both ELF classes.
+It also permits either inclusion order with the NetBSD executable header.
+
 `patch-02-symbol-table-indices` backports only the NetBSD r4309 definition of
 `STN_UNDEF` and its generated-header invocation. The source is the upstream
 sync in [NetBSD commit c441046e](https://github.com/NetBSD/src/commit/c441046e2806d3fa9be50528c9ca08f6a871582d).
@@ -34,8 +39,8 @@ and SHA256. Source files use the Git regular-file mode 0644.
 
 - `libelf/Makefile` uses major 2 and minor 0.
 - `libelf/Version.map` exports the existing BSD `elf_getversion` function.
-- `common/sys/elfconstants.m4` defines `STN_UNDEF` as symbol index zero.
-- `common/sys/elfdefinitions.m4` emits that definition in the generated header.
+- `common/sys/elfconstants.m4` defines `STN_UNDEF`, `DT_SYMTAB_SHNDX` and the RELR constants.
+- `common/sys/elfdefinitions.m4` emits the types and constants in the generated header.
 
 Each override binds its original `base_sha256` and its final size, mode and
 SHA256. Merge these overrides over `files` to check the complete prepared

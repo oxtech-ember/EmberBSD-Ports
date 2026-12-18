@@ -680,17 +680,17 @@
     },
     "common/sys/elfconstants.m4": {
       "mode": 420,
-      "size": 103866,
-      "sha256": "8fe4accc51adeedc049ffd818ad34a12779e19c664ec851b3817b13752e58eec",
+      "size": 104294,
+      "sha256": "0d14e5c3bc08089f90b95c50461282a897264fd838568ae00cf500782858332d",
       "base_sha256": "0a99f1f81388369f7a0983c90f7634fc1a685c8861d2e8cf65fefbd8dc84a5aa",
-      "reason": "Backport the NetBSD r4309 STN_UNDEF symbol-table index definition to the canonical ELF constant generator."
+      "reason": "Emit STN_UNDEF, the extended symbol index tag and packed relative relocation constants from NetBSD."
     },
     "common/sys/elfdefinitions.m4": {
       "mode": 420,
-      "size": 20900,
-      "sha256": "c5570203f5132e6ca98dd57617d96d34d142e69363b2dd3e496560bdce56dc05",
+      "size": 21053,
+      "sha256": "754e7429afa1eaf82518982770783d9bbbc583621d7ea5d592f1f4f80ff18ddf",
       "base_sha256": "1e3175d879d34e83fb7e5eaf0fd30b42104c463116e00d57524029a2f64368aa",
-      "reason": "Invoke the NetBSD r4309 symbol-table index definition in the canonical generated ELF header."
+      "reason": "Provide self-contained ELF definitions, STN_UNDEF and the NetBSD relative relocation types."
     }
   }
 }

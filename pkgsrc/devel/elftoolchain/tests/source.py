@@ -237,6 +237,14 @@ def main():
                             'elfdefinitions.m4'], cwd=sysdir)
             generated_header = generate_elfdefinitions(source / 'common/sys')
             baseline_header = generate_elfdefinitions(m4_baseline)
+            for name, value in (('DT_SYMTAB_SHNDX', 34), ('DT_RELRSZ', 35), ('DT_RELR', 36),
+                                ('DT_RELRENT', 37), ('DT_MAXPOSTAGS', 38), ('SHT_RELR', 19)):
+                pattern = rb'(?m)^#define[ \t]+%s[ \t]+%dU?(?:[ \t]|$)' % (name.encode(), value)
+                require(len(re.findall(pattern, generated_header)) == 1, 'wrong ELF tag ' + name)
+            for bits, word in ((32, 'Word'), (64, 'Xword')):
+                decl = f'typedef Elf{bits}_{word} Elf{bits}_Relr;'.encode()
+                require(decl in b' '.join(generated_header.split()), 'wrong ELF relative relocation type')
+            checks.append('generated-relative-relocations')
             stn_undef = re.compile(rb'(?m)^#define[ \t]+STN_UNDEF[ \t]+0(?:[ \t]|$)')
             require(len(stn_undef.findall(generated_header)) == 1,
                     'patched M4 output does not define STN_UNDEF exactly once')

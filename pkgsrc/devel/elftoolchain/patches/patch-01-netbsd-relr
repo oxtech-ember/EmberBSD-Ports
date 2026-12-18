@@ -1,0 +1,47 @@
+$NetBSD$
+
+Adapt the NetBSD-current ELF definitions for relative relocations.
+Keep the ELF types usable with either NetBSD header inclusion order.
+Origin: NetBSD/src, external/bsd/elftoolchain/dist/common/sys
+https://github.com/NetBSD/src/commit/3793889c9808638d5de229e77b4fb1b26e61f7a0
+The templates retain their original licenses.
+
+--- common/sys/elfconstants.m4.orig
++++ common/sys/elfconstants.m4
+@@ -254,3 +254,11 @@
+ 	`size of pre-initialization array')
+-_(`DT_MAXPOSTAGS',       34,
++_(`DT_SYMTAB_SHNDX',     34,
++	`the address of the SHT_SYMTAB_SHNDX section for the DT_SYMTAB entry')
++_(`DT_RELRSZ',           35,
++	`the total size in bytes of the DT_RELR relocation table')
++_(`DT_RELR',             36,
++	`The address of a table with relative relocation entries')
++_(`DT_RELRENT',          37,
++	`The size in bytes of a DT_RELR relocation entry')
++_(`DT_MAXPOSTAGS',       38,
+ 	`the number of positive tags')
+@@ -1444,2 +1452,4 @@
+ 	`used for extended section numbering')
++_(SHT_RELR,            19U,
++	`used to encode relative relocations')
+ _(SHT_LOOS,            0x60000000U,
+--- common/sys/elfdefinitions.m4.orig
++++ common/sys/elfdefinitions.m4
+@@ -79,4 +79,7 @@
+ 
+-#ifndef _SYS_ELFDEFINITIONS_H_
++#if !defined(_SYS_ELFDEFINITIONS_H_) && \
++    (!defined(__NetBSD__) || !defined(_SYS_EXEC_ELF_H_))
+ #define _SYS_ELFDEFINITIONS_H_
++
++#include <stdint.h>
+ 
+@@ -653,4 +656,7 @@
+ } Elf64_Rela;
+ 
++typedef Elf32_Word	Elf32_Relr;
++typedef Elf64_Xword	Elf64_Relr;
++
+ 
+ #define ELF32_R_SYM(I)		((I) >> 8)
