@@ -24,6 +24,7 @@ CRAFT_PATCHES = {
     'craft-metadata': 'metadata',
     'craft-svg': 'svg',
     'craft-ui-contract': 'icon-svg',
+    'craft-update': 'update-sha2',
     'craft-xml': 'craft-xml-042',
 }
 
@@ -73,6 +74,10 @@ def index(distdir, releases, locks, suffix='.tar.gz'):
                     settings['DESKTOP_X11_MANIFESTS+=\t' + path].add(app)
                 if repo == 'storytold/craft-libs' and pkg['name'] == 'craft-jxl':
                     settings[f'ARTCRAFT_JXL_MANIFESTS+=\t../craft-libs-{revision}/Cargo.toml'].add(app)
+                if repo == 'storytold/craft-libs' and pkg['name'] in ('craft-dialogs', 'craft-platform'):
+                    if any(dep.split()[0] == 'zbus' for dep in pkg.get('dependencies', [])):
+                        component = pkg['name'].removeprefix('craft-')
+                        settings[f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{revision} {component}-zbus6'].add(app)
                 if repo == 'storytold/craft-libs' and pkg['name'] in CRAFT_PATCHES:
                     patch = CRAFT_PATCHES[pkg['name']]
                     settings[f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{revision} {patch}'].add(app)

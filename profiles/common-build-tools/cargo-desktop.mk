@@ -14,6 +14,13 @@ EMBER_CARGO_PATCH_CRATES+=	cfg-expr-0.20.11
 .if !empty(CARGO_CRATE_DEPENDS:Mxcb-1.7.1) && !empty(CARGO_CRATE_DEPENDS:Mquick-xml-0.42.0)
 EMBER_CARGO_PATCH_CRATES+=	xcb-1.7.1
 .endif
+.if !empty(CARGO_CRATE_DEPENDS:Matspi-0.30.0) && !empty(CARGO_CRATE_DEPENDS:Mzbus-6.7.0)
+EMBER_CARGO_PATCH_CRATES+=	accesskit_unix-0.24.2 accesskit_atspi_common-0.21.2
+EMBER_CARGO_PATCH_CRATES+=	atspi-0.30.0 atspi-common-0.14.0 atspi-proxies-0.14.0
+.endif
+.if !empty(CARGO_CRATE_DEPENDS:Mzbus-secret-service-keyring-store-1.0.1) && !empty(CARGO_CRATE_DEPENDS:Msecret-service-6.0.0)
+EMBER_CARGO_PATCH_CRATES+=	zbus-secret-service-keyring-store-1.0.1
+.endif
 .include "../../lang/rust/emberbsd-cargo.mk"
 
 _LOCKED_CONFIG=		${WRKDIR}/desktop-git.toml

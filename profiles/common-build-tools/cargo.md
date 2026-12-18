@@ -147,6 +147,12 @@ Its [adapter](cargo-patches/lopdf-0.48.0-pdfcraft.patch) carries the changes fro
 [PdfCraft 0.23.2](https://github.com/storytold/pdfcraft/tree/v0.23.2/vendor/lopdf).
 The original crate license applies. Open CAD Studio uses the upstream library without that adapter.
 
+Use one D-Bus type system for the target. AccessKit, AT-SPI, the desktop
+portals and the keyring store use zbus 6. Its default runtime drives each
+connection.
+Check the selected target with `cargo tree --frozen --offline --target TRIPLE -e normal,build`.
+A dependency on another target can still select zbus 5 in the workspace lockfile.
+
 Keep the release Git revisions pinned. Supply the resolved files under
 `LOCKS/NAME/Cargo.lock`, with the same case as the source archive.
 

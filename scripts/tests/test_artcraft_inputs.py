@@ -62,8 +62,10 @@ class CraftInputs(unittest.TestCase):
         lock = ''.join(
             f'[[package]]\nname = "craft-{name}"\n'
             f'source = "git+https://github.com/storytold/craft-libs.git?rev={rev}#{rev}"\n'
+            + ('dependencies = ["zbus 6.7.0"]\n' if name == 'platform' else '')
             for name, rev in [('svg', first), ('ui-contract', first), ('xml', second), ('jxl', second),
-                              ('automation', second)]
+                              ('automation', second), ('update', first), ('dialogs', first),
+                              ('platform', second)]
         ).encode()
         app = self.root / 'one'
         app.mkdir()
@@ -75,6 +77,8 @@ class CraftInputs(unittest.TestCase):
         *_, settings = GEN['index'](self.root, ['one-1'], self.root)
         self.assertEqual(dict(settings), {
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} automation-hmac': {'one'},
+            f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} update-sha2': {'one'},
+            f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} platform-zbus6': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} svg': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} icon-svg': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} craft-xml-042': {'one'},

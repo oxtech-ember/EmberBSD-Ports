@@ -1,0 +1,51 @@
+Use the zbus 6 connection and proxy APIs. Keep portal cancellation and timeouts.
+
+--- crates/dialogs/src/portal.rs
++++ crates/dialogs/src/portal.rs
+@@ -220 +220 @@
+-fn save_file(conn: &zbus::blocking::Connection, req: &SaveRequest, cancel: &Cancel) -> Result<Decision, String> {
++fn save_file(conn: &zbus::Connection, req: &SaveRequest, cancel: &Cancel) -> Result<Decision, String> {
+@@ -223 +223 @@
+-    use zbus::blocking::Proxy;
++    use zbus::Proxy;
+@@ -238,5 +238,5 @@
+-    let request = Proxy::new(conn, PORTAL, path.as_str(), "org.freedesktop.portal.Request").map_err(text)?;
+-    let replies = block_on(request.inner().receive_signal("Response")).map_err(text)?;
+-    let bus = Proxy::new(conn, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus").map_err(text)?;
+-    let mut owners = block_on(bus.inner().receive_signal_with_args("NameOwnerChanged", &[(0, PORTAL)])).map_err(text)?;
+-    let chooser = Proxy::new(conn, PORTAL, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser").map_err(text)?;
++    let request = block_on(Proxy::new(conn, PORTAL, path.as_str(), "org.freedesktop.portal.Request")).map_err(text)?;
++    let replies = block_on(request.receive_signal("Response")).map_err(text)?;
++    let bus = block_on(Proxy::new(conn, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus")).map_err(text)?;
++    let mut owners = block_on(bus.receive_signal_with_args("NameOwnerChanged", &[(0, PORTAL)])).map_err(text)?;
++    let chooser = block_on(Proxy::new(conn, PORTAL, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser")).map_err(text)?;
+@@ -244 +244 @@
+-    let handle: OwnedObjectPath = chooser.call("SaveFile", &(req.parent.as_str(), "Save As", options(req, &token))).map_err(text)?;
++    let handle: OwnedObjectPath = block_on(chooser.call("SaveFile", &(req.parent.as_str(), "Save As", options(req, &token)))).map_err(text)?;
+@@ -250,2 +250,2 @@
+-        let request = Proxy::new(conn, PORTAL, handle.as_str(), "org.freedesktop.portal.Request").map_err(text)?;
+-        let replies = block_on(request.inner().receive_signal("Response")).map_err(text)?;
++        let request = block_on(Proxy::new(conn, PORTAL, handle.as_str(), "org.freedesktop.portal.Request")).map_err(text)?;
++        let replies = block_on(request.receive_signal("Response")).map_err(text)?;
+@@ -283 +283 @@
+-            let _ = request.call_method("Close", &());
++            let _ = block_on(request.call_method("Close", &()));
+@@ -407 +407 @@
+-    let conn = match zbus::blocking::connection::Builder::session().and_then(|b| b.build()) {
++    let conn = match zbus::block_on(zbus::Connection::session()) {
+--- crates/dialogs/src/probe.rs
++++ crates/dialogs/src/probe.rs
+@@ -139,6 +139,6 @@
+     const REPLY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+-    let Ok(conn) = zbus::blocking::connection::Builder::session().and_then(|b| b.method_timeout(REPLY_TIMEOUT).build()) else {
++    let Ok(conn) = zbus::block_on(zbus::connection::Builder::session().method_timeout(REPLY_TIMEOUT).build()) else {
+         return Some(false);
+     };
+-    let reply = conn.call_method(
++    let reply = zbus::block_on(conn.call_method(
+         Some("org.freedesktop.portal.Desktop"),
+@@ -148,3 +148,3 @@
+         &(),
+-    );
++    ));
+     match reply {

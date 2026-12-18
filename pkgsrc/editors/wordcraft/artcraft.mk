@@ -78,6 +78,10 @@ SUBST_SED.craft-deps=	${_CRAFT_SHA2_SED} \
 			-e '/^md5 = /s/"0\.10"/"0.11"/' \
 			-e '/^sha1 = /s/"0\.10"/"0.11"/' \
 			-e '/^hmac = /s/"0\.12"/"0.13"/' \
+			-e '/^zbus = /s/version = "5"/version = "6.7"/' \
+			-e '/^zbus = /s/"async-io", "blocking-api"/"default-rt", "proxy"/' \
+			-e '/^zbus = /s/"async-io"/"default-rt", "proxy"/' \
+			-e '/^screen = /s|, "zbus?/blocking-api"||' \
 			-e '/^\[dependencies\.moxcms\]/{n;s/"0\.8[.0-9]*"/"0.9.3"/;}' \
 			-e '/^rfd = /s/"0\.17[.0-9]*"/"0.18"/' \
 			-e '/^ureq = /s/"3\.4"/"3.6"/' \

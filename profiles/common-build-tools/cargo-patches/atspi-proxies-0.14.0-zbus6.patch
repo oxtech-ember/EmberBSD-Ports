@@ -1,0 +1,168 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -64,6 +64,6 @@
+ 
+ [dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
++version = "6.7"
++features = ["default-rt", "proxy", "service"]
+ default-features = false
+ 
+--- a/src/accessible.rs
++++ b/src/accessible.rs
+@@ -297,6 +297,6 @@
+ 
+ 		AccessibleProxy::builder(conn)
+-			.destination(name)?
+-			.path(path)?
++			.destination(name)
++			.path(path)
+ 			.cache_properties(zbus::proxy::CacheProperties::No)
+ 			.build()
+@@ -319,6 +319,6 @@
+ 
+ 		AccessibleProxy::builder(conn)
+-			.destination(name)?
+-			.path(path)?
++			.destination(name)
++			.path(path)
+ 			.cache_properties(zbus::proxy::CacheProperties::No)
+ 			.build()
+--- a/src/proxy_ext.rs
++++ b/src/proxy_ext.rs
+@@ -45,6 +45,6 @@
+ 			Ok(ActionProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -63,6 +63,6 @@
+ 			Ok(ApplicationProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -81,6 +81,6 @@
+ 			Ok(CacheProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -99,6 +99,6 @@
+ 			Ok(CollectionProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -117,6 +117,6 @@
+ 			Ok(ComponentProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -135,6 +135,6 @@
+ 			Ok(DocumentProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -153,6 +153,6 @@
+ 			Ok(EditableTextProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -171,6 +171,6 @@
+ 			Ok(HyperlinkProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -189,6 +189,6 @@
+ 			Ok(HypertextProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -207,6 +207,6 @@
+ 			Ok(ImageProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -225,6 +225,6 @@
+ 			Ok(SelectionProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -243,6 +243,6 @@
+ 			Ok(TableProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -261,6 +261,6 @@
+ 			Ok(TableCellProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -279,6 +279,6 @@
+ 			Ok(TextProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)
+@@ -297,6 +297,6 @@
+ 			Ok(ValueProxy::builder(self.proxy.connection())
+ 				.cache_properties(zbus::proxy::CacheProperties::No)
+-				.destination(self.proxy.destination())?
+-				.path(self.proxy.path())?
++				.destination(self.proxy.destination())
++				.path(self.proxy.path())
+ 				.build()
+ 				.await?)

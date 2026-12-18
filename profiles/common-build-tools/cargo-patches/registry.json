@@ -1122,5 +1122,175 @@
       }
     },
     "patch": "lopdf-0.48.0-pdfcraft.patch"
+  },
+  "accesskit_unix-0.24.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "35f7d1d09b33ae063a008195f189de7df5d7656389bccfc5f48e17dce8babc28",
+        "after": "4669661e737ca7b264afcb4a687c8011176e0ba7765d0a9ccbb2241e5391904d"
+      },
+      "src/atspi/bus.rs": {
+        "before": "3e29c138a0e5da9b884638e62d54a0f44acd1d6c8b1dddd8a91d1761d6e480b2",
+        "after": "293bb7dde8a100867add9f6fae953713d489bd069233c090064f091fd3b07cc5"
+      },
+      "src/context.rs": {
+        "before": "af91b78d479ea7c857557e94ae8ee8e258763976f14cc37f897e8f2eff0a05df",
+        "after": "9f5b15504a8458477c79396ae01ad643835dddbf28afe537b66bf70a21bb076f"
+      },
+      "src/lib.rs": {
+        "before": "4416ce59366d321c3dbd29a1054c3ad6c426168c97f7b237ff3e818de6c3168c",
+        "after": "3b9f0f853a67d0b75cf5173060b0a081ec33ee2167aa4f748d3afa7f2bd10db9"
+      }
+    },
+    "patch": "accesskit_unix-0.24.2-zbus6.patch"
+  },
+  "accesskit_atspi_common-0.21.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "7306fb728ce9b547c6de81582e999a5146b9fd7e29bd52fd4874287a29e77680",
+        "after": "f42d77ae5d33d4bed7771206043beed7914256775f3c9c7e4d2bcf885ff5a2c1"
+      },
+      "src/action.rs": {
+        "before": "36d0787759c74a16a0718a81bd9b10d73d03c1114610c7c7d529ef8f2bd8efb5",
+        "after": "aa9cadfcce7e6058a3c2dc165f0dfc343f9c78afb05420183ef0ed571a4d6e50"
+      },
+      "src/rect.rs": {
+        "before": "b24337632621ee6bfa6397525bbd864b08b94e23c9201ebefd0fd73d1aa112e2",
+        "after": "9fe1f279f20a1c56a9fb82034f21e9b84a9d397ca1904ff0d93d38c2b101424d"
+      }
+    },
+    "patch": "accesskit_atspi_common-0.21.2-zbus6.patch"
+  },
+  "atspi-0.30.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a6a16e771b21384dffa1b24d3b89d1561cd2847a94b1b4ce9fb77b984769160a",
+        "after": "d67ec9b7cfef33b21274f2b34ee2a6e0c94fb4d653f1d7cd075673cf1d34220d"
+      }
+    },
+    "patch": "atspi-0.30.0-zbus6.patch"
+  },
+  "atspi-common-0.14.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "47731a6d2296ef8b10db0eb1f85cf3fa8355d95ea6610524ce8f7ea363c819b8",
+        "after": "659707223e595a7d90b168a1ce3615e0c954ab89765e3e5622de537d6eaaa862"
+      },
+      "src/action.rs": {
+        "before": "63ac49e28eee507f60c57542fbb6e43004f90ff4adaa6d5c05d1a34214ca80ac",
+        "after": "6cb4e22f211016190c36072f345ad358807716b5e993f5e496626b43cfd7b342"
+      },
+      "src/cache.rs": {
+        "before": "6ac6e74de83d1dd7514bbc4365f71efa2a1973d49a2cdb787a40c3aad51a7277",
+        "after": "a4038840dd1be70af6ffb35c166b4d8d79a74b0c50f7068abe204ba3abb4026e"
+      },
+      "src/error.rs": {
+        "before": "7c4bfc6949314f78d518d1685f22f731e376329df17573d857d129c86be74518",
+        "after": "bc125b2d7c5fd85ede104d2ad5d0e87b746a4a18bb6199cf89ba53cd6455efb7"
+      },
+      "src/events/cache.rs": {
+        "before": "ba825491fe645dd94516440a8df2651557bdf7536d9a52a3883586c760af9a5d",
+        "after": "f3386ad3c5e20700c9f8d2cfbce6f41ca80e97c1d70e28b234c77a0fbb5c555b"
+      },
+      "src/events/event_body.rs": {
+        "before": "07eb82508b2c34be1238fe1b4d9275676f9b8df47156443981bb18b306753b06",
+        "after": "db14d58d621b7eba1d440fec64d1918e3278a9b66d4197365baab53f8263892e"
+      },
+      "src/events/event_wrappers.rs": {
+        "before": "9f096e41cf7afc0f26fa0229dd371b5dda2d1e3348132a71f81afd1e403100f7",
+        "after": "194d1d1916173f7b5df855791155f9d71dfdbe66f900ddb0d46d2d741b8de876"
+      },
+      "src/events/keyboard.rs": {
+        "before": "6b3e8cc286b3132e9de026a72700430b629d7815cb23174083d2586d5bb33890",
+        "after": "a5eb8a97b42dc551541262ef8382325ad22a5ff2ea14ff5814e19c91a4122524"
+      },
+      "src/events/mouse.rs": {
+        "before": "558133c8f1d397b8d6b805668008ecf02ae654e384dd512b3f54f8b4100617f6",
+        "after": "74a246ec8bf9495fb0ee366dc98044ee40b88684d0bf6c499c5b9e4547901be6"
+      },
+      "src/events/object.rs": {
+        "before": "71ea0c0b2979e8f93ea8d6c621f2ca21e912df2fbb50f80992d4dfbf6d3a045f",
+        "after": "f8260c31b907a3e7ebb8a48ec10d655f37221c7f741db9b86f56c5a9c7a322f3"
+      },
+      "src/events/registry.rs": {
+        "before": "49e4497b9d0478d4c8ed203aecefb0b55abf39127bb8b28c20d0698696dce3be",
+        "after": "b14d4c369ae84b99f47eace289fbf0993e4f88b029ee5d36cda38be84ab4d30b"
+      },
+      "src/events/traits.rs": {
+        "before": "1055558defa4aeef9dc324a4739b33d6fb245f30081e22a35e754a6610bbef2a",
+        "after": "8ddf19d8ef57bd6eabadc8caf0a6e21673f5f9ed2931a51ae6879ffb0f2a8b52"
+      },
+      "src/events/window.rs": {
+        "before": "34d70c1cbd9e502114d8068c536eac08e1e8be4c443e0b3b8935cf4e8a3d058a",
+        "after": "c711478e13f2f68f21ed464a329366317c87a52ea8172a0c6ebd0009317ebe8f"
+      },
+      "src/interface.rs": {
+        "before": "be731df68842a02c909c38f17d77a5ede21748011915f320e8de82478ce02a34",
+        "after": "f17c5e80fc632f88cdd37df444993ea73fc3a787fe583397a06a984e8beacbe7"
+      },
+      "src/lib.rs": {
+        "before": "440d76b03b840ba8bd97a7da6b899e161986ca1f65d5f38d738232791baaffa5",
+        "after": "c6f537247d061558fa6bc2be2628c490b9457055053b2f888e6254f86709854f"
+      },
+      "src/macros.rs": {
+        "before": "cad7af8e94a06b9a9b58a17bdc5152409a151c1700cd93588b12bea9026897fd",
+        "after": "267cb3de164605761c60235cb58bae3f9898369ba9f9f19617e2f94928f69bef"
+      },
+      "src/object_match.rs": {
+        "before": "21a64743a975c03d615386eae0f6807dad2f821afb1edeefd10664e08d47ccd8",
+        "after": "bd59278c8276c1262c200212fe6a1667d6c483651e6fb9770935d8fe852768e9"
+      },
+      "src/object_ref.rs": {
+        "before": "4f14e7f56589543ab2721bc8339a6a4e56be68c1507668a7663f8a6fac6543c9",
+        "after": "b0ffa8befaad62b589028d9a209e616be1bfc33da35fe4e56652788cb5a420b5"
+      },
+      "src/relation_type.rs": {
+        "before": "dc80d59276b4b0015f28ae5691ee07373a15791c7289eabe530b9b800e924c64",
+        "after": "2b7958ff78c29ce2e03ab889c06d33579309c6f996108e0abdeed85fb5acc5ff"
+      },
+      "src/role.rs": {
+        "before": "be96485ee4933828d89312caae9a0296af16eb973e1265cda6f6b59e47fbad34",
+        "after": "ac66db5d6e2b78d6600ca95f080303fc4574c566f3a82ba3f051b2c227595d4c"
+      },
+      "src/state.rs": {
+        "before": "868b810d4424b1f3462714d88edd7b6c85c9b61c5a71f2a439cbec11a8f7cbd1",
+        "after": "f7fc8cf83049fe60002a5bc6627ab531c08602f9ff36e7368500237c438328a4"
+      }
+    },
+    "patch": "atspi-common-0.14.0-zbus6.patch"
+  },
+  "atspi-proxies-0.14.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "da2c9db7c5b324ddfb96044d2272f2069b9414ee5537fdb6ad3d01141a05f98a",
+        "after": "d31119ef2aa21ee4580b0c5f8ffbadd03daef149747c57eb5398480740303444"
+      },
+      "src/accessible.rs": {
+        "before": "4ee99b51718e21799fe03a2aadf1f60549feba5185eaf0f9536c7cece07478d3",
+        "after": "b26611f23b18d0952932382278ffe9653ac2a054e10daba550ed35b373a6196b"
+      },
+      "src/proxy_ext.rs": {
+        "before": "f804e6aa29b3a572f6c801f06e6300acd13c2283cc34b3cba2758976e1d78fba",
+        "after": "b9209a47dfd69b615c2e33acf96e0e80367943d54a96895329a5e5d5d486d5fb"
+      }
+    },
+    "patch": "atspi-proxies-0.14.0-zbus6.patch"
+  },
+  "zbus-secret-service-keyring-store-1.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e2bac1bd09cd43e4200d02b717f018957f962cb7f19dda7c771716ef9733b216",
+        "after": "dc91e23a8f453af3468331843e0b8e527b679b493c3c76ba7a6d7737039288b1"
+      },
+      "src/cred.rs": {
+        "before": "35fa7149ca0b4ab3e92e86237c265574a28d8fe9b44dedcb1cce2ecb21b49cee",
+        "after": "984684ded82e0de2ccd0385e09a9324d5804ab8a7065f6ac66a35c852b88348f"
+      },
+      "src/service.rs": {
+        "before": "a4479c23290c8c37f94ce9788abc81d0dff23816b2d3c4c148783f126846ae82",
+        "after": "4e5b1ba1eab9589d8fb688b8443c7758173784a552b26057e1be5801afe2495b"
+      }
+    },
+    "patch": "zbus-secret-service-keyring-store-1.0.1-zbus6.patch"
   }
 }

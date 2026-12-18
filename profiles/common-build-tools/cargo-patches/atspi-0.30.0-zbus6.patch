@@ -1,0 +1,19 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -81,6 +81,6 @@
+ 
+ [dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
++version = "6.7"
++features = ["default-rt", "proxy", "service"]
+ optional = true
+ default-features = false
+@@ -119,5 +119,5 @@
+ 
+ [dev-dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
++version = "6.7"
++features = ["default-rt", "proxy", "service"]
+ default-features = false

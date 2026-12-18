@@ -1,0 +1,704 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -46,5 +46,5 @@
+ ]
+ wrappers = []
+-zbus = ["dep:zbus"]
++zbus = []
+ 
+ [lib]
+@@ -62,21 +62,13 @@
+ 
+ [dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
+-optional = true
++version = "6.7"
++features = ["default-rt", "proxy", "service"]
+ default-features = false
+ 
+ [dependencies.zbus-lockstep]
+-version = "0.5.2"
++version = "0.8"
+ 
+ [dependencies.zbus-lockstep-macros]
+-version = "0.5.2"
+-
+-[dependencies.zbus_names]
+-version = "4.1.1"
+-
+-[dependencies.zvariant]
+-version = "5.2"
+-default-features = false
++version = "0.8"
+ 
+ [dev-dependencies.assert_matches]
+@@ -109,8 +101,8 @@
+ 
+ [dev-dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
++version = "6.7"
++features = ["default-rt", "proxy", "service"]
+ default-features = false
+ 
+ [dev-dependencies.zbus_xml]
+-version = "5.0.2"
++version = "6.1"
+--- a/src/action.rs
++++ b/src/action.rs
+@@ -1,4 +1,4 @@
+ use serde::{Deserialize, Serialize};
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ /// An action which may be triggered through the accessibility API.
+@@ -18,5 +18,5 @@
+ 	use super::Action;
+ 	use zbus_lockstep::method_return_signature;
+-	use zvariant::Type;
++	use zbus::zvariant::Type;
+ 	#[test]
+ 	fn validate_action_signature() {
+--- a/src/cache.rs
++++ b/src/cache.rs
+@@ -5,5 +5,5 @@
+ use serde::{Deserialize, Serialize};
+ use zbus_lockstep_macros::validate;
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ /// The item type provided by `Cache:Add` signals
+--- a/src/error.rs
++++ b/src/error.rs
+@@ -56,8 +56,8 @@
+ 
+ 	/// A `zbus_names` error variant
+-	ZBusNames(zbus_names::Error),
++	ZBusNames(zbus::names::Error),
+ 
+ 	/// A `zbus_names` error variant
+-	Zvariant(zvariant::Error),
++	Zvariant(zbus::zvariant::Error),
+ 
+ 	/// Failed to parse a string into an enum variant
+@@ -176,16 +176,4 @@
+ }
+ 
+-impl From<zbus_names::Error> for AtspiError {
+-	fn from(e: zbus_names::Error) -> Self {
+-		Self::ZBusNames(e)
+-	}
+-}
+-
+-impl From<zvariant::Error> for AtspiError {
+-	fn from(e: zvariant::Error) -> Self {
+-		Self::Zvariant(e)
+-	}
+-}
+-
+ impl From<std::io::Error> for AtspiError {
+ 	fn from(e: std::io::Error) -> Self {
+--- a/src/events/cache.rs
++++ b/src/events/cache.rs
+@@ -47,5 +47,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		Ok(Self { item: item.into(), node_added: body.deserialize_unchecked::<Self::Body<'_>>()? })
++		Ok(Self { item: item.into(), node_added: body.deserialize_ignore_signature::<Self::Body<'_>>()? })
+ 	}
+ 
+@@ -88,5 +88,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		Ok(Self { item: item.into(), node_added: body.deserialize_unchecked::<Self::Body<'_>>()? })
++		Ok(Self { item: item.into(), node_added: body.deserialize_ignore_signature::<Self::Body<'_>>()? })
+ 	}
+ 
+@@ -136,5 +136,5 @@
+ 		Ok(Self {
+ 			item: item.into(),
+-			node_removed: body.deserialize_unchecked::<Self::Body<'_>>()?,
++			node_removed: body.deserialize_ignore_signature::<Self::Body<'_>>()?,
+ 		})
+ 	}
+--- a/src/events/event_body.rs
++++ b/src/events/event_body.rs
+@@ -5,5 +5,5 @@
+ };
+ use zbus_lockstep_macros::validate;
+-use zvariant::{ObjectPath, OwnedValue, Type, Value};
++use zbus::zvariant::{ObjectPath, OwnedValue, Type, Value};
+ 
+ /// Event body as used exclusively by 'Qt' toolkit.
+@@ -46,5 +46,5 @@
+ 	/// Events on the AT-SPI bus *could, theoretically* send a file descriptor, but nothing in the current
+ 	/// specification describes that.
+-	/// See [`zvariant::Value::try_clone`] for more information.
++	/// See [`zbus::zvariant::Value::try_clone`] for more information.
+ 	fn clone(&self) -> Self {
+ 		let cloned_any_data = self.any_data.try_clone().unwrap_or_else(|err| {
+@@ -169,5 +169,5 @@
+ 	/// Events on the AT-SPI bus *could, theoretically* send a file descriptor, but nothing in the current
+ 	/// specification describes that.
+-	/// See [`zvariant::Value::try_clone`] for more information.
++	/// See [`zbus::zvariant::Value::try_clone`] for more information.
+ 	fn clone(&self) -> Self {
+ 		let cloned_any_data = self.any_data.try_clone().unwrap_or_else(|err| {
+@@ -232,5 +232,5 @@
+ 	///
+ 	/// Chances are slim because none of the types in [`crate::events`] use [`std::os::fd::OwnedFd`].
+-	/// See [`zvariant::Value::try_clone`] for more information.
++	/// See [`zbus::zvariant::Value::try_clone`] for more information.
+ 	pub fn to_fully_owned(&self) -> Result<EventBodyOwned, AtspiError> {
+ 		let owned_any_data = self.any_data.try_to_owned()?;
+@@ -259,5 +259,5 @@
+ 	/// Events on the AT-SPI bus *could, theoretically* send a file descriptor, but nothing in the current
+ 	/// specification describes that.
+-	/// See [`zvariant::Value::try_clone`] for more information.
++	/// See [`zbus::zvariant::Value::try_clone`] for more information.
+ 	fn clone(&self) -> Self {
+ 		let cloned_any_data = self.any_data.try_clone().unwrap_or_else(|err| {
+@@ -324,5 +324,5 @@
+ 	/// Events on the AT-SPI bus *could, theoretically* send a file descriptor, but nothing in the current
+ 	/// specification describes that.
+-	/// See [`zvariant::Value::try_clone`] for more information.
++	/// See [`zbus::zvariant::Value::try_clone`] for more information.
+ 	fn clone(&self) -> Self {
+ 		let cloned_any_data = self.any_data.try_clone().unwrap_or_else(|err| {
+@@ -500,5 +500,5 @@
+ 
+ impl Type for EventBody<'_> {
+-	const SIGNATURE: &'static zvariant::Signature = EventBodyOwned::SIGNATURE;
++	const SIGNATURE: &'static zbus::zvariant::Signature = EventBodyOwned::SIGNATURE;
+ }
+ 
+@@ -626,6 +626,6 @@
+ 	use crate::ObjectRef;
+ 	use std::collections::HashMap;
+-	use zvariant::{serialized::Context, LE};
+-	use zvariant::{Array, ObjectPath, Value};
++	use zbus::zvariant::{serialized::Context, LE};
++	use zbus::zvariant::{Array, ObjectPath, Value};
+ 
+ 	#[test]
+@@ -730,5 +730,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<EventBodyOwned>(ctxt, &event).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<EventBodyOwned>(ctxt, &event).unwrap();
+ 
+ 		let (deserialized, _) = bytes.deserialize::<EventBodyOwned>().unwrap();
+@@ -742,5 +742,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<EventBodyOwned>(ctxt, &event).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<EventBodyOwned>(ctxt, &event).unwrap();
+ 
+ 		let (deserialized, _) = bytes.deserialize::<EventBodyBorrowed>().unwrap();
+@@ -758,5 +758,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<EventBodyQtOwned>(ctxt, &event).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<EventBodyQtOwned>(ctxt, &event).unwrap();
+ 
+ 		let (deserialized, _) = bytes.deserialize::<EventBodyBorrowed>().unwrap();
+@@ -774,5 +774,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<EventBody>(ctxt, &event).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<EventBody>(ctxt, &event).unwrap();
+ 
+ 		let (deserialized, _) = bytes.deserialize::<EventBody>().unwrap();
+@@ -786,5 +786,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<EventBodyOwned>(ctxt, &event).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<EventBodyOwned>(ctxt, &event).unwrap();
+ 
+ 		let (deserialized, _) = bytes.deserialize::<EventBody>().unwrap();
+@@ -810,5 +810,5 @@
+ 		let ctxt = Context::new_dbus(LE, 0);
+ 		let bytes =
+-			zvariant::to_bytes::<(&str, i32, i32, Value, HashMap<&str, Value>)>(ctxt, &event)
++			zbus::zvariant::to_bytes::<(&str, i32, i32, Value, HashMap<&str, Value>)>(ctxt, &event)
+ 				.unwrap();
+ 
+@@ -835,5 +835,5 @@
+ 		let ctxt = Context::new_dbus(LE, 0);
+ 		let bytes =
+-			zvariant::to_bytes::<(&str, i32, i32, Value, HashMap<&str, Value>)>(ctxt, &event)
++			zbus::zvariant::to_bytes::<(&str, i32, i32, Value, HashMap<&str, Value>)>(ctxt, &event)
+ 				.unwrap();
+ 
+@@ -859,5 +859,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<(&str, i32, i32, Value, (&str, ObjectPath))>(ctxt, &event)
++		let bytes = zbus::zvariant::to_bytes::<(&str, i32, i32, Value, (&str, ObjectPath))>(ctxt, &event)
+ 			.unwrap();
+ 
+@@ -888,5 +888,5 @@
+ 
+ 		let body = msg.body();
+-		let deserialized = body.deserialize_unchecked::<EventBody>().unwrap();
++		let deserialized = body.deserialize_ignore_signature::<EventBody>().unwrap();
+ 
+ 		assert_eq!(deserialized.kind(), "and that is what they'll do");
+@@ -910,5 +910,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<(&str, i32, i32, u32, Value<'_>, (&str, ObjectPath<'_>))>(
++		let bytes = zbus::zvariant::to_bytes::<(&str, i32, i32, u32, Value<'_>, (&str, ObjectPath<'_>))>(
+ 			ctxt, &event,
+ 		)
+@@ -932,5 +932,5 @@
+ 		let ctxt = Context::new_dbus(LE, 0);
+ 		let bytes =
+-			zvariant::to_bytes::<(&str, i32, i32, Value, HashMap<&str, Value>)>(ctxt, &event)
++			zbus::zvariant::to_bytes::<(&str, i32, i32, Value, HashMap<&str, Value>)>(ctxt, &event)
+ 				.unwrap();
+ 
+@@ -992,5 +992,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<HashMap<&str, Value>>(ctxt, &map).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<HashMap<&str, Value>>(ctxt, &map).unwrap();
+ 
+ 		let (properties, _) = bytes.deserialize::<Properties>().unwrap();
+@@ -1004,5 +1004,5 @@
+ 
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<ObjectRef>(ctxt, &object_ref).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<ObjectRef>(ctxt, &object_ref).unwrap();
+ 
+ 		let (qt_props, _) = bytes.deserialize::<QtProperties>().unwrap();
+@@ -1015,5 +1015,5 @@
+ 		let properties = Properties;
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<Properties>(ctxt, &properties).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<Properties>(ctxt, &properties).unwrap();
+ 
+ 		let (map, _) = bytes.deserialize::<HashMap<&str, Value>>().unwrap();
+@@ -1026,5 +1026,5 @@
+ 		let qt_properties = QtProperties;
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<QtProperties>(ctxt, &qt_properties).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<QtProperties>(ctxt, &qt_properties).unwrap();
+ 
+ 		let (tuple, _) = bytes.deserialize::<(&str, ObjectPath)>().unwrap();
+@@ -1037,5 +1037,5 @@
+ 		let qt_properties = QtProperties;
+ 		let ctxt = Context::new_dbus(LE, 0);
+-		let bytes = zvariant::to_bytes::<QtProperties>(ctxt, &qt_properties).unwrap();
++		let bytes = zbus::zvariant::to_bytes::<QtProperties>(ctxt, &qt_properties).unwrap();
+ 
+ 		let (objectref, _) = bytes.deserialize::<ObjectRef>().unwrap();
+@@ -1048,10 +1048,10 @@
+ 	mod signatures {
+ 		use crate::events::EventBodyQtOwned;
+-		use zvariant::{signature::Fields, Signature, Type};
++		use zbus::zvariant::{signature::Fields, Signature, Type};
+ 
+ 		#[test]
+ 		fn test_event_body_signature_equals_borrowed_event_body_signature() {
+ 			use super::*;
+-			use zvariant::Type;
++			use zbus::zvariant::Type;
+ 
+ 			let borrowed = EventBodyBorrowed::SIGNATURE;
+--- a/src/events/event_wrappers.rs
++++ b/src/events/event_wrappers.rs
+@@ -46,8 +46,8 @@
+ #[cfg(feature = "zbus")]
+ use zbus::message::Header;
+-use zbus_names::UniqueName;
+-use zvariant::ObjectPath;
++use zbus::names::UniqueName;
++use zbus::zvariant::ObjectPath;
+ #[cfg(feature = "zbus")]
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ impl_from_user_facing_event_for_interface_event_enum!(
+--- a/src/events/keyboard.rs
++++ b/src/events/keyboard.rs
+@@ -36,5 +36,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self {
+ 			item: item.into(),
+--- a/src/events/mouse.rs
++++ b/src/events/mouse.rs
+@@ -72,5 +72,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self { item: item.into(), x: body.detail1(), y: body.detail2() })
+ 	}
+@@ -90,5 +90,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self { item: item.into(), x: body.detail1(), y: body.detail2() })
+ 	}
+@@ -110,5 +110,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self {
+ 			item: item.into(),
+--- a/src/events/object.rs
++++ b/src/events/object.rs
+@@ -20,5 +20,5 @@
+ #[cfg(feature = "zbus")]
+ use zbus::message::{Body as DbusBody, Header};
+-use zvariant::{OwnedValue, Value};
++use zbus::zvariant::{OwnedValue, Value};
+ 
+ const ACCESSIBLE_NAME_PROPERTY_NAME: &str = "accessible-name";
+@@ -609,5 +609,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		let property: String = body.take_kind();
+ 		let value: Property = body.try_into()?;
+@@ -656,5 +656,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let body: Self::Body<'_> = body.deserialize_unchecked()?;
++		let body: Self::Body<'_> = body.deserialize_ignore_signature()?;
+ 		Ok(Self { item: item.into(), state: body.kind().into(), enabled: body.detail1() > 0 })
+ 	}
+@@ -685,5 +685,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self {
+ 			item: item.into(),
+@@ -742,5 +742,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self { item: item.into(), descendant: body.take_any_data().try_into()? })
+ 	}
+@@ -770,5 +770,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self {
+ 			item: item.into(),
+@@ -877,5 +877,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self {
+ 			item: item.into(),
+@@ -919,5 +919,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self { item: item.into(), position: body.detail1() })
+ 	}
+--- a/src/events/registry.rs
++++ b/src/events/registry.rs
+@@ -10,6 +10,6 @@
+ use zbus::message::{Body as DbusBody, Header};
+ use zbus_lockstep_macros::validate;
+-use zbus_names::{OwnedUniqueName, UniqueName};
+-use zvariant::Type;
++use zbus::names::{OwnedUniqueName, UniqueName};
++use zbus::zvariant::Type;
+ 
+ use crate::{
+@@ -48,5 +48,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let deregistered_event = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let deregistered_event = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self { item: item.into(), deregistered_event })
+ 	}
+@@ -88,5 +88,5 @@
+ 		registered_event: DbusBody,
+ 	) -> Result<Self, AtspiError> {
+-		let registered_event = registered_event.deserialize_unchecked()?;
++		let registered_event = registered_event.deserialize_ignore_signature()?;
+ 		Ok(Self { item: item.into(), registered_event })
+ 	}
+@@ -125,5 +125,5 @@
+ pub struct EventListeners {
+ 	pub bus_name: OwnedUniqueName,
+-	// TODO: `path` should be a `zvariant::ObjectPath` but that requires changing the signature with an attribute
++	// TODO: `path` should be a `zbus::zvariant::ObjectPath` but that requires changing the signature with an attribute
+ 	// and `Serialize`/`Deserialize` impls.
+ 	pub path: String,
+@@ -207,5 +207,5 @@
+ 			body: DbusBody,
+ 		) -> Result<Self, AtspiError> {
+-			let socket = body.deserialize_unchecked::<Self::Body<'_>>()?;
++			let socket = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 			Ok(Self { item: item.into(), socket: socket.into() })
+ 		}
+--- a/src/events/traits.rs
++++ b/src/events/traits.rs
+@@ -6,8 +6,8 @@
+ #[cfg(feature = "zbus")]
+ use zbus::message::{Body as DbusBody, Header};
+-use zbus_names::UniqueName;
+-use zvariant::ObjectPath;
+-#[cfg(feature = "zbus")]
+-use zvariant::Type;
++use zbus::names::UniqueName;
++use zbus::zvariant::ObjectPath;
++#[cfg(feature = "zbus")]
++use zbus::zvariant::Type;
+ 
+ /// Describes properties of a specific event _type_.
+@@ -164,5 +164,5 @@
+ 	}
+ 
+-	/// Validate the body signature against the [`zvariant::Signature`] of [`MessageConversion::Body`]
++	/// Validate the body signature against the [`zbus::zvariant::Signature`] of [`MessageConversion::Body`]
+ 	///
+ 	/// # Errors
+--- a/src/events/window.rs
++++ b/src/events/window.rs
+@@ -188,5 +188,5 @@
+ 
+ 	fn from_message_unchecked_parts(item: ObjectRef, body: DbusBody) -> Result<Self, AtspiError> {
+-		let mut body = body.deserialize_unchecked::<Self::Body<'_>>()?;
++		let mut body = body.deserialize_ignore_signature::<Self::Body<'_>>()?;
+ 		Ok(Self { item: item.into(), property: body.take_kind() })
+ 	}
+--- a/src/interface.rs
++++ b/src/interface.rs
+@@ -11,5 +11,5 @@
+ };
+ use std::fmt;
+-use zvariant::{Signature, Type};
++use zbus::zvariant::{Signature, Type};
+ 
+ /// AT-SPI interfaces an accessible object can implement.
+@@ -230,6 +230,6 @@
+ mod tests {
+ 	use super::{Interface, InterfaceSet};
+-	use zvariant::serialized::Data;
+-	use zvariant::{serialized::Context, to_bytes, LE};
++	use zbus::zvariant::serialized::Data;
++	use zbus::zvariant::{serialized::Context, to_bytes, LE};
+ 
+ 	#[test]
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -44,5 +44,5 @@
+ 
+ use serde::{Deserialize, Serialize};
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ pub type Result<T> = std::result::Result<T, AtspiError>;
+@@ -208,5 +208,5 @@
+ 		method_args_signature, method_return_signature, signal_body_type_signature,
+ 	};
+-	use zvariant::Signature;
++	use zbus::zvariant::Signature;
+ 
+ 	#[test]
+--- a/src/macros.rs
++++ b/src/macros.rs
+@@ -24,5 +24,5 @@
+ 	($type:ty) => {
+ 		impl crate::EventProperties for $type {
+-			fn sender(&self) -> zbus_names::UniqueName<'_> {
++			fn sender(&self) -> zbus::names::UniqueName<'_> {
+ 				self.item
+ 					.name()
+@@ -31,5 +31,5 @@
+ 			}
+ 
+-			fn path(&self) -> zvariant::ObjectPath<'_> {
++			fn path(&self) -> zbus::zvariant::ObjectPath<'_> {
+ 				self.item.path().as_ref()
+ 			}
+@@ -265,6 +265,6 @@
+ 					<$type as DBusInterface>::DBUS_INTERFACE,
+ 					<$type as DBusMember>::DBUS_MEMBER,
+-				)?
+-				.sender(event.sender().to_string())?
++				)
++				.sender(event.sender())
+ 				.build(&event.body())?)
+ 			}
+@@ -308,5 +308,5 @@
+ 				use crate::events::{EventBody, EventBodyQtBorrowed};
+ 				use crate::events::traits::{MessageConversion, MessageConversionExt};
+-				use zvariant::Type;
++				use zbus::zvariant::Type;
+ 				use crate::ObjectRef;
+ 
+@@ -969,5 +969,5 @@
+ 		impl<'msg> crate::events::MessageConversionExt<'msg, crate::events::EventBody<'msg>> for $target_type {
+ 			fn try_from_message(msg: &'msg zbus::Message, header: &Header) -> Result<Self, AtspiError> {
+-				use zvariant::Type;
++				use zbus::zvariant::Type;
+ 				use crate::events::traits::MessageConversion;
+ 				Self::validate_interface(header)?;
+--- a/src/object_match.rs
++++ b/src/object_match.rs
+@@ -2,5 +2,5 @@
+ 
+ use serde::{Deserialize, Serialize};
+-use zvariant::{Signature, Type};
++use zbus::zvariant::{Signature, Type};
+ 
+ use crate::{Interface, InterfaceSet, Role, State, StateSet};
+--- a/src/object_ref.rs
++++ b/src/object_ref.rs
+@@ -3,6 +3,6 @@
+ use std::hash::{Hash, Hasher};
+ use zbus_lockstep_macros::validate;
+-use zbus_names::{BusName, UniqueName};
+-use zvariant::{ObjectPath, Structure, Type};
++use zbus::names::{BusName, UniqueName};
++use zbus::zvariant::{ObjectPath, Structure, Type};
+ 
+ const NULL_PATH_STR: &str = "/org/a11y/atspi/null";
+@@ -575,8 +575,8 @@
+ }
+ 
+-impl<'v> TryFrom<zvariant::Value<'v>> for ObjectRef<'v> {
+-	type Error = zvariant::Error;
+-
+-	fn try_from(value: zvariant::Value<'v>) -> Result<Self, Self::Error> {
++impl<'v> TryFrom<zbus::zvariant::Value<'v>> for ObjectRef<'v> {
++	type Error = zbus::zvariant::Error;
++
++	fn try_from(value: zbus::zvariant::Value<'v>) -> Result<Self, Self::Error> {
+ 		// Relies on the generic `Value` to tuple conversion `(UniqueName, ObjectPath)`.
+ 		let (name, path): (UniqueName, ObjectPath) = value.try_into()?;
+@@ -585,8 +585,8 @@
+ }
+ 
+-impl<'v> TryFrom<zvariant::Value<'v>> for ObjectRefOwned {
+-	type Error = zvariant::Error;
+-
+-	fn try_from(value: zvariant::Value<'v>) -> Result<Self, Self::Error> {
++impl<'v> TryFrom<zbus::zvariant::Value<'v>> for ObjectRefOwned {
++	type Error = zbus::zvariant::Error;
++
++	fn try_from(value: zbus::zvariant::Value<'v>) -> Result<Self, Self::Error> {
+ 		// Relies on the generic `Value` to tuple conversion `(UniqueName, ObjectPath)`.
+ 		let (name, path): (UniqueName, ObjectPath) = value.try_into()?;
+@@ -595,7 +595,7 @@
+ }
+ 
+-impl TryFrom<zvariant::OwnedValue> for ObjectRef<'static> {
+-	type Error = zvariant::Error;
+-	fn try_from(value: zvariant::OwnedValue) -> Result<Self, Self::Error> {
++impl TryFrom<zbus::zvariant::OwnedValue> for ObjectRef<'static> {
++	type Error = zbus::zvariant::Error;
++	fn try_from(value: zbus::zvariant::OwnedValue) -> Result<Self, Self::Error> {
+ 		let (name, path): (UniqueName<'static>, ObjectPath<'static>) = value.try_into()?;
+ 		Ok(ObjectRef::Owned { name, path })
+@@ -603,7 +603,7 @@
+ }
+ 
+-impl TryFrom<zvariant::OwnedValue> for ObjectRefOwned {
+-	type Error = zvariant::Error;
+-	fn try_from(value: zvariant::OwnedValue) -> Result<Self, Self::Error> {
++impl TryFrom<zbus::zvariant::OwnedValue> for ObjectRefOwned {
++	type Error = zbus::zvariant::Error;
++	fn try_from(value: zbus::zvariant::OwnedValue) -> Result<Self, Self::Error> {
+ 		let (name, path): (UniqueName<'static>, ObjectPath<'static>) = value.try_into()?;
+ 		let obj = ObjectRef::Owned { name, path };
+@@ -613,5 +613,5 @@
+ 
+ impl<'reference: 'structure, 'object: 'structure, 'structure> From<&'reference ObjectRef<'object>>
+-	for zvariant::Structure<'structure>
++	for zbus::zvariant::Structure<'structure>
+ {
+ 	fn from(obj: &'reference ObjectRef<'object>) -> Self {
+@@ -624,5 +624,5 @@
+ }
+ 
+-impl<'o> From<ObjectRef<'o>> for zvariant::Structure<'o> {
++impl<'o> From<ObjectRef<'o>> for zbus::zvariant::Structure<'o> {
+ 	fn from(obj: ObjectRef<'o>) -> Self {
+ 		match obj {
+@@ -635,5 +635,5 @@
+ }
+ 
+-impl From<ObjectRefOwned> for zvariant::Structure<'_> {
++impl From<ObjectRefOwned> for zbus::zvariant::Structure<'_> {
+ 	fn from(obj: ObjectRefOwned) -> Self {
+ 		let object_ref = obj.into_inner();
+@@ -649,6 +649,6 @@
+ 	use crate::object_ref::{NULL_OBJECT_PATH, NULL_PATH_STR};
+ 	use zbus::zvariant;
+-	use zbus::{names::UniqueName, zvariant::ObjectPath};
+-	use zvariant::{serialized::Context, to_bytes, OwnedValue, Value, LE};
++	use zbus::{names::UniqueName, zbus::zvariant::ObjectPath};
++	use zbus::zvariant::{serialized::Context, to_bytes, OwnedValue, Value, LE};
+ 
+ 	const TEST_OBJECT_PATH: &str = "/org/a11y/atspi/path/007";
+@@ -824,5 +824,5 @@
+ 	#[test]
+ 	fn must_fail_test_try_from_invalid_value_for_object_ref() {
+-		let value = zvariant::Value::from((42, true));
++		let value = zbus::zvariant::Value::from((42, true));
+ 		let obj: Result<ObjectRef, _> = value.try_into();
+ 		assert!(obj.is_err());
+--- a/src/relation_type.rs
++++ b/src/relation_type.rs
+@@ -1,4 +1,4 @@
+ use serde::{Deserialize, Serialize};
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ /// Describes a relationship between one object and another.
+--- a/src/role.rs
++++ b/src/role.rs
+@@ -1,4 +1,4 @@
+ use serde::{Deserialize, Serialize};
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ use crate::AtspiError;
+@@ -621,6 +621,6 @@
+ pub mod tests {
+ 	use super::Role;
+-	use zvariant::serialized::Context;
+-	use zvariant::{to_bytes, LE};
++	use zbus::zvariant::serialized::Context;
++	use zbus::zvariant::{to_bytes, LE};
+ 
+ 	const HIGHEST_ROLE_VALUE: u32 = 129;
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -6,5 +6,5 @@
+ };
+ use std::{convert::Infallible, fmt, str::FromStr};
+-use zvariant::{Signature, Type};
++use zbus::zvariant::{Signature, Type};
+ 
+ /// Used by various interfaces indicating every possible state
+@@ -559,6 +559,6 @@
+ mod tests {
+ 	use super::{State, StateSet};
+-	use zvariant::serialized::{Context, Data};
+-	use zvariant::{to_bytes, LE};
++	use zbus::zvariant::serialized::{Context, Data};
++	use zbus::zvariant::{to_bytes, LE};
+ 
+ 	#[test]

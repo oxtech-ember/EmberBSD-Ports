@@ -1,0 +1,35 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -47,5 +47,5 @@
+ 
+ [dependencies.atspi-common]
+-version = "0.13"
++version = "0.14"
+ default-features = false
+ 
+@@ -57,5 +57,5 @@
+ version = "1.0"
+ 
+-[dependencies.zvariant]
+-version = "5.15"
++[dependencies.zbus]
++version = "6.7"
+ default-features = false
+--- a/src/action.rs
++++ b/src/action.rs
+@@ -5,5 +5,5 @@
+ 
+ use serde::{Deserialize, Serialize};
+-use zvariant::Type;
++use zbus::zvariant::Type;
+ 
+ #[derive(Deserialize, Serialize, Type)]
+--- a/src/rect.rs
++++ b/src/rect.rs
+@@ -5,5 +5,5 @@
+ 
+ use serde::{Deserialize, Serialize};
+-use zvariant::{OwnedValue, Type, Value};
++use zbus::zvariant::{OwnedValue, Type, Value};
+ 
+ #[derive(

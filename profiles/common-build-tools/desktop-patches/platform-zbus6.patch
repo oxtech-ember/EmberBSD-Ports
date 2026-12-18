@@ -1,0 +1,127 @@
+Use the zbus 6 connection and proxy APIs. Keep portal cancellation and timeouts.
+
+--- crates/platform/src/appearance/portal.rs
++++ crates/platform/src/appearance/portal.rs
+@@ -52,5 +52,5 @@
+     match (legacy, value) {
+         (false, value) => Some(value),
+-        (true, Value::Value(inner)) => Some(inner),
++        (true, Value::Variant(inner)) => Some(inner),
+         (true, _) => None,
+     }
+@@ -140,21 +140,21 @@
+ }
+ fn rule(key: &'static str) -> zbus::Result<zbus::MatchRule<'static>> {
+-    Ok(zbus::MatchRule::builder()
++    zbus::MatchRule::builder()
+         .msg_type(zbus::message::Type::Signal)
+-        .sender(DEST)?
+-        .path(PATH)?
+-        .interface(IFACE)?
+-        .member("SettingChanged")?
+-        .arg(1, key)?
+-        .build())
++        .sender(DEST)
++        .path(PATH)
++        .interface(IFACE)
++        .member("SettingChanged")
++        .arg(1, key)
++        .build()
+ }
+ fn owner_rule() -> zbus::Result<zbus::MatchRule<'static>> {
+-    Ok(zbus::MatchRule::builder()
++    zbus::MatchRule::builder()
+         .msg_type(zbus::message::Type::Signal)
+-        .sender("org.freedesktop.DBus")?
+-        .interface("org.freedesktop.DBus")?
+-        .member("NameOwnerChanged")?
+-        .arg(0, DEST)?
+-        .build())
++        .sender("org.freedesktop.DBus")
++        .interface("org.freedesktop.DBus")
++        .member("NameOwnerChanged")
++        .arg(0, DEST)
++        .build()
+ }
+ /// The one-shot reads used when the portal can't answer, each at most once per watcher: the
+@@ -265,8 +265,7 @@
+ }
+ async fn session(shared: &Shared, fallbacks: &mut Fallbacks, connected: &mut bool) -> Option<()> {
+-    let connection = match zbus::connection::Builder::session() {
+-        Ok(builder) => bounded(builder.method_timeout(TIMEOUT).build()).await.and_then(Result::ok),
+-        Err(_) => None,
+-    };
++    let connection = bounded(zbus::connection::Builder::session().method_timeout(TIMEOUT).build())
++        .await
++        .and_then(Result::ok);
+     let Some(connection) = connection else {
+         // Motion first: it is a file read, and `wait_first` settles with the theme.
+@@ -373,5 +372,5 @@
+ }
+ async fn subscribe(connection: &zbus::Connection, rule: zbus::Result<zbus::MatchRule<'static>>, capacity: usize) -> Option<zbus::MessageStream> {
+-    bounded(zbus::MessageStream::for_match_rule(rule.ok()?, connection, Some(capacity))).await?.ok()
++    bounded(zbus::MessageStream::for_match_rule(rule.ok()?, connection, Some(std::num::NonZeroUsize::new(capacity)?))).await?.ok()
+ }
+ async fn next_event(settings: &mut [zbus::MessageStream], owners: &mut zbus::MessageStream) -> Option<Event> {
+@@ -596,5 +595,5 @@
+         assert_eq!(decode_text_scale(&Value::U32(1)), None);
+         assert_eq!(decode_text_scale(&Value::from("1.25")), None);
+-        assert_eq!(text_scale_reply(&Value::Value(Box::new(Value::F64(1.5))), true), Some(Some(1.5)));
++        assert_eq!(text_scale_reply(&Value::Variant(Box::new(Value::F64(1.5))), true), Some(Some(1.5)));
+         assert_eq!(text_scale_reply(&Value::F64(1.5), true), None);
+     }
+--- crates/platform/src/screen.rs
++++ crates/platform/src/screen.rs
+@@ -393,15 +393,19 @@
+     // pc: apps/photocraft/src/screen_color.rs:196 `wayland_color`.
+     fn pick_color(stop: &AtomicBool) -> Result<Capture, ScreenError> {
++        zbus::block_on(pick_color_async(stop))
++    }
++
++    async fn pick_color_async(stop: &AtomicBool) -> Result<Capture, ScreenError> {
+         use futures_lite::StreamExt;
+         use std::collections::HashMap;
+         use zbus::{
+-            blocking::Proxy,
++            proxy::Proxy,
+             zvariant::{OwnedObjectPath, OwnedValue, Value},
+         };
+         const PORTAL: &str = "org.freedesktop.portal.Desktop";
+-        let conn = zbus::blocking::connection::Builder::session()
+-            .map_err(failed)?
++        let conn = zbus::connection::Builder::session()
+             .method_timeout(std::time::Duration::from_secs(10))
+             .build()
++            .await
+             .map_err(failed)?;
+         let unique =
+@@ -409,22 +413,22 @@
+         let token = format!("craft_screen_{}", std::process::id());
+         let path = format!("/org/freedesktop/portal/desktop/request/{unique}/{token}");
+-        let request = Proxy::new(&conn, PORTAL, path.as_str(), "org.freedesktop.portal.Request").map_err(failed)?;
++        let request = Proxy::new(&conn, PORTAL, path.as_str(), "org.freedesktop.portal.Request").await.map_err(failed)?;
+         // Subscribe before the call: the response can arrive before the call returns.
+-        let mut replies = futures_lite::future::block_on(request.inner().receive_signal("Response")).map_err(failed)?;
+-        let screenshot = Proxy::new(&conn, PORTAL, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Screenshot").map_err(failed)?;
++        let mut replies = request.receive_signal("Response").await.map_err(failed)?;
++        let screenshot = Proxy::new(&conn, PORTAL, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Screenshot").await.map_err(failed)?;
+         let options: HashMap<&str, Value<'_>> = HashMap::from([("handle_token", Value::from(token.as_str()))]);
+         let _handle: OwnedObjectPath =
+-            screenshot.call("PickColor", &("", options)).map_err(|e| failed(format!("the desktop portal does not support color picking: {e}")))?;
++            screenshot.call("PickColor", &("", options)).await.map_err(|e| failed(format!("the desktop portal does not support color picking: {e}")))?;
+ 
+         let deadline = std::time::Instant::now() + PORTAL_TIMEOUT;
+         let reply = loop {
+             if stop.load(Ordering::Relaxed) || std::time::Instant::now() >= deadline {
+-                let _: Result<(), _> = request.call("Close", &());
++                let _: Result<(), _> = request.call("Close", &()).await;
+                 return Err(ScreenError::Cancelled);
+             }
+-            let next = futures_lite::future::block_on(futures_lite::future::race(async { Some(replies.next().await) }, async {
++            let next = futures_lite::future::race(async { Some(replies.next().await) }, async {
+                 async_io::Timer::after(std::time::Duration::from_millis(50)).await;
+                 None
+-            }));
++            }).await;
+             if let Some(message) = next {
+                 break message.ok_or_else(|| failed("the desktop portal closed without a result"))?;
