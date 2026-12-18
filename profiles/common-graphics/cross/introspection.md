@@ -183,7 +183,11 @@ The optional `transfer_timeout_seconds` field sets the input archive transfer
 deadline. It accepts an integer from 1 to 3600. The default is 180 seconds.
 Select a bounded value that allows the archive to cross the selected link.
 This field does not extend allocation, execution, XML readback or cleanup.
-The target program still has its separate 60-second execution deadline.
+Type queries have a 60-second execution deadline and an 8 MiB file limit.
+For `--execute`, the default deadline is also 60 seconds. Use
+`execute_timeout_seconds` (an integer from 1 to 600) for tests that need
+more time on slow storage. The file limit for these tests is 16 MiB.
+This lets the test extract an embedded program up to the input file limit.
 
 Add these private MAKECONF settings:
 

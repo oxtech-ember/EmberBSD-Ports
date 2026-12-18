@@ -55,7 +55,10 @@ The remote target query keeps its separate 60-second timeout and 5-second
 termination grace period.
 
 Only the GI input archive transfer accepts `transfer_timeout_seconds` in the
-query JSON. It must be an integer from 1 to 3600. Other phases keep 180 seconds.
+query JSON. It must be an integer from 1 to 3600. Host phases use 180 seconds by default.
+For `--execute`, set `execute_timeout_seconds` to an integer from 1 to 600.
+The target default is 60 seconds. The host allows at least 120 more seconds
+for transfer of results and status. Type queries always use 60 seconds.
 An SDK failure records its phase, deadline and input byte count. An ownership
 error remains a distinct exception. Run the focused host-only routing check:
 

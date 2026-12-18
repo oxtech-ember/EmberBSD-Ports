@@ -40,6 +40,15 @@ def transfer_timeout(config):
     return value
 
 
+def execution_timeout(config, execute):
+    if not execute:
+        return 60
+    value = config.get('execute_timeout_seconds', 60)
+    require(type(value) is int and 0 < value <= 600,
+            'execute_timeout_seconds must be an integer from 1 to 600')
+    return value
+
+
 def ssh_command(config):
     """Build transport argv; legacy configs may still use PATH lookup."""
     from emberbsd_sdk.paths import canonical_existing, regular_file
@@ -165,6 +174,7 @@ def query(arguments):
         return 0
 
     execute = bool(arguments and arguments[0] == '--execute')
+    target_seconds = execution_timeout(config, execute)
     if execute:
         arguments = arguments[1:]
     inputs = config.get('execute_inputs', [])
@@ -475,17 +485,20 @@ def query(arguments):
                 name, target = shlex.quote('lib/' + item['name']), shlex.quote(item['soname'])
                 alias_setup += f'test ! -e {name}\ntest ! -L {name}\nln -s {target} {name}\n'
                 alias_verify += f'test -L {name}\ntest "$(readlink {name})" = {target}\n'
+            # An executable test can unpack an embedded fixture as large as
+            # one input file (16 MiB). Keep the 8 MiB cap for type queries.
+            file_blocks = (16 if execute else 8) * 1024 * 1024 // 512
             script = f'''set -eu
 cd {shlex.quote(remote)}
 {alias_setup}{alias_verify}while read hash name; do
   test "$(sha256 -q "$name")" = "$hash" || exit 90
 done < files.sha256
 ulimit -c 0
-ulimit -f 16384
+ulimit -f {file_blocks}
 export LD_LIBRARY_PATH={shlex.quote(remote + '/lib')}
 unset LD_PRELOAD
 {exports}set +e
-timeout -k 5 60 {shlex.join(invocation)} > stdout.log 2> stderr.log
+timeout -k 5 {target_seconds} {shlex.join(invocation)} > stdout.log 2> stderr.log
 result=$?
 set -e
 {alias_verify}while read hash name; do
@@ -496,7 +509,8 @@ cat stderr.log >&2
 printf '%s\\n' "$result" > execution.status
 exit "$result"
 '''
-            result = completed(ssh + ['sh -s'], script.encode('utf-8'))
+            result = completed(ssh + ['sh -s'], script.encode('utf-8'),
+                               timeout=max(180, target_seconds + 120))
             if execute:
                 (work / 'target.log').write_bytes(result.stdout)
                 (work / 'target-stderr.log').write_bytes(result.stderr)

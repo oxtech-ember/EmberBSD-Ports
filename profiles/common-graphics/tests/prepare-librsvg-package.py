@@ -206,8 +206,11 @@ def full_consumer(sysroot, package, mime_package, source, package_prefix, work,
     package_names, manifest = verify_archive(
         package, "librsvg-2.63.5", [package_prefix, sysroot / "usr/pkg"],
         RENDERER_FILES)
+    mime_name = mime_package.stem
+    require(re.fullmatch(r"shared-mime-info-2\.5\.1(?:nb[1-9][0-9]*)?", mime_name),
+            "expected the shared-mime-info 2.5.1 package")
     mime_names, mime_manifest = verify_archive(
-        mime_package, "shared-mime-info-2.5.1", [sysroot / "usr/pkg"], MIME_FILES)
+        mime_package, mime_name, [sysroot / "usr/pkg"], MIME_FILES)
     manifest.extend(mime_manifest)
     require("lib/librsvg-2.so.2.63.5" in package_names,
             "incomplete renderer shared library")

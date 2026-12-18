@@ -190,6 +190,12 @@ env EMBERBSD_SDK_SOURCE=/absolute/EmberBSD-SDK \
   /absolute/build-root/new-css-consumer/librsvg-css-package
 ```
 
+For the full check, omit `--css-only`. After the sysroot, supply the librsvg
+archive, the matching shared-mime-info archive, the unpacked source tree,
+the staged prefix and an empty work path. Run `librsvg-package` with the
+same launcher. The MIME generator creates many files on the target.
+On slow storage, set `execute_timeout_seconds` to 300 in the query configuration.
+
 The staged-prefix argument points to the package's `.destdir/usr/pkg` tree;
 the helper checks the linked renderer against that exact package stage before
 execution. The CSS-only query checks its C API path and belongs inside the

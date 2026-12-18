@@ -23,7 +23,7 @@ def main():
     options = parser.parse_args()
     source = options.helper.read_bytes()
     tree = ast.parse(source)
-    names = ('QueryError', 'require', 'transfer_timeout', 'completed', 'run')
+    names = ('QueryError', 'require', 'transfer_timeout', 'execution_timeout', 'completed', 'run')
     nodes = [next(n for n in ast.walk(tree)
                   if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name == name)
              for name in names]
@@ -112,8 +112,22 @@ def main():
     xml = next(n for n in ast.walk(tree) if isinstance(n, ast.Assign)
                and any(isinstance(t, ast.Name) and t.id == 'xml_result' for t in n.targets))
     assert next(ast.literal_eval(k.value) for k in xml.value.keywords if k.arg == 'timeout') == 180
-    assert b'timeout -k 5 60 ' in source
-    cases.append('XML 180 and target execution 60 seconds remain unchanged')
+    execution = scope['execution_timeout']
+    assert execution({}, True) == execution({}, False) == 60
+    for value in (1, 300, 600):
+        config = {'execute_timeout_seconds': value}
+        assert execution(config, True) == value
+        assert execution(config, False) == 60
+        assert deadline(config) == 180
+    for value in (0, -1, 601, True, False, 180.0, '180', None):
+        try:
+            execution({'execute_timeout_seconds': value}, True)
+        except scope['QueryError']:
+            continue
+        raise AssertionError('Invalid execution deadline accepted')
+    assert b'timeout -k 5 {target_seconds} ' in source
+    assert b'timeout=max(180, target_seconds + 120)' in source
+    cases.append('Only --execute can extend target execution beyond 60 seconds')
     assert options.helper.read_bytes() == source
     result = dict(status='PASS', cases=cases, helper=str(options.helper.resolve()),
                   helper_sha256=hashlib.sha256(source).hexdigest(), argv=sys.argv,
