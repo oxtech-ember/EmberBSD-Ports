@@ -1,0 +1,8 @@
+Import the key constructor from the hmac 0.13 API.
+
+--- crates/automation/src/security.rs
++++ crates/automation/src/security.rs
+@@ -21,2 +21,2 @@
+-use hmac::{Hmac, Mac};
++use hmac::{Hmac, KeyInit, Mac};
+ use serde_json::{Value, json};

@@ -18,6 +18,7 @@ import tomllib
 # A release can use several revisions of one workspace. Patch only the
 # revision that provides each crate. Keep the patch itself in one file.
 CRAFT_PATCHES = {
+    'craft-automation': 'automation-hmac',
     'craft-docx': 'docx',
     'craft-font-catalog': 'font-catalog-harfrust',
     'craft-metadata': 'metadata',

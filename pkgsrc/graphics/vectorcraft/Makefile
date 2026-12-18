@@ -7,6 +7,7 @@ PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-16
 CATEGORIES=		graphics
 COMMENT=		Vector drawing application and SVG editor
+ARTCRAFT_DIGEST_MODULES=	automation cms font-store image-codecs testkit ui-contract
 ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			assets/fonts/OFL-Inter.txt \
 			assets/fonts/OFL-JetBrainsMono.txt \

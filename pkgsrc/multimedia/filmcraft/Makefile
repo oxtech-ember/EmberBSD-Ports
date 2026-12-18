@@ -7,6 +7,7 @@ PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-07
 CATEGORIES=		multimedia
 COMMENT=		Video editor with a timeline and media export
+ARTCRAFT_DIGEST_MODULES=	raw
 ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			assets/fonts/OFL-Inter.txt \
 			assets/fonts/OFL-JetBrainsMono.txt \

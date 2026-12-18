@@ -7,6 +7,7 @@ PKGREVISION=		1
 ARTCRAFT_DATE=		2026-11-28
 CATEGORIES=		print
 COMMENT=		Page layout and desktop publishing application
+ARTCRAFT_DIGEST_MODULES=	image-codecs keymap
 ARTCRAFT_NOTICES=	assets/fonts/OFL-Inter.txt \
 			assets/fonts/OFL-JetBrainsMono.txt \
 			assets/fonts/OFL-SourceSans3.txt \

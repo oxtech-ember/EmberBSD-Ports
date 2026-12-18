@@ -7,6 +7,7 @@ PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-10
 CATEGORIES=		graphics
 COMMENT=		Raster image editor with layers and masks
+ARTCRAFT_DIGEST_MODULES=	affinity automation cms crw font-store image-codecs raw testkit
 ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			assets/fonts/OFL-Inter.txt \
 			assets/fonts/OFL-JetBrainsMono.txt

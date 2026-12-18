@@ -7,6 +7,7 @@ PKGREVISION=		1
 ARTCRAFT_DATE=		2026-11-29
 CATEGORIES=		multimedia
 COMMENT=		Compositing and motion graphics editor
+ARTCRAFT_DIGEST_MODULES=	raw
 ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			assets/fonts/OFL-Inter.txt \
 			assets/fonts/OFL-JetBrainsMono.txt \

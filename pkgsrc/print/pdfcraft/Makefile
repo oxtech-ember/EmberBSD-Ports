@@ -7,6 +7,7 @@ PKGREVISION=		1
 ARTCRAFT_DATE=		2026-12-02
 CATEGORIES=		print
 COMMENT=		PDF editor with tools for forms and annotations
+ARTCRAFT_DIGEST_MODULES=	automation font-store image-codecs
 ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			ATTRIBUTION.toml \
 			LICENSES.toml \
