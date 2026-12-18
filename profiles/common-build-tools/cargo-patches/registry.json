@@ -1475,6 +1475,14 @@
       "Cargo.toml": {
         "before": "21c8c9f0801fa67c559dc96334f4b479240f4e8225542b09df5b591e2080c472",
         "after": "7874d13b30e1a1d956b6d1af1ed310fcbe0830e0ec0714468401a8c09be05fa7"
+      },
+      "src/storage.rs": {
+        "before": "75ab418219e6ba8d12cb5b53f98c1added6b7e43b98229c94d6fc6547125e7ef",
+        "after": "afe447614a71321d4e628ac56ebeba8a5ba7f263b5c2f585d09e9c6356791184"
+      },
+      "src/tensor.rs": {
+        "before": "24195a1ad874c0a61991d09d99414e58877a44dbab13b07ba3b8b75375687d75",
+        "after": "7db9302530c10b429e6dfa982f6869b31f77169c7a21ea4293293f7b2ede3218"
       }
     },
     "patch": "candle-core-0.11.1-dependencies.patch"

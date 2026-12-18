@@ -126,6 +126,31 @@ fn readers_and_writers() {
 }
 ''')
 
+CASES['tensor-reads'] = ('parking_lot = "=0.13.0"', '''
+#[test]
+fn nested_read_with_waiting_writer() {
+    let storage = parking_lot::RecursiveRwLock::new(12);
+    let first = storage.read();
+    std::thread::scope(|scope| {
+        let (sent, ready) = std::sync::mpsc::sync_channel(0);
+        let lock = &storage;
+        let writer = scope.spawn(move || {
+            assert!(lock.try_write().is_none());
+            sent.send(()).unwrap();
+            *lock.write() = 24;
+        });
+        ready.recv().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        let nested = storage.try_read().expect("recursive tensor read");
+        assert_eq!(*nested, *first);
+        drop(nested);
+        drop(first);
+        writer.join().unwrap();
+    });
+    assert_eq!(*storage.read(), 24);
+}
+''')
+
 LOCK_TEST = '''
 use wgpu_sync::{Mutex, RwLock, RwLockWriteGuard};
 
@@ -229,7 +254,7 @@ with tempfile.TemporaryDirectory(prefix='cargo-consumer-test-') as tmp:
             print(result.stdout, end='', file=sys.stderr)
             raise subprocess.CalledProcessError(result.returncode, cmd)
         packages = tomllib.loads((root/'Cargo.lock').read_text())['package']
-        if name.startswith('wgpu-sync-') or name == 'dashmap-locks':
+        if name.startswith('wgpu-sync-') or name in ('dashmap-locks', 'tensor-reads'):
             assert {p['version'] for p in packages if p['name'] == 'lock_api'} == {'0.5.0'}, name
         else:
             versions = {p['version'] for p in packages if p['name'] == 'syn'}
