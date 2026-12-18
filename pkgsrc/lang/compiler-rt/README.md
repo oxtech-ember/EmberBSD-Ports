@@ -618,8 +618,8 @@ builtins and static libunwind stages, using `riscv32--netbsd`, RV32IMAC and
 complete SDK or target execution result. The SDK validates ELF class and
 floating-point ABI flags on each installed runtime archive member.
 
-Use `--target earmv7hf` with `--phase builtins` or `--phase bootstrap` for the
-ARMv7 static C foundation. Clang selects the hard-float calling convention
+Use `--target earmv7hf` with `--phase builtins`, `--phase bootstrap`, or `--phase full` for the
+ARMv7 hard-float target. Clang selects the hard-float calling convention
 with `armv7--netbsdelf-eabihf`. The SDK checks ARM EABI5 and any explicit
 file-scope VFP argument attribute on the relocatable runtime objects.
 

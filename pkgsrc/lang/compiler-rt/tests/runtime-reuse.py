@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             assert not want_error
     check(stage)
-    guard = b"    if args.command in ('build', 'verify') and args.target in ('riscv32', 'earmv7hf') and args.phase == 'full':\n        cli.error(f'{args.target} supports only builtins and bootstrap')\n"
+    guard = b"    if args.command in ('build', 'verify') and args.target == 'riscv32' and args.phase == 'full':\n        cli.error('riscv32 supports only builtins and bootstrap')\n"
     assert guard in cli_bytes
     assert runtime.build_cli(cli_bytes) == runtime.build_cli(cli_bytes.replace(guard, b''))
     choices = b"choices=('aarch64', 'amd64', 'riscv32', 'earmv7hf')"

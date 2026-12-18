@@ -44,7 +44,7 @@ def main():
     for target in ('aarch64', 'amd64', 'riscv32', 'earmv7hf'):
         definition = target_definition(target, FOUNDATION_TARGETS)
         phases = ('builtins', 'bootstrap')
-        if target in ('aarch64', 'amd64'):
+        if target in ('aarch64', 'amd64', 'earmv7hf'):
             phases += ('full',)
         for phase in phases:
             command = producer.cmake_arguments(Path('/source'), Path('/work'), Path('/stage'),

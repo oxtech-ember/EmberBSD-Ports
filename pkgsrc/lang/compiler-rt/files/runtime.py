@@ -60,8 +60,8 @@ def main(arguments):
     for parser in (prepare, verify_source, build, recover, verify):
         parser.add_argument('--git')
     args = cli.parse_args(arguments)
-    if args.command in ('build', 'verify') and args.target in ('riscv32', 'earmv7hf') and args.phase == 'full':
-        cli.error(f'{args.target} supports only builtins and bootstrap')
+    if args.command in ('build', 'verify') and args.target == 'riscv32' and args.phase == 'full':
+        cli.error('riscv32 supports only builtins and bootstrap')
     owner.select_recipe_root(args.pkgsrc_root)
     if args.command == 'prepare':
         record = owner.prepare_source(args.archive, args.source, args.patch, args.git)

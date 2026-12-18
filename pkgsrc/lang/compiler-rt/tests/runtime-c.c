@@ -4,14 +4,22 @@
  */
 #include <stdio.h>
 
-static volatile __int128 dividend = ((__int128)1 << 100) + 23;
-static volatile __int128 divisor = 7;
+#ifdef __SIZEOF_INT128__
+typedef __int128 runtime_int_t;
+#define RUNTIME_DIVIDEND (((runtime_int_t)1 << 100) + 23)
+#else
+typedef long long runtime_int_t;
+#define RUNTIME_DIVIDEND (((runtime_int_t)1 << 50) + 23)
+#endif
+
+static volatile runtime_int_t dividend = RUNTIME_DIVIDEND;
+static volatile runtime_int_t divisor = 7;
 
 int
 main(void)
 {
-	__int128 quotient = dividend / divisor;
-	__int128 remainder = dividend % divisor;
+	runtime_int_t quotient = dividend / divisor;
+	runtime_int_t remainder = dividend % divisor;
 
 	if (quotient * divisor + remainder != dividend)
 		return 1;
