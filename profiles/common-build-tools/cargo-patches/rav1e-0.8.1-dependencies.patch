@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -193,7 +193,7 @@
+ default-features = false
+ 
+ [dependencies.itertools]
+-version = "0.14"
++version = "0.16.0"
+ 
+ [dependencies.ivf]
+ version = "0.1"

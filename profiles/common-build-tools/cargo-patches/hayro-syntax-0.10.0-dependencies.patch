@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -85,7 +85,7 @@
+ default-features = false
+ 
+ [dependencies.miniz_oxide]
+-version = "0.8"
++version = "0.9.1"
+ features = ["with-alloc"]
+ default-features = false
+ 

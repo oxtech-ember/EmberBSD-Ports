@@ -88,3 +88,12 @@
  features = ["serde"]
  optional = true
  default-features = false
+@@ -325,7 +325,7 @@
+ version = "0.10.3"
+ 
+ [dependencies.itertools]
+-version = "0.15.0"
++version = "0.16.0"
+ features = ["use_alloc"]
+ default-features = false
+ 

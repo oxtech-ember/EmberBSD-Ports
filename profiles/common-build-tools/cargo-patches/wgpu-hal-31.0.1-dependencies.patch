@@ -1,0 +1,43 @@
+Use the libloading 0.9 filename and error interfaces.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -346,7 +346,7 @@
+ optional = true
+ 
+ [target.'cfg(not(target_family = "wasm"))'.dependencies.libloading]
+-version = "0.8"
++version = "0.9.1"
+ optional = true
+ 
+ [target.'cfg(not(target_family = "wasm"))'.dependencies.renderdoc-sys]
+@@ -375,7 +375,7 @@
+ optional = true
+ 
+ [target.'cfg(target_os = "emscripten")'.dependencies.libloading]
+-version = "0.8"
++version = "0.9.1"
+ optional = true
+ 
+ [target.'cfg(target_vendor = "apple")'.dependencies.block2]
+--- a/src/auxil/dyn_lib.rs
++++ b/src/auxil/dyn_lib.rs
+@@ -8,7 +8,7 @@
+     where
+         P: AsRef<std::ffi::OsStr>,
+     {
+-        unsafe { libloading::Library::new(filename) }.map(|inner| Self { inner })
++        unsafe { libloading::Library::new(filename.as_ref()) }.map(|inner| Self { inner })
+     }
+ 
+     pub unsafe fn get<T>(
+@@ -20,8 +20,7 @@
+                 crate::DeviceError::Unexpected
+             }
+             libloading::Error::IncompatibleSize
+-            | libloading::Error::CreateCString { .. }
+-            | libloading::Error::CreateCStringWithTrailing { .. } => crate::hal_internal_error(e),
++            | libloading::Error::InteriorZeroElements => crate::hal_internal_error(e),
+             _ => crate::DeviceError::Unexpected, // could be unreachable!() but we prefer to be more robust
+         })
+     }

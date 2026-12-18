@@ -3,7 +3,7 @@ $NetBSD$
 Update librsvg to current CSS selector/parser and HTML/XML dependencies.
 Origin: EmberBSD (AI-assisted).
 
-Use the shared system-deps 10 build probes.
+Use system-deps 10 and the common Rust dependency versions.
 
 --- Cargo.toml.orig
 +++ Cargo.toml
@@ -18,7 +18,15 @@ Use the shared system-deps 10 build probes.
  data-url = "0.3.0"
  encoding_rs = "0.8.32"
  float-cmp = "0.10.0"
-@@ -67,7 +67,7 @@
+@@ -60,14 +60,14 @@
+ glib-sys = "0.22.0"
+ gobject-sys = "0.22.0"
+ image = { version = "0.25.0", default-features = false }
+-itertools = "0.15.0"
++itertools = "0.16.0"
+ language-tags = "0.3.1"
+ libc = "0.2"
+ librsvg = { path = "rsvg" }
  librsvg-c = { path = "librsvg-c" }
  locale_config = "0.3.0"                                   # not "*" as per the documentation, since crates.io doesn't accept wildcards
  lopdf = "0.44"

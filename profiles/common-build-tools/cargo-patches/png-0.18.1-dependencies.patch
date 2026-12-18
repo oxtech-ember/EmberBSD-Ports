@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -97,7 +97,7 @@
+ version = "1.0.35"
+ 
+ [dependencies.miniz_oxide]
+-version = "0.8"
++version = ">=0.8, <0.10"
+ features = ["simd"]
+ 
+ [dev-dependencies.approx]

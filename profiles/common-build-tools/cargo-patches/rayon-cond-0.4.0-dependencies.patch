@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -40,7 +40,7 @@
+ version = "1.6"
+ 
+ [dependencies.itertools]
+-version = "0.14"
++version = "0.16.0"
+ 
+ [dependencies.rayon]
+ version = "1.7"

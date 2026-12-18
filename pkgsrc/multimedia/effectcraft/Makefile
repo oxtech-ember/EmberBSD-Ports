@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		effectcraft
 ARTCRAFT_VERSION=	0.26.0
-PKGREVISION=		3
+PKGREVISION=		4
 ARTCRAFT_DATE=		2026-11-29
 CATEGORIES=		multimedia
 COMMENT=		Compositing and motion graphics editor
@@ -15,7 +15,7 @@ ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 			assets/fonts/OFL-NotoSerif.txt
 
 DESKTOP_WGPU_MANIFESTS=	Cargo.toml
-ARTCRAFT_DEP_MANIFESTS=	crates/engine/Cargo.toml
+ARTCRAFT_DEP_MANIFESTS=	crates/engine/Cargo.toml ../filmcraft-*/crates/platform/Cargo.toml
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

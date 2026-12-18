@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		filmcraft
 ARTCRAFT_VERSION=	0.21.1
-PKGREVISION=		3
+PKGREVISION=		4
 ARTCRAFT_DATE=		2026-12-07
 CATEGORIES=		multimedia
 COMMENT=		Video editor with a timeline and media export
@@ -16,7 +16,7 @@ ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 DESKTOP_WGPU_MANIFESTS=	crates/golden/Cargo.toml crates/gpu/Cargo.toml
 EMBER_CARGO_PATCH_CRATES+=	rustix-1.1.6
 
-ARTCRAFT_DEP_MANIFESTS=	crates/speech/Cargo.toml crates/tts/Cargo.toml
+ARTCRAFT_DEP_MANIFESTS=	crates/speech/Cargo.toml crates/tts/Cargo.toml crates/platform/Cargo.toml
 ARTCRAFT_TEXT_MANIFESTS=	crates/text/Cargo.toml
 
 .include "../../editors/wordcraft/artcraft.mk"

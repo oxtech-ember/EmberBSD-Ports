@@ -3,7 +3,7 @@ $NetBSD$
 Update librsvg to current CSS selector/parser and HTML/XML dependencies.
 Origin: EmberBSD (AI-assisted).
 
-Use the shared system-deps 10 build probes.
+Use system-deps 10 and the common Rust dependency versions.
 
 --- Cargo.lock.orig
 +++ Cargo.lock
@@ -62,6 +62,24 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "find-msvc-tools",
   "jobserver",
+@@ -548,7 +541,7 @@
+  "ciborium",
+  "clap",
+  "criterion-plot",
+- "itertools 0.13.0",
++ "itertools",
+  "num-traits",
+  "oorandom",
+  "page_size",
+@@ -568,7 +561,7 @@
+ checksum = "d8d80a2f4f5b554395e47b5d8305bc3d27813bacb73493eb1001e8f76dae29ea"
+ dependencies = [
+  "cast",
+- "itertools 0.13.0",
++ "itertools",
+ ]
+ 
+ [[package]]
 @@ -613,9 +606,9 @@
  
  [[package]]
@@ -115,6 +133,15 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
+@@ -838,7 +831,7 @@
+ checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+ dependencies = [
+  "crc32fast",
+- "miniz_oxide 0.9.1",
++ "miniz_oxide",
+  "zlib-rs",
+ ]
+ 
 @@ -856,6 +849,12 @@
  version = "1.0.7"
  source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -227,7 +254,29 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -1438,9 +1431,9 @@
+@@ -1362,18 +1355,9 @@
+ 
+ [[package]]
+ name = "itertools"
+-version = "0.13.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "413ee7dfc52ee1a4949ceeb7dbc8a33f2d6c088194d9f922fb8318faf1f01186"
+-dependencies = [
+- "either",
+-]
+-
+-[[package]]
+-name = "itertools"
+-version = "0.15.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
++version = "0.16.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
+ dependencies = [
+  "either",
+ ]
+@@ -1438,9 +1422,9 @@
  
  [[package]]
  name = "jobserver"
@@ -240,7 +289,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "getrandom",
   "libc",
-@@ -1487,9 +1480,9 @@
+@@ -1487,9 +1471,9 @@
  
  [[package]]
  name = "libloading"
@@ -253,7 +302,16 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "cfg-if",
   "windows-link 0.2.1",
-@@ -1536,8 +1529,8 @@
+@@ -1511,7 +1495,7 @@
+  "gio",
+  "glib",
+  "image",
+- "itertools 0.15.0",
++ "itertools",
+  "language-tags",
+  "libc",
+  "locale_config",
+@@ -1536,8 +1520,8 @@
   "selectors",
   "serde",
   "serde_json",
@@ -264,7 +322,7 @@ Use the shared system-deps 10 build probes.
   "tempfile",
   "tinyvec",
   "url",
-@@ -1585,7 +1578,7 @@
+@@ -1585,7 +1569,7 @@
   "gobject-sys",
   "libc",
   "shell-words",
@@ -273,7 +331,7 @@ Use the shared system-deps 10 build probes.
   "tempfile",
  ]
  
-@@ -1616,9 +1609,9 @@
+@@ -1616,9 +1600,9 @@
  
  [[package]]
  name = "lock_api"
@@ -286,7 +344,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "scopeguard",
  ]
-@@ -1670,9 +1663,9 @@
+@@ -1670,9 +1654,9 @@
  
  [[package]]
  name = "markup5ever"
@@ -299,9 +357,32 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "log",
   "tendril",
-@@ -1733,9 +1726,9 @@
+@@ -1713,29 +1697,19 @@
  
  [[package]]
+ name = "miniz_oxide"
+-version = "0.8.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
++version = "0.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+ dependencies = [
+  "adler2",
+  "simd-adler32",
+ ]
+ 
+ [[package]]
+-name = "miniz_oxide"
+-version = "0.9.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+-dependencies = [
+- "adler2",
+- "simd-adler32",
+-]
+-
+-[[package]]
  name = "moxcms"
 -version = "0.8.2"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -312,7 +393,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "num-traits",
   "pxfm",
-@@ -1795,7 +1788,7 @@
+@@ -1795,7 +1769,7 @@
  dependencies = [
   "proc-macro2",
   "quote",
@@ -321,7 +402,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -1846,13 +1839,13 @@
+@@ -1846,13 +1820,13 @@
  
  [[package]]
  name = "num-derive"
@@ -339,7 +420,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -1961,7 +1954,7 @@
+@@ -1961,7 +1935,7 @@
   "glib-sys",
   "gobject-sys",
   "libc",
@@ -348,7 +429,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -1986,14 +1979,14 @@
+@@ -1986,14 +1960,14 @@
   "glib-sys",
   "libc",
   "pango-sys",
@@ -367,7 +448,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "lock_api",
   "parking_lot_core",
-@@ -2001,11 +1994,10 @@
+@@ -2001,11 +1975,10 @@
  
  [[package]]
  name = "parking_lot_core"
@@ -383,7 +464,7 @@ Use the shared system-deps 10 build probes.
   "libc",
   "redox_syscall",
   "smallvec",
-@@ -2020,55 +2012,46 @@
+@@ -2020,55 +1993,46 @@
  
  [[package]]
  name = "phf"
@@ -456,7 +537,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -2093,7 +2076,7 @@
+@@ -2093,7 +2057,7 @@
   "gdk-pixbuf",
   "gio",
   "glib",
@@ -465,7 +546,16 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -2356,9 +2339,9 @@
+@@ -2140,7 +2104,7 @@
+  "crc32fast",
+  "fdeflate",
+  "flate2",
+- "miniz_oxide 0.8.9",
++ "miniz_oxide",
+ ]
+ 
+ [[package]]
+@@ -2356,9 +2320,9 @@
  
  [[package]]
  name = "redox_syscall"
@@ -478,7 +568,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "bitflags",
  ]
-@@ -2444,16 +2427,16 @@
+@@ -2444,16 +2408,16 @@
   "pango",
   "png",
   "predicates",
@@ -499,7 +589,7 @@ Use the shared system-deps 10 build probes.
  
  [[package]]
  name = "rustc_version"
-@@ -2512,17 +2495,16 @@
+@@ -2512,17 +2476,16 @@
  
  [[package]]
  name = "selectors"
@@ -521,7 +611,7 @@ Use the shared system-deps 10 build probes.
   "precomputed-hash",
   "rustc-hash",
   "servo_arc",
-@@ -2589,9 +2571,9 @@
+@@ -2589,9 +2552,9 @@
  
  [[package]]
  name = "servo_arc"
@@ -534,7 +624,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "stable_deref_trait",
  ]
-@@ -2675,37 +2657,25 @@
+@@ -2675,37 +2638,25 @@
  
  [[package]]
  name = "string_cache"
@@ -580,7 +670,7 @@ Use the shared system-deps 10 build probes.
   "proc-macro2",
   "quote",
  ]
-@@ -2762,9 +2732,9 @@
+@@ -2762,9 +2713,9 @@
  
  [[package]]
  name = "system-deps"
@@ -593,7 +683,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "cfg-expr",
   "heck",
-@@ -2774,23 +2744,10 @@
+@@ -2774,23 +2725,10 @@
  ]
  
  [[package]]
@@ -620,7 +710,7 @@ Use the shared system-deps 10 build probes.
  
  [[package]]
  name = "tempfile"
-@@ -2922,9 +2879,9 @@
+@@ -2922,9 +2860,9 @@
  
  [[package]]
  name = "toml_edit"
@@ -633,7 +723,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "indexmap",
   "toml_datetime",
-@@ -3021,15 +2978,9 @@
+@@ -3021,15 +2959,9 @@
  
  [[package]]
  name = "version-compare"
@@ -652,7 +742,7 @@ Use the shared system-deps 10 build probes.
  
  [[package]]
  name = "wait-timeout"
-@@ -3042,12 +2993,14 @@
+@@ -3042,12 +2974,14 @@
  
  [[package]]
  name = "walkdir"
@@ -672,7 +762,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -3106,13 +3059,13 @@
+@@ -3106,13 +3040,13 @@
  
  [[package]]
  name = "web_atoms"
@@ -690,7 +780,7 @@ Use the shared system-deps 10 build probes.
   "string_cache_codegen",
  ]
  
-@@ -3176,7 +3129,7 @@
+@@ -3176,7 +3110,7 @@
  dependencies = [
   "windows-implement",
   "windows-interface",
@@ -699,7 +789,7 @@ Use the shared system-deps 10 build probes.
   "windows-result",
   "windows-strings",
  ]
-@@ -3211,6 +3164,12 @@
+@@ -3211,6 +3145,12 @@
  
  [[package]]
  name = "windows-link"
@@ -712,7 +802,7 @@ Use the shared system-deps 10 build probes.
  version = "0.101.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
-@@ -3221,7 +3180,7 @@
+@@ -3221,7 +3161,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
  dependencies = [
@@ -721,7 +811,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -3230,7 +3189,7 @@
+@@ -3230,7 +3170,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
  dependencies = [
@@ -730,7 +820,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -3239,7 +3198,7 @@
+@@ -3239,7 +3179,7 @@
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
  dependencies = [
@@ -739,7 +829,7 @@ Use the shared system-deps 10 build probes.
  ]
  
  [[package]]
-@@ -3268,9 +3227,9 @@
+@@ -3268,9 +3208,9 @@
  
  [[package]]
  name = "xml5ever"
@@ -752,7 +842,7 @@ Use the shared system-deps 10 build probes.
  dependencies = [
   "log",
   "markup5ever",
-@@ -3392,9 +3351,9 @@
+@@ -3392,9 +3332,9 @@
  
  [[package]]
  name = "zlib-rs"
@@ -765,7 +855,7 @@ Use the shared system-deps 10 build probes.
  
  [[package]]
  name = "zmij"
-@@ -3404,15 +3363,15 @@
+@@ -3404,15 +3344,15 @@
  
  [[package]]
  name = "zune-core"

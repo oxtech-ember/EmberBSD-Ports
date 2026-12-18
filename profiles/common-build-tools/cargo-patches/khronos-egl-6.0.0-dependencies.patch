@@ -1,0 +1,53 @@
+Use the libloading 0.9 filename and error interfaces.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -49,7 +49,7 @@
+ version = "^0.2"
+ 
+ [dependencies.libloading]
+-version = "^0.8"
++version = "0.9.1"
+ optional = true
+ 
+ [dev-dependencies.gl]
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -2099,9 +2099,9 @@
+ 								return Ok(result)
+ 							}
+ 						},
+-						Err(libloading::Error::DlSym { desc }) => {
++						Err(libloading::Error::DlSym { source }) => {
+ 							if Version::$id == Version::EGL1_0 {
+-								return Err(libloading::Error::DlSym { desc }) // we require at least EGL 1.0.
++								return Err(libloading::Error::DlSym { source }) // we require at least EGL 1.0.
+ 							} else {
+ 								return Ok(result)
+ 							}
+@@ -2251,10 +2251,10 @@
+ 				let lib: libloading::Library = {
+ 					// On Linux, load library with `RTLD_NOW | RTLD_NODELETE` to fix a SIGSEGV
+ 					// See https://github.com/timothee-haudebourg/khronos-egl/issues/14 for more details.
+-					libloading::os::unix::Library::open(Some(filename), 0x2 | 0x1000)?.into()
++					libloading::os::unix::Library::open(Some(filename.as_ref()), 0x2 | 0x1000)?.into()
+ 				};
+ 				#[cfg(not(target_os = "linux"))]
+-				let lib = libloading::Library::new(filename)?;
++				let lib = libloading::Library::new(filename.as_ref())?;
+ 				Self::load_from(lib)
+ 			}
+ 
+@@ -2474,10 +2474,10 @@
+ 				let lib: libloading::Library = {
+ 					// On Linux, load library with `RTLD_NOW | RTLD_NODELETE` to fix a SIGSEGV
+ 					// See https://github.com/timothee-haudebourg/khronos-egl/issues/14 for more details.
+-					libloading::os::unix::Library::open(Some(filename), 0x2 | 0x1000).map_err(LoadError::Library)?.into()
++					libloading::os::unix::Library::open(Some(filename.as_ref()), 0x2 | 0x1000).map_err(LoadError::Library)?.into()
+ 				};
+ 				#[cfg(not(target_os = "linux"))]
+-				let lib = libloading::Library::new(filename).map_err(LoadError::Library)?;
++				let lib = libloading::Library::new(filename.as_ref()).map_err(LoadError::Library)?;
+ 				Self::load_required_from(lib)
+ 			}
+ 

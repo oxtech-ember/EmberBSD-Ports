@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		designcraft
 ARTCRAFT_VERSION=	0.22.0
-PKGREVISION=		3
+PKGREVISION=		4
 ARTCRAFT_DATE=		2026-11-28
 CATEGORIES=		print
 COMMENT=		Page layout and desktop publishing application

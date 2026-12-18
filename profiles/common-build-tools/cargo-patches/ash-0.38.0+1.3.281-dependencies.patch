@@ -1,0 +1,24 @@
+Use the libloading 0.9 filename and error interfaces.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -48,7 +48,7 @@
+ no-dev-version = true
+ 
+ [dependencies.libloading]
+-version = "0.8"
++version = "0.9.1"
+ optional = true
+ 
+ [features]
+--- a/src/entry.rs
++++ b/src/entry.rs
+@@ -136,7 +136,7 @@
+     #[cfg(feature = "loaded")]
+     #[cfg_attr(docsrs, doc(cfg(feature = "loaded")))]
+     pub unsafe fn load_from(path: impl AsRef<std::ffi::OsStr>) -> Result<Self, LoadingError> {
+-        let lib = Library::new(path)
++        let lib = Library::new(path.as_ref())
+             .map_err(LoadingError::LibraryLoadFailure)
+             .map(alloc::sync::Arc::new)?;
+ 

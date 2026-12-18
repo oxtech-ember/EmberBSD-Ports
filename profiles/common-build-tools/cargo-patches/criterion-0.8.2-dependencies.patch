@@ -1,5 +1,14 @@
 --- a/Cargo.toml
 +++ b/Cargo.toml
+@@ -121,7 +121,7 @@
+ default-features = false
+ 
+ [dependencies.itertools]
+-version = "0.13"
++version = ">=0.13, <0.17"
+ 
+ [dependencies.num-traits]
+ version = "0.2"
 @@ -175,7 +175,7 @@
  default-features = false
  

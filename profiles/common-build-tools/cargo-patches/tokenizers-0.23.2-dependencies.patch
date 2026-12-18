@@ -1,0 +1,20 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -178,7 +178,7 @@
+ optional = true
+ 
+ [dependencies.getrandom]
+-version = "0.3"
++version = "0.4.4"
+ 
+ [dependencies.hf-hub]
+ version = "0.4.1"
+@@ -191,7 +191,7 @@
+ optional = true
+ 
+ [dependencies.itertools]
+-version = "0.14"
++version = "0.16.0"
+ 
+ [dependencies.log]
+ version = "0.4"

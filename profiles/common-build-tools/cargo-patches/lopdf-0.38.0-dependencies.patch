@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -302,7 +302,7 @@
+ version = "1.0"
+ 
+ [dependencies.getrandom]
+-version = "0.3"
++version = "0.4.4"
+ 
+ [dependencies.image]
+ version = "0.25"

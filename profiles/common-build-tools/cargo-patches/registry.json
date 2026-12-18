@@ -851,7 +851,7 @@
     "files": {
       "Cargo.toml": {
         "before": "cdeb5b6d30a1f333ff221c5ade9869f894641c705b562dab809da7445786d8d8",
-        "after": "219b88a1962a40d00122225b3de594ff6b4de7add00d1b90283c9a43ec0a316a"
+        "after": "434174cfe4c18301d93395624757b8e25a8c3075ea7bc7939da0b3c0114dcc40"
       }
     },
     "patch": "boa_engine-0.22.0-icu.patch"
@@ -1429,7 +1429,7 @@
     "files": {
       "Cargo.toml": {
         "before": "b9f6fbaa0a03fb3371daadc4d756c32a1790d2d1922c98b55d7679e1a6c20750",
-        "after": "9bb4db830e374fe7f6a3d3e3247183ee119fea028cc4bc492259a10c94306fc5"
+        "after": "ff9aff32d8d010af2ba81a1b5f9703e35adb6064dbf4c19fd2ca5bb7be149e53"
       }
     },
     "patch": "referencing-0.49.9-dependencies.patch"
@@ -1599,7 +1599,7 @@
     "files": {
       "Cargo.toml": {
         "before": "058e4ce4a339af60716255c0d662c3efe6efac9da0905371c7f3ff3019822352",
-        "after": "28e9305686883be75a010041e7032ba9657b89a655b47bc05fc5ef9198fbf1c7"
+        "after": "c3b93dffa6a98e7471fe9051280389ec65afc940f1d5fe633a2e377ba38f76bc"
       }
     },
     "patch": "criterion-0.8.2-dependencies.patch"
@@ -1990,5 +1990,192 @@
       }
     },
     "patch": "webkit6-sys-0.6.0-dependencies.patch"
+  },
+  "ash-0.38.0+1.3.281": {
+    "files": {
+      "Cargo.toml": {
+        "before": "96e66853e037752590472a80363488424ea6a5622370f147b6944cd619e89b50",
+        "after": "3293cd008aae376b471d92aa671a4815b8a74a3c84e2d8891856c2f57dc0ea36"
+      },
+      "src/entry.rs": {
+        "before": "3f238f6177cdd62581e021edac2e75cdc6a2a8936e225fb2fa25f631b0bc430a",
+        "after": "2d46d4cc19501a3700f93230828414fb549e9a904fefcc18da59ea034864480a"
+      }
+    },
+    "patch": "ash-0.38.0+1.3.281-dependencies.patch"
+  },
+  "bindgen-0.72.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "f72dfce465f8e986f51506cda6090d754057b55318712c6c13ef96230d9b1a42",
+        "after": "269e24b5a46d8f5edd418ad8d696552f33825c4e0fbfd6227176098a2c1b5366"
+      }
+    },
+    "patch": "bindgen-0.72.1-dependencies.patch"
+  },
+  "criterion-plot-0.8.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ebfb2a8e125b318042ac3ecc8b3d44594a944beedf228dbaf2effc1c2ec643a8",
+        "after": "69565a63ea57d9b35a28e555c2db3fa3843a2d497d6f6e95916d424237b51613"
+      }
+    },
+    "patch": "criterion-plot-0.8.2-dependencies.patch"
+  },
+  "earcutr-0.5.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "051d4381bb8fd36630d2d694455d3bbd92ff0f4c3b057d299e7d40458aa38d0e",
+        "after": "901ff2f7878a72b3263befe7c729613b3b0e2006b0e818f9b3d52d9f9edbf9d1"
+      }
+    },
+    "patch": "earcutr-0.5.0-dependencies.patch"
+  },
+  "exr-1.74.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bca68424bc4af3876d12b95ae5ccd6dc7cd03e775352dce4486f2ef8dc36bed1",
+        "after": "2c56675064f3d63dc3d6fe85b796f19909cb684008c6bd61804032cc0048818d"
+      }
+    },
+    "patch": "exr-1.74.3-dependencies.patch"
+  },
+  "flo_curves-0.8.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "b38dd775ebc1b4c7be3a6ed19b6d74ea76765fd760f5580d0a061c34674e0d65",
+        "after": "51b6d5141c4b1831c01397fc99cd8dc745ee3ce6617f1237b086740f357794f5"
+      }
+    },
+    "patch": "flo_curves-0.8.1-dependencies.patch"
+  },
+  "glutin-0.32.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0d21e14a500e8cfbec409ad25a54e7feca71365e4f6350f2bcfc2e5767ac18be",
+        "after": "1f027900fd92c1e4efe40c91c543c3987ff249dbd377ed7758a589d237c4007c"
+      },
+      "src/lib_loading.rs": {
+        "before": "9fec1f3af1ac820b75b982f9165e3d61bc0b8f17531eaa17190078fbae1a76e4",
+        "after": "47787f328f38846dabb294541dd9375a3bfcacf01f3fad8951a8b5870c17a8ed"
+      }
+    },
+    "patch": "glutin-0.32.3-dependencies.patch"
+  },
+  "hayro-syntax-0.10.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "43761ff046b1aeb377611788dc471a9ec409685a6ddd57090e2863cf1c926997",
+        "after": "8bdcd074f51567fa1f093ddd8c8d02164f81a1fc85afcbdea785312cd358bbdb"
+      }
+    },
+    "patch": "hayro-syntax-0.10.0-dependencies.patch"
+  },
+  "jsonschema-0.49.9": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1cff14631dec8e79dfaa72dfdc8c9de48c35628c9a694461c6e467318b7e4cf8",
+        "after": "e8ab8b67179f1cdb7abdd62c8f95dce78ce25410ceb1f99a5c1ef741d17538e0"
+      }
+    },
+    "patch": "jsonschema-0.49.9-dependencies.patch"
+  },
+  "khronos-egl-6.0.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d22f46ec07e8a0a41e8c5cb14f38ad3fea398593c76fce9fb51c5280c12a0832",
+        "after": "5382c7a86c3e67834bb5319538c1732a64dad110e7d2eceb4384904188b2b857"
+      },
+      "src/lib.rs": {
+        "before": "e081b066e99ee1e028d265c5e873fae605a0ad56bb039f0abf36b1e6645dfafe",
+        "after": "664a23e963a2ec96b26360574904c64a8c8be263c311795ba3753d6e59919137"
+      }
+    },
+    "patch": "khronos-egl-6.0.0-dependencies.patch"
+  },
+  "lopdf-0.38.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "16b50c5538ac3e4a50cc8e6e47f4be7d890fb5b3d79bca85b1dd3c5431ef6fa2",
+        "after": "98a22c34dbf15ec44c994c95f02ebe05ca897b94e5392d4526973736d5f78b33"
+      }
+    },
+    "patch": "lopdf-0.38.0-dependencies.patch"
+  },
+  "png-0.17.16": {
+    "files": {
+      "Cargo.toml": {
+        "before": "4005257603189350db6db75e67238a990f31ccbf0d2f54f24fc4877aea8b4b56",
+        "after": "ebc6c2f62b30cac8a8dcaa1da623434afdb415c04db51f8196583cda65aff46d"
+      }
+    },
+    "patch": "png-0.17.16-dependencies.patch"
+  },
+  "png-0.18.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "642c5d3c2bf538404cf1d5c4aac254d033e0854af844610435fd13e910bf93aa",
+        "after": "a836c50e815ce461b40a2c213a2492af39cf58973a1b6e35ce574dae097e62ea"
+      }
+    },
+    "patch": "png-0.18.1-dependencies.patch"
+  },
+  "rand_core-0.9.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e5fe39a2caf72988fae221f41b825ad42ad19dc2a55486d9c7d740a67a2bf599",
+        "after": "95bb7e8b8ccd8935c68faf1ed45ab0d0822b2572f7177421ac7e3379f1763054"
+      }
+    },
+    "patch": "rand_core-0.9.5-dependencies.patch"
+  },
+  "rav1e-0.8.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "31addb537f320450c199e4e4154c785ad563fe31ebd4c475228dc11743b6dd60",
+        "after": "4d183a2635772f60a2aa4913a27ad890af7a5963439ce3f4d5e5bb8ff843bb3e"
+      }
+    },
+    "patch": "rav1e-0.8.1-dependencies.patch"
+  },
+  "rayon-cond-0.4.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ce736f5112a9933bdc1af307e436632cc1da5d6bd19341b8b12835c6721669e0",
+        "after": "4e125b8cfdd4fb04a1d0ff5bf8b3b6e3052f3568640c50b9007abbe630ac05bb"
+      }
+    },
+    "patch": "rayon-cond-0.4.0-dependencies.patch"
+  },
+  "tiny-xlib-0.2.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "cfdd024cb546af4246ef4b5816229f3efc9b409e7f47171e6778d8f180b13311",
+        "after": "d553155447d8eb142a6bc8a3d167f777d01f8f3ffbfb76561d805295c0e318ea"
+      }
+    },
+    "patch": "tiny-xlib-0.2.5-dependencies.patch"
+  },
+  "tokenizers-0.23.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e514ac884cfc51d42fb7f6ffac71125cca85e8b6176e00a1bcccaec064cdd583",
+        "after": "8e7ecbd434c758b64f689166ef5859207815a11ba6c0b5db6b462a3bd2582d91"
+      }
+    },
+    "patch": "tokenizers-0.23.2-dependencies.patch"
+  },
+  "wgpu-hal-31.0.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "afe9144ba821167c119ea5e3656f4d5d81d7b7632680a7d1be6a756019255683",
+        "after": "d969ca41e00e7ee32855e393e6dc4566db6112703bec086d31e4e8bbb7d945e8"
+      },
+      "src/auxil/dyn_lib.rs": {
+        "before": "23c12484d9325421c14bc156678c12ee72367344f62c36144d650be2299e1bd3",
+        "after": "3c12bd142329333d7f6841d0fc6456d812fee7dbcfdd29d98899e2cc694f42fd"
+      }
+    },
+    "patch": "wgpu-hal-31.0.1-dependencies.patch"
   }
 }

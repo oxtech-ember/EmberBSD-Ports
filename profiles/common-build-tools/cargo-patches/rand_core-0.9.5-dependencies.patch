@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -58,7 +58,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.getrandom]
+-version = "0.3.0"
++version = "0.4.4"
+ optional = true
+ 
+ [dependencies.serde]
