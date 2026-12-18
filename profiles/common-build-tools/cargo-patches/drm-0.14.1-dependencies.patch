@@ -1,0 +1,20 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -89,7 +89,7 @@
+ version = "^2.2.0"
+ 
+ [dependencies.rustix]
+-version = "0.38.22"
++version = "1.1.6"
+ features = [
+     "mm",
+     "fs",
+@@ -101,7 +101,7 @@
+ default-features = false
+ 
+ [dev-dependencies.rustix]
+-version = "0.38.22"
++version = "1.1.6"
+ features = [
+     "event",
+     "mm",

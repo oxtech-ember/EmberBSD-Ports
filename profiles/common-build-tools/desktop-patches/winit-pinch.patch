@@ -1,0 +1,11 @@
+Use the SCTK dispatch and input data APIs with rustix 1.
+
+--- src/platform_impl/linux/wayland/seat/pointer/pointer_gesture.rs
++++ src/platform_impl/linux/wayland/seat/pointer/pointer_gesture.rs
+@@ -94,5 +94,5 @@
+                 // Decoration/subsurface gestures must not affect the document.
+                 let window = surface
+-                    .data::<SurfaceData>()
++                    .data::<SurfaceData<()>>()
+                     .filter(|data| data.parent_surface().is_none())
+                     .map(|_| make_wid(&surface));

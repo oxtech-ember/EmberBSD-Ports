@@ -1,0 +1,58 @@
+Dispatch clipboard events through the SCTK data wrappers.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,7 @@
+ version = "0.2.149"
+ 
+ [dependencies.sctk]
+-version = "0.20.0"
++version = "0.21.1"
+ features = ["calloop"]
+ default-features = false
+ package = "smithay-client-toolkit"
+@@ -61,7 +61,7 @@
+ default-features = false
+ 
+ [dev-dependencies.sctk]
+-version = "0.20.0"
++version = "0.21.1"
+ features = [
+     "calloop",
+     "xkbcommon",
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -16,10 +16,7 @@
+ use sctk::registry::{ProvidesRegistryState, RegistryState};
+ use sctk::seat::pointer::{PointerData, PointerEvent, PointerEventKind, PointerHandler};
+ use sctk::seat::{Capability, SeatHandler, SeatState};
+-use sctk::{
+-    delegate_data_device, delegate_pointer, delegate_primary_selection, delegate_registry,
+-    delegate_seat, registry_handlers,
+-};
++use sctk::{delegate_registry, registry_handlers};
+ 
+ use sctk::reexports::calloop::{LoopHandle, PostAction};
+ use sctk::reexports::client::globals::GlobalList;
+@@ -362,7 +359,7 @@
+         pointer: &WlPointer,
+         events: &[PointerEvent],
+     ) {
+-        let seat = pointer.data::<PointerData>().unwrap().seat();
++        let seat = pointer.data::<PointerData<()>>().unwrap().seat();
+         let seat_id = seat.id();
+         let seat_state = match self.seats.get_mut(&seat_id) {
+             Some(seat_state) => seat_state,
+@@ -535,11 +532,8 @@
+     }
+ }
+ 
+-delegate_seat!(State);
+-delegate_pointer!(State);
+-delegate_data_device!(State);
+-delegate_primary_selection!(State);
+ delegate_registry!(State);
++sctk::delegate_dispatch2!(State);
+ 
+ #[derive(Debug, Clone, Copy)]
+ pub enum SelectionTarget {

@@ -3,7 +3,7 @@
 
 DISTNAME=	OpenCADStudio-2026.51
 PKGNAME=	opencadstudio-2026.51.0
-PKGREVISION=	5
+PKGREVISION=	6
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITHUB:=HakanSeven12/}
 GITHUB_PROJECT=	OpenCADStudio
@@ -31,7 +31,9 @@ DESKTOP_CARGO_ARGS=	--bin OpenCADStudio
 EMBER_CARGO_CONFIGURE_ARGS+=	--build-script-overrides ${WRKDIR:Q}/mimalloc-links.toml
 DESKTOP_WGPU_MANIFESTS=	Cargo.toml crates/ocs_render/Cargo.toml \
 		../acadrust-*/Cargo.toml ../iced-*/Cargo.toml ../cryoglyph-*/Cargo.toml
-DESKTOP_GIT_PATCHES=	acadrust-* acadrust-wgpu31 iced-* iced-wgpu31 \
+DESKTOP_WINIT_MANIFESTS=	../iced-*/Cargo.toml
+DESKTOP_GIT_PATCHES=	winit-* winit-common winit-* winit-cad \
+			acadrust-* acadrust-wgpu31 iced-* iced-wgpu31 \
 			cryoglyph-* cryoglyph-wgpu31
 
 # The WebAssembly crates share one version constraint with native wgpu.

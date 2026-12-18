@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		photocraft
 ARTCRAFT_VERSION=	0.24.6
-PKGREVISION=		5
+PKGREVISION=		6
 ARTCRAFT_DATE=		2026-12-10
 CATEGORIES=		graphics
 COMMENT=		Raster image editor with layers and masks

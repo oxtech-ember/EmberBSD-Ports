@@ -1,0 +1,16 @@
+Let the clipboard check receive requests on the active PRIMARY offer.
+
+--- a/src/primary_selection/offer.rs
++++ b/src/primary_selection/offer.rs
+@@ -16,6 +16,11 @@
+ }
+ 
+ impl PrimarySelectionOffer {
++    /// Borrow the Wayland proxy for requests that need the protocol result.
++    pub fn inner(&self) -> &ZwpPrimarySelectionOfferV1 {
++        &self.offer
++    }
++
+     /// Inspect the mime types available on the given offer.
+     pub fn with_mime_types<T, F: Fn(&[String]) -> T>(&self, callback: F) -> T {
+         let mime_types =

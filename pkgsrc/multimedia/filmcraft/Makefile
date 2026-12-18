@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		filmcraft
 ARTCRAFT_VERSION=	0.21.1
-PKGREVISION=		5
+PKGREVISION=		6
 ARTCRAFT_DATE=		2026-12-07
 CATEGORIES=		multimedia
 COMMENT=		Video editor with a timeline and media export

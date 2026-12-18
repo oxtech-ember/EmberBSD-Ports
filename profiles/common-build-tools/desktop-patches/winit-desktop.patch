@@ -1,0 +1,213 @@
+Use the SCTK dispatch and input data APIs with rustix 1.
+
+--- src/platform_impl/linux/wayland/clipboard.rs
++++ src/platform_impl/linux/wayland/clipboard.rs
+@@ -36,9 +36,8 @@
+     PrimarySelectionDevice, PrimarySelectionDeviceData, PrimarySelectionDeviceHandler,
+ };
+-use sctk::globals::GlobalData;
+-use sctk::primary_selection::offer::{PrimarySelectionOffer, PrimarySelectionOfferData};
++use sctk::primary_selection::offer::PrimarySelectionOffer;
+ use sctk::primary_selection::selection::{PrimarySelectionSource, PrimarySelectionSourceHandler};
+ use sctk::primary_selection::PrimarySelectionManagerState;
+-use sctk::reexports::client::backend::{ObjectData, ObjectId};
++use sctk::reexports::client::backend::ObjectId;
+ use sctk::reexports::client::protocol::wl_data_device::WlDataDevice;
+ use sctk::reexports::client::protocol::wl_data_device_manager::WlDataDeviceManager;
+@@ -47,11 +46,6 @@
+ use sctk::reexports::client::backend::WaylandError;
+ use sctk::reexports::client::protocol::wl_data_offer;
+-use sctk::reexports::client::{delegate_dispatch, Connection, Dispatch, Proxy, QueueHandle};
+-use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_device_manager_v1::{
+-    ZwpPrimarySelectionDeviceManagerV1,
+-};
+-use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_device_v1::{
+-    Event as PrimarySelectionDeviceEvent, ZwpPrimarySelectionDeviceV1,
+-};
++use sctk::reexports::client::{Connection, Proxy, QueueHandle};
++use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_device_v1::ZwpPrimarySelectionDeviceV1;
+ use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_offer_v1::{
+     self as primary_offer_v1, ZwpPrimarySelectionOfferV1,
+@@ -3696,5 +3690,5 @@
+     /// Marks a PRIMARY selection change and applies the authoritative offer lifecycle.
+     ///
+-    /// `raw` is captured by the device dispatch from the same event as `offer`; the two are
++    /// `raw` comes from the same proxy as `offer`; the two are
+     /// stored together so a checked receive can never bracket a wrapper with a different proxy.
+     fn primary_selection_changed(
+@@ -3804,5 +3798,5 @@
+             .clone();
+         let (token, marker) = self.new_source();
+-        let source = manager.create_data_source(&self.queue_handle, DataSourceData::default());
++        let source = manager.create_data_source(&self.queue_handle, DataSourceData::new(()));
+         for mime in TEXT_MIME_TYPES {
+             source.offer(mime.to_owned());
+@@ -3902,5 +3896,5 @@
+
+         let (token, marker) = self.new_source();
+-        let source = manager.create_data_source(&self.queue_handle, DataSourceData::default());
++        let source = manager.create_data_source(&self.queue_handle, DataSourceData::new(()));
+         // An image source advertises exactly PNG plus the opaque winit marker. It never offers a
+         // text type, so a reader cannot accidentally treat encoded PNG bytes as text.
+@@ -3992,5 +3986,5 @@
+                 })?;
+                 let source =
+-                    manager.create_data_source(&self.queue_handle, DataSourceData::default());
++                    manager.create_data_source(&self.queue_handle, DataSourceData::new(()));
+                 for mime in TEXT_MIME_TYPES {
+                     source.offer(mime.to_owned());
+@@ -5167,7 +5161,8 @@
+     let remaining = deadline.saturating_duration_since(now);
+     let slice = remaining.min(WORKER_POLL_SLICE);
+-    let timeout_ms = slice.as_millis().max(1).min(i32::MAX as u128) as i32;
++    let timeout = rustix::event::Timespec::try_from(slice)
++        .map_err(|_| io::Error::from(ErrorKind::InvalidInput))?;
+     let mut poll_fd = PollFd::new(fd, events);
+-    match poll(std::slice::from_mut(&mut poll_fd), timeout_ms) {
++    match poll(std::slice::from_mut(&mut poll_fd), Some(&timeout)) {
+         Ok(0) => Ok(Some(Instant::now())),
+         Ok(_) => {
+@@ -5415,9 +5410,6 @@
+         let seat = data.seat().id();
+         let offer = data.selection_offer();
+-        // The device dispatch captured this raw offer from the same event before forwarding it to
+-        // SCTK. Storing it here pairs it with SCTK's authoritative wrapper under one lock.
+-        let raw = self
+-            .pending_primary_offer
+-            .take()
++        // Keep the checked receive request on the same offer that SCTK owns.
++        let raw = offer.as_ref().map(|offer| offer.inner().clone())
+             .map(|raw| Arc::new(RawPrimaryOffer(raw)) as Arc<dyn PrimaryOfferProxy>);
+         self.clipboard.primary_selection_changed(&seat, offer, raw);
+@@ -5447,41 +5439,4 @@
+ }
+
+-impl Dispatch<ZwpPrimarySelectionDeviceV1, PrimarySelectionDeviceData, WinitState> for WinitState {
+-    fn event(
+-        state: &mut WinitState,
+-        proxy: &ZwpPrimarySelectionDeviceV1,
+-        event: PrimarySelectionDeviceEvent,
+-        data: &PrimarySelectionDeviceData,
+-        conn: &Connection,
+-        qhandle: &QueueHandle<Self>,
+-    ) {
+-        // SCTK 0.19.2 keeps the active raw offer private and its `receive_to_fd` discards the
+-        // request result. Capture the raw offer from this event, then forward the event unchanged
+-        // so SCTK remains the owner of offer lifetime, MIME data and source dispatch.
+-        if let PrimarySelectionDeviceEvent::Selection { id } = &event {
+-            state.pending_primary_offer = id.clone();
+-        }
+-        <PrimarySelectionManagerState as Dispatch<
+-            ZwpPrimarySelectionDeviceV1,
+-            PrimarySelectionDeviceData,
+-            WinitState,
+-        >>::event(state, proxy, event, data, conn, qhandle);
+-    }
+-
+-    fn event_created_child(opcode: u16, qhandle: &QueueHandle<Self>) -> Arc<dyn ObjectData> {
+-        // Delegate child-offer creation to SCTK's device dispatch so offer user data stays
+-        // exactly as the rest of the toolkit expects.
+-        <PrimarySelectionManagerState as Dispatch<
+-            ZwpPrimarySelectionDeviceV1,
+-            PrimarySelectionDeviceData,
+-            WinitState,
+-        >>::event_created_child(opcode, qhandle)
+-    }
+-}
+-
+-// The device dispatch above is ours; the other three PRIMARY interfaces keep SCTK's dispatch.
+-delegate_dispatch!(WinitState: [ZwpPrimarySelectionDeviceManagerV1: GlobalData] => PrimarySelectionManagerState);
+-delegate_dispatch!(WinitState: [ZwpPrimarySelectionOfferV1: PrimarySelectionOfferData] => PrimarySelectionManagerState);
+-delegate_dispatch!(WinitState: [ZwpPrimarySelectionSourceV1: GlobalData] => PrimarySelectionManagerState);
+
+ #[cfg(test)]
+--- src/platform_impl/linux/wayland/event_loop/mod.rs
++++ src/platform_impl/linux/wayland/event_loop/mod.rs
+@@ -824,5 +824,5 @@
+                             break 'outer;
+                         }
+-                        let _ = rustix::event::poll(&mut [poll_fd, pipe_poll_fd], -1);
++                        let _ = rustix::event::poll(&mut [poll_fd, pipe_poll_fd], None);
+                         // Non-blocking read the connection.
+                         let _ = read_guard.read_without_dispatch();
+--- src/platform_impl/linux/wayland/seat/dnd.rs
++++ src/platform_impl/linux/wayland/seat/dnd.rs
+@@ -320,5 +320,4 @@
+ }
+
+-sctk::delegate_data_device!(WinitState);
+
+ /// The local files in a `text/uri-list` (RFC 2483): one URI per line, `#` starting a comment.
+--- src/platform_impl/linux/wayland/seat/mod.rs
++++ src/platform_impl/linux/wayland/seat/mod.rs
+@@ -116,5 +116,5 @@
+                     .map(|state| state.get_viewport(&surface, queue_handle));
+                 let surface_id = surface.id();
+-                let pointer_data = WinitPointerData::new(seat.clone(), viewport);
++                let pointer_data = WinitPointerData::new(viewport);
+                 let themed_pointer = self
+                     .seat_state
+--- src/platform_impl/linux/wayland/seat/pointer/mod.rs
++++ src/platform_impl/linux/wayland/seat/pointer/mod.rs
+@@ -226,6 +222,4 @@
+     inner: Mutex<WinitPointerDataInner>,
+
+-    /// The data required by the sctk.
+-    sctk_data: PointerData,
+
+     /// Viewport for fractional cursor.
+@@ -234,8 +228,7 @@
+
+ impl WinitPointerData {
+-    pub fn new(seat: WlSeat, viewport: Option<WpViewport>) -> Self {
++    pub fn new(viewport: Option<WpViewport>) -> Self {
+         Self {
+             inner: Mutex::new(WinitPointerDataInner::default()),
+-            sctk_data: PointerData::new(seat),
+             viewport,
+         }
+@@ -330,10 +308,4 @@
+             viewport.destroy();
+         }
+-    }
+-}
+-
+-impl PointerDataExt for WinitPointerData {
+-    fn pointer_data(&self) -> &PointerData {
+-        &self.sctk_data
+     }
+ }
+--- src/platform_impl/linux/wayland/state.rs
++++ src/platform_impl/linux/wayland/state.rs
+@@ -12,5 +12,4 @@
+ use sctk::reexports::client::{Connection, Proxy, QueueHandle};
+ use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1;
+-use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_offer_v1::ZwpPrimarySelectionOfferV1;
+
+ use sctk::compositor::{CompositorHandler, CompositorState};
+@@ -103,10 +102,4 @@
+     /// event loop run.
+     pub events_sink: EventSink,
+-
+-    /// Raw PRIMARY offer from the selection event currently being forwarded to SCTK's device
+-    /// dispatch. The `PrimarySelectionDeviceHandler` callback consumes it immediately so the
+-    /// wrapper and its raw proxy are stored under one clipboard lock. It is not a second source
+-    /// of protocol ownership: SCTK still owns offer lifetime.
+-    pub pending_primary_offer: Option<ZwpPrimarySelectionOfferV1>,
+
+     /// Xdg activation.
+@@ -264,5 +257,4 @@
+             monitors: Arc::new(Mutex::new(monitors)),
+             events_sink: EventSink::new(),
+-            pending_primary_offer: None,
+             loop_handle,
+             // Make it true by default.
+--- src/platform_impl/linux/wayland/window/state.rs
++++ src/platform_impl/linux/wayland/window/state.rs
+@@ -910,5 +912,5 @@
+                 scale
+             } else {
+-                let scale = surface.data::<SurfaceData>().unwrap().surface_data().scale_factor();
++                let scale = surface.data::<SurfaceData<()>>().unwrap().scale_factor();
+                 surface.set_buffer_scale(scale);
+                 scale as f64

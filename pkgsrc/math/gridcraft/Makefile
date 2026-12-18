@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		gridcraft
 ARTCRAFT_VERSION=	0.20.0
-PKGREVISION=		5
+PKGREVISION=		6
 ARTCRAFT_DATE=		2026-11-29
 CATEGORIES=		math
 COMMENT=		Spreadsheet editor with XLSX and CSV support

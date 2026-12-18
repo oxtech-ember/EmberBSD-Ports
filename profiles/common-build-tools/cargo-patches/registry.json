@@ -2430,5 +2430,53 @@
       }
     },
     "patch": "glycin-test-2.2.0-moxcms.patch"
+  },
+  "drm-0.14.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "68ef0ded30971014ba4b8f1efbbe792a5f7c20c7f8fb457de943e292a733ca60",
+        "after": "f1a82e766ba8734e39b15e137fba3d5d65dd4def5c8003dbf3494d0aa17e9bcd"
+      }
+    },
+    "patch": "drm-0.14.1-dependencies.patch"
+  },
+  "sctk-adwaita-0.10.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3fa242cc1f483ee9e475fc4fd286bb04fc37258751f4f779b130fb0afb1b4cb0",
+        "after": "38ccd005cfe7710690096cba6be09297fd431e19c589d31e22abfe9334beb49f"
+      },
+      "src/lib.rs": {
+        "before": "dcdcb830e216cba81df5c5c58aed243159f81bded4fd7748081d8ba3d4cdd1bc",
+        "after": "9daa6bbfb7c3d77e3cafb58fc8df23658d2e8f69545880446858b1de9395c947"
+      },
+      "src/parts.rs": {
+        "before": "aa70595e879fea460b5e457b897eb383f6b1ee9f9b381949bbdbbffdcedba5d8",
+        "after": "0e45706bf589641a24db75bb067fdf0a48624ce78e611c6bf904f3f3cbb56f5d"
+      }
+    },
+    "patch": "sctk-adwaita-0.10.1-dependencies.patch"
+  },
+  "smithay-client-toolkit-0.21.1": {
+    "files": {
+      "src/primary_selection/offer.rs": {
+        "before": "d3d492ef639f8e00ed082c1bfea748a3514aa1abe0759698a161e5075798a3cf",
+        "after": "59d5c9dd04d9e95fcf50867ed434dc8e2f78a14d024460ec28b24ab14f4af38a"
+      }
+    },
+    "patch": "smithay-client-toolkit-0.21.1-primary-offer.patch"
+  },
+  "smithay-clipboard-0.7.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "9f7a1d198a1385bfe35775e3c8d335d93cc31ea8d2ce15f189bebb0c42a99c98",
+        "after": "7af9f1a9fafcf337cdd0ceeb17f0cb7fff6099ef82004d7cc905d78161f7e516"
+      },
+      "src/state.rs": {
+        "before": "7c5e872387b7ebdbe061c667e7fb09ce3771e26572ae6a2a349fa6bdedf456e3",
+        "after": "25cb2a889a2aa42730f0ee5cf70a9e4e77bd8f61304f745e21dd371a77034cbf"
+      }
+    },
+    "patch": "smithay-clipboard-0.7.3-dependencies.patch"
   }
 }

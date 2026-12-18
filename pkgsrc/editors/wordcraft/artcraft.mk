@@ -50,6 +50,10 @@ SUBST_FILES.egui-lock=	../egui-*/Cargo.toml
 SUBST_SED.egui-lock=	-e '/^parking_lot = /s/"0\.12\.5"/"0.13.0"/'
 
 DESKTOP_GIT_PATCHES=	egui-* egui-wgpu31 egui-* epaint ${ARTCRAFT_GIT_PATCHES}
+DESKTOP_GIT_PATCHES+=	winit-* winit-common winit-* winit-desktop
+.if ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
+DESKTOP_GIT_PATCHES+=	winit-* winit-pinch
+.endif
 .if ${ARTCRAFT_NAME} == "designcraft"
 DESKTOP_GIT_PATCHES+=	egui-* epaint-basic
 .else

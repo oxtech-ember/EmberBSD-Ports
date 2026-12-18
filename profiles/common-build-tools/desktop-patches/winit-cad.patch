@@ -1,0 +1,48 @@
+Use the SCTK dispatch and input data APIs with rustix 1.
+
+--- src/platform_impl/linux/wayland/seat/mod.rs
++++ src/platform_impl/linux/wayland/seat/mod.rs
+@@ -98,5 +98,5 @@
+                 let surface = self.compositor_state.create_surface(queue_handle);
+                 let surface_id = surface.id();
+-                let pointer_data = WinitPointerData::new(seat.clone());
++                let pointer_data = WinitPointerData::new();
+                 let themed_pointer = self
+                     .seat_state
+--- src/platform_impl/linux/wayland/seat/pointer/mod.rs
++++ src/platform_impl/linux/wayland/seat/pointer/mod.rs
+@@ -224,13 +220,10 @@
+     inner: Mutex<WinitPointerDataInner>,
+
+-    /// The data required by the sctk.
+-    sctk_data: PointerData,
+ }
+
+ impl WinitPointerData {
+-    pub fn new(seat: WlSeat) -> Self {
++    pub fn new() -> Self {
+         Self {
+             inner: Mutex::new(WinitPointerDataInner::default()),
+-            sctk_data: PointerData::new(seat),
+         }
+     }
+@@ -312,10 +290,4 @@
+             locked_pointer.set_cursor_position_hint(surface_x, surface_y);
+         }
+-    }
+-}
+-
+-impl PointerDataExt for WinitPointerData {
+-    fn pointer_data(&self) -> &PointerData {
+-        &self.sctk_data
+     }
+ }
+--- src/platform_impl/linux/wayland/window/state.rs
++++ src/platform_impl/linux/wayland/window/state.rs
+@@ -730,5 +732,5 @@
+             let surface = pointer.surface();
+
+-            let scale = surface.data::<SurfaceData>().unwrap().surface_data().scale_factor();
++            let scale = surface.data::<SurfaceData<()>>().unwrap().scale_factor();
+
+             surface.set_buffer_scale(scale);

@@ -1,0 +1,215 @@
+Use the SCTK dispatch and input data APIs with rustix 1.
+
+--- src/platform_impl/linux/wayland/seat/mod.rs
++++ src/platform_impl/linux/wayland/seat/mod.rs
+@@ -228,4 +228,2 @@
+     }
+ }
+-
+-sctk::delegate_seat!(WinitState);
+--- src/platform_impl/linux/wayland/seat/pointer/mod.rs
++++ src/platform_impl/linux/wayland/seat/pointer/mod.rs
+@@ -9,11 +9,8 @@
+ use sctk::reexports::client::delegate_dispatch;
+ use sctk::reexports::client::protocol::wl_pointer::WlPointer;
+-use sctk::reexports::client::protocol::wl_seat::WlSeat;
+ use sctk::reexports::client::protocol::wl_surface::WlSurface;
+ use sctk::reexports::client::{Connection, Proxy, QueueHandle, Dispatch};
+ use sctk::reexports::protocols::wp::pointer_constraints::zv1::client::zwp_confined_pointer_v1::ZwpConfinedPointerV1;
+ use sctk::reexports::protocols::wp::pointer_constraints::zv1::client::zwp_locked_pointer_v1::ZwpLockedPointerV1;
+-use sctk::reexports::protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::WpCursorShapeDeviceV1;
+-use sctk::reexports::protocols::wp::cursor_shape::v1::client::wp_cursor_shape_manager_v1::WpCursorShapeManagerV1;
+ use sctk::reexports::protocols::wp::pointer_constraints::zv1::client::zwp_pointer_constraints_v1::{Lifetime, ZwpPointerConstraintsV1};
+ use sctk::reexports::client::globals::{BindError, GlobalList};
+@@ -23,7 +20,6 @@
+ use sctk::globals::GlobalData;
+ use sctk::seat::pointer::{
+-    PointerData, PointerDataExt, PointerEvent, PointerEventKind, PointerHandler,
++    PointerData, PointerEvent, PointerEventKind, PointerHandler,
+ };
+-use sctk::seat::SeatState;
+
+ use crate::dpi::{LogicalPosition, PhysicalPosition};
+@@ -43,5 +39,5 @@
+         events: &[PointerEvent],
+     ) {
+-        let seat = pointer.winit_data().seat();
++        let seat = pointer.sctk_data().seat();
+         let seat_state = match self.seats.get(&seat.id()) {
+             Some(seat_state) => seat_state,
+@@ -66,5 +62,5 @@
+
+             // The parent surface.
+-            let parent_surface = match event.surface.data::<SurfaceData>() {
++            let parent_surface = match event.surface.data::<SurfaceData<()>>() {
+                 Some(data) => data.parent_surface().unwrap_or(surface),
+                 None => continue,
+@@ -287,22 +280,7 @@
+     }
+
+-    /// Seat associated with this pointer.
+-    pub fn seat(&self) -> &WlSeat {
+-        self.sctk_data.seat()
+-    }
+-
+     /// Active window.
+     pub fn focused_window(&self) -> Option<WindowId> {
+         self.inner.lock().unwrap().surface
+-    }
+-
+-    /// Last button serial.
+-    pub fn latest_button_serial(&self) -> u32 {
+-        self.sctk_data.latest_button_serial().unwrap_or_default()
+-    }
+-
+-    /// Last enter serial.
+-    pub fn latest_enter_serial(&self) -> u32 {
+-        self.sctk_data.latest_enter_serial().unwrap_or_default()
+     }
+
+@@ -385,10 +357,14 @@
+
+ pub trait WinitPointerDataExt {
+-    fn winit_data(&self) -> &WinitPointerData;
++    fn sctk_data(&self) -> &PointerData<WinitPointerData>;
++
++    fn winit_data(&self) -> &WinitPointerData {
++        self.sctk_data().data()
++    }
+ }
+
+ impl WinitPointerDataExt for WlPointer {
+-    fn winit_data(&self) -> &WinitPointerData {
+-        self.data::<WinitPointerData>().expect("failed to get pointer data.")
++    fn sctk_data(&self) -> &PointerData<WinitPointerData> {
++        self.data::<PointerData<WinitPointerData>>().expect("failed to get pointer data.")
+     }
+ }
+@@ -452,33 +428,4 @@
+ }
+
+-impl Dispatch<WpCursorShapeDeviceV1, GlobalData, WinitState> for SeatState {
+-    fn event(
+-        _: &mut WinitState,
+-        _: &WpCursorShapeDeviceV1,
+-        _: <WpCursorShapeDeviceV1 as Proxy>::Event,
+-        _: &GlobalData,
+-        _: &Connection,
+-        _: &QueueHandle<WinitState>,
+-    ) {
+-        unreachable!("wp_cursor_shape_manager has no events")
+-    }
+-}
+-
+-impl Dispatch<WpCursorShapeManagerV1, GlobalData, WinitState> for SeatState {
+-    fn event(
+-        _: &mut WinitState,
+-        _: &WpCursorShapeManagerV1,
+-        _: <WpCursorShapeManagerV1 as Proxy>::Event,
+-        _: &GlobalData,
+-        _: &Connection,
+-        _: &QueueHandle<WinitState>,
+-    ) {
+-        unreachable!("wp_cursor_device_manager has no events")
+-    }
+-}
+-
+-delegate_dispatch!(WinitState: [ WlPointer: WinitPointerData] => SeatState);
+-delegate_dispatch!(WinitState: [ WpCursorShapeManagerV1: GlobalData] => SeatState);
+-delegate_dispatch!(WinitState: [ WpCursorShapeDeviceV1: GlobalData] => SeatState);
+ delegate_dispatch!(WinitState: [ZwpPointerConstraintsV1: GlobalData] => PointerConstraintsState);
+ delegate_dispatch!(WinitState: [ZwpLockedPointerV1: GlobalData] => PointerConstraintsState);
+--- src/platform_impl/linux/wayland/seat/touch/mod.rs
++++ src/platform_impl/linux/wayland/seat/touch/mod.rs
+@@ -214,7 +214,5 @@
+ impl TouchDataExt for WlTouch {
+     fn seat(&self) -> &WlSeat {
+-        self.data::<TouchData>().expect("failed to get touch data.").seat()
+-    }
+-}
+-
+-sctk::delegate_touch!(WinitState);
++        self.data::<TouchData<()>>().expect("failed to get touch data.").seat()
++    }
++}
+--- src/platform_impl/linux/wayland/state.rs
++++ src/platform_impl/linux/wayland/state.rs
+@@ -427,9 +427,4 @@
+ }
+
+-sctk::delegate_subcompositor!(WinitState);
+-sctk::delegate_compositor!(WinitState);
+-sctk::delegate_output!(WinitState);
+ sctk::delegate_registry!(WinitState);
+-sctk::delegate_shm!(WinitState);
+-sctk::delegate_xdg_shell!(WinitState);
+-sctk::delegate_xdg_window!(WinitState);
++sctk::delegate_dispatch2!(WinitState);
+--- src/platform_impl/linux/wayland/window/mod.rs
++++ src/platform_impl/linux/wayland/window/mod.rs
+@@ -617,5 +617,5 @@
+     #[inline]
+     pub fn current_monitor(&self) -> Option<MonitorHandle> {
+-        let data = self.window.wl_surface().data::<SurfaceData>()?;
++        let data = self.window.wl_surface().data::<SurfaceData<()>>()?;
+         data.outputs().next().map(MonitorHandle::new)
+     }
+--- src/platform_impl/linux/wayland/window/state.rs
++++ src/platform_impl/linux/wayland/window/state.rs
+@@ -21,6 +21,6 @@
+ use sctk::reexports::protocols::xdg::shell::client::xdg_toplevel::ResizeEdge as XdgResizeEdge;
+
+-use sctk::compositor::{CompositorState, Region, SurfaceData, SurfaceDataExt};
+-use sctk::seat::pointer::{PointerDataExt, ThemedPointer};
++use sctk::compositor::{CompositorState, Region, SurfaceData};
++use sctk::seat::pointer::ThemedPointer;
+ use sctk::shell::xdg::window::{DecorationMode, Window, WindowConfigure};
+ use sctk::shell::xdg::XdgSurface;
+@@ -256 +256 @@
+-                surface.frame(&self.queue_handle, surface.clone());
++                surface.frame(&self.queue_handle, sctk::compositor::FrameCallbackData(surface.clone()));
+@@ -396,6 +396,7 @@
+
+         // TODO(kchibisov) handle touch serials.
+-        self.apply_on_pointer(|_, data| {
+-            let serial = data.latest_button_serial();
++        self.apply_on_pointer(|pointer, _| {
++            let data = pointer.pointer().sctk_data();
++            let serial = data.latest_button_serial().unwrap_or_default();
+             let seat = data.seat();
+             xdg_toplevel.resize(seat, serial, direction.into());
+@@ -409,6 +410,7 @@
+         let xdg_toplevel = self.window.xdg_toplevel();
+         // TODO(kchibisov) handle touch serials.
+-        self.apply_on_pointer(|_, data| {
+-            let serial = data.latest_button_serial();
++        self.apply_on_pointer(|pointer, _| {
++            let data = pointer.pointer().sctk_data();
++            let serial = data.latest_button_serial().unwrap_or_default();
+             let seat = data.seat();
+             xdg_toplevel._move(seat, serial);
+@@ -743,6 +745,5 @@
+             let serial = pointer
+                 .pointer()
+-                .data::<WinitPointerData>()
+-                .and_then(|data| data.pointer_data().latest_enter_serial())
++                .sctk_data().latest_enter_serial()
+                 .unwrap();
+
+@@ -861,6 +862,7 @@
+     pub fn show_window_menu(&self, position: LogicalPosition<u32>) {
+         // TODO(kchibisov) handle touch serials.
+-        self.apply_on_pointer(|_, data| {
+-            let serial = data.latest_button_serial();
++        self.apply_on_pointer(|pointer, _| {
++            let data = pointer.pointer().sctk_data();
++            let serial = data.latest_button_serial().unwrap_or_default();
+             let seat = data.seat();
+             self.window.show_window_menu(seat, serial, position.into());
+@@ -899,5 +901,5 @@
+         } else {
+             for pointer in self.pointers.iter().filter_map(|pointer| pointer.upgrade()) {
+-                let latest_enter_serial = pointer.pointer().winit_data().latest_enter_serial();
++                let latest_enter_serial = pointer.pointer().sctk_data().latest_enter_serial().unwrap_or_default();
+
+                 pointer.pointer().set_cursor(latest_enter_serial, None, 0, 0);
