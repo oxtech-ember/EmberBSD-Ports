@@ -1,10 +1,8 @@
 # $NetBSD$
 
-DISTNAME=	heimdal-7.8.0
+.include "../../security/heimdal/dist.mk"
 PKGNAME=	${DISTNAME:S/heimdal/heimdal-tools/}
 CATEGORIES=	security
-MASTER_SITES=	${MASTER_SITE_GITHUB:=heimdal/}
-GITHUB_RELEASE=	${DISTNAME}
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	http://www.h5l.org/

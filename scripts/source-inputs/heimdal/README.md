@@ -1,12 +1,17 @@
 # Common Heimdal source
 
-Prepare `security/heimdal` from its verified release archive and the full
+Prepare `security/heimdal` from its verified release tag archive and the full
 pkgsrc patchset with `source.py --sdk-source SDK --git GIT prepare --archive
 ARCHIVE --patch PATCH --output NEW_DIRECTORY`. The owner also applies the
 recipe's post-extract `heim_find_prime.h` copy. `verify-source --source
 DIRECTORY` checks the prepared output and its recipe identity. New prepared
 receipts identify the effective Git recipe and are accepted by
 `scripts/prepared-source-current.py` without an extra identity option.
+
+Run the preparer with SDK Python. It selects Perl in the same directory.
+The tag provides Automake inputs. Ports runs Autoreconf for both package builds.
+The OS uses BSD makefiles, so the preparer generates the function prototypes
+and Unicode tables from the patched upstream lists before it seals the tree.
 
 Native OS integration, ABI compatibility and target runtime are separate from
 source preparation.

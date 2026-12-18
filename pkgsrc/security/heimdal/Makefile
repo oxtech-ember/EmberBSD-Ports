@@ -1,10 +1,7 @@
 # $NetBSD: Makefile,v 1.172 2026/01/07 08:48:40 wiz Exp $
 
-DISTNAME=	heimdal-7.8.0
-PKGREVISION=	36
+.include "../../security/heimdal/dist.mk"
 CATEGORIES=	security
-MASTER_SITES=	${MASTER_SITE_GITHUB:=heimdal/}
-GITHUB_RELEASE=	${DISTNAME}
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	http://www.h5l.org/
@@ -19,15 +16,11 @@ CONFLICTS+=	gss-[0-9]*
 CONFLICTS+=	kth-krb4-[0-9]*
 
 USE_LIBTOOL=		yes
-USE_TOOLS+=		bison perl pkg-config
+USE_TOOLS+=		bison makeinfo msgfmt perl pkg-config
 PKGCONFIG_OVERRIDE+=	tools/heimdal-gssapi.pc.in
 MAKE_ENV+=		INSTALL_CATPAGES=no
 
 .include "../../mk/bsd.prefs.mk"
-
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${MACHINE_ARCH} == "aarch64" && ${OPSYS} == "NetBSD"
-PKGREVISION=	37 # Refresh base libutil requirements to the stable SONAME.
-.endif
 
 # Select the native Ports MIG producer and compiler for Darwin IPC sources.
 .if ${USE_CROSS_COMPILE:Uno:tl} == "no" && ${OPSYS} == "Darwin"
@@ -103,12 +96,16 @@ CONFIGURE_ENV.SunOS+=	ac_cv_header_vis_h=no
 PLIST_VARS+=		glob vis afskauth native_tools
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 USE_TOOLS+=		flex
+.  if ${OPSYS} == "NetBSD"
+# The base provider exports crypt(3) from libcrypt.
+CONFIGURE_ENV+=		ac_cv_funclib_crypt=-lcrypt
+.  endif
 # security/heimdal-tools installs only the native code generators into the
 # tool prefix; they are not a build-host path setting.  The full native
 # Heimdal would conflict with MIT Kerberos that other native tools pull in.
 # The tools exist only after the depends step: check them before configure,
 # not at parse time (fetch).
-TOOL_DEPENDS+= heimdal-tools>=7.8.0:../../security/heimdal-tools
+TOOL_DEPENDS+= heimdal-tools>=${DISTNAME:S/heimdal-//}:../../security/heimdal-tools
 _EMBERBSD_HEIMDAL_TOOLS_DIR= ${TOOLBASE}/libexec/heimdal-tools
 .  if empty(_EMBERBSD_HEIMDAL_TOOLS_DIR:M${TOOLBASE}/*)
 PKG_FAIL_REASON+= Select\ the\ native\ Heimdal\ cross-tools\ directory
@@ -138,7 +135,6 @@ INFO_FILES=		yes
 
 TEST_TARGET=		check
 
-# remove manpages conficting with OpenSSL keeping only the important ones
 post-extract:
 	${CP} ${FILESDIR}/heim_find_prime.h ${WRKSRC}/lib/hcrypto/heim_find_prime.h
 
@@ -156,9 +152,6 @@ pre-configure:
 		{ ${ECHO} "Native Heimdal tool $$t is missing"; exit 1; }; \
 	done
 .endif
-	cd ${WRKSRC}/doc/doxyout/hcrypto && \
-	${GREP} -e /hcrypto_ -e /page_ manpages > manpages.new && \
-	mv manpages.new manpages
 
 .include "../../math/libtommath/buildlink3.mk"
 .include "../../databases/sqlite3/buildlink3.mk"
@@ -183,8 +176,4 @@ PTHREAD_AUTO_VARS=	yes
 .include "../../mk/pthread.buildlink3.mk"
 .include "../../mk/readline.buildlink3.mk"
 .include "../../mk/termcap.buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	37	# Record the base libc SONAME.
-.endif
-
 .include "../../mk/bsd.pkg.mk"

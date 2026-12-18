@@ -28,10 +28,12 @@ class RefreshTest(unittest.TestCase):
             owner = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(owner)
             owner.load_sdk(['--sdk-source', os.environ['EMBERBSD_SDK_SOURCE']])
-            archive = root / 'heimdal-7.8.0.tar.gz'
+            # This minimal archive exercises recipe refresh. The release test runs the generators.
+            self.enterContext(patch.object(owner, 'generate_os_sources'))
+            archive = root / 'heimdal-7.9.0.tar.gz'
             with tarfile.open(archive, 'w:gz') as tar:
                 for name, data in [('lib/hcrypto/heim_find_prime.h', b'old header\n'), ('main.c', b'original\n')]:
-                    info = tarfile.TarInfo('heimdal-7.8.0/' + name)
+                    info = tarfile.TarInfo('heimdal-heimdal-7.9.0/' + name)
                     info.size = len(data)
                     info.mode = 0o644
                     tar.addfile(info, io.BytesIO(data))
@@ -40,7 +42,8 @@ class RefreshTest(unittest.TestCase):
             (recipe / 'files').mkdir(parents=True)
             (recipe / 'patches').mkdir()
             (recipe / 'files/heim_find_prime.h').write_text('header\n')
-            (recipe / 'Makefile').write_text('DISTNAME=\theimdal-7.8.0\nCOMMENT=before\n')
+            (recipe / 'dist.mk').write_text('DISTNAME=\theimdal-7.9.0\n')
+            (recipe / 'Makefile').write_text('COMMENT=before\n')
             hashes = sourceprep.archive_hashes(archive.read_bytes())
             def distinfo(delta=None):
                 text = (f'SHA512 ({archive.name}) = {hashes["sha512"]}\n'
@@ -63,7 +66,7 @@ class RefreshTest(unittest.TestCase):
                     fixture_stage(owner), \
                     patch.object(owner, 'git_effective_identity', side_effect=git_identity):
                 original = owner.prepare(str(archive), output, tool, git, exported=exported)
-                (recipe / 'Makefile').write_text('DISTNAME=\theimdal-7.8.0\nCOMMENT=after\n')
+                (recipe / 'Makefile').write_text('COMMENT=after\n')
                 real_verify = owner.verify
                 def verified(*args, **kwargs):
                     result = real_verify(*args, **kwargs)
@@ -102,6 +105,12 @@ class RefreshTest(unittest.TestCase):
                 delta = b'--- main.c\n+++ main.c\n@@ -1 +1 @@\n-original\n+changed\n'
                 (recipe / 'patches/patch-main').write_bytes(delta)
                 distinfo(delta)
+                # Corrupt only the fixture. A shared export can be in active use.
+                patch_file = recipe / 'patches/patch-main'
+                patch_file.write_bytes(delta + b'corrupt patch\n')
+                with self.assertRaisesRegex(SDKError, 'patch checksum differs'):
+                    owner.recipe(exported)
+                patch_file.write_bytes(delta)
                 with self.assertRaisesRegex(SDKError, 'differs from current'):
                     owner.refresh(output, git, str(archive), tool, str(exported))
                 self.assertEqual(receipt.read_bytes(), prior)

@@ -28,8 +28,8 @@ if not expected or hashlib.sha1(patch.read_bytes()).hexdigest() != expected.grou
     raise SystemExit('Heimdal patch digest differs')
 dirs = ('lib/roken', 'lib/krb5', 'lib/gssapi', 'lib/hcrypto', 'lib/hdb',
         'lib/kadm5', 'lib/otp', 'kdc', 'kadmin')
-paths = [sub+'/Makefile.'+ext for sub in dirs for ext in ('am', 'in')]
-paths += [sub+'Makefile.'+ext for sub in ('', 'appl/') for ext in ('am', 'in')]
+paths = [sub + '/Makefile.am' for sub in dirs]
+paths += ['configure.ac', 'Makefile.am', 'appl/Makefile.am']
 with tempfile.TemporaryDirectory(prefix='heimdal-options-', dir=a.work_parent) as work:
     w = Path(work)
     for name in paths:
@@ -44,35 +44,37 @@ with tempfile.TemporaryDirectory(prefix='heimdal-options-', dir=a.work_parent) a
     for selection, enabled in (('', False), ('tests', True)):
         f = w/'options.mk'
         f.write_text('PKG_OPTIONS='+selection+'\n'+source+
-                     '\nshow:\n\t@printf "%s\\n" "${MAKE_FLAGS}" "${TEST_TARGET}" "${PLIST.tests}"\n')
+                     '\nshow:\n\t@printf "%s\\n" "${MAKE_FLAGS} ${CONFIGURE_ARGS}" "${TEST_TARGET}" "${PLIST.tests}"\n')
         r = subprocess.run([str(a.bmake), '-r', '-m', '/', '-f', str(f), 'show'],
                            text=True, capture_output=True)
         if r.returncode:
             raise SystemExit(r.stderr)
         flags, target, plist = r.stdout.splitlines()
-        names = ('HEIMDAL_TEST_PROGRAMS=', 'HEIMDAL_TEST_LIBRARIES=',
+        names = ('--disable-test-programs', 'HEIMDAL_LIBRARIES_FOR_TESTS=',
                  'HEIMDAL_TESTS_DIR=', 'HEIMDAL_APPL_TEST_DIR=', 'HEIMDAL_GSSMASK_DIR=')
         if any((name in flags.split()) == enabled for name in names) or (target == 'check') != enabled or (plist == 'yes') != enabled:
             raise SystemExit('incorrect Heimdal package selection')
         for sub in dirs:
-            program_source = (w/sub/'Makefile.in').read_text()
-            assignments = [line for line in program_source.splitlines()
-                           if line.startswith(('HEIMDAL_TEST_PROGRAMS =', 'noinst_PROGRAMS ='))]
-            if len(assignments) != 2:
-                raise SystemExit('test program control missing in '+sub)
-            f.write_text('EXEEXT =\nam__EXEEXT_1 = make-roken\n'+'\n'.join(assignments)+
-                         '\nshow:\n\t@echo $(noinst_PROGRAMS)\n')
+            program_source = (w/sub/'Makefile.am').read_text()
+            options = re.search(r'(?m)^if BUILD_TEST_PROGRAMS\n(noinst_PROGRAMS = .*)\n'
+                                r'else\n(noinst_PROGRAMS =)\nendif$', program_source)
+            if not options:
+                raise SystemExit('test program control missing in ' + sub)
+            assignments = [options.group(1 if enabled else 2)]
+            if sub == 'lib/roken':
+                if 'noinst_PROGRAMS += make-roken' not in program_source:
+                    raise SystemExit('native generator missing')
+                assignments.append('noinst_PROGRAMS += make-roken')
+            f.write_text('\n'.join(assignments) + '\nshow:\n\t@echo $(noinst_PROGRAMS)\n')
             cmd = [str(a.gmake), '-s', '-f', str(f), 'show']
-            if not enabled:
-                cmd.append('HEIMDAL_TEST_PROGRAMS=')
             value = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split()
             if enabled and not value:
                 raise SystemExit('tests-on programs missing in '+sub)
             if not enabled and value != (['make-roken'] if sub == 'lib/roken' else []):
                 raise SystemExit('tests-off program selection changed in '+sub)
-    for rel, excluded in (("Makefile.in", {"tests"}), ("appl/Makefile.in", {"test", "gssmask"})):
+    for rel, excluded in (("Makefile.am", {"tests"}), ("appl/Makefile.am", {"test", "gssmask"})):
         lines = (w/rel).read_text().splitlines()
-        start = next(i for i, line in enumerate(lines) if line.startswith("SUBDIRS ="))
+        start = next(i for i, line in enumerate(lines) if line.startswith(("SUBDIRS =", "SUBDIRS+=")))
         end = start + 1
         while lines[end-1].rstrip().endswith(chr(92)):
             end += 1
@@ -87,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix='heimdal-options-', dir=a.work_parent) a
                              capture_output=True, text=True, check=True).stdout.split()
         if set(on) - set(off) != excluded or set(off) - set(on):
             raise SystemExit("incorrect test-only subdirectory control in " + rel)
-    for rel in ('include/Makefile.in', 'lib/com_err/Makefile.in', 'lib/asn1/Makefile.in'):
+    for rel in ('include/Makefile.am', 'lib/com_err/Makefile.am', 'lib/asn1/Makefile.am'):
         if rel in paths:
             raise SystemExit('a required native generator was touched')
 print('PASS: Heimdal opt-in test programs and preserved generator selection')

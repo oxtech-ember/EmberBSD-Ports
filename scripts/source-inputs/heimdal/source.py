@@ -9,6 +9,8 @@ import importlib.util
 import os
 from pathlib import Path
 import re
+import shlex
+import subprocess
 import sys
 import tempfile
 
@@ -73,7 +75,7 @@ def source_identity(git):
 
 def recipe(exported):
     recipe_root = Path(exported) / PACKAGE
-    common = read(recipe_root / 'Makefile')
+    common = read(recipe_root / 'dist.mk')
     matches = re.findall(rb'^DISTNAME=\s*(heimdal-[0-9]+\.[0-9]+\.[0-9]+)$', common, re.M)
     require(len(matches) == 1, 'ambiguous heimdal release')
     distname = matches[0].decode('ascii')
@@ -92,7 +94,7 @@ def recipe(exported):
         data = read(recipe_root / 'patches' / name)
         filtered = b''.join(line for line in data.splitlines(keepends=True) if b'$NetBSD' not in line)
         require(hashlib.sha1(filtered).hexdigest() == expected, 'heimdal patch checksum differs: ' + name)
-    inputs = [recipe_root / 'Makefile', recipe_root / 'distinfo',
+    inputs = [recipe_root / 'Makefile', recipe_root / 'dist.mk', recipe_root / 'distinfo',
               recipe_root / 'files/heim_find_prime.h', *patches]
     identity = dict(distname=distname, archive=archive, **hashes,
                     recipe={str(path.relative_to(recipe_root)): digest(read(path)) for path in inputs})
@@ -133,6 +135,44 @@ def refresh(source, git, archive, patch, pkgsrc_export=None, export_patch=None):
         verify=lambda: verify(source, git, archive, patch, pkgsrc_export=pkgsrc_export, export_patch=export_patch))
 
 
+def generate_os_sources(root):
+    """Use the release's prototype lists and Unicode data for the BSD makefiles."""
+    perl = Path(sys.executable).resolve().with_name('perl')
+    require(perl.is_file(), 'Heimdal source preparation requires Perl next to SDK Python')
+    env = {'PATH': str(perl.parent), 'LC_ALL': 'C', 'PYTHONHASHSEED': '0'}
+
+    def run(directory, command):
+        done = subprocess.run(command, cwd=root / directory, env=env, stdout=sys.stderr)
+        require(done.returncode == 0, f'Heimdal generator failed in {directory}')
+
+    # Reuse the literal source lists in the pinned Automake inputs. Never
+    # execute the makefile, its shell commands or target binaries here.
+    for directory in ('kcm', 'kdc', 'lib/asn1', 'lib/gssapi', 'lib/hdb',
+                      'lib/hx509', 'lib/kadm5', 'lib/krb5', 'lib/ntlm'):
+        text = (root / directory / 'Makefile.am').read_text().replace('\\\n', ' ')
+        values = dict(re.findall(r'^(\w+)[ \t]*=[ \t]*(.*)$', text, re.M))
+        values['srcdir'] = '.'
+        commands = re.findall(r'perl [./]+cf/make-proto\.pl (.*?)\s+\|\|', text)
+        require(commands, f'missing Heimdal prototype rule in {directory}')
+        for command in commands:
+            for _ in range(2):
+                command = re.sub(r'\$\((\w+)\)', lambda m: values.get(m[1], m[0]), command)
+            require('$(' not in command, f'unknown prototype source in {directory}')
+            args = shlex.split(command)
+            output = args[args.index('-o' if '-o' in args else '-p') + 1]
+            # Some GSS source lists include the header being generated.
+            args = [word for word in args if word != './' + output]
+            run(directory, [perl, root / 'cf/make-proto.pl', *args])
+            require((root / directory / output).is_file(), f'missing generated {output}')
+
+    for name, inputs in (
+            ('bidi', ['rfc3454.txt']), ('map', ['rfc3454.txt']),
+            ('errorlist', ['rfc3454.txt']), ('combining', ['UnicodeData.txt']),
+            ('normalize', ['UnicodeData.txt', 'CompositionExclusions-3.2.0.txt']),
+            ('punycode-examples', ['rfc3492.txt'])):
+        run('lib/wind', [sys.executable, '-BS', 'gen-' + name + '.py', *inputs, '.'])
+
+
 def prepare(archive, output, patch, git, exported=None):
     require(os.path.isabs(git) and os.path.isabs(patch), 'select absolute Git and patch executables')
     output = Path(output)
@@ -153,8 +193,9 @@ def prepare(archive, output, patch, git, exported=None):
                 'heimdal archive checksum differs from recipe')
         packed = tmp / archive.name
         packed.write_bytes(data)
-        sourceprep.extract_archive(packed, tmp, metadata['distname'], 'heimdal')
-        root = tmp / metadata['distname']
+        top = 'heimdal-' + metadata['distname']
+        sourceprep.extract_archive(packed, tmp, top, 'heimdal')
+        root = tmp / top
         # Match the recipe's post-extract copy before applying its patchset.
         source_header = Path(exported) / PACKAGE / 'files/heim_find_prime.h'
         header_data = read(source_header)
@@ -169,6 +210,7 @@ def prepare(archive, output, patch, git, exported=None):
                 backup_directory=tmp / ('patch-backups-' + str(index)))
         require(not any(p.name.endswith(('.orig', '.rej')) for p in root.rglob('*')),
                 'heimdal patch left a backup or reject')
+        generate_os_sources(root)
         require(identity == source_identity(git), 'pkgsrc export inputs changed during preparation')
         identity = {'effective': git_effective_identity(git),
                     'owner_sha256': identity['owner_sha256']}

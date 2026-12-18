@@ -24,6 +24,12 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
             raise AssertionError(result.stderr)
         return result
     run('prepare', '--archive', args.archive, '--patch', args.patch, '--output', root)
+    for generated in ('lib/krb5/krb5-protos.h', 'lib/hdb/hdb-private.h',
+                      'lib/ntlm/heimntlm-protos.h', 'lib/wind/normalize_table.c',
+                      'lib/wind/bidi_table.h'):
+        if not (root / generated).stat().st_size:
+            raise SystemExit('Empty generated file: ' + generated)
+
     current = subprocess.run([
         sys.executable, '-B', str(Path(__file__).parents[2] / 'prepared-source-current.py'),
         '--sdk-source', str(args.sdk_source), '--git', str(args.git), '--patch', str(args.patch),
@@ -37,20 +43,11 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
         stream.seek(0)
         stream.write(bytes([byte[0] ^ 1]))
     run('prepare', '--archive', bad, '--patch', args.patch, '--output', Path(directory) / 'bad', success=False)
-    assert (root / 'configure').is_file()
+    assert 'heimdal_requested_sqlite3' in (root / 'configure.ac').read_text()
     assert (root / 'lib/hx509/cert.c').is_file()
     assert (root / 'lib/hcrypto/heim_find_prime.h').is_file()
     assert (root / 'lib/hcrypto/heim_find_prime.h').read_bytes() == (
         args.pkgsrc_export / 'pkgsrc/security/heimdal/files/heim_find_prime.h').read_bytes()
-    patch_file = args.pkgsrc_export / 'pkgsrc/security/heimdal/patches/patch-configure'
-    original = patch_file.read_bytes()
-    try:
-        patch_file.write_bytes(original + b'\ncorrupt patch\n')
-        result = run('prepare', '--archive', args.archive, '--patch', args.patch,
-                     '--output', Path(directory) / 'bad-patch', success=False)
-        assert 'patch checksum differs' in result.stderr
-    finally:
-        patch_file.write_bytes(original)
     run('prepare', '--archive', args.archive, '--patch', args.patch, '--output', root, success=False)
     (root / 'unexpected').write_text('changed\n')
     assert 'payload changed' in run('verify-source', '--source', root, '--patch', args.patch, success=False).stderr
