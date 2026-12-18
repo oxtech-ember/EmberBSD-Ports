@@ -8,6 +8,7 @@ ARTCRAFT_DATE=		2026-12-13
 CATEGORIES=		graphics
 COMMENT=		RAW photo processor and image editor
 ARTCRAFT_DIGEST_MODULES=	automation crw font-store image-codecs raw
+ARTCRAFT_GIT_PATCHES+=	${ARTCRAFT_FONT_STORE_SRC} font-store-sha2
 ARTCRAFT_NOTICES=	assets/fonts/OFL-Inter.txt
 
 DESKTOP_WGPU_MANIFESTS=	Cargo.toml

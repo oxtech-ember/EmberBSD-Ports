@@ -1,0 +1,20 @@
+Read font files in blocks for the SHA-2 0.11 digest API.
+
+--- crates/font-store/src/store/os_fonts.rs
++++ crates/font-store/src/store/os_fonts.rs
+@@ -407,5 +407,14 @@
+     use sha2::{Digest, Sha256};
+     let mut hasher = Sha256::new();
+-    std::io::copy(&mut File::open(path).ok()?, &mut hasher).ok()?;
++    let mut file = File::open(path).ok()?;
++    let mut buffer = [0u8; 16 * 1024];
++    loop {
++        match std::io::Read::read(&mut file, &mut buffer) {
++            Ok(0) => break,
++            Ok(n) => hasher.update(&buffer[..n]),
++            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
++            Err(_) => return None,
++        }
++    }
+     Some(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+ }

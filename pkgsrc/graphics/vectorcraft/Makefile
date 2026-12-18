@@ -20,7 +20,8 @@ ARTCRAFT_WORKERS=	vectorcraft-plugin-worker
 DESKTOP_X11_MANIFESTS+=	apps/vectorcraft/Cargo.toml
 DESKTOP_WGPU_MANIFESTS=	apps/vectorcraft/Cargo.toml ../acadrust-*/Cargo.toml
 ARTCRAFT_GIT_PATCHES=	acadrust-* acadrust-wgpu31 egui-* egui-extra-wgpu31
-ARTCRAFT_GIT_PATCHES+=	craft-libs-* font-store
+ARTCRAFT_GIT_PATCHES+=	${ARTCRAFT_FONT_STORE_SRC} font-store
+ARTCRAFT_GIT_PATCHES+=	${ARTCRAFT_FONT_STORE_SRC} font-store-sha2
 ARTCRAFT_DEP_MANIFESTS=	Cargo.toml crates/plugins/Cargo.toml crates/color/Cargo.toml \
 			crates/pdf/Cargo.toml crates/ui-egui/Cargo.toml \
 			crates/doc/Cargo.toml crates/engine/Cargo.toml

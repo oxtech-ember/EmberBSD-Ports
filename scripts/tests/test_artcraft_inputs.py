@@ -65,7 +65,7 @@ class CraftInputs(unittest.TestCase):
             + ('dependencies = ["zbus 6.7.0"]\n' if name == 'platform' else '')
             for name, rev in [('svg', first), ('ui-contract', first), ('xml', second), ('jxl', second),
                               ('automation', second), ('update', first), ('dialogs', first),
-                              ('platform', second)]
+                              ('platform', second), ('font-store', second)]
         ).encode()
         app = self.root / 'one'
         app.mkdir()
@@ -79,6 +79,7 @@ class CraftInputs(unittest.TestCase):
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} automation-hmac': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} update-sha2': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} platform-zbus6': {'one'},
+            f'ARTCRAFT_FONT_STORE_SRC=\tcraft-libs-{second}': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} svg': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{first} icon-svg': {'one'},
             f'ARTCRAFT_GIT_PATCHES+=\tcraft-libs-{second} craft-xml-042': {'one'},
