@@ -1,0 +1,52 @@
+Release the stateless read token after a deferred snatch unlock.
+Keep the same rule for plain, ranked and traced locks.
+
+--- a/src/lock/mod.rs
++++ b/src/lock/mod.rs
+@@ -78,3 +78,13 @@
+ use vanilla as chosen;
+ 
+ pub use chosen::{Mutex, MutexGuard, RankData, RwLock, RwLockReadGuard, RwLockWriteGuard};
++
++/// Release one forgotten read guard.
++///
++/// # Safety
++/// The caller must own the matching read acquisition and end all borrows first.
++unsafe fn release_forgotten_read<T>(lock: &wgpu_sync::RwLock<T>) {
++    // Both wgpu-sync backends use a stateless shared guard. The lock holds
++    // the reader count. The caller transfers one acquisition from forget().
++    unsafe { lock.force_unlock_read(Default::default()) };
++}
+--- a/src/lock/observing.rs
++++ b/src/lock/observing.rs
+@@ -169,7 +169,7 @@
+     /// - A read lock must be held which is not held by a guard.
+     pub unsafe fn force_unlock_read(&self, data: RankData) {
+         release(data);
+-        unsafe { self.inner.force_unlock_read() };
++        unsafe { super::release_forgotten_read(&self.inner) };
+     }
+ 
+     /// Returns a reference to the underlying [`wgpu_sync::RwLock`].
+--- a/src/lock/ranked.rs
++++ b/src/lock/ranked.rs
+@@ -328,7 +328,7 @@
+     /// - A read lock must be held which is not held by a guard.
+     pub unsafe fn force_unlock_read(&self, data: RankData) {
+         release(data);
+-        unsafe { self.inner.force_unlock_read() };
++        unsafe { super::release_forgotten_read(&self.inner) };
+     }
+ 
+     /// Returns a reference to the underlying [`wgpu_sync::RwLock`].
+--- a/src/lock/vanilla.rs
++++ b/src/lock/vanilla.rs
+@@ -100,7 +100,7 @@
+     /// Safety:
+     /// - A read lock must be held which is not held by a guard.
+     pub unsafe fn force_unlock_read(&self, _data: RankData) {
+-        unsafe { self.0.force_unlock_read() };
++        unsafe { super::release_forgotten_read(&self.0) };
+     }
+ 
+     /// Returns a reference to the underlying [`wgpu_sync::RwLock`].

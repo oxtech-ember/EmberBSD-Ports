@@ -150,6 +150,11 @@ fn guard_transitions() {
     drop(r);
     *rw.write() = 5;
     assert_eq!(*rw.read(), 5);
+    core::mem::forget(rw.read());
+    assert!(rw.try_write().is_none());
+    // SAFETY: the forgotten reader owns one stateless acquisition.
+    unsafe { rw.force_unlock_read(Default::default()) };
+    assert!(rw.try_write().is_some());
 }
 '''
 for mode in ('std', 'local'):

@@ -30,7 +30,7 @@ EMBER_CARGO_PATCH_CRATES+=	zbus-secret-service-keyring-store-1.0.1
 		ratex-parser-0.1.16 referencing-0.49.9 referencing-0.66.1 \
 		serde-reflection-0.7.0 serial_test-4.0.1 smithay-client-toolkit-0.19.2 \
 		string_cache-0.11.0 sysctl-0.5.5 sysctl-0.6.0 \
-		wasmtimer-0.4.6 wgpu-sync-31.0.1
+		wasmtimer-0.4.6 wgpu-core-31.0.1 wgpu-sync-31.0.1
 .if !empty(CARGO_CRATE_DEPENDS:M${_crate})
 EMBER_CARGO_PATCH_CRATES+=	${_crate}
 .endif

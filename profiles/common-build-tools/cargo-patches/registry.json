@@ -724,6 +724,27 @@
     },
     "patch": "wgpu-core-30.0.1-netbsd-gles.patch"
   },
+  "wgpu-core-31.0.1": {
+    "files": {
+      "src/lock/mod.rs": {
+        "before": "95d16bcb57d65fc51f5925ef730302c38951cdf2fffd43881b9fdcb6795c6233",
+        "after": "75874cb63e2212e8ce40481e1f9e1afe15593bbc1616a0b24a1d8f6d9b136924"
+      },
+      "src/lock/observing.rs": {
+        "before": "be4b4e5743f6dfae1f02806284f3db6f476c7763f7924e9236b034dddf1f2961",
+        "after": "ec5007cf4a49bd69574bcce5ca9dac9fbc7caafc720ac08cd4d2e6745990a7d7"
+      },
+      "src/lock/ranked.rs": {
+        "before": "0dd2dc613aaa541a25f4ac6020c4a6672728deb8850d3cb0a0af199ee810e6a4",
+        "after": "557edfe01bce9ca1f5b80ac4150528aa25250498790de8b19b22d34f13cfb06d"
+      },
+      "src/lock/vanilla.rs": {
+        "before": "52872feadbc5ae05c8b6946c37f2b55a3e2d7cb269ec4940859885034bacbd0d",
+        "after": "b0721cc066adbd9e79645aa07f39062a9143d79d829c690992b93d94d4d1370f"
+      }
+    },
+    "patch": "wgpu-core-31.0.1-read-guard.patch"
+  },
   "windows-core-0.62.2": {
     "files": {
       "Cargo.toml": {
