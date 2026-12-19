@@ -1,0 +1,51 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -37,6 +37,18 @@
+     chunk_settings: ChunkSettings,
+     queries: &[ExtractionQuery],
+ ) -> Result<ExtractionResult, ExtractionError> {
++    extract_with_group(pdf, new_ref, chunk_settings, None, queries)
++}
++
++/// Apply extraction queries with a custom isolated transparency group for XObjects.
++/// If the caller supplies no group writer, keep the source group.
++pub fn extract_with_group<'a>(
++    pdf: &Pdf,
++    new_ref: Box<dyn FnMut() -> Ref + 'a>,
++    chunk_settings: ChunkSettings,
++    mut write_group: Option<&mut dyn FnMut(&mut pdf_writer::writers::Group<'_>)>,
++    queries: &[ExtractionQuery],
++) -> Result<ExtractionResult, ExtractionError> {
+     let pages = pdf.pages();
+     let mut ctx = ExtractionContext::new(new_ref, pdf, chunk_settings);
+ 
+@@ -48,7 +60,7 @@
+         let root_ref = ctx.new_ref();
+ 
+         let res = match query.query_type {
+-            ExtractionQueryType::XObject => write_xobject(page, root_ref, &mut ctx),
++            ExtractionQueryType::XObject => write_xobject(page, root_ref, &mut ctx, &mut write_group),
+             ExtractionQueryType::Page => write_page(page, root_ref, query.page_index, &mut ctx),
+         };
+ 
+@@ -350,6 +362,7 @@
+     page: &Page<'_>,
+     xobj_ref: Ref,
+     ctx: &mut ExtractionContext<'_>,
++    write_group: &mut Option<&mut dyn FnMut(&mut pdf_writer::writers::Group<'_>)>,
+ ) -> Result<(), ExtractionError> {
+     let mut chunk = Chunk::with_settings(ctx.chunk_settings);
+     let encoded_stream = deflate_encode(page.page_stream().unwrap_or(b""));
+@@ -380,7 +393,11 @@
+ 
+     let raw_dict = page.raw();
+ 
+-    if let Some(group) = raw_dict.get_raw::<Object<'_>>(GROUP) {
++    if let Some(callback) = write_group {
++        let mut group = x_object.group();
++        group.transparency().isolated(true);
++        callback(&mut group);
++    } else if let Some(group) = raw_dict.get_raw::<Object<'_>>(GROUP) {
+         group.write_direct(x_object.insert(Name(GROUP)), ctx);
+     }
+ 

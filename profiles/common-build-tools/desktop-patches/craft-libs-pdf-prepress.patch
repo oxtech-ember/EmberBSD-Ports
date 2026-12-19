@@ -1,0 +1,225 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/pdf/Cargo.toml
++++ crates/pdf/Cargo.toml
+@@ -42,14 +42,14 @@
+ fonts = []
+ 
+ [dependencies]
+-hayro-syntax = { workspace = true, optional = true }
+-hayro-interpret = { workspace = true, optional = true }
+-hayro = { workspace = true, optional = true }
++hayro-syntax = { version = "0.10.0", optional = true }
++hayro-interpret = { version = "0.10.0", optional = true }
++hayro = { version = "0.10.0", optional = true }
+ bytemuck = { workspace = true, optional = true }
+ krilla = { workspace = true, optional = true }
+ craft-svg = { workspace = true, optional = true }
+ krilla-svg = { version = "=0.8.1", optional = true }
+-usvg = { version = "=0.47.0", features = ["text"], optional = true }
++usvg = { version = "0.51.0", features = ["text"], optional = true }
+ thiserror = { workspace = true, optional = true }
+ flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"], optional = true }
+ roxmltree = { version = "0.21", optional = true }
+@@ -73,9 +73,9 @@
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
+-hayro-syntax = "=0.7.2"
+-hayro-interpret = { version = "=0.7.0", default-features = false }
+-hayro-cmap = "=0.1.0"
++hayro-syntax = "0.10.0"
++hayro-interpret = { version = "0.10.0", default-features = false }
++hayro-cmap = "0.1.2"
+ kurbo = "0.13"
+ ttf-parser = "=0.25.1"
+ 
+--- crates/prepress/src/flatten/document.rs
++++ crates/prepress/src/flatten/document.rs
+@@ -257,11 +257,11 @@
+ /// The source's title, author, creation and modification dates, and `producer`.
+ fn metadata(doc: &Pdf, producer: &str) -> Metadata {
+     let info = doc.metadata();
+-    let text = |bytes: &Option<Vec<u8>>| bytes.as_deref().map(|b| pdf_text(b).trim().to_string()).filter(|s| !s.is_empty());
++    let text = |bytes: Option<&[u8]>| bytes.map(|b| pdf_text(b).trim().to_string()).filter(|s| !s.is_empty());
+     Metadata {
+         producer: producer.to_string(),
+-        title: text(&info.title),
+-        authors: text(&info.author).into_iter().collect(),
++        title: text(info.title.as_deref()),
++        authors: text(info.author.as_deref()).into_iter().collect(),
+         created: info.creation_date.as_ref().map(date),
+         modified: info.modification_date.as_ref().map(date),
+         ..Metadata::default()
+--- crates/prepress/src/flatten/pdf.rs
++++ crates/prepress/src/flatten/pdf.rs
+@@ -31,7 +31,7 @@
+ use craft_pdf::interpret::pattern::{Pattern, ShadingPattern, TilingPattern};
+ use craft_pdf::interpret::shading::ShadingType;
+ use craft_pdf::interpret::{
+-    BlendMode as PdfBlend, CacheKey, ClipPath, Context, Device, FillRule as PdfFillRule, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings,
++    BlendMode as PdfBlend, CacheKey, ClipPath, Context, EditDevice, FillRule as PdfFillRule, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings,
+     MaskType, Paint as PdfPaint, PathDrawMode, RasterImage, SoftMask, StencilImage, StrokeProps, TransformExt, interpret_page,
+ };
+ use craft_pdf::syntax::Filter;
+@@ -219,7 +219,7 @@
+ 
+     let items = catch_unwind(AssertUnwindSafe(|| {
+         let cache = InterpreterCache::new();
+-        let settings = InterpreterSettings { render_annotations: opts.annotations, ..Default::default() };
++        let settings = InterpreterSettings { render_content: if opts.annotations { craft_pdf::interpret::RenderContent::all() } else { craft_pdf::interpret::RenderContent::PAGE }, ..Default::default() };
+         let mut context = Context::new(p.initial_transform(true).to_kurbo(), bbox, &cache, p.xref(), settings);
+         let mut reader = Reader::new(&mut shared, false, bbox);
+         interpret_page(p, &mut context, &mut reader);
+@@ -459,7 +459,7 @@
+             MaskKind::Luminosity => self.ink_color(&mask.background_color()),
+             MaskKind::Alpha => None,
+         };
+-        let transfer = mask.transfer_function().map(|tf| (0..=255_u8).map(|v| (tf.apply(f32::from(v) / 255.0) * 255.0).round() as u8).collect());
++        let transfer = mask.transfer_function().map(|tf| (0..=255_u8).map(|v| (tf.apply_f32(f32::from(v) / 255.0) * 255.0).round() as u8).collect());
+         let group = GroupItem { isolated: true, children, ..plain_group(None) };
+         let read = Mask { kind, group, backdrop, transfer };
+         self.shared.masks.insert(key, Some(read.clone()));
+@@ -714,7 +714,7 @@
+ 
+         let mut reader = Reader::new(&mut *self.shared, false, Rect::new(-1e9, -1e9, 1e9, 1e9));
+         reader.overprint = self.overprint;
+-        t.interpret(&mut reader, m, stroke);
++        let _ = t.interpret(&mut reader, m);
+         let cell = reader.finish();
+         if cell.is_empty() {
+             return;
+@@ -989,7 +989,7 @@
+     }
+ }
+ 
+-impl<'a> Device<'a> for Reader<'_, 'a> {
++impl<'a> EditDevice<'a> for Reader<'_, 'a> {
+     fn set_soft_mask(&mut self, mask: Option<SoftMask<'a>>) {
+         self.soft_mask = mask;
+     }
+--- crates/prepress/src/flatten/shade.rs
++++ crates/prepress/src/flatten/shade.rs
+@@ -61,7 +61,9 @@
+ 
+ /// `function` at `input`.
+ pub(super) fn eval(function: &ShadingFunction, input: &[f32]) -> Option<Vec<f32>> {
+-    function.eval(&input.iter().copied().collect()).map(|v| v.to_vec())
++    let mut output = vec![0.0; function.num_outputs()];
++    function.eval(input, &mut output)?;
++    Some(output)
+ }
+ 
+ /// A shading's colors sampled on a pixel grid.
+@@ -111,26 +113,10 @@
+                 raster.draw(t, to_px * sp.matrix);
+             }
+         }
+-        ShadingType::CoonsPatchMesh { patches, function } => {
++        ShadingType::PatchMesh { patches, function } => {
+             let mut raster = Triangles { w, h, n, comps: &mut comps, covered: &mut covered, function: function.as_ref() };
+-            let mut buffer = Vec::new();
+             for patch in patches {
+-                buffer.clear();
+-                patch.to_triangles(&mut buffer);
+-                for t in &buffer {
+-                    raster.draw(t, to_px * sp.matrix);
+-                }
+-            }
+-        }
+-        ShadingType::TensorProductPatchMesh { patches, function } => {
+-            let mut raster = Triangles { w, h, n, comps: &mut comps, covered: &mut covered, function: function.as_ref() };
+-            let mut buffer = Vec::new();
+-            for patch in patches {
+-                buffer.clear();
+-                patch.to_triangles(&mut buffer);
+-                for t in &buffer {
+-                    raster.draw(t, to_px * sp.matrix);
+-                }
++                raster.draw_patch(patch, to_px * sp.matrix);
+             }
+         }
+         ShadingType::RadialAxial { .. } | ShadingType::Dummy => return None,
+@@ -196,8 +182,49 @@
+ }
+ 
+ impl Triangles<'_> {
++    fn draw_patch(&mut self, patch: &craft_pdf::interpret::shading::Patch, to_px: Affine) {
++        // Tessellate the tensor-product surface into a regular grid. The control points are
++        // bicubic; corner colors are bilinearly interpolated over the same parameter grid.
++        const STEPS: usize = 16;
++        let point = |u: f64, v: f64| {
++            let bu = bernstein(u);
++            let bv = bernstein(v);
++            let mut p = Point::ZERO;
++            for (i, row) in patch.control_points.iter().enumerate() {
++                for (j, q) in row.iter().enumerate() {
++                    p += q.to_vec2() * (bu[i] * bv[j]);
++                }
++            }
++            to_px * p
++        };
++        let color = |u: f32, v: f32| {
++            let corners = [&patch.colors[0][0], &patch.colors[1][0], &patch.colors[0][1], &patch.colors[1][1]];
++            let count = corners.iter().map(|c| c.len()).max().unwrap_or(0);
++            (0..count).map(|k| {
++                let c00 = corners[0].get(k).copied().unwrap_or(0.0);
++                let c10 = corners[1].get(k).copied().unwrap_or(0.0);
++                let c01 = corners[2].get(k).copied().unwrap_or(0.0);
++                let c11 = corners[3].get(k).copied().unwrap_or(0.0);
++                (1.0-u)*(1.0-v)*c00 + u*(1.0-v)*c10 + (1.0-u)*v*c01 + u*v*c11
++            }).collect::<Vec<_>>()
++        };
++        for y in 0..STEPS {
++            for x in 0..STEPS {
++                let (u0, u1, v0, v1) = (x as f64/STEPS as f64, (x+1) as f64/STEPS as f64, y as f64/STEPS as f64, (y+1) as f64/STEPS as f64);
++                let pts = [point(u0,v0), point(u1,v0), point(u1,v1), point(u0,v1)];
++                let cols = [color(u0 as f32,v0 as f32), color(u1 as f32,v0 as f32), color(u1 as f32,v1 as f32), color(u0 as f32,v1 as f32)];
++                self.draw_triangle(pts[0], pts[1], pts[2], [&cols[0],&cols[1],&cols[2]]);
++                self.draw_triangle(pts[0], pts[2], pts[3], [&cols[0],&cols[2],&cols[3]]);
++            }
++        }
++    }
++
+     fn draw(&mut self, t: &Triangle, to_px: Affine) {
+-        let (a, b, c) = (to_px * t.p0.point, to_px * t.p1.point, to_px * t.p2.point);
++        let [v0, v1, v2] = &t.vertices;
++        self.draw_triangle(to_px * v0.point, to_px * v1.point, to_px * v2.point, [&v0.colors, &v1.colors, &v2.colors]);
++    }
++
++    fn draw_triangle(&mut self, a: Point, b: Point, c: Point, colors: [&[f32]; 3]) {
+         let area2 = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+         if !area2.is_finite() || area2.abs() < 1e-12 {
+             return;
+@@ -218,7 +245,7 @@
+                     continue;
+                 }
+                 color.clear();
+-                let (ca, cb, cc) = (&t.p0.colors, &t.p1.colors, &t.p2.colors);
++                let (ca, cb, cc) = (colors[0], colors[1], colors[2]);
+                 for k in 0..ca.len() {
+                     let v =
+                         la * f64::from(ca[k]) + lb * f64::from(cb.get(k).copied().unwrap_or(0.0)) + lc * f64::from(cc.get(k).copied().unwrap_or(0.0));
+@@ -235,6 +262,11 @@
+             }
+         }
+     }
++}
++
++fn bernstein(t: f64) -> [f64; 4] {
++    let s = 1.0 - t;
++    [s*s*s, 3.0*t*s*s, 3.0*t*t*s, t*t*t]
+ }
+ 
+ /// `items` with every coordinate moved by `by`.
+--- crates/prepress/src/pdfx1a.rs
++++ crates/prepress/src/pdfx1a.rs
+@@ -223,7 +223,7 @@
+ 
+ /// The catalog's `GTS_PDFX` output intents.
+ fn pdfx_intents(file: &craft_pdf::syntax::Pdf) -> Vec<Intent> {
+-    let number = |n: i32| usize::try_from(n).ok();
++    let number = |n: u32| usize::try_from(n).ok();
+     raw_pdfx_intents(file)
+         .into_iter()
+         .map(|oi| {

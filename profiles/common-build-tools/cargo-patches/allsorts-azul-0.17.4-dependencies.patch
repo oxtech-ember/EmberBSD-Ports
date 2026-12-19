@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -71,7 +71,7 @@
+ version = "2.9.0"
+ 
+ [dependencies.brotli-decompressor]
+-version = "5.0"
++version = "6.4.2"
+ 
+ [dependencies.encoding_rs]
+ version = "0.8.32"

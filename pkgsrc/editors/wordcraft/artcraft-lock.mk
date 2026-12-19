@@ -100,6 +100,7 @@ CARGO_CRATE_DEPENDS+=	enumflags2_derive-0.7.12
 CARGO_CRATE_DEPENDS+=	equivalent-1.0.3
 CARGO_CRATE_DEPENDS+=	errno-0.3.15
 CARGO_CRATE_DEPENDS+=	error-code-3.4.0
+CARGO_CRATE_DEPENDS+=	etagere-0.3.1
 CARGO_CRATE_DEPENDS+=	euclid-0.22.14
 CARGO_CRATE_DEPENDS+=	event-listener-5.4.2
 CARGO_CRATE_DEPENDS+=	event-listener-strategy-0.5.4
@@ -107,6 +108,7 @@ CARGO_CRATE_DEPENDS+=	fastrand-2.5.0
 CARGO_CRATE_DEPENDS+=	fax-0.3.0
 CARGO_CRATE_DEPENDS+=	fdeflate-0.3.7
 CARGO_CRATE_DEPENDS+=	fearless_simd-1.3.0
+CARGO_CRATE_DEPENDS+=	fearless_simd_macros-0.1.0
 CARGO_CRATE_DEPENDS+=	filetime-0.2.30
 CARGO_CRATE_DEPENDS+=	filtra-0.1.1
 CARGO_CRATE_DEPENDS+=	filtra_core-0.1.1
@@ -133,7 +135,7 @@ CARGO_CRATE_DEPENDS+=	gethostname-1.1.0
 CARGO_CRATE_DEPENDS+=	getrandom-0.2.17
 CARGO_CRATE_DEPENDS+=	getrandom-0.4.4
 CARGO_CRATE_DEPENDS+=	gl_generator-0.14.0
-CARGO_CRATE_DEPENDS+=	glow-0.17.0
+CARGO_CRATE_DEPENDS+=	glifo-0.6.0
 CARGO_CRATE_DEPENDS+=	glow-0.18.0
 CARGO_CRATE_DEPENDS+=	glutin-0.32.3
 CARGO_CRATE_DEPENDS+=	glutin-winit-0.5.0
@@ -396,6 +398,8 @@ CARGO_CRATE_DEPENDS+=	utf8-zero-0.8.1
 CARGO_CRATE_DEPENDS+=	utf8_iter-1.1.0
 CARGO_CRATE_DEPENDS+=	utf_types-1.0.0
 CARGO_CRATE_DEPENDS+=	uuid-1.29.3
+CARGO_CRATE_DEPENDS+=	vello_common-0.5.0
+CARGO_CRATE_DEPENDS+=	vello_cpu-0.5.0
 CARGO_CRATE_DEPENDS+=	verifysign-1.1.2
 CARGO_CRATE_DEPENDS+=	version_check-0.9.5
 CARGO_CRATE_DEPENDS+=	wasi-0.11.1+wasi-snapshot-preview1
@@ -579,11 +583,8 @@ CARGO_CRATE_DEPENDS+=	zvariant_utils-4.2.0
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	borsh-derive-1.9.0
-CARGO_CRATE_DEPENDS+=	fearless_simd-0.4.1
 CARGO_CRATE_DEPENDS+=	fnv-1.0.7
 CARGO_CRATE_DEPENDS+=	socket2-0.6.7
-CARGO_CRATE_DEPENDS+=	tinyvec-1.13.3
-CARGO_CRATE_DEPENDS+=	unicode-normalization-0.1.26
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
@@ -601,10 +602,6 @@ CARGO_CRATE_DEPENDS+=	walkdir-3.1.1
 CARGO_CRATE_DEPENDS+=	ryu-1.0.23
 .endif
 
-.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	hayro-jpeg2000-0.3.5
-.endif
-
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	is-docker-0.2.0
 CARGO_CRATE_DEPENDS+=	is-wsl-0.4.0
@@ -612,7 +609,6 @@ CARGO_CRATE_DEPENDS+=	open-5.4.5
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	base64-0.22.1
 CARGO_CRATE_DEPENDS+=	js-sys-0.3.107
 CARGO_CRATE_DEPENDS+=	wasm-bindgen-0.2.130
 CARGO_CRATE_DEPENDS+=	wasm-bindgen-futures-0.4.80
@@ -647,6 +643,8 @@ CARGO_CRATE_DEPENDS+=	mio-1.2.6
 CARGO_CRATE_DEPENDS+=	proc-macro-error-1.0.4
 CARGO_CRATE_DEPENDS+=	proc-macro-error-attr-1.0.4
 CARGO_CRATE_DEPENDS+=	syn-1.0.109
+CARGO_CRATE_DEPENDS+=	tinyvec-1.13.3
+CARGO_CRATE_DEPENDS+=	unicode-normalization-0.1.26
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft"
@@ -687,14 +685,14 @@ CARGO_CRATE_DEPENDS+=	sha2-0.10.9
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	hayro-ccitt-0.3.0
-CARGO_CRATE_DEPENDS+=	tiny-skia-0.11.4
-CARGO_CRATE_DEPENDS+=	tiny-skia-path-0.11.4
+CARGO_CRATE_DEPENDS+=	hayro-ccitt-0.6.0
+CARGO_CRATE_DEPENDS+=	hayro-jbig2-0.5.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	bit_field-0.10.4
 CARGO_CRATE_DEPENDS+=	exr-1.74.3
+CARGO_CRATE_DEPENDS+=	hayro-jpeg2000-0.6.0
 CARGO_CRATE_DEPENDS+=	lebe-0.5.3
 CARGO_CRATE_DEPENDS+=	multiversion-0.8.1
 CARGO_CRATE_DEPENDS+=	multiversion-macros-0.8.1
@@ -720,14 +718,6 @@ CARGO_CRATE_DEPENDS+=	windows-result-0.101.0
 CARGO_CRATE_DEPENDS+=	windows-strings-0.101.0
 .endif
 
-.if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft"
-CARGO_CRATE_DEPENDS+=	glifo-0.3.0
-CARGO_CRATE_DEPENDS+=	read-fonts-0.41.0
-CARGO_CRATE_DEPENDS+=	skrifa-0.44.0
-CARGO_CRATE_DEPENDS+=	vello_common-0.2.0
-CARGO_CRATE_DEPENDS+=	vello_cpu-0.2.0
-.endif
-
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	webbrowser-1.2.8
 .endif
@@ -736,32 +726,13 @@ CARGO_CRATE_DEPENDS+=	webbrowser-1.2.8
 CARGO_CRATE_DEPENDS+=	ttf-parser-0.25.1
 .endif
 
-.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	font-types-0.11.3
-CARGO_CRATE_DEPENDS+=	read-fonts-0.39.2
-CARGO_CRATE_DEPENDS+=	skrifa-0.42.1
-.endif
-
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft"
 CARGO_CRATE_DEPENDS+=	linesweeper-0.5.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
-CARGO_CRATE_DEPENDS+=	aligned-vec-0.6.4
 CARGO_CRATE_DEPENDS+=	equator-0.6.0
 CARGO_CRATE_DEPENDS+=	equator-macro-0.6.0
-.endif
-
-.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "photocraft"
-CARGO_CRATE_DEPENDS+=	ppv-lite86-0.2.21
-CARGO_CRATE_DEPENDS+=	rand-0.9.5
-CARGO_CRATE_DEPENDS+=	rand_chacha-0.9.0
-CARGO_CRATE_DEPENDS+=	rand_core-0.9.5
-.endif
-
-.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	num-bigint-0.4.8
-CARGO_CRATE_DEPENDS+=	num-rational-0.4.2
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
@@ -769,11 +740,11 @@ CARGO_CRATE_DEPENDS+=	ryu-js-1.0.4
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	sctk-adwaita-0.10.1
+CARGO_CRATE_DEPENDS+=	sctk-adwaita-0.12.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	stringprep-0.1.5
+CARGO_CRATE_DEPENDS+=	hayro-syntax-0.10.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft"
@@ -789,12 +760,11 @@ CARGO_CRATE_DEPENDS+=	inout-0.2.6
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	alloc-no-stdlib-2.0.4
 CARGO_CRATE_DEPENDS+=	alloc-no-stdlib-3.0.0
-CARGO_CRATE_DEPENDS+=	alloc-stdlib-0.2.4
 CARGO_CRATE_DEPENDS+=	alloc-stdlib-0.3.0
-CARGO_CRATE_DEPENDS+=	brotli-decompressor-5.0.3
+CARGO_CRATE_DEPENDS+=	brotli-9.1.6
 CARGO_CRATE_DEPENDS+=	brotli-decompressor-6.4.2
+CARGO_CRATE_DEPENDS+=	jpeg-encoder-0.7.1
 CARGO_CRATE_DEPENDS+=	qoi-0.4.1
 CARGO_CRATE_DEPENDS+=	zune-jpegxl-0.5.4
 .endif
@@ -809,7 +779,7 @@ CARGO_CRATE_DEPENDS+=	oorandom-11.1.5
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	pdf-writer-0.15.0
+CARGO_CRATE_DEPENDS+=	pdf-writer-0.16.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
@@ -821,35 +791,23 @@ CARGO_CRATE_DEPENDS+=	regex-lite-0.1.9
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft"
-CARGO_CRATE_DEPENDS+=	aligned-0.4.3
-CARGO_CRATE_DEPENDS+=	arbitrary-1.5.0
-CARGO_CRATE_DEPENDS+=	arg_enum_proc_macro-0.3.4
-CARGO_CRATE_DEPENDS+=	as-slice-0.2.1
-CARGO_CRATE_DEPENDS+=	av-scenechange-0.14.1
-CARGO_CRATE_DEPENDS+=	av1-grain-0.2.5
-CARGO_CRATE_DEPENDS+=	bitstream-io-4.10.0
-CARGO_CRATE_DEPENDS+=	built-0.9.0
-CARGO_CRATE_DEPENDS+=	interpolate_name-0.2.4
-CARGO_CRATE_DEPENDS+=	libfuzzer-sys-0.4.13
-CARGO_CRATE_DEPENDS+=	maybe-rayon-0.1.1
-CARGO_CRATE_DEPENDS+=	new_debug_unreachable-1.0.6
-CARGO_CRATE_DEPENDS+=	no_std_io2-0.9.4
-CARGO_CRATE_DEPENDS+=	noop_proc_macro-0.3.0
-CARGO_CRATE_DEPENDS+=	num-derive-0.5.1
 CARGO_CRATE_DEPENDS+=	paste-1.0.15
-CARGO_CRATE_DEPENDS+=	pastey-0.1.1
-CARGO_CRATE_DEPENDS+=	profiling-procmacros-1.0.18
-CARGO_CRATE_DEPENDS+=	rav1e-0.8.1
-CARGO_CRATE_DEPENDS+=	simd_helpers-0.1.1
-CARGO_CRATE_DEPENDS+=	v_frame-0.3.9
-CARGO_CRATE_DEPENDS+=	y4m-0.8.0
 .endif
 
-.if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft"
-CARGO_CRATE_DEPENDS+=	fancy-regex-0.21.0
+.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
+CARGO_CRATE_DEPENDS+=	aligned-vec-0.6.4
+.endif
+
+.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "photocraft"
+CARGO_CRATE_DEPENDS+=	ppv-lite86-0.2.21
+.endif
+
+.if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
+CARGO_CRATE_DEPENDS+=	num-rational-0.4.2
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
+CARGO_CRATE_DEPENDS+=	base64-0.22.1
 CARGO_CRATE_DEPENDS+=	cmpv2-0.2.0
 CARGO_CRATE_DEPENDS+=	cms-0.2.3
 CARGO_CRATE_DEPENDS+=	const-oid-0.9.6
@@ -907,23 +865,19 @@ CARGO_CRATE_DEPENDS+=	x509-tsp-0.1.0
 CARGO_CRATE_DEPENDS+=	xattr-1.7.0
 .endif
 
+.if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft"
+CARGO_CRATE_DEPENDS+=	ab_glyph_rasterizer-0.1.10
+.endif
+
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	brotli-8.0.4
-CARGO_CRATE_DEPENDS+=	read-fonts-0.44.0
-CARGO_CRATE_DEPENDS+=	skrifa-0.47.0
-CARGO_CRATE_DEPENDS+=	xmlwriter-0.1.0
+CARGO_CRATE_DEPENDS+=	hayro-cmap-0.1.2
+CARGO_CRATE_DEPENDS+=	hayro-font-0.6.0
+CARGO_CRATE_DEPENDS+=	hayro-interpret-0.10.0
+CARGO_CRATE_DEPENDS+=	hayro-postscript-0.2.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
 CARGO_CRATE_DEPENDS+=	num_cpus-1.17.0
-.endif
-
-.if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "photocraft"
-CARGO_CRATE_DEPENDS+=	darling-0.24.1
-CARGO_CRATE_DEPENDS+=	darling_core-0.24.1
-CARGO_CRATE_DEPENDS+=	darling_macro-0.24.1
-CARGO_CRATE_DEPENDS+=	ident_case-1.0.1
-CARGO_CRATE_DEPENDS+=	strsim-0.11.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
@@ -946,7 +900,6 @@ CARGO_CRATE_DEPENDS+=	io-extras-0.19.1
 CARGO_CRATE_DEPENDS+=	io-lifetimes-3.0.2
 CARGO_CRATE_DEPENDS+=	maybe-owned-0.3.4
 CARGO_CRATE_DEPENDS+=	parlance-0.1.2
-CARGO_CRATE_DEPENDS+=	png-0.17.16
 CARGO_CRATE_DEPENDS+=	rustix-linux-procfs-0.1.1
 CARGO_CRATE_DEPENDS+=	webpki-roots-1.0.12
 CARGO_CRATE_DEPENDS+=	winx-0.36.5
@@ -963,31 +916,45 @@ CARGO_CRATE_DEPENDS+=	zopfli-0.8.4
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	etagere-0.3.1
-CARGO_CRATE_DEPENDS+=	fearless_simd_macros-0.1.0
-CARGO_CRATE_DEPENDS+=	glifo-0.6.0
-CARGO_CRATE_DEPENDS+=	imagesize-0.14.0
 CARGO_CRATE_DEPENDS+=	ordered-channel-1.2.0
 CARGO_CRATE_DEPENDS+=	rustybuzz-0.20.1
 CARGO_CRATE_DEPENDS+=	subsetter-0.2.6
 CARGO_CRATE_DEPENDS+=	thread_local-1.1.10
 CARGO_CRATE_DEPENDS+=	unicode-ccc-0.4.0
-CARGO_CRATE_DEPENDS+=	vello_common-0.5.0
-CARGO_CRATE_DEPENDS+=	vello_cpu-0.5.0
-CARGO_CRATE_DEPENDS+=	write-fonts-0.48.1
+CARGO_CRATE_DEPENDS+=	write-fonts-0.56.0
 CARGO_CRATE_DEPENDS+=	xmp-writer-0.3.4
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft"
-CARGO_CRATE_DEPENDS+=	alsa-0.11.0
-CARGO_CRATE_DEPENDS+=	alsa-sys-0.4.0
+CARGO_CRATE_DEPENDS+=	aligned-0.4.3
+CARGO_CRATE_DEPENDS+=	alsa-0.12.2
+CARGO_CRATE_DEPENDS+=	alsa-sys-0.6.1
+CARGO_CRATE_DEPENDS+=	arbitrary-1.5.0
+CARGO_CRATE_DEPENDS+=	arg_enum_proc_macro-0.3.4
+CARGO_CRATE_DEPENDS+=	as-slice-0.2.1
+CARGO_CRATE_DEPENDS+=	av-decoders-0.12.0
+CARGO_CRATE_DEPENDS+=	av-scenechange-0.25.0
+CARGO_CRATE_DEPENDS+=	av1-grain-0.5.0
+CARGO_CRATE_DEPENDS+=	bitstream-io-4.10.0
+CARGO_CRATE_DEPENDS+=	built-0.9.0
 CARGO_CRATE_DEPENDS+=	coreaudio-rs-0.14.2
 CARGO_CRATE_DEPENDS+=	cpal-0.18.2
 CARGO_CRATE_DEPENDS+=	dasp_sample-0.11.0
 CARGO_CRATE_DEPENDS+=	extended-0.2.1
+CARGO_CRATE_DEPENDS+=	interpolate_name-0.2.4
+CARGO_CRATE_DEPENDS+=	libfuzzer-sys-0.4.13
 CARGO_CRATE_DEPENDS+=	mach2-0.6.0
+CARGO_CRATE_DEPENDS+=	maybe-rayon-0.1.1
+CARGO_CRATE_DEPENDS+=	new_debug_unreachable-1.0.6
+CARGO_CRATE_DEPENDS+=	no_std_io2-0.9.4
+CARGO_CRATE_DEPENDS+=	noop_proc_macro-0.3.0
 CARGO_CRATE_DEPENDS+=	num-derive-0.4.2
+CARGO_CRATE_DEPENDS+=	num-derive-0.5.1
 CARGO_CRATE_DEPENDS+=	objc2-audio-toolbox-0.3.2
+CARGO_CRATE_DEPENDS+=	profiling-procmacros-1.0.18
+CARGO_CRATE_DEPENDS+=	rand_chacha-0.10.0
+CARGO_CRATE_DEPENDS+=	rav1e-0.8.1
+CARGO_CRATE_DEPENDS+=	simd_helpers-0.1.1
 CARGO_CRATE_DEPENDS+=	symphonia-0.6.1
 CARGO_CRATE_DEPENDS+=	symphonia-bundle-flac-0.6.1
 CARGO_CRATE_DEPENDS+=	symphonia-bundle-mp3-0.6.1
@@ -1004,6 +971,8 @@ CARGO_CRATE_DEPENDS+=	symphonia-format-mkv-0.6.1
 CARGO_CRATE_DEPENDS+=	symphonia-format-ogg-0.6.1
 CARGO_CRATE_DEPENDS+=	symphonia-format-riff-0.6.1
 CARGO_CRATE_DEPENDS+=	symphonia-metadata-0.6.1
+CARGO_CRATE_DEPENDS+=	v_frame-0.7.0
+CARGO_CRATE_DEPENDS+=	y4m-0.8.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft"
@@ -1027,18 +996,17 @@ CARGO_CRATE_DEPENDS+=	sha1-0.11.0
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
 CARGO_CRATE_DEPENDS+=	hypher-0.1.8
-CARGO_CRATE_DEPENDS+=	jpeg-encoder-0.6.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft"
-CARGO_CRATE_DEPENDS+=	glifo-0.1.1
+CARGO_CRATE_DEPENDS+=	hayro-0.10.0
 CARGO_CRATE_DEPENDS+=	pic-scale-0.7.17
-CARGO_CRATE_DEPENDS+=	vello_common-0.0.9
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	fontdb-0.24.0
 CARGO_CRATE_DEPENDS+=	unicode-vo-0.1.0
+CARGO_CRATE_DEPENDS+=	xmlwriter-0.1.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft"
@@ -1054,11 +1022,15 @@ CARGO_CRATE_DEPENDS+=	gemm-f32-0.19.0
 CARGO_CRATE_DEPENDS+=	gemm-f64-0.19.0
 CARGO_CRATE_DEPENDS+=	pulp-0.22.3
 CARGO_CRATE_DEPENDS+=	pulp-wasm-simd-flag-0.1.1
-CARGO_CRATE_DEPENDS+=	rand_distr-0.5.1
+CARGO_CRATE_DEPENDS+=	rand_distr-0.6.0
 CARGO_CRATE_DEPENDS+=	raw-cpuid-11.6.0
 CARGO_CRATE_DEPENDS+=	reborrow-0.5.5
 CARGO_CRATE_DEPENDS+=	seq-macro-0.3.6
 CARGO_CRATE_DEPENDS+=	sysctl-0.6.0
+.endif
+
+.if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
+CARGO_CRATE_DEPENDS+=	num-bigint-0.5.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
@@ -1074,7 +1046,6 @@ CARGO_CRATE_DEPENDS+=	wasmi-2.0.6
 CARGO_CRATE_DEPENDS+=	wasmi_collections-2.0.6
 CARGO_CRATE_DEPENDS+=	wasmi_core-2.0.6
 CARGO_CRATE_DEPENDS+=	wasmi_ir-2.0.6
-CARGO_CRATE_DEPENDS+=	wasmparser-0.228.0
 CARGO_CRATE_DEPENDS+=	wasmparser-0.264.0
 CARGO_CRATE_DEPENDS+=	wast-264.0.0
 CARGO_CRATE_DEPENDS+=	wat-1.264.0
@@ -1087,10 +1058,8 @@ CARGO_CRATE_DEPENDS+=	jiff-static-1.1.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "photocraft" || ${ARTCRAFT_NAME} == "vectorcraft"
-CARGO_CRATE_DEPENDS+=	brotli-9.1.6
 DISTFILES+=	craft-ai-integrations-d94a3593adcff504eaaad9e5aee4c84fd2f07a72.tar.gz
 SITES.craft-ai-integrations-d94a3593adcff504eaaad9e5aee4c84fd2f07a72.tar.gz=	-https://codeload.github.com/storytold/craft-ai-integrations/tar.gz/d94a3593adcff504eaaad9e5aee4c84fd2f07a72
-CARGO_CRATE_DEPENDS+=	jpeg-encoder-0.7.1
 CARGO_CRATE_DEPENDS+=	jxl-bitstream-1.1.0
 CARGO_CRATE_DEPENDS+=	jxl-coding-1.0.1
 CARGO_CRATE_DEPENDS+=	jxl-color-0.11.0
@@ -1115,16 +1084,11 @@ CARGO_CRATE_DEPENDS+=	ed25519-dalek-3.0.0
 CARGO_CRATE_DEPENDS+=	fiat-crypto-0.3.0
 CARGO_CRATE_DEPENDS+=	icu_segmenter-2.4.0
 CARGO_CRATE_DEPENDS+=	icu_segmenter_data-2.4.0
-CARGO_CRATE_DEPENDS+=	imagesize-0.13.0
-CARGO_CRATE_DEPENDS+=	kurbo-0.11.3
 CARGO_CRATE_DEPENDS+=	pem-rfc7468-1.0.0
 CARGO_CRATE_DEPENDS+=	pkcs8-0.11.0
-CARGO_CRATE_DEPENDS+=	resvg-0.45.1
-CARGO_CRATE_DEPENDS+=	roxmltree-0.20.0
 CARGO_CRATE_DEPENDS+=	signature-3.0.0
 CARGO_CRATE_DEPENDS+=	spki-0.8.1
-CARGO_CRATE_DEPENDS+=	svgtypes-0.15.3
-CARGO_CRATE_DEPENDS+=	usvg-0.45.1
+CARGO_CRATE_DEPENDS+=	stringprep-0.1.5
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "designcraft"
@@ -1137,6 +1101,10 @@ CARGO_CRATE_DEPENDS+=	wasm-bindgen-test-shared-0.2.130
 DISTFILES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d.tar.gz
 SITES.craft-libs-33be35625e252cc4f06aa375b3b428521faea37d.tar.gz=	-https://codeload.github.com/storytold/craft-libs/tar.gz/33be35625e252cc4f06aa375b3b428521faea37d
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d craft-xml-042
+.endif
+
+.if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "gridcraft"
+CARGO_CRATE_DEPENDS+=	fancy-regex-0.21.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "photocraft"
@@ -1155,29 +1123,13 @@ CARGO_CRATE_DEPENDS+=	web-sys-0.3.106
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "lightcraft"
-CARGO_CRATE_DEPENDS+=	base64-0.13.1
 CARGO_CRATE_DEPENDS+=	candle-core-0.11.1
 CARGO_CRATE_DEPENDS+=	candle-nn-0.11.1
-CARGO_CRATE_DEPENDS+=	castaway-0.2.4
-CARGO_CRATE_DEPENDS+=	compact_str-0.10.0
-CARGO_CRATE_DEPENDS+=	daachorse-5.1.0
-CARGO_CRATE_DEPENDS+=	dary_heap-0.3.9
-CARGO_CRATE_DEPENDS+=	derive_builder-0.20.2
-CARGO_CRATE_DEPENDS+=	derive_builder_core-0.20.2
-CARGO_CRATE_DEPENDS+=	derive_builder_macro-0.20.2
-CARGO_CRATE_DEPENDS+=	esaxx-rs-0.1.10
 CARGO_CRATE_DEPENDS+=	float8-0.7.0
 CARGO_CRATE_DEPENDS+=	matrixmultiply-0.3.11
-CARGO_CRATE_DEPENDS+=	monostate-1.0.3
-CARGO_CRATE_DEPENDS+=	monostate-impl-1.0.3
 CARGO_CRATE_DEPENDS+=	ndarray-0.17.2
 CARGO_CRATE_DEPENDS+=	rawpointer-0.2.1
-CARGO_CRATE_DEPENDS+=	rayon-cond-0.4.0
 CARGO_CRATE_DEPENDS+=	safetensors-0.8.0
-CARGO_CRATE_DEPENDS+=	spm_precompiled-0.1.4
-CARGO_CRATE_DEPENDS+=	tokenizers-0.23.2
-CARGO_CRATE_DEPENDS+=	unicode-normalization-alignments-0.1.12
-CARGO_CRATE_DEPENDS+=	unicode_categories-0.1.1
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
@@ -1195,7 +1147,6 @@ CARGO_CRATE_DEPENDS+=	dynify-macros-0.1.2
 CARGO_CRATE_DEPENDS+=	fast-float2-0.2.4
 CARGO_CRATE_DEPENDS+=	futures-concurrency-7.7.1
 CARGO_CRATE_DEPENDS+=	intrusive-collections-0.10.3
-CARGO_CRATE_DEPENDS+=	num-bigint-0.5.1
 CARGO_CRATE_DEPENDS+=	num_threads-0.1.8
 CARGO_CRATE_DEPENDS+=	oneshot-0.2.1
 CARGO_CRATE_DEPENDS+=	regress-0.12.0
@@ -1216,9 +1167,16 @@ SITES.egui-f5025284445ea19c35f746d96fc0b75468b3f560.tar.gz=	-https://codeload.gi
 .endif
 
 .if ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "photocraft"
+CARGO_CRATE_DEPENDS+=	darling-0.24.1
+CARGO_CRATE_DEPENDS+=	darling_core-0.24.1
+CARGO_CRATE_DEPENDS+=	darling_macro-0.24.1
 CARGO_CRATE_DEPENDS+=	dyn-clone-1.0.20
 CARGO_CRATE_DEPENDS+=	futures-0.3.34
 CARGO_CRATE_DEPENDS+=	futures-executor-0.3.34
+CARGO_CRATE_DEPENDS+=	ident_case-1.0.1
+CARGO_CRATE_DEPENDS+=	rand-0.9.5
+CARGO_CRATE_DEPENDS+=	rand_chacha-0.9.0
+CARGO_CRATE_DEPENDS+=	rand_core-0.9.5
 CARGO_CRATE_DEPENDS+=	ref-cast-1.0.27
 CARGO_CRATE_DEPENDS+=	ref-cast-impl-1.0.27
 CARGO_CRATE_DEPENDS+=	rmcp-3.16.0
@@ -1226,6 +1184,7 @@ CARGO_CRATE_DEPENDS+=	rmcp-macros-3.16.0
 CARGO_CRATE_DEPENDS+=	schemars-1.2.3
 CARGO_CRATE_DEPENDS+=	schemars_derive-1.2.3
 CARGO_CRATE_DEPENDS+=	serde_derive_internals-0.30.0
+CARGO_CRATE_DEPENDS+=	strsim-0.11.1
 CARGO_CRATE_DEPENDS+=	tokio-macros-2.7.2
 .endif
 
@@ -1281,6 +1240,7 @@ CARGO_CRATE_DEPENDS+=	xxhash-rust-0.8.21
 .if ${ARTCRAFT_NAME} == "deckcraft"
 CARGO_CRATE_DEPENDS+=	hayro-ccitt-0.4.0
 CARGO_CRATE_DEPENDS+=	hayro-jbig2-0.3.1
+CARGO_CRATE_DEPENDS+=	hayro-jpeg2000-0.3.5
 CARGO_CRATE_DEPENDS+=	hayro-syntax-0.7.2
 CARGO_CRATE_DEPENDS+=	i_float-5.0.0
 CARGO_CRATE_DEPENDS+=	i_key_sort-0.12.0
@@ -1296,8 +1256,7 @@ CARGO_CRATE_DEPENDS+=	core-text-20.1.0
 DISTFILES+=	egui-6d518fc799681571963842f95b55a6b68431b15a.tar.gz
 SITES.egui-6d518fc799681571963842f95b55a6b68431b15a.tar.gz=	-https://codeload.github.com/storytold/egui/tar.gz/6d518fc799681571963842f95b55a6b68431b15a
 CARGO_CRATE_DEPENDS+=	flo_curves-0.8.1
-CARGO_CRATE_DEPENDS+=	fontdb-0.23.0
-CARGO_CRATE_DEPENDS+=	hayro-write-0.7.0
+CARGO_CRATE_DEPENDS+=	hayro-write-0.11.0
 DISTFILES+=	indd-utils-7f3060e5bce78d21ea70e0d5eacb96edce15dfbe.tar.gz
 SITES.indd-utils-7f3060e5bce78d21ea70e0d5eacb96edce15dfbe.tar.gz=	-https://codeload.github.com/storytold/indd-utils/tar.gz/7f3060e5bce78d21ea70e0d5eacb96edce15dfbe
 CARGO_CRATE_DEPENDS+=	krilla-svg-0.8.1
@@ -1305,9 +1264,7 @@ CARGO_CRATE_DEPENDS+=	ouroboros-0.18.5
 CARGO_CRATE_DEPENDS+=	ouroboros_macro-0.18.5
 CARGO_CRATE_DEPENDS+=	proc-macro2-diagnostics-0.11.0
 CARGO_CRATE_DEPENDS+=	qrcodegen-1.8.0
-CARGO_CRATE_DEPENDS+=	resvg-0.47.0
 CARGO_CRATE_DEPENDS+=	roots-0.0.8
-CARGO_CRATE_DEPENDS+=	usvg-0.47.0
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d docx
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d metadata
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d svg
@@ -1354,6 +1311,7 @@ CARGO_CRATE_DEPENDS+=	pango-0.18.3
 CARGO_CRATE_DEPENDS+=	pango-sys-0.18.0
 CARGO_CRATE_DEPENDS+=	proc-macro-crate-1.3.1
 CARGO_CRATE_DEPENDS+=	proc-macro-crate-2.0.2
+CARGO_CRATE_DEPENDS+=	rand_distr-0.5.1
 CARGO_CRATE_DEPENDS+=	safetensors-0.7.0
 CARGO_CRATE_DEPENDS+=	toml_datetime-0.6.3
 CARGO_CRATE_DEPENDS+=	toml_edit-0.19.15
@@ -1383,12 +1341,9 @@ CARGO_CRATE_DEPENDS+=	seccompiler-0.5.0
 
 .if ${ARTCRAFT_NAME} == "lightcraft"
 CARGO_CRATE_DEPENDS+=	ab_glyph-0.2.33
-CARGO_CRATE_DEPENDS+=	ab_glyph_rasterizer-0.1.10
 CARGO_CRATE_DEPENDS+=	addr2line-0.27.1
-CARGO_CRATE_DEPENDS+=	avif-serialize-0.8.9
 CARGO_CRATE_DEPENDS+=	backtrace-0.3.77
 CARGO_CRATE_DEPENDS+=	candle-metal-kernels-0.11.1
-CARGO_CRATE_DEPENDS+=	coe-rs-0.1.2
 DISTFILES+=	craft-libs-5f82a8131760d1ba737aa519436e14e346518ec3.tar.gz
 SITES.craft-libs-5f82a8131760d1ba737aa519436e14e346518ec3.tar.gz=	-https://codeload.github.com/storytold/craft-libs/tar.gz/5f82a8131760d1ba737aa519436e14e346518ec3
 DISTFILES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39.tar.gz
@@ -1396,38 +1351,37 @@ SITES.craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39.tar.gz=	-https://codel
 DISTFILES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4.tar.gz
 SITES.craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4.tar.gz=	-https://codeload.github.com/storytold/craft-libs/tar.gz/cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4
 CARGO_CRATE_DEPENDS+=	curve25519-dalek-4.1.3
+CARGO_CRATE_DEPENDS+=	defer-0.2.1
 CARGO_CRATE_DEPENDS+=	dhat-0.3.3
-CARGO_CRATE_DEPENDS+=	dyn-stack-0.10.0
 CARGO_CRATE_DEPENDS+=	ed25519-2.2.3
 CARGO_CRATE_DEPENDS+=	ed25519-dalek-2.2.0
 DISTFILES+=	egui-07c20531f89717e461c0f387dd1f9649553f9321.tar.gz
 SITES.egui-07c20531f89717e461c0f387dd1f9649553f9321.tar.gz=	-https://codeload.github.com/storytold/egui/tar.gz/07c20531f89717e461c0f387dd1f9649553f9321
-CARGO_CRATE_DEPENDS+=	faer-core-0.17.1
-CARGO_CRATE_DEPENDS+=	faer-entity-0.17.0
+CARGO_CRATE_DEPENDS+=	faer-0.24.4
+CARGO_CRATE_DEPENDS+=	faer-traits-0.24.0
 CARGO_CRATE_DEPENDS+=	fiat-crypto-0.2.9
 CARGO_CRATE_DEPENDS+=	fs4-1.1.1
-CARGO_CRATE_DEPENDS+=	gemm-0.17.1
-CARGO_CRATE_DEPENDS+=	gemm-c32-0.17.1
-CARGO_CRATE_DEPENDS+=	gemm-c64-0.17.1
-CARGO_CRATE_DEPENDS+=	gemm-common-0.17.1
-CARGO_CRATE_DEPENDS+=	gemm-f16-0.17.1
-CARGO_CRATE_DEPENDS+=	gemm-f32-0.17.1
-CARGO_CRATE_DEPENDS+=	gemm-f64-0.17.1
+CARGO_CRATE_DEPENDS+=	generativity-1.2.1
 CARGO_CRATE_DEPENDS+=	gimli-0.34.1
-CARGO_CRATE_DEPENDS+=	imgref-1.12.3
+CARGO_CRATE_DEPENDS+=	interpol-0.2.1
 CARGO_CRATE_DEPENDS+=	jiff-tzdb-1.0.0
 CARGO_CRATE_DEPENDS+=	jiff-tzdb-platform-1.0.0
-CARGO_CRATE_DEPENDS+=	loop9-0.1.5
-CARGO_CRATE_DEPENDS+=	matrixcompare-core-0.1.0
+CARGO_CRATE_DEPENDS+=	libavif-0.15.0
+CARGO_CRATE_DEPENDS+=	libavif-sys-0.18.0+libavif.1.4.2
 CARGO_CRATE_DEPENDS+=	mintex-0.1.4
+CARGO_CRATE_DEPENDS+=	nano-gemm-0.2.2
+CARGO_CRATE_DEPENDS+=	nano-gemm-c32-0.2.1
+CARGO_CRATE_DEPENDS+=	nano-gemm-c64-0.2.1
+CARGO_CRATE_DEPENDS+=	nano-gemm-codegen-0.2.1
+CARGO_CRATE_DEPENDS+=	nano-gemm-core-0.2.1
+CARGO_CRATE_DEPENDS+=	nano-gemm-f32-0.2.1
+CARGO_CRATE_DEPENDS+=	nano-gemm-f64-0.2.1
 CARGO_CRATE_DEPENDS+=	object-0.40.0
 CARGO_CRATE_DEPENDS+=	owned_ttf_parser-0.25.3
 CARGO_CRATE_DEPENDS+=	pkcs8-0.10.2
-CARGO_CRATE_DEPENDS+=	pulp-0.18.22
-CARGO_CRATE_DEPENDS+=	ravif-0.13.0
-CARGO_CRATE_DEPENDS+=	raw-cpuid-10.7.0
+CARGO_CRATE_DEPENDS+=	private-gemm-x86-0.1.22
+CARGO_CRATE_DEPENDS+=	qd-0.8.0
 CARGO_CRATE_DEPENDS+=	rustc-demangle-0.1.28
-CARGO_CRATE_DEPENDS+=	sysctl-0.5.5
 CARGO_CRATE_DEPENDS+=	thousands-0.2.0
 ARTCRAFT_FONT_STORE_SRC=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4
 ARTCRAFT_GIT_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-xml-042
@@ -1460,7 +1414,7 @@ CARGO_CRATE_DEPENDS+=	ecb-0.2.1
 CARGO_CRATE_DEPENDS+=	ecdsa-0.17.1
 CARGO_CRATE_DEPENDS+=	elliptic-curve-0.14.3
 CARGO_CRATE_DEPENDS+=	ff-0.14.0
-CARGO_CRATE_DEPENDS+=	flatbuffers-25.12.19
+CARGO_CRATE_DEPENDS+=	flatbuffers-26.12.11
 CARGO_CRATE_DEPENDS+=	group-0.14.0
 CARGO_CRATE_DEPENDS+=	keccak-0.2.4
 CARGO_CRATE_DEPENDS+=	lopdf-0.48.0
@@ -1650,7 +1604,6 @@ DISTFILES+=	winprint.rs-74f630be45b711594abf990c76f9c5fac0d61b00.tar.gz
 SITES.winprint.rs-74f630be45b711594abf990c76f9c5fac0d61b00.tar.gz=	-https://codeload.github.com/storytold/winprint.rs/tar.gz/74f630be45b711594abf990c76f9c5fac0d61b00
 DISTFILES+=	winprint.rs-ec99944368d268c88e65fa9372312e7d89b3db2a.tar.gz
 SITES.winprint.rs-ec99944368d268c88e65fa9372312e7d89b3db2a.tar.gz=	-https://codeload.github.com/storytold/winprint.rs/tar.gz/ec99944368d268c88e65fa9372312e7d89b3db2a
-CARGO_CRATE_DEPENDS+=	write-fonts-0.56.0
 CARGO_CRATE_DEPENDS+=	zbus-secret-service-keyring-store-1.0.1
 ARTCRAFT_FONT_STORE_SRC=	craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c
 ARTCRAFT_GIT_PATCHES+=	craft-libs-a4363336e19f4bdace98c2a4ea05e420e02ebe1c automation-hmac

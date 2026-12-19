@@ -1,0 +1,8 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -54,4 +54,4 @@
+ version = "1.0"
+ 
+ [build-dependencies.temp-dir]
+-version = "0.1.11"
++version = "0.2.0"

@@ -1,0 +1,57 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/pdf/src/write/svg.rs
++++ crates/pdf/src/write/svg.rs
+@@ -75,10 +75,10 @@
+     /// Parse SVG/SVGZ bytes after bounded shared preflight. `options` controls the caller's font
+     /// database, family selection, and fallback policy; its file-reading and image resolvers are
+     /// replaced with a data-only resolver governed by `limits`.
+-    pub fn parse<'a>(bytes: &[u8], limits: Limits, mut options: usvg::Options<'a>) -> Result<Self, Error> {
++    pub fn parse(bytes: &[u8], limits: Limits, (options, font): (usvg::Options, impl usvg::FontResolver)) -> Result<Self, Error> {
+         let text = bounded_text(bytes, limits.input_bytes, limits).map_err(|e| Error::Preflight(e.to_string()))?;
+-        options.image_href_resolver = image_resolver(limits);
+-        let tree = usvg::Tree::from_str(&text, &options).map_err(|e| Error::Parse(e.to_string()))?;
++        let resolvers = usvg::Resolvers { image_href: image_resolver(limits), font: &font };
++        let tree = usvg::Tree::from_str(&text, &options, &resolvers).map_err(|e| Error::Parse(e.to_string()))?;
+         Ok(Self { tree, limits })
+     }
+ 
+@@ -129,7 +129,7 @@
+     counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |used| used.checked_add(amount).filter(|next| *next <= limit)).is_ok()
+ }
+ 
+-fn embedded_svg(usage: &Usage, limits: Limits, bytes: &[u8], options: &usvg::Options<'_>) -> Option<usvg::ImageKind> {
++fn embedded_svg(usage: &Usage, limits: Limits, bytes: &[u8], options: &usvg::Options, resolvers: &usvg::Resolvers<'_>) -> Option<usvg::ImageKind> {
+     let used = usage.svg_bytes.load(Ordering::Relaxed);
+     let remaining = limits.embedded_svg_bytes.saturating_sub(used);
+     let text = bounded_text(bytes, remaining.min(limits.input_bytes), limits).ok()?;
+@@ -141,7 +141,7 @@
+         usage.svg_depth.fetch_sub(1, Ordering::Relaxed);
+         return None;
+     }
+-    let parsed = usvg::Tree::from_str(&text, options).ok();
++    let parsed = usvg::Tree::from_str(&text, options, resolvers).ok();
+     usage.svg_depth.fetch_sub(1, Ordering::Relaxed);
+     parsed.map(usvg::ImageKind::SVG)
+ }
+@@ -150,16 +150,16 @@
+     let usage = Arc::new(Usage::default());
+     let default_data = usvg::ImageHrefResolver::default_data_resolver();
+     usvg::ImageHrefResolver {
+-        resolve_data: Box::new(move |mime, bytes, options| {
++        resolve_data: Box::new(move |mime, bytes, options, resolvers| {
+             if mime == "image/svg+xml" || (mime == "text/plain" && (craft_svg::sniff::is_svg(&bytes) || craft_svg::sniff::is_svgz(&bytes))) {
+-                return embedded_svg(&usage, limits, &bytes, options);
++                return embedded_svg(&usage, limits, &bytes, options, resolvers);
+             }
+             if !reserve(&usage.image_bytes, bytes.len(), limits.embedded_image_bytes) {
+                 return None;
+             }
+-            default_data(mime, bytes, options)
++            default_data(mime, bytes, options, resolvers)
+         }),
+-        resolve_string: Box::new(|_, _| None),
++        resolve_string: Box::new(|_, _, _| None),
+     }
+ }
+ 

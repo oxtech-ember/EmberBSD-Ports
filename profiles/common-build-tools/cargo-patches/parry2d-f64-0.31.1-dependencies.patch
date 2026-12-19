@@ -1,0 +1,24 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -103,7 +103,7 @@
+ required-features = ["required-features"]
+ 
+ [dependencies.approx]
+-version = "0.5"
++version = "0.7.0"
+ default-features = false
+ 
+ [dependencies.arrayvec]
+--- a/src/mass_properties/mass_properties.rs
++++ b/src/mass_properties/mass_properties.rs
+@@ -588,6 +588,10 @@
+ 
+ #[cfg(feature = "alloc")] // TODO: this is a workaround because the `approx` feature of `glam` cannot be enabled on spirv targets.
+ impl approx::RelativeEq for MassProperties {
++    fn default_relative_epsilon() -> Self::Epsilon {
++        Real::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         Real::default_max_relative()
+     }

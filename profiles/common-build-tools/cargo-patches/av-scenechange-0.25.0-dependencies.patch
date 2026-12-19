@@ -1,0 +1,12 @@
+--- a/src/analyze/inter.rs
++++ b/src/analyze/inter.rs
+@@ -3,7 +3,8 @@
+ use arrayvec::ArrayVec;
+ use num_rational::Rational32;
+ use rayon::iter::IntoParallelIterator;
+-#[cfg(feature = "threading")]
++// A sibling can enable maybe-rayon/threads through Cargo feature unification.
++#[allow(unused_imports)]
+ use rayon::iter::ParallelIterator;
+ use v_frame::{chroma::ChromaSubsampling, frame::Frame, pixel::Pixel, plane::Plane};
+ 

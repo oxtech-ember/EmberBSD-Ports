@@ -1,0 +1,387 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -130,17 +130,17 @@
+ default-features = false
+ 
+ [dependencies.nom]
+-version = "7.0"
++version = "8.0.0"
+ 
+ [dependencies.num-bigint]
+-version = "0.4"
++version = "0.5.1"
+ optional = true
+ 
+ [dependencies.num-traits]
+ version = "0.2"
+ 
+ [dependencies.rusticata-macros]
+-version = "4.0"
++version = "5.0.0"
+ 
+ [dev-dependencies.hex-literal]
+ version = "0.4"
+--- a/src/ber/multi.rs
++++ b/src/ber/multi.rs
+@@ -4,7 +4,7 @@
+ use nom::combinator::{all_consuming, complete, cut, map};
+ use nom::error::ParseError;
+ use nom::multi::many0;
+-use nom::{Err, IResult};
++use nom::{Err, IResult, Parser};
+ 
+ /// Parse a SEQUENCE OF object
+ ///
+@@ -35,8 +35,8 @@
+ where
+     F: Fn(&'a [u8]) -> BerResult<'a>,
+ {
+-    map(parse_ber_sequence_of_v(f), BerObject::from_seq)
+-}
++    let mut parser = map(parse_ber_sequence_of_v(f), BerObject::from_seq);
++    move |input| parser.parse(input)}
+ 
+ /// Parse a SEQUENCE OF object (returning a vec)
+ ///
+@@ -73,7 +73,7 @@
+     E: ParseError<&'a [u8]> + From<BerError>,
+ {
+     let mut subparser = all_consuming(many0(complete(cut(f))));
+-    parse_ber_sequence_defined_g(move |data, _| subparser(data))
++    parse_ber_sequence_defined_g(move |data, _| subparser.parse(data))
+ }
+ 
+ /// Parse a defined sequence of DER elements (function version)
+@@ -158,11 +158,11 @@
+ where
+     F: FnMut(&'a [u8]) -> BerResult<'a, Vec<BerObject<'a>>>,
+ {
+-    map(
++    let mut parser = map(
+         parse_ber_sequence_defined_g(move |data, _| f(data)),
+         BerObject::from_seq,
+-    )
+-}
++    );
++    move |input| parser.parse(input)}
+ 
+ /// Parse a defined SEQUENCE object (generic function)
+ ///
+@@ -260,8 +260,8 @@
+ where
+     F: Fn(&'a [u8]) -> BerResult<'a>,
+ {
+-    map(parse_ber_set_of_v(f), BerObject::from_set)
+-}
++    let mut parser = map(parse_ber_set_of_v(f), BerObject::from_set);
++    move |input| parser.parse(input)}
+ 
+ /// Parse a SET OF object (returning a vec)
+ ///
+@@ -296,7 +296,7 @@
+     E: ParseError<&'a [u8]> + From<BerError>,
+ {
+     let mut subparser = all_consuming(many0(complete(cut(f))));
+-    parse_ber_set_defined_g(move |data, _| subparser(data))
++    parse_ber_set_defined_g(move |data, _| subparser.parse(data))
+ }
+ 
+ /// Parse a defined set of DER elements (function version)
+@@ -381,11 +381,11 @@
+ where
+     F: FnMut(&'a [u8]) -> BerResult<'a, Vec<BerObject<'a>>>,
+ {
+-    map(
++    let mut parser = map(
+         parse_ber_set_defined_g(move |data, _| f(data)),
+         BerObject::from_set,
+-    )
+-}
++    );
++    move |input| parser.parse(input)}
+ 
+ /// Parse a defined SET object (generic version)
+ ///
+--- a/src/ber/serialize.rs
++++ b/src/ber/serialize.rs
+@@ -1,4 +1,5 @@
+ #![cfg(feature = "std")]
++use nom::Parser;
+ use crate::ber::*;
+ use crate::oid::Oid;
+ use asn1_rs::ASN1DateTime;
+@@ -27,7 +28,7 @@
+                         .skip_while(|&b| b == 0)
+                         .collect();
+                     let b0 = 0b1000_0000 | (v.len() as u8);
+-                    tuple((be_u8(b0), slice(v)))(out)
++                    tuple((be_u8(b0), slice(v))).parse(out)
+                 }
+             }
+             Length::Indefinite => be_u8(0b1000_0000)(out),
+@@ -49,7 +50,7 @@
+         }
+         let byte_0 = class_u8 | pc_u8 | (hdr.tag().0 as u8);
+         // length octets (X.690 8.1.3)
+-        tuple((be_u8(byte_0), encode_length(hdr.length())))(out)
++        tuple((be_u8(byte_0), encode_length(hdr.length()))).parse(out)
+     }
+ }
+ 
+@@ -89,7 +90,7 @@
+         // encode the application header, using the tag
+         let hdr = Header::new(class, true /* X.690 8.14.2 */, tag, len.into());
+         let v_hdr = gen_simple(ber_encode_header(&hdr), W::default())?;
+-        tuple((slice(v_hdr), slice(v)))(out)
++        tuple((slice(v_hdr), slice(v))).parse(out)
+     }
+ }
+ 
+@@ -109,7 +110,7 @@
+         let len = v.as_ref().len();
+         let hdr = Header::new(class, obj.header.constructed(), tag, len.into());
+         let v_hdr = gen_simple(ber_encode_header(&hdr), W::default())?;
+-        tuple((slice(v_hdr), slice(v)))(out)
++        tuple((slice(v_hdr), slice(v))).parse(out)
+     }
+ }
+ 
+@@ -124,7 +125,7 @@
+         }
+         BerObjectContent::Integer(s) => slice(s)(out),
+         BerObjectContent::BitString(ignored_bits, s) => {
+-            tuple((be_u8(*ignored_bits), slice(s)))(out)
++            tuple((be_u8(*ignored_bits), slice(s))).parse(out)
+         }
+         BerObjectContent::OctetString(s) => slice(s)(out),
+         BerObjectContent::Null => Ok(out),
+@@ -203,7 +204,7 @@
+         let len = v.as_ref().len();
+         let hdr = obj.header.clone().with_length(len.into());
+         let v_hdr = gen_simple(ber_encode_header(&hdr), W::default())?;
+-        tuple((slice(v_hdr), slice(v)))(out)
++        tuple((slice(v_hdr), slice(v))).parse(out)
+     }
+ }
+ 
+--- a/src/ber/tagged.rs
++++ b/src/ber/tagged.rs
+@@ -1,7 +1,7 @@
+ use crate::ber::*;
+ use crate::error::*;
+ use nom::error::ParseError;
+-use nom::{Err, IResult};
++use nom::{Parser, Err, IResult};
+ 
+ /// Read a TAGGED EXPLICIT value (combinator)
+ ///
+@@ -22,7 +22,7 @@
+ ///    map_res(
+ ///        parse_ber_tagged_explicit(2, parse_ber_integer),
+ ///        |x: BerObject| x.as_tagged()?.2.as_u32()
+-///    )(i)
++///    ).parse(i)
+ /// }
+ ///
+ /// # let bytes = &[0xa2, 0x05, 0x02, 0x03, 0x01, 0x00, 0x01];
+@@ -154,7 +154,7 @@
+ ///             parse_ber_content(Tag::Integer),
+ ///         ),
+ ///         |x: BerObject| x.as_u32()
+-///     )(i)
++///     ).parse(i)
+ /// }
+ ///
+ /// # let bytes = &[0x82, 0x03, 0x01, 0x00, 0x01];
+--- a/src/der/multi.rs
++++ b/src/der/multi.rs
+@@ -5,7 +5,7 @@
+ use nom::combinator::{all_consuming, complete, cut, map};
+ use nom::error::ParseError;
+ use nom::multi::many0;
+-use nom::{Err, IResult};
++use nom::{Err, IResult, Parser};
+ 
+ /// Parse a SEQUENCE OF object
+ ///
+@@ -36,8 +36,8 @@
+ where
+     F: Fn(&'a [u8]) -> BerResult<'a>,
+ {
+-    map(parse_der_sequence_of_v(f), DerObject::from_seq)
+-}
++    let mut parser = map(parse_der_sequence_of_v(f), DerObject::from_seq);
++    move |input| parser.parse(input)}
+ 
+ /// Parse a SEQUENCE OF object (returning a vec)
+ ///
+@@ -74,7 +74,7 @@
+     E: ParseError<&'a [u8]> + From<BerError>,
+ {
+     let mut subparser = all_consuming(many0(complete(cut(f))));
+-    parse_der_sequence_defined_g(move |data, _| subparser(data))
++    parse_der_sequence_defined_g(move |data, _| subparser.parse(data))
+ }
+ 
+ /// Parse a defined sequence of DER elements (function version)
+@@ -159,11 +159,11 @@
+ where
+     F: FnMut(&'a [u8]) -> BerResult<'a, Vec<DerObject<'a>>>,
+ {
+-    map(
++    let mut parser = map(
+         parse_der_sequence_defined_g(move |data, _| f(data)),
+         DerObject::from_seq,
+-    )
+-}
++    );
++    move |input| parser.parse(input)}
+ 
+ /// Parse a defined SEQUENCE object (generic function)
+ ///
+@@ -261,8 +261,8 @@
+ where
+     F: Fn(&'a [u8]) -> BerResult<'a>,
+ {
+-    map(parse_der_set_of_v(f), DerObject::from_set)
+-}
++    let mut parser = map(parse_der_set_of_v(f), DerObject::from_set);
++    move |input| parser.parse(input)}
+ 
+ /// Parse a SET OF object (returning a vec)
+ ///
+@@ -297,7 +297,7 @@
+     E: ParseError<&'a [u8]> + From<BerError>,
+ {
+     let mut subparser = all_consuming(many0(complete(cut(f))));
+-    parse_der_set_defined_g(move |data, _| subparser(data))
++    parse_der_set_defined_g(move |data, _| subparser.parse(data))
+ }
+ 
+ /// Parse a defined set of DER elements (function version)
+@@ -382,11 +382,11 @@
+ where
+     F: FnMut(&'a [u8]) -> BerResult<'a, Vec<DerObject<'a>>>,
+ {
+-    map(
++    let mut parser = map(
+         parse_der_set_defined_g(move |data, _| f(data)),
+         DerObject::from_set,
+-    )
+-}
++    );
++    move |input| parser.parse(input)}
+ 
+ /// Parse a defined SET object (generic version)
+ ///
+--- a/src/der/tagged.rs
++++ b/src/der/tagged.rs
+@@ -2,7 +2,7 @@
+ use crate::der::*;
+ use crate::error::*;
+ use nom::error::ParseError;
+-use nom::{Err, IResult};
++use nom::{Parser, Err, IResult};
+ 
+ /// Read a TAGGED EXPLICIT value (combinator)
+ ///
+@@ -23,7 +23,7 @@
+ ///    map_res(
+ ///        parse_der_tagged_explicit(2, parse_der_integer),
+ ///        |x: DerObject| x.as_tagged()?.2.as_u32()
+-///    )(i)
++///    ).parse(i)
+ /// }
+ ///
+ /// # let bytes = &[0xa2, 0x05, 0x02, 0x03, 0x01, 0x00, 0x01];
+@@ -156,7 +156,7 @@
+ ///             parse_der_content(Tag::Integer),
+ ///         ),
+ ///         |x: DerObject| x.as_u32()
+-///     )(i)
++///     ).parse(i)
+ /// }
+ ///
+ /// # let bytes = &[0x82, 0x03, 0x01, 0x00, 0x01];
+--- a/tests/constructed.rs
++++ b/tests/constructed.rs
+@@ -1,6 +1,7 @@
+ // test_case seem to generate this warning - ignore it
+ #![allow(clippy::unused_unit)]
+ 
++use nom::Parser;
+ use der_parser::ber::*;
+ use der_parser::der::*;
+ use der_parser::error::*;
+@@ -246,14 +247,14 @@
+             parse_ber_utf8string,
+             parse_ber_printablestring,
+             parse_ber_ia5string,
+-        ))(i)
++        )).parse(i)
+     }
+     fn parse_attr_type_and_value(i: &[u8]) -> BerResult<Attr> {
+         fn clone_oid(x: BerObject) -> Result<Oid, BerError> {
+             x.as_oid().cloned()
+         }
+         parse_der_sequence_defined_g(|i: &[u8], _| {
+-            let (i, o) = map_res(parse_ber_oid, clone_oid)(i)?;
++            let (i, o) = map_res(parse_ber_oid, clone_oid).parse(i)?;
+             let (i, s) = parse_directory_string(i)?;
+             Ok((i, Attr { oid: o, val: s }))
+         })(i)
+@@ -266,7 +267,7 @@
+     }
+     fn parse_name(i: &[u8]) -> BerResult<Name> {
+         parse_der_sequence_defined_g(|i: &[u8], _| {
+-            let (i, l) = many0(complete(parse_rdn))(i)?;
++            let (i, l) = many0(complete(parse_rdn)).parse(i)?;
+             Ok((i, Name { l }))
+         })(i)
+     }
+@@ -341,7 +342,7 @@
+         map_res(
+             parse_der_tagged_explicit(2, parse_der_integer),
+             |x: BerObject| x.as_tagged()?.2.as_u32(),
+-        )(i)
++        ).parse(i)
+     }
+     let bytes = &[0xa2, 0x05, 0x02, 0x03, 0x01, 0x00, 0x01];
+     // EXPLICIT tagged value parsing
+@@ -387,7 +388,7 @@
+         map_res(
+             parse_der_tagged_implicit(2, parse_der_content(Tag::Integer)),
+             |x: BerObject| x.as_u32(),
+-        )(i)
++        ).parse(i)
+     }
+     let bytes = &[0x82, 0x03, 0x01, 0x00, 0x01];
+     // IMPLICIT tagged value parsing
+@@ -415,7 +416,7 @@
+             if hdr.tag() != Tag(2) {
+                 return Err(Err::Error(BerError::InvalidTag));
+             }
+-            let (i, a) = map_res(parse_ber_integer, |x: BerObject| x.as_u32())(i)?;
++            let (i, a) = map_res(parse_ber_integer, |x: BerObject| x.as_u32()).parse(i)?;
+             Ok((i, SimpleStruct { a }))
+         })(i)
+     }
+--- a/tests/der_parser.rs
++++ b/tests/der_parser.rs
+@@ -1,6 +1,7 @@
+ // test_case seem to generate this warning - ignore it
+ #![allow(clippy::unused_unit)]
+ 
++use nom::Parser;
+ use asn1_rs::ASN1DateTime;
+ use asn1_rs::ASN1TimeZone;
+ use asn1_rs::Any;
+@@ -527,7 +528,7 @@
+             parse_der_utf8string,
+             parse_der_printablestring,
+             parse_der_ia5string,
+-        ))(i)
++        )).parse(i)
+     }
+     #[inline]
+     fn parse_attr_type_and_value(i: &[u8]) -> DerResult {

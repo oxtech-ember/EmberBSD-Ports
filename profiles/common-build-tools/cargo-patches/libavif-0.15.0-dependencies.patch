@@ -1,0 +1,289 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -43,15 +43,6 @@
+ [package.metadata.docs.rs]
+ no-default-features = true
+ 
+-[features]
+-codec-aom = ["libavif-sys/codec-aom"]
+-codec-dav1d = ["libavif-sys/codec-dav1d"]
+-codec-rav1e = ["libavif-sys/codec-rav1e"]
+-default = [
+-    "codec-dav1d",
+-    "codec-rav1e",
+-]
+-
+ [lib]
+ name = "libavif"
+ path = "src/lib.rs"
+--- a/src/image.rs
++++ b/src/image.rs
+@@ -3,6 +3,20 @@
+ use libavif_sys as sys;
+ 
+ use crate::{Error, YuvFormat};
++
++/// Transfer characteristics for 10-bit YUV444 image data.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum HdrTransfer {
++    /// BT.709 primaries, sRGB transfer and BT.601 matrix coefficients.
++    Sdr,
++    /// SMPTE ST 2084 transfer with content light levels in cd/m².
++    Pq { max_cll: u16, max_fall: u16 },
++    /// ARIB STD-B67 transfer characteristics.
++    Hlg,
++}
++
++/// Maximum memory budget for plane buffers and copied Exif metadata.
++const MAX_IMAGE_ALLOCATION: usize = 256 * 1024 * 1024;
+ 
+ /// YUV image
+ pub struct AvifImage {
+@@ -10,6 +24,137 @@
+ }
+ 
+ impl AvifImage {
++    /// Create a full-range 10-bit YUV444 image from interleaved samples.
++    ///
++    /// `samples` contains one `[Y, U, V]` triplet per pixel. Optional alpha
++    /// samples are unassociated (not premultiplied) and must have one value per pixel.
++    /// Exif data is copied by libavif before this function returns.
++    pub fn from_yuv444_10(
++        width: u32,
++        height: u32,
++        samples: &[[u16; 3]],
++        alpha: Option<&[u16]>,
++        transfer: HdrTransfer,
++        exif: Option<&[u8]>,
++    ) -> Result<Self, Error> {
++        if width == 0 || height == 0
++            || width > sys::AVIF_DEFAULT_IMAGE_DIMENSION_LIMIT
++            || height > sys::AVIF_DEFAULT_IMAGE_DIMENSION_LIMIT
++        {
++            return Err(Error::UnsupportedImageType);
++        }
++
++        let pixels = (width as usize)
++            .checked_mul(height as usize)
++            .ok_or(Error::UnsupportedImageType)?;
++        let stride = width
++            .checked_mul(2)
++            .ok_or(Error::UnsupportedImageType)?;
++        let image_bytes = pixels
++            .checked_mul(if alpha.is_some() { 8 } else { 6 })
++            .ok_or(Error::UnsupportedImageType)?;
++        let total_bytes = image_bytes
++            .checked_add(exif.map_or(0, <[u8]>::len))
++            .ok_or(Error::UnsupportedImageType)?;
++
++        if pixels > sys::AVIF_DEFAULT_IMAGE_SIZE_LIMIT as usize
++            || total_bytes > MAX_IMAGE_ALLOCATION
++            || samples.len() != pixels
++            || alpha.is_some_and(|plane| plane.len() != pixels)
++            || samples.iter().flatten().any(|&sample| sample > 1023)
++            || alpha.is_some_and(|plane| plane.iter().any(|&sample| sample > 1023))
++        {
++            return Err(Error::UnsupportedImageType);
++        }
++        if let Some(exif) = exif {
++            if exif.len() > MAX_IMAGE_ALLOCATION {
++                return Err(Error::UnsupportedImageType);
++            }
++        }
++
++        let raw = unsafe {
++            sys::avifImageCreate(width, height, 10, sys::AVIF_PIXEL_FORMAT_YUV444)
++        };
++        if raw.is_null() {
++            return Err(Error::Code(sys::AVIF_RESULT_OUT_OF_MEMORY));
++        }
++        let mut image = unsafe { Self::from_raw(raw) };
++        let planes = if alpha.is_some() {
++            sys::AVIF_PLANES_YUV | sys::AVIF_PLANES_A
++        } else {
++            sys::AVIF_PLANES_YUV
++        };
++        Error::code(unsafe { sys::avifImageAllocatePlanes(image.image, planes) })?;
++
++        unsafe {
++            let raw_image = &mut *image.image;
++            raw_image.yuvRange = sys::AVIF_RANGE_FULL;
++            raw_image.alphaPremultiplied = sys::AVIF_FALSE as i32;
++            match transfer {
++                HdrTransfer::Sdr => {
++                    raw_image.colorPrimaries = sys::AVIF_COLOR_PRIMARIES_BT709 as u16;
++                    raw_image.transferCharacteristics = sys::AVIF_TRANSFER_CHARACTERISTICS_SRGB as u16;
++                    raw_image.matrixCoefficients = sys::AVIF_MATRIX_COEFFICIENTS_BT601 as u16;
++                }
++                HdrTransfer::Pq { max_cll, max_fall } => {
++                    raw_image.colorPrimaries = sys::AVIF_COLOR_PRIMARIES_BT2020 as u16;
++                    raw_image.transferCharacteristics = sys::AVIF_TRANSFER_CHARACTERISTICS_PQ as u16;
++                    raw_image.matrixCoefficients = sys::AVIF_MATRIX_COEFFICIENTS_BT2020_NCL as u16;
++                    raw_image.clli.maxCLL = max_cll;
++                    raw_image.clli.maxPALL = max_fall;
++                }
++                HdrTransfer::Hlg => {
++                    raw_image.colorPrimaries = sys::AVIF_COLOR_PRIMARIES_BT2020 as u16;
++                    raw_image.transferCharacteristics = sys::AVIF_TRANSFER_CHARACTERISTICS_HLG as u16;
++                    raw_image.matrixCoefficients = sys::AVIF_MATRIX_COEFFICIENTS_BT2020_NCL as u16;
++                }
++            }
++
++            for channel in 0..3 {
++                let plane = raw_image.yuvPlanes[channel];
++                let row_bytes = raw_image.yuvRowBytes[channel];
++                if plane.is_null() || row_bytes < stride || row_bytes % 2 != 0 {
++                    return Err(Error::Code(sys::AVIF_RESULT_INVALID_ARGUMENT));
++                }
++                for y in 0..height as usize {
++                    let dst = plane.add(y * row_bytes as usize).cast::<u16>();
++                    for x in 0..width as usize {
++                        dst.add(x).write(samples[y * width as usize + x][channel]);
++                    }
++                }
++            }
++
++            if let Some(alpha) = alpha {
++                if raw_image.alphaPlane.is_null()
++                    || raw_image.alphaRowBytes < stride
++                    || raw_image.alphaRowBytes % 2 != 0
++                {
++                    return Err(Error::Code(sys::AVIF_RESULT_INVALID_ARGUMENT));
++                }
++                for y in 0..height as usize {
++                    let dst = raw_image
++                        .alphaPlane
++                        .add(y * raw_image.alphaRowBytes as usize)
++                        .cast::<u16>();
++                    let row = y * width as usize;
++                    for x in 0..width as usize {
++                        dst.add(x).write(alpha[row + x]);
++                    }
++                }
++            }
++        }
++
++        if let Some(exif) = exif {
++            if !exif.is_empty() {
++                Error::code(unsafe {
++                    sys::avifImageSetMetadataExif(image.image, exif.as_ptr(), exif.len())
++                })?;
++            }
++        }
++
++        Ok(image)
++    }
++
+     pub fn from_luma8(width: u32, height: u32, pixels: &[u8]) -> Result<Self, Error> {
+         if (width * height) as usize != pixels.len() {
+             return Err(Error::UnsupportedImageType);
+@@ -75,3 +220,98 @@
+         }
+     }
+ }
++
++
++#[cfg(test)]
++mod tests {
++    use super::{AvifImage, HdrTransfer};
++    use crate::Error;
++    use libavif_sys as sys;
++
++    #[test]
++    fn rejects_invalid_dimensions_lengths_and_depth_before_allocation() {
++        assert!(matches!(
++            AvifImage::from_yuv444_10(0, 1, &[], None, HdrTransfer::Sdr, None),
++            Err(Error::UnsupportedImageType)
++        ));
++        assert!(matches!(
++            AvifImage::from_yuv444_10(2, 1, &[[0, 0, 0]], None, HdrTransfer::Sdr, None),
++            Err(Error::UnsupportedImageType)
++        ));
++        assert!(matches!(
++            AvifImage::from_yuv444_10(1, 1, &[[0, 0, 0]], Some(&[]), HdrTransfer::Sdr, None),
++            Err(Error::UnsupportedImageType)
++        ));
++        assert!(matches!(
++            AvifImage::from_yuv444_10(1, 1, &[[1024, 0, 0]], None, HdrTransfer::Sdr, None),
++            Err(Error::UnsupportedImageType)
++        ));
++        assert!(matches!(
++            AvifImage::from_yuv444_10(8192, 8192, &[], None, HdrTransfer::Sdr, None),
++            Err(Error::UnsupportedImageType)
++        ));
++    }
++
++    #[test]
++    fn creates_full_range_unassociated_pq_yuv444_with_exif() {
++        let samples = [[1023, 512, 1], [7, 8, 9]];
++        let alpha = [0, 1023];
++        let exif = [0xff, 0xd8, 0xff];
++        let image = AvifImage::from_yuv444_10(
++            2,
++            1,
++            &samples,
++            Some(&alpha),
++            HdrTransfer::Pq {
++                max_cll: 1000,
++                max_fall: 400,
++            },
++            Some(&exif),
++        )
++        .expect("valid sample image");
++
++        assert_eq!((image.width(), image.height()), (2, 1));
++        unsafe {
++            let raw = &*image.image;
++            assert_eq!(raw.depth, 10);
++            assert_eq!(raw.yuvFormat, sys::AVIF_PIXEL_FORMAT_YUV444);
++            assert_eq!(raw.yuvRange, sys::AVIF_RANGE_FULL);
++            assert_eq!(raw.transferCharacteristics, sys::AVIF_TRANSFER_CHARACTERISTICS_PQ as u16);
++            assert_eq!(raw.colorPrimaries, sys::AVIF_COLOR_PRIMARIES_BT2020 as u16);
++            assert_eq!(raw.matrixCoefficients, sys::AVIF_MATRIX_COEFFICIENTS_BT2020_NCL as u16);
++            assert_eq!(raw.clli.maxCLL, 1000);
++            assert_eq!(raw.clli.maxPALL, 400);
++            assert_eq!(raw.alphaPremultiplied, sys::AVIF_FALSE as i32);
++            assert_eq!(raw.yuvRowBytes, [4, 4, 4]);
++            assert_eq!(raw.alphaRowBytes, 4);
++            assert_eq!(*(raw.yuvPlanes[0].cast::<u16>()), 1023);
++            assert_eq!(*(raw.yuvPlanes[1].cast::<u16>()), 512);
++            assert_eq!(*(raw.yuvPlanes[2].cast::<u16>()), 1);
++            assert_eq!(*(raw.alphaPlane.cast::<u16>()), 0);
++            assert_eq!(raw.exif.size, exif.len());
++            assert_eq!(std::slice::from_raw_parts(raw.exif.data, raw.exif.size), &exif);
++        }
++    }
++
++    #[test]
++    fn maps_sdr_and_hlg_color_metadata() {
++        let samples = [[0, 512, 512]];
++        let sdr = AvifImage::from_yuv444_10(1, 1, &samples, None, HdrTransfer::Sdr, None)
++            .expect("valid SDR sample");
++        unsafe {
++            let raw = &*sdr.image;
++            assert_eq!(raw.colorPrimaries, sys::AVIF_COLOR_PRIMARIES_BT709 as u16);
++            assert_eq!(raw.transferCharacteristics, sys::AVIF_TRANSFER_CHARACTERISTICS_SRGB as u16);
++            assert_eq!(raw.matrixCoefficients, sys::AVIF_MATRIX_COEFFICIENTS_BT601 as u16);
++        }
++
++        let hlg = AvifImage::from_yuv444_10(1, 1, &samples, None, HdrTransfer::Hlg, None)
++            .expect("valid HLG sample");
++        unsafe {
++            let raw = &*hlg.image;
++            assert_eq!(raw.colorPrimaries, sys::AVIF_COLOR_PRIMARIES_BT2020 as u16);
++            assert_eq!(raw.transferCharacteristics, sys::AVIF_TRANSFER_CHARACTERISTICS_HLG as u16);
++            assert_eq!(raw.matrixCoefficients, sys::AVIF_MATRIX_COEFFICIENTS_BT2020_NCL as u16);
++        }
++    }
++}
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -5,7 +5,7 @@
+ pub use self::error::Error;
+ pub use self::flags::AddImageFlags;
+ pub use self::format::YuvFormat;
+-pub use self::image::AvifImage;
++pub use self::image::{AvifImage, HdrTransfer};
+ pub use self::rgb::RgbPixels;
+ use libavif_sys as sys;
+ 

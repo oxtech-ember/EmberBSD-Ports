@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,7 @@
+ default-features = false
+ 
+ [dependencies.syn]
+-version = "2"
++version = "3.0.10"
+ features = [
+     "clone-impls",
+     "full",

@@ -1,0 +1,101 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- vendor/krilla/Cargo.toml
++++ vendor/krilla/Cargo.toml
+@@ -74,7 +74,7 @@
+ path = "examples/stream_builder.rs"
+ 
+ [dependencies.base64]
+-version = "0.22.1"
++version = "0.23.1"
+ 
+ [dependencies.bumpalo]
+ version = "3.16.0"
+@@ -94,7 +94,7 @@
+ optional = true
+ 
+ [dependencies.hayro-write]
+-version = "0.7.0"
++version = "0.11.0"
+ optional = true
+ 
+ [dependencies.image-webp]
+@@ -102,14 +102,14 @@
+ optional = true
+ 
+ [dependencies.imagesize]
+-version = "0.14.0"
++version = "0.15.0"
+ optional = true
+ 
+ [dependencies.indexmap]
+ version = "2.10.0"
+ 
+ [dependencies.pdf-writer]
+-version = "0.15.0"
++version = "0.16.0"
+ 
+ [dependencies.png]
+ version = "0.18.1"
+@@ -130,7 +130,7 @@
+ version = "1.0.1"
+ 
+ [dependencies.skrifa]
+-version = "0.42.0"
++version = "0.50.0"
+ 
+ [dependencies.smallvec]
+ version = "1.15.1"
+--- vendor/krilla/src/pdf.rs
++++ vendor/krilla/src/pdf.rs
+@@ -225,11 +225,11 @@
+                     ));
+                 }
+ 
+-                let extracted = hayro_write::extract(
++                let extracted = hayro_write::extract_with_group(
+                     pdf,
+                     Box::new(|| new_ref.bump()),
+                     chunk_settings,
+-                    |group| {
++                    Some(&mut |group| {
+                         if xobject_group_color_space.is_none() {
+                             // Inherit the blending space of the page group.
+                         } else if let Some(local_group_color_space_ref) = assigned_cs_ref {
+@@ -241,7 +241,7 @@
+                             // the device RGB color space.
+                             group.color_space().device_rgb();
+                         }
+-                    },
++                    }),
+                     &info.queries,
+                 );
+                 let result = convert_extraction_result(extracted, &doc, first_location.as_ref())?;
+--- vendor/krilla/src/text/glyph/svg.rs
++++ vendor/krilla/src/text/glyph/svg.rs
+@@ -8,8 +8,9 @@
+ pub(crate) fn has_svg_data(font: &Font, glyph: GlyphId) -> bool {
+     font.font_ref()
+         .svg()
+-        .map(|svg_table| svg_table.glyph_data(glyph.to_skrifa()).is_ok())
+-        .is_ok()
++        .ok()
++        .and_then(|svg_table| svg_table.glyph_data(glyph.to_skrifa()))
++        .is_some()
+ }
+ 
+ /// Draw an SVG-based glyph on a surface.
+@@ -19,11 +20,8 @@
+     glyph: GlyphId,
+     surface: &mut Surface,
+ ) -> Option<()> {
+-    let svg_data = font
+-        .font_ref()
+-        .svg()
+-        .and_then(|svg_table| svg_table.glyph_data(glyph.to_skrifa()))
+-        .ok()??;
++    let svg_table = font.font_ref().svg().ok()?;
++    let svg_data = svg_table.glyph_data(glyph.to_skrifa())?;
+ 
+     let upem = font.units_per_em();
+ 

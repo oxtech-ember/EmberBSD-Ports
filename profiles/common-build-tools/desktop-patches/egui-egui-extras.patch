@@ -1,0 +1,123 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/egui_extras/src/image.rs
++++ crates/egui_extras/src/image.rs
+@@ -60,7 +60,7 @@
+ #[cfg(feature = "svg")]
+ pub fn load_svg_bytes(
+     svg_bytes: &[u8],
+-    options: &resvg::usvg::Options<'_>,
++    options: &resvg::usvg::Options,
+ ) -> Result<egui::ColorImage, String> {
+     load_svg_bytes_with_size(svg_bytes, Default::default(), options)
+ }
+@@ -75,7 +75,22 @@
+ pub fn load_svg_bytes_with_size(
+     svg_bytes: &[u8],
+     size_hint: SizeHint,
+-    options: &resvg::usvg::Options<'_>,
++    options: &resvg::usvg::Options,
++) -> Result<egui::ColorImage, String> {
++    load_svg_bytes_with_size_and_resolvers(
++        svg_bytes,
++        size_hint,
++        options,
++        &resvg::usvg::Resolvers::default(),
++    )
++}
++
++#[cfg(feature = "svg")]
++pub(crate) fn load_svg_bytes_with_size_and_resolvers(
++    svg_bytes: &[u8],
++    size_hint: SizeHint,
++    options: &resvg::usvg::Options,
++    resolvers: &resvg::usvg::Resolvers<'_>,
+ ) -> Result<egui::ColorImage, String> {
+     use egui::Vec2;
+     use resvg::{
+@@ -85,7 +100,7 @@
+ 
+     profiling::function_scope!();
+ 
+-    let rtree = Tree::from_data(svg_bytes, options).map_err(|err| err.to_string())?;
++    let rtree = Tree::from_data(svg_bytes, options, resolvers).map_err(|err| err.to_string())?;
+ 
+     let source_size = Vec2::new(rtree.size().width(), rtree.size().height());
+ 
+--- crates/egui_extras/src/loaders/svg_loader.rs
++++ crates/egui_extras/src/loaders/svg_loader.rs
+@@ -17,7 +17,9 @@
+ struct State {
+     pass_index: u64,
+     cache: HashMap<String, HashMap<SizeHint, Entry>>,
+-    options: resvg::usvg::Options<'static>,
++    options: resvg::usvg::Options,
++    #[cfg(feature = "svg_text")]
++    font_resolver: resvg::usvg::FontdbResolver,
+ }
+ 
+ pub struct SvgLoader {
+@@ -34,18 +36,15 @@
+ 
+ impl Default for SvgLoader {
+     fn default() -> Self {
+-        // opt is mutated when `svg_text` feature flag is enabled
+-        #[allow(clippy::allow_attributes, unused_mut)]
+-        let mut options = resvg::usvg::Options::default();
+-
+-        #[cfg(feature = "svg_text")]
+-        options.fontdb_mut().load_system_fonts();
++        let options = resvg::usvg::Options::default();
+ 
+         Self {
+             state: Mutex::new(State {
+                 pass_index: 0,
+                 cache: HashMap::default(),
+                 options,
++                #[cfg(feature = "svg_text")]
++                font_resolver: resvg::usvg::FontdbResolver::system(),
+             }),
+         }
+     }
+@@ -66,6 +65,8 @@
+             pass_index,
+             cache,
+             options,
++            #[cfg(feature = "svg_text")]
++            font_resolver,
+         } = &mut *state;
+ 
+         let bucket = cache.entry(uri.to_owned()).or_default();
+@@ -81,7 +82,19 @@
+             match ctx.try_load_bytes(uri) {
+                 Ok(BytesPoll::Ready { bytes, .. }) => {
+                     log::trace!("Started loading {uri:?}");
+-                    let result = crate::image::load_svg_bytes_with_size(&bytes, size_hint, options)
++                    #[cfg(feature = "svg_text")]
++                    let resolvers = resvg::usvg::Resolvers {
++                        font: font_resolver,
++                        ..resvg::usvg::Resolvers::default()
++                    };
++                    #[cfg(not(feature = "svg_text"))]
++                    let resolvers = resvg::usvg::Resolvers::default();
++                    let result = crate::image::load_svg_bytes_with_size_and_resolvers(
++                        &bytes,
++                        size_hint,
++                        options,
++                        &resolvers,
++                    )
+                         .map(Arc::new);
+ 
+                     log::trace!("Finished loading {uri:?}");
+--- crates/egui_extras/src/svg_glyph.rs
++++ crates/egui_extras/src/svg_glyph.rs
+@@ -55,7 +55,8 @@
+     /// On invalid SVG.
+     pub fn from_bytes(svg_bytes: &[u8]) -> Result<Self, String> {
+         let options = resvg::usvg::Options::default();
+-        let tree = Tree::from_data(svg_bytes, &options).map_err(|err| err.to_string())?;
++        let tree = Tree::from_data(svg_bytes, &options, &resvg::usvg::Resolvers::default())
++            .map_err(|err| err.to_string())?;
+         Ok(Self::from_tree(tree))
+     }
+ 

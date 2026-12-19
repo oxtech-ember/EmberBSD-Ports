@@ -3,7 +3,7 @@
 
 DISTNAME=	OpenCADStudio-2026.51
 PKGNAME=	opencadstudio-2026.51.0
-PKGREVISION=	7
+PKGREVISION=	8
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITHUB:=HakanSeven12/}
 GITHUB_PROJECT=	OpenCADStudio
@@ -85,6 +85,13 @@ BUILDLINK_API_DEPENDS.meshoptimizer+= meshoptimizer>=1.3nb1
 .include "../../graphics/meshoptimizer/buildlink3.mk"
 .include "../../lang/libcxx/buildlink3.mk"
 .include "../../security/aws-lc/buildlink3.mk"
+DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} opencadstudio-dependencies
+DESKTOP_SOURCE_PATCHES+=	acadrust-* acadrust-deps
+DESKTOP_SOURCE_PATCHES+=	cryoglyph-* cryoglyph-deps
+DESKTOP_SOURCE_PATCHES+=	iced-* iced-deps-tiny-skia-wgpu
+DESKTOP_SOURCE_PATCHES+=	ifccad-* ifccad-deps
+DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps-opencadstudio
+
 .include "../../lang/rust/emberbsd-cargo-desktop.mk"
 
 ember-cargo-configure: opencad-mimalloc

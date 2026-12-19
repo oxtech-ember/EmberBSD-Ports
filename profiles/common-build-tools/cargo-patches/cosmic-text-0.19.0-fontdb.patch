@@ -1,6 +1,6 @@
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -126,7 +126,7 @@
+@@ -126,11 +126,11 @@
  optional = true
  
  [dependencies.fontdb]
@@ -9,3 +9,206 @@
  default-features = false
  
  [dependencies.harfrust]
+-version = "0.5.0"
++version = "0.16.2"
+ default-features = false
+ 
+ [dependencies.hashbrown]
+@@ -164,7 +164,7 @@
+ version = "1.2.2"
+ 
+ [dependencies.skrifa]
+-version = "0.40.0"
++version = "0.50.0"
+ default-features = false
+ 
+ [dependencies.smol_str]
+--- a/src/font/mod.rs
++++ b/src/font/mod.rs
+@@ -1,8 +1,8 @@
+ // SPDX-License-Identifier: MIT OR Apache-2.0
+ 
+-use harfrust::Shaper;
++use harfrust::ShaperFont;
+ use linebender_resource_handle::{Blob, FontData};
+-use skrifa::raw::{ReadError, TableProvider as _};
++use skrifa::raw::TableProvider as _;
+ use skrifa::{metrics::Metrics, prelude::*};
+ // re-export skrifa
+ pub use skrifa;
+@@ -16,29 +16,12 @@
+ #[cfg(not(feature = "std"))]
+ use alloc::vec::Vec;
+ use fontdb::Style;
+-use self_cell::self_cell;
+ 
+ pub mod fallback;
+ pub use fallback::{Fallback, PlatformFallback};
+ 
+ pub use self::system::*;
+ mod system;
+-
+-struct OwnedFaceData {
+-    data: Arc<dyn AsRef<[u8]> + Send + Sync>,
+-    shaper_data: harfrust::ShaperData,
+-    shaper_instance: harfrust::ShaperInstance,
+-    metrics: Metrics,
+-}
+-
+-self_cell!(
+-    struct OwnedFace {
+-        owner: OwnedFaceData,
+-
+-        #[covariant]
+-        dependent: Shaper,
+-    }
+-);
+ 
+ struct FontMonospaceFallback {
+     monospace_em_width: Option<f32>,
+@@ -50,7 +33,8 @@
+ pub struct Font {
+     #[cfg(feature = "swash")]
+     swash: (u32, swash::CacheKey),
+-    harfrust: OwnedFace,
++    harfrust: harfrust::Font,
++    metrics: Metrics,
+     data: FontData,
+     id: fontdb::ID,
+     monospace_fallback: Option<FontMonospaceFallback>,
+@@ -90,16 +74,12 @@
+         self.data.data.data()
+     }
+ 
+-    pub fn shaper(&self) -> &harfrust::Shaper<'_> {
+-        self.harfrust.borrow_dependent()
+-    }
+-
+-    pub(crate) fn shaper_instance(&self) -> &harfrust::ShaperInstance {
+-        &self.harfrust.borrow_owner().shaper_instance
++    pub(crate) fn shaper_font(&self) -> ShaperFont<'_, 'static> {
++        ShaperFont::new(&self.harfrust)
+     }
+ 
+     pub fn metrics(&self) -> &Metrics {
+-        &self.harfrust.borrow_owner().metrics
++        &self.metrics
+     }
+ 
+     #[cfg(feature = "peniko")]
+@@ -197,12 +177,10 @@
+             None
+         };
+ 
+-        let (shaper_instance, shaper_data) = {
+-            (
+-                harfrust::ShaperInstance::from_coords(&font_ref, location.coords().iter().copied()),
+-                harfrust::ShaperData::new(&font_ref),
+-            )
+-        };
++        let shaper_font = harfrust::Font::new(Arc::clone(&data), info.index)?
++            .instance_builder()
++            .variations([(harfrust::Tag::new(b"wght"), weight.0 as f32)])
++            .build();
+ 
+         Some(Self {
+             id: info.id,
+@@ -212,28 +190,8 @@
+                 let swash = swash::FontRef::from_index((*data).as_ref(), info.index as usize)?;
+                 (swash.offset, swash.key)
+             },
+-            harfrust: OwnedFace::try_new(
+-                OwnedFaceData {
+-                    data: Arc::clone(&data),
+-                    shaper_data,
+-                    shaper_instance,
+-                    metrics,
+-                },
+-                |OwnedFaceData {
+-                     data,
+-                     shaper_data,
+-                     shaper_instance,
+-                     ..
+-                 }| {
+-                    let font_ref = FontRef::from_index((**data).as_ref(), info.index)?;
+-                    let shaper = shaper_data
+-                        .shaper(&font_ref)
+-                        .instance(Some(shaper_instance))
+-                        .build();
+-                    Ok::<_, ReadError>(shaper)
+-                },
+-            )
+-            .ok()?,
++            harfrust: shaper_font,
++            metrics,
+             data: FontData::new(Blob::new(data), info.index),
+             italic_or_oblique: info.style == Style::Italic || info.style == Style::Oblique,
+         })
+--- a/src/shape.rs
++++ b/src/shape.rs
+@@ -91,7 +91,7 @@
+     shape_plan_cache: VecDeque<(fontdb::ID, harfrust::ShapePlan)>,
+ 
+     /// Buffer for holding unicode text.
+-    harfrust_buffer: Option<harfrust::UnicodeBuffer>,
++    harfrust_buffer: Option<harfrust::Buffer>,
+ 
+     /// Temporary buffers for scripts.
+     scripts: Vec<Script>,
+@@ -165,10 +165,10 @@
+     }
+ 
+     let language = buffer.language();
+-    let key = harfrust::ShapePlanKey::new(Some(buffer.script()), buffer.direction())
++    let shaper_font = font.shaper_font();
++    let key = harfrust::ShapePlanKey::new(&shaper_font, buffer.script(), buffer.direction())
+         .features(&rb_font_features)
+-        .instance(Some(font.shaper_instance()))
+-        .language(language.as_ref());
++        .language(language);
+ 
+     let shape_plan = match scratch
+         .shape_plan_cache
+@@ -178,10 +178,10 @@
+         Some((_font_id, plan)) => plan,
+         None => {
+             let plan = harfrust::ShapePlan::new(
+-                font.shaper(),
++                &shaper_font,
+                 buffer.direction(),
+-                Some(buffer.script()),
+-                buffer.language().as_ref(),
++                buffer.script(),
++                buffer.language(),
+                 &rb_font_features,
+             );
+             if scratch.shape_plan_cache.len() >= NUM_SHAPE_PLANS {
+@@ -196,9 +196,15 @@
+         }
+     };
+ 
+-    let glyph_buffer = font
+-        .shaper()
+-        .shape_with_plan(shape_plan, buffer, &rb_font_features);
++    let mut glyph_buffer = buffer;
++    harfrust::shape(
++        &shaper_font,
++        &mut glyph_buffer,
++        harfrust::ShapeOptions::new()
++            .plan(Some(shape_plan))
++            .features(&rb_font_features),
++    )
++    .expect("configured font and segment properties must shape");
+     let glyph_infos = glyph_buffer.glyph_infos();
+     let glyph_positions = glyph_buffer.glyph_positions();
+ 
+@@ -266,7 +272,8 @@
+     }
+ 
+     // Restore the buffer to save an allocation.
+-    scratch.harfrust_buffer = Some(glyph_buffer.clear());
++    glyph_buffer.clear();
++    scratch.harfrust_buffer = Some(glyph_buffer);
+ 
+     missing
+ }

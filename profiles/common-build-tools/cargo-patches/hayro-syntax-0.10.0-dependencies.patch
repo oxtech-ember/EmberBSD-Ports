@@ -1,3 +1,7 @@
+Port the Craft PDF reader extensions to the shared Hayro release.
+Origin: storytold/craft-libs, a4363336e19f4bdace98c2a4ea05e420e02ebe1c, vendor/hayro-syntax.
+Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
+
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -85,7 +85,7 @@
@@ -9,3 +13,2004 @@
  features = ["with-alloc"]
  default-features = false
  
+--- /dev/null
++++ b/src/cancel.rs
+@@ -0,0 +1,72 @@
++use crate::sync::{Arc, Mutex, MutexExt};
++use core::fmt;
++
++/// Callback used to request cancellation of a PDF open operation.
++#[derive(Clone)]
++pub struct Cancellation(Arc<dyn Fn() -> bool + Send + Sync>);
++
++impl Cancellation {
++    /// Create a cancellation callback. It is called synchronously by the opening thread.
++    pub fn new(check: impl Fn() -> bool + Send + Sync + 'static) -> Self {
++        Self(Arc::new(check))
++    }
++
++    /// Check whether cancellation has been requested.
++    pub fn requested(&self) -> bool {
++        (self.0)()
++    }
++}
++
++impl fmt::Debug for Cancellation {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.debug_struct("Cancellation").finish_non_exhaustive()
++    }
++}
++
++#[derive(Clone, Debug)]
++pub(crate) struct Control(Arc<Mutex<State>>);
++#[derive(Debug)]
++struct State {
++    callback: Option<Cancellation>,
++    stopped: bool,
++    active: bool,
++}
++
++impl Control {
++    pub(crate) fn new(callback: &Cancellation) -> Self {
++        Self(Arc::new(Mutex::new(State {
++            callback: Some(callback.clone()),
++            stopped: false,
++            active: true,
++        })))
++    }
++    pub(crate) fn check(&self) -> bool {
++        let callback = {
++            let state = self.0.get();
++            if !state.active {
++                return true;
++            }
++            if state.stopped {
++                return false;
++            }
++            state.callback.clone()
++        };
++        let keep_going = !callback.is_some_and(|cb| cb.requested());
++        if !keep_going {
++            self.0.get().stopped = true;
++        }
++        keep_going
++    }
++    pub(crate) fn finish(&self) {
++        let mut state = self.0.get();
++        state.active = false;
++        state.callback = None;
++    }
++}
++
++pub(crate) struct Scope(pub(crate) Control);
++impl Drop for Scope {
++    fn drop(&mut self) {
++        self.0.finish();
++    }
++}
+--- a/src/content/mod.rs
++++ b/src/content/mod.rs
+@@ -106,14 +106,18 @@
+     /// Return the next instruction.
+     #[allow(clippy::should_implement_trait)]
+     pub fn next(&mut self) -> Option<Instruction<'_, 'a>> {
++        self.next_with_offset().map(|(op, _)| op)
++    }
++
++    fn next_with_offset(&mut self) -> Option<(Instruction<'_, 'a>, usize)> {
+         self.stack.clear();
+ 
+         let operator = read_instruction(&mut self.reader, &mut self.stack)?;
+         self.operator = Some(operator);
+-        Some(Instruction {
++        Some((Instruction {
+             operands: &self.stack,
+             operator: self.operator.as_ref().unwrap(),
+-        })
++        }, self.reader.offset()))
+     }
+ }
+ 
+@@ -342,6 +346,9 @@
+ #[derive(Clone)]
+ pub struct TypedIter<'a> {
+     untyped: UntypedIter<'a>,
++    committed: usize,
++    remaining: Option<usize>,
++    more: bool,
+ }
+ 
+ impl<'a> TypedIter<'a> {
+@@ -349,19 +356,37 @@
+     pub fn new(data: &'a [u8]) -> Self {
+         Self {
+             untyped: UntypedIter::new(data),
++            committed: 0,
++            remaining: None,
++            more: false,
+         }
+     }
+ 
+     pub(crate) fn from_untyped(untyped: UntypedIter<'a>) -> Self {
+-        Self { untyped }
+-    }
++        Self { untyped, committed: 0, remaining: None, more: false }
++    }
++
++    /// Parse a window that may end within an operand, operator or inline image.
++    pub fn new_window(data: &'a [u8], complete: bool) -> Self {
++        Self { remaining: (!complete).then_some(data.len()), ..Self::new(data) }
++    }
++
++    /// Request the undecided suffix again, with more bytes.
++    pub fn needs_more(&self) -> bool { self.more }
++
++    /// Return the byte offset after the last successfully parsed typed instruction.
++    pub fn committed(&self) -> usize { self.committed }
+ 
+     /// Return the next typed instruction.
+     #[allow(clippy::should_implement_trait)]
+     pub fn next(&mut self) -> Option<TypedInstruction<'_, 'a>> {
+-        let op = self.untyped.next()?;
++        self.more = self.remaining.is_some();
++        let (op, offset) = self.untyped.next_with_offset()?;
++        // The last token can grow, including EI at the end of a window.
++        if self.remaining.is_some_and(|end| offset >= end) { return None; }
++        self.more = false;
+         // TODO: Explore whether dispatching can be made more efficient.
+-        match TypedInstruction::dispatch(&op) {
++        let result = match TypedInstruction::dispatch(&op) {
+             Some(op) => Some(op),
+             // Abort on invalid path operators to avoid drawing garbage, and skip other operators.
+             None => {
+@@ -381,7 +406,9 @@
+                     Some(TypedInstruction::Fallback(op.operator))
+                 }
+             }
+-        }
++        };
++        if result.is_some() { self.committed = offset; }
++        result
+     }
+ }
+ 
+--- a/src/filter/ascii_85.rs
++++ b/src/filter/ascii_85.rs
+@@ -3,12 +3,17 @@
+ use alloc::vec::Vec;
+ 
+ pub(crate) fn decode(data: &[u8]) -> Option<Vec<u8>> {
++    decode_within(data, usize::MAX, None)
++}
++
++pub(crate) fn decode_within(data: &[u8], max_output: usize, control: Option<&crate::cancel::Control>) -> Option<Vec<u8>> {
+     const POW_85: [u32; 5] = [52200625, 614125, 7225, 85, 1];
+ 
+     let mut reader = Reader::new(data);
+ 
+     let mut read_byte = || -> Option<u8> {
+         loop {
++            if control.is_some_and(|c| !c.check()) { return None; }
+             let b = reader.read_byte()?;
+ 
+             if !is_white_space_character(b) {
+@@ -47,15 +52,17 @@
+             .checked_add(digits[3].checked_mul(POW_85[3])?)?
+             .checked_add(digits[4])?;
+ 
++        if decoded.len().checked_add(output_len)? > max_output { return None; }
+         decoded.extend_from_slice(&value.to_be_bytes()[..output_len]);
+         group.clear();
+         Some(())
+     };
+ 
+-    let mut decoded = Vec::with_capacity(data.len() * 4 / 5);
++    let mut decoded = Vec::with_capacity((data.len() * 4 / 5).min(max_output));
+     let mut group = Vec::with_capacity(5);
+ 
+     loop {
++        if control.is_some_and(|c| !c.check()) { return None; }
+         let Some(b) = read_byte() else {
+             // Be lenient and accept what we have (see PDFBOX-5910).
+             flush_group(&mut group, &mut decoded)?;
+@@ -73,6 +80,7 @@
+             }
+             b'z' => {
+                 flush_group(&mut group, &mut decoded)?;
++                if decoded.len().checked_add(4)? > max_output { return None; }
+                 decoded.extend_from_slice(&[0, 0, 0, 0]);
+             }
+             b'~' => {
+--- a/src/filter/ascii_hex.rs
++++ b/src/filter/ascii_hex.rs
+@@ -5,10 +5,14 @@
+ use alloc::vec::Vec;
+ 
+ pub(crate) fn decode(data: &[u8]) -> Option<Vec<u8>> {
+-    decode_into(data)
++    decode_into_within(data, usize::MAX, None)
+ }
+ 
+ pub(crate) fn decode_into<B: ByteBuf>(data: &[u8]) -> Option<B> {
++    decode_into_within(data, usize::MAX, None)
++}
++
++pub(crate) fn decode_into_within<B: ByteBuf>(data: &[u8], max_output: usize, control: Option<&crate::cancel::Control>) -> Option<B> {
+     let mut has_whitespace = false;
+     let mut end = data.len();
+ 
+@@ -22,17 +26,23 @@
+     }
+ 
+     let data = &data[..end];
+-    let mut decoded = B::with_capacity(data.len().div_ceil(2));
++    let mut decoded = B::with_capacity(data.len().div_ceil(2).min(max_output));
++    let mut decoded_count = 0usize;
+ 
+     if !has_whitespace {
+         let (chunks, remainder) = data.as_chunks::<2>();
+ 
+         for &[hi, lo] in chunks {
++            if decoded_count.is_multiple_of(64 * 1024) && control.is_some_and(|c| !c.check()) { return None; }
++            if decoded_count >= max_output { return None; }
+             decoded.push(decode_hex_digit(hi)? << 4 | decode_hex_digit(lo)?);
++            decoded_count += 1;
+         }
+ 
+         if let [hi] = remainder {
++            if decoded_count >= max_output { return None; }
+             decoded.push(decode_hex_digit(*hi)? << 4);
++            decoded_count += 1;
+         }
+     } else {
+         let mut iter = data.iter().copied();
+@@ -46,12 +56,17 @@
+         };
+ 
+         loop {
++            if decoded_count.is_multiple_of(64 * 1024) && control.is_some_and(|c| !c.check()) { return None; }
+             match (read_byte(), read_byte()) {
+                 (Some(hi), Some(lo)) => {
++                    if decoded_count >= max_output { return None; }
+                     decoded.push(decode_hex_digit(hi)? << 4 | decode_hex_digit(lo)?);
++                    decoded_count += 1;
+                 }
+                 (Some(hi), None) => {
++                    if decoded_count >= max_output { return None; }
+                     decoded.push(decode_hex_digit(hi)? << 4);
++                    decoded_count += 1;
+ 
+                     break;
+                 }
+--- a/src/filter/ccitt.rs
++++ b/src/filter/ccitt.rs
+@@ -12,17 +12,28 @@
+     data: &[u8],
+     params: &Dict<'_>,
+     image_params: &ImageDecodeParams,
++    max_output: usize,
++    max_pixels: u64,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<FilterResult<'static>> {
+     let k = params.get::<i32>(K).unwrap_or(0);
+ 
+-    let columns = params.get::<usize>(COLUMNS).unwrap_or(1728) as u32;
++    let columns_raw = params.get::<usize>(COLUMNS).unwrap_or(1728);
++    if columns_raw == 0 || columns_raw > (1 << 20) as usize { return None; }
++    let columns = columns_raw as u32;
+     // The image height takes precedence over `Rows`.
+     let rows = if image_params.height > 0 {
+         image_params.height
+     } else {
+         params.get::<u32>(ROWS).unwrap_or(0)
+     };
+-    let output_len = (columns as usize).checked_mul(rows as usize)?;
++    let stride = if image_params.is_indexed { (columns as usize).div_ceil(8) } else { columns as usize };
++    let max_rows_by_bytes = max_output.checked_div(stride)?;
++    let max_rows_by_pixels = usize::try_from(max_pixels.checked_div(u64::from(columns))?).ok()?;
++    let max_rows = u32::try_from(max_rows_by_bytes.min(max_rows_by_pixels)).ok()?;
++    if max_rows == 0 { return None; }
++    let rows = if rows == 0 { max_rows } else { rows.min(max_rows) };
++    let output_len = stride.checked_mul(rows as usize)?;
+ 
+     let settings = DecodeSettings {
+         columns,
+@@ -38,6 +49,9 @@
+             EncodingMode::Group3_2D
+         },
+         strict: false,
++        #[cfg(feature = "std")]
++        cancel: control.cloned().map(|c| hayro_ccitt::CancelHandle::new(move || !c.check())),
++        #[cfg(not(feature = "std"))]
+         cancel: None,
+     };
+     let white: u8 = if params.get::<bool>(BLACK_IS_1).unwrap_or(false) {
+@@ -167,7 +181,7 @@
+             color_space: Some(ImageColorSpace::Gray),
+             bits_per_component: bpc,
+             width: columns,
+-            height: if rows == 0 { decoded_rows } else { rows },
++        height: if decoded_rows < rows { decoded_rows } else { rows },
+         }),
+     })
+ }
+@@ -218,7 +232,7 @@
+     fn issue1258() {
+         let params = Dict::from_bytes(b"<< /K 0 /Columns 8 /Rows 1 >>").unwrap();
+ 
+-        let decoded = decode(&[0x35, 0x14], &params, &ImageDecodeParams::default()).unwrap();
++        let decoded = decode(&[0x35, 0x14], &params, &ImageDecodeParams::default(), 4096, 4096, None).unwrap();
+ 
+         assert_eq!(decoded.data.as_ref(), &[0; 8]);
+         assert_eq!(decoded.image_data.unwrap().height, 1);
+@@ -228,7 +242,7 @@
+     fn unknown_rows() {
+         let params = Dict::from_bytes(b"<< /K 0 /Columns 8 >>").unwrap();
+ 
+-        let decoded = decode(&[0x35, 0x14], &params, &ImageDecodeParams::default()).unwrap();
++        let decoded = decode(&[0x35, 0x14], &params, &ImageDecodeParams::default(), 4096, 4096, None).unwrap();
+         assert_eq!(decoded.data.as_ref(), &[0; 8]);
+         assert_eq!(decoded.image_data.unwrap().height, 1);
+ 
+@@ -236,7 +250,7 @@
+             is_indexed: true,
+             ..Default::default()
+         };
+-        let decoded = decode(&[0x35, 0x14], &params, &image_params).unwrap();
++        let decoded = decode(&[0x35, 0x14], &params, &image_params, 4096, 4096, None).unwrap();
+         assert_eq!(decoded.data.as_ref(), &[0]);
+         assert_eq!(decoded.image_data.unwrap().height, 1);
+     }
+--- a/src/filter/dct.rs
++++ b/src/filter/dct.rs
+@@ -12,7 +12,11 @@
+     data: &[u8],
+     params: &Dict<'_>,
+     image_params: &ImageDecodeParams,
++    max_output: usize,
++    max_pixels: u64,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<FilterResult<'static>> {
++    if control.is_some_and(|c| !c.check()) { return None; }
+     if image_params.width > u16::MAX as u32 || image_params.height > u16::MAX as u32 {
+         return None;
+     }
+@@ -25,6 +29,10 @@
+         .set_max_height(u16::MAX as usize);
+     let mut decoder = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(&*data), options);
+     decoder.decode_headers().ok()?;
++    let (width, height) = decoder.dimensions()?;
++    let pixels = (width as u64).checked_mul(height as u64)?;
++    let components = decoder.info()?.components as u64;
++    if pixels > max_pixels || pixels.checked_mul(components)? > max_output as u64 { return None; }
+ 
+     let color_transform = params.get::<u8>(COLOR_TRANSFORM);
+     let input_color_space = decoder.input_colorspace().unwrap();
+@@ -58,6 +66,7 @@
+ 
+     decoder.set_options(DecoderOptions::default().jpeg_set_out_colorspace(out_colorspace));
+     let mut decoded = decoder.decode().ok()?;
++    if control.is_some_and(|c| !c.check()) { return None; }
+ 
+     if out_colorspace == ColorSpace::YCCK {
+         // See <https://github.com/mozilla/pdf.js/blob/69595a29192b7704733404a42a2ebb537601117b/src/core/jpg.js#L1331>
+--- a/src/filter/jbig2.rs
++++ b/src/filter/jbig2.rs
+@@ -5,21 +5,63 @@
+ use alloc::borrow::Cow;
+ use alloc::vec::Vec;
+ 
++#[cfg(feature = "std")]
++std::thread_local! {
++    static PAGE: core::cell::RefCell<Option<hayro_jbig2::DecodeSettings>> =
++        const { core::cell::RefCell::new(None) };
++}
++
++/// Share a work limit across the JBIG2 images of a synchronous page render.
++/// Restore the outer page when a callback renders a different document.
++#[cfg(feature = "std")]
++pub fn with_page_decode_budget<R>(
++    work: u64,
++    cancelled: Option<crate::cancel::Cancellation>,
++    render: impl FnOnce() -> R,
++) -> R {
++    struct Restore(Option<hayro_jbig2::DecodeSettings>);
++    impl Drop for Restore {
++        fn drop(&mut self) {
++            PAGE.set(self.0.take());
++        }
++    }
++    let mut settings = hayro_jbig2::DecodeSettings::default().with_work_limit(Some(work));
++    settings.cancel = cancelled.map(|c| hayro_jbig2::CancelHandle::new(move || c.requested()));
++    let _restore = Restore(PAGE.replace(Some(settings)));
++    render()
++}
++
+ pub(crate) fn decode(
+     data: &[u8],
+     params: &Dict<'_>,
+     image_params: &ImageDecodeParams,
++    max_output: usize,
++    max_pixels: u64,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<FilterResult<'static>> {
+     let globals = params
+         .get::<Stream<'_>>(JBIG2_GLOBALS)
+         .and_then(|g| g.decoded_data().ok());
+ 
+-    let settings = hayro_jbig2::DecodeSettings::default();
++    #[cfg(feature = "std")]
++    let page = PAGE.with_borrow(Clone::clone).unwrap_or_default();
++    #[cfg(not(feature = "std"))]
++    let page = hayro_jbig2::DecodeSettings::default();
++    let settings = hayro_jbig2::DecodeSettings {
++        memory_limit: Some(max_output),
++        #[cfg(feature = "std")]
++        cancel: page.cancel.clone().or_else(|| control.cloned().map(|c| hayro_jbig2::CancelHandle::new(move || !c.check()))),
++        #[cfg(not(feature = "std"))]
++        cancel: None,
++        ..page
++    };
+     let globals = globals
+         .map(|globals| hayro_jbig2::Globals::new(&globals, &settings))
+         .transpose()
+         .ok()?;
+     let page = hayro_jbig2::Page::new_embedded(data, globals.as_ref(), &settings).ok()?;
++    let pixels = u64::from(page.width()).checked_mul(u64::from(page.height()))?;
++    if pixels > max_pixels || pixels.div_ceil(8) > max_output as u64 { return None; }
+     let bitmap = page.decode().ok()?;
+ 
+     // Expand to 8 bpc unless indexed, for easier RGBA8 conversion.
+--- a/src/filter/jpx.rs
++++ b/src/filter/jpx.rs
+@@ -17,13 +17,16 @@
+     }
+ }
+ 
+-pub(crate) fn decode(data: &[u8], params: &ImageDecodeParams) -> Option<FilterResult<'static>> {
++pub(crate) fn decode(data: &[u8], params: &ImageDecodeParams, max_output: usize, max_pixels: u64, control: Option<&crate::cancel::Control>) -> Option<FilterResult<'static>> {
+     use crate::object::stream::ImageColorSpace;
+ 
+     let settings = DecodeSettings {
+         resolve_palette_indices: false,
+         strict: false,
+         target_resolution: params.target_dimension,
++        #[cfg(feature = "std")]
++        cancel: control.cloned().map(|c| hayro_jpeg2000::CancelHandle::new(move || !c.check())),
++        #[cfg(not(feature = "std"))]
+         cancel: None,
+     };
+ 
+@@ -35,6 +38,9 @@
+ 
+     let width = image.width();
+     let height = image.height();
++    let pixels = u64::from(width).checked_mul(u64::from(height))?;
++    let channels = u64::from(params.num_components.unwrap_or(4)).saturating_add(u64::from(image.has_alpha()));
++    if pixels > max_pixels || pixels.checked_mul(channels)? > max_output as u64 { return None; }
+     let bpc = if params.is_indexed {
+         image.original_bit_depth()
+     } else {
+--- a/src/filter/lzw_flate.rs
++++ b/src/filter/lzw_flate.rs
+@@ -3,13 +3,19 @@
+     use crate::object::Dict;
+     use alloc::vec::Vec;
+ 
+-    pub(crate) fn decode(data: &[u8], params: &Dict<'_>) -> Option<Vec<u8>> {
++    pub(crate) fn decode(data: &[u8], params: &Dict<'_>, max_output: usize, control: Option<&crate::cancel::Control>) -> Option<Vec<u8>> {
++        if control.is_some_and(|c| !c.check()) { return None; }
+         let data = zlib_body(data).unwrap_or(data);
+         // Broken encoders can refer to data before the start, which should read as zeros.
+-        let decoded = inflate(data, false)
+-            .or_else(|_| inflate(data, true))
++        // One extra byte distinguishes a complete stream from a truncated prefix.
++        let cap = max_output.saturating_add(1);
++        let decoded = inflate(data, false, cap, control)
++            .or_else(|_| inflate(data, true, cap, control))
+             .unwrap_or_else(|partial| partial);
+-        predictor::apply(decoded, params)
++        if decoded.len() > max_output || control.is_some_and(|c| !c.check()) {
++            return None;
++        }
++        predictor::apply(decoded, params).filter(|bytes| bytes.len() <= max_output)
+     }
+ 
+     const WINDOW_SIZE: usize = 32 * 1024;
+@@ -26,7 +32,7 @@
+     }
+ 
+     #[cfg(feature = "unsafe")]
+-    fn inflate(mut data: &[u8], zero_window: bool) -> Result<Vec<u8>, Vec<u8>> {
++    fn inflate(mut data: &[u8], zero_window: bool, max_output: usize, control: Option<&crate::cancel::Control>) -> Result<Vec<u8>, Vec<u8>> {
+         use zlib_rs::{Inflate, InflateFlush, Status};
+ 
+         static ZEROS: [u8; WINDOW_SIZE] = [0; WINDOW_SIZE];
+@@ -41,7 +47,11 @@
+         let initial = data.len().clamp(512, WINDOW_SIZE);
+ 
+         loop {
+-            out.resize((out.len() * 2).max(initial), 0);
++            if control.is_some_and(|c| !c.check()) { return Err(out); }
++            let cap = max_output.max(1);
++            let target = out.len().saturating_mul(2).max(initial).min(cap);
++            if target <= out.len() { out.truncate(written); return Ok(out); }
++            out.resize(target, 0);
+ 
+             let (total_in, total_out) = (inflate.total_in(), inflate.total_out());
+             let result = inflate.decompress(data, &mut out[written..], InflateFlush::Finish);
+@@ -65,7 +75,7 @@
+     }
+ 
+     #[cfg(not(feature = "unsafe"))]
+-    fn inflate(mut data: &[u8], zero_window: bool) -> Result<Vec<u8>, Vec<u8>> {
++    fn inflate(mut data: &[u8], zero_window: bool, max_output: usize, control: Option<&crate::cancel::Control>) -> Result<Vec<u8>, Vec<u8>> {
+         use alloc::boxed::Box;
+         use alloc::vec;
+         use miniz_oxide::inflate::TINFLStatus;
+@@ -79,7 +89,11 @@
+         let initial = data.len().clamp(512, WINDOW_SIZE);
+ 
+         loop {
+-            out.resize((out.len() * 2).max(initial), 0);
++            if control.is_some_and(|c| !c.check()) { out.truncate(written); out.drain(..start); return Err(out); }
++            let cap = start.saturating_add(max_output).max(1);
++            let target = out.len().saturating_mul(2).max(initial).min(cap);
++            if target <= out.len() { out.truncate(written); out.drain(..start); return Ok(out); }
++            out.resize(target, 0);
+ 
+             let (status, consumed, produced) = decompress(
+                 &mut decompressor,
+@@ -112,14 +126,18 @@
+     use alloc::vec;
+     use alloc::vec::Vec;
+ 
+-    pub(crate) fn decode(data: &[u8], params: &Dict<'_>) -> Option<Vec<u8>> {
++    pub(crate) fn decode(data: &[u8], params: &Dict<'_>, max_output: usize, control: Option<&crate::cancel::Control>) -> Option<Vec<u8>> {
++        if control.is_some_and(|c| !c.check()) { return None; }
+         let early_change = params
+             .get::<u8>(EARLY_CHANGE)
+             .map(|e| e != 0)
+             .unwrap_or(true);
+-        let decoded = decode_impl(data, early_change)?;
+-
+-        predictor::apply(decoded, params)
++        let decoded = decode_impl(data, early_change, max_output, control)?;
++
++        if decoded.len() > max_output || control.is_some_and(|c| !c.check()) {
++            return None;
++        }
++        predictor::apply(decoded, params).filter(|bytes| bytes.len() <= max_output)
+     }
+ 
+     const CLEAR_TABLE: usize = 256;
+@@ -127,7 +145,7 @@
+     const MAX_ENTRIES: usize = 4096;
+     const INITIAL_SIZE: u16 = 258;
+ 
+-    fn decode_impl(data: &[u8], early_change: bool) -> Option<Vec<u8>> {
++    fn decode_impl(data: &[u8], early_change: bool, max_output: usize, control: Option<&crate::cancel::Control>) -> Option<Vec<u8>> {
+         let mut table = Table::new(early_change);
+         let mut bit_size = table.code_length();
+         let mut reader = BitReader::new(data);
+@@ -135,6 +153,7 @@
+         let mut prev = None;
+ 
+         loop {
++            if control.is_some_and(|c| !c.check()) { return None; }
+             let next = match reader.read(bit_size) {
+                 Some(code) => code as usize,
+                 None => {
+@@ -157,6 +176,7 @@
+                     if new < table.size() {
+                         let entry = table.get(new)?;
+                         let first_byte = entry[0];
++                        if decoded.len().checked_add(entry.len())? > max_output { return None; }
+                         decoded.extend_from_slice(entry);
+ 
+                         if let Some(prev_code) = prev {
+@@ -168,6 +188,7 @@
+                         let first_byte = prev_entry[0];
+ 
+                         let new_entry = table.register(prev_code, first_byte)?;
++                        if decoded.len().checked_add(new_entry.len())? > max_output { return None; }
+                         decoded.extend_from_slice(new_entry);
+                     } else {
+                         return None;
+@@ -257,7 +278,7 @@
+     #[test]
+     fn decode_lzw() {
+         let input = [0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, 0x85, 0x01];
+-        let decoded = lzw::decode(&input, &Dict::default()).unwrap();
++        let decoded = lzw::decode(&input, &Dict::default(), 4096, None).unwrap();
+ 
+         assert_eq!(decoded, vec![45, 45, 45, 45, 45, 65, 45, 45, 45, 66]);
+     }
+@@ -268,7 +289,7 @@
+             0x78, 0x9c, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x7, 0x0, 0x5, 0x8c, 0x1, 0xf5,
+         ];
+ 
+-        let decoded = flate::decode(&input, &Dict::default()).unwrap();
++        let decoded = flate::decode(&input, &Dict::default(), 4096, None).unwrap();
+         assert_eq!(decoded, b"Hello");
+     }
+ 
+@@ -276,7 +297,22 @@
+     fn decode_flate() {
+         let input = [0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x7, 0x0];
+ 
+-        let decoded = flate::decode(&input, &Dict::default()).unwrap();
++        let decoded = flate::decode(&input, &Dict::default(), 4096, None).unwrap();
+         assert_eq!(decoded, b"Hello");
+     }
++
++    #[test]
++    fn reject_truncated_output_and_cancelled_reads() {
++        let input = [0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x7, 0x0];
++        let params = Dict::default();
++        let stop = crate::cancel::Control::new(&crate::Cancellation::new(|| true));
++        assert!(flate::decode(&input, &params, 0, None).is_none());
++        assert!(flate::decode(&input, &params, 4, None).is_none());
++        assert_eq!(flate::decode(&input, &params, 5, None).unwrap(), b"Hello");
++        assert!(flate::decode(&input, &params, 5, Some(&stop)).is_none());
++        let lzw_input = [0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, 0x85, 0x01];
++        assert!(lzw::decode(&lzw_input, &params, 9, None).is_none());
++        assert_eq!(lzw::decode(&lzw_input, &params, 10, None).unwrap().len(), 10);
++        assert!(lzw::decode(&lzw_input, &params, 10, Some(&stop)).is_none());
++    }
+ }
+--- a/src/filter/mod.rs
++++ b/src/filter/mod.rs
+@@ -6,6 +6,8 @@
+ mod dct;
+ #[cfg(feature = "images")]
+ mod jbig2;
++#[cfg(all(feature = "images", feature = "std"))]
++pub use jbig2::with_page_decode_budget;
+ #[cfg(feature = "images")]
+ mod jpx;
+ mod lzw_flate;
+@@ -65,43 +67,51 @@
+         &self,
+         data: &[u8],
+         params: &Dict<'_>,
++        max_output: usize,
++        max_pixels: u64,
++        control: Option<&crate::cancel::Control>,
+         #[cfg_attr(not(feature = "images"), allow(unused))] image_params: &ImageDecodeParams,
+     ) -> Result<FilterResult<'static>, DecodeFailure> {
+-        match self {
+-            Self::AsciiHexDecode => ascii_hex::decode(data)
++        if control.is_some_and(|c| !c.check()) { return Err(DecodeFailure::StreamDecode); }
++        let result = match self {
++            Self::AsciiHexDecode => ascii_hex::decode_into_within(data, max_output, control)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
+-            Self::Ascii85Decode => ascii_85::decode(data)
++            Self::Ascii85Decode => ascii_85::decode_within(data, max_output, control)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
+-            Self::RunLengthDecode => run_length::decode(data)
++            Self::RunLengthDecode => run_length::decode_within(data, max_output, control)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
+-            Self::LzwDecode => lzw_flate::lzw::decode(data, params)
++            Self::LzwDecode => lzw_flate::lzw::decode(data, params, max_output, control)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
+-            Self::FlateDecode => lzw_flate::flate::decode(data, params)
++            Self::FlateDecode => lzw_flate::flate::decode(data, params, max_output, control)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
+             #[cfg(feature = "images")]
+             Self::DctDecode => {
+-                dct::decode(data, params, image_params).ok_or(DecodeFailure::ImageDecode)
++                dct::decode(data, params, image_params, max_output, max_pixels, control).ok_or(DecodeFailure::ImageDecode)
+             }
+             #[cfg(feature = "images")]
+             Self::CcittFaxDecode => {
+-                ccitt::decode(data, params, image_params).ok_or(DecodeFailure::ImageDecode)
++                ccitt::decode(data, params, image_params, max_output, max_pixels, control).ok_or(DecodeFailure::ImageDecode)
+             }
+             #[cfg(feature = "images")]
+             Self::Jbig2Decode => {
+-                jbig2::decode(data, params, image_params).ok_or(DecodeFailure::ImageDecode)
++                jbig2::decode(data, params, image_params, max_output, max_pixels, control).ok_or(DecodeFailure::ImageDecode)
+             }
+             #[cfg(feature = "images")]
+-            Self::JpxDecode => jpx::decode(data, image_params).ok_or(DecodeFailure::ImageDecode),
++            Self::JpxDecode => jpx::decode(data, image_params, max_output, max_pixels, control).ok_or(DecodeFailure::ImageDecode),
+             #[cfg(not(feature = "images"))]
+             Self::DctDecode | Self::CcittFaxDecode | Self::Jbig2Decode | Self::JpxDecode => {
+                 Err(DecodeFailure::ImageDecode)
+             }
+             _ => Err(DecodeFailure::StreamDecode),
++        }?;
++        if control.is_some_and(|c| !c.check()) || result.data.len() > max_output {
++            return Err(DecodeFailure::StreamDecode);
+         }
++        Ok(result)
+     }
+ }
+--- a/src/filter/run_length.rs
++++ b/src/filter/run_length.rs
+@@ -3,10 +3,15 @@
+ use alloc::vec::Vec;
+ 
+ pub(crate) fn decode(data: &[u8]) -> Option<Vec<u8>> {
++    decode_within(data, usize::MAX, None)
++}
++
++pub(crate) fn decode_within(data: &[u8], max_output: usize, control: Option<&crate::cancel::Control>) -> Option<Vec<u8>> {
+     let mut reader = Reader::new(data);
+     let mut decoded = vec![];
+ 
+     loop {
++        if control.is_some_and(|c| !c.check()) { return None; }
+         let length = reader.read_byte()?;
+ 
+         match length {
+@@ -17,11 +22,13 @@
+                     break;
+                 };
+ 
++                if decoded.len().checked_add(bytes.len())? > max_output { return None; }
+                 decoded.extend(bytes);
+             }
+             _ => {
+                 let length = 257 - length as usize;
+                 let byte = reader.read_byte()?;
++                if decoded.len().checked_add(length)? > max_output { return None; }
+                 decoded.reserve(length);
+                 decoded.resize(decoded.len() + length, byte);
+             }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -79,6 +79,7 @@
+ pub(crate) mod sync;
+ 
+ mod data;
++mod cancel;
+ pub(crate) mod filter;
+ pub(crate) mod pdf;
+ pub(crate) mod trivia;
+@@ -103,3 +104,4 @@
+ pub use data::PdfData;
+ pub use filter::*;
+ pub use pdf::*;
++pub use cancel::Cancellation;
+--- a/src/object/stream.rs
++++ b/src/object/stream.rs
+@@ -156,8 +156,17 @@
+             .map(|r| r.data)
+     }
+ 
++    /// Decode this stream while limiting each completed filter stage to `max_bytes`.
++    pub fn decoded_within(&self, max_bytes: usize) -> Result<Cow<'a, [u8]>, DecodeFailure> {
++        self.decoded_image_within(&ImageDecodeParams::default(), max_bytes).map(|r| r.data)
++    }
++
+     /// Return the decoded data of a stream that doesn't use an image filter.
+     pub fn decoded_data(&self) -> Result<Cow<'a, [u8]>, DecodeFailure> {
++        self.content_within(self.dict.ctx().xref().decode_limits().max_decoded_stream())
++    }
++
++    pub(crate) fn content_within(&self, max_bytes: usize) -> Result<Cow<'a, [u8]>, DecodeFailure> {
+         if self.filters().iter().any(|filter| {
+             matches!(
+                 filter,
+@@ -170,7 +179,7 @@
+             return Err(DecodeFailure::ImageDecode);
+         }
+ 
+-        self.decoded()
++        self.decoded_within(max_bytes)
+     }
+ 
+     /// Return the decoded data of the stream, with image metadata if available.
+@@ -178,6 +187,10 @@
+         &self,
+         image_params: &ImageDecodeParams,
+     ) -> Result<FilterResult<'a>, DecodeFailure> {
++        self.decoded_image_within(image_params, self.dict.ctx().xref().decode_limits().max_decoded_stream())
++    }
++
++    fn decoded_image_within(&self, image_params: &ImageDecodeParams, max_bytes: usize) -> Result<FilterResult<'a>, DecodeFailure> {
+         if matches!(
+             self.dict.get::<Object<'_>>(F),
+             Some(Object::String(_) | Object::Dict(_))
+@@ -187,8 +200,18 @@
+ 
+         let data = self.raw_data();
+         let filters_and_params = self.filters_and_params();
++        let limits = self.dict.ctx().xref().decode_limits();
++        let pixels = u64::from(image_params.width).saturating_mul(u64::from(image_params.height));
++        let image_stream = filters_and_params.filters.iter().any(|f| matches!(f, Filter::DctDecode | Filter::JpxDecode | Filter::Jbig2Decode | Filter::CcittFaxDecode));
++        if image_stream && image_params.width != 0 && image_params.height != 0 && pixels > limits.max_image_pixels() {
++            return Err(DecodeFailure::ImageDecode);
++        }
+ 
+         let mut current: Option<FilterResult<'a>> = None;
++        let ctx = self.dict.ctx();
++        let xref = ctx.xref();
++        let max_decoded_stream = max_bytes.min(xref.decode_limits().max_decoded_stream());
++        let control = xref.control();
+ 
+         for (i, (filter, params)) in filters_and_params
+             .filters
+@@ -200,11 +223,25 @@
+                 continue;
+             }
+ 
++            let output_limit = if i + 1 == filters_and_params.filters.len() && image_stream && image_params.width != 0 && image_params.height != 0 {
++                let sample_bytes = u64::from(image_params.width)
++                    .saturating_mul(u64::from(image_params.num_components.unwrap_or(4)))
++                    .saturating_mul(u64::from(image_params.bpc.unwrap_or(8))).div_ceil(8)
++                    .saturating_mul(u64::from(image_params.height));
++                usize::try_from(sample_bytes.saturating_mul(2).min(limits.max_decoded_image())).unwrap_or(max_decoded_stream)
++            } else { max_decoded_stream };
+             let new = filter.apply(
+                 current.as_ref().map(|c| c.data.as_ref()).unwrap_or(&data),
+                 params,
++                output_limit,
++                limits.max_image_pixels(),
++                control.as_ref(),
+                 image_params,
+             )?;
++            // Enforce the selected stream or image output cap before another filter consumes it.
++            if new.data.len() > output_limit {
++                return Err(DecodeFailure::StreamDecode);
++            }
+             current = Some(new);
+         }
+ 
+--- a/src/page.rs
++++ b/src/page.rs
+@@ -19,6 +19,9 @@
+ use alloc::vec::Vec;
+ use core::ops::Deref;
+ 
++const MAX_PAGES: usize = 1_000_000;
++const MAX_USER_UNIT: f64 = 75_000.0;
++
+ #[derive(Debug, Clone)]
+ struct PagesContext<'a> {
+     media_box: Option<Rect>,
+@@ -64,6 +67,7 @@
+             if let Some(dict) = object.into_dict()
+                 && let Some(page) = Page::new(&dict, &PagesContext::new(), ctx, true)
+             {
++                if pages.len() >= MAX_PAGES { return None; }
+                 pages.push(page);
+             }
+         }
+@@ -157,7 +161,8 @@
+             // Lenient: treat a missing or unknown `Type` as a page (corpus 0083781).
+             _ => {
+                 if let Some(page) = Page::new(&dict, &frame.ctx, reader_ctx, false) {
+-                    entries.push(page);
++                    if entries.len() >= MAX_PAGES { return None; }
++                entries.push(page);
+                 }
+             }
+         }
+@@ -185,6 +190,7 @@
+     media_box: Rect,
+     crop_box: Rect,
+     rotation: Rotation,
++    user_unit: f32,
+     page_streams: OnceLock<Option<Box<[u8]>>>,
+     resources: Resources<'a>,
+     ctx: ReaderContext<'a>,
+@@ -221,6 +227,12 @@
+             _ => Rotation::None,
+         };
+ 
++        // `/UserUnit` is page-local and is not inherited from the page tree.
++        let user_unit = dict
++            .get::<f32>(b"UserUnit")
++            .filter(|unit| *unit >= 1.0)
++            .map_or(1.0, |unit| unit.min(MAX_USER_UNIT as f32));
++
+         let resources = Resources::new(
+             dict.get::<Dict<'a>>(RESOURCES)
+                 .unwrap_or_else(|| ctx.resources.clone()),
+@@ -231,6 +243,7 @@
+             media_box,
+             crop_box,
+             rotation,
++            user_unit,
+             page_streams: OnceLock::new(),
+             resources,
+             ctx: reader_ctx.clone(),
+@@ -244,35 +257,40 @@
+         Some(iter)
+     }
+ 
++    /// Read one content stream at a time within the document expansion budget.
++    pub fn content_reader(&self) -> ContentReader<'a> {
++        let mut chunks = Vec::new();
++        let mut truncated = false;
++        if let Some(stream) = self.inner.get::<Stream<'a>>(CONTENTS) {
++            chunks.push(stream);
++        } else if let Some(array) = self.inner.get::<Array<'a>>(CONTENTS) {
++            for item in array.filter_iter::<Stream<'a>>() {
++                if chunks.len() >= 65_536 { truncated = true; break; }
++                chunks.push(item);
++            }
++        }
++        ContentReader {
++            streams: chunks.into_iter(), current: alloc::borrow::Cow::Borrowed(&[]),
++            position: 0, separator: false, truncated,
++            left: self.xref().decode_limits().max_decoded_stream(),
++        }
++    }
++
++    /// Is the page missing content because decoding failed or reached a limit?
++    pub fn content_truncated(&self) -> bool {
++        self.inner.contains_key(CONTENTS) && self.page_stream().is_none()
++            && !self.inner.get::<Array<'_>>(CONTENTS).is_some_and(|a| a.iter::<Object<'_>>().next().is_none())
++    }
++
+     /// Return the decoded content stream of the page.
+     pub fn page_stream(&self) -> Option<&[u8]> {
+-        let convert_single = |s: Stream<'_>| {
+-            let data = s.decoded_data().ok()?;
+-            Some(data.into_owned())
+-        };
+-
+-        self.page_streams
+-            .get_or_init(|| {
+-                if let Some(stream) = self.inner.get::<Stream<'_>>(CONTENTS) {
+-                    convert_single(stream)
+-                } else if let Some(array) = self.inner.get::<Array<'_>>(CONTENTS) {
+-                    let streams = array.filter_iter::<Stream<'_>>().flat_map(convert_single);
+-
+-                    let mut collected = vec![];
+-
+-                    for stream in streams {
+-                        collected.extend(stream);
+-                        // Streams must have at least one whitespace in-between.
+-                        collected.push(b' ');
+-                    }
+-
+-                    Some(collected)
+-                } else {
+-                    None
+-                }
+-                .map(Vec::into_boxed_slice)
+-            })
+-            .as_deref()
++        self.page_streams.get_or_init(|| {
++            let mut content = self.content_reader();
++            if content.streams.len() == 0 { return None; }
++            let mut bytes = Vec::new();
++            while content.read_into(&mut bytes, 64 * 1024) != 0 {}
++            (!content.truncated()).then(|| bytes.into_boxed_slice())
++        }).as_deref()
+     }
+ 
+     /// Get the resources of the page.
+@@ -326,7 +344,7 @@
+             core::mem::swap(&mut base_width, &mut base_height);
+         }
+ 
+-        (base_width, base_height)
++        (base_width * self.user_unit, base_height * self.user_unit)
+     }
+ 
+     /// Return an untyped iterator over the operators of the page's content stream.
+@@ -348,11 +366,15 @@
+     pub fn typed_operations(&self) -> TypedIter<'_> {
+         TypedIter::from_untyped(self.operations())
+     }
++
++    /// Length of one user-space unit in points.
++    pub fn user_unit(&self) -> f32 { self.user_unit }
+ 
+     /// Return the initial transform for rendering the page.
+     pub fn initial_transform(&self, invert_y: bool) -> Transform {
+         let crop_box = self.intersected_crop_box();
+         let (_, base_height) = self.base_dimensions();
++        let base_height = base_height * self.user_unit;
+         let (width, height) = self.render_dimensions();
+ 
+         let horizontal_t = Transform::ROTATE_CW_90 * Transform::translate((0.0, -width as f64));
+@@ -386,15 +408,21 @@
+             Transform::IDENTITY
+         };
+ 
+-        rotation_transform
+-            * inversion_transform
+-            * Transform::translate((-crop_box.x0, -crop_box.y0))
++        let user_space = Transform::translate((-crop_box.x0, -crop_box.y0));
++        let user_space = if self.user_unit == 1.0 {
++            user_space
++        } else {
++            Transform::scale(f64::from(self.user_unit)) * user_space
++        };
++
++        rotation_transform * inversion_transform * user_space
+     }
+ }
+ 
+ /// A structure keeping track of the resources of a page.
+ #[derive(Clone, Debug)]
+ pub struct Resources<'a> {
++    parent: Option<Box<Self>>,
+     /// The raw dictionary of external graphics states.
+     pub ext_g_states: Dict<'a>,
+     /// The raw dictionary of fonts.
+@@ -412,6 +440,26 @@
+ }
+ 
+ impl<'a> Resources<'a> {
++    /// Use the object's complete resource dictionary, or inherit the enclosing scope if absent.
++    /// An explicit empty dictionary starts a new scope and does not inherit individual names.
++    pub fn from_scope(resources: Option<Dict<'a>>, parent: Self) -> Self {
++        match resources {
++            Some(resources) => {
++                let mut scoped = Self::new(resources);
++                scoped.parent = None;
++                scoped
++            }
++            None => parent,
++        }
++    }
++
++    /// Look up missing names in the caller only for legacy form and font scopes.
++    pub fn from_parent(resources: Dict<'a>, parent: Self) -> Self {
++        let mut result = Self::new(resources);
++        result.parent = Some(Box::new(parent));
++        result
++    }
++
+     /// Create a new `Resources` object.
+     pub fn new(resources: Dict<'a>) -> Self {
+         let ext_g_states = resources.get::<Dict<'_>>(EXT_G_STATE).unwrap_or_default();
+@@ -423,6 +471,7 @@
+         let properties = resources.get::<Dict<'_>>(PROPERTIES).unwrap_or_default();
+ 
+         Self {
++            parent: None,
+             ext_g_states,
+             fonts,
+             color_spaces,
+@@ -433,34 +482,39 @@
+         }
+     }
+ 
++    /// Return the enclosing resource scope, if this resource set has one.
++    pub fn parent(&self) -> Option<&Self> {
++        self.parent.as_deref()
++    }
++
+     /// Get an external graphics state by name.
+     pub fn get_ext_g_state(&self, name: &Name<'_>) -> Option<Dict<'a>> {
+-        self.ext_g_states.get(name)
++        self.ext_g_states.get(name).or_else(|| self.parent()?.get_ext_g_state(name))
+     }
+ 
+     /// Get a color space by name.
+     pub fn get_color_space(&self, name: &Name<'_>) -> Option<Object<'a>> {
+-        self.color_spaces.get(name)
++        self.color_spaces.get(name).or_else(|| self.parent()?.get_color_space(name))
+     }
+ 
+     /// Get a font by name.
+     pub fn get_font(&self, name: &Name<'_>) -> Option<Dict<'a>> {
+-        self.fonts.get(name)
++        self.fonts.get(name).or_else(|| self.parent()?.get_font(name))
+     }
+ 
+     /// Get a pattern by name.
+     pub fn get_pattern(&self, name: &Name<'_>) -> Option<Object<'a>> {
+-        self.patterns.get(name)
++        self.patterns.get(name).or_else(|| self.parent()?.get_pattern(name))
+     }
+ 
+     /// Get an x object by name.
+     pub fn get_x_object(&self, name: &Name<'_>) -> Option<Stream<'a>> {
+-        self.x_objects.get(name)
++        self.x_objects.get(name).or_else(|| self.parent()?.get_x_object(name))
+     }
+ 
+     /// Get a shading by name.
+     pub fn get_shading(&self, name: &Name<'_>) -> Option<Object<'a>> {
+-        self.shadings.get(name)
++        self.shadings.get(name).or_else(|| self.parent()?.get_shading(name))
+     }
+ }
+ 
+@@ -519,3 +573,46 @@
+         }
+     }
+ }
++
++
++/// Incremental page contents. The decoded byte budget includes stream separators.
++pub struct ContentReader<'a> {
++    streams: alloc::vec::IntoIter<Stream<'a>>,
++    current: alloc::borrow::Cow<'a, [u8]>,
++    position: usize,
++    left: usize,
++    separator: bool,
++    truncated: bool,
++}
++
++impl ContentReader<'_> {
++    /// Append up to max bytes and return how many bytes were written.
++    pub fn read_into(&mut self, out: &mut Vec<u8>, max: usize) -> usize {
++        let before = out.len();
++        while !self.truncated && out.len() - before < max {
++            if self.position < self.current.len() {
++                let take = (max - (out.len() - before)).min(self.current.len() - self.position);
++                if out.try_reserve(take).is_err() { self.truncated = true; break; }
++                out.extend_from_slice(&self.current[self.position..self.position + take]);
++                self.position += take;
++            } else if self.separator {
++                if self.left == 0 { self.truncated = true; break; }
++                self.left -= 1;
++                out.push(b' ');
++                self.separator = false;
++            } else if let Some(stream) = self.streams.next() {
++                self.current = alloc::borrow::Cow::Borrowed(&[]);
++                let Ok(bytes) = stream.content_within(self.left) else { self.truncated = true; break; };
++                if bytes.len() > self.left { self.truncated = true; break; }
++                self.left -= bytes.len();
++                self.current = bytes;
++                self.position = 0;
++                self.separator = self.streams.len() != 0;
++            } else { break; }
++        }
++        out.len() - before
++    }
++
++    /// Did the reader stop before all content could be decoded?
++    pub fn truncated(&self) -> bool { self.truncated }
++}
+--- a/src/pdf.rs
++++ b/src/pdf.rs
+@@ -9,12 +9,45 @@
+ pub use crate::crypto::DecryptionError;
+ use crate::metadata::Metadata;
+ 
++/// Per-document limits for decoded PDF stream data.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct DecodeLimits { max_decoded_stream: usize, max_decoded_image: u64, max_image_pixels: u64 }
++
++impl DecodeLimits {
++    /// Default limit for an ordinary decoded stream (256 MiB).
++    pub const DEFAULT: Self = Self { max_decoded_stream: 256 * 1024 * 1024, max_decoded_image: 1 << 30, max_image_pixels: 1 << 28 };
++    /// Return limits with a lower ordinary stream expansion cap. Larger values are clamped.
++    pub const fn with_max_decoded_stream(self, max: usize) -> Self {
++        Self { max_decoded_stream: if max < Self::DEFAULT.max_decoded_stream { max } else { Self::DEFAULT.max_decoded_stream }, ..self }
++    }
++    /// Return the ordinary stream expansion cap in bytes.
++    pub const fn max_decoded_stream(self) -> usize { self.max_decoded_stream }
++    /// Set the cap for decoded image bytes.
++    pub const fn with_max_decoded_image(self, max: u64) -> Self { Self { max_decoded_image: if usize::BITS < 64 && max > Self::DEFAULT.max_decoded_image { Self::DEFAULT.max_decoded_image } else { max }, ..self } }
++    /// Return the decoded image byte cap.
++    pub const fn max_decoded_image(self) -> u64 { self.max_decoded_image }
++    /// Set the cap for image pixels.
++    pub const fn with_max_image_pixels(self, max: u64) -> Self { Self { max_image_pixels: if max > (1 << 32) { 1 << 32 } else if usize::BITS < 64 && max > Self::DEFAULT.max_image_pixels { Self::DEFAULT.max_image_pixels } else { max }, ..self } }
++    /// Return the image pixel cap.
++    pub const fn max_image_pixels(self) -> u64 { self.max_image_pixels }
++}
++
++impl Default for DecodeLimits { fn default() -> Self { Self::DEFAULT } }
++
++/// Result of a PDF open operation that supports cancellation.
++#[derive(Debug, Copy, Clone, PartialEq, Eq)]
++pub enum CancellableLoadError { /// The caller requested cancellation.
++    Cancelled, /// PDF loading failed.
++    Load(LoadPdfError) }
++
+ /// A PDF file.
+ pub struct Pdf {
++    rebuilt_unlinked_update: bool,
+     xref: Arc<XRef>,
+     header_version: PdfVersion,
+     pages: CachedPages,
+     data: PdfData,
++    decode_limits: DecodeLimits,
+ }
+ 
+ /// An error that occurred while loading a PDF file.
+@@ -56,14 +89,36 @@
+         data: impl Into<PdfData>,
+         password: &str,
+     ) -> Result<Self, LoadPdfError> {
+-        let data = data.into();
++        Self::new_with_password_and_limits(data, password, DecodeLimits::default())
++    }
++
++    /// Open a PDF with explicit decoded stream limits.
++    pub fn new_with_limits(data: impl Into<PdfData>, limits: DecodeLimits) -> Result<Self, LoadPdfError> {
++        Self::new_with_password_and_limits(data, "", limits)
++    }
++
++    /// Open a PDF with a password and explicit decoded stream limits.
++    pub fn new_with_password_and_limits(data: impl Into<PdfData>, password: &str, limits: DecodeLimits) -> Result<Self, LoadPdfError> {
++        Self::load(data.into(), password, limits, None)
++    }
++
++    /// Open a PDF with limits and a cooperative cancellation callback.
++    pub fn new_with_password_limits_and_cancel(data: impl Into<PdfData>, password: &str, limits: DecodeLimits, cancel: &crate::Cancellation) -> Result<Self, CancellableLoadError> {
++        let control = crate::cancel::Control::new(cancel);
++        let _scope = crate::cancel::Scope(control.clone());
++        if !control.check() { return Err(CancellableLoadError::Cancelled); }
++        let result = Self::load(data.into(), password, limits, Some(control.clone()));
++        if !control.check() { Err(CancellableLoadError::Cancelled) } else { result.map_err(CancellableLoadError::Load) }
++    }
++
++    fn load(data: PdfData, password: &str, limits: DecodeLimits, control: Option<crate::cancel::Control>) -> Result<Self, LoadPdfError> {
+         let password = password.as_bytes();
+         let version = find_version(data.as_ref()).unwrap_or(PdfVersion::Pdf10);
+-        let xref = match root_xref(data.clone(), password) {
++        let (xref, rebuilt_unlinked_update) = match root_xref(data.clone(), password, limits, control.clone()) {
+             Ok(x) => x,
+             Err(e) => match e {
+                 XRefError::Unknown => {
+-                    fallback(data.clone(), password).ok_or(LoadPdfError::Invalid)?
++                    (fallback(data.clone(), password, limits, control.clone()).ok_or(LoadPdfError::Invalid)?, false)
+                 }
+                 XRefError::Encryption(e) => return Err(LoadPdfError::Decryption(e)),
+             },
+@@ -77,7 +132,33 @@
+             header_version: version,
+             pages,
+             data,
++            decode_limits: limits,
++            rebuilt_unlinked_update,
+         })
++    }
++
++    /// Did the last incremental update omit the previous section and require recovery?
++    pub fn rebuilt_unlinked_update(&self) -> bool { self.rebuilt_unlinked_update }
++
++    /// Return the information dictionary from the final trailer.
++    pub fn info(&self) -> Option<crate::object::Dict<'_>> {
++        self.xref.get(self.xref.trailer_data().info_ref?)
++    }
++
++    /// Return the configured stream expansion limits.
++    pub fn decode_limits(&self) -> DecodeLimits { self.decode_limits }
++
++    /// Whether this document uses PDF encryption.
++    pub fn is_encrypted(&self) -> bool { self.xref.is_encrypted() }
++
++    /// Return a bounded snapshot of direct, unencrypted objects when the file has a simple xref.
++    pub fn bounded_direct_objects(
++        &self,
++        max_entries: usize,
++        max_bytes: usize,
++        cancelled: impl Fn() -> bool,
++    ) -> Option<Vec<(crate::object::ObjectIdentifier, Object<'_>)>> {
++        self.xref.bounded_direct_objects(max_entries, max_bytes, cancelled)
+     }
+ 
+     /// Return the number of objects present in the PDF file.
+@@ -208,3 +289,85 @@
+         assert_eq!(stream.decoded().unwrap().len(), 98);
+     }
+ }
++
++#[cfg(test)]
++mod editing_tests {
++    use crate::content::TypedIter;
++    use crate::pdf::Pdf;
++
++    fn small_file() -> Vec<u8> {
++        use std::io::Write;
++        let mut data = b"%PDF-1.7\n".to_vec();
++        let mut offsets = Vec::new();
++        for (i, object) in [
++            "<< /Type /Catalog /Pages 2 0 R >>",
++            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
++            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 10 20] /UserUnit 3 /Contents [4 0 R 5 0 R] >>",
++            "<< /Length 5 >>\nstream\n1 2 m\nendstream",
++            "<< /Length 5 >>\nstream\n3 4 l\nendstream",
++            "<< /Title (A) >>",
++        ].iter().enumerate() {
++            offsets.push(data.len());
++            writeln!(data, "{} 0 obj\n{}\nendobj", i + 1, object).unwrap();
++        }
++        let start = data.len();
++        writeln!(data, "xref\n0 7\n0000000000 65535 f ").unwrap();
++        for offset in offsets {
++            writeln!(data, "{offset:010} 00000 n ").unwrap();
++        }
++        writeln!(data, "trailer\n<< /Root 1 0 R /Size 7 /Info 6 0 R >>\nstartxref\n{start}\n%%EOF").unwrap();
++        data
++    }
++
++    #[test]
++    fn units_contents_and_snapshot() {
++        let data = small_file();
++        let len = data.len();
++        let pdf = Pdf::new(data).unwrap();
++        assert!(!pdf.is_encrypted());
++        assert!(!pdf.rebuilt_unlinked_update());
++        assert!(pdf.info().is_some());
++        assert!(pdf.bounded_direct_objects(10, len - 1, || false).is_none());
++        assert!(pdf.bounded_direct_objects(10, len, || true).is_none());
++        assert_eq!(pdf.bounded_direct_objects(10, len, || false).unwrap().len(), 6);
++        let page = &pdf.pages()[0];
++        assert_eq!(page.user_unit(), 3.0);
++        assert_eq!(page.render_dimensions(), (30.0, 60.0));
++        let mut reader = page.content_reader();
++        let mut bytes = Vec::new();
++        while reader.read_into(&mut bytes, 1) > 0 {}
++        assert!(!reader.truncated());
++        assert_eq!(bytes, b"1 2 m 3 4 l");
++        assert_eq!(bytes, page.page_stream().unwrap());
++    }
++
++    #[test]
++    fn repair_a_disconnected_incremental_section() {
++        use std::io::Write;
++        let mut data = small_file();
++        let root = data.len();
++        writeln!(data, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj").unwrap();
++        let end = data.len();
++        writeln!(data, "xref\n1 1\n{root:010} 00000 n \ntrailer\n<< /Root 1 0 R /Size 7 >>\nstartxref\n{end}\n%%EOF").unwrap();
++        let pdf = Pdf::new(data).unwrap();
++        assert!(pdf.rebuilt_unlinked_update());
++        assert_eq!(pdf.pages().len(), 1);
++        assert!(pdf.bounded_direct_objects(10, usize::MAX, || false).is_none());
++    }
++
++    #[test]
++    fn split_every_byte() {
++        let data = b"q 12.25 3.5 m % comment\n 4 5 l S Q";
++        for split in 0..data.len() {
++            let mut head = TypedIter::new_window(&data[..split], false);
++            let mut count = 0;
++            while head.next().is_some() { count += 1; }
++            assert!(head.needs_more(), "split {split}");
++            let mut tail = TypedIter::new_window(&data[head.committed()..], true);
++            while tail.next().is_some() { count += 1; }
++            assert!(!tail.needs_more());
++            assert_eq!(count, 5, "split {split}");
++        }
++    }
++}
++
+--- a/src/reader.rs
++++ b/src/reader.rs
+@@ -27,6 +27,7 @@
+ impl<'a> ReaderExt<'a> for Reader<'a> {
+     #[inline]
+     fn read<T: Readable<'a>>(&mut self, ctx: &ReaderContext<'a>) -> Option<T> {
++        if !ctx.check_cancel() { return None; }
+         let old_offset = self.offset;
+ 
+         T::read(self, ctx).or_else(|| {
+@@ -48,6 +49,7 @@
+ 
+     #[inline]
+     fn read_indirect<T: Readable<'a>>(&mut self, ctx: &ReaderContext<'a>) -> Option<T> {
++        if !ctx.check_cancel() { return None; }
+         let old_offset = self.offset;
+ 
+         T::read_indirect(self, ctx).or_else(|| {
+@@ -144,7 +146,7 @@
+ #[derive(Clone, Debug)]
+ enum ReaderContextInner<'a> {
+     Shared(Arc<ReaderContextData<'a>>),
+-    Dummy { in_content_stream: bool },
++    Dummy { in_content_stream: bool, control: Option<crate::cancel::Control> },
+ }
+ 
+ /// Context for reading PDF objects.
+@@ -152,6 +154,13 @@
+ pub struct ReaderContext<'a>(ReaderContextInner<'a>);
+ 
+ impl<'a> ReaderContext<'a> {
++    #[inline]
++    pub(crate) fn check_cancel(&self) -> bool {
++        match &self.0 {
++            ReaderContextInner::Shared(inner) => inner.xref.check_cancel(),
++            ReaderContextInner::Dummy { control, .. } => control.as_ref().is_none_or(|c| c.check()),
++        }
++    }
+     pub(crate) fn new(xref: &'a XRef, in_content_stream: bool) -> Self {
+         Self(ReaderContextInner::Shared(Arc::new(ReaderContextData {
+             xref,
+@@ -165,12 +174,18 @@
+     pub fn dummy() -> Self {
+         Self(ReaderContextInner::Dummy {
+             in_content_stream: false,
+-        })
++            control: None,
++        })
++    }
++
++    pub(crate) fn dummy_with_control(control: Option<crate::cancel::Control>) -> Self {
++        Self(ReaderContextInner::Dummy { in_content_stream: false, control })
+     }
+ 
+     pub(crate) fn dummy_ref() -> &'static Self {
+         &Self(ReaderContextInner::Dummy {
+             in_content_stream: true,
++            control: None,
+         })
+     }
+ 
+@@ -186,7 +201,7 @@
+     pub(crate) fn in_content_stream(&self) -> bool {
+         match &self.0 {
+             ReaderContextInner::Shared(inner) => inner.in_content_stream,
+-            ReaderContextInner::Dummy { in_content_stream } => *in_content_stream,
++            ReaderContextInner::Dummy { in_content_stream, .. } => *in_content_stream,
+         }
+     }
+ 
+@@ -218,7 +233,7 @@
+     pub(crate) fn set_in_content_stream(&mut self, val: bool) {
+         match &mut self.0 {
+             ReaderContextInner::Shared(inner) => Arc::make_mut(inner).in_content_stream = val,
+-            ReaderContextInner::Dummy { in_content_stream } => *in_content_stream = val,
++            ReaderContextInner::Dummy { in_content_stream, .. } => *in_content_stream = val,
+         }
+     }
+ 
+--- a/src/xref.rs
++++ b/src/xref.rs
+@@ -19,10 +19,10 @@
+ use crate::reader::Reader;
+ use crate::reader::{Readable, ReaderContext, ReaderExt};
+ use crate::sync::{Arc, FxHashMap, RwLock, RwLockExt};
+-use crate::trivia::is_white_space_character;
+-use crate::util::findr_needle;
++use crate::trivia::{is_eol_character, is_regular_character, is_white_space_character};
+ use crate::{PdfData, object};
+ use alloc::boxed::Box;
++use alloc::borrow::Cow;
+ use alloc::collections::BTreeSet;
+ use alloc::vec;
+ use alloc::vec::Vec;
+@@ -38,33 +38,46 @@
+     Encryption(DecryptionError),
+ }
+ 
+-pub(crate) fn root_xref(data: PdfData, password: &[u8]) -> Result<XRef, XRefError> {
++pub(crate) fn root_xref(data: PdfData, password: &[u8], limits: crate::DecodeLimits, control: Option<crate::cancel::Control>) -> Result<(XRef, bool), XRefError> {
+     let mut xref_map = FxHashMap::default();
+-    let xref_pos = find_last_xref_pos(data.as_ref()).ok_or(XRefError::Unknown)?;
++    let xref_pos = find_last_xref_pos_controlled(data.as_ref(), control.as_ref()).ok_or(XRefError::Unknown)?;
+     let trailer =
+-        populate_xref_impl(data.as_ref(), xref_pos, &mut xref_map).ok_or(XRefError::Unknown)?;
+-
+-    XRef::new(
++        populate_xref_impl(data.as_ref(), xref_pos, &mut xref_map, control.as_ref()).ok_or(XRefError::Unknown)?;
++
++    let linked = Reader::new(trailer)
++        .read_with_context::<Dict<'_>>(&ReaderContext::dummy())
++        .is_some_and(|dict| dict.get::<i32>(PREV).is_some_and(|p| p >= 0 && (p as usize) < xref_pos));
++    let xref = XRef::new(
+         data.clone(),
+         xref_map,
+         XRefInput::TrailerDictData(trailer),
+         false,
+         password,
+-    )
+-}
+-
+-pub(crate) fn fallback(data: PdfData, password: &[u8]) -> Option<XRef> {
+-    let (xref_map, xref_input) = fallback_xref_map(&data, password);
++        limits,
++        control.clone(),
++    )?;
++    let repaired = !linked
++        && xref.get::<Dict<'_>>(xref.trailer_data().pages_ref).is_none()
++        && data.as_ref().get(..xref_pos).is_some_and(|before|
++            before.windows(b"startxref".len()).any(|w| w == b"startxref"));
++    if repaired {
++        xref.repair();
++    }
++    Ok((xref, repaired))
++}
++
++pub(crate) fn fallback(data: PdfData, password: &[u8], limits: crate::DecodeLimits, control: Option<crate::cancel::Control>) -> Option<XRef> {
++    let (xref_map, xref_input) = fallback_xref_map(&data, password, limits, control.clone());
+ 
+     if let Some(xref_input) = xref_input {
+-        XRef::new(data.clone(), xref_map, xref_input, true, password).ok()
++        XRef::new(data.clone(), xref_map, xref_input, true, password, limits, control).ok()
+     } else {
+         None
+     }
+ }
+ 
+-fn fallback_xref_map<'a>(data: &'a PdfData, password: &[u8]) -> (XrefMap, Option<XRefInput<'a>>) {
+-    fallback_xref_map_inner(data, ReaderContext::dummy(), true, password)
++fn fallback_xref_map<'a>(data: &'a PdfData, password: &[u8], limits: crate::DecodeLimits, control: Option<crate::cancel::Control>) -> (XrefMap, Option<XRefInput<'a>>) {
++    fallback_xref_map_inner(data, ReaderContext::dummy_with_control(control.clone()), true, password, limits, control)
+ }
+ 
+ fn fallback_xref_map_inner<'a>(
+@@ -72,6 +85,8 @@
+     mut dummy_ctx: ReaderContext<'a>,
+     recurse: bool,
+     password: &[u8],
++    limits: crate::DecodeLimits,
++    control: Option<crate::cancel::Control>,
+ ) -> (XrefMap, Option<XRefInput<'a>>) {
+     let mut xref_map = FxHashMap::default();
+     let mut trailer_dicts = vec![];
+@@ -82,6 +97,7 @@
+     let mut last_obj_num = None;
+ 
+     loop {
++        if control.as_ref().is_some_and(|c| !c.check()) { break; }
+         let cur_pos = r.offset();
+ 
+         let mut old_r = r.clone();
+@@ -229,9 +245,11 @@
+             XRefInput::TrailerDictData(trailer_dict.as_ref().map(|d| d.data()).unwrap()),
+             true,
+             password,
++            limits,
++            control.clone(),
+         ) {
+             let ctx = ReaderContext::new(&xref, false);
+-            let (patched_map, _) = fallback_xref_map_inner(data, ctx, false, password);
++            let (patched_map, _) = fallback_xref_map_inner(data, ctx, false, password, limits, control.clone());
+             xref_map = patched_map;
+         }
+     }
+@@ -255,12 +273,27 @@
+ pub struct XRef(Inner);
+ 
+ impl XRef {
++    pub(crate) fn decode_limits(&self) -> crate::DecodeLimits {
++        match &self.0 {
++            Inner::Some(r) => r.decode_limits,
++            Inner::Dummy => crate::DecodeLimits::default(),
++        }
++    }
++    pub(crate) fn check_cancel(&self) -> bool {
++        match &self.0 { Inner::Some(r) => r.control.as_ref().is_none_or(|c| c.check()), Inner::Dummy => true }
++    }
++    pub(crate) fn control(&self) -> Option<crate::cancel::Control> {
++        match &self.0 { Inner::Some(r) => r.control.clone(), Inner::Dummy => None }
++    }
++
+     fn new(
+         data: PdfData,
+         xref_map: XrefMap,
+         input: XRefInput<'_>,
+         repaired: bool,
+         password: &[u8],
++        limits: crate::DecodeLimits,
++        control: Option<crate::cancel::Control>,
+     ) -> Result<Self, XRefError> {
+         // The trailer can only be resolved once the xref exists.
+         let trailer_data = TrailerData::dummy();
+@@ -273,6 +306,8 @@
+             metadata: Arc::new(Metadata::default()),
+             trailer_data,
+             password: password.to_vec(),
++            decode_limits: limits,
++            control: control.clone(),
+         })));
+ 
+         // Read the trailer twice so the catalog can be in an encrypted object stream.
+@@ -330,6 +365,7 @@
+                     .and_then(|v| PdfVersion::from_bytes(v.deref()));
+ 
+                 let td = TrailerData {
++                    info_ref: trailer_dict.get_ref(INFO).map(Into::into),
+                     pages_ref: pages_ref.into(),
+                     root_ref: root_ref.into(),
+                     version,
+@@ -342,6 +378,7 @@
+                 let pages_ref = root.get_ref(PAGES).ok_or(XRefError::Unknown)?;
+ 
+                 let td = TrailerData {
++                    info_ref: None,
+                     pages_ref: pages_ref.into(),
+                     root_ref,
+                     version: None,
+@@ -383,6 +420,14 @@
+         }
+     }
+ 
++    /// Whether this document has an active encryption handler.
++    pub(crate) fn is_encrypted(&self) -> bool {
++        match &self.0 {
++            Inner::Dummy => false,
++            Inner::Some(r) => r.decryptor.is_some(),
++        }
++    }
++
+     pub(crate) fn metadata(&self) -> &Metadata {
+         match &self.0 {
+             Inner::Dummy => unreachable!(),
+@@ -401,6 +446,38 @@
+             Inner::Dummy => false,
+             Inner::Some(r) => r.has_ocgs,
+         }
++    }
++
++    pub(crate) fn bounded_direct_objects(
++        &self, max_entries: usize, max_bytes: usize, cancelled: impl Fn() -> bool,
++    ) -> Option<Vec<(ObjectIdentifier, Object<'_>)>> {
++        let Inner::Some(repr) = &self.0 else { return None };
++        let data = repr.data.get().as_ref();
++        if data.len() > max_bytes || self.is_encrypted() || cancelled() { return None; }
++        let mut entries = {
++            let map = repr.map.get();
++            if map.repaired || map.xref_map.is_empty() || map.xref_map.len() > max_entries { return None; }
++            let mut entries = Vec::with_capacity(map.xref_map.len());
++            for (&id, entry) in &map.xref_map {
++                let EntryType::Normal(offset) = *entry else { return None };
++                entries.push((offset, id));
++            }
++            entries
++        };
++        let end = find_last_xref_pos(data)?;
++        complete_direct_snapshot_tail(data, end, max_entries, &cancelled)?;
++        let object_data = data.get(..end)?;
++        entries.sort_unstable_by_key(|&(offset, _)| offset);
++        let mut prefix = Reader::new(object_data.get(..entries.first()?.0)?);
++        prefix.skip_white_spaces_and_comments();
++        if !prefix.at_end() { return None; }
++        let mut objects = Vec::with_capacity(entries.len());
++        for (i, &(offset, id)) in entries.iter().enumerate() {
++            if cancelled() || !starts_after_line_end(data, offset) { return None; }
++            let next = entries.get(i + 1).map_or(end, |&(next, _)| next);
++            objects.push((id, direct_object_in_span(object_data.get(offset..next)?, id)?));
++        }
++        (!cancelled()).then_some(objects)
+     }
+ 
+     pub(crate) fn objects(&self) -> impl IntoIterator<Item = Object<'_>> + '_ {
+@@ -458,7 +535,7 @@
+             return;
+         }
+ 
+-        let (xref_map, _) = fallback_xref_map(r.data.get(), &r.password);
++        let (xref_map, _) = fallback_xref_map(r.data.get(), &r.password, r.decode_limits, r.control.clone());
+         locked.xref_map = xref_map;
+         locked.repaired = true;
+     }
+@@ -594,9 +671,24 @@
+     RootRef(ObjectIdentifier),
+ }
+ 
+-pub(crate) fn find_last_xref_pos(data: &[u8]) -> Option<usize> {
++pub(crate) fn find_last_xref_pos(data: &[u8]) -> Option<usize> { find_last_xref_pos_controlled(data, None) }
++
++fn find_last_xref_pos_controlled(data: &[u8], control: Option<&crate::cancel::Control>) -> Option<usize> {
+     let needle = b"startxref";
+-    let pos = findr_needle(data, needle)?;
++    let mut found = None;
++    let mut end = data.len();
++    while end > 0 {
++        if control.is_some_and(|c| !c.check()) { return None; }
++        let start = end.saturating_sub(64 * 1024);
++        let scan_start = start.saturating_sub(needle.len() - 1);
++        if let Some(offset) = data.get(scan_start..end)?.windows(needle.len()).rposition(|w| w == needle) {
++            found = Some(scan_start + offset);
++            break;
++        }
++        if start == 0 { break; }
++        end = start + needle.len() - 1;
++    }
++    let pos = found?;
+     let mut finder = Reader::new(data);
+     finder.jump(pos);
+     finder.forward_tag(needle)?;
+@@ -620,6 +712,7 @@
+ 
+ #[derive(Debug, Copy, Clone)]
+ pub(crate) struct TrailerData {
++    pub(crate) info_ref: Option<ObjectIdentifier>,
+     pub(crate) pages_ref: ObjectIdentifier,
+     pub(crate) root_ref: ObjectIdentifier,
+     pub(crate) version: Option<PdfVersion>,
+@@ -628,6 +721,7 @@
+ impl TrailerData {
+     pub(crate) fn dummy() -> Self {
+         Self {
++            info_ref: None,
+             pages_ref: ObjectIdentifier::new(0, 0),
+             root_ref: ObjectIdentifier::new(0, 0),
+             version: None,
+@@ -644,6 +738,8 @@
+     has_ocgs: bool,
+     password: Vec<u8>,
+     trailer_data: TrailerData,
++    decode_limits: crate::DecodeLimits,
++    control: Option<crate::cancel::Control>,
+ }
+ 
+ #[derive(Debug, Clone)]
+@@ -690,9 +786,9 @@
+     }
+ }
+ 
+-fn populate_xref_impl<'a>(data: &'a [u8], pos: usize, xref_map: &mut XrefMap) -> Option<&'a [u8]> {
++fn populate_xref_impl<'a>(data: &'a [u8], pos: usize, xref_map: &mut XrefMap, control: Option<&crate::cancel::Control>) -> Option<&'a [u8]> {
+     let mut visited = BTreeSet::new();
+-    populate_xref_impl_inner(data, pos, xref_map, &mut visited)
++    populate_xref_impl_inner(data, pos, xref_map, &mut visited, control)
+ }
+ 
+ const MAX_XREF_CHAIN_DEPTH: usize = 256;
+@@ -702,7 +798,9 @@
+     pos: usize,
+     xref_map: &mut XrefMap,
+     visited: &mut BTreeSet<usize>,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<&'a [u8]> {
++    if control.is_some_and(|c| !c.check()) { return None; }
+     if !visited.insert(pos) {
+         return None;
+     }
+@@ -722,9 +820,9 @@
+         .read_without_context::<ObjectIdentifier>()
+         .is_some()
+     {
+-        populate_from_xref_stream(data, &mut r2, xref_map, visited)
++        populate_from_xref_stream(data, &mut r2, xref_map, visited, control)
+     } else {
+-        populate_from_xref_table(data, &mut r2, xref_map, visited)
++        populate_from_xref_table(data, &mut r2, xref_map, visited, control)
+     }
+ }
+ 
+@@ -750,10 +848,11 @@
+     reader: &mut Reader<'a>,
+     insert_map: &mut XrefMap,
+     visited: &mut BTreeSet<usize>,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<&'a [u8]> {
+     let trailer = {
+         let mut reader = reader.clone();
+-        read_xref_table_trailer(&mut reader, &ReaderContext::dummy())?
++        read_xref_table_trailer(&mut reader, &ReaderContext::dummy_with_control(control.cloned()))?
+     };
+ 
+     reader.skip_white_spaces();
+@@ -763,21 +862,23 @@
+     let mut max_obj = 0;
+ 
+     if let Some(prev) = trailer.get::<i32>(PREV) {
+-        populate_xref_impl_inner(data, prev as usize, insert_map, visited)?;
++        populate_xref_impl_inner(data, prev as usize, insert_map, visited, control)?;
+     }
+ 
+     // In hybrid files, `XRefStm` entries override `Prev` ones.
+     if let Some(xref_stm) = trailer.get::<i32>(XREF_STM) {
+-        populate_xref_impl_inner(data, xref_stm as usize, insert_map, visited)?;
++        populate_xref_impl_inner(data, xref_stm as usize, insert_map, visited, control)?;
+     }
+ 
+     while let Some(header) = reader.read_without_context::<SubsectionHeader>() {
++        if control.is_some_and(|c| !c.check()) { return None; }
+         reader.skip_white_spaces();
+ 
+         let start = header.start;
+         let end = start.checked_add(header.num_entries)?;
+ 
+         for obj_number in start..end {
++            if control.is_some_and(|c| !c.check()) { return None; }
+             max_obj = max(max_obj, obj_number);
+             let bytes = reader.read_bytes(XREF_ENTRY_LEN)?;
+             let entry = XRefEntry::read(bytes)?;
+@@ -800,13 +901,14 @@
+     reader: &mut Reader<'a>,
+     insert_map: &mut XrefMap,
+     visited: &mut BTreeSet<usize>,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<&'a [u8]> {
+     let stream = reader
+-        .read_with_context::<IndirectObject<Stream<'_>>>(&ReaderContext::dummy())?
++        .read_with_context::<IndirectObject<Stream<'_>>>(&ReaderContext::dummy_with_control(control.cloned()))?
+         .get();
+ 
+     if let Some(prev) = stream.dict().get::<i32>(PREV) {
+-        let _ = populate_xref_impl_inner(data, prev as usize, insert_map, visited)?;
++        let _ = populate_xref_impl_inner(data, prev as usize, insert_map, visited, control)?;
+     }
+ 
+     let size = stream.dict().get::<u32>(SIZE)?;
+@@ -832,6 +934,7 @@
+                 f2_len,
+                 f3_len,
+                 insert_map,
++                control,
+             )?;
+         }
+     } else {
+@@ -843,6 +946,7 @@
+             f2_len,
+             f3_len,
+             insert_map,
++            control,
+         )?;
+     }
+ 
+@@ -877,8 +981,10 @@
+     f2_len: u8,
+     f3_len: u8,
+     insert_map: &mut XrefMap,
++    control: Option<&crate::cancel::Control>,
+ ) -> Option<()> {
+     for i in 0..num_elements {
++        if control.is_some_and(|c| !c.check()) { return None; }
+         let f_type = if f1_len == 0 {
+             1
+         } else {
+@@ -1130,7 +1236,7 @@
+ 
+         let mut xref_map = FxHashMap::default();
+         let xref_pos = find_last_xref_pos(pdf.as_ref()).unwrap();
+-        let _result = populate_xref_impl(pdf.as_ref(), xref_pos, &mut xref_map);
++        let _result = populate_xref_impl(pdf.as_ref(), xref_pos, &mut xref_map, None);
+     }
+ 
+     #[test]
+@@ -1151,8 +1257,157 @@
+         let data = [1, 0, 1, 0];
+         let mut xref_map = FxHashMap::default();
+         let result =
+-            xref_stream_subsection(&mut Reader::new(&data), u32::MAX, 2, 1, 1, 0, &mut xref_map);
++            xref_stream_subsection(&mut Reader::new(&data), u32::MAX, 2, 1, 1, 0, &mut xref_map, None);
+         assert!(result.is_none());
+         assert!(xref_map.contains_key(&ObjectIdentifier::new(u32::MAX, 0)));
+     }
+ }
++
++
++fn direct_object_in_span(span: &[u8], id: ObjectIdentifier) -> Option<Object<'_>> {
++    let mut reader = Reader::new(span);
++    let SnapshotInteger(object_number) = reader.read_without_context()?;
++    reader.skip_white_spaces_and_comments();
++    let SnapshotInteger(generation) = reader.read_without_context()?;
++    reader.skip_white_spaces_and_comments();
++    reader.forward_tag(b"obj")?;
++    if ObjectIdentifier::new(u32::try_from(object_number).ok()?, generation) != id
++        || reader.peek_byte().is_some_and(is_regular_character)
++    {
++        return None;
++    }
++    reader.skip_white_spaces_and_comments();
++    let start = reader.offset();
++    // A dummy context prevents stream lengths and other values from fetching or repairing the
++    // live xref. Alias objects and streams without direct lengths are ineligible.
++    let object = if reader.peek_bytes(2) == Some(b"<<") {
++        Object::read_indirect(&mut reader, &ReaderContext::dummy())?
++    } else {
++        let MaybeRef::NotRef(value) = reader.read_without_context::<MaybeRef<Object<'_>>>()? else { return None };
++        value
++    };
++    let body = span.get(start..reader.offset())?;
++    match &object {
++        Object::Null(_) if body != b"null" => return None,
++        Object::Stream(stream) => {
++            let dict = stream.dict();
++            if dict.contains_key(TYPE)
++                && !matches!(dict.get_raw::<Name<'_>>(TYPE), Some(MaybeRef::NotRef(kind)) if !matches!(kind.as_ref(), b"XRef" | b"ObjStm"))
++            {
++                return None;
++            }
++            let MaybeRef::NotRef(SnapshotInteger(length)) = dict.get_raw(b"Length")? else {
++                return None;
++            };
++            let before_marker = body.strip_suffix(b"endstream")?;
++            let Cow::Borrowed(raw) = stream.raw_data() else { return None };
++            // A missing marker can leave the reader at the end of the payload. Require a
++            // separate marker after the declared bytes.
++            if raw.len() != usize::try_from(length).ok()?
++                || raw.as_ptr_range().end > before_marker.as_ptr_range().end
++            {
++                return None;
++            }
++        }
++        _ => {}
++    }
++    if matches!(&object, Object::Null(_) | Object::Number(_) | Object::Boolean(_))
++        && reader.peek_byte().is_some_and(is_regular_character)
++    {
++        return None;
++    }
++    reader.skip_white_spaces_and_comments();
++    reader.forward_tag(b"endobj")?;
++    reader.skip_white_spaces_and_comments();
++    reader.at_end().then_some(object)
++}
++
++fn starts_after_line_end(data: &[u8], offset: usize) -> bool {
++    offset.checked_sub(1).and_then(|at| data.get(at).copied()).is_some_and(is_eol_character)
++}
++
++fn snapshot_line_end(reader: &mut Reader<'_>) -> Option<()> {
++    reader.forward_while(|byte| matches!(byte, b' ' | b'\t'));
++    reader.forward_tag(b"\r\n").or_else(|| reader.forward_if(is_eol_character))
++}
++
++fn complete_direct_snapshot_tail(
++    data: &[u8],
++    offset: usize,
++    mut remaining: usize,
++    cancelled: &impl Fn() -> bool,
++) -> Option<()> {
++    if !starts_after_line_end(data, offset) {
++        return None;
++    }
++    let mut reader = Reader::new(data.get(offset..)?);
++    reader.forward_tag(b"xref")?;
++    snapshot_line_end(&mut reader)?;
++    reader.skip_white_spaces();
++    let mut subsections = alloc::collections::BTreeMap::new();
++    while let Some(SnapshotInteger(start)) = reader.read_without_context() {
++        reader.forward_while_1(|byte| matches!(byte, b' ' | b'\t'))?;
++        let SnapshotInteger(count) = reader.read_without_context()?;
++        snapshot_line_end(&mut reader)?;
++        let start = u32::try_from(start).ok()?;
++        let count = u32::try_from(count).ok()?;
++        let end = start + count;
++        if count == 0
++            || end > i32::MAX as u32 + 1
++            || subsections.range(..end).next_back().is_some_and(|(_, &previous_end)| previous_end > start)
++        {
++            return None;
++        }
++        remaining = remaining.checked_sub(count as usize)?;
++        subsections.insert(start, end);
++        for number in start..end {
++            if cancelled() {
++                return None;
++            }
++            let row = reader.read_bytes(XREF_ENTRY_LEN)?;
++            let entry = XRefEntry::read(row)?;
++            if row[10] != b' '
++                || row[16] != b' '
++                || !matches!(row[17], b'n' | b'f')
++                || !matches!(&row[18..], b" \n" | b" \r" | b"\r\n")
++                || entry.gen_number > i32::from(u16::MAX)
++                || (number == 0 && entry.used)
++            {
++                return None;
++            }
++        }
++        reader.skip_white_spaces();
++    }
++    reader.forward_tag(b"trailer")?;
++    reader.skip_white_spaces();
++    let trailer = reader.read_without_context::<Dict<'_>>()?;
++    if [PREV, XREF_STM, ENCRYPT].into_iter().any(|key| trailer.contains_key(key)) {
++        return None;
++    }
++    reader.skip_white_spaces_and_comments();
++    reader.forward_tag(b"startxref")?;
++    snapshot_line_end(&mut reader)?;
++    reader.skip_white_spaces();
++    let SnapshotInteger(declared) = reader.read_without_context()?;
++    if usize::try_from(declared).ok()? != offset {
++        return None;
++    }
++    snapshot_line_end(&mut reader)?;
++    reader.skip_white_spaces();
++    reader.forward_tag(b"%%EOF")?;
++    reader.skip_white_spaces();
++    reader.at_end().then_some(())
++}
++
++struct SnapshotInteger(i32);
++
++impl Readable<'_> for SnapshotInteger {
++    fn read(reader: &mut Reader<'_>, _: &ReaderContext<'_>) -> Option<Self> {
++        let start = reader.offset();
++        let value = reader.read_without_context::<i32>()?;
++        let token = reader.range(start..reader.offset())?;
++        let digits = token.strip_prefix(b"+").or_else(|| token.strip_prefix(b"-")).unwrap_or(token);
++        (!digits.is_empty() && digits.iter().all(u8::is_ascii_digit)).then_some(Self(value))
++    }
++}
++

@@ -1,0 +1,300 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -160,12 +160,6 @@
+ winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
+ # The hayro crates from craft-libs' vendor/ directory (pdfcraft's, plus the plate mode and decode
+ # limits craft-pdf and craft-prepress need); same revision as craft-pdf.
+-hayro = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", version = "=0.7.1" }
+-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", version = "=0.7.0" }
+-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", version = "=0.7.2" }
+-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", version = "=0.3.0" }
+-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", version = "=0.1.0" }
+-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", version = "=0.1.0" }
+ linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
+ vello_common = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
+ vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
+--- crates/engine/Cargo.toml
++++ crates/engine/Cargo.toml
+@@ -55,9 +55,9 @@
+ [dev-dependencies]
+ designcraft-fonts = { workspace = true, features = ["testing"] }
+ zip = { workspace = true }
+-hayro-syntax = "0.7.2"
+-hayro-interpret = { version = "0.7.0", default-features = false, features = ["embed-fonts"] }
+-hayro-cmap = "0.1"
++hayro-syntax = "0.10.0"
++hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
++hayro-cmap = "0.1.2"
+ kurbo = { workspace = true }
+ 
+ [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+--- crates/engine/src/tests.rs
++++ crates/engine/src/tests.rs
+@@ -1119,11 +1119,11 @@
+ pub(crate) fn pdf_text(bytes: &[u8]) -> Vec<String> {
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     struct Ex(String);
+-    impl Device<'_> for Ex {
++    impl EditDevice<'_> for Ex {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &kurbo::BezPath, _: kurbo::Affine, _: &Paint<'_>, _: &PathDrawMode) {}
+--- crates/pdf/Cargo.toml
++++ crates/pdf/Cargo.toml
+@@ -28,8 +28,8 @@
+ 
+ [dev-dependencies]
+ image = { workspace = true, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp"] }
+-hayro-interpret = { version = "0.7.0", default-features = false, features = ["embed-fonts"] }
+-hayro-cmap = "0.1"
++hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
++hayro-cmap = "0.1.2"
+ kurbo = { workspace = true }
+ tiff = { workspace = true }
+ designcraft-fonts = { workspace = true, features = ["testing"] }
+--- crates/pdf/src/default_cmyk.rs
++++ crates/pdf/src/default_cmyk.rs
+@@ -129,7 +129,7 @@
+ fn next_object_id(pdf: &Pdf, start: i32) -> Result<ObjectIdentifier> {
+     let mut id = start.max(1);
+     for _ in 0..MAX_ID_PROBES {
+-        let candidate = ObjectIdentifier::new(id, 0);
++        let candidate = ObjectIdentifier::new(u32::try_from(id).map_err(|_| damaged())?, 0);
+         if pdf.xref().get::<Object<'_>>(candidate).is_none() {
+             return Ok(candidate);
+         }
+--- crates/pdf/src/optional_content.rs
++++ crates/pdf/src/optional_content.rs
+@@ -167,7 +167,7 @@
+         unique.insert(*id, body.as_slice());
+     }
+     let max_obj = unique.keys().next_back().map(|id| id.obj_number).unwrap_or(0);
+-    let new_size = max_obj.checked_add(1).ok_or_else(damaged)?.max(old_size);
++    let new_size = i32::try_from(max_obj).map_err(|_| damaged())?.checked_add(1).ok_or_else(damaged)?.max(old_size);
+     let mut out = bytes.to_vec();
+     out.push(b'\n');
+     let mut offsets = Vec::with_capacity(unique.len());
+--- crates/pdf/src/print_tests.rs
++++ crates/pdf/src/print_tests.rs
+@@ -400,11 +400,11 @@
+ fn interpreted_fill_rgba(bytes: &[u8]) -> Vec<[u8; 4]> {
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     struct Collector(Vec<[u8; 4]>);
+-    impl Device<'_> for Collector {
++    impl EditDevice<'_> for Collector {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &kurbo::BezPath, _: kurbo::Affine, paint: &Paint<'_>, mode: &PathDrawMode) {
+--- crates/pdf/src/rtl_tests.rs
++++ crates/pdf/src/rtl_tests.rs
+@@ -89,15 +89,15 @@
+     assert!(actual_texts(&bytes).is_empty());
+ }
+ 
+-/// Device origin of every glyph drawn on the first page.
++/// EditDevice origin of every glyph drawn on the first page.
+ fn glyph_origins(bytes: &[u8]) -> Vec<kurbo::Point> {
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     struct Rec(Vec<kurbo::Point>);
+-    impl Device<'_> for Rec {
++    impl EditDevice<'_> for Rec {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &kurbo::BezPath, _: kurbo::Affine, _: &Paint<'_>, _: &PathDrawMode) {}
+--- crates/pdf/src/svg_options.rs
++++ crates/pdf/src/svg_options.rs
+@@ -25,12 +25,40 @@
+ 
+ /// SVG options with DesignCraft's font database and family/PostScript fallback policy.
+ /// The PDF adapter uses these same font choices while owning its separate parser.
+-pub(crate) fn svg_options_for_pdf() -> usvg::Options<'static> {
+-    usvg::Options {
+-        fontdb: svg_fontdb(),
++pub(crate) fn svg_options_for_pdf() -> (usvg::Options, impl usvg::FontResolver) {
++    let options = usvg::Options {
+         font_family: "Source Sans 3".into(),
+-        font_resolver: usvg::FontResolver { select_font: select_font(), select_fallback: select_fallback() },
+         ..Default::default()
++    };
++    (options, Fonts(std::sync::Mutex::new(svg_fontdb())))
++}
++
++struct Fonts(std::sync::Mutex<Arc<usvg::fontdb::Database>>);
++
++impl usvg::FontResolver for Fonts {
++    fn select_font(&self, font: &usvg::Font) -> Option<usvg::FontKey> {
++        let mut db = self.0.lock().ok()?;
++        let id = select_font(font, &mut db)?;
++        let index = db.faces().position(|f| f.id == id)?;
++        Some(usvg::FontKey(index as u64))
++    }
++
++    fn select_fallback(&self, c: char, font: &usvg::Font, used: &[usvg::FontKey]) -> Option<usvg::FontKey> {
++        let mut db = self.0.lock().ok()?;
++        let current = db.clone();
++        let resolver = usvg::FontdbResolver::new(move || current);
++        if let Some(key) = resolver.select_fallback(c, font, used) {
++            return Some(key);
++        }
++        let face = designcraft_fonts::FontDb::global().fallback_for(c, 0, None)?;
++        let id = add_face(&mut db, face)?;
++        let key = usvg::FontKey(db.faces().position(|f| f.id == id)? as u64);
++        (!used.contains(&key)).then_some(key)
++    }
++
++    fn load(&self, key: usvg::FontKey) -> Option<usvg::FontData> {
++        let db = self.0.lock().ok()?.clone();
++        usvg::FontdbResolver::new(move || db).load(key)
+     }
+ }
+ 
+@@ -43,9 +71,9 @@
+ /// Windows names faces outside the regular/bold/italic quartet (`'Segoe UI Semibold'`, whose
+ /// typographic family is `Segoe UI`), sets the text in that face (the closest to font-weight and
+ /// font-style when the legacy family has several). Families listed before it come first.
+-fn select_font() -> usvg::FontSelectionFn<'static> {
++fn select_font(font: &usvg::Font, db: &mut Arc<usvg::fontdb::Database>) -> Option<usvg::fontdb::ID> {
+     use usvg::fontdb::{Family, Query, Stretch, Style, Weight};
+-    Box::new(move |font, db| {
++    {
+         let fonts = designcraft_fonts::FontDb::global();
+         let spelled = |db: &usvg::fontdb::Database, name: &str| {
+             db.faces().flat_map(|f| &f.families).find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(n, _)| n.clone())
+@@ -152,7 +180,7 @@
+             usvg::FontStretch::UltraExpanded => Stretch::UltraExpanded,
+         };
+         db.query(&Query { families: &families, weight: Weight(font.weight()), stretch, style: want_style })
+-    })
++    }
+ }
+ 
+ /// Is `name` (ignoring case) a legacy family name (name ID 1) or full name (ID 4) of `face`?
+@@ -172,18 +200,6 @@
+     db.faces().find(|f| f.post_script_name.eq_ignore_ascii_case(name)).map(|f| f.id)
+ }
+ 
+-/// Characters the chosen fonts lack (Korean, Arabic…) fall back to a shared face that has them.
+-fn select_fallback() -> usvg::FallbackSelectionFn<'static> {
+-    let loaded = usvg::FontResolver::default_fallback_selector();
+-    Box::new(move |c, exclude, db| {
+-        loaded(c, exclude, db).or_else(|| {
+-            let id = add_face(db, designcraft_fonts::FontDb::global().fallback_for(c, 0, None)?)?;
+-            // usvg asks again until we run out: a face it already tried ends the search.
+-            (!exclude.contains(&id)).then_some(id)
+-        })
+-    })
+-}
+-
+ /// A shared face's bytes, handed to usvg without a copy.
+ struct FaceBytes(Arc<designcraft_fonts::FontFace>);
+ 
+--- crates/pdf/src/tests.rs
++++ crates/pdf/src/tests.rs
+@@ -32,11 +32,11 @@
+     use craft_pdf::syntax::Pdf;
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     struct Ex(String);
+-    impl Device<'_> for Ex {
++    impl EditDevice<'_> for Ex {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &kurbo::BezPath, _: kurbo::Affine, _: &Paint<'_>, _: &PathDrawMode) {}
+@@ -525,13 +525,13 @@
+ fn drawn(bytes: &[u8]) -> (Vec<(String, kurbo::Rect)>, Vec<kurbo::Rect>) {
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     use kurbo::Shape as _;
+     #[derive(Default)]
+     struct Rec(Vec<(String, kurbo::Rect)>, Vec<kurbo::Rect>);
+-    impl Device<'_> for Rec {
++    impl EditDevice<'_> for Rec {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, p: &kurbo::BezPath, xf: kurbo::Affine, _: &Paint<'_>, _: &PathDrawMode) {
+@@ -574,12 +574,12 @@
+ fn paint_events(bytes: &[u8], groups: bool) -> Vec<(String, f32)> {
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     #[derive(Default)]
+     struct Rec(Vec<(String, f32)>, bool);
+-    impl Device<'_> for Rec {
++    impl EditDevice<'_> for Rec {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &kurbo::BezPath, _: kurbo::Affine, _: &Paint<'_>, m: &PathDrawMode) {
+--- crates/pdf/tests/support/image_content_cache_contract.rs
++++ crates/pdf/tests/support/image_content_cache_contract.rs
+@@ -69,12 +69,12 @@
+ fn drawn_content(bytes: Vec<u8>) -> (Vec<DrawnImage>, Vec<([u8; 4], kurbo::Rect)>) {
+     use hayro_interpret::font::Glyph;
+     use hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, ImageData, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, ImageData, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         interpret_page,
+     };
+     use kurbo::Shape as _;
+     struct Sink(Vec<DrawnImage>, Vec<([u8; 4], kurbo::Rect)>);
+-    impl Device<'_> for Sink {
++    impl EditDevice<'_> for Sink {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'_>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, path: &kurbo::BezPath, transform: kurbo::Affine, paint: &Paint<'_>, mode: &PathDrawMode) {
+--- crates/render/src/pdf_bounds.rs
++++ crates/render/src/pdf_bounds.rs
+@@ -4,7 +4,7 @@
+ 
+ use craft_pdf::interpret::font::Glyph;
+ use craft_pdf::interpret::{
+-    BlendMode, ClipPath, Context, Device, FillRule, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, RectExt,
++    BlendMode, ClipPath, Context, EditDevice, FillRule, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, RectExt,
+     SoftMask, TransformExt, interpret_page,
+ };
+ use vello_cpu::kurbo::{self, Affine, BezPath, Rect, Shape};
+@@ -31,7 +31,7 @@
+     frac.iter().all(|v| v.is_finite()).then_some(frac)
+ }
+ 
+-/// A [`Device`] that collects bounds instead of drawing.
++/// A [`EditDevice`] that collects bounds instead of drawing.
+ struct Bounds {
+     /// The bounding box of each clip in force, innermost last (device space); the first is the
+     /// page's crop box.
+@@ -84,7 +84,7 @@
+     }
+ }
+ 
+-impl<'a> Device<'a> for Bounds {
++impl<'a> EditDevice<'a> for Bounds {
+     fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+ 
+     fn set_blend_mode(&mut self, _: BlendMode) {}

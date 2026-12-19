@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -33,7 +33,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.flatbuffers]
+-version = "25.12.19"
++version = "26.12.11"
+ 
+ [dependencies.rten-base]
+ version = "0.28.0"

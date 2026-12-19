@@ -1,0 +1,116 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -48,7 +48,7 @@
+ ]
+ approx = [
+     "dep:approx",
+-    "glam/approx",
++    "glam/approx-07",
+ ]
+ bytemuck = [
+     "dep:bytemuck",
+@@ -60,7 +60,7 @@
+     "std",
+     "all-types",
+ ]
+-encase = ["glam/encase"]
++encase = ["glam/encase-013"]
+ f64 = ["glam/f64"]
+ fast-math = ["glam/fast-math"]
+ float-types = [
+@@ -90,16 +90,16 @@
+     "simba/libm_force",
+     "num-traits/libm",
+ ]
+-mint = ["glam/mint"]
++mint = ["glam/mint-05"]
+ nalgebra = ["dep:nalgebra"]
+ nostd-libm = [
+     "simba/libm",
+     "glam/nostd-libm",
+ ]
+-rand = ["glam/rand"]
++rand = ["glam/rand-010"]
+ rkyv = [
+     "dep:rkyv",
+-    "glam/rkyv",
++    "glam/rkyv-08",
+ ]
+ scalar-math = ["glam/scalar-math"]
+ serde = [
+@@ -115,7 +115,6 @@
+ std = [
+     "glam/std",
+     "simba/std",
+-    "approx?/std",
+ ]
+ u16 = ["glam/u16"]
+ u32 = ["glam/u32"]
+@@ -128,7 +127,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.approx]
+-version = "0.5"
++version = "0.7.0"
+ optional = true
+ default-features = false
+ 
+@@ -138,7 +137,7 @@
+ optional = true
+ 
+ [dependencies.glam]
+-version = "0.33.7"
++version = "0.34.3"
+ default-features = false
+ 
+ [dependencies.nalgebra]
+@@ -167,8 +166,8 @@
+ default-features = false
+ 
+ [dev-dependencies.approx]
+-version = "0.5"
++version = "0.7.0"
+ 
+ [dev-dependencies.glam]
+-version = "0.33"
++version = "0.34.3"
+ features = ["approx"]
+--- a/src/pose2.rs
++++ b/src/pose2.rs
+@@ -348,6 +348,10 @@
+ 
+         #[cfg(feature = "approx")]
+         impl approx::RelativeEq for $Pose2 {
++            fn default_relative_epsilon() -> Self::Epsilon {
++                <$Real>::EPSILON
++            }
++
+             fn default_max_relative() -> Self::Epsilon {
+                 <$Real>::EPSILON
+             }
+--- a/src/pose3.rs
++++ b/src/pose3.rs
+@@ -411,6 +411,10 @@
+ 
+         #[cfg(feature = "approx")]
+         impl approx::RelativeEq for $Pose3 {
++            fn default_relative_epsilon() -> Self::Epsilon {
++                <$Real>::EPSILON
++            }
++
+             fn default_max_relative() -> Self::Epsilon {
+                 <$Real>::EPSILON
+             }
+--- a/src/rot2.rs
++++ b/src/rot2.rs
+@@ -337,6 +337,10 @@
+ 
+         #[cfg(feature = "approx")]
+         impl approx::RelativeEq for $Rot2 {
++            fn default_relative_epsilon() -> Self::Epsilon {
++                <$Real>::EPSILON
++            }
++
+             fn default_max_relative() -> Self::Epsilon {
+                 <$Real>::EPSILON
+             }

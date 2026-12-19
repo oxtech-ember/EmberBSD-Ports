@@ -1,0 +1,387 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -103,8 +103,8 @@
+ pdfcraft-prc-render = { path = "crates/prc-render", version = "0.23.2" }
+ 
+ # pdf
+-hayro = "0.7.1"
+-hayro-syntax = "0.7.2"
++hayro = "0.10.0"
++hayro-syntax = "0.10.0"
+ lopdf = "0.48"
+ # zlib-rs: miniz_oxide took about 1.7 µs for every fixed-Huffman block, empty or not
+ # (`pdfcraft_filters::FLATE_READ_WORK`). Other dependencies still build flate2's default
+@@ -115,8 +115,8 @@
+ # CCITT Group 4 encoding (pdfcraft-filters); already in the tree through tiff.
+ fax = "0.3.0"
+ # Independent CCITT and JBIG2 codecs, already in the tree through hayro.
+-hayro-ccitt = "0.3"
+-hayro-jbig2 = "0.3"
++hayro-ccitt = "0.6.0"
++hayro-jbig2 = "0.5.0"
+ 
+ # foundation
+ thiserror = "2"
+@@ -183,12 +183,6 @@
+ # BEGIN port-kit framework patch
+ [patch.crates-io]
+ krilla = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+-hayro = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+ linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
+ ecolor = { git = "https://github.com/storytold/egui.git", rev = "f5025284445ea19c35f746d96fc0b75468b3f560" }
+ emath = { git = "https://github.com/storytold/egui.git", rev = "f5025284445ea19c35f746d96fc0b75468b3f560" }
+--- crates/render/src/raster.rs
++++ crates/render/src/raster.rs
+@@ -523,6 +523,7 @@
+             let warning = match warning {
+                 InterpreterWarning::ContentTruncated => RenderWarning::ContentTruncated,
+                 InterpreterWarning::UnsupportedFont | InterpreterWarning::ImageDecodeFailure => return,
++                _ => RenderWarning::ContentTruncated,
+             };
+             let mut warnings = lock(&target);
+             if !warnings.contains(&warning) {
+--- crates/render/src/raster/tests.rs
++++ crates/render/src/raster/tests.rs
+@@ -2345,7 +2345,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+ 
+@@ -2361,7 +2361,7 @@
+             self.non_finite += usize::from(!finite);
+         }
+     }
+-    impl<'a> Device<'a> for Geometry {
++    impl<'a> EditDevice<'a> for Geometry {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, path: &BezPath, transform: Affine, _: &Paint<'a>, _: &PathDrawMode) {
+@@ -4007,7 +4007,7 @@
+         ),
+     ] {
+         let page = render_with_gs1(content, gs1);
+-        // Device row 20 is user y 20; the stroke covers x 10 to 30.
++        // EditDevice row 20 is user y 20; the stroke covers x 10 to 30.
+         for x in [12, 20, 28] {
+             assert_eq!(px40(&page, x, 20), &red, "{what}: ({x}, 20) is drawn, solid");
+         }
+@@ -4709,14 +4709,14 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+ 
+     /// Asks each image for its pixels, which decodes it, and draws nothing.
+     struct Pixels;
+-    impl<'a> Device<'a> for Pixels {
++    impl<'a> EditDevice<'a> for Pixels {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+@@ -4881,7 +4881,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         TransformExt, interpret_page,
+     };
+     use hayro_syntax::page_jbig2_work_spent;
+@@ -4889,7 +4889,7 @@
+ 
+     /// Notes at each path whether the page has run out.
+     struct Spent(Vec<bool>);
+-    impl<'a> Device<'a> for Spent {
++    impl<'a> EditDevice<'a> for Spent {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {
+@@ -6017,7 +6017,7 @@
+     });
+     let page = rx.recv_timeout(std::time::Duration::from_secs(60)).expect("the polyline must render");
+     assert!(page.error.is_none(), "{:?}", page.error);
+-    // Device y counts down the 40 pt page, so the two ends at y = 30 are on row 10.
++    // EditDevice y counts down the 40 pt page, so the two ends at y = 30 are on row 10.
+     let dark = |x: u32, y: u32| {
+         let offset = ((y * page.width + x) * 4) as usize;
+         page.rgba[offset] < 128
+@@ -6045,7 +6045,7 @@
+         let offset = ((y * page.width + x) * 4) as usize;
+         page.rgba[offset] < 128
+     };
+-    // Device y counts down the 40 pt page: the bottom side at y = 10 is row 30.
++    // EditDevice y counts down the 40 pt page: the bottom side at y = 10 is row 30.
+     assert!((14..=26).any(|x| dark(x, 30)), "the sides the path does draw are drawn");
+     assert!(!(14..=26).any(|y| dark(10, y)), "the left side it never draws is not drawn");
+ }
+@@ -7584,7 +7584,7 @@
+         assert!(page.error.is_none(), "{:?}", page.error);
+         assert_eq!((page.width, page.height), (11, 11));
+         let gray = |x: usize, y: usize| page.rgba[(y * 11 + x) * 4];
+-        // Device box 0.4..10.4 × 0.6..10.6 snaps to columns 0..10 and rows 1..11.
++        // EditDevice box 0.4..10.4 × 0.6..10.6 snaps to columns 0..10 and rows 1..11.
+         for y in 1..11 {
+             for x in 0..10 {
+                 assert_eq!(gray(x, y), 0, "{interpolate:?}: pixel ({x}, {y}) inside the snapped image");
+@@ -7665,7 +7665,7 @@
+         assert!(page.error.is_none(), "{matrix}: {:?}", page.error);
+         assert_eq!((page.width, page.height), (11, 11));
+         let gray = |x: usize, y: usize| page.rgba[(y * 11 + x) * 4];
+-        // Device box 0.6..10.6 × 0.6..10.6 snaps to columns 1..11 and rows 1..11: no soft edge.
++        // EditDevice box 0.6..10.6 × 0.6..10.6 snaps to columns 1..11 and rows 1..11: no soft edge.
+         for y in 0..11 {
+             for x in 0..11 {
+                 let inside = (1..11).contains(&x) && (1..11).contains(&y);
+@@ -9572,7 +9572,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, ImageData, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, ImageData, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt,
+         interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+@@ -9580,7 +9580,7 @@
+     /// Asks for every raster image at 2x2 and records the size it was decoded at.
+     #[derive(Default)]
+     struct Decoded(Vec<(u32, u32)>);
+-    impl<'a> Device<'a> for Decoded {
++    impl<'a> EditDevice<'a> for Decoded {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+@@ -9670,7 +9670,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+     use std::io::Write;
+@@ -9679,7 +9679,7 @@
+     /// counts the decoded images it was handed.
+     #[derive(Default)]
+     struct Draws(usize);
+-    impl<'a> Device<'a> for Draws {
++    impl<'a> EditDevice<'a> for Draws {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+@@ -9751,7 +9751,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+     use std::io::Write;
+@@ -9760,7 +9760,7 @@
+     /// the size of each alpha channel it was handed.
+     #[derive(Default)]
+     struct Draws(Vec<(u32, u32)>);
+-    impl<'a> Device<'a> for Draws {
++    impl<'a> EditDevice<'a> for Draws {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+@@ -9830,14 +9830,14 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+     use std::io::Write;
+ 
+     #[derive(Default)]
+     struct Draws(Vec<(u32, u32, Vec<u8>)>);
+-    impl<'a> Device<'a> for Draws {
++    impl<'a> EditDevice<'a> for Draws {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+@@ -10412,7 +10412,7 @@
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::pattern::Pattern;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, SoftMask, TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect, Shape};
+ 
+@@ -10420,7 +10420,7 @@
+     /// it has to be sampled pixel by pixel.
+     #[derive(Default)]
+     struct Gradients(Vec<Option<Vec<f32>>>);
+-    impl<'a> Device<'a> for Gradients {
++    impl<'a> EditDevice<'a> for Gradients {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, path: &BezPath, transform: Affine, paint: &Paint<'a>, _: &PathDrawMode) {
+--- crates/render/src/raster/tests/failed_image_decodes.rs
++++ crates/render/src/raster/tests/failed_image_decodes.rs
+@@ -8,7 +8,7 @@
+ use hayro::hayro_interpret::font::Glyph;
+ use hayro::hayro_interpret::hayro_syntax::Pdf;
+ use hayro::hayro_interpret::{
+-    BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode,
++    BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode,
+     SoftMask, TransformExt, interpret_page,
+ };
+ use kurbo::{Affine, BezPath, Rect};
+@@ -26,7 +26,7 @@
+     stencils: usize,
+ }
+ 
+-impl<'a> Device<'a> for Draws {
++impl<'a> EditDevice<'a> for Draws {
+     fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+     fn set_blend_mode(&mut self, _: BlendMode) {}
+     fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+--- crates/render/src/raster/tests/icc_profile_cache.rs
++++ crates/render/src/raster/tests/icc_profile_cache.rs
+@@ -128,7 +128,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+@@ -136,7 +136,7 @@
+ 
+     /// Draws nothing: only the colour spaces the page selects matter here.
+     struct Nothing;
+-    impl<'a> Device<'a> for Nothing {
++    impl<'a> EditDevice<'a> for Nothing {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+--- crates/render/src/raster/tests/indexed_lookup_cache.rs
++++ crates/render/src/raster/tests/indexed_lookup_cache.rs
+@@ -19,7 +19,7 @@
+     use hayro::hayro_interpret::font::Glyph;
+     use hayro::hayro_interpret::hayro_syntax::Pdf;
+     use hayro::hayro_interpret::{
+-        BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++        BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+         TransformExt, interpret_page,
+     };
+     use kurbo::{Affine, BezPath, Rect};
+@@ -27,7 +27,7 @@
+ 
+     /// Draws nothing: only the colour spaces the page reads matter here.
+     struct Nothing;
+-    impl<'a> Device<'a> for Nothing {
++    impl<'a> EditDevice<'a> for Nothing {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'a>, _: &PathDrawMode) {}
+--- crates/render/src/raster/tests/type3_proc_cache.rs
++++ crates/render/src/raster/tests/type3_proc_cache.rs
+@@ -6,7 +6,7 @@
+ use hayro::hayro_interpret::font::Glyph;
+ use hayro::hayro_interpret::hayro_syntax::Pdf;
+ use hayro::hayro_interpret::{
+-    BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask, TransformExt,
++    BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask, TransformExt,
+     interpret_page,
+ };
+ use kurbo::{Affine, BezPath, Rect, Shape};
+@@ -18,7 +18,7 @@
+ #[derive(Default)]
+ struct Paths(Vec<f64>);
+ 
+-impl<'a> Device<'a> for Paths {
++impl<'a> EditDevice<'a> for Paths {
+     fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+     fn set_blend_mode(&mut self, _: BlendMode) {}
+     fn draw_path(&mut self, path: &BezPath, transform: Affine, _: &Paint<'a>, _: &PathDrawMode) {
+--- crates/render/src/text.rs
++++ crates/render/src/text.rs
+@@ -1,6 +1,6 @@
+ //! Text extraction (bootstrap for `pdfcraft-text`, architecture §8).
+ //!
+-//! A hayro `Device` that ignores paint and records every glyph: its Unicode value (ToUnicode →
++//! A hayro `EditDevice` that ignores paint and records every glyph: its Unicode value (ToUnicode →
+ //! encoding → glyph name fallbacks, handled by hayro) and its box in *page view space*, i.e.
+ //! points with the origin at the top-left of the displayed page, rotation applied, y down. The UI
+ //! maps view space to the screen with a single scale.
+@@ -10,7 +10,7 @@
+ 
+ use craft_pdf::interpret::font::Glyph;
+ use craft_pdf::interpret::{
+-    BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode,
++    BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode,
+     SoftMask, interpret_page,
+ };
+ use craft_pdf::syntax::Pdf;
+--- crates/render/src/text/device.rs
++++ crates/render/src/text/device.rs
+@@ -1,6 +1,6 @@
+ use super::layout::{Flow, along_baseline, arrange_flow, compatible, continues, from_upright, to_upright, union, unrolled};
+ use super::{
+-    Affine, BezPath, BlendMode, ClipPath, Context, Device, Glyph, GlyphDrawMode, HashMap, Image, InterpreterCache, InterpreterSettings,
++    Affine, BezPath, BlendMode, ClipPath, Context, EditDevice, Glyph, GlyphDrawMode, HashMap, Image, InterpreterCache, InterpreterSettings,
+     InterpreterWarning, PageText, Paint, PathDrawMode, Pdf, Rect, Shape, SoftMask, TextFilter, TextGlyph, TransformExt, interpret_page,
+ };
+ 
+@@ -437,7 +437,7 @@
+     *DEBUG.get_or_init(|| std::env::var_os("PDFCRAFT_TEXT_DEBUG").is_some())
+ }
+ 
+-impl<'a> Device<'a> for TextDevice {
++impl<'a> EditDevice<'a> for TextDevice {
+     fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+     fn set_blend_mode(&mut self, _: BlendMode) {}
+     fn draw_path(&mut self, path: &BezPath, transform: Affine, _: &Paint<'a>, _: &PathDrawMode) {
+--- crates/render/tests/it/stroke_geometry.rs
++++ crates/render/tests/it/stroke_geometry.rs
+@@ -7,7 +7,7 @@
+ use hayro::hayro_interpret::font::Glyph;
+ use hayro::hayro_interpret::hayro_syntax::Pdf;
+ use hayro::hayro_interpret::{
+-    BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask, StrokeProps,
++    BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask, StrokeProps,
+     TransformExt, interpret_page,
+ };
+ use kurbo::{Affine, BezPath, Rect};
+@@ -191,7 +191,7 @@
+ fn strokes(content: &str, gs1: &str) -> Vec<(StrokeProps, Paint<'static>)> {
+     #[derive(Default)]
+     struct Strokes(Vec<(StrokeProps, Paint<'static>)>);
+-    impl<'a> Device<'a> for Strokes {
++    impl<'a> EditDevice<'a> for Strokes {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: BlendMode) {}
+         fn draw_path(&mut self, _: &BezPath, _: Affine, paint: &Paint<'a>, mode: &PathDrawMode) {
+--- vendor/vello_common/Cargo.toml
++++ vendor/vello_common/Cargo.toml
+@@ -73,7 +73,7 @@
+ ]
+ 
+ [dependencies.fearless_simd]
+-version = "0.4.0"
++version = "1.3.0"
+ default-features = false
+ 
+ [dependencies.guillotiere]

@@ -1,0 +1,24 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- vendor/hayro-cmap/Cargo.toml
++++ vendor/hayro-cmap/Cargo.toml
+@@ -39,7 +39,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.brotli]
+-version = "8"
++version = "9.1.6"
+ features = [
+     "std",
+     "std",
+--- vendor/hayro-interpret/Cargo.toml
++++ vendor/hayro-interpret/Cargo.toml
+@@ -89,7 +89,7 @@
+ version = "1"
+ 
+ [dependencies.skrifa]
+-version = "0.47.0"
++version = "0.50.0"
+ 
+ [dependencies.smallvec]
+ version = "1"

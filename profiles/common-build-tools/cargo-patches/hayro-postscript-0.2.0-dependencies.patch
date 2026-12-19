@@ -1,0 +1,186 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -68,6 +68,27 @@
+     /// Parse the next token.
+     pub fn parse_token(&mut self) -> Result<Token<'a>> {
+         token::read(&mut self.reader)
++    }
++
++    /// Skip one unreadable token so a damaged CMap can continue.
++    pub fn parse_token_or_skip(&mut self) -> Result<Token<'a>> {
++        token::skip_whitespace_and_comments(&mut self.reader);
++        let start = self.reader.offset();
++        let read = token::read(&mut self.reader);
++        if read.is_err() && self.reader.offset() <= start {
++            self.reader.read_byte();
++        }
++        // The scanner consumes the complete name before it tries a number.
++        // Reject malformed numeric operands in CMaps only.
++        if let Ok(Token::Name(ref name)) = read {
++            if !name.is_literal()
++                && !name.is_immediate()
++                && matches!(name.as_bytes().first(), Some(b'.' | b'+' | b'-' | b'0'..=b'9'))
++            {
++                return Err(Error::SyntaxError);
++            }
++        }
++        read
+     }
+ 
+     /// Parse the next token as a [`Number`].
+@@ -274,4 +295,59 @@
+         let mut scanner = Scanner::new(b"42 ");
+         assert!(scanner.parse_name().is_err());
+     }
++    #[test]
++    fn parse_token_or_skip_steps_over_an_unreadable_token() {
++        let mut s = Scanner::new(b"/A> /B % note\n > /C");
++        assert_eq!(
++            s.parse_token_or_skip(),
++            Ok(Token::Name(Name::new(b"A", true)))
++        );
++        assert!(s.parse_token_or_skip().is_err());
++        assert_eq!(
++            s.parse_token_or_skip(),
++            Ok(Token::Name(Name::new(b"B", true)))
++        );
++        assert!(s.parse_token_or_skip().is_err());
++        assert_eq!(
++            s.parse_token_or_skip(),
++            Ok(Token::Name(Name::new(b"C", true)))
++        );
++        assert!(s.at_end());
++    }
++
++    #[test]
++    fn parse_token_or_skip_skips_the_rest_of_an_unreadable_number() {
++        let mut s = Scanner::new(b"1beginbfchar 2.5.3x 16#zz! -x /C");
++        for _ in 0..4 {
++            assert!(s.parse_token_or_skip().is_err());
++        }
++        assert_eq!(
++            s.parse_token_or_skip(),
++            Ok(Token::Name(Name::new(b"C", true)))
++        );
++        assert!(s.at_end());
++    }
++
++    #[test]
++    fn parse_token_or_skip_does_not_read_a_failed_read_again() {
++        let mut s = Scanner::new(b"/A (((( x");
++        assert_eq!(
++            s.parse_token_or_skip(),
++            Ok(Token::Name(Name::new(b"A", true)))
++        );
++        assert!(s.parse_token_or_skip().is_err());
++        assert!(s.at_end());
++    }
++
++    #[test]
++    fn parse_token_or_skip_stays_at_the_end() {
++        for input in [&b""[..], b"  ", b">"] {
++            let mut s = Scanner::new(input);
++            for _ in 0..3 {
++                assert!(s.parse_token_or_skip().is_err());
++                assert!(s.reader.offset() <= input.len());
++            }
++            assert!(s.at_end());
++        }
++    }
+ }
+--- a/src/string/literal.rs
++++ b/src/string/literal.rs
+@@ -12,38 +12,26 @@
+             b'\\' => {
+                 let next = r.read_byte()?;
+ 
+-                if is_octal_digit(next) {
+-                    let second = r.read_byte();
+-                    let third = r.read_byte();
++                if let Some(first) = octal_digit(next) {
++                    // Craft patch (octal overflow, craft-libs #2321): read one
++                    // to three octal digits and keep the low eight bits of
++                    // the value. "The number ddd may consist of one, two, or
++                    // three octal digits; high-order overflow shall be
++                    // ignored" (ISO 32000-2 §7.3.4.2; PostScript Language
++                    // Reference, third edition, §3.2.2), so `\737` is 0xDF.
++                    // Previously an escape above `\377` was dropped.
++                    let mut value = first;
++                    for _ in 0..2 {
++                        let Some(digit) = r.peek_byte().and_then(octal_digit) else {
++                            break;
++                        };
++                        r.forward();
++                        // At most 0o777 after three digits, so no overflow.
++                        value = value * 8 + digit;
++                    }
+ 
+-                    let bytes = match (second, third) {
+-                        (Some(n1), Some(n2)) => match (is_octal_digit(n1), is_octal_digit(n2)) {
+-                            (true, true) => [next, n1, n2],
+-                            (true, _) => {
+-                                r.jump(r.offset() - 1);
+-                                [b'0', next, n1]
+-                            }
+-                            _ => {
+-                                r.jump(r.offset() - 2);
+-                                [b'0', b'0', next]
+-                            }
+-                        },
+-                        (Some(n1), None) => {
+-                            if is_octal_digit(n1) {
+-                                [b'0', next, n1]
+-                            } else {
+-                                r.jump(r.offset() - 1);
+-                                [b'0', b'0', next]
+-                            }
+-                        }
+-                        _ => [b'0', b'0', next],
+-                    };
+-
+-                    let str = core::str::from_utf8(&bytes).unwrap();
+-
+-                    if let Ok(num) = u8::from_str_radix(str, 8) {
+-                        out.push(num);
+-                    }
++                    // Truncation to the low byte is the overflow rule above.
++                    out.push((value & 0xFF) as u8);
+                 } else {
+                     match next {
+                         b'n' => out.push(0xA),
+@@ -80,6 +68,9 @@
+     Some(())
+ }
+ 
+-fn is_octal_digit(byte: u8) -> bool {
+-    matches!(byte, b'0'..=b'7')
++fn octal_digit(byte: u8) -> Option<u16> {
++    match byte {
++        b'0'..=b'7' => Some(u16::from(byte - b'0')),
++        _ => None,
++    }
+ }
+--- a/src/string.rs
++++ b/src/string.rs
+@@ -188,6 +188,21 @@
+     }
+ 
+     #[test]
++    fn literal_octal_overflow_keeps_the_low_eight_bits() {
++        assert_eq!(decode_literal(b"(\\737)").unwrap(), b"\xDF");
++        assert_eq!(decode_literal(b"(\\400\\777)").unwrap(), b"\x00\xFF");
++        assert_eq!(decode_literal(b"(\\1234)").unwrap(), b"S4");
++    }
++
++    #[test]
++    fn literal_octal_short_escape_stops_at_a_non_octal_byte() {
++        assert_eq!(
++            decode_literal(b"(\\36a\\3z\\0089)").unwrap(),
++            b"\x1ea\x03z\x0089"
++        );
++    }
++
++    #[test]
+     fn literal_line_continuation_lf() {
+         assert_eq!(decode_literal(b"(Hi \\\nthere)").unwrap(), b"Hi there");
+     }

@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		filmcraft
 ARTCRAFT_VERSION=	0.21.1
-PKGREVISION=		7
+PKGREVISION=		8
 ARTCRAFT_DATE=		2026-12-07
 CATEGORIES=		multimedia
 COMMENT=		Video editor with a timeline and media export
@@ -18,6 +18,11 @@ EMBER_CARGO_PATCH_CRATES+=	rustix-1.1.6
 
 ARTCRAFT_DEP_MANIFESTS=	crates/speech/Cargo.toml crates/tts/Cargo.toml crates/platform/Cargo.toml
 ARTCRAFT_TEXT_MANIFESTS=	crates/text/Cargo.toml
+
+DESKTOP_SOURCE_PATCHES+=	craft-libs-a4db799563c9ccd7217e1731ec34c58f6ba57248 craft-libs-pdf-deckcraft
+DESKTOP_SOURCE_PATCHES+=	egui-* egui-deps
+DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
+DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

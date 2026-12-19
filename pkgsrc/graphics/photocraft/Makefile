@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		photocraft
 ARTCRAFT_VERSION=	0.24.6
-PKGREVISION=		7
+PKGREVISION=		8
 ARTCRAFT_DATE=		2026-12-10
 CATEGORIES=		graphics
 COMMENT=		Raster image editor with layers and masks
@@ -34,6 +34,22 @@ ARTCRAFT_DEP_MANIFESTS=	Cargo.toml crates/raster/Cargo.toml
 ARTCRAFT_DEP_SED=	-e '/^getrandom = /s/"0\.3"/"0.4.4"/' \
 			-e '/^lz4_flex = /s/"0\.11"/"0.14.2"/'
 ARTCRAFT_TEXT_MANIFESTS=	crates/text/Cargo.toml
+
+DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} photocraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-automation
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-cmap-hayro-interpret
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-jbig2
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-syntax-stream-codecs
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-image-codecs-designcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-image-codecs-update
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-krilla
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-deckcraft-8fa4db64
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-effectcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs-gridcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-vello-common
+DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
+DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../fonts/fontconfig/buildlink3.mk"

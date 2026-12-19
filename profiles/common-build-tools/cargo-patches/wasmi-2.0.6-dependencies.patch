@@ -9,3 +9,499 @@
  features = [
      "mutex",
      "spin_mutex",
+@@ -138,7 +138,7 @@
+ default-features = false
+ 
+ [dependencies.wasmparser]
+-version = "0.228.0"
++version = "0.264.0"
+ features = []
+ default-features = false
+ 
+--- a/src/engine/costs.rs
++++ b/src/engine/costs.rs
+@@ -199,6 +199,7 @@
+             RefIsNull { snake: ref_is_null }
+             RefFunc { snake: ref_func }
+             TypedSelect { snake: typed_select }
++            TypedSelectMulti { snake: typed_select_multi }
+ 
+             // tail-call
+             ReturnCall { snake: return_call }
+--- a/src/engine/translator/driver.rs
++++ b/src/engine/translator/driver.rs
+@@ -25,14 +25,17 @@
+         translator: T,
+     ) -> Result<Self, Error> {
+         let offset = offset.into().unwrap_or(0);
++        let parser_offset = u64::try_from(offset).map_err(|_| {
++            crate::engine::TranslationError::unsupported_module_item("function offset exceeds u64")
++        })?;
+         let reader = {
+             #[cfg(feature = "validate")]
+             {
+-                BinaryReader::new_features(bytes, offset, translator.features())
++                BinaryReader::new_features(bytes, parser_offset, translator.features())
+             }
+             #[cfg(not(feature = "validate"))]
+             {
+-                BinaryReader::new(bytes, offset)
++                BinaryReader::new(bytes, parser_offset)
+             }
+         };
+         let func_body = FunctionBody::new(reader);
+@@ -73,7 +76,9 @@
+         let mut reader = self.func_body.get_locals_reader()?;
+         let len_locals = reader.get_count();
+         for _ in 0..len_locals {
+-            let offset = reader.original_position();
++            let offset = usize::try_from(reader.original_position()).map_err(|_| {
++                crate::engine::TranslationError::unsupported_module_item("function offset exceeds usize")
++            })?;
+             let (amount, value_type) = reader.read()?;
+             self.translator.update_pos(offset);
+             self.translator.translate_locals(amount, value_type)?;
+@@ -87,12 +92,20 @@
+     /// Returns the offset of the `End` Wasm operator.
+     fn translate_operators(&mut self) -> Result<usize, Error> {
+         let mut reader = self.func_body.get_operators_reader()?;
++        let mut saw_final_end = false;
+         while !reader.eof() {
+-            let pos = reader.original_position();
++            let pos = usize::try_from(reader.original_position()).map_err(|_| {
++                crate::engine::TranslationError::unsupported_module_item("function offset exceeds usize")
++            })?;
++            saw_final_end |= reader.is_end_then_eof();
+             self.translator.update_pos(pos);
+             reader.visit_operator(&mut self.translator)??;
+         }
+-        reader.ensure_end()?;
+-        Ok(reader.original_position())
++        if !saw_final_end || !reader.eof() {
++            return Err(crate::engine::TranslationError::unsupported_module_item("malformed function end").into());
++        }
++        usize::try_from(reader.original_position()).map_err(|_| {
++            crate::engine::TranslationError::unsupported_module_item("function offset exceeds usize").into()
++        })
+     }
+ }
+--- a/src/engine/translator/error.rs
++++ b/src/engine/translator/error.rs
+@@ -14,6 +14,10 @@
+     UnsupportedBlockType(wasmparser::BlockType),
+     /// Encountered an unsupported Wasm value type.
+     UnsupportedValueType(wasmparser::ValType),
++    /// Encountered an unsupported Wasm operator.
++    UnsupportedOperator(&'static str),
++    /// Encountered an unsupported module item.
++    UnsupportedModuleItem(&'static str),
+     /// When using too many branch table targets.
+     BranchTableTargetsOutOfBounds,
+     /// Branching offset out of bounds.
+@@ -54,6 +58,16 @@
+     pub fn unsupported_value_type(value_type: wasmparser::ValType) -> Self {
+         Self::UnsupportedValueType(value_type)
+     }
++
++    /// Creates an error for an unsupported Wasm operator.
++    pub fn unsupported_operator(name: &'static str) -> Self {
++        Self::UnsupportedOperator(name)
++    }
++
++    /// Creates an error for an unsupported module item.
++    pub fn unsupported_module_item(name: &'static str) -> Self {
++        Self::UnsupportedModuleItem(name)
++    }
+ }
+ 
+ impl Error for TranslationError {}
+@@ -67,6 +81,12 @@
+             }
+             Self::UnsupportedValueType(error) => {
+                 return write!(f, "encountered unsupported Wasm value type: {error:?}");
++            }
++            Self::UnsupportedOperator(name) => {
++                return write!(f, "encountered unsupported Wasm operator: {name}");
++            }
++            Self::UnsupportedModuleItem(name) => {
++                return write!(f, "encountered unsupported Wasm module item: {name}");
+             }
+             Self::BranchTableTargetsOutOfBounds => {
+                 "branch table targets are out of bounds for wasmi bytecode"
+--- a/src/engine/translator/func/fuel.rs
++++ b/src/engine/translator/func/fuel.rs
+@@ -2,6 +2,7 @@
+     Error,
+     engine::{CompiledFuncEntry, WasmOperator, WasmTranslator, translator::FuncTranslator},
+ };
++use alloc::vec::Vec;
+ use wasmparser::{VisitOperator, WasmFeatures};
+ 
+ macro_rules! impl_visit_operator_for_fuel_metering {
+--- a/src/engine/translator/func/mod.rs
++++ b/src/engine/translator/func/mod.rs
+@@ -2519,7 +2519,7 @@
+         let Some(ptr) = ptr.filter_map(|ptr| self.effective_address(memory, ptr, offset)) else {
+             return Ok(Op::trap(TrapCode::MemoryOutOfBounds));
+         };
+-        let memory_addr = self.memory_addr(memarg.memory)?;
++        let memory_addr = self.memory_addr(memarg_memory_index(memarg)?)?;
+         let op = match ptr {
+             ResolvedOperand::Reg(_) => (vt.op_rr)(offset, memory_addr),
+             ResolvedOperand::Slot(ptr) => (vt.op_rs)(ptr, offset, memory_addr),
+@@ -2604,7 +2604,7 @@
+         if let Some(op) = self.choose_store_mem0_offset16_op_vt(vt, ptr, offset, memory, value)? {
+             return Ok(op);
+         }
+-        let memory_addr = self.memory_addr(memarg.memory)?;
++        let memory_addr = self.memory_addr(memarg_memory_index(memarg)?)?;
+         let resolved_value = self.resolve_operand::<TypedRawVal>(value)?;
+         let op = match (ptr, resolved_value) {
+             (Opd::Reg(_), Opd::Reg(_)) => match (vt.store_rr)(offset, memory_addr) {
+@@ -2686,7 +2686,7 @@
+     ///
+     /// If the [`MemArg`] offset is not 32-bit.
+     fn decode_memarg(memarg: MemArg) -> Result<Option<(ir::MemoryAddr, Offset)>, Error> {
+-        let memory = ir::MemoryAddr::try_from(memarg.memory)?;
++        let memory = ir::MemoryAddr::try_from(memarg_memory_index(memarg)?)?;
+         let Some(offset) = Offset::new(memarg.offset) else {
+             return Ok(None);
+         };
+@@ -2859,3 +2859,12 @@
+         Ok(false)
+     }
+ }
++
++fn memarg_memory_index(memarg: MemArg) -> Result<u32, Error> {
++    match memarg.target {
++        wasmparser::MemArgTarget::Memory(index) => Ok(index),
++        wasmparser::MemArgTarget::Array(_) => Err(
++            crate::engine::TranslationError::unsupported_operator("array memory argument").into(),
++        ),
++    }
++}
+--- a/src/engine/translator/func/simd/mod.rs
++++ b/src/engine/translator/func/simd/mod.rs
+@@ -1,4 +1,4 @@
+-use super::FuncTranslator;
++use super::{FuncTranslator, memarg_memory_index};
+ 
+ mod op;
+ mod visit;
+@@ -298,7 +298,7 @@
+             return Ok(());
+         }
+         // Case: non-optimized fallback load operator.
+-        let memory_addr = self.memory_addr(memarg.memory)?;
++        let memory_addr = self.memory_addr(memarg_memory_index(memarg)?)?;
+         self.push_op_with_result_slot(ValType::V128, |result| match ptr_loc {
+             Location::Reg(_) => Op::v128_load_sr(result, offset, memory_addr),
+             Location::Slot(ptr) => Op::v128_load_ss(result, ptr, offset, memory_addr),
+@@ -408,7 +408,7 @@
+                 return Ok(());
+             }
+         }
+-        let memory_addr = self.memory_addr(memarg.memory)?;
++        let memory_addr = self.memory_addr(memarg_memory_index(memarg)?)?;
+         self.push_instr(match ptr {
+             Location::Reg(_) => op_rs(offset, v128, memory_addr, lane),
+             Location::Slot(ptr) => op_ss(ptr, offset, v128, memory_addr, lane),
+--- a/src/engine/translator/func/simd/visit.rs
++++ b/src/engine/translator/func/simd/visit.rs
+@@ -1,4 +1,4 @@
+-use super::FuncTranslator;
++use super::{FuncTranslator, memarg_memory_index};
+ use crate::{
+     Error,
+     TrapCode,
+@@ -97,7 +97,7 @@
+         if self.translate_store128_mem0_offset16(ptr, offset, memory, value)? {
+             return Ok(());
+         }
+-        let memory_addr = self.memory_addr(memarg.memory)?;
++        let memory_addr = self.memory_addr(memarg_memory_index(memarg)?)?;
+         self.push_instr(match ptr {
+             Location::Slot(ptr) => Op::v128_store_ss(ptr, offset, value, memory_addr),
+             Location::Reg(_) => Op::v128_store_rs(offset, value, memory_addr),
+--- a/src/engine/translator/func/visit.rs
++++ b/src/engine/translator/func/visit.rs
+@@ -32,6 +32,7 @@
+     ir::Op,
+     module::{self, MemoryIdx, TableIdx, WasmiValueType},
+ };
++use alloc::vec::Vec;
+ use wasmparser::VisitOperator;
+ 
+ macro_rules! impl_visit_operator {
+@@ -76,13 +77,12 @@
+     ///
+     /// # Note
+     ///
+-    /// We panic instead of returning an error because unsupported Wasm
+-    /// errors should have been filtered out by the validation procedure
+-    /// already, therefore encountering an unsupported Wasm operator
+-    /// in the function translation procedure can be considered a bug.
+-    pub fn translate_unsupported_operator(&self, name: &str) -> Result<(), Error> {
+-        panic!("tried to translate an unsupported Wasm operator: {name}")
+-    }
++    /// Unsupported operators are rejected explicitly, including when parsing
++    /// without validation.
++    pub fn translate_unsupported_operator(&self, name: &'static str) -> Result<(), Error> {
++        Err(crate::engine::TranslationError::unsupported_operator(name).into())
++    }
++
+ }
+ 
+ impl<'a> VisitOperator<'a> for FuncTranslator {
+@@ -96,6 +96,10 @@
+     }
+ 
+     wasmparser::for_each_visit_operator!(impl_visit_operator);
++
++    fn visit_typed_select_multi(&mut self, _types: Vec<wasmparser::ValType>) -> Self::Output {
++        self.translate_unsupported_operator("typed select with multiple result types")
++    }
+ 
+     #[inline(never)]
+     fn visit_unreachable(&mut self) -> Self::Output {
+--- a/src/engine/translator/mod.rs
++++ b/src/engine/translator/mod.rs
+@@ -21,6 +21,7 @@
+     engine::EngineFunc,
+     module::{FuncIdx, ModuleHeader},
+ };
++use alloc::vec::Vec;
+ use core::{fmt, mem};
+ #[cfg(feature = "validate")]
+ use wasmparser::{BinaryReaderError, FuncValidatorAllocations};
+@@ -162,8 +163,10 @@
+     }
+ 
+     /// Returns the current position within the Wasm binary while parsing operators.
+-    fn current_pos(&self) -> usize {
+-        self.pos
++    fn current_pos(&self) -> Result<u64, Error> {
++        u64::try_from(self.pos).map_err(|_| {
++            TranslationError::unsupported_module_item("function offset exceeds u64").into()
++        })
+     }
+ 
+     /// Translates into Wasmi bytecode if the current code path is reachable.
+@@ -206,7 +209,7 @@
+         value_type: wasmparser::ValType,
+     ) -> Result<(), Error> {
+         self.validator
+-            .define_locals(self.current_pos(), amount, value_type)?;
++            .define_locals(self.current_pos()?, amount, value_type)?;
+         self.translator.translate_locals(amount, value_type)?;
+         Ok(())
+     }
+@@ -224,8 +227,6 @@
+         mut self,
+         finalize: impl FnOnce(CompiledFuncEntry),
+     ) -> Result<Self::Allocations, Error> {
+-        let pos = self.current_pos();
+-        self.validator.finish(pos)?;
+         let translation = self.translator.finish(finalize)?;
+         let validation = self.validator.into_allocations();
+         let allocations = ReusableAllocations {
+@@ -238,12 +239,23 @@
+ 
+ #[cfg(feature = "validate")]
+ macro_rules! impl_visit_operator {
++    ( @reference_types TypedSelectMulti { $tys:ident: $ty:ty } => visit_typed_select_multi $ann:tt $($rest:tt)* ) => {
++        fn visit_typed_select_multi(&mut self, $tys: $ty) -> Self::Output {
++            let offset = self.current_pos()?;
++            let validation_tys = $tys.clone();
++            self.validate_then_translate(
++                move |validator| validator.visitor(offset).visit_typed_select_multi(validation_tys),
++                move |translator| translator.visit_typed_select_multi($tys),
++            )
++        }
++        impl_visit_operator!($($rest)*);
++    };
+     ( @mvp BrTable { $arg:ident: $argty:ty } => $visit:ident $_ann:tt $($rest:tt)* ) => {
+         // We need to special case the `BrTable` operand since its
+         // arguments (a.k.a. `BrTable<'a>`) are not `Copy` which all
+         // the other impls make use of.
+         fn $visit(&mut self, $arg: $argty) -> Self::Output {
+-            let offset = self.current_pos();
++            let offset = self.current_pos()?;
+             self.validate_then_translate(
+                 |validator| validator.visitor(offset).$visit($arg.clone()),
+                 |translator| translator.$visit($arg.clone()),
+@@ -274,7 +286,7 @@
+     };
+     ( @@supported $op:ident $({ $($arg:ident: $argty:ty),* })? => $visit:ident $_ann:tt $($rest:tt)* ) => {
+         fn $visit(&mut self $($(,$arg: $argty)*)?) -> Self::Output {
+-            let offset = self.current_pos();
++            let offset = self.current_pos()?;
+             self.validate_then_translate(
+                 move |validator| validator.visitor(offset).$visit($($($arg),*)?),
+                 move |translator| translator.$visit($($($arg),*)?),
+@@ -285,7 +297,7 @@
+     ( @$proposal:ident $op:ident $({ $($arg:ident: $argty:ty),* })? => $visit:ident $ann:tt $($rest:tt)* ) => {
+         // Wildcard match arm for all the other (yet) unsupported Wasm proposals.
+         fn $visit(&mut self $($(, $arg: $argty)*)?) -> Self::Output {
+-            let offset = self.current_pos();
++            let offset = self.current_pos()?;
+             self.validator.visitor(offset).$visit($($($arg),*)?).map_err(::core::convert::Into::into)
+         }
+         impl_visit_operator!($($rest)*);
+@@ -314,7 +326,7 @@
+ macro_rules! impl_visit_simd_operator {
+     ( @$proposal:ident $op:ident $({ $($arg:ident: $argty:ty),* })? => $visit:ident $_ann:tt $($rest:tt)* ) => {
+         fn $visit(&mut self $($(,$arg: $argty)*)?) -> Self::Output {
+-            let offset = self.current_pos();
++            let offset = self.current_pos()?;
+             self.validate_then_translate(
+                 move |validator| validator.simd_visitor(offset).$visit($($($arg),*)?),
+                 move |translator| translator.$visit($($($arg),*)?),
+--- a/src/module/export.rs
++++ b/src/module/export.rs
+@@ -91,12 +91,11 @@
+     pub fn new(kind: wasmparser::ExternalKind, index: u32) -> Result<Self, Error> {
+         match kind {
+             wasmparser::ExternalKind::Func => Ok(ExternIdx::Func(FuncIdx(index))),
++            wasmparser::ExternalKind::FuncExact => Err(crate::engine::TranslationError::unsupported_module_item("exact function export").into()),
+             wasmparser::ExternalKind::Table => Ok(ExternIdx::Table(TableIdx(index))),
+             wasmparser::ExternalKind::Memory => Ok(ExternIdx::Memory(MemoryIdx(index))),
+             wasmparser::ExternalKind::Global => Ok(ExternIdx::Global(GlobalIdx::from(index))),
+-            wasmparser::ExternalKind::Tag => {
+-                panic!("wasmi does not support the `exception-handling` Wasm proposal")
+-            }
++            wasmparser::ExternalKind::Tag => Err(crate::engine::TranslationError::unsupported_module_item("exception tag export").into()),
+         }
+     }
+ }
+--- a/src/module/import.rs
++++ b/src/module/import.rs
+@@ -75,18 +75,19 @@
+     }
+ }
+ 
+-impl From<wasmparser::Import<'_>> for Import {
+-    fn from(import: wasmparser::Import) -> Self {
++impl TryFrom<wasmparser::Import<'_>> for Import {
++    type Error = crate::Error;
++
++    fn try_from(import: wasmparser::Import) -> Result<Self, Self::Error> {
+         let kind = match import.ty {
+             TypeRef::Func(ty) => ExternTypeIdx::Func(ty.into()),
++            TypeRef::FuncExact(_) => return Err(crate::engine::TranslationError::unsupported_module_item("exact function import").into()),
+             TypeRef::Table(ty) => ExternTypeIdx::Table(TableType::from_wasmparser(ty)),
+             TypeRef::Memory(ty) => ExternTypeIdx::Memory(MemoryType::from_wasmparser(ty)),
+             TypeRef::Global(ty) => ExternTypeIdx::Global(GlobalType::from_wasmparser(ty)),
+-            TypeRef::Tag(tag) => panic!(
+-                "wasmi does not support the `exception-handling` Wasm proposal but found: {tag:?}"
+-            ),
++            TypeRef::Tag(_) => return Err(crate::engine::TranslationError::unsupported_module_item("exception tag import").into()),
+         };
+-        Self::new(import.module, import.name, kind)
++        Ok(Self::new(import.module, import.name, kind))
+     }
+ }
+ 
+--- a/src/module/init_expr.rs
++++ b/src/module/init_expr.rs
+@@ -155,9 +155,7 @@
+                 ops.push(prev);
+             }
+         }
+-        reader
+-            .ensure_end()
+-            .expect("Wasm validation requires const expressions to have an `end`");
++        assert!(reader.eof(), "constant expression has trailing operators");
+         let last = next.expect("Wasm validation requires const expressions to be non-empty");
+         let ops = match ops.is_empty() {
+             true => ConstOps::One(last),
+--- a/src/module/parser/buffered.rs
++++ b/src/module/parser/buffered.rs
+@@ -117,8 +117,8 @@
+                 Payload::DataCountSection { count, range } => {
+                     self.process_data_count(count, range, module)
+                 }
+-                Payload::CodeSectionStart { count, range, size } => {
+-                    self.process_code_start(count, range, size)
++                Payload::CodeSectionStart { count, unchecked_range, size } => {
++                    self.process_code_start(count, unchecked_range, size)
+                 }
+                 Payload::CodeSectionEntry(func_body) => {
+                     let bytes = func_body.as_bytes();
+--- a/src/module/parser/mod.rs
++++ b/src/module/parser/mod.rs
+@@ -72,7 +72,7 @@
+     }
+ 
+     /// Processes the end of the Wasm binary.
+-    fn process_end(&mut self, offset: usize) -> Result<(), Error> {
++    fn process_end(&mut self, offset: u64) -> Result<(), Error> {
+         #[cfg(feature = "validate")]
+         if let Some(validator) = &mut self.validator {
+             // This only checks if the number of code section entries and data segments match
+@@ -88,7 +88,7 @@
+         &mut self,
+         num: u16,
+         encoding: Encoding,
+-        range: Range<usize>,
++        range: Range<u64>,
+     ) -> Result<(), Error> {
+         #[cfg(feature = "validate")]
+         if let Some(validator) = &mut self.validator {
+@@ -157,8 +157,8 @@
+             validator.import_section(&section)?;
+         }
+         let imports = section
+-            .into_iter()
+-            .map(|import| import.map(Import::from).map_err(Error::from));
++            .into_imports()
++            .map(|import| import.map_err(Error::from).and_then(|import| Import::try_from(import)));
+         module.push_imports(imports)?;
+         Ok(())
+     }
+@@ -327,7 +327,7 @@
+     fn process_start(
+         &mut self,
+         func: u32,
+-        range: Range<usize>,
++        range: Range<u64>,
+         module: &mut ModuleBuilder,
+     ) -> Result<(), Error> {
+         #[cfg(feature = "validate")]
+@@ -387,7 +387,7 @@
+     fn process_data_count(
+         &mut self,
+         count: u32,
+-        range: Range<usize>,
++        range: Range<u64>,
+         builder: &mut ModuleBuilder,
+     ) -> Result<(), Error> {
+         if let Some(limit) = self.engine.config().get_enforced_limits().max_data_segments {
+@@ -454,7 +454,7 @@
+     fn process_code_start(
+         &mut self,
+         count: u32,
+-        range: Range<usize>,
++        range: Range<u64>,
+         size: u32,
+     ) -> Result<(), Error> {
+         let enforced_limits = self.engine.config().get_enforced_limits();
+@@ -479,7 +479,7 @@
+         }
+         #[cfg(feature = "validate")]
+         if let Some(validator) = &mut self.validator {
+-            validator.code_section_start(count, &range)?;
++            validator.code_section_start(&range)?;
+         }
+         Ok(())
+     }
+@@ -530,6 +530,9 @@
+             }
+         };
+         let header = module.header()?;
++        let offset = usize::try_from(offset).map_err(|_| {
++            TranslationError::unsupported_module_item("function offset exceeds usize")
++        })?;
+         self.engine
+             .translate_func(func, engine_func, offset, bytes, header, func_to_validate)?;
+         Ok(())

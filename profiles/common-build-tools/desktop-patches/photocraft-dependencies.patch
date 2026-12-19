@@ -1,0 +1,72 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -359,12 +359,6 @@
+ 
+ [patch.crates-io]
+ krilla = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+-hayro = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+ linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+ vello_common = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+ vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "5645472602bd6021c93542c3706c83d58ee1795d" }
+--- crates/io/src/pdf_editable.rs
++++ crates/io/src/pdf_editable.rs
+@@ -9,7 +9,7 @@
+ //! caller falls back to the raster importer for that page with a warning. Nothing is ever half
+ //! imported.
+ //!
+-//! This is the app-owned `Device` route: Hayro's interpreter walks the page and reports each
++//! This is the app-owned `EditDevice` route: Hayro's interpreter walks the page and reports each
+ //! paint with its real colour and geometry, so shape layers need no page raster underneath. That
+ //! is what makes moving or deleting a layer behave, and what avoids the black-path and
+ //! doubled-text failures of the old PDFium import.
+@@ -25,7 +25,7 @@
+ use craft_pdf::interpret::color::Color as HayroColor;
+ use craft_pdf::interpret::font::{FontData, Glyph, OutlineFontData};
+ use craft_pdf::interpret::{
+-    BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode, SoftMask,
++    BlendMode, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode, SoftMask,
+     TransformExt, interpret_page,
+ };
+ use craft_pdf::syntax::page::Page;
+@@ -49,7 +49,7 @@
+ const MAX_GLYPH_BYTES: usize = 16 << 20;
+ /// Cap on fill/stroke glyph comparisons so hostile pages cannot make pairing quadratic forever.
+ const MAX_PAIR_CHECKS: usize = 1_000_000;
+-/// How often the watcher copies the interrupt into craft-pdf's cancellation flag. The Device's
++/// How often the watcher copies the interrupt into craft-pdf's cancellation flag. The EditDevice's
+ /// callbacks are only reached per paint, so a page with one long path still needs this; 20 ms
+ /// keeps wakeups negligible while staying responsive.
+ const POLL: Duration = Duration::from_millis(20);
+@@ -94,6 +94,7 @@
+                 InterpreterWarning::ImageDecodeFailure => 1,
+                 InterpreterWarning::UnsupportedFont => 2,
+                 InterpreterWarning::ContentTruncated => 4,
++                _ => 4,
+             };
+             sink.fetch_or(bit, Ordering::Relaxed);
+         }),
+@@ -363,7 +364,7 @@
+         let bytes = data.as_ref().as_ref().to_vec();
+         let mut engine = shared.lock().unwrap_or_else(|error| error.into_inner());
+         // Prefer an installed full family; a subset only holds the glyphs the page uses. The
+-        // Device has the font program's PostScript name, not the PDF `/BaseFont`; a content-keyed
++        // EditDevice has the font program's PostScript name, not the PDF `/BaseFont`; a content-keyed
+         // alias keeps two documents' subsets of one name apart for the life of the shared engine,
+         // and the same face imported twice reuses its registration.
+         let family = if engine.has_family(derived) {
+@@ -580,7 +581,7 @@
+     }
+ }
+ 
+-impl<'a> Device<'a> for PathDevice<'_> {
++impl<'a> EditDevice<'a> for PathDevice<'_> {
+     /// A soft mask changes compositing in ways a plain layer cannot express, but it only matters
+     /// if something is painted while it is active.
+     fn set_soft_mask(&mut self, mask: Option<SoftMask<'a>>) {

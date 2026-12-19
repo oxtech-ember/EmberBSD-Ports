@@ -9,3 +9,103 @@
  features = ["macros"]
  default-features = false
  
+--- a/src/cid.rs
++++ b/src/cid.rs
+@@ -296,6 +296,12 @@
+         }
+     }
+ 
++    pub(crate) fn embedded(&self) -> bool { !self.fallback }
++
++    pub(crate) fn code_width(&self, code: CharCode) -> f32 {
++        self.horizontal_width(self.code_to_cid(code).unwrap_or(0))
++    }
++
+     fn horizontal_width(&self, cid: u32) -> f32 {
+         self.widths.get(cid).unwrap_or(self.dw)
+     }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -355,6 +355,24 @@
+         self.font.font_data()
+     }
+ 
++    /// Key the font data and the collection face together.
++    pub fn font_cache_key(&self) -> u128 {
++        self.program.content_hash()
++    }
++
++    /// Return true for a vertical CID writing mode.
++    pub fn is_vertical(&self) -> bool {
++        matches!(&self.font, OutlineFont::Type0(font) if !font.is_horizontal())
++    }
++
++    /// Return the horizontal width used to place a vertical CID glyph.
++    pub fn vertical_glyph_width(&self) -> Option<f32> {
++        match &self.font {
++            OutlineFont::Type0(font) if !font.is_horizontal() => Some(font.code_width(self.char_code)),
++            _ => None,
++        }
++    }
++
+     /// Get the glyph ID within the font.
+     pub fn glyph_id(&self) -> GlyphId {
+         self.id
+--- a/src/outline.rs
++++ b/src/outline.rs
+@@ -9,6 +9,10 @@
+ /// The data and metadata of an outline font.
+ #[derive(Clone)]
+ pub struct OutlineFontData {
++    /// The index of this face in the font collection.
++    pub index: u32,
++    /// True when the PDF contains the program bytes.
++    pub embedded: bool,
+     /// The raw font bytes.
+     pub data: crate::FontData,
+     /// A key that identifies the font data.
+@@ -72,6 +76,8 @@
+         match self {
+             Self::Type1(_) => None,
+             Self::TrueType(t) => Some(OutlineFontData {
++                index: self.program().index(),
++                embedded: true,
+                 data: t.font_data()?,
+                 cache_key,
+                 postscript_name: t.postscript_name().map(|s| s.to_string()),
+@@ -81,6 +87,8 @@
+                 is_monospace: t.is_monospace(),
+             }),
+             Self::Type0(t) => Some(OutlineFontData {
++                index: self.program().index(),
++                embedded: t.embedded(),
+                 data: t.font_data()?,
+                 cache_key,
+                 postscript_name: t.postscript_name().map(|s| s.to_string()),
+--- a/src/program/mod.rs
++++ b/src/program/mod.rs
+@@ -51,6 +51,7 @@
+         let scaler = ScalerFont::unhinted(font.clone(), Some(UNITS_PER_EM));
+ 
+         Some(Self(Arc::new(Inner {
++            index,
+             hash: content_hash(data.as_ref().as_ref(), index),
+             data,
+             font,
+@@ -65,6 +66,8 @@
+             Kind::Type1(_) => ProgramKind::Type1,
+         }
+     }
++
++    pub(crate) fn index(&self) -> u32 { self.0.index }
+ 
+     pub(crate) fn content_hash(&self) -> u128 {
+         self.0.hash
+@@ -299,6 +302,7 @@
+ }
+ 
+ struct Inner {
++    index: u32,
+     hash: u128,
+     data: FontData,
+     font: Font,

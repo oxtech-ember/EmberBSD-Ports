@@ -1,0 +1,132 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -30,7 +30,7 @@
+ # Enables the `tiny-skia` software renderer
+ tiny-skia = ["iced_renderer/tiny-skia"]
+ # Enables the `image` widget and image clipboard support
+-image = ["image-without-codecs", "image/default", "iced_winit/image"]
++image = ["image-without-codecs", "iced_winit/image"]
+ # Enables the `image` widget, without any built-in codecs of the `image` crate
+ image-without-codecs = ["iced_widget/image", "dep:image"]
+ # Enables the `svg` widget
+@@ -203,12 +203,12 @@
+ cosmic-text = "0.19"
+ cryoglyph = { git = "https://github.com/iced-rs/cryoglyph.git", rev = "53ba3e879539d19ed8162942126a977ec896cc3b" }
+ futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+-glam = "0.33.2"
+-guillotiere = "0.6"
++glam = "0.34.3"
++guillotiere = "0.7.0"
+ half = "2.2"
+ image = { version = "0.25", default-features = false }
+ kamadak-exif = "0.6"
+-kurbo = "0.10"
++kurbo = "0.13.2"
+ lilt = "0.8"
+ log = "0.4"
+ lyon = "1.0"
+@@ -218,10 +218,10 @@
+ num-traits = "0.2"
+ ouroboros = "0.18"
+ png = "0.18"
+-pulldown-cmark = "0.12"
++pulldown-cmark = "0.13.6"
+ qrcode = { version = "0.13", default-features = false }
+ raw-window-handle = "0.6"
+-resvg = { version = "0.45", default-features = false }
++resvg = { version = "0.51.0", default-features = false }
+ rfd = "0.16"
+ rustc-hash = "2.0"
+ semver = "1.0"
+@@ -233,7 +233,7 @@
+ softbuffer = { version = "0.4", default-features = false }
+ sysinfo = "0.33"
+ thiserror = "2"
+-tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
++tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
+ tokio = "1.0"
+ tracing = "0.1"
+ two-face = { version = "0.4", default-features = false, features = ["syntect-default-fancy"] }
+--- tiny_skia/src/vector.rs
++++ tiny_skia/src/vector.rs
+@@ -98,22 +98,30 @@
+             self.fontdb = Some(Arc::new(fontdb));
+         }
+ 
+-        let options = usvg::Options {
+-            #[cfg(feature = "svg-text")]
+-            fontdb: self
++        let options = usvg::Options::default();
++        #[cfg(feature = "svg-text")]
++        let font_resolver = {
++            let fontdb = self
+                 .fontdb
+                 .as_ref()
+                 .expect("fontdb must be initialized")
+-                .clone(),
+-            ..usvg::Options::default()
++                .clone();
++            usvg::FontdbResolver::new(move || fontdb)
+         };
++        #[cfg(feature = "svg-text")]
++        let resolvers = usvg::Resolvers {
++            font: &font_resolver,
++            ..usvg::Resolvers::default()
++        };
++        #[cfg(not(feature = "svg-text"))]
++        let resolvers = usvg::Resolvers::default();
+ 
+         if let hash_map::Entry::Vacant(entry) = self.trees.entry(id) {
+             let svg = match handle.data() {
+                 Data::Path(path) => fs::read_to_string(path)
+                     .ok()
+-                    .and_then(|contents| usvg::Tree::from_str(&contents, &options).ok()),
+-                Data::Bytes(bytes) => usvg::Tree::from_data(bytes, &options).ok(),
++                    .and_then(|contents| usvg::Tree::from_str(&contents, &options, &resolvers).ok()),
++                Data::Bytes(bytes) => usvg::Tree::from_data(bytes, &options, &resolvers).ok(),
+             };
+ 
+             let _ = entry.insert(svg);
+--- wgpu/src/image/vector.rs
++++ wgpu/src/image/vector.rs
+@@ -62,23 +62,31 @@
+             self.fontdb = Some(Arc::new(fontdb));
+         }
+ 
+-        let options = usvg::Options {
+-            #[cfg(feature = "svg-text")]
+-            fontdb: self
++        let options = usvg::Options::default();
++        #[cfg(feature = "svg-text")]
++        let font_resolver = {
++            let fontdb = self
+                 .fontdb
+                 .as_ref()
+                 .expect("fontdb must be initialized")
+-                .clone(),
+-            ..usvg::Options::default()
++                .clone();
++            usvg::FontdbResolver::new(move || fontdb)
+         };
++        #[cfg(feature = "svg-text")]
++        let resolvers = usvg::Resolvers {
++            font: &font_resolver,
++            ..usvg::Resolvers::default()
++        };
++        #[cfg(not(feature = "svg-text"))]
++        let resolvers = usvg::Resolvers::default();
+ 
+         let svg = match handle.data() {
+             svg::Data::Path(path) => fs::read_to_string(path)
+                 .ok()
+-                .and_then(|contents| usvg::Tree::from_str(&contents, &options).ok())
++                    .and_then(|contents| usvg::Tree::from_str(&contents, &options, &resolvers).ok())
+                 .map(Svg::Loaded)
+                 .unwrap_or(Svg::NotFound),
+-            svg::Data::Bytes(bytes) => match usvg::Tree::from_data(bytes, &options) {
++            svg::Data::Bytes(bytes) => match usvg::Tree::from_data(bytes, &options, &resolvers) {
+                 Ok(tree) => Svg::Loaded(tree),
+                 Err(_) => Svg::NotFound,
+             },

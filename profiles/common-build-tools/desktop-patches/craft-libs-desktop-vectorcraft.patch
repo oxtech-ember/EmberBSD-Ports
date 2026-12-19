@@ -1,0 +1,46 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/font-store/Cargo.toml
++++ crates/font-store/Cargo.toml
+@@ -14,7 +14,7 @@
+ bundled-index = []
+ 
+ [dependencies]
+-brotli-decompressor = "5"
++brotli-decompressor = "6.4.2"
+ flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+--- crates/image-codecs/Cargo.toml
++++ crates/image-codecs/Cargo.toml
+@@ -83,7 +83,7 @@
+ ravif = { version = "0.13", default-features = false, optional = true }
+ rav1e = { version = "0.8", default-features = false, optional = true }
+ avif-serialize = { version = "0.8", optional = true }
+-hayro-jpeg2000 = { version = "=0.3.5", default-features = false, features = ["std", "simd"], optional = true }
++hayro-jpeg2000 = { version = "0.6.0", default-features = false, features = ["std", "simd"], optional = true }
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ # DDS encodes rows of blocks on several threads, as the other parallel codecs here do on native targets.
+--- crates/jxl/Cargo.toml
++++ crates/jxl/Cargo.toml
+@@ -19,7 +19,7 @@
+ craft-color = { workspace = true, optional = true }
+ jxl-oxide = { workspace = true, optional = true }
+ # Bounds the Brotli-compressed metadata boxes before jxl-oxide inflates them (see brob.rs).
+-brotli-decompressor = { version = "5", optional = true }
++brotli-decompressor = { version = "6.4.2", optional = true }
+ thiserror = { workspace = true }
+ 
+ [dev-dependencies]
+--- crates/update/Cargo.toml
++++ crates/update/Cargo.toml
+@@ -47,7 +47,7 @@
+ log = "0.4"
+ tempfile = "3"
+ sha2 = "0.11.3"
+-base64 = "0.22"
++base64 = "0.23.1"
+ ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "pem"] }
+ toml = { version = "=1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+ ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "_aws-lc-rs", "gzip", "platform-verifier"] }

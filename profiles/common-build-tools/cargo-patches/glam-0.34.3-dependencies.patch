@@ -1,0 +1,80 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -57,7 +57,7 @@
+     "integer-types",
+     "size-types",
+ ]
+-approx-05 = ["dep:approx-05"]
++approx-07 = ["dep:approx-07"]
+ bytecheck = ["rkyv-08?/bytecheck"]
+ core-simd = ["bytemuck?/nightly_portable_simd"]
+ cuda = []
+@@ -287,8 +287,8 @@
+ path = "benches/vec4.rs"
+ harness = false
+ 
+-[dependencies.approx-05]
+-version = "0.5"
++[dependencies.approx-07]
++version = "0.7.0"
+ optional = true
+ default-features = false
+ package = "approx"
+--- a/src/features/impl_approx_05.rs
++++ b/src/features/impl_approx_05.rs
+@@ -1,7 +1,7 @@
+ use crate::{Affine2, Affine3, Affine3A, Mat2, Mat3, Mat3A, Mat4, Quat, Vec2, Vec3, Vec3A, Vec4};
+ #[cfg(feature = "f64")]
+ use crate::{DAffine2, DAffine3, DMat2, DMat3, DMat4, DQuat, DVec2, DVec3, DVec4};
+-use approx_05::{AbsDiffEq, RelativeEq, UlpsEq};
++use approx_07::{AbsDiffEq, RelativeEq, UlpsEq};
+ 
+ macro_rules! impl_approx_as_ref {
+     ($prim:ident, $type:ty) => {
+@@ -16,6 +16,9 @@
+         }
+ 
+         impl RelativeEq for $type {
++            fn default_relative_epsilon() -> Self::Epsilon {
++                $prim::default_epsilon()
++            }
+             fn default_max_relative() -> Self::Epsilon {
+                 $prim::default_max_relative()
+             }
+@@ -56,6 +59,9 @@
+         }
+ 
+         impl RelativeEq for $type {
++            fn default_relative_epsilon() -> Self::Epsilon {
++                $prim::default_epsilon()
++            }
+             fn default_max_relative() -> Self::Epsilon {
+                 $prim::default_max_relative()
+             }
+@@ -100,6 +106,9 @@
+         }
+ 
+         impl RelativeEq for $type {
++            fn default_relative_epsilon() -> Self::Epsilon {
++                $prim::default_epsilon()
++            }
+             fn default_max_relative() -> Self::Epsilon {
+                 $prim::default_max_relative()
+             }
+@@ -166,7 +175,7 @@
+ #[cfg(test)]
+ mod test {
+     use crate::*;
+-    use approx_05::{self as approx, *};
++    use approx_07::{self as approx, *};
+ 
+     macro_rules! impl_approx_test {
+         ($prim:ident, $type:ident, $ones:expr) => {
+--- a/src/features.rs
++++ b/src/features.rs
+@@ -1,4 +1,4 @@
+-#[cfg(feature = "approx-05")]
++#[cfg(feature = "approx-07")]
+ pub mod impl_approx_05;
+ 
+ #[cfg(feature = "float_eq")]

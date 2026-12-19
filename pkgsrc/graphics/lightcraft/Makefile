@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		lightcraft
 ARTCRAFT_VERSION=	0.23.0
-PKGREVISION=		7
+PKGREVISION=		8
 ARTCRAFT_DATE=		2026-12-13
 CATEGORIES=		graphics
 COMMENT=		RAW photo processor and image editor
@@ -21,6 +21,21 @@ ARTCRAFT_JXL_MANIFESTS+=	Cargo.toml
 ARTCRAFT_DEP_SED=	-e '/^jiff = /s/"0\.2"/"1.1.1"/'
 ARTCRAFT_TEXT_MANIFESTS=	crates/engine/Cargo.toml
 
+DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} lightcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-desktop
+DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-image-codecs
+DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-image-codecs-designcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-pdf
+DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-pdf-designcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft-libs-automation
+DESKTOP_SOURCE_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft-libs-pdf-deckcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft-libs-update
+DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
+DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
+
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../fonts/fontconfig/buildlink3.mk"
+BUILDLINK_API_DEPENDS.libavif+=	libavif>=1.4.2
+.include "../../graphics/libavif/buildlink3.mk"
+.include "../../multimedia/libaom/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

@@ -1,0 +1,44 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/denoise/Cargo.toml
++++ crates/denoise/Cargo.toml
+@@ -18,7 +18,7 @@
+ lightcraft-denoise-core = { workspace = true }
+ # Safe matrix views over the pure-Rust GEMM backend; no BLAS, cc/build scripts
+ # or inner thread pool. Its dependencies include architecture-specific assembly.
+-faer = { package = "faer-core", version = "=0.17.1", default-features = false, features = ["std"], optional = true }
++faer = { version = "=0.24.4", default-features = false, features = ["std"], optional = true }
+ lightcraft-raster = { workspace = true }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+--- crates/denoise/src/cpu.rs
++++ crates/denoise/src/cpu.rs
+@@ -6,7 +6,7 @@
+ 
+ use crate::net::{Net, NetError, Op};
+ use crate::run::{Error, TileRunner};
+-use faer::{Parallelism, mat};
++use faer::{Accum, MatMut, MatRef, Par};
+ use std::sync::{Arc, Mutex};
+ 
+ const BLOCK: usize = 256;
+@@ -263,13 +263,13 @@
+     if m.checked_mul(k) != Some(w.len()) || k.checked_mul(n) != Some(x.len()) || m.checked_mul(n) != Some(y.len()) || m == 0 || k == 0 || n == 0 {
+         return Err(bad("invalid matrix dimensions"));
+     }
+-    faer::mul::matmul(
+-        mat::from_row_major_slice_mut::<f32>(y, m, n),
+-        mat::from_row_major_slice::<f32>(w, m, k),
+-        mat::from_row_major_slice::<f32>(x, k, n),
+-        None,
++    faer::linalg::matmul::matmul(
++        MatMut::from_row_major_slice_mut(y, m, n),
++        Accum::Replace,
++        MatRef::from_row_major_slice(w, m, k),
++        MatRef::from_row_major_slice(x, k, n),
+         1.0,
+-        Parallelism::None,
++        Par::Seq,
+     );
+     Ok(())
+ }

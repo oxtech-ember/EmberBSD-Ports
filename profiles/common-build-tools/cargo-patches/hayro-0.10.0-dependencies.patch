@@ -1,0 +1,283 @@
+Port the Craft PDF reader extensions to the shared Hayro release.
+Origin: storytold/craft-libs, a4363336e19f4bdace98c2a4ea05e420e02ebe1c, vendor/hayro.
+Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
+
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -75,7 +75,7 @@
+ version = "2"
+ 
+ [dependencies.vello_cpu]
+-version = "0.4"
++version = "0.5.0"
+ features = [
+     "std",
+     "png",
+--- a/src/glyph.rs
++++ b/src/glyph.rs
+@@ -174,7 +174,7 @@
+         self.ctx.set_fill_rule(convert_fill_rule(FillRule::NonZero));
+         self.apply_draw_props(props);
+ 
+-        let clip_path = self.set_paint(&props.paint, || bbox, false);
++        let clip_path = self.set_paint(&props.paint, || bbox, false, true);
+         if let Some(clip_path) = clip_path.as_ref() {
+             self.push_clip_path_inner(clip_path, FillRule::NonZero);
+         }
+@@ -191,7 +191,7 @@
+         self.apply_draw_props(props);
+         self.set_stroke_properties(stroke_props, true);
+ 
+-        let clip_path = self.set_paint(&props.paint, || bbox, true);
++        let clip_path = self.set_paint(&props.paint, || bbox, true, true);
+         if let Some(clip_path) = clip_path.as_ref() {
+             self.push_clip_path_inner(clip_path, FillRule::NonZero);
+         }
+@@ -209,6 +209,7 @@
+         match &props.paint {
+             Paint::Color(color) => {
+                 let color = color.to_rgba().to_rgba8();
++                let color = self.global.replacement.map_or(color, |r| r.map(color, true));
+                 let color = AlphaColor::from_rgba8(color[0], color[1], color[2], color[3]);
+                 let hint = self.hint(glyph_run);
+                 let use_cache = self.global.glyph_caching
+--- a/src/image.rs
++++ b/src/image.rs
+@@ -518,7 +518,7 @@
+                                 );
+                                 self.ctx.set_transform(transform);
+ 
+-                                let clip_path = self.set_paint(paint, || stencil_rect, false);
++                                let clip_path = self.set_paint(paint, || stencil_rect, false, false);
+                                 if let Some(clip_path) = clip_path.as_ref() {
+                                     self.push_clip_path_inner(clip_path, FillRule::NonZero);
+                                 }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -81,6 +81,7 @@
+     aliasing_threshold: Option<u8>,
+     hinting: bool,
+     glyph_caching: bool,
++    replacement: Option<ColorReplacement>,
+ }
+ 
+ impl GlobalState {
+@@ -95,6 +96,7 @@
+             aliasing_threshold: settings.aliasing_threshold,
+             hinting: settings.hinting,
+             glyph_caching: settings.glyph_caching,
++            replacement: settings.color_replacement,
+         }
+     }
+ }
+@@ -228,6 +230,8 @@
+     pub hinting: bool,
+     /// Whether rasterized glyphs should be cached and reused.
+     pub glyph_caching: bool,
++    /// Recolor text and selected line art before compositing.
++    pub color_replacement: Option<ColorReplacement>,
+ }
+ 
+ impl Default for RenderSettings {
+@@ -237,6 +241,7 @@
+             aliasing_threshold: None,
+             hinting: true,
+             glyph_caching: true,
++            color_replacement: None,
+         }
+     }
+ }
+@@ -418,3 +423,146 @@
+ 
+     peniko::BlendMode::new(mix, Compose::SrcOver)
+ }
++
++/// Replacement colours for the "reading colours" view setting (Acrobat's
++/// "Replace Document Colors"). Solid paints are mapped by luminance: dark paints move towards
++/// `text`, light paints towards `background`. Images, shadings and patterns never pass through
++/// the mapping.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ColorReplacement {
++    /// The sRGB colour that dark paints (low luminance) are mapped towards.
++    pub text: [u8; 3],
++    /// The sRGB colour that light paints (high luminance) are mapped towards.
++    pub background: [u8; 3],
++    /// When `true`, paints with a luminance above 10% are left unchanged, so only near-black
++    /// text and line art is recoloured.
++    pub only_black: bool,
++    /// When `true`, line-art paints are mapped in addition to text paints.
++    pub line_art: bool,
++}
++
++impl ColorReplacement {
++    /// Maps a solid paint colour. `is_text` distinguishes glyph fills/strokes from
++    /// plain path art. Alpha is copied verbatim. Never panics.
++    pub fn map(&self, rgba8: [u8; 4], is_text: bool) -> [u8; 4] {
++        if !is_text && !self.line_art {
++            return rgba8;
++        }
++        let [r, g, b, a] = rgba8;
++        // Luminance of the gamma-encoded sRGB bytes, normalized to `0.0..=1.0`.
++        let t = (0.2126 * f32::from(r) + 0.7152 * f32::from(g) + 0.0722 * f32::from(b)) / 255.0;
++        if self.only_black && t > 0.10 {
++            return rgba8;
++        }
++        let [text_r, text_g, text_b] = self.text;
++        let [background_r, background_g, background_b] = self.background;
++        let channel = |text_ch: u8, background_ch: u8| {
++            let mixed = f32::from(text_ch) * (1.0 - t) + f32::from(background_ch) * t;
++            // The mixture of two channel values with weights summing to one stays within
++            // `0.0..=255.0` up to float noise; the clamp keeps the cast total anyway.
++            mixed.round().clamp(0.0, 255.0) as u8
++        };
++        [
++            channel(text_r, background_r),
++            channel(text_g, background_g),
++            channel(text_b, background_b),
++            a,
++        ]
++    }
++}
++
++/// Settings for a bounded region of a PDF page.
++pub struct Viewport {
++    /// Region size in device pixels.
++    pub size: [u16; 2],
++    /// Device offset in the scaled page.
++    pub offset: [f32; 2],
++    /// Scale and background for the output buffer.
++    pub pixmap: PixmapSettings,
++    /// Replacement for text and line art.
++    pub color_replacement: Option<ColorReplacement>,
++    /// Cap the path coverage stored by the CPU rasterizer.
++    pub max_coverage: Option<usize>,
++}
++
++/// Render a region into a premultiplied RGBA buffer with no intermediate pixmap.
++pub fn render_region<'a>(
++    page: &'a Page<'a>,
++    cache: &RenderCache<'a>,
++    interpreter: &InterpreterSettings,
++    region: &Viewport,
++    buffer: &mut [u8],
++) -> Option<()> {
++    let [width, height] = region.size;
++    let target = vello_cpu::PixmapMut::new(width, height, buffer)?;
++    let mut ctx = RenderContext::new_with(width, height, vello_cpu::RenderSettings {
++        num_threads: 0,
++        ..Default::default()
++    });
++    if let Some(cap) = region.max_coverage {
++        ctx.set_max_coverage(cap);
++    }
++    let transform = Affine::translate((-f64::from(region.offset[0]), -f64::from(region.offset[1])))
++        * Affine::scale_non_uniform(region.pixmap.x_scale.into(), region.pixmap.y_scale.into())
++        * page.initial_transform(true).to_kurbo();
++    let settings = RenderSettings {
++        color_replacement: region.color_replacement,
++        ..RenderSettings::default()
++    };
++    render_into(page, cache, interpreter, &settings, &mut ctx, transform);
++    ctx.flush();
++    if ctx.coverage_full() {
++        (interpreter.warning_sink)(hayro_interpret::InterpreterWarning::ContentTruncated);
++    }
++    ctx.render_with(target, &mut vello_cpu::Resources::default(),
++        vello_cpu::RasterizerSettings {
++            target_init: vello_cpu::TargetInit::Clear(region.pixmap.bg_color),
++            ..Default::default()
++        });
++    Some(())
++}
++
++#[cfg(test)]
++mod separation_tests {
++    use crate::{RenderCache, Viewport, PixmapSettings, render_region};
++    use crate::hayro_syntax::Pdf;
++    use crate::hayro_interpret::{InterpreterSettings, color::{Ink, Plate}};
++    use std::io::Write;
++
++    fn sample(content: &str) -> Pdf {
++        let mut data = b"%PDF-1.7\n".to_vec();
++        let mut offsets = Vec::new();
++        for (idx, object) in [
++            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
++            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
++            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 16 16] /Contents 4 0 R /Resources << /ExtGState << /GS1 << /op true /OPM 1 >> >> >> >>".to_string(),
++            format!("<< /Length {} >>\nstream\n{}\nendstream", content.len(), content),
++        ].iter().enumerate() {
++            offsets.push(data.len());
++            writeln!(data, "{} 0 obj\n{}\nendobj",idx+1,object).unwrap();
++        }
++        let start=data.len();
++        writeln!(data,"xref\n0 5\n0000000000 65535 f ").unwrap();
++        for offset in offsets { writeln!(data,"{offset:010} 00000 n ").unwrap(); }
++        writeln!(data,"trailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n{start}\n%%EOF").unwrap();
++        Pdf::new(data).unwrap()
++    }
++
++    #[test]
++    fn separations_share_a_cache_without_mixing_inks() {
++        let doc=sample("1 0 0 0 k 0 0 16 16 re f /GS1 gs 0 1 0 0 k 8 0 8 16 re f");
++        let cache=RenderCache::new();
++        let vp=Viewport{ size:[16,16],offset:[0.0;2],pixmap:PixmapSettings {
++            x_scale:1.0,y_scale:1.0,bg_color:crate::vello_cpu::color::AlphaColor::from_rgba8(255,255,255,255),
++        },color_replacement:None,max_coverage:Some(1024*1024)};
++        for (ink,overprint,expected) in [
++            (Ink::Cyan,true,[0,0]),(Ink::Cyan,false,[0,255]),
++            (Ink::Magenta,true,[255,0]),(Ink::Black,false,[255,255]),
++        ] {
++            let options=InterpreterSettings {plate:Some(Plate{ink,overprint,spots_as_process:false,simulation:None}),..Default::default()};
++            let mut buffer=vec![0;16*16*4];
++            render_region(&doc.pages()[0],&cache,&options,&vp,&mut buffer).unwrap();
++            assert_eq!([buffer[(8*16+4)*4],buffer[(8*16+12)*4]],expected);
++        }
++    }
++}
+--- a/src/paint.rs
++++ b/src/paint.rs
+@@ -17,6 +17,7 @@
+         paint: &Paint<'_>,
+         path_bbox: impl Fn() -> Rect,
+         is_stroke: bool,
++        text: bool,
+     ) -> Option<BezPath> {
+         let mut paint_transform = Affine::IDENTITY;
+         let mut clip_path = None;
+@@ -24,6 +25,7 @@
+         let paint: PaintType = match paint.clone() {
+             Paint::Color(c) => {
+                 let c = c.to_rgba().to_rgba8();
++                let c = self.global.replacement.map_or(c, |r| r.map(c, text));
+                 AlphaColor::from_rgba8(c[0], c[1], c[2], c[3]).into()
+             }
+             Paint::Pattern(p) => {
+--- a/src/path.rs
++++ b/src/path.rs
+@@ -67,7 +67,7 @@
+             return;
+         }
+ 
+-        let clip_path = self.set_paint(&props.paint, || path.bounding_box(), true);
++        let clip_path = self.set_paint(&props.paint, || path.bounding_box(), true, false);
+         if let Some(clip_path) = clip_path.as_ref() {
+             self.push_clip_path_inner(clip_path, FillRule::NonZero);
+         }
+@@ -86,7 +86,7 @@
+         self.ctx.set_fill_rule(convert_fill_rule(fill_rule));
+         self.apply_draw_props(&props);
+ 
+-        let clip_path = self.set_paint(&props.paint, || path.bounding_box(), false);
++        let clip_path = self.set_paint(&props.paint, || path.bounding_box(), false, false);
+         if let Some(clip_path) = clip_path.as_ref() {
+             self.push_clip_path_inner(clip_path, fill_rule);
+         }
+@@ -130,7 +130,7 @@
+                 self.ctx.set_fill_rule(convert_fill_rule(*fill_rule));
+                 self.apply_draw_props(&props);
+ 
+-                let clip_path = self.set_paint(&props.paint, || *rect, false);
++                let clip_path = self.set_paint(&props.paint, || *rect, false, false);
+                 if let Some(clip_path) = clip_path.as_ref() {
+                     self.push_clip_path_inner(clip_path, *fill_rule);
+                 }

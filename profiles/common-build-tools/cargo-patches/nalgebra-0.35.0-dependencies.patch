@@ -1,0 +1,227 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -71,7 +71,7 @@
+ convert-glam033 = ["glam033"]
+ convert-mint = ["mint"]
+ debug = [
+-    "approx/num-complex",
++    "approx/num_complex",
+     "rand",
+ ]
+ default = [
+@@ -125,7 +125,6 @@
+     "num-traits/std",
+     "num-complex/std",
+     "num-rational/std",
+-    "approx/std",
+     "simba/std",
+     "glam030?/std",
+     "glam031?/std",
+@@ -222,7 +221,7 @@
+ default-features = false
+ 
+ [dependencies.approx]
+-version = "0.5"
++version = "0.7.0"
+ default-features = false
+ 
+ [dependencies.bytemuck]
+@@ -256,7 +255,7 @@
+ package = "glam"
+ 
+ [dependencies.glam033]
+-version = "0.33"
++version = "0.34.3"
+ features = [
+     "f64",
+     "i32",
+--- a/src/base/matrix.rs
++++ b/src/base/matrix.rs
+@@ -1764,6 +1764,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+@@ -2202,6 +2207,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/dual_quaternion.rs
++++ b/src/geometry/dual_quaternion.rs
+@@ -346,6 +346,11 @@
+ 
+ impl<T: RealField + RelativeEq<Epsilon = T>> RelativeEq for DualQuaternion<T> {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+@@ -1004,6 +1009,11 @@
+ 
+ impl<T: RealField + RelativeEq<Epsilon = T>> RelativeEq for UnitDualQuaternion<T> {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/isometry.rs
++++ b/src/geometry/isometry.rs
+@@ -536,6 +536,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/point.rs
++++ b/src/geometry/point.rs
+@@ -389,6 +389,11 @@
+     DefaultAllocator: Allocator<D>,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/quaternion.rs
++++ b/src/geometry/quaternion.rs
+@@ -975,6 +975,11 @@
+ 
+ impl<T: RealField + RelativeEq<Epsilon = T>> RelativeEq for Quaternion<T> {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+@@ -1682,6 +1687,11 @@
+ 
+ impl<T: RealField + RelativeEq<Epsilon = T>> RelativeEq for UnitQuaternion<T> {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/rotation.rs
++++ b/src/geometry/rotation.rs
+@@ -525,6 +525,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/scale.rs
++++ b/src/geometry/scale.rs
+@@ -348,6 +348,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/similarity.rs
++++ b/src/geometry/similarity.rs
+@@ -378,6 +378,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/transform.rs
++++ b/src/geometry/transform.rs
+@@ -615,6 +615,11 @@
+     DefaultAllocator: Allocator<DimNameSum<Const<D>, U1>, DimNameSum<Const<D>, U1>>,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/translation.rs
++++ b/src/geometry/translation.rs
+@@ -259,6 +259,11 @@
+     T::Epsilon: Clone,
+ {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }
+--- a/src/geometry/unit_complex.rs
++++ b/src/geometry/unit_complex.rs
+@@ -434,6 +434,11 @@
+ 
+ impl<T: RealField> RelativeEq for UnitComplex<T> {
+     #[inline]
++    #[inline]
++    fn default_relative_epsilon() -> Self::Epsilon {
++        T::default_relative_epsilon()
++    }
++
+     fn default_max_relative() -> Self::Epsilon {
+         T::default_max_relative()
+     }

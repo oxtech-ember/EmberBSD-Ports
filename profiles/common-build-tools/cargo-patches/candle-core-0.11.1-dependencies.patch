@@ -3,7 +3,7 @@ operation can read the same storage twice while a writer waits.
 
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -243,7 +243,7 @@
+@@ -243,13 +243,13 @@
  optional = true
  
  [dependencies.parking_lot]
@@ -11,7 +11,35 @@ operation can read the same storage twice while a writer waits.
 +version = "0.13.0"
  
  [dependencies.rand]
- version = "0.9.0"
+-version = "0.9.0"
++version = "0.10.5"
+ 
+ [dependencies.rand_distr]
+-version = "0.5.1"
++version = "0.6.0"
+ 
+ [dependencies.rayon]
+ version = "1.7.0"
+@@ -282,8 +282,3 @@
+ [dev-dependencies.criterion]
+ version = "0.8"
+ default-features = false
+-
+-[target.'cfg(not(target_arch = "wasm32"))'.dependencies.tokenizers]
+-version = "0.23.1"
+-features = ["fancy-regex"]
+-default-features = false
+--- a/src/quantized/mod.rs
++++ b/src/quantized/mod.rs
+@@ -17,8 +17,6 @@
+ pub mod repack;
+ #[cfg(target_arch = "x86_64")]
+ pub(crate) mod repack_x86;
+-#[cfg(not(target_arch = "wasm32"))]
+-pub mod tokenizer;
+ #[cfg(not(feature = "metal"))]
+ mod metal {
+     pub use super::dummy_metal::*;
 --- a/src/storage.rs
 +++ b/src/storage.rs
 @@ -4,7 +4,7 @@

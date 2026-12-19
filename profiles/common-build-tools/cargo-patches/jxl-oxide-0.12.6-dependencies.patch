@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -62,7 +62,7 @@
+ ]
+ 
+ [dependencies.brotli-decompressor]
+-version = "5.0.0"
++version = "6.4.2"
+ 
+ [dependencies.bytemuck]
+ version = "1.19.0"

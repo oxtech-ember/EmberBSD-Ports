@@ -1,0 +1,93 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/stream-codecs/src/jbig2.rs
++++ crates/stream-codecs/src/jbig2.rs
+@@ -272,24 +272,15 @@
+ 
+     /// [`decode`], with `/JBIG2Globals`.
+     pub(super) fn decode_with(data: &[u8], globals: Option<&[u8]>) -> Vec<Vec<bool>> {
+-        struct Rows(Vec<Vec<bool>>, Vec<bool>, usize);
+-        impl hayro_jbig2::Decoder for Rows {
+-            fn push_pixel(&mut self, black: bool) {
+-                self.1.push(!black);
+-            }
+-            fn push_pixel_chunk(&mut self, black: bool, chunks: u32) {
+-                self.1.extend(std::iter::repeat_n(!black, chunks as usize * 8));
+-            }
+-            fn next_line(&mut self) {
+-                let mut row = std::mem::take(&mut self.1);
+-                row.truncate(self.2);
+-                self.0.push(row);
+-            }
+-        }
+-        let image = hayro_jbig2::Image::new_embedded(data, globals).unwrap();
+-        let mut rows = Rows(Vec::new(), Vec::new(), image.width() as usize);
+-        image.decode(&mut rows).unwrap();
+-        rows.0
++        let settings = hayro_jbig2::DecodeSettings::default();
++        let globals = globals.map(|data| hayro_jbig2::Globals::new(data, &settings).unwrap());
++        let page = hayro_jbig2::Page::new_embedded(data, globals.as_ref(), &settings).unwrap();
++        let bitmap = page.decode().unwrap();
++        bitmap.rows().map(|words| {
++            (0..page.width() as usize)
++                .map(|x| words[x / 32] & (1 << (31 - x % 32)) == 0)
++                .collect()
++        }).collect()
+     }
+ 
+     /// The rows of packed samples `data`, true for a 1 bit.
+@@ -433,18 +424,6 @@
+         assert_eq!(decode(&encode_jbig2_generic(&wide, MAX_JBIG2_COLUMNS, 4).unwrap()), unpack(&wide, MAX_JBIG2_COLUMNS, 4));
+         let tall = vec![0x7F; MAX_JBIG2_COLUMNS as usize];
+         assert_eq!(decode(&encode_jbig2_generic(&tall, 1, MAX_JBIG2_COLUMNS).unwrap()), unpack(&tall, 1, MAX_JBIG2_COLUMNS));
+-        struct Rows(u32, u64);
+-        impl hayro_jbig2::Decoder for Rows {
+-            fn push_pixel(&mut self, black: bool) {
+-                self.1 += u64::from(black);
+-            }
+-            fn push_pixel_chunk(&mut self, black: bool, chunks: u32) {
+-                self.1 += u64::from(black) * u64::from(chunks) * 8;
+-            }
+-            fn next_line(&mut self) {
+-                self.0 += 1;
+-            }
+-        }
+         // The largest page, 2^28 pixels, takes seconds to encode and decode: nightly only.
+         if craft_testkit::hostile::divisor() > 1 {
+             return;
+@@ -453,10 +432,11 @@
+         let mut largest = vec![0xFF; 2_048 * 16_384];
+         largest[0] = 0x7F;
+         let largest = encode_jbig2_generic(&largest, 16_384, 16_384).unwrap();
+-        let mut rows = Rows(0, 0);
+-        hayro_jbig2::Image::new_embedded(&largest, None).unwrap().decode(&mut rows).unwrap();
+-        assert_eq!(rows.0, 16_384);
+-        assert_eq!(rows.1, 1);
++        let settings = hayro_jbig2::DecodeSettings::default();
++        let page = hayro_jbig2::Page::new_embedded(&largest, None, &settings).unwrap();
++        let bitmap = page.decode().unwrap();
++        assert_eq!(bitmap.rows().count(), 16_384);
++        assert_eq!(bitmap.rows().flatten().map(|word| u64::from(word.count_ones())).sum::<u64>(), 1);
+     }
+ 
+     proptest::proptest! {
+--- vendor/hayro-syntax/Cargo.toml
++++ vendor/hayro-syntax/Cargo.toml
+@@ -72,7 +72,7 @@
+ optional = true
+ 
+ [dependencies.hayro-ccitt]
+-version = "0.3.0"
++version = "0.6.0"
+ optional = true
+ default-features = false
+ 
+@@ -83,7 +83,7 @@
+ default-features = false
+ 
+ [dependencies.hayro-jpeg2000]
+-version = "0.3.5"
++version = "0.6.0"
+ optional = true
+ default-features = false
+ 

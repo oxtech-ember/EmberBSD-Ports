@@ -1,0 +1,141 @@
+--- a/src/dispatch/mod.rs
++++ b/src/dispatch/mod.rs
+@@ -17,6 +17,10 @@
+ 
+ pub(crate) trait Dispatcher: Debug + Send {
+     fn has_layers(&self) -> bool;
++    fn set_max_coverage(&mut self, _: usize) {
++        panic!("bounded rasterization needs a single-threaded dispatcher");
++    }
++    fn coverage_full(&self) -> bool { false }
+     fn fill_path(
+         &mut self,
+         path: &BezPath,
+--- a/src/dispatch/single_threaded.rs
++++ b/src/dispatch/single_threaded.rs
+@@ -39,11 +39,29 @@
+     recorder: CommandRecorder<RecordedFill>,
+     /// Storage for generated strips and alpha coverage data.
+     strip_storage: StripStorage,
++    coverage_limit: usize,
++    coverage_reserve: usize,
++    truncated: bool,
+     /// SIMD level for fearless SIMD dispatch.
+     level: Level,
+ }
+ 
+ impl SingleThreadedDispatcher {
++    // Allow two full surfaces for the next path, including tile padding.
++    fn reserve(width: u16, height: u16) -> usize {
++        usize::from(width).next_multiple_of(16)
++            .saturating_mul(usize::from(height).next_multiple_of(16))
++            .saturating_mul(2)
++    }
++
++    fn room_for_path(&mut self) -> bool {
++        if self.strip_storage.alphas.len().saturating_add(self.coverage_reserve)
++            >= self.coverage_limit {
++            self.truncated = true;
++        }
++        !self.truncated
++    }
++
+     /// Creates a new single-threaded dispatcher for the given dimensions.
+     ///
+     /// # Arguments
+@@ -56,6 +74,9 @@
+             viewport: ViewportState::new(width, height, level),
+             recorder: CommandRecorder::new(width, height),
+             strip_storage: StripStorage::new(GenerationMode::Append),
++            coverage_limit: 1usize << 31,
++            coverage_reserve: Self::reserve(width, height),
++            truncated: false,
+             level,
+         }
+     }
+@@ -284,6 +305,12 @@
+ }
+ 
+ impl Dispatcher for SingleThreadedDispatcher {
++    fn coverage_full(&self) -> bool { self.truncated }
++
++    fn set_max_coverage(&mut self, max: usize) {
++        self.coverage_limit = max.min(1usize << 31);
++    }
++
+     fn has_layers(&self) -> bool {
+         self.recorder.has_layers()
+     }
+@@ -298,6 +325,7 @@
+         aliasing_threshold: Option<u8>,
+         mask: Option<Mask>,
+     ) {
++        if !self.room_for_path() { return; }
+         let strip_start = self.strip_storage.strips.len();
+         let strip_storage = &mut self.strip_storage;
+         self.viewport
+@@ -324,6 +352,7 @@
+         aliasing_threshold: Option<u8>,
+         mask: Option<Mask>,
+     ) {
++        if !self.room_for_path() { return; }
+         let strip_start = self.strip_storage.strips.len();
+         let strip_storage = &mut self.strip_storage;
+         self.viewport
+@@ -347,6 +376,7 @@
+         blend_mode: BlendMode,
+         mask: Option<Mask>,
+     ) {
++        if !self.room_for_path() { return; }
+         let strip_start = self.strip_storage.strips.len();
+         let strip_storage = &mut self.strip_storage;
+         self.viewport
+@@ -371,7 +401,8 @@
+             self.viewport.push_root_viewport(filter_data);
+         }
+ 
+-        let clip_path = clip_path.map(|clip_path| {
++        // Keep the stack balanced. Never draw behind a rejected clip.
++        let clip_path = clip_path.filter(|_| self.room_for_path()).map(|clip_path| {
+             let strip_start = self.strip_storage.strips.len();
+             let strip_storage = &mut self.strip_storage;
+             self.viewport
+@@ -419,6 +450,8 @@
+         // Bucketer will be reset on demand, so no need to reset it here.
+         self.recorder.reset(width, height);
+         self.strip_storage.clear();
++        self.truncated = false;
++        self.coverage_reserve = Self::reserve(width, height);
+         self.viewport.reset(width, height);
+     }
+ 
+@@ -510,6 +543,10 @@
+         transform: Affine,
+         aliasing_threshold: Option<u8>,
+     ) {
++        if !self.room_for_path() {
++            self.viewport.push_clip_rect(&Rect::ZERO);
++            return;
++        }
+         self.viewport
+             .push_clip_path(path, fill_rule, transform, aliasing_threshold);
+     }
+--- a/src/render.rs
++++ b/src/render.rs
+@@ -772,6 +772,16 @@
+         self.filter = None;
+     }
+ 
++    /// Limit retained path coverage in a single-threaded context.
++    pub fn set_max_coverage(&mut self, limit: usize) {
++        self.dispatcher.set_max_coverage(limit);
++    }
++
++    /// Report whether the dispatcher skipped a path to stay within the limit.
++    pub fn coverage_full(&self) -> bool {
++        self.dispatcher.coverage_full()
++    }
++
+     /// Reset the render context.
+     pub fn reset(&mut self) {
+         self.dispatcher.reset(self.width, self.height);

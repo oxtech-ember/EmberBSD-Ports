@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		vectorcraft
 ARTCRAFT_VERSION=	0.26.0
-PKGREVISION=		7
+PKGREVISION=		8
 ARTCRAFT_DATE=		2026-12-16
 CATEGORIES=		graphics
 COMMENT=		Vector drawing application and SVG editor
@@ -44,6 +44,23 @@ SUBST_SED.vector-crates=	-e '/^heic-rs = /s/"=0\.1\.4"/"=0.1.5"/' \
 			-e '/^unicode-properties = /s/"=0\.1\.4"/"=0.1.5"/'
 
 ARTCRAFT_TEXT_MANIFESTS=	Cargo.toml crates/engine/Cargo.toml crates/text/Cargo.toml
+
+DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} vectorcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	acadrust-* acadrust-deps-vectorcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-automation
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-desktop-vectorcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-cmap-hayro-interpret
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-jbig2
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-syntax-stream-codecs
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-image-codecs-designcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-krilla
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-deckcraft-8fa4db64
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-effectcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-ps
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs-gridcraft
+DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
+DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../devel/craft-proof-data/data.mk"

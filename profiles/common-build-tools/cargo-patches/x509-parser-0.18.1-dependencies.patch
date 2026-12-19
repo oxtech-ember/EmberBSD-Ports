@@ -1,0 +1,623 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -128,7 +128,7 @@
+ version = "1.4"
+ 
+ [dependencies.nom]
+-version = "7.0"
++version = "8.0.0"
+ 
+ [dependencies.oid-registry]
+ version = "0.8.1"
+@@ -143,7 +143,7 @@
+ optional = true
+ 
+ [dependencies.rusticata-macros]
+-version = "4.0"
++version = "5.0.0"
+ 
+ [dependencies.thiserror]
+ version = "2.0"
+--- a/src/certificate.rs
++++ b/src/certificate.rs
+@@ -229,7 +229,17 @@
+     }
+ }
+ 
+-impl<'a> Parser<&'a [u8], X509Certificate<'a>, X509Error> for X509CertificateParser {
++impl<'a> Parser<&'a [u8]> for X509CertificateParser {
++    type Output = X509Certificate<'a>;
++    type Error = X509Error;
++
++    fn process<OM: nom::OutputMode>(
++        &mut self,
++        input: &'a [u8],
++    ) -> nom::PResult<OM, &'a [u8], Self::Output, Self::Error> {
++        (|bytes| self.parse(bytes)).process::<OM>(input)
++    }
++
+     fn parse(&mut self, input: &'a [u8]) -> IResult<&'a [u8], X509Certificate<'a>, X509Error> {
+         let start_i = input;
+         let (rem, mut cert) = parse_der_sequence_defined_g(|i, _| {
+@@ -643,7 +653,17 @@
+     }
+ }
+ 
+-impl<'a> Parser<&'a [u8], TbsCertificate<'a>, X509Error> for TbsCertificateParser {
++impl<'a> Parser<&'a [u8]> for TbsCertificateParser {
++    type Output = TbsCertificate<'a>;
++    type Error = X509Error;
++
++    fn process<OM: nom::OutputMode>(
++        &mut self,
++        input: &'a [u8],
++    ) -> nom::PResult<OM, &'a [u8], Self::Output, Self::Error> {
++        (|bytes| self.parse(bytes)).process::<OM>(input)
++    }
++
+     fn parse(&mut self, input: &'a [u8]) -> IResult<&'a [u8], TbsCertificate<'a>, X509Error> {
+         let start_i = input;
+         parse_der_sequence_defined_g(move |i, _| {
+--- a/src/cri_attributes.rs
++++ b/src/cri_attributes.rs
+@@ -1,3 +1,4 @@
++use nom::Parser;
+ use crate::{
+     error::{X509Error, X509Result},
+     extensions::X509Extension,
+@@ -125,7 +126,7 @@
+         map(
+             parse_extension_request,
+             ParsedCriAttribute::ExtensionRequest,
+-        )(i)
++        ).parse(i)
+     }
+ 
+     // RFC 2985, 5.4.1 Challenge password
+@@ -150,7 +151,7 @@
+             parse_der_universalstring,
+             parse_der_bmpstring,
+             parse_der_t61string, // == teletexString
+-        ))(i)
++        )).parse(i)
+         {
+             Ok((rem, obj)) => (rem, obj),
+             Err(_) => return Err(Err::Error(X509Error::InvalidAttributes)),
+@@ -165,14 +166,14 @@
+         map(
+             parse_challenge_password,
+             ParsedCriAttribute::ChallengePassword,
+-        )(i)
++        ).parse(i)
+     }
+ }
+ 
+ pub(crate) fn parse_cri_attributes(i: &[u8]) -> X509Result<'_, Vec<X509CriAttribute<'_>>> {
+     let (i, hdr) = Header::from_der(i).map_err(|_| Err::Error(X509Error::InvalidAttributes))?;
+     if hdr.is_contextspecific() && hdr.tag().0 == 0 {
+-        all_consuming(many0(complete(X509CriAttribute::from_der)))(i)
++        all_consuming(many0(complete(X509CriAttribute::from_der))).parse(i)
+     } else {
+         Err(Err::Error(X509Error::InvalidAttributes))
+     }
+--- a/src/extensions/generalname.rs
++++ b/src/extensions/generalname.rs
+@@ -4,7 +4,7 @@
+ use asn1_rs::{Any, CheckDerConstraints, Class, Error, FromDer, Oid, Sequence, Tag};
+ use core::convert::TryFrom;
+ use nom::combinator::all_consuming;
+-use nom::{Err, IResult};
++use nom::{Parser, Err, IResult};
+ use std::fmt;
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -65,7 +65,7 @@
+         }
+         4 => {
+             // directoryName, name
+-            let (_, name) = all_consuming(X509Name::from_der)(any.data)
++            let (_, name) = all_consuming(X509Name::from_der).parse(any.data)
+                 .or(Err(Error::Unsupported)) // XXX remove me
+                 ?;
+             GeneralName::DirectoryName(name)
+--- a/src/extensions/mod.rs
++++ b/src/extensions/mod.rs
+@@ -156,7 +156,17 @@
+     }
+ }
+ 
+-impl<'a> Parser<&'a [u8], X509Extension<'a>, X509Error> for X509ExtensionParser {
++impl<'a> Parser<&'a [u8]> for X509ExtensionParser {
++    type Output = X509Extension<'a>;
++    type Error = X509Error;
++
++    fn process<OM: nom::OutputMode>(
++        &mut self,
++        input: &'a [u8],
++    ) -> nom::PResult<OM, &'a [u8], Self::Output, Self::Error> {
++        (|bytes| self.parse(bytes)).process::<OM>(input)
++    }
++
+     fn parse(&mut self, input: &'a [u8]) -> IResult<&'a [u8], X509Extension<'a>, X509Error> {
+         parse_der_sequence_defined_g(|i, _| {
+             let (i, oid) = Oid::from_der(i)?;
+@@ -526,7 +536,7 @@
+ 
+ impl<'a> FromDer<'a, X509Error> for InhibitAnyPolicy {
+     fn from_der(i: &'a [u8]) -> X509Result<'a, Self> {
+-        map(parse_der_u32, |skip_certs| InhibitAnyPolicy { skip_certs })(i).map_err(Err::convert)
++        map(parse_der_u32, |skip_certs| InhibitAnyPolicy { skip_certs }).parse(i).map_err(Err::convert)
+     }
+ }
+ 
+@@ -551,7 +561,7 @@
+     fn from_der(i: &'a [u8]) -> X509Result<'a, Self> {
+         parse_der_sequence_defined_g(|input, _| {
+             let (i, general_names) =
+-                all_consuming(many0(complete(cut(GeneralName::from_der))))(input)?;
++                all_consuming(many0(complete(cut(GeneralName::from_der)))).parse(input)?;
+             Ok((i, SubjectAlternativeName { general_names }))
+         })(i)
+     }
+@@ -566,7 +576,7 @@
+     fn from_der(i: &'a [u8]) -> X509Result<'a, Self> {
+         parse_der_sequence_defined_g(|input, _| {
+             let (i, general_names) =
+-                all_consuming(many0(complete(cut(GeneralName::from_der))))(input)?;
++                all_consuming(many0(complete(cut(GeneralName::from_der)))).parse(input)?;
+             Ok((i, IssuerAlternativeName { general_names }))
+         })(i)
+     }
+@@ -844,18 +854,18 @@
+     }
+ 
+     fn parse_basicconstraints_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_basicconstraints, ParsedExtension::BasicConstraints)(i)
++        map(parse_basicconstraints, ParsedExtension::BasicConstraints).parse(i)
+     }
+ 
+     fn parse_nameconstraints_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_nameconstraints, ParsedExtension::NameConstraints)(i)
++        map(parse_nameconstraints, ParsedExtension::NameConstraints).parse(i)
+     }
+ 
+     pub(super) fn parse_subjectalternativename_ext(
+         i: &[u8],
+     ) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+         parse_der_sequence_defined_g(|input, _| {
+-            let (i, general_names) = all_consuming(many0(complete(cut(parse_generalname))))(input)?;
++            let (i, general_names) = all_consuming(many0(complete(cut(parse_generalname)))).parse(input)?;
+             Ok((
+                 i,
+                 ParsedExtension::SubjectAlternativeName(SubjectAlternativeName { general_names }),
+@@ -867,7 +877,7 @@
+         i: &[u8],
+     ) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+         parse_der_sequence_defined_g(|input, _| {
+-            let (i, general_names) = all_consuming(many0(complete(cut(parse_generalname))))(input)?;
++            let (i, general_names) = all_consuming(many0(complete(cut(parse_generalname)))).parse(input)?;
+             Ok((
+                 i,
+                 ParsedExtension::IssuerAlternativeName(IssuerAlternativeName { general_names }),
+@@ -880,11 +890,11 @@
+             let (i, require_explicit_policy) = opt(complete(map_res(
+                 parse_der_tagged_implicit(0, parse_der_content(Tag::Integer)),
+                 |x| x.as_u32(),
+-            )))(input)?;
++            ))).parse(input)?;
+             let (i, inhibit_policy_mapping) = all_consuming(opt(complete(map_res(
+                 parse_der_tagged_implicit(1, parse_der_content(Tag::Integer)),
+                 |x| x.as_u32(),
+-            ))))(i)?;
++            )))).parse(i)?;
+             let policy_constraint = PolicyConstraints {
+                 require_explicit_policy,
+                 inhibit_policy_mapping,
+@@ -894,11 +904,11 @@
+     }
+ 
+     fn parse_policyconstraints_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_policyconstraints, ParsedExtension::PolicyConstraints)(i)
++        map(parse_policyconstraints, ParsedExtension::PolicyConstraints).parse(i)
+     }
+ 
+     fn parse_policymappings_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_policymappings, ParsedExtension::PolicyMappings)(i)
++        map(parse_policymappings, ParsedExtension::PolicyMappings).parse(i)
+     }
+ 
+     fn parse_inhibitanypolicy_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+@@ -910,7 +920,7 @@
+     }
+ 
+     fn parse_extendedkeyusage_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_extendedkeyusage, ParsedExtension::ExtendedKeyUsage)(i)
++        map(parse_extendedkeyusage, ParsedExtension::ExtendedKeyUsage).parse(i)
+     }
+ 
+     // DistributionPointName ::= CHOICE {
+@@ -922,7 +932,7 @@
+         let (rem, header) = der_read_element_header(i)?;
+         match header.tag().0 {
+             0 => {
+-                let (rem, names) = many1(complete(parse_generalname))(rem)?;
++                let (rem, names) = many1(complete(parse_generalname)).parse(rem)?;
+                 Ok((rem, DistributionPointName::FullName(names)))
+             }
+             1 => {
+@@ -965,7 +975,7 @@
+     }
+ 
+     fn parse_crlissuer_content(i: &[u8]) -> BerResult<'_, Vec<GeneralName<'_>>> {
+-        many1(complete(parse_generalname))(i)
++        many1(complete(parse_generalname)).parse(i)
+     }
+ 
+     // DistributionPoint ::= SEQUENCE {
+@@ -979,11 +989,11 @@
+             let (rem, distribution_point) =
+                 opt(complete(parse_der_tagged_explicit_g(0, |b, _| {
+                     parse_distributionpointname(b)
+-                })))(content)?;
+-            let (rem, reasons) = opt(complete(parse_implicit_tagged_reasons(1)))(rem)?;
++                }))).parse(content)?;
++            let (rem, reasons) = opt(complete(parse_implicit_tagged_reasons(1))).parse(rem)?;
+             let (rem, crl_issuer) = opt(complete(parse_der_tagged_implicit_g(2, |i, _, _| {
+                 parse_crlissuer_content(i)
+-            })))(rem)?;
++            }))).parse(rem)?;
+             let crl_dp = CRLDistributionPoint {
+                 distribution_point,
+                 reasons,
+@@ -1004,7 +1014,7 @@
+         map(
+             parse_crldistributionpoints,
+             ParsedExtension::CRLDistributionPoints,
+-        )(i)
++        ).parse(i)
+     }
+ 
+     //  IssuingDistributionPoint ::= SEQUENCE {
+@@ -1022,18 +1032,18 @@
+                 let (rem, value) = opt(complete(|_| {
+                     parse_der_implicit(rem, tag, parse_der_content(Tag::Boolean))
+                         .map(|(res, ob)| (res, ob.as_bool().unwrap_or(false)))
+-                }))(rem)?;
++                })).parse(rem)?;
+                 Ok((rem, value.unwrap_or_default()))
+             };
+ 
+             let (rem, distribution_point) =
+                 opt(complete(parse_der_tagged_explicit_g(0, |b, _| {
+                     parse_distributionpointname(b)
+-                })))(content)?;
++                }))).parse(content)?;
+ 
+             let (rem, only_contains_user_certs) = parse_tagged_bool(1, rem)?;
+             let (rem, only_contains_ca_certs) = parse_tagged_bool(2, rem)?;
+-            let (rem, only_some_reasons) = opt(complete(parse_implicit_tagged_reasons(3)))(rem)?;
++            let (rem, only_some_reasons) = opt(complete(parse_implicit_tagged_reasons(3))).parse(rem)?;
+             let (rem, indirect_crl) = parse_tagged_bool(4, rem)?;
+             let (rem, only_contains_attribute_certs) = parse_tagged_bool(5, rem)?;
+ 
+@@ -1055,7 +1065,7 @@
+         map(
+             parse_issuingdistributionpoint,
+             ParsedExtension::IssuingDistributionPoint,
+-        )(i)
++        ).parse(i)
+     }
+ 
+     // AuthorityInfoAccessSyntax  ::=
+@@ -1084,7 +1094,7 @@
+         map(
+             parse_authorityinfoaccess,
+             ParsedExtension::AuthorityInfoAccess,
+-        )(i)
++        ).parse(i)
+     }
+ 
+     // SubjectInfoAccessSyntax  ::=
+@@ -1110,7 +1120,7 @@
+     }
+ 
+     fn parse_subjectinfoaccess_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_subjectinfoaccess, ParsedExtension::SubjectInfoAccess)(i)
++        map(parse_subjectinfoaccess, ParsedExtension::SubjectInfoAccess).parse(i)
+     }
+ 
+     fn parse_aki_content<'a>(
+@@ -1119,15 +1129,15 @@
+     ) -> IResult<&'a [u8], AuthorityKeyIdentifier<'a>, BerError> {
+         let (i, key_identifier) = opt(complete(parse_der_tagged_implicit_g(0, |d, _, _| {
+             Ok((&[], KeyIdentifier(d)))
+-        })))(i)?;
++        }))).parse(i)?;
+         let (i, authority_cert_issuer) =
+             opt(complete(parse_der_tagged_implicit_g(1, |d, _, _| {
+-                many0(complete(parse_generalname))(d)
+-            })))(i)?;
++                many0(complete(parse_generalname)).parse(d)
++            }))).parse(i)?;
+         let (i, authority_cert_serial) = opt(complete(parse_der_tagged_implicit(
+             2,
+             parse_der_content(Tag::Integer),
+-        )))(i)?;
++        ))).parse(i)?;
+         let authority_cert_serial = authority_cert_serial.and_then(|o| o.as_slice().ok());
+         let aki = AuthorityKeyIdentifier {
+             key_identifier,
+@@ -1149,7 +1159,7 @@
+         map(
+             parse_authoritykeyidentifier,
+             ParsedExtension::AuthorityKeyIdentifier,
+-        )(i)
++        ).parse(i)
+     }
+ 
+     pub(super) fn parse_keyidentifier(i: &[u8]) -> IResult<&[u8], KeyIdentifier<'_>, BerError> {
+@@ -1159,11 +1169,11 @@
+     }
+ 
+     fn parse_keyidentifier_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_keyidentifier, ParsedExtension::SubjectKeyIdentifier)(i)
++        map(parse_keyidentifier, ParsedExtension::SubjectKeyIdentifier).parse(i)
+     }
+ 
+     fn parse_keyusage_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_keyusage, ParsedExtension::KeyUsage)(i)
++        map(parse_keyusage, ParsedExtension::KeyUsage).parse(i)
+     }
+ 
+     pub(super) fn parse_nscerttype(i: &[u8]) -> IResult<&[u8], NSCertType, BerError> {
+@@ -1181,7 +1191,7 @@
+     }
+ 
+     fn parse_nscerttype_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        map(parse_nscerttype, ParsedExtension::NSCertType)(i)
++        map(parse_nscerttype, ParsedExtension::NSCertType).parse(i)
+     }
+ 
+     fn parse_nscomment_ext(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+@@ -1239,8 +1249,8 @@
+                 let (rem, policy_id) = Oid::from_der(content)?;
+                 let (rem, policy_qualifiers) =
+                     opt(complete(parse_der_sequence_defined_g(|content, _| {
+-                        many1(complete(parse_policy_qualifier_info))(content)
+-                    })))(rem)?;
++                        many1(complete(parse_policy_qualifier_info)).parse(content)
++                    }))).parse(rem)?;
+                 let info = PolicyInformation {
+                     policy_id,
+                     policy_qualifiers,
+@@ -1255,7 +1265,7 @@
+         map(
+             parse_certificatepolicies,
+             ParsedExtension::CertificatePolicies,
+-        )(i)
++        ).parse(i)
+     }
+ 
+     // CRLReason ::= ENUMERATED { ...
+@@ -1282,7 +1292,7 @@
+     // CRLNumber ::= INTEGER (0..MAX)
+     // Note from RFC 3280: "CRL verifiers MUST be able to handle CRLNumber values up to 20 octets."
+     fn parse_crl_number(i: &[u8]) -> IResult<&[u8], ParsedExtension<'_>, BerError> {
+-        let (rest, num) = map_res(parse_der_integer, |obj| obj.as_biguint())(i)?;
++        let (rest, num) = map_res(parse_der_integer, |obj| obj.as_biguint()).parse(i)?;
+         Ok((rest, ParsedExtension::CRLNumber(num)))
+     }
+ 
+@@ -1290,13 +1300,13 @@
+         map(
+             parse_ct_signed_certificate_timestamp_list,
+             ParsedExtension::SCT,
+-        )(i)
++        ).parse(i)
+     }
+ }
+ 
+ /// Extensions  ::=  SEQUENCE SIZE (1..MAX) OF Extension
+ pub(crate) fn parse_extension_sequence(i: &[u8]) -> X509Result<'_, Vec<X509Extension<'_>>> {
+-    parse_der_sequence_defined_g(|a, _| all_consuming(many0(complete(X509Extension::from_der)))(a))(
++    parse_der_sequence_defined_g(|a, _| all_consuming(many0(complete(X509Extension::from_der))).parse(a))(
+         i,
+     )
+ }
+@@ -1314,7 +1324,7 @@
+             if hdr.tag() != explicit_tag {
+                 return Err(Err::Error(X509Error::InvalidExtensions));
+             }
+-            all_consuming(parse_extension_sequence)(rem)
++            all_consuming(parse_extension_sequence).parse(rem)
+         }
+         Err(_) => Err(X509Error::InvalidExtensions.into()),
+     }
+@@ -1326,7 +1336,7 @@
+ ) -> X509Result<'_, Vec<X509Extension<'_>>> {
+     let parser = X509ExtensionParser::new().with_deep_parse_extensions(false);
+ 
+-    parse_der_sequence_defined_g(move |a, _| all_consuming(many0(complete(parser)))(a))(i)
++    parse_der_sequence_defined_g(move |a, _| all_consuming(many0(complete(parser))).parse(a))(i)
+ }
+ 
+ pub(crate) fn parse_extensions_envelope(
+@@ -1342,7 +1352,7 @@
+             if hdr.tag() != explicit_tag {
+                 return Err(Err::Error(X509Error::InvalidExtensions));
+             }
+-            all_consuming(parse_extension_envelope_sequence)(rem)
++            all_consuming(parse_extension_envelope_sequence).parse(rem)
+         }
+         Err(_) => Err(X509Error::InvalidExtensions.into()),
+     }
+@@ -1351,7 +1361,7 @@
+ fn der_read_critical(i: &[u8]) -> BerResult<'_, bool> {
+     // Some certificates do not respect the DER BOOLEAN constraint (true must be encoded as 0xff)
+     // so we attempt to parse as BER
+-    let (rem, obj) = opt(parse_ber_bool)(i)?;
++    let (rem, obj) = opt(parse_ber_bool).parse(i)?;
+     let value = obj
+         .map(|o| o.as_bool().unwrap_or_default()) // unwrap cannot fail, we just read a bool
+         .unwrap_or(false) // default critical value
+--- a/src/extensions/nameconstraints.rs
++++ b/src/extensions/nameconstraints.rs
+@@ -6,7 +6,7 @@
+ use der_parser::error::BerError;
+ use nom::combinator::{all_consuming, complete, map, opt};
+ use nom::multi::many1;
+-use nom::{Err, IResult};
++use nom::{Parser, Err, IResult};
+ 
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct NameConstraints<'a> {
+@@ -32,22 +32,22 @@
+ pub(crate) fn parse_nameconstraints(i: &[u8]) -> IResult<&[u8], NameConstraints<'_>, BerError> {
+     fn parse_subtree(i: &[u8]) -> IResult<&[u8], GeneralSubtree<'_>, BerError> {
+         parse_der_sequence_defined_g(|input, _| {
+-            map(parse_generalname, |base| GeneralSubtree { base })(input)
++            map(parse_generalname, |base| GeneralSubtree { base }).parse(input)
+         })(i)
+     }
+     fn parse_subtrees(i: &[u8]) -> IResult<&[u8], Vec<GeneralSubtree<'_>>, BerError> {
+-        all_consuming(many1(complete(parse_subtree)))(i)
++        all_consuming(many1(complete(parse_subtree))).parse(i)
+     }
+ 
+     let (ret, named_constraints) = parse_der_sequence_defined_g(|input, _| {
+         let (rem, permitted_subtrees) =
+             opt(complete(parse_der_tagged_explicit_g(0, |input, _| {
+                 parse_subtrees(input)
+-            })))(input)?;
++            }))).parse(input)?;
+         let (rem, excluded_subtrees) =
+             opt(complete(parse_der_tagged_explicit_g(1, |input, _| {
+                 parse_subtrees(input)
+-            })))(rem)?;
++            }))).parse(rem)?;
+         let named_constraints = NameConstraints {
+             permitted_subtrees,
+             excluded_subtrees,
+--- a/src/extensions/sct.rs
++++ b/src/extensions/sct.rs
+@@ -2,6 +2,7 @@
+ //!
+ //! Code borrowed from tls-parser crate (file <https://github.com/rusticata/tls-parser/blob/tls-parser-0.11.0/src/certificate_transparency.rs>)
+ 
++use nom::Parser;
+ use std::convert::TryInto;
+ 
+ use asn1_rs::FromDer;
+@@ -60,7 +61,7 @@
+     let (_, sct_list) = map_parser(
+         take(sct_len as usize),
+         many1(complete(parse_ct_signed_certificate_timestamp)),
+-    )(b)?;
++    ).parse(b)?;
+     Ok((rem, sct_list))
+ }
+ 
+@@ -71,7 +72,7 @@
+     map_parser(
+         length_data(be_u16),
+         parse_ct_signed_certificate_timestamp_content,
+-    )(i)
++    ).parse(i)
+ }
+ 
+ pub(crate) fn parse_ct_signed_certificate_timestamp_content(
+@@ -114,7 +115,7 @@
+ fn parse_digitally_signed(i: &[u8]) -> IResult<&[u8], DigitallySigned<'_>, BerError> {
+     let (i, hash_alg_id) = be_u8(i)?;
+     let (i, sign_alg_id) = be_u8(i)?;
+-    let (i, data) = length_data(be_u16)(i)?;
++    let (i, data) = length_data(be_u16).parse(i)?;
+     let signed = DigitallySigned {
+         hash_alg_id,
+         sign_alg_id,
+--- a/src/revocation_list.rs
++++ b/src/revocation_list.rs
+@@ -1,3 +1,4 @@
++use nom::Parser;
+ use crate::error::{X509Error, X509Result};
+ use crate::extensions::*;
+ use crate::time::ASN1Time;
+@@ -252,12 +253,12 @@
+         let start_i = i;
+         parse_der_sequence_defined_g(move |i, _| {
+             let (i, version) =
+-                opt(map(parse_der_u32, X509Version))(i).or(Err(X509Error::InvalidVersion))?;
++                opt(map(parse_der_u32, X509Version)).parse(i).or(Err(X509Error::InvalidVersion))?;
+             let (i, signature) = AlgorithmIdentifier::from_der(i)?;
+             let (i, issuer) = X509Name::from_der(i)?;
+             let (i, this_update) = ASN1Time::from_der(i)?;
+             let (i, next_update) = ASN1Time::from_der_opt(i)?;
+-            let (i, revoked_certificates) = opt(complete(parse_revoked_certificates))(i)?;
++            let (i, revoked_certificates) = opt(complete(parse_revoked_certificates)).parse(i)?;
+             let (i, extensions) = parse_extensions(i, Tag(0))?;
+             let len = start_i.offset(i);
+             let tbs = TbsCertList {
+@@ -369,7 +370,7 @@
+         parse_der_sequence_defined_g(|i, _| {
+             let (i, (raw_serial, user_certificate)) = parse_serial(i)?;
+             let (i, revocation_date) = ASN1Time::from_der(i)?;
+-            let (i, extensions) = opt(complete(parse_extension_sequence))(i)?;
++            let (i, extensions) = opt(complete(parse_extension_sequence)).parse(i)?;
+             let revoked = RevokedCertificate {
+                 user_certificate,
+                 revocation_date,
+@@ -383,6 +384,6 @@
+ 
+ fn parse_revoked_certificates(i: &[u8]) -> X509Result<'_, Vec<RevokedCertificate<'_>>> {
+     parse_der_sequence_defined_g(|a, _| {
+-        all_consuming(many0(complete(RevokedCertificate::from_der)))(a)
++        all_consuming(many0(complete(RevokedCertificate::from_der))).parse(a)
+     })(i)
+ }
+--- a/src/x509.rs
++++ b/src/x509.rs
+@@ -21,7 +21,7 @@
+ use nom::bytes::complete::take;
+ use nom::combinator::{complete, map};
+ use nom::multi::{many0, many1};
+-use nom::{Err, Offset};
++use nom::{Parser, Err, Offset};
+ use oid_registry::*;
+ use rusticata_macros::newtype_enum;
+ use std::fmt;
+@@ -52,7 +52,7 @@
+ // Version  ::=  INTEGER  {  v1(0), v2(1), v3(2)  }
+ impl<'a> FromDer<'a, X509Error> for X509Version {
+     fn from_der(i: &'a [u8]) -> X509Result<'a, Self> {
+-        map(<u32>::from_der, X509Version)(i).map_err(|_| Err::Error(X509Error::InvalidVersion))
++        map(<u32>::from_der, X509Version).parse(i).map_err(|_| Err::Error(X509Error::InvalidVersion))
+     }
+ }
+ 
+@@ -154,7 +154,7 @@
+ // AttributeValue          ::= ANY -- DEFINED BY AttributeType
+ #[inline]
+ fn parse_attribute_value(i: &[u8]) -> ParseResult<'_, Any<'_>, Error> {
+-    alt((Any::from_der, parse_malformed_string))(i)
++    alt((Any::from_der, parse_malformed_string)).parse(i)
+ }
+ 
+ fn parse_malformed_string(i: &[u8]) -> ParseResult<'_, Any<'_>, Error> {
+@@ -212,7 +212,7 @@
+ impl<'a> FromDer<'a, X509Error> for RelativeDistinguishedName<'a> {
+     fn from_der(i: &'a [u8]) -> X509Result<'a, Self> {
+         parse_der_set_defined_g(|i, _| {
+-            let (i, set) = many1(complete(AttributeTypeAndValue::from_der))(i)?;
++            let (i, set) = many1(complete(AttributeTypeAndValue::from_der)).parse(i)?;
+             let rdn = RelativeDistinguishedName { set };
+             Ok((i, rdn))
+         })(i)
+@@ -471,7 +471,7 @@
+     fn from_der(i: &'a [u8]) -> X509Result<'a, Self> {
+         let start_i = i;
+         parse_der_sequence_defined_g(move |i, _| {
+-            let (i, rdn_seq) = many0(complete(RelativeDistinguishedName::from_der))(i)?;
++            let (i, rdn_seq) = many0(complete(RelativeDistinguishedName::from_der)).parse(i)?;
+             let len = start_i.offset(i);
+             let name = X509Name {
+                 rdn_seq,

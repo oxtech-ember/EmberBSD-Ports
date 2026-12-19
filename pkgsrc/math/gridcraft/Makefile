@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		gridcraft
 ARTCRAFT_VERSION=	0.20.0
-PKGREVISION=		7
+PKGREVISION=		8
 ARTCRAFT_DATE=		2026-11-29
 CATEGORIES=		math
 COMMENT=		Spreadsheet editor with XLSX and CSV support
@@ -19,6 +19,13 @@ SUBST_SED.grid-crates=	-e '/^nix = /s/"=0\.31\.3"/"=0.32.0"/' \
 			-e '/^unicode-segmentation = /s/"=1\.13\.3"/"=1.14.0"/'
 
 ARTCRAFT_TEXT_MANIFESTS=	Cargo.toml crates/pdf/Cargo.toml
+
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-jbig2
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-effectcraft
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs
+DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs-gridcraft
+DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
+DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

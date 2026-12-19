@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -48,7 +48,7 @@
+ harness = false
+ 
+ [dependencies.equator]
+-version = "0.2.2"
++version = "0.6.0"
+ 
+ [dependencies.nano-gemm-c32]
+ version = "0.2.1"

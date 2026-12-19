@@ -1,0 +1,243 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -38,17 +38,17 @@
+ version = "1.1.0"
+ 
+ [dependencies.fontdb]
+-version = "0.23.0"
++version = "0.24.0"
+ 
+ [dependencies.krilla]
+ version = "0.8.2"
+ features = ["raster-images"]
+ 
+ [dependencies.resvg]
+-version = "0.47.0"
++version = "0.51.0"
+ 
+ [dependencies.skrifa]
+-version = "0.42.0"
++version = "0.50.0"
+ 
+ [dependencies.smallvec]
+ version = "1.15.1"
+@@ -62,4 +62,4 @@
+ version = "0.12.0"
+ 
+ [dependencies.usvg]
+-version = "0.47.0"
++version = "0.51.0"
+--- a/src/filter.rs
++++ b/src/filter.rs
+@@ -15,7 +15,7 @@
+     surface: &mut Surface,
+     process_context: &ProcessContext,
+ ) -> Option<()> {
+-    let layer_bbox = group.layer_bounding_box().transform(group.transform())?;
++    let layer_bbox = group.layer_bounding_box()?.transform(group.transform())?;
+ 
+     let raster_scale = {
+         // Find out what dimensions the SVG will actually have in user space units inside of the
+@@ -24,7 +24,7 @@
+         // only return the transform in the current content stream, so it's not accurate in case we
+         // are currently in a XObject. But it's as good as it gets.
+         let actual_bbox = group
+-            .layer_bounding_box()
++            .layer_bounding_box()?
+             .transform(surface.cur_transform().to_usvg())?
+             .transform(group.transform())?;
+         // Calculate the necessary scale in the x/y direction, and take the maximum of that.
+@@ -66,8 +66,8 @@
+         // and translate by -layer_bbox.x() and -layer_bbox.y(), but we don't want that, so we
+         // inverse it.
+         .pre_concat(Transform::from_translate(
+-            group.abs_layer_bounding_box().x(),
+-            group.abs_layer_bounding_box().y(),
++            group.abs_layer_bounding_box()?.x(),
++            group.abs_layer_bounding_box()?.y(),
+         ));
+ 
+     resvg::render_node(
+--- a/src/group.rs
++++ b/src/group.rs
+@@ -10,7 +10,16 @@
+     surface: &mut Surface,
+     process_context: &mut ProcessContext,
+ ) {
+-    if !group.filters().is_empty() {
++    // PDF has no plus-lighter operator. Rasterize the enclosing group
++    // so the SVG compositor also sees the sibling backdrop.
++    let additive = group.children().iter().any(|node| {
++        matches!(node, Node::Group(g) if g.blend_mode() == BlendMode::PlusLighter)
++    });
++    let Some(mode) = convert_blend_mode(&group.blend_mode()) else {
++        filter::render(group, surface, process_context);
++        return;
++    };
++    if additive || !group.filters().is_empty() {
+         filter::render(group, surface, process_context);
+         return;
+     }
+@@ -28,7 +37,7 @@
+         pop_count += mask::render(mask, surface, process_context);
+     }
+ 
+-    surface.push_blend_mode(convert_blend_mode(&group.blend_mode()));
++    surface.push_blend_mode(mode);
+     surface.push_opacity(NormalizedF32::new(group.opacity().get()).unwrap());
+     pop_count += 2;
+ 
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -10,15 +10,13 @@
+ #![deny(missing_docs)]
+ 
+ use std::io::Read;
+-use std::sync::Arc;
+ 
+-use fontdb::Database;
+ use krilla::color::rgb;
+ use krilla::geom::{Rect, Size, Transform};
+ use krilla::paint::FillRule;
+ use krilla::surface::Surface;
+ use krilla::text::GlyphId;
+-use usvg::{fontdb, roxmltree, Node, Tree};
++use usvg::{roxmltree, Node, Tree};
+ 
+ use crate::text::Fonts;
+ use crate::util::RectExt;
+@@ -91,7 +89,7 @@
+ }
+ 
+ impl<'a> ProcessContext<'a> {
+-    fn new(tree_fontdb: &'a mut Database, svg_settings: SvgSettings) -> Self {
++    fn new(tree_fontdb: &'a Tree, svg_settings: SvgSettings) -> Self {
+         Self {
+             fonts: Fonts::new(tree_fontdb),
+             svg_settings,
+@@ -100,18 +98,17 @@
+ }
+ 
+ pub(crate) fn render_tree(tree: &Tree, svg_settings: SvgSettings, surface: &mut Surface) {
+-    let mut db = tree.fontdb().clone();
+-    let mut fc = ProcessContext::new(Arc::make_mut(&mut db), svg_settings);
++    let mut fc = ProcessContext::new(tree, svg_settings);
+     group::render(tree.root(), surface, &mut fc);
+ }
+ 
+ pub(crate) fn render_node(
+     node: &Node,
+-    mut tree_fontdb: Arc<Database>,
++    tree_fontdb: &Tree,
+     svg_settings: SvgSettings,
+     surface: &mut Surface,
+ ) {
+-    let mut fc = ProcessContext::new(Arc::make_mut(&mut tree_fontdb), svg_settings);
++    let mut fc = ProcessContext::new(tree_fontdb, svg_settings);
+     group::render_node(node, surface, &mut fc);
+ }
+ 
+@@ -156,7 +153,7 @@
+         default_size,
+         ..Default::default()
+     };
+-    let tree = Tree::from_xmltree(&document, &opts).ok()?;
++    let tree = Tree::from_xmltree(&document, &opts, &usvg::Resolvers::default()).ok()?;
+ 
+     let apply_scale = default_size != tree.size() && has_viewbox;
+ 
+@@ -175,7 +172,7 @@
+     }
+ 
+     if let Some(node) = tree.node_by_id(&format!("glyph{}", glyph.to_u32())) {
+-        render_node(node, tree.fontdb().clone(), settings, surface)
++        render_node(node, &tree, settings, surface)
+     } else {
+         // Twitter Color Emoji SVGs contain the glyph ID on the root element, which isn't saved by
+         // usvg. So in this case, we simply draw the whole document.
+--- a/src/text.rs
++++ b/src/text.rs
+@@ -1,7 +1,7 @@
+ use std::collections::hash_map::Entry;
+ use std::collections::HashMap;
+ 
+-use fontdb::Database;
++use usvg::{Tree, FontKey};
+ use krilla::color::rgb;
+ use krilla::geom::Point;
+ use krilla::num::NormalizedF32;
+@@ -149,17 +149,17 @@
+ 
+ /// Manages the krilla fonts used by an SVG.
+ pub(crate) struct Fonts<'a> {
+-    db: &'a mut Database,
++    db: &'a Tree,
+     fonts: HashMap<FontInstance, Option<Font>>,
+-    supported_axes: HashMap<fontdb::ID, SmallVec<[[u8; 4]; 2]>>,
++    supported_axes: HashMap<FontKey, SmallVec<[[u8; 4]; 2]>>,
+ }
+ 
+ /// Identifies a font at specific variation coordinates.
+-type FontInstance = (fontdb::ID, FontVariations);
++type FontInstance = (FontKey, FontVariations);
+ type FontVariations = SmallVec<[FontVariation; 2]>;
+ 
+ impl<'a> Fonts<'a> {
+-    pub(crate) fn new(db: &'a mut Database) -> Self {
++    pub(crate) fn new(db: &'a Tree) -> Self {
+         Self {
+             db,
+             fonts: HashMap::new(),
+@@ -168,13 +168,13 @@
+     }
+ 
+     /// Retrieves the font identified by `id` from the cache or loads it.
+-    fn retrieve(&mut self, span: &usvg::layout::Span, id: fontdb::ID) -> Option<Font> {
++    fn retrieve(&mut self, span: &usvg::layout::Span, id: FontKey) -> Option<Font> {
+         let variations = self.resolve_variations(span, id);
+         match self.fonts.entry((id, variations)) {
+             Entry::Occupied(entry) => entry.get().clone(),
+             Entry::Vacant(entry) => {
+                 let font = if let Some((font_data, index)) =
+-                    unsafe { self.db.make_shared_face_data(id) }
++                    self.db.font(id).map(|f| (f.data.clone(), f.index))
+                 {
+                     let variations = &entry.key().1;
+                     let coords: SmallVec<[_; 2]> = variations
+@@ -194,10 +194,11 @@
+ 
+     /// Resolves which variations are applicable for the given font (filtering out undefined axis
+     /// values and taking into account optical sizing).
+-    fn resolve_variations(&mut self, span: &usvg::layout::Span, id: fontdb::ID) -> FontVariations {
++    fn resolve_variations(&mut self, span: &usvg::layout::Span, id: FontKey) -> FontVariations {
+         let supported_axes = self.supported_axes.entry(id).or_insert_with(|| {
+             self.db
+-                .with_face_data(id, |data, index| {
++                .font(id).map(|face| {
++                    let (data,index) = (face.as_bytes(),face.index);
+                     FontRef::from_index(data, index)
+                         .into_iter()
+                         .flat_map(|font| font.axes().iter())
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -170,8 +170,9 @@
+ }
+ 
+ /// Convert a usvg `BlendMode` into a krilla `BlendMode`.
+-pub(crate) fn convert_blend_mode(blend_mode: &usvg::BlendMode) -> BlendMode {
+-    match blend_mode {
++pub(crate) fn convert_blend_mode(blend_mode: &usvg::BlendMode) -> Option<BlendMode> {
++    Some(match blend_mode {
++        usvg::BlendMode::PlusLighter => return None,
+         usvg::BlendMode::Normal => BlendMode::Normal,
+         usvg::BlendMode::Multiply => BlendMode::Multiply,
+         usvg::BlendMode::Screen => BlendMode::Screen,
+@@ -188,7 +189,7 @@
+         usvg::BlendMode::Saturation => BlendMode::Saturation,
+         usvg::BlendMode::Color => BlendMode::Color,
+         usvg::BlendMode::Luminosity => BlendMode::Luminosity,
+-    }
++    })
+ }
+ 
+ /// Convert a usvg `MaskType` into a krilla `MaskType`.

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -81,7 +81,7 @@
+ optional = true
+ 
+ [dependencies.flatbuffers]
+-version = "25.12.19"
++version = "26.12.11"
+ optional = true
+ 
+ [dependencies.memmap2]

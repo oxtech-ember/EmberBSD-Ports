@@ -1,0 +1,274 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -163,7 +163,7 @@
+ # Tests: a lossless JPEG XL encoder (pure Rust, MIT OR Apache-2.0 OR Zlib) for the `.jxl` test files.
+ zune-jpegxl = { version = "0.5.2", default-features = false, features = ["std"] }
+ zune-core = "0.5"
+-hayro-ccitt = "0.3"
++hayro-ccitt = "0.6.0"
+ jpeg-encoder = { version = "0.7.1", default-features = false, features = ["std"] }
+ # Substring search for the EPS reader's PostScript `search`.
+ memchr = "2"
+@@ -218,11 +218,6 @@
+ codegen-units = 16
+ 
+ [patch.crates-io]
+-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+ krilla = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+ linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "a4363336e19f4bdace98c2a4ea05e420e02ebe1c" }
+ # skrifa 0.44 (epaint, glifo, usvg) with the automatic hinter's long blue-zone exit (craft-libs vendor/skrifa).
+--- crates/pdf/src/file_info.rs
++++ crates/pdf/src/file_info.rs
+@@ -69,11 +69,11 @@
+ pub(crate) fn file_info_in(pdf: &Pdf) -> FileInfo {
+     let mut f = packet(pdf).and_then(|p| xmp(&p)).unwrap_or_default();
+     let info = pdf.metadata();
+-    let text = |b: &Option<Vec<u8>>| b.as_deref().map(text_string).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+-    f.title = f.title.or_else(|| text(&info.title));
+-    f.author = f.author.or_else(|| text(&info.author));
+-    f.description = f.description.or_else(|| text(&info.subject));
+-    f.keywords = f.keywords.or_else(|| text(&info.keywords).map(|k| split(&k)).filter(|k| !k.is_empty()));
++    let text = |b: Option<&[u8]>| b.map(text_string).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
++    f.title = f.title.or_else(|| text(info.title.as_deref()));
++    f.author = f.author.or_else(|| text(info.author.as_deref()));
++    f.description = f.description.or_else(|| text(info.subject.as_deref()));
++    f.keywords = f.keywords.or_else(|| text(info.keywords.as_deref()).map(|k| split(&k)).filter(|k| !k.is_empty()));
+     f.created = f.created.or_else(|| info.creation_date.and_then(pdf_date));
+     f.modified = f.modified.or_else(|| info.modification_date.and_then(pdf_date));
+     f
+--- crates/pdf/src/import.rs
++++ crates/pdf/src/import.rs
+@@ -8,7 +8,7 @@
+ use craft::pdf::interpret::hayro_cmap::BfString;
+ use craft::pdf::interpret::pattern::{Pattern, TilingPattern};
+ use craft::pdf::interpret::{
+-    CacheKey, ClipPath, Context, Device, GlyphDrawMode, Image, ImageData, InterpreterCache, InterpreterSettings, InterpreterWarning, LumaData,
++    CacheKey, ClipPath, Context, EditDevice, GlyphDrawMode, Image, ImageData, InterpreterCache, InterpreterSettings, InterpreterWarning, LumaData,
+     MaskType, PathDrawMode, SoftMask, StrokeProps,
+ };
+ use craft::pdf::syntax::page::Page;
+--- crates/pdf/src/import/builder.rs
++++ crates/pdf/src/import/builder.rs
+@@ -1069,7 +1069,7 @@
+         let scope = crate::import_scan::ImageScope::Pattern(t.cache_key());
+         let art = self.nested(Rect::ZERO, BlendMode::Normal, Some(scope), |b| {
+             // A cell whose content can't be decoded is empty.
+-            let _ = t.interpret(b, Affine::IDENTITY, stroke);
++            let _ = t.interpret(b, Affine::IDENTITY);
+         });
+         self.white_images = white;
+         let art = art?;
+--- crates/pdf/src/import/cid.rs
++++ crates/pdf/src/import/cid.rs
+@@ -1,5 +1,5 @@
+ use super::{
+-    Affine, Arc, BezPath, ClipPath, Context, Device, Glyph, GlyphDrawMode, HashMap, Image, Page, PathDrawMode, PathEl, Rect, Shape, SoftMask,
++    Affine, Arc, BezPath, ClipPath, Context, EditDevice, Glyph, GlyphDrawMode, HashMap, Image, Page, PathDrawMode, PathEl, Rect, Shape, SoftMask,
+ };
+ 
+ /// How many paths the interpreter draws on `page` (each fill and each stroke), leaving out those
+@@ -7,7 +7,7 @@
+ /// interpreter fails.
+ pub(super) fn drawn_paths<'a>(page: &'a Page<'a>, mut ctx: Context<'a>) -> Option<usize> {
+     struct Count(usize);
+-    impl<'a> Device<'a> for Count {
++    impl<'a> EditDevice<'a> for Count {
+         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
+         fn set_blend_mode(&mut self, _: craft::pdf::interpret::BlendMode) {}
+         // As `Builder::draw_path` takes them: each fill and each stroke.
+--- crates/pdf/src/import/device.rs
++++ crates/pdf/src/import/device.rs
+@@ -7,7 +7,7 @@
+     samples_png, stroke_layer, stroke_outline,
+ };
+ use super::{
+-    Affine, Appearance, AppearanceItem, Arc, BezPath, BlendMode, ClipPath, Device, FillLayer, FillRule, Glyph, GlyphDrawMode, Image, ImageBlob,
++    Affine, Appearance, AppearanceItem, Arc, BezPath, BlendMode, ClipPath, EditDevice, FillLayer, FillRule, Glyph, GlyphDrawMode, Image, ImageBlob,
+     ImageData, Node, NodeKind, PathData, PathDrawMode, Pattern, Shape, SoftMask, clipped, extend_clip, mesh_shading, tag_key,
+ };
+ 
+@@ -24,7 +24,7 @@
+     }
+ }
+ 
+-impl<'a> Device<'a> for Builder<'_> {
++impl<'a> EditDevice<'a> for Builder<'_> {
+     fn set_soft_mask(&mut self, mask: Option<SoftMask<'a>>) {
+         let spec = mask.map(|m| self.soft_mask(&m));
+         let same = match (&spec, &self.mask) {
+--- crates/pdf/src/import/entry.rs
++++ crates/pdf/src/import/entry.rs
+@@ -779,7 +779,7 @@
+             let msg = match w {
+                 InterpreterWarning::UnsupportedFont => "a font could not be read; its text was skipped",
+                 InterpreterWarning::ImageDecodeFailure => "an image could not be decoded and was skipped",
+-                InterpreterWarning::ContentTruncated => {
++                _ => {
+                     incomplete.store(true, Ordering::Relaxed);
+                     return;
+                 }
+@@ -790,7 +790,7 @@
+                 v.push(msg.to_string());
+             }
+         }),
+-        render_annotations: false,
++        render_content: craft::pdf::interpret::RenderContent::PAGE,
+         ..Default::default()
+     }
+ }
+--- crates/pdf/src/import_color.rs
++++ crates/pdf/src/import_color.rs
+@@ -568,7 +568,8 @@
+                     None => {
+                         // The ink alone at 100 %, through the tint transform.
+                         let input: SmallVec<[f32; 4]> = (0..names.len()).map(|j| if i == j { 1.0 } else { 0.0 }).collect();
+-                        match alt.zip(tint.eval(input)).and_then(|(alt, v)| alt_color(alt, &v)) {
++                        let mut output = vec![0.0; tint.num_outputs()];
++                        match (tint.eval(&input, &mut output).is_some()).then_some(output).and_then(|v| alt.zip(Some(v))).and_then(|(alt, v)| alt_color(alt, &v)) {
+                             Some(color) => Colorant::Ink(self.ink(n, color)),
+                             None => Colorant::Unknown,
+                         }
+--- crates/pdf/src/import_scan.rs
++++ crates/pdf/src/import_scan.rs
+@@ -16,7 +16,7 @@
+ 
+ use craft::pdf::interpret::font::Glyph;
+ use craft::pdf::interpret::{
+-    BlendMode, CacheKey, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
++    BlendMode, CacheKey, ClipPath, Context, EditDevice, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
+ };
+ use craft::pdf::syntax::Pdf;
+ use craft::pdf::syntax::content::TypedIter;
+@@ -203,7 +203,7 @@
+         // no optional content configuration, including any View overrides from the original.
+         settings.view_auto_state = false;
+         if !all_on {
+-            settings.ocg_overrides = std::sync::Arc::new(self.view_overrides.iter().map(|(id, &on)| (id.obj_number, id.gen_number, on)).collect());
++            settings.ocg_overrides = std::sync::Arc::new(self.view_overrides.iter().filter_map(|(id, &on)| Some((i32::try_from(id.obj_number).ok()?, id.gen_number, on))).collect());
+         }
+     }
+ 
+@@ -609,7 +609,7 @@
+ 
+ struct GlyphKeys(Vec<Option<u128>>);
+ 
+-impl<'p> Device<'p> for GlyphKeys {
++impl<'p> EditDevice<'p> for GlyphKeys {
+     fn set_soft_mask(&mut self, _: Option<SoftMask<'p>>) {}
+     fn set_blend_mode(&mut self, _: BlendMode) {}
+     fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'p>, _: &PathDrawMode) {}
+--- crates/pdf/src/import_shading.rs
++++ crates/pdf/src/import_shading.rs
+@@ -35,11 +35,17 @@
+     };
+     let m = sp.matrix;
+     let cs = &sp.shading.color_space;
+-    let at = |t: f32| function.eval(&smallvec::smallvec![domain[0] + (domain[1] - domain[0]) * t]);
++    let at = |t: f32| {
++        let input = [domain[0] + (domain[1] - domain[0]) * t];
++        let mut output = smallvec::SmallVec::<[f32; 4]>::new();
++        output.resize(function.num_outputs(), 0.0);
++        function.eval(&input, &mut output)?;
++        Some(output)
++    };
+     let space = colors.shading_space(cs, at(0.0)?.len(), inks);
+     // RGB to decide which samples are stops; the stops keep the shading's model.
+     let sample = |t: f32| -> Option<Color> {
+-        let [r, g, b, _] = cs.to_rgba(&at(t)?, 1.0, false).components();
++        let [r, g, b, _] = cs.to_rgba(&at(t)?, 1.0).components();
+         Some(Color::rgb(round3(r), round3(g), round3(b)))
+     };
+     // Sample densely, halving each span between samples where its middle strays from the line
+@@ -269,13 +275,19 @@
+ /// The value of function-based shading function `function` at point (`x`, `y`) of its domain, one
+ /// evaluation of `budget` leaving `reserve`.
+ fn function_value(function: &ShadingFunction, x: f32, y: f32, budget: &FunctionBudget, reserve: usize) -> Option<smallvec::SmallVec<[f32; 4]>> {
+-    budget.take(reserve).then(|| function.eval(&smallvec::smallvec![x, y]))?
++    if !budget.take(reserve) {
++        return None;
++    }
++    let mut output = smallvec::SmallVec::<[f32; 4]>::new();
++    output.resize(function.num_outputs(), 0.0);
++    function.eval(&[x, y], &mut output)?;
++    Some(output)
+ }
+ 
+ /// The RGB of function-based shading `sp` (its function `function`) at point (`x`, `y`) of its
+ /// domain, as [`function_value`].
+ fn function_rgb(sp: &ShadingPattern, function: &ShadingFunction, x: f32, y: f32, budget: &FunctionBudget, reserve: usize) -> Option<[f32; 3]> {
+-    let [r, g, b, _] = sp.shading.color_space.to_rgba(&function_value(function, x, y, budget, reserve)?, 1.0, false).components();
++    let [r, g, b, _] = sp.shading.color_space.to_rgba(&function_value(function, x, y, budget, reserve)?, 1.0).components();
+     Some([r, g, b])
+ }
+ 
+@@ -677,12 +689,16 @@
+ /// `inks` as for [`shading_gradient`].
+ fn mesh_color(v: &[f32], function: Option<&ShadingFunction>, sp: &ShadingPattern, colors: &mut Colors<'_>, inks: Option<&[String]>) -> Color {
+     let comps = match function {
+-        Some(f) => f.eval(&v.iter().copied().collect()).map(|c| c.to_vec()).unwrap_or_default(),
++        Some(f) => {
++            let input: Vec<f32> = v.to_vec();
++            let mut output = vec![0.0; f.num_outputs()];
++            if f.eval(&input, &mut output).is_some() { output } else { Vec::new() }
++        }
+         None => v.to_vec(),
+     };
+     let space = colors.shading_space(&sp.shading.color_space, comps.len(), inks);
+     colors.native(space, &comps).map(|n| n.color).unwrap_or_else(|| {
+-        let [r, g, b, _] = sp.shading.color_space.to_rgba(&comps, 1.0, false).components();
++        let [r, g, b, _] = sp.shading.color_space.to_rgba(&comps, 1.0).components();
+         Color::rgb(round3(r), round3(g), round3(b))
+     })
+ }
+@@ -694,23 +710,23 @@
+     let m = sp.matrix;
+     let mut out = vec![];
+     match sp.shading.shading_type.as_ref() {
+-        ShadingType::CoonsPatchMesh { patches, function } => {
++        ShadingType::PatchMesh { patches, function } => {
+             if patches.len() > MAX_PATCHES {
+                 return None;
+             }
+             for p in patches {
+-                let colors = [0, 1, 2, 3].map(|i| mesh_color(p.colors.get(i).map_or(&[][..], |c| c.as_slice()), function.as_ref(), sp, colors, inks));
+-                out.extend(GradientMesh::coons(&p.control_points.map(|q| m * q), colors));
+-            }
+-        }
+-        // A tensor patch's boundary is a Coons patch's (its four inner points are dropped).
+-        ShadingType::TensorProductPatchMesh { patches, function } => {
+-            if patches.len() > MAX_PATCHES {
+-                return None;
+-            }
+-            for p in patches {
+-                let colors = [0, 1, 2, 3].map(|i| mesh_color(p.colors.get(i).map_or(&[][..], |c| c.as_slice()), function.as_ref(), sp, colors, inks));
+-                out.extend(p.control_points.map(|q| m * q).first_chunk::<12>().and_then(|cp| GradientMesh::coons(cp, colors)));
++                let cp = [
++                    p.control_points[0][0], p.control_points[1][0], p.control_points[2][0], p.control_points[3][0],
++                    p.control_points[3][1], p.control_points[3][2], p.control_points[3][3], p.control_points[2][3],
++                    p.control_points[1][3], p.control_points[0][3], p.control_points[0][2], p.control_points[0][1],
++                ].map(|q| m * q);
++                let colors = [
++                    mesh_color(p.colors[0][0].as_slice(), function.as_ref(), sp, colors, inks),
++                    mesh_color(p.colors[1][0].as_slice(), function.as_ref(), sp, colors, inks),
++                    mesh_color(p.colors[1][1].as_slice(), function.as_ref(), sp, colors, inks),
++                    mesh_color(p.colors[0][1].as_slice(), function.as_ref(), sp, colors, inks),
++                ];
++                out.extend(GradientMesh::coons(&cp, colors));
+             }
+         }
+         ShadingType::TriangleMesh { triangles, function } => {
+@@ -718,7 +734,7 @@
+                 return None;
+             }
+             for t in triangles {
+-                let v = [&t.p0, &t.p1, &t.p2].map(|v| (m * v.point, mesh_color(v.colors.as_slice(), function.as_ref(), sp, colors, inks)));
++                let v = t.vertices.each_ref().map(|v| (m * v.point, mesh_color(v.colors.as_slice(), function.as_ref(), sp, colors, inks)));
+                 out.extend(GradientMesh::triangle(v));
+             }
+         }

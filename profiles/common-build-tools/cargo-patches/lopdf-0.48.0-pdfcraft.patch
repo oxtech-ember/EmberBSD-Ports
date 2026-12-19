@@ -1,3 +1,14 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -446,7 +446,7 @@
+ version = "2.13"
+ 
+ [dependencies.brotli-decompressor]
+-version = "5.0"
++version = "6.4.2"
+ 
+ [dependencies.cbc]
+ version = "0.2"
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -50,7 +50,7 @@

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -37,7 +37,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.brotli-decompressor]
+-version = "5.0.0"
++version = "6.4.2"
+ 
+ [dependencies.jxl-bitstream]
+ version = "1.0.0"

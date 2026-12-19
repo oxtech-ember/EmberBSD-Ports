@@ -1,0 +1,47 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/pdf/src/raster.rs
++++ crates/pdf/src/raster.rs
+@@ -127,29 +127,28 @@
+                 InterpreterWarning::ImageDecodeFailure => 1,
+                 InterpreterWarning::UnsupportedFont => 2,
+                 InterpreterWarning::ContentTruncated => 4,
++                _ => 0,
+             };
+             sink.fetch_or(bit, Ordering::Relaxed);
+             original(warning);
+         }),
+         ..settings.clone()
+     };
+-    let rs = hayro::RenderSettings {
++    let rs = hayro::Viewport {
++        size: [width as u16, height as u16],
++        offset: options.offset,
++        pixmap: hayro::PixmapSettings {
++            x_scale: options.scale[0],
++            y_scale: options.scale[1],
++            bg_color: hayro::vello_cpu::color::AlphaColor::from_rgba8(
++                options.background[0], options.background[1], options.background[2], options.background[3],
++            ),
++        },
+         color_replacement: options.color_replacement,
+         max_coverage: options.max_coverage,
+-        x_scale: options.scale[0],
+-        y_scale: options.scale[1],
+-        width: Some(width as u16),
+-        height: Some(height as u16),
+-        x_offset: options.offset[0],
+-        y_offset: options.offset[1],
+-        bg_color: hayro::vello_cpu::color::AlphaColor::from_rgba8(
+-            options.background[0],
+-            options.background[1],
+-            options.background[2],
+-            options.background[3],
+-        ),
+     };
+-    catch_unwind(AssertUnwindSafe(|| hayro::render_into(page, cache, &settings, &rs, buffer))).map_err(|_| Error::BackendPanic)?;
++    catch_unwind(AssertUnwindSafe(|| hayro::render_region(page, cache, &settings, &rs, buffer)))
++        .map_err(|_| Error::BackendPanic)?.ok_or(Error::BufferLength)?;
+     if cancelled() {
+         return Err(Error::Cancelled);
+     }

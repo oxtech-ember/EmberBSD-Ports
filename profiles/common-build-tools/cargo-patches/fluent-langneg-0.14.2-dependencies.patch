@@ -1,0 +1,175 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,8 +50,8 @@
+ repository = "projectfluent/fluent-langneg-rs"
+ 
+ [features]
+-cldr = ["icu_locid_transform"]
+-default = []
++cldr = ["unic-langid/likelysubtags"]
++default = ["cldr"]
+ 
+ [lib]
+ name = "fluent_langneg"
+@@ -62,12 +62,9 @@
+ path = "benches/negotiate.rs"
+ harness = false
+ 
+-[dependencies.icu_locid]
+-version = "1.4"
+-
+-[dependencies.icu_locid_transform]
+-version = "1.4"
+-optional = true
++[dependencies.unic-langid]
++version = "0.9.6"
++features = ["likelysubtags"]
+ 
+ [dev-dependencies.criterion]
+ version = "0.7"
+--- a/src/accepted_languages.rs
++++ b/src/accepted_languages.rs
+@@ -8,7 +8,7 @@
+ //! use fluent_langneg::NegotiationStrategy;
+ //! use fluent_langneg::parse_accepted_languages;
+ //! use fluent_langneg::convert_vec_str_to_langids_lossy;
+-//! use icu_locid::LanguageIdentifier;
++//! use unic_langid::LanguageIdentifier;
+ //!
+ //! let requested = parse_accepted_languages("de-AT;0.9,de-DE;0.8,de;0.7;en-US;0.5");
+ //! let available = convert_vec_str_to_langids_lossy(&["fr", "pl", "de", "en-US"]);
+@@ -30,7 +30,7 @@
+ //! language negotiation only uses the order of locales, not the weights.
+ //!
+ 
+-use icu_locid::LanguageIdentifier;
++use unic_langid::LanguageIdentifier;
+ 
+ pub fn parse(s: &str) -> Vec<LanguageIdentifier> {
+     s.split(',')
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -22,7 +22,7 @@
+ pub use negotiate::negotiate_languages;
+ pub use negotiate::NegotiationStrategy;
+ 
+-pub use icu_locid::{LanguageIdentifier, ParserError as LangugeIdentifierParserError};
++pub use unic_langid::{LanguageIdentifier, LanguageIdentifierError as LangugeIdentifierParserError};
+ 
+ pub fn convert_vec_str_to_langids<'a, I, J>(
+     input: I,
+@@ -33,7 +33,7 @@
+ {
+     input
+         .into_iter()
+-        .map(|s| LanguageIdentifier::try_from_bytes(s.as_ref()))
++        .map(|s| LanguageIdentifier::from_bytes(s.as_ref()))
+         .collect()
+ }
+ 
+@@ -44,6 +44,6 @@
+ {
+     input
+         .into_iter()
+-        .filter_map(|t| LanguageIdentifier::try_from_bytes(t.as_ref()).ok())
++        .filter_map(|t| LanguageIdentifier::from_bytes(t.as_ref()).ok())
+         .collect()
+ }
+--- a/src/negotiate/mod.rs
++++ b/src/negotiate/mod.rs
+@@ -14,7 +14,7 @@
+ //! use fluent_langneg::negotiate_languages;
+ //! use fluent_langneg::NegotiationStrategy;
+ //! use fluent_langneg::convert_vec_str_to_langids_lossy;
+-//! use icu_locid::LanguageIdentifier;
++//! use unic_langid::LanguageIdentifier;
+ //!
+ //! let requested = convert_vec_str_to_langids_lossy(&["pl", "fr", "en-US"]);
+ //! let available = convert_vec_str_to_langids_lossy(&["it", "de", "fr", "en-GB", "en_US"]);
+@@ -119,14 +119,7 @@
+ //! ```
+ //!
+ 
+-use icu_locid::LanguageIdentifier;
+-
+-#[cfg(not(feature = "cldr"))]
+-mod likely_subtags;
+-#[cfg(feature = "cldr")]
+-use icu_locid_transform::{LocaleExpander, TransformResult};
+-#[cfg(not(feature = "cldr"))]
+-use likely_subtags::{LocaleExpander, TransformResult};
++use unic_langid::LanguageIdentifier;
+ 
+ #[derive(PartialEq, Debug, Clone, Copy)]
+ pub enum NegotiationStrategy {
+@@ -135,39 +128,11 @@
+     Lookup,
+ }
+ 
+-fn subtag_matches<P: PartialEq>(
+-    subtag1: &Option<P>,
+-    subtag2: &Option<P>,
+-    as_range1: bool,
+-    as_range2: bool,
+-) -> bool {
+-    (as_range1 && subtag1.is_none()) || (as_range2 && subtag2.is_none()) || subtag1 == subtag2
+-}
+-
+-#[inline(always)]
+-fn matches(
+-    lid1: &LanguageIdentifier,
+-    lid2: &LanguageIdentifier,
+-    range1: bool,
+-    range2: bool,
+-) -> bool {
+-    ((range1 && lid1.language.is_empty())
+-        || (range2 && lid2.language.is_empty())
+-        || lid1.language == lid2.language)
+-        && subtag_matches(&lid1.script, &lid2.script, range1, range2)
+-        && subtag_matches(&lid1.region, &lid2.region, range1, range2)
+-        && ((range1 && lid1.variants.is_empty())
+-            || (range2 && lid2.variants.is_empty())
+-            || lid1.variants == lid2.variants)
+-}
+-
+ pub fn filter_matches<'a, R: 'a + AsRef<LanguageIdentifier>, A: 'a + AsRef<LanguageIdentifier>>(
+     requested: &[R],
+     available: &'a [A],
+     strategy: NegotiationStrategy,
+ ) -> Vec<&'a A> {
+-    let mut lc: Option<LocaleExpander> = None;
+-
+     let mut supported_locales = vec![];
+ 
+     let mut available_locales: Vec<&A> = available.iter().collect();
+@@ -180,7 +145,7 @@
+                     return true;
+                 }
+ 
+-                if matches(locale.as_ref(), &$req, $self_as_range, $other_as_range) {
++                if locale.as_ref().matches(&$req, $self_as_range, $other_as_range) {
+                     match_found = true;
+                     supported_locales.push(*locale);
+                     return false;
+@@ -215,18 +180,17 @@
+ 
+         let mut req = req.to_owned();
+         // 3) Try to match against a maximized version of the requested locale
+-        let lc = lc.get_or_insert_with(LocaleExpander::new);
+-        if lc.maximize(&mut req) == TransformResult::Modified {
++        if req.maximize() {
+             test_strategy!(req, true, false);
+         }
+ 
+         // 4) Try to match against a variant as a range
+-        req.variants.clear();
++        req.clear_variants();
+         test_strategy!(req, true, true);
+ 
+         // 5) Try to match against the likely subtag without region
+         req.region = None;
+-        if lc.maximize(&mut req) == TransformResult::Modified {
++        if req.maximize() {
+             test_strategy!(req, true, false);
+         }
+ 

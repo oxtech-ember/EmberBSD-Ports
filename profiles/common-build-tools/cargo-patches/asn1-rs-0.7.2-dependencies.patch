@@ -13,3 +13,49 @@
  
  [dependencies.bitvec]
  version = "1.0"
+@@ -168,7 +168,7 @@
+ version = "0.2.2"
+ 
+ [dependencies.nom]
+-version = "7.0"
++version = "8.0.0"
+ features = ["std"]
+ default-features = false
+ 
+@@ -180,7 +180,7 @@
+ version = "0.2.14"
+ 
+ [dependencies.rusticata-macros]
+-version = "4.0"
++version = "5.0.0"
+ 
+ [dependencies.thiserror]
+ version = "2.0.0"
+--- a/tests/x509.rs
++++ b/tests/x509.rs
+@@ -3,6 +3,7 @@
+ //! This is mostly used to verify that required types and functions are implemented,
+ //! and that provided API is convenient.
+ 
++use nom::Parser;
+ use asn1_rs::{
+     nom, Any, CheckDerConstraints, Choice, Error, FromBer, FromDer, Oid, ParseResult, Sequence,
+     SetOf, Tag, Tagged,
+@@ -69,7 +70,7 @@
+     fn from_ber(bytes: &'a [u8]) -> ParseResult<'a, Self> {
+         let (rem, seq) = Sequence::from_der(bytes)?;
+         let (_, (oid, value)) =
+-            seq.parse_into(|i| pair(Oid::from_der, AttributeValue::from_der)(i))?;
++            seq.parse_into(|i| pair(Oid::from_der, AttributeValue::from_der).parse(i))?;
+         let attr = AttributeTypeAndValue { oid, value };
+         Ok((rem, attr))
+     }
+@@ -79,7 +80,7 @@
+     fn from_der(bytes: &'a [u8]) -> ParseResult<'a, Self> {
+         let (rem, seq) = Sequence::from_der(bytes)?;
+         let (_, (oid, value)) =
+-            seq.parse_into(|i| pair(Oid::from_der, AttributeValue::from_der)(i))?;
++            seq.parse_into(|i| pair(Oid::from_der, AttributeValue::from_der).parse(i))?;
+         let attr = AttributeTypeAndValue { oid, value };
+         Ok((rem, attr))
+     }

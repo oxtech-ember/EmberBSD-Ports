@@ -1,0 +1,24 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/image-codecs/Cargo.toml
++++ crates/image-codecs/Cargo.toml
+@@ -76,7 +76,7 @@
+ ravif = { version = "0.13", default-features = false, optional = true }
+ rav1e = { version = "0.8", default-features = false, optional = true }
+ avif-serialize = { version = "0.8", optional = true }
+-hayro-jpeg2000 = { version = "=0.3.5", default-features = false, features = ["std", "simd"], optional = true }
++hayro-jpeg2000 = { version = "0.6.0", default-features = false, features = ["std", "simd"], optional = true }
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ # DDS encodes rows of blocks on several threads, as the other parallel codecs here do on native targets.
+--- crates/update/Cargo.toml
++++ crates/update/Cargo.toml
+@@ -41,7 +41,7 @@
+ log = "0.4"
+ tempfile = "3"
+ sha2 = "0.11.3"
+-base64 = "0.22"
++base64 = "0.23.1"
+ ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "pem"] }
+ toml = { version = "=1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+ ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "_aws-lc-rs", "gzip", "platform-verifier"] }

@@ -1,5 +1,19 @@
 --- a/Cargo.toml
 +++ b/Cargo.toml
+@@ -134,11 +134,11 @@
+ default-features = false
+ 
+ [dependencies.av-scenechange]
+-version = "0.14.1"
++version = "0.25.0"
+ default-features = false
+ 
+ [dependencies.av1-grain]
+-version = "0.2.3"
++version = "0.5.0"
+ 
+ [dependencies.backtrace]
+ version = "0.3"
 @@ -193,7 +193,7 @@
  default-features = false
  
@@ -18,7 +32,27 @@
  
  [dependencies.num-traits]
  version = "0.2"
-@@ -301,7 +301,7 @@
+@@ -269,7 +269,7 @@
+ optional = true
+ 
+ [dependencies.v_frame]
+-version = "0.3.7"
++version = "0.7.0"
+ 
+ [dependencies.wasm-bindgen]
+ version = "0.2.90"
+@@ -292,16 +292,16 @@
+ version = "1.0"
+ 
+ [dev-dependencies.rand]
+-version = "0.9"
++version = "0.10.5"
+ 
+ [dev-dependencies.rand_chacha]
+-version = "0.9"
++version = "0.10.0"
+ 
+ [dev-dependencies.semver]
  version = "1.0"
  
  [build-dependencies.built]
@@ -27,3 +61,16 @@
  features = []
  
  [build-dependencies.cc]
+@@ -324,10 +324,10 @@
+ version = "0.4.7"
+ 
+ [target."cfg(fuzzing)".dependencies.rand]
+-version = "0.9"
++version = "0.10.5"
+ 
+ [target."cfg(fuzzing)".dependencies.rand_chacha]
+-version = "0.9"
++version = "0.10.0"
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies.assert_cmd]
+ version = "2.0"

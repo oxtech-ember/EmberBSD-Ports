@@ -1,0 +1,15 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/image-codecs/src/codecs/jp2.rs
++++ crates/image-codecs/src/codecs/jp2.rs
+@@ -235,7 +235,9 @@
+     }
+     let len = usize::try_from(size).map_err(|_| CodecError::LimitExceeded("buffer does not fit in memory".into()))?;
+     let mut samples = vec![0u8; len];
+-    image.decode_into(&mut samples, &mut DecoderContext::default()).map_err(|e| malformed(&format!("{e:?}")))?;
++    let mut decoder_context = DecoderContext::default();
++    let decoded = image.decode(&mut decoder_context).map_err(|e| malformed(&format!("{e:?}")))?;
++    decoded.store_u8_into(&mut samples).map_err(|e| malformed(&format!("{e:?}")))?;
+     let mut out = Image::from_raw(w, h, layout, SampleType::U8, samples)?;
+     out.icc = icc;
+     Ok(out)

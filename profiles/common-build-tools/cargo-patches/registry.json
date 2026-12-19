@@ -882,7 +882,15 @@
     "files": {
       "Cargo.toml": {
         "before": "da18f50fdb123874469241e32d6ff4014638984ca995b724e90769ceaed1d560",
-        "after": "e52707ec486812bb12fab56cf63a5d58559d4300810ef297c0bacebb5af249e9"
+        "after": "a476b38a7689183d5211925a1effba1d9b080a514ea9c524603d9599239a7965"
+      },
+      "src/font/mod.rs": {
+        "before": "d23eda595330f3df0469825a0fb83dd9b92b674631aa6cf8e1e4342e1bb0550a",
+        "after": "22978fbdadf7896b904fd22f9786f8df1998ef70359222eff89bacb722241f99"
+      },
+      "src/shape.rs": {
+        "before": "d94983d9b811c8f7f8b3d3dd8e2dc118d260c28eca829aba9af036ee68582837",
+        "after": "fcf21ed4113675ac5e9ef866e87c2a779229ab051f15d413c3ec80a7ac5a9690"
       }
     },
     "patch": "cosmic-text-0.19.0-fontdb.patch"
@@ -1014,6 +1022,106 @@
       "Cargo.toml": {
         "before": "231d8769199e6196025bf29452111337d48c43702d1ca04e682bf4707e7f857a",
         "after": "17e4c736268ba346350c04a8d67f99335fd96bdcc0ea9ee82371898fce8dbee3"
+      },
+      "src/color/cal_rgb.rs": {
+        "before": "894f8367078b49490c8e3e86d16746b8c89bc339c326c178fbfc1ecd6119de21",
+        "after": "a40edea5a894b572b3f964c9571078613b8509487a9e40c53271d0aceb1596ed"
+      },
+      "src/color/device_n.rs": {
+        "before": "78cd1dee559f6e3cbecfc301caeece7af8d37af63908c65bab90881ecb8f8c46",
+        "after": "1f854df3c9ddce9862b04b289e2a91f0b2f7f1a348f37384283fb32b17dcbffb"
+      },
+      "src/color/icc.rs": {
+        "before": "8842ccd6cee1a8811206042e7d6403360906a69ef90f41835a8bac50e5a0663b",
+        "after": "fdeaae28e6d03dbee2ba0f5c0088bc8344487543cd6b1fdf557eba1aa0771e87"
+      },
+      "src/color/indexed.rs": {
+        "before": "397279ece85f373c07813ed6165b680cfaab6c05f976f0b79f3a275cfd3f8a3c",
+        "after": "33c79ab398e8ea234e6c31482636b809c7974e64f079b0f5c8975bb7b8b93c25"
+      },
+      "src/color/mod.rs": {
+        "before": "9d4e8d7efc45c0bae78a6db4a774e6da2cad3188f9b3a3a4125320a9985a1f66",
+        "after": "f462059afee8504d86ce2fc8b94b7d90aeaaafaac32d535302dfd5b020bb6b5a"
+      },
+      "src/color/press.rs": {
+        "before": null,
+        "after": "25052f53d2103a024f0e7e64b7ad8b1d83bc5cc4ca9cc8b55b47f0cf3aad65a1"
+      },
+      "src/color/separation.rs": {
+        "before": "9fe4d889c2f27ffe5a03c45ba17269b18da9350999f836caaca61b96a0292804",
+        "after": "5acb7a8956c60e285c6b6b08233f4c36558d80f4632307f09859c4a478bbae58"
+      },
+      "src/context.rs": {
+        "before": "eed146230b7d213d9def6f0e56dfcf1f4c8f146b313b8e0d467e0f0c1cc0be05",
+        "after": "6c0b6f232d44164e82a95281b4e289f8de903c6cdfa0953a4314d70464b9a719"
+      },
+      "src/device.rs": {
+        "before": "1cb4a797423ec49677ac9c0774d1d9da33dfe99c388a89d5de14cae77a971729",
+        "after": "90fec61b3773962feee9ea7484db0f9c4de6386b163f673e2c94e69e7f072674"
+      },
+      "src/editing.rs": {
+        "before": null,
+        "after": "64351be488ff45bfe193cb1c93684c9baf3d1134ac4d9a2032070c43df16169f"
+      },
+      "src/function/mod.rs": {
+        "before": "d43b0e11ee0c82a095d062d0d1bd2ae9d54044e12a74b0b27ab6d553e207c01e",
+        "after": "07a7404559b3a9903cc2776117019cdec27c65993750284896500edffc256831"
+      },
+      "src/function/projection.rs": {
+        "before": null,
+        "after": "ea8931cefcc0f5df83869faa922094a90d7daae7d5472840c3d689091ff5a395"
+      },
+      "src/function/type4.rs": {
+        "before": "3eb360d0cd6eb67f43fb53785aa6204c33b2e7d3cca9ff0674b66a1a66469c5f",
+        "after": "9042a785c3d0ac0ce00713c8b54172e2f4d09bc595d5b32ad51c0db0646933f0"
+      },
+      "src/interpret/mod.rs": {
+        "before": "e03e18338ec84749bcba700a31f4b5b62bd5008404f30479dacc1a842e969f6c",
+        "after": "63c97be69261e82896bac21c3dec0efb3f232746479a2a246c427d80b98009c9"
+      },
+      "src/interpret/state.rs": {
+        "before": "314bdfbade1a764aaa43879710c8223c4bbc28c940655683bb398d0183d57b16",
+        "after": "95d3eeb5f1090aa9c1b24d3ad399a545106b593a47a8521f1c2d20b06015a2af"
+      },
+      "src/interpret/text.rs": {
+        "before": "2dcc538e1537a0bc53fbbc8b11e17f8c9078bf4294d4b7fa44f196fce472eee0",
+        "after": "10c4862343f658ed94fded088ea9d0914f07aa9b44401b1ed4e3be1173d53abe"
+      },
+      "src/lib.rs": {
+        "before": "57363227e852a6364c736e1db4a2d6aa3fd6b692cebbb43cae55be5228bac069",
+        "after": "33a42545d9e7a4e591de1656c4d7dad435e2a2040552c33fefb382ea6987b72f"
+      },
+      "src/ocg.rs": {
+        "before": "3f18f8fe93626459d2a87c061df351a4de4c280ff564fa5cd3ff8f41bda399a5",
+        "after": "0d1ebb4ce39088e3959096ff100383e3c5aca7b5164d582842339c9fb05cc9d1"
+      },
+      "src/pattern.rs": {
+        "before": "008a7217a5b234d735d96ff74a2b6f381b38a53e941e17df3746a5a7c2b80573",
+        "after": "40dff5e5eb6b9592fd90f76212516f2abd0642f121d46e3dd82b0451908d296a"
+      },
+      "src/types.rs": {
+        "before": "a7623a7282fcf6b3dcfe6b5fe60581b8d0f36f31dca48676637bac582b1892f2",
+        "after": "faf6dbdc0243cfea163069e7bc62e48834e5e63873094d1470f0696befaab745"
+      },
+      "src/x_object/decode/image.rs": {
+        "before": "6998161da4a224c8fa284e20d0f8be1d0a3aa8f2525b5b878a8874e35657da29",
+        "after": "119c1f899cb47f0727d62d1a7d02092a047a0715208c4b6031297cd663c6c605"
+      },
+      "src/x_object/decode/mod.rs": {
+        "before": "c3b02a04161ec2ff0b461254d41930827e5aa4d74bc58c4f5c20638f1588c97f",
+        "after": "9f2019a75b0031f8673adf3e20de303824bea29d5f77648b008b5ef23a01e0f5"
+      },
+      "src/x_object/image.rs": {
+        "before": "fad4c74729c84cb84a2e61ee9242e7d2335f4419fd187de7be0347f5d18d45b3",
+        "after": "969d7c2011e21350a53ebe84b84ded2a03bf535295f5e9f3d16523e0172b5c07"
+      },
+      "src/x_object/mod.rs": {
+        "before": "35fc1d34e944f577f42153cece19b1f1287f891454ab511a0763fdbb7196843c",
+        "after": "546ccb70146f26677e50c6418f19c0988f1af8e80c7e0183636a5aab6630a858"
+      },
+      "src/x_object/soft_mask.rs": {
+        "before": "9a4e4af19a9ecc6d7ded859fe1ede538693bd4d8bbe1ebdc5944c8e7462f87e5",
+        "after": "4cd844ca6d91295bca7f77da8e6d5586bd16a279668ba66d25192ed599d74a3d"
       }
     },
     "patch": "hayro-interpret-0.10.0-moxcms.patch"
@@ -1129,6 +1237,10 @@
   },
   "lopdf-0.48.0": {
     "files": {
+      "Cargo.toml": {
+        "before": "8d27c5735575eb348659ef4f735dc696b198ebc5d07500278a2b580e6a6f8f97",
+        "after": "9f20bc46250e6a6cf9c559cd7bae5e95ccc5585015fddb5e0a861797b3f1e24b"
+      },
       "src/lib.rs": {
         "before": "b710dde8c6f468e9a49190bdee6103bf48a969fea989a269a308433078a761ed",
         "after": "11858891ea5f0b10d3378d9cc1ec49f76cd34e24de2a718d3913e4f205e8cee7"
@@ -1424,7 +1536,7 @@
     "files": {
       "Cargo.toml": {
         "before": "a091bcc66932620db01d2cacd606cc592384f3b37de05702547e84bdc2495730",
-        "after": "7234f5d8d079bb15e9fca9197b53a33aa7f63c3629591eae1c1bd9500aaa218f"
+        "after": "0388c5e22c7b02ce9c28acd7e18bbaa91c11dc5b56591df01893d10a29cd4fa4"
       }
     },
     "patch": "i18n-embed-0.16.0-dependencies.patch"
@@ -1478,7 +1590,11 @@
     "files": {
       "Cargo.toml": {
         "before": "21c8c9f0801fa67c559dc96334f4b479240f4e8225542b09df5b591e2080c472",
-        "after": "7874d13b30e1a1d956b6d1af1ed310fcbe0830e0ec0714468401a8c09be05fa7"
+        "after": "56f8da46ab81db1fafa1b0009a168d5a7a4c1e2e6895757d607e743211c3474e"
+      },
+      "src/quantized/mod.rs": {
+        "before": "da75d412c3d7b803c9c0060c45bd7afc36064662f98f5dfed97bab426f97ebc2",
+        "after": "43ceae852893d2d9198de22634fa2735fe6b91606d890442b7b57f181fe60114"
       },
       "src/storage.rs": {
         "before": "75ab418219e6ba8d12cb5b53f98c1added6b7e43b98229c94d6fc6547125e7ef",
@@ -2079,6 +2195,74 @@
       "Cargo.toml": {
         "before": "43761ff046b1aeb377611788dc471a9ec409685a6ddd57090e2863cf1c926997",
         "after": "8bdcd074f51567fa1f093ddd8c8d02164f81a1fc85afcbdea785312cd358bbdb"
+      },
+      "src/cancel.rs": {
+        "before": null,
+        "after": "1e08492507e339c2a7a861d3c135a4b77d303cc4e04b644efe5de633ee225b92"
+      },
+      "src/content/mod.rs": {
+        "before": "c0c711275241cd4c7019532ecdd037f8413cd2b67434b3e60aa95bedaf0290b3",
+        "after": "38c5546aa324e9f8558aa7df8659719d036496e864c99a814ad73c910869962d"
+      },
+      "src/filter/ascii_85.rs": {
+        "before": "8ccfd35cfc5f86ec3cdbfd0755e1c920727e996495dc481a88620d8e577277a9",
+        "after": "1b8a54b2f56048019c0766264c61632f8e08251cdc789e409a263a024e0696af"
+      },
+      "src/filter/ascii_hex.rs": {
+        "before": "dccdddc340faecfed9c17161b76b34f76a53f76ad16bf9c694ac9aab14b21b3e",
+        "after": "2f3bb1de0b58d76037e51d20814ef8ab424705b87e612ae63c8cbe5eb1b6dacb"
+      },
+      "src/filter/ccitt.rs": {
+        "before": "a08e5223839755e6760afde692a828f0b698354c80218ac0f814d5a4093eb403",
+        "after": "d9a97253bd9d248f5d539d3fab0d5deb98a498b5cc96934f13001c969639c0c0"
+      },
+      "src/filter/dct.rs": {
+        "before": "ee73af617169ca2ca22b5a07f63fcd17642b97c140c0fb89f8857f4acaa08002",
+        "after": "0f31d85b3463a02b0dccea70ab67140c90b80999bb8f6e77434a26df532e3b2e"
+      },
+      "src/filter/jbig2.rs": {
+        "before": "15af2eebd1b174d14058d11d620b01f1d6c51bef195c1340702b603f835b41cd",
+        "after": "882261cbde16c5db2fcfd3c7e47db698a14ebebb9d91feac6f6e4a6d51b1f73a"
+      },
+      "src/filter/jpx.rs": {
+        "before": "51e669fc17d548acaa542e9950736a64985c2cbeb523bd7eb307e40fb4e7633f",
+        "after": "400d918c3a947fe927f457541b80d6209a70f72643e5d8981f9060d4a6561865"
+      },
+      "src/filter/lzw_flate.rs": {
+        "before": "e342f0e5dc5a39d1dbdb250232fc1ed2b0f98782791a88b46f3fd20635669d5f",
+        "after": "5ec9d70e9b2a6980c60e6a51240137123e12508414384398c593d751fbd9165d"
+      },
+      "src/filter/mod.rs": {
+        "before": "bd9ff9e3908808e648b9d3b6f08498ab9d857b1fae3219c0b07d6f940e037d7f",
+        "after": "cb4a77dd872d55c76fec6cf9958f06af2d637867eca14e6f1d6dd0ea5fc6e20e"
+      },
+      "src/filter/run_length.rs": {
+        "before": "711813ccebfd9237c9dbc6ee2baef1fbd04bf53a59e6aad1ab57b04e8d5b22f1",
+        "after": "09eda3818679e8b4455838f4308b8d567f99433ab7af36b028e55756e8b5c798"
+      },
+      "src/lib.rs": {
+        "before": "d44dbbacae47a56804688eaf5f272cfed6179d760e765d03a71ea1e4a76c281c",
+        "after": "1d6cf70cec0dd05a43478a9c7ce107ebe950e1166d727f281edf2e8ca6167f89"
+      },
+      "src/object/stream.rs": {
+        "before": "d6cde42a8460cb7d0d755cb121624d041c682c360121a3b0de31c59d1e69d445",
+        "after": "ebf9350db1a4a870e805a6c73c3bd5aa3ddd600a3846783d83f02d814396b1d4"
+      },
+      "src/page.rs": {
+        "before": "c5000816adc88dcf9caa6af35cf26c015ec4037d807ffd044cefcf13666edd86",
+        "after": "ad26e6e5199c885dbd2f8c2e875b45722c0d8630c1a53eff07919eee633fc84b"
+      },
+      "src/pdf.rs": {
+        "before": "ea491013792b873f22aee0f445ece354efb94c13013ef8329017d9ef2ba0797b",
+        "after": "31809087aa36e5872e088a4d44b9f034cbdb15225ea166eeb49cab14c440930d"
+      },
+      "src/reader.rs": {
+        "before": "ef38393400a0300a18204abc53b48ffb678a2dc5a4728c4738cb1dcbba6f1016",
+        "after": "2e0a2801025533c9ad70bdb9ab95162e4bc4d78ce6dfee1287df877a6b19f05f"
+      },
+      "src/xref.rs": {
+        "before": "9f0db47368d9b88e4aa6e885fc3240d437fbf64d472b995ca4037205f96be99c",
+        "after": "e3946ca343be319734c78600e6975ba37795402166bc306507da1840fd0db75b"
       }
     },
     "patch": "hayro-syntax-0.10.0-dependencies.patch"
@@ -2145,7 +2329,7 @@
     "files": {
       "Cargo.toml": {
         "before": "31addb537f320450c199e4e4154c785ad563fe31ebd4c475228dc11743b6dd60",
-        "after": "7d57fdbccad64ce101c0530d3c33ffccf30839906e1925ed260e437d48084681"
+        "after": "2254602c0644a2e96ce02e6bcaddfb4e816383f67a6899bc56db7a125fac05d7"
       }
     },
     "patch": "rav1e-0.8.1-dependencies.patch"
@@ -2253,6 +2437,22 @@
       "Cargo.toml": {
         "before": "8e831a2717e2d0047fb723da6b0a86c85439ce4800f773ca3ed25319eea44522",
         "after": "2d69f1f74662a6aa544b391a3e0f299dfc2bba72a8820ef2f637f0713daf2b48"
+      },
+      "src/cid.rs": {
+        "before": "4f214a1632947047bdf08ade3eed7b0c0951560670535a348f99ac3cee41e8c2",
+        "after": "df2c9f4b9f7ef65a9cc22f858449f154b3084c6f74ef79130d5f3dfd3a4cf934"
+      },
+      "src/lib.rs": {
+        "before": "dee760f20ebb1d9cf3e1fa1250e2f3acde472eb60597b611ddab0cffead17506",
+        "after": "fd9b175d6318f7d36c8b5244c4300f9eea71a783e2c346c733bb396b8ed88c10"
+      },
+      "src/outline.rs": {
+        "before": "9620cb5e81ea9698c3ad398e40f12e701240a906160f1ab49509c92d0638602d",
+        "after": "1bf8df4f9725525f492fff3cac2beeca62c0ac29e19959d45ff1ff1c3dcd44f1"
+      },
+      "src/program/mod.rs": {
+        "before": "dcef216ab1d0b271ba6f57dc90e64e6c84dfdc023030db5fd6b27918737a0b55",
+        "after": "7152e9c5678afbbddd9e9ff0ca7aeb852c3bdbad2c752a52bf844b35ee9a5eef"
       }
     },
     "patch": "hayro-font-0.6.0-dependencies.patch"
@@ -2505,7 +2705,11 @@
     "files": {
       "Cargo.toml": {
         "before": "668c9760ab09b6c019c101ebcc1d5b1197c29864eecd9486a22630f8dbac86e6",
-        "after": "51ead8a382966cc00c34810b2b63ae87206b8073f1bae3aa64095c48b0eea188"
+        "after": "61d70ea04c0e226af4433eccd9b5206164596518af65f863ceec561ba653edce"
+      },
+      "tests/x509.rs": {
+        "before": "329ac63a38f672a6d509000c03bd08fdb075ec1fdae92eb6fa1ff97afbcd8d73",
+        "after": "7fe251d98edc2337195867a8b0240f2313a0b76b6cfeaa40170d417c4ddac102"
       }
     },
     "patch": "asn1-rs-0.7.2-dependencies.patch"
@@ -2783,7 +2987,7 @@
     "files": {
       "Cargo.toml": {
         "before": "37d05d270848f65b16d297be1b14ada7971ac063376d554c7090aa6b7a0c5a4c",
-        "after": "58d299e7fcdb31f75f1374c8181c4ca2d8937a82681087f3f853dbd86fa6dc53"
+        "after": "438a45cf6b99ed8d8fe2a60d51784fe008d404260d7504370767aae1d87134bf"
       }
     },
     "patch": "jsonschema-0.66.1-dependencies.patch"
@@ -2872,7 +3076,63 @@
     "files": {
       "Cargo.toml": {
         "before": "63616f1d5c494fe72abfe127a4a05428b131f8bf346fcc34d1b9d26d4164c957",
-        "after": "0eb4e3f9c911586d8e96bad23fef2a720af8df15ea6e0341f37f997a4e8d4984"
+        "after": "a0e08eac67ea4f25a2057f806137dba8556bace223397b3024c5255141c2504c"
+      },
+      "src/engine/costs.rs": {
+        "before": "d8b14f3eb411c79f5b9e7d5b53020413e260ae92242338757058006ed430af65",
+        "after": "6b33c0669987f769a133b5f65c3d85777f964d392ee0cf5a9ec383fb7b932f00"
+      },
+      "src/engine/translator/driver.rs": {
+        "before": "584f7fe47898bd9930654c450fdb1a658a7ae1f60c8593360a529d512e16f991",
+        "after": "8d32687af07236d1942cc5fbb9300fd4be3e1aff67cc812c4fa49c07344deeca"
+      },
+      "src/engine/translator/error.rs": {
+        "before": "09215f3558d5b2a2eab87196df01272900810753479138aa17b39414c6e88f82",
+        "after": "f15003f3f396cbad7f45fcc72a3059fa0d4fb9cffe4d911de5a5a67fe3da4bc4"
+      },
+      "src/engine/translator/func/fuel.rs": {
+        "before": "290e6016185903bb552b9a1213197a5f243df23de5afeb0ca42849c2639b00cc",
+        "after": "7066ac0773ed52e1402df3940b6a88095b41db314474dd8e6ae4f4b27c5bfcf9"
+      },
+      "src/engine/translator/func/mod.rs": {
+        "before": "5c1351704c9b3d21b17356c7c39c5d92a659c2936604ffae003f1062531c3b36",
+        "after": "449ddad67e1d726aecad7cb2bd1f96e33d0a68b2c2db1dad291a935bc4c2f1a1"
+      },
+      "src/engine/translator/func/simd/mod.rs": {
+        "before": "7ab127947b242aab5a461389985fcbf12ba0fb3b954e31f100820a416fe97441",
+        "after": "055837eeec11e706a2e53ed28623b70da8607ece3c1649d563cef8ea800f2295"
+      },
+      "src/engine/translator/func/simd/visit.rs": {
+        "before": "a17f08bc72f01e94269be79d733b25a8bdda50695ee6594d238ce2c274eb2385",
+        "after": "d4da15945aeed26b9721526069c0086b2f8fcbcc0ab1df0ac3da5cd5b9d858a6"
+      },
+      "src/engine/translator/func/visit.rs": {
+        "before": "52c6938785a7b21434a299e72d04f63ab8df9e73a1680a19c6929e4fd80c4709",
+        "after": "f1b547387ba841c880023dc6830ea1c7264f8a04b7afecad46986f040f3564dc"
+      },
+      "src/engine/translator/mod.rs": {
+        "before": "02b85c86e3cda6f75fadc6548a8ddd45f55762c5c71754339b24b07f0ebae4b1",
+        "after": "bcd1f8abef038ddd35f52b61dbae11f7a2b342592eac7b2e7ef8090adf05b437"
+      },
+      "src/module/export.rs": {
+        "before": "90bbf4ce0f71b4e01e95b60b62aa5a1cbef6e72460129d12797821d9a81a771f",
+        "after": "ff984379a380f81a60155d2095cf45ee6ea0d27296f08d9ed2dec0aabc310e26"
+      },
+      "src/module/import.rs": {
+        "before": "f1cc992133c654d77b2fe49031b61105904d0195a93937aeae40cbcc1dd28e77",
+        "after": "d056fb6d2725661b2a9b5663ef784b82fa0f211f6a6063ca03cdf2ace93814b1"
+      },
+      "src/module/init_expr.rs": {
+        "before": "7d7f3832e8e34c4b9a6b7e8cc966335a694b49db0b8e7de8f0fd6609c8b876e9",
+        "after": "92f5a47137562b24b322366c90b9ab996a4c198db3e522b7cc4ee7670c8a51ab"
+      },
+      "src/module/parser/buffered.rs": {
+        "before": "d4b1d9653cecc60ff43950f62e33c1ca978afaf6e4ac31d823cf1bd273d53542",
+        "after": "32fad11b65b09a7e68edd76a8ecedc6032fae00ab4559e6544701a7310396f9b"
+      },
+      "src/module/parser/mod.rs": {
+        "before": "98fa50658d539d85c5b3009c8f2096bd261d542a0ac2a758c04acbc511bba834",
+        "after": "a9ac7b248f0cac50b2ceb050cb4597375b9603a63bb085873048867cd49c68b4"
       }
     },
     "patch": "wasmi-2.0.6-dependencies.patch"
@@ -2903,5 +3163,605 @@
       }
     },
     "patch": "zeroize_derive-1.5.0-dependencies.patch"
+  },
+  "allsorts-azul-0.17.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "74e6a86c33f4bc6f15306c346167ae893a5973e65175f31d4d499f14b8695a8e",
+        "after": "e34bf2ac2e3fa9ebe10498f9c324e62292e52ff60b5432b2d608767d809c68af"
+      }
+    },
+    "patch": "allsorts-azul-0.17.4-dependencies.patch"
+  },
+  "av-scenechange-0.25.0": {
+    "files": {
+      "src/analyze/inter.rs": {
+        "before": "20ddfa06feda5fcf09621001ab12712935e8d099ba5caef1e2cb42f6f29c8414",
+        "after": "49129115239a5b6798d127d3680860f0b64eaa8fc6701052125184c0ac8432d9"
+      }
+    },
+    "patch": "av-scenechange-0.25.0-dependencies.patch"
+  },
+  "cpal-0.18.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3d12cc7e5a8744461a2173c5cd8ac5b61e6067ace219cb3fd45a31894830198b",
+        "after": "390c4ffaaa956b5e44fda5e017231fc338b13450b147ec5b41cdeff8ccc48f02"
+      }
+    },
+    "patch": "cpal-0.18.2-dependencies.patch"
+  },
+  "der-parser-10.0.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3b9b8368da0aaeb55edf28982baa2d924e57bac7661c5292ea081e689d62c631",
+        "after": "b33714d8a8b4f729ae9ca2019e120d38073e60b6a1a2380f8250e7bf0c431442"
+      },
+      "src/ber/multi.rs": {
+        "before": "a4e187ec87a4322ae478969c819dc5931bfe117d84c6565372271c9588767831",
+        "after": "55c773e8a39f0663eda0f0b1fd3c62018491e670ef31190ea1874f27707c14be"
+      },
+      "src/ber/serialize.rs": {
+        "before": "e01d2be5cb80eda2fd3c043ff1fca82d4044fc51db4a8df041e29db7fc03d71a",
+        "after": "adbd7f15771e0675e434fcd02842f949a5e9208e0697dbdbefedd88eafaf176e"
+      },
+      "src/ber/tagged.rs": {
+        "before": "9ab039de2f2ccdbc7961fc0a86d4cd1067d30472656e2bfd59ce3e9c8007e09f",
+        "after": "1148a8402649c42da9d1e963590c3458b3876758c34d732b7a857f675a0a6ceb"
+      },
+      "src/der/multi.rs": {
+        "before": "78d399604926509692a4a42d874d9108188564d74ace411082f62aa4a3a4df1b",
+        "after": "7d4950245e6ed0d8099e883e5bb4d27852bf0171fc4eb00ec9e3e13cd3201370"
+      },
+      "src/der/tagged.rs": {
+        "before": "212b10cd5dc009573b733db3b4691933c34b2a71ea88fe14d918b611ba21ec59",
+        "after": "fdeb0aeb65c0aff865ba15596c2e7ee5bf4ef9c5aa40e0378447e124afc9e18f"
+      },
+      "tests/constructed.rs": {
+        "before": "b63fd4aaf79c045dacc8e8fb4e58fcbdecc018a601761e5529d00ed2379a08ba",
+        "after": "d8b0d75425a6a821970561eed70237d89184b7ee223f9bb48d46399f1a4f15e4"
+      },
+      "tests/der_parser.rs": {
+        "before": "e00691edef8a5f83f5ea746835c061c08c47c5aad74aecae71833c9b3205fe64",
+        "after": "ea78232cd4a87719d790aa7ceb5183f00b27978f7731deaef6084123a8bfeb01"
+      }
+    },
+    "patch": "der-parser-10.0.0-dependencies.patch"
+  },
+  "float8-0.7.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "055f4f03d2ab2c9a3506f9394d4d7962055efb3e4b866b55364f75c23a5051b2",
+        "after": "944214b769b14dc84b5b7513d6f1b66ebc5350a0b0cbb05e360bade7a912be8a"
+      }
+    },
+    "patch": "float8-0.7.0-dependencies.patch"
+  },
+  "fluent-bundle-0.16.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "47b7d82e31830a9a77cf79f4d40d22e6c19d2141ab0e4f052b36fee155609626",
+        "after": "10147f67ed2c44c65d0b99e63ae53c11f56cca197cc31510f0fb5580ad82960b"
+      }
+    },
+    "patch": "fluent-bundle-0.16.0-dependencies.patch"
+  },
+  "fluent-langneg-0.14.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ed6ce810f8c51e92b1d0b67989c7cd00a510b4d57e6fefa76511a8db284d3308",
+        "after": "9771b1dcaf65bcd20198e21eefd0f4c74102ea24c2a4eb0f943a3e608144fdd0"
+      },
+      "src/accepted_languages.rs": {
+        "before": "4fdf376ccf0edd7aea7251d9684e7df56cadbf134dbd37606f2953bf3190e69f",
+        "after": "49750d3b2a6e10876a41d3b2898d2a65ad2f6cfde337557439af136a16f3dd15"
+      },
+      "src/lib.rs": {
+        "before": "c34d2a5650570956f206da345a1a816a0d7e11a76d24dd1968a1858f8608f079",
+        "after": "1d1195cf03cf8c2f56f716d61ff338ca9c23ea1644334b9bb7aff64d650089f7"
+      },
+      "src/negotiate/mod.rs": {
+        "before": "f5e5fc6132a57cdb654e83e1a98b403a96a0c92ad7ef4bbf9ceaae26064521e8",
+        "after": "ca1f776aad163437013ee9c2f4b3f361df7aa22f46d6cbfaca63f953ff8d04c6"
+      }
+    },
+    "patch": "fluent-langneg-0.14.2-dependencies.patch"
+  },
+  "gettext-sys-0.27.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ea6dbc46f3bdb736bf1173506b8ab08a8b10eb10f9943d70e93c07fa5d4cae35",
+        "after": "66d6f414bffec532ddb14a8459712c4c2b33948cd3dee55d6891ee55e01324dc"
+      }
+    },
+    "patch": "gettext-sys-0.27.1-dependencies.patch"
+  },
+  "glam-0.34.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "b0573c6f86cdf1e06b22579d003a107ed42354d56f5ad345bc942fe4cbd179a2",
+        "after": "dda67a6bea655649914f10f087f8697baf62d03c7247a525817e40ca1545fa40"
+      },
+      "src/features/impl_approx_05.rs": {
+        "before": "141761c995cd3d576ef59a9edad8c5cfc6d41853d3b36243b2ddd9ec5536705b",
+        "after": "66adadfb5af0bd3ae771f66b91216a96ff05a3feb1303c589f24e0e9c25571c5"
+      },
+      "src/features.rs": {
+        "before": "3c4ed644fc96677976996374e1f1fccfc369e33d0e3165e10ee1872b33378477",
+        "after": "98a2bd95add1e32206439abb8593625ef9a914ee83082914951c9e3ad73ede53"
+      }
+    },
+    "patch": "glam-0.34.3-dependencies.patch"
+  },
+  "glamx-0.3.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3bf5bfbcfcfdc2fb1d1bf2daab11108e7809bf1832777cb432a63fb29cf88c8d",
+        "after": "ecb2deacac514b2190c6c31639fa14f7efeee92db1806ece8a84e529e83067ab"
+      },
+      "src/pose2.rs": {
+        "before": "1bc81748aa8788a7d8241ff4d08a96653b522f5b46e74c53aa61511a2d3c5989",
+        "after": "7f200c9859a49e9f36a3f4047f4b82374c360f7a8d6db9bb295bada4412194e2"
+      },
+      "src/pose3.rs": {
+        "before": "215062f937d128635eee279fc44d86bf77932dcf7e961c19e77a4df00465cdff",
+        "after": "22bdb1b5f594cd18f854e4aaab5411d8093b4e6f66caeeea19c72554ca23df80"
+      },
+      "src/rot2.rs": {
+        "before": "619994a3291f35a8a3dc5aedaaa761fa3e8042e21f5bdd76c58428a15597c546",
+        "after": "7a24b56314cd62ca83e3543b3c182d8bee8488ea4ea2b9732c8897445e2b188c"
+      }
+    },
+    "patch": "glamx-0.3.1-dependencies.patch"
+  },
+  "half-2.7.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "cb0325b14b6e12ea7c027da7084877327b91368efc7a3c9cfac1c19c0fd4061d",
+        "after": "b494205a25e41fce7c4faeb98676240b9426a69a229c4373c931059a67154ed2"
+      }
+    },
+    "patch": "half-2.7.1-dependencies.patch"
+  },
+  "hayro-0.10.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "baf076a85a1a77ed39186773b92022af2edb47460a64f205a4326bdfda75f727",
+        "after": "417e59afda539ab735a3b3289cd25f1b3423fa79e58c9aa470ff9ecf21447b0f"
+      },
+      "src/glyph.rs": {
+        "before": "014f9a462255e5cbdf461cfcdd139f17dd6866d3fed8498cff15afff59b6dc3f",
+        "after": "1c712b7ec852559d2bc76eb19e1f4e812051ffd064f873001335fa3cbf7c2a9a"
+      },
+      "src/image.rs": {
+        "before": "5aeb508084a9c3343aa2992f0c87bc615e0af3c9c872b76fa0a8b929460e0b4f",
+        "after": "cafc50389967b96077a39ea81aef315fa66670208dc7c8f0c9ccb2a80bafbc33"
+      },
+      "src/lib.rs": {
+        "before": "53ff66343c3f76e199c5886399d6f2a73c882611b8da2939584fab8f22811fdd",
+        "after": "0b21c4099e4f87208827af03a8177a04e959e5b2c43ada86b99901fd8f7192e0"
+      },
+      "src/paint.rs": {
+        "before": "5242dbd5f1aa2a3035584a05301a22822eabfad72095e3b2e1044f25ffb44d04",
+        "after": "5a4aaf3dbad6115314352c5aa589c8e6f9f41aa4500365ce63e8bd60454acef6"
+      },
+      "src/path.rs": {
+        "before": "d0662281674d03bc0e0a8c2d492ac3b0ec14a8c892026c9182ecc305a85905ac",
+        "after": "6be6ff18d7d5a7dc62d000f18fde56029db9116b78ff5dfed09c76070cc23edc"
+      }
+    },
+    "patch": "hayro-0.10.0-dependencies.patch"
+  },
+  "hayro-ccitt-0.6.0": {
+    "files": {
+      "src/bit_reader.rs": {
+        "before": "f11c1bcf8e52660d07fc04e0a07568be008214948d527b1fe5c6aa8d3a444587",
+        "after": "f893430d06533645df8cc5bc5208ccec25bc756a8db62f9e3aa8ad9c01c8732e"
+      }
+    },
+    "patch": "hayro-ccitt-0.6.0-dependencies.patch"
+  },
+  "hayro-cmap-0.1.2": {
+    "files": {
+      "Cargo.lock": {
+        "before": "a2461ee6c6367340ec9534cf97cfe8ddf3fb3fe79a430f9b688878a7cea93725",
+        "after": "7e464a58f8998ef19638cd4c3e2d58d7d89ab0726f7ee968a1560a83fd60af44"
+      },
+      "Cargo.toml": {
+        "before": "d72ee1d077e5d08c9a47c6656b998f2b08594e0eac37f5783572d20068811f35",
+        "after": "34f054f6f6b935087e9162dcfdac8e1fcc8e1342d011397baaf47335890c6ba4"
+      },
+      "src/bcmap/mod.rs": {
+        "before": "adadb87ac4b37c7619538f7c1e493e1535cfee60707de06c1420f1cb3be8883d",
+        "after": "126812aa048879c4dda8d71f215a3356c5ffdd5d87aa4130c9cba6fdd0fa1929"
+      },
+      "src/lib.rs": {
+        "before": "09fa7e7ca5c36d83ebb353cc6b119a5017dcf53254a12e98f964bb928aa2adf0",
+        "after": "6201f9b21a3959b846ae5a1d9835cc4a6f10571c62df52720e4118bb422fedd9"
+      },
+      "src/parse.rs": {
+        "before": "6d4d6bb0005111252eb3e381f901ec0cba7b5f34bcca52bae6e2df1064ac3deb",
+        "after": "f0701ccfe4760bf6388fe5d2fd33e1f91ba6dac92189f3d32ae27165d6f40fc4"
+      }
+    },
+    "patch": "hayro-cmap-0.1.2-dependencies.patch"
+  },
+  "hayro-jbig2-0.5.0": {
+    "files": {
+      "Cargo.lock": {
+        "before": "da41a2f915f8a09a5912edfc59036f8947f3a31d421ab2472be033e205a8c4a1",
+        "after": "040b625eda998cdff056300b28b8ec55dfcf753af0ea81257eb22ea81668386f"
+      },
+      "src/bitmap.rs": {
+        "before": "90c5d1b0f9403d9d1918593e03adfdf7aafdcb0535ce60a2927531727bb69dc6",
+        "after": "3ae37c3cbacf1c9e5160418dcadc5f3f8b5e187b2bc6937b957decd2003cd222"
+      },
+      "src/cancel.rs": {
+        "before": "27890a3182bfa65e1e57396f8a31cd914a54b5931110b219552dd78912280fc4",
+        "after": "25aac629a696f5eb035b0ddf69e81fbe514eca746a981856e8a8b41e61347c0c"
+      },
+      "src/decode/generic.rs": {
+        "before": "693fed2f4d530008cb16a1a26ecc5f2b82098fe9f9be21d66cb3d2b251a35c0d",
+        "after": "a90ce4ca136b6a8eca86c95ca0b5e372e3a23620dfb233df62a4934b4361912e"
+      },
+      "src/decode/generic_refinement.rs": {
+        "before": "774fcf312a28e70037364a998a7b4527842749f7c4971c18e4916c00bc8ac2d6",
+        "after": "02686e413a1c2e3a6b4598538243091ffa1237f29f121065474885c9376ea4c7"
+      },
+      "src/decode/pattern.rs": {
+        "before": "a5227ed0be2be9cb5ea1606e3c5fdb1415dead5eaa6c6292b3666ae240c43ad5",
+        "after": "26c19988e51db746fb7d55b4244dd7153109594a9b39419dfa88dedb7112350f"
+      },
+      "src/error.rs": {
+        "before": "67496ba76f432905dd509fbaf42907b281c8edd296988d21f6b635a8b42a16c3",
+        "after": "255e43b2fbffe4a483fdf559aa718929a0ba4e6859dc852868c1ab2e0cd06795"
+      },
+      "src/file.rs": {
+        "before": "ca92711322c83b0e3b6641535e27e48549230992771cc1446db6b9f81e075d6a",
+        "after": "8f1a67a3e6f4df0d23bf646d745dbf103803a104a909d7bcc6d08994cafd4c44"
+      },
+      "src/gray_scale.rs": {
+        "before": "fe6b144ed7362fd4dc0eb1e0d04574ff31249c980a123bac8495cbf33bb5e461",
+        "after": "55e781f34e748f68b1af2469ece3db426f9c377af92529f081a86501ebbc7aa5"
+      },
+      "src/lib.rs": {
+        "before": "dd28fec3bc97bf53ee1d982167fcd1c097caa7d8c4420dba1a61e80e98db7445",
+        "after": "c044623c6aae012a6b6a8f1dd77414a0df35456f02778f9198535314bdb6e1e3"
+      },
+      "src/segment.rs": {
+        "before": "6c7565ee6e3a181f4b69b6c9b4edee6821eca63f291c79dfb347a4ba61e0ca9b",
+        "after": "ca4f1176eea879c27331c3f3710b09cbd4945a4aa67ed4aeb4a17e3823402d53"
+      }
+    },
+    "patch": "hayro-jbig2-0.5.0-dependencies.patch"
+  },
+  "hayro-postscript-0.2.0": {
+    "files": {
+      "src/lib.rs": {
+        "before": "d476619079dd69d073e1c82acdb06e1f50fcad09076cfd2c7b8854fda9cfcf4c",
+        "after": "3d436849059aaf5d17bd2cf022200b20d977954c5a591d507f55db8755d58c70"
+      },
+      "src/string/literal.rs": {
+        "before": "8633efbb282227512ef506d020ea69d4ef47c549ae9248e7b0d4fcefd2aaf933",
+        "after": "0feae923df7807fe671bc3d320bdcf5e1a65cb7b652aa9245b0b918376c1daf9"
+      },
+      "src/string.rs": {
+        "before": "1c47947beb5ce7c56036d5b115a47e703a5a276cb9f3faf5e9b2a4304e4a518f",
+        "after": "42bb4c6a7291165f3841333032f582c74145109443f9161065afc6881d2e9f2b"
+      }
+    },
+    "patch": "hayro-postscript-0.2.0-dependencies.patch"
+  },
+  "hayro-write-0.11.0": {
+    "files": {
+      "src/lib.rs": {
+        "before": "959feda9735c538e672642738089630249e1cbc71764ea2623c26f736b47c3be",
+        "after": "59404899e7fe8d8df9d16da1551017cd8ee65e350a80032b521b3c754e9ff9d5"
+      }
+    },
+    "patch": "hayro-write-0.11.0-dependencies.patch"
+  },
+  "ifc-lite-core-35.0.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e0ccd4f78c90ebefb88a02c7a21543521cd674732b56e72d0e54d56a2c11985f",
+        "after": "f6de4c207e057be0aa6c9bd347883e53f33a21b1c6b3eae76e92c982e4ce28dc"
+      },
+      "src/parser/tokenizer.rs": {
+        "before": "50ac22648b6c96bc598bf9075d9a0f833d60ad532f8f80c862c1423171ab3234",
+        "after": "c714a16fd63c2df2f50db95e97746ec3a27f58dcce543e1bf9c2e1189c064e90"
+      }
+    },
+    "patch": "ifc-lite-core-35.0.0-dependencies.patch"
+  },
+  "jxl-jbr-0.2.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ed0a6c8d1b9d47a8c312f8b11ef78078bb6ec2e6957fda4ba61408ac94066ac3",
+        "after": "5ce5dd5f60d52f98f853c39d3a2005435354ffad4ca6e5c56d2cac5062e07a50"
+      }
+    },
+    "patch": "jxl-jbr-0.2.1-dependencies.patch"
+  },
+  "jxl-oxide-0.12.6": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0845f71e2794c1393b63e700c1811f919c3889ef07ae132a5237cb5a7cf2adb4",
+        "after": "aa1a39abb3415f8d63bb921f9d6542121e02a3f66a0b31b085e315d03d72dc9c"
+      }
+    },
+    "patch": "jxl-oxide-0.12.6-dependencies.patch"
+  },
+  "krilla-svg-0.8.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "abec8ce42e8155524be95c9ee3338e0bf85a1b722fd185963144d79f45d6248c",
+        "after": "1bfb206b23a7b21b3aa1fd762e9849d99009899344c8c5bdc20528824c9d0365"
+      },
+      "src/filter.rs": {
+        "before": "fee5c5d407452bae00aa6cc46e809fc29e8d7f538b4cdfff8c9a8dd605a9f252",
+        "after": "957bd188c7635b0c982cab1f631c0420f717f0c6ee91915d1a345d862de900c1"
+      },
+      "src/group.rs": {
+        "before": "d57077b09ae8288a7d4c91235c4c46f143b925aafc85eab228cf9e671d665198",
+        "after": "bde21b3dbe54a43740aa841dfb3bea4b71203bfe58fd569e725b19ed2dc84ea2"
+      },
+      "src/lib.rs": {
+        "before": "00884cf1f08ad20c2494ee867c1157eec943c7de39a963871da9060e48a68b84",
+        "after": "457f21af0ee497e03a76b1118d842320ba0f3b2f189b9452d00f2568c13fc657"
+      },
+      "src/text.rs": {
+        "before": "81cbd216b1b1756fbe9070c743e964f34036d5c3be57dae8b83dee1857b6e4be",
+        "after": "d92bb85b01f59218c7db9b72e673640f1c2ba43cdbb37331466f23606678f750"
+      },
+      "src/util.rs": {
+        "before": "3c998fde14bad921a030892e01c8abf054d53a201f763f8cde07bbc13dfca775",
+        "after": "f5c10e6b29896038b7b8bfd809f3303d5313665de655a5e7529f5a8a6432b532"
+      }
+    },
+    "patch": "krilla-svg-0.8.1-dependencies.patch"
+  },
+  "libavif-0.15.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "494641db453546ee3b052cf4a8f1a9fce314e984ebeb4bd8b2918312d6422d07",
+        "after": "e916487e88c3175f5372c3d36b14736005557b21022ad6a3c466853f16207244"
+      },
+      "src/image.rs": {
+        "before": "89dd8098d68fac398db0be6a8f1fa629a275bb6503d50afe9e76191d0fe69e9a",
+        "after": "27d9d8883fa7ef01424a6290cd21bc120f0a6d8dd5f7362937a17fd15e48cd1c"
+      },
+      "src/lib.rs": {
+        "before": "c5e1c281013eb59827901d8845b50676ebc2172101a9eee08b5ddbed2a46d455",
+        "after": "522fad0cd09d31cd8f16addf6eaec2f0571974a17db362bdc7c4818bce0a40a8"
+      }
+    },
+    "patch": "libavif-0.15.0-dependencies.patch"
+  },
+  "libavif-sys-0.18.0+libavif.1.4.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "48d96de1c0b105069b853e0b86c7c3c503daf57825f54b21fa23a6ad30b784bc",
+        "after": "1e63cfc5e0a390e07d389d3b77b43f1ed791f69793d22f5c2fbf167129553b9c"
+      },
+      "build.rs": {
+        "before": "3ac6a898c5d52185439b4e79514e14bf90b74b658b0372fafe730910ba301244",
+        "after": "a3030d821c7caa5dfea6a7c31b83be4a36fb14a9fd53358528a8f39b7ab83dd5"
+      },
+      "src/lib.rs": {
+        "before": "582e109594c0a3f14b4e3368e8a5ad00c578f07e865d64f7454b91e5f00b5d33",
+        "after": "ce024d7af0611c0565cfd174298e8e9e0a3094b0855264f2277118d73c40b4bc"
+      }
+    },
+    "patch": "libavif-sys-0.18.0+libavif.1.4.2-dependencies.patch"
+  },
+  "munge_macro-0.4.7": {
+    "files": {
+      "Cargo.toml": {
+        "before": "eea275a7cce895cab871f2b7a45ec243a6f05bd52c6a9df4583c3d1cd3ef65d8",
+        "after": "9cee752d9ce9ab694b47cfed2fdeb6896bb5ed2f9d08043030200ac0051a2adb"
+      }
+    },
+    "patch": "munge_macro-0.4.7-dependencies.patch"
+  },
+  "nalgebra-0.35.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1158414cc69b0c60c5a08d1817941a5e78c40bfcf29dc0fbb7952694275193c4",
+        "after": "0039f59abca9139ff9b7ff799b9e412e13566f2b32d1beb56cf4822d5033b9d5"
+      },
+      "src/base/matrix.rs": {
+        "before": "a427bd99bc6e4f0fef521d32fc0b6e20d829fe31d6de8646a29eb8dabba03890",
+        "after": "2ceb0605c9adb515ec88a3bbc6ff556a5bd5070fcdb78471c3212255017858d5"
+      },
+      "src/geometry/dual_quaternion.rs": {
+        "before": "7a2bb615f9f083a746cbd42a29caea26f09e9ffcdf647f868dfec7fcccc07fe6",
+        "after": "b4f5bfb378263767b0f4a12d262afc1338e4c6d7f1e38985d41a496142a6a756"
+      },
+      "src/geometry/isometry.rs": {
+        "before": "bde70869fe8a26f739a0d1d657e3c4d4d3d8f0ed441f83f1172db9c01daf853b",
+        "after": "b410772e540407ef2d14f19855bb36dd151b6369b708d3a81029e7ff229435b6"
+      },
+      "src/geometry/point.rs": {
+        "before": "35eb96ac013bb3e676c673b8f0d9407cb1d70ed1b61f6741fe72e46b3e541f19",
+        "after": "26d29873441d83a946e050d0789a74c4e2cdc46348b6dc270c508e2006d0604b"
+      },
+      "src/geometry/quaternion.rs": {
+        "before": "49ce4445fcdc7817b341c0ba536efc29e8dcc516619ae330c2338d7fdb0ce070",
+        "after": "998092b61a0cb348ff37c32300c39dc4afd0047cdc20f24839a0bdff44d7d675"
+      },
+      "src/geometry/rotation.rs": {
+        "before": "d1ffcb8712f561268f5842540062c6e4bf7953058501a4817fe95df8c653176c",
+        "after": "e8ab1a29385b8e5a523e1431b61cf594e229867f9160f4ffff593417160fa302"
+      },
+      "src/geometry/scale.rs": {
+        "before": "8b514a7e022ce565bab6f5e4d18e7a3cf33f01ddbff71527bd46e3ccb9d4f51f",
+        "after": "e3c5a4327cb78b368e93e51d707c010a2f9789f6ea02b81c4470c2e203f19118"
+      },
+      "src/geometry/similarity.rs": {
+        "before": "4ff807ae0db54d5788c2c434d81e10df47aa2e627ecc098a7b017ff7de69b116",
+        "after": "e5e0f99af2cc0c90469a74944924a0eebf08fa5c314de0bcbf6b3d8d021f7802"
+      },
+      "src/geometry/transform.rs": {
+        "before": "f54ee3921b2be6cbba7a964853c200e19784891dd13023787d083353b5493bda",
+        "after": "7f81b949852f450261f4c2952a8dc762b2d81e632b7876a35c57b7a50f3cf744"
+      },
+      "src/geometry/translation.rs": {
+        "before": "da71c4f4ae3c935692864e6945501bae977d51236f46894b20ed4e2cad1b74d9",
+        "after": "6117078f2bf122a6dd046beebbfedb43e78d39dbc3e4c21bd86d5ad79b119198"
+      },
+      "src/geometry/unit_complex.rs": {
+        "before": "ef286422de7686e6870f8363e69dc5e4b9847e73d30b5ec9ac49a51076d30625",
+        "after": "81510735463260c33651571d9c016af03856df89bd8bdda6e04b443d6c0dfdf6"
+      }
+    },
+    "patch": "nalgebra-0.35.0-dependencies.patch"
+  },
+  "nano-gemm-0.2.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "3e88e60c9a7f100b4d0c69c551f98b55022524b59c2d680221931c9ffc3ac17c",
+        "after": "5f48a4455a0671a8ea551f77cd1dfd61102bbff9c627c10fa033affca21100f1"
+      }
+    },
+    "patch": "nano-gemm-0.2.2-dependencies.patch"
+  },
+  "num-0.4.3": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d99a1aff5b981cc5842a82bd67905c030932f5b6167f9a5bc3c056d80d945189",
+        "after": "c0818680a3a679dbbdf8b0e6b14f9bd8e25197824ed810f15041f26ad7298523"
+      }
+    },
+    "patch": "num-0.4.3-dependencies.patch"
+  },
+  "num-rational-0.4.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "5d0e183e1c4b1ad6fe8a288f51ee840ae06c72be900608ea4c3ccc0380e62d01",
+        "after": "cda093f4f9c3364adc96df7044226b5e6065db40985d62a81ef5a161459128d9"
+      }
+    },
+    "patch": "num-rational-0.4.2-dependencies.patch"
+  },
+  "parry2d-f64-0.31.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e2ac3ff6d617348a804e1edff61f213d3dac1a05d744eadd14d6e2ab6d71351f",
+        "after": "19ce8ea5c88d3230b98bdffeb90a154f20b2eb4e3c2e393e749e2c1999aaa885"
+      },
+      "src/mass_properties/mass_properties.rs": {
+        "before": "6f985ee56e7066b4fe9d6d06cba1ad482b3caa55669fd06f9f05398335fd782e",
+        "after": "a1ea648010e4fa7c6a9844776120fcce1f150bb2fc87ee1721f63198acf60aa4"
+      }
+    },
+    "patch": "parry2d-f64-0.31.1-dependencies.patch"
+  },
+  "parry3d-f64-0.31.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0f1a3c3cdb38a224a27e0383f4dc748ebb81b3d47d1a54a6cf5db10454373adc",
+        "after": "0e414450f662af6da24b0c3aec72740b6b746b55cff147e12cbff37fd44c9f90"
+      },
+      "src/mass_properties/mass_properties.rs": {
+        "before": "6f985ee56e7066b4fe9d6d06cba1ad482b3caa55669fd06f9f05398335fd782e",
+        "after": "a1ea648010e4fa7c6a9844776120fcce1f150bb2fc87ee1721f63198acf60aa4"
+      }
+    },
+    "patch": "parry3d-f64-0.31.1-dependencies.patch"
+  },
+  "rten-0.28.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "5e38f1a7de3888e2a5d6a0e32b1e2de075f0c4d52141a3c9b6dd323aa8b14fa9",
+        "after": "64d52d72411af16c17330535f9343a8e54eb72b3950cd565a954b167cf5ae4a6"
+      }
+    },
+    "patch": "rten-0.28.0-dependencies.patch"
+  },
+  "rten-model-file-0.28.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "e67e8752f36b36978c259c7d94d13f2f2d4c6359dce94ab458867cc3c83710ac",
+        "after": "25d96fc4d093d8be0e46583565e786adefd96e3bfb807a0db3e7410b0547106c"
+      }
+    },
+    "patch": "rten-model-file-0.28.0-dependencies.patch"
+  },
+  "simba-0.10.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0770f19ec7af5df8ea21e60b1cca05c6c777ec6012e69a4df78b57777400ca9f",
+        "after": "b1c8fcedec757abf2290baa750cd3a3b78ee8d8e6e1f47273188a438de6d9938"
+      }
+    },
+    "patch": "simba-0.10.2-dependencies.patch"
+  },
+  "subsetter-0.2.6": {
+    "files": {
+      "Cargo.toml": {
+        "before": "493624d760959a1570db621f3bd052f787c56587c86045fd240356e6c3713754",
+        "after": "b6dee77c072d340be650d97dc8a716043d52fd92a95a48217734743059443960"
+      }
+    },
+    "patch": "subsetter-0.2.6-dependencies.patch"
+  },
+  "vello_cpu-0.5.0": {
+    "files": {
+      "src/dispatch/mod.rs": {
+        "before": "112abb546b0511f4015648eaf13e5bf487bd8ccdaf0f4483b9954acce68a961e",
+        "after": "c9999adb56e2528460ec037d62946a067032ca60e74fe221a21c0a4a95b226d8"
+      },
+      "src/dispatch/single_threaded.rs": {
+        "before": "e2a7fcb3d19bee9225143f8d3341232a72234f7bac4631f45ecf44c1616e7ad6",
+        "after": "888c0f0f6e90a19d36363c0dcf90ba91fe15ced1c110e1d2d316cd90dc818f05"
+      },
+      "src/render.rs": {
+        "before": "750e6573f45e0666b0e46b207ab11b597f9b0b3e73d5470c31fa7e86b5a3de1e",
+        "after": "c367db5a19a4fbe207659becd634c19b0787d348edbf8e303131cdcab07b84f9"
+      }
+    },
+    "patch": "vello_cpu-0.5.0-dependencies.patch"
+  },
+  "x509-parser-0.18.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "59b5f4f148244b4a7ad53750338abbc2c065ebfc4410b6931e62ced3eac57823",
+        "after": "e163d151eee8be47f3892cda06b71bcb2a5c4cea123f601e773b4fb668b323cd"
+      },
+      "src/certificate.rs": {
+        "before": "6ce97ba7fd06246115d5bab8c8f0b1f82d8cb8e7eb4b9d4ce01b5e5b7b02d649",
+        "after": "362de752d91c4133cc3a8c48bf92974c71b5084397a2169adccefcc84e815605"
+      },
+      "src/cri_attributes.rs": {
+        "before": "6d6151a8b7976086b4a38ab56a030888339c5ef7f7f1bc0054bd091c986547bc",
+        "after": "3b7313750440b07d42fb5a8eb18964139f65a6acefbfb21a3ccd4cd2a3df162b"
+      },
+      "src/extensions/generalname.rs": {
+        "before": "cfc234edae3b01692380c870e02cc6020fba347df8160645b9a78612a93d0d68",
+        "after": "71a9bae8631a7e8458f254e81fab144c1d6eb2cf58cc56610d86fd53ddc14628"
+      },
+      "src/extensions/mod.rs": {
+        "before": "c167decb15ffd01d4acf294f440854102ef22d4e5f1f22708ade5551fd2c4820",
+        "after": "baa48e29687d7223e5e62397bcddafceb57909ee2cf46d826c7d7082d6e327b9"
+      },
+      "src/extensions/nameconstraints.rs": {
+        "before": "b5f997ce3828724577bd419e5367780e638ca7a23d320f918f7cf5f14e534fd4",
+        "after": "f533538c6e5c692f06a00620c08acce07136a4a14953e740eb43476a0f87c45e"
+      },
+      "src/extensions/sct.rs": {
+        "before": "8249b726ebd6026e40c3fee0066fb623148028fa169936a837f08438a0a71b98",
+        "after": "8003c23d1f9590f445b1b23052a8be835e8cee9ae0864b923a51f577c2c213ec"
+      },
+      "src/revocation_list.rs": {
+        "before": "70c1d83de2150f6003f8428781d991ef09005bc584a09ebdc3bef3ccd6255f27",
+        "after": "c365a040ff5e9148089b101b66127337ae668f2699558267a94ef21bd1fc5b39"
+      },
+      "src/x509.rs": {
+        "before": "dcd74ef810e62cad307358e0a221c11c8d9d3704a146f213789eac3a4c6ab8ee",
+        "after": "b4567d5528528900be88d12bc283a46d9fa5f76e0a212350936833027a9f89aa"
+      }
+    },
+    "patch": "x509-parser-0.18.1-dependencies.patch"
   }
 }

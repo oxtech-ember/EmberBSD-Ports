@@ -1,0 +1,13 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -33,7 +33,7 @@
+ anyhow = "1.0"
+ 
+ # Binary parsing
+-nom = "7.1"
++nom = "8.0.0"
+ memchr = "2"
+ byteorder = "1.5"
+ 

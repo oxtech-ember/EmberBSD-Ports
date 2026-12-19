@@ -1,0 +1,38 @@
+--- a/src/bit_reader.rs
++++ b/src/bit_reader.rs
+@@ -39,6 +39,11 @@
+     #[inline(always)]
+     pub(crate) fn consume(&mut self, num_bits: usize) -> Result<()> {
+         let bit_offset = self.bit_offset + num_bits;
++
++        // The lookahead buffer is zero-padded, but consuming those padding bits is EOF.
++        if bit_offset > self.data.len() * 8 {
++            return self.consume_slow(bit_offset);
++        }
+ 
+         if bit_offset > self.limit {
+             return self.consume_slow(bit_offset);
+@@ -106,3 +111,23 @@
+         self.limit = (byte_pos * 8 + 32).min(self.data.len() * 8);
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn lookahead_zero_padding_does_not_allow_consuming_past_input() {
++        let mut reader = BitReader::new(&[0b1000_0000]);
++        assert_eq!(reader.peek_u32(), 0x8000_0000);
++        assert_eq!(reader.read_bit(), Ok(1));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Ok(0));
++        assert_eq!(reader.read_bit(), Err(DecodeError::UnexpectedEof));
++    }
++}

@@ -1,0 +1,13 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/automation/Cargo.toml
++++ crates/automation/Cargo.toml
+@@ -43,7 +43,7 @@
+ craft-theme = { workspace = true }
+ craft-ui = { workspace = true, optional = true }
+ egui = { workspace = true, optional = true }
+-png = "0.17"
++png = "0.18.1"
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+ craft-platform = { workspace = true }

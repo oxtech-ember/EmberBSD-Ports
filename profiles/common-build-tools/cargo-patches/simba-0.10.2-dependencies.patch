@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -63,7 +63,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.approx]
+-version = "0.5"
++version = "0.7.0"
+ default-features = false
+ 
+ [dependencies.cordic]

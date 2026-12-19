@@ -1,0 +1,16 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- Cargo.toml
++++ Cargo.toml
+@@ -9,9 +9,9 @@
+ 
+ [dependencies]
+ wgpu = { version = "31", default-features = false, features = ["wgsl"] }
+-etagere = "0.2"
++etagere = "0.3.1"
+ cosmic-text = "0.19"
+-lru = { version = "0.16", default-features = false }
++lru = { version = "0.19.2", default-features = false }
+ rustc-hash = "2"
+ 
+ [dev-dependencies]

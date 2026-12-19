@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -73,7 +73,7 @@
+ harness = false
+ 
+ [dependencies.fluent-langneg]
+-version = "0.13"
++version = "0.14.2"
+ 
+ [dependencies.fluent-syntax]
+ version = "0.12.0"

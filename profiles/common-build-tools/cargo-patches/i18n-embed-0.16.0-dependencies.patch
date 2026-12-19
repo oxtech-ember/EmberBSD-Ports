@@ -1,5 +1,14 @@
 --- a/Cargo.toml
 +++ b/Cargo.toml
+@@ -88,7 +88,7 @@
+ optional = true
+ 
+ [dependencies.fluent-langneg]
+-version = "0.13"
++version = "0.14.2"
+ 
+ [dependencies.fluent-syntax]
+ version = "0.12"
 @@ -113,7 +113,7 @@
  optional = true
  

@@ -1,0 +1,166 @@
+Use the shared Rust dependencies and the current desktop interfaces.
+
+--- crates/ocs_plugin_api/Cargo.toml
++++ crates/ocs_plugin_api/Cargo.toml
+@@ -27,7 +27,7 @@
+ thiserror = { version = "2", optional = true }
+ libloading = { version = "0.9", optional = true }
+ memmap2 = { version = "0.9", optional = true }
+-rkyv = { version = "0.7", features = ["validation", "std"], optional = true }
++rkyv = { version = "0.8.18", features = ["bytecheck", "std"], optional = true }
+ getrandom = { version = "0.4", optional = true }
+ 
+ # Process-tree lifecycle (host feature only): Unix plugin runners run in their
+--- crates/ocs_plugin_api/src/shm.rs
++++ crates/ocs_plugin_api/src/shm.rs
+@@ -31,12 +31,12 @@
+ 
+ use document::{Document, EntityType, Handle};
+ use memmap2::{Mmap, MmapMut, MmapOptions};
+-use rkyv::{Archive, Deserialize, Serialize, check_archived_root, to_bytes};
++use rkyv::{Archive, Deserialize, Serialize, access, to_bytes};
+ 
+ use crate::host::{DocumentReader, ReaderEntity, ReaderEntityKind, ReaderPoint};
+ 
+ /// Magic number identifying a valid control page.
+-const CONTROL_MAGIC: u32 = 0x4F_43_53_44; // "OCSD"
++const CONTROL_MAGIC: u32 = 0x4F_43_53_45; // "OCSE": use the rkyv 0.8 snapshot format
+ 
+ /// Size of the control region at the start of the mapping. Must be enough for
+ /// `ControlPage` and aligned to a typical page boundary so the snapshot segments
+@@ -282,7 +282,7 @@
+     mmap: Mmap,
+     segment_size: usize,
+     cached_version: u64,
+-    snapshot: rkyv::AlignedVec,
++    snapshot: rkyv::util::AlignedVec,
+     _phantom: std::marker::PhantomData<T>,
+ }
+ 
+@@ -329,7 +329,7 @@
+             mmap,
+             segment_size,
+             cached_version: 0,
+-            snapshot: rkyv::AlignedVec::new(),
++            snapshot: rkyv::util::AlignedVec::new(),
+             _phantom: std::marker::PhantomData,
+         };
+         reader.refresh();
+@@ -345,7 +345,7 @@
+         control.version.load(Ordering::Acquire) != self.cached_version
+     }
+ 
+-    fn copy_consistent_snapshot(&self) -> Option<(u64, rkyv::AlignedVec)> {
++    fn copy_consistent_snapshot(&self) -> Option<(u64, rkyv::util::AlignedVec)> {
+         let control = ControlPage::from_bytes(&self.mmap);
+         for _ in 0..64 {
+             if control.magic.load(Ordering::Acquire) != CONTROL_MAGIC {
+@@ -370,7 +370,7 @@
+                 return None;
+             }
+ 
+-            let mut buf = rkyv::AlignedVec::with_capacity(len);
++            let mut buf = rkyv::util::AlignedVec::with_capacity(len);
+             buf.extend_from_slice(&self.mmap[offset..end]);
+             std::sync::atomic::fence(Ordering::SeqCst);
+             let seq2 = control.seq.load(Ordering::Acquire);
+@@ -456,13 +456,13 @@
+         };
+         let Some(doc) = doc else { return };
+         for entity in doc.entities.iter() {
+-            let handle = Handle::new(entity.handle);
++            let handle = Handle::new(entity.handle.into());
+             let kind = ReaderEntityKind::from_u8(entity.kind);
+             let layer_name: &str = entity.layer_name.as_str();
+             let point = entity.point.as_ref().map(|p| ReaderPoint {
+-                x: p.x,
+-                y: p.y,
+-                z: p.z,
++                x: p.x.into(),
++                y: p.y.into(),
++                z: p.z.into(),
+             });
+             f(ReaderEntity {
+                 handle,
+@@ -529,7 +529,6 @@
+ /// Serializable document view. This is the only data type placed in shared
+ /// memory, so it must contain no pointers into host memory.
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+-#[archive(check_bytes)]
+ pub struct DocumentViewData {
+     pub layers: Vec<LayerView>,
+     pub app_ids: Vec<AppIdView>,
+@@ -550,18 +549,17 @@
+     type Archived = ArchivedDocumentViewData;
+ 
+     fn to_rkyv_bytes(&self) -> io::Result<Vec<u8>> {
+-        to_bytes::<_, 256>(self)
++        to_bytes::<rkyv::rancor::Error>(self)
+             .map(|av| av.into_vec())
+             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
+     }
+ 
+     fn check_rkyv_bytes(bytes: &[u8]) -> Option<&Self::Archived> {
+-        check_archived_root::<Self>(bytes).ok()
++        access::<<Self as SnapshotData>::Archived, rkyv::rancor::Error>(bytes).ok()
+     }
+ }
+ 
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+-#[archive(check_bytes)]
+ pub struct LayerView {
+     pub handle: u64,
+     pub name: String,
+@@ -577,7 +575,6 @@
+ }
+ 
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+-#[archive(check_bytes)]
+ pub struct AppIdView {
+     pub handle: u64,
+     pub name: String,
+@@ -593,7 +590,6 @@
+ }
+ 
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+-#[archive(check_bytes)]
+ pub struct EntityView {
+     pub handle: u64,
+     pub kind: u8,
+@@ -624,7 +620,6 @@
+ }
+ 
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone, Copy)]
+-#[archive(check_bytes)]
+ pub struct PointView {
+     pub x: f64,
+     pub y: f64,
+@@ -666,7 +661,6 @@
+ /// reconstruct the full typed entity without relying on document's own rkyv
+ /// support.
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+-#[archive(check_bytes)]
+ pub struct DocumentViewDataV4 {
+     pub layers: Vec<LayerView>,
+     pub app_ids: Vec<AppIdView>,
+@@ -699,18 +693,17 @@
+     type Archived = ArchivedDocumentViewDataV4;
+ 
+     fn to_rkyv_bytes(&self) -> io::Result<Vec<u8>> {
+-        to_bytes::<_, 256>(self)
++        to_bytes::<rkyv::rancor::Error>(self)
+             .map(|av| av.into_vec())
+             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
+     }
+ 
+     fn check_rkyv_bytes(bytes: &[u8]) -> Option<&Self::Archived> {
+-        check_archived_root::<Self>(bytes).ok()
++        access::<<Self as SnapshotData>::Archived, rkyv::rancor::Error>(bytes).ok()
+     }
+ }
+ 
+ #[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+-#[archive(check_bytes)]
+ pub struct EntityViewV4 {
+     pub handle: u64,
+     pub data: Vec<u8>,
