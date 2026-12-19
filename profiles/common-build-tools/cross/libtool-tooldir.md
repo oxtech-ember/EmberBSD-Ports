@@ -105,6 +105,11 @@ current stage and renaming a stage does not force a rebuild. The real headers
 and libraries the context was configured with (`lib`, `usr/include`,
 `usr/lib`) remain part of its key.
 
+The libtool key excludes only the reproducible build timestamp in the
+`sysctl.o` member of `usr/lib/libc.a`. The archive, its inventory digest and
+the released OS keep the real timestamp. An unrecognized archive, an
+ambiguous stamp or another member uses the full file identity.
+
 The producer inventories the three sysroot trees on every run. Its SDK cache
 can reuse a file hash only when the file's device, inode, mode, size, mtime and
 ctime still match. It still walks directories and checks file types and link

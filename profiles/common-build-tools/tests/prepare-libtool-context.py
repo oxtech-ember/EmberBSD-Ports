@@ -288,6 +288,36 @@ class ContextTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'damaged runtime'):
             producer.clang_runtime('/final', 'aarch64', None, None, paths, stage, ready)
 
+    def test_libc_build_time_is_not_a_link_input(self):
+        import hashlib
+        sys.path.insert(0, os.path.join(os.environ['EMBERBSD_SDK_SOURCE'], 'src'))
+        from emberbsd_sdk import inventory
+        def member(name, data):
+            head = (name + '/').encode().ljust(16) + b' ' * 32 + str(len(data)).encode().ljust(10)
+            return head + b'\x60\n' + data + b'\n' * (len(data) % 2)
+        stamp = b'\x002026-12-19 20:36:30 UTC !\x00The date & time (UTC) at which libc was last built '
+        obj = b'\x7fELFcode' + stamp
+        lib = b'!<arch>\n' + member('sysctl.o', obj) + member('other.o', b'other')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for name in ('lib', 'usr/lib', 'usr/include'):
+                (root / name).mkdir(parents=True)
+            archive = root / 'usr/lib/libc.a'
+            def identity(data):
+                archive.write_bytes(data)
+                inputs = producer.sysroot_inputs(root, inventory, root)
+                self.assertEqual(archive.read_bytes(), data)
+                return inputs['usr/lib']['libc.a']
+            first = identity(lib)
+            self.assertIn('link_sha256', first)
+            self.assertEqual(identity(lib.replace(b'36:30', b'36:34')), first)
+            for old in (b'code', b'other', b'UTC !'):
+                self.assertNotEqual(identity(lib.replace(old, b'X' * len(old))), first)
+            for data in (lib[:-1], lib.replace(b'sysctl.o/', b'otherx.o/'),
+                         lib + member('sysctl.o', obj),
+                         b'!<arch>\n' + member('sysctl.o', obj + stamp)):
+                self.assertEqual(identity(data)['sha256'], hashlib.sha256(data).hexdigest())
+
     def test_actual_sysroot_inputs_change_with_library_or_header(self):
         sys.path.insert(0, os.path.join(os.environ['EMBERBSD_SDK_SOURCE'], 'src'))
         from emberbsd_sdk import inventory
@@ -300,12 +330,14 @@ class ContextTest(unittest.TestCase):
             (root / 'usr/lib/libc.so').symlink_to('../../lib/libc.so.12')
             header = root / 'usr/include/stdio.h'
             header.write_text('first')
-            before = producer.sysroot_inputs(str(root), inventory)
+            cache = root / "cache"
+            cache.mkdir()
+            before = producer.sysroot_inputs(str(root), inventory, cache)
             libc.write_text('second')
-            self.assertNotEqual(before, producer.sysroot_inputs(str(root), inventory))
-            before = producer.sysroot_inputs(str(root), inventory)
+            self.assertNotEqual(before, producer.sysroot_inputs(str(root), inventory, cache))
+            before = producer.sysroot_inputs(str(root), inventory, cache)
             header.write_text('second')
-            self.assertNotEqual(before, producer.sysroot_inputs(str(root), inventory))
+            self.assertNotEqual(before, producer.sysroot_inputs(str(root), inventory, cache))
 
     def test_stage_rename_keeps_the_context_key_and_reaches_the_new_stage(self):
         sys.path.insert(0, os.path.join(os.environ['EMBERBSD_SDK_SOURCE'], 'src'))
@@ -328,7 +360,7 @@ class ContextTest(unittest.TestCase):
                 # The parts of the producer key that read the stage: the
                 # spelling given to the tools, and the real stage contents.
                 return producer.context_name({'sysroot': sysroot,
-                    'sysroot_inputs': producer.sysroot_inputs(os.path.realpath(sysroot), inventory),
+                    'sysroot_inputs': producer.sysroot_inputs(os.path.realpath(sysroot), inventory, tmp),
                     'recipe': producer.recipe_digest(recipe)})
 
             def old(selected):

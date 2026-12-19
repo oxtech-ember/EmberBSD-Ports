@@ -203,6 +203,45 @@ def activate_context(tooldir, root, context):
     return alias
 
 
+# lib/libc/gen/grab-version.sh embeds the reproducible OS timestamp in
+# sysctl.o. This value describes the OS build. It cannot change how libtool
+# links. Keep every other byte, including the archive index and ELF metadata.
+_BUILT = re.compile(rb'\x00([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})'
+                    rb' UTC !\x00The date & time \(UTC\) at which libc was last built ')
+
+
+def libc_link_digest(data):
+    """Return a configuration digest only for one recognized sysctl.o stamp."""
+    if not data.startswith(b'!<arch>\n'):
+        return None
+    pos = 8
+    span = None
+    while pos < len(data):
+        header = data[pos:pos + 60]
+        if header[58:] != b'\x60\n' or not header[48:58].strip().isdigit():
+            return None
+        size = int(header[48:58])
+        pos += 60
+        end = pos + size
+        if end > len(data):
+            return None
+        if header[:16].rstrip() == b'sysctl.o/':
+            if span is not None or not data.startswith(b'\x7fELF', pos, end):
+                return None
+            matches = list(_BUILT.finditer(data, pos, end))
+            if len(matches) != 1:
+                return None
+            span = matches[0].span(1)
+        pos = end + size % 2
+    if span is None or pos != len(data):
+        return None
+    begin, end = span
+    digest = hashlib.sha256(memoryview(data)[:begin])
+    digest.update(b'0' * (end - begin))
+    digest.update(memoryview(data)[end:])
+    return digest.hexdigest()
+
+
 def sysroot_inputs(sysroot, inventory, cache_root):
     """Record compiler inputs, reusing only stable SDK inventory hashes."""
     if getattr(inventory, 'INSTALLED_TREE_INVENTORY_CACHE_API', 0) < 1:
@@ -211,6 +250,17 @@ def sysroot_inputs(sysroot, inventory, cache_root):
     for name in ('lib', 'usr/include', 'usr/lib'):
         cache = os.path.join(cache_root, 'sysroot-inventory-' + name.replace('/', '-') + '.json')
         result[name] = inventory.snapshot_installed_tree_cached(os.path.join(sysroot, name), cache)
+    libc = result['usr/lib'].get('libc.a')
+    if libc and libc['kind'] == 'file':
+        data = (Path(sysroot) / 'usr/lib/libc.a').read_bytes()
+        if hashlib.sha256(data).hexdigest() != libc['sha256']:
+            raise ValueError('libc.a changed during cross-libtool selection')
+        digest = libc_link_digest(data)
+        if digest is not None:
+            # The SDK inventory cache always retains the unmodified file hash.
+            item = libc.copy()
+            del item['sha256']
+            result['usr/lib']['libc.a'] = dict(item, link_sha256=digest)
     return result
 
 
