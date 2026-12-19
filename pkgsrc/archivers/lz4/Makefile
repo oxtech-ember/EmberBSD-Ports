@@ -28,6 +28,8 @@ PLIST_VARS+=	cmake
 USE_TOOLS+=	gmake
 NO_CONFIGURE=	yes
 BUILD_TARGET=	lib-release lz4-release
+# Upstream puts liblz4.pc in libdata/pkgconfig on BSD; PLIST uses lib/pkgconfig.
+MAKE_FLAGS+=	PKGCONFIGDIR=${PREFIX}/lib/pkgconfig
 MAKE_FLAGS+=	PREFIX=${PREFIX} MANDIR=${PREFIX}/${PKGMANDIR}
 MAKE_FLAGS+=	CC=${CC:Q} AR=${AR:Q} V=1
 INSTALL_MAKE_FLAGS+=	${MAKE_FLAGS} DESTDIR=${DESTDIR}
