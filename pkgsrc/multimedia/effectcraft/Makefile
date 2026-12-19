@@ -22,8 +22,6 @@ DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 cra
 DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 craft-libs-hayro-syntax
 DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 craft-libs-pdf-effectcraft
 DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 craft-libs-ps
-DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
-DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

@@ -30,8 +30,6 @@ DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 cra
 DESKTOP_SOURCE_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft-libs-automation
 DESKTOP_SOURCE_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft-libs-pdf-deckcraft
 DESKTOP_SOURCE_PATCHES+=	craft-libs-cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4 craft-libs-update
-DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
-DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../fonts/fontconfig/buildlink3.mk"

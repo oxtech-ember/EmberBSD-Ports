@@ -30,8 +30,6 @@ DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-designcraft
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-prepress
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-ps
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-vello-common
-DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
-DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"

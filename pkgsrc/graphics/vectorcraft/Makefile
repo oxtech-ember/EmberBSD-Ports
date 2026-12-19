@@ -59,8 +59,6 @@ DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-deckcraft-8fa4db64
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-effectcraft
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-ps
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs-gridcraft
-DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
-DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../devel/craft-proof-data/data.mk"

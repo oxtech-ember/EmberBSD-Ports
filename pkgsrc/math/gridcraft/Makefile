@@ -24,8 +24,6 @@ DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-jbig2
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-pdf-effectcraft
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-stream-codecs-gridcraft
-DESKTOP_SOURCE_PATCHES+=	egui-* egui-egui-extras
-DESKTOP_SOURCE_PATCHES+=	winit-* winit-deps
 
 .include "../../editors/wordcraft/artcraft.mk"
 .include "../../mk/bsd.pkg.mk"
