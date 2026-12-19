@@ -108,7 +108,7 @@ class Helper(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         text = self.stored().read_text()
         self.assertTrue(text.startswith('# EmberBSD Waf cross answers 1\n# platform: NetBSD-11.0-aarch64\n'
-                                        '# recipe: databases/tdb\n# package: tdb-1.4.16\n# answers-sha256: '))
+                                        f'# recipe: databases/tdb\n# package: {self.ident[2]}\n# answers-sha256: '))
         self.assertTrue(text.endswith(ANSWERS), text)
         output = self.root / 'replayed.txt'
         result = tool('replay', *self.ident, self.stored(), output)
@@ -153,7 +153,7 @@ class Helper(unittest.TestCase):
 
     def test_replay_refuses_other_builds_and_changed_answers(self):
         self.assertEqual(self.capture(ANSWERS).returncode, 0)
-        for index, other in ((0, 'NetBSD-11.0-x86_64'), (1, 'devel/talloc'), (2, 'tdb-1.4.16')):
+        for index, other in ((0, 'NetBSD-11.0-x86_64'), (1, 'devel/talloc'), (2, self.ident[2] + '.1')):
             with self.subTest(other=other):
                 ident = list(self.ident)
                 ident[index] = other
