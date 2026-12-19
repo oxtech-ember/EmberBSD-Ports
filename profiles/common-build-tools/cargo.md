@@ -97,6 +97,12 @@ A recipe can set `EMBER_CARGO_PATCH_CRATES` to an explicit list of crate names w
 when its upstream lockfile needs only selected patches. Each named crate must occur in both
 the registry and the prepared vendor tree. An empty list keeps the full patch set.
 
+The build graph and archive lookup use the same selection. They include the
+patch helper, each selected registry entry and the patch bytes. For an implicit
+selection, they use the registry entries in `CARGO_CRATE_DEPENDS`. When the
+vendor list is unavailable, they include the full registry. Changes to other
+entries do not invalidate a package with a known selection.
+
 The recipe still owns its Cargo.lock, exact crate list and checksums. Update
 those together with any direct dependency constraints; the patch set does not
 by itself upgrade a lockfile or establish macro compatibility. Run

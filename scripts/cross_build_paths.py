@@ -8,9 +8,11 @@ stay unchanged. Target runtime prefixes must not be passed as relocatable roots.
 """
 from collections.abc import Mapping
 from functools import lru_cache
+import json
 import os
 from pathlib import Path
 import re
+import shlex
 
 
 _MAKE_JOBS = re.compile(r'^(?:MAKE_JOBS(?:\.[A-Za-z0-9_+./-]+)?|_EMBER_TARGET_JOBS)$')
@@ -241,3 +243,42 @@ def normalize_job_value(value: str) -> str:
     if not isinstance(value, str):
         raise TypeError('job-bearing value must be text')
     return _without_job_flags(value)
+
+
+@lru_cache(maxsize=4)
+def _cargo_registry(path, stamp):
+    # Read each registry once during a graph export.
+    records = json.loads(path.read_bytes())
+    if not isinstance(records, dict):
+        raise ValueError(f'invalid crate patch registry: {path}')
+    return records
+
+
+def cargo_patch_inputs(directory, values):
+    """Return the records and files selected for this recipe, plus the local index."""
+    fields = shlex.split(values.get('EMBERBSD_CARGO_PATCH_INPUTS', ''))
+    if not fields:
+        return {}, (), None
+    if len(fields) < 2 or fields[1] not in ('selected', 'vendor'):
+        raise ValueError('invalid Cargo patch selection')
+    root = (directory / fields[0]).resolve(strict=True)
+    registry = root / 'registry.json'
+    info = registry.stat()
+    records = _cargo_registry(registry, (info.st_dev, info.st_ino, info.st_size,
+                                         info.st_mtime_ns, info.st_ctime_ns))
+    names = set(fields[2:])
+    if fields[1] == 'vendor':
+        # The implicit set applies only to crates present in the vendor tree.
+        names = names.intersection(records) if names else set(records)
+    selected, files = {}, set()
+    for name in sorted(names):
+        record = records.get(name)
+        patch = record.get('patch') if isinstance(record, dict) else None
+        if not isinstance(patch, str) or not patch or Path(patch).name != patch:
+            raise ValueError('invalid crate patch record: ' + name)
+        path = root / patch
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('invalid crate patch file: ' + str(path))
+        files.add(path)
+        selected[name] = record
+    return selected, files, registry

@@ -51,7 +51,7 @@ import shlex
 import subprocess
 import sys
 from cross_bulk_provider import cached_fingerprint, digest, encoded, file_stamp, save_fingerprint
-from cross_build_paths import (BUILD_PATH_TOKENS, add_makeconf_directory_roots,
+from cross_build_paths import (BUILD_PATH_TOKENS, cargo_patch_inputs, add_makeconf_directory_roots,
                                normalize_job_value, normalize_makefile, normalize_path,
                                normalize_search_path)
 
@@ -288,6 +288,9 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
         add(values['DISTINFO_FILE'])
     for path in shlex.split(values.get('EMBERBSD_RECIPE_INPUTS', '')):
         add(path)
+    cargo, patches, registry = cargo_patch_inputs(curdir, values)
+    for path in patches:
+        add(path)
     trees = [values.get(name, '') for name in TREES]
     local = values.get('LOCALPATCHES', '')
     if local and values.get('PKGPATH'):
@@ -312,6 +315,8 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
     signature = None
     if memo is not None and context:
         paths = parsed_makefiles | {p for p in own.values() if p is not None}
+        if registry is not None:
+            paths.add(registry)
         try:
             signature = input_signature(values, work, roots, paths, context)
             if signature:
@@ -355,7 +360,7 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
     variables = {}
     for name, value in values.items():
         if name in ('.MAKE.MAKEFILES', 'PBULK_CACHE_DIRECTORY', '_EMBER_PROVIDER_OPTIONS',
-                    'EMBERBSD_RECIPE_INPUTS'):
+                    'EMBERBSD_RECIPE_INPUTS', 'EMBERBSD_CARGO_PATCH_INPUTS'):
             continue
         if name in PATH_STORAGE_VARIABLES or JOB_VARIABLES.fullmatch(name):
             continue
@@ -375,6 +380,8 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
     document = {'schema': SCHEMA, 'files': files, 'commands': shared, 'variables': variables,
                 'tools': tool_identities(values, work, root, roots, uncached=uncached),
                 'provider_build_options': {name: value for name, value in options.items() if value}}
+    if cargo:
+        document['cargo_patches'] = cargo
     if values.get('_EMBER_TARGET_COMPILER_ID'):
         document['target_compiler_id'] = values['_EMBER_TARGET_COMPILER_ID']
     data = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
@@ -405,7 +412,7 @@ def main(argv=None):
             raise InputError('one value line per variable name is required')
         print(digest_inputs(args.pkgsrc, args.wrkdir, dict(zip(names, lines)),
                             memo=args.memo, context=args.context))
-    except (OSError, UnicodeError, InputError) as error:
+    except (OSError, ValueError) as error:
         print('cross-bulk-inputs: ' + str(error), file=sys.stderr)
         return 1
     return 0

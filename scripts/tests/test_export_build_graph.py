@@ -881,6 +881,22 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertEqual([key for key in before if before[key]['input_sha256'] != after[key]['input_sha256']],
                          ['target:devel/library'])
 
+    def test_shared_cargo_patch_only_changes_its_consumer(self):
+        registry = self.path / 'registry'
+        registry.mkdir()
+        records = {'foo-1': {'patch': 'foo.patch'}, 'bar-1': {'patch': 'bar.patch'}}
+        (registry / 'registry.json').write_text(json.dumps(records))
+        (registry / 'foo.patch').write_text('one')
+        (registry / 'bar.patch').write_text('two')
+        self.packages['devel/library']['EMBERBSD_CARGO_PATCH_INPUTS'] = f'{registry} selected foo-1'
+        before = self.nodes(self.run_export())
+        (registry / 'bar.patch').write_text('three')
+        self.assertEqual(before, self.nodes(self.run_export()))
+        (registry / 'foo.patch').write_text('four')
+        after = self.nodes(self.run_export())
+        self.assertEqual([key for key in before if before[key]['input_sha256'] != after[key]['input_sha256']],
+                         ['target:devel/library'])
+
     def test_localpatch_change_is_local(self):
         patches = self.path / 'local-patches' / 'devel/library'
         patches.mkdir(parents=True)

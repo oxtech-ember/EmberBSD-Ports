@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cross_build_paths import (MAKE_ASSIGNMENT, add_makeconf_directory_roots,
+from cross_build_paths import (MAKE_ASSIGNMENT, cargo_patch_inputs, add_makeconf_directory_roots,
                                MAKECONF_DIR_TOKEN, MAKECONF_PROFILE_TOKEN,
                                RELOCATABLE_MAKE_PATHS,
                                normalize_makefile, normalize_path,
@@ -29,6 +29,7 @@ VARIABLES = (
     'TEST_DEPENDS', 'INDIRECT_BUILD_DEPENDS', 'INDIRECT_DEPENDS',
     'CROSSTARGETSETTINGS', 'PKGSRC_MAKE_ENV', '_PATH_ORIG',
     '.MAKE.MAKEFILES', 'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE', 'PLIST_SRC', 'EMBERBSD_RECIPE_INPUTS',
+    'EMBERBSD_CARGO_PATCH_INPUTS',
     'PKG_SKIP_REASON', 'PKG_FAIL_REASON', 'PKG_OPTIONS', 'DISTFILES', 'LOCALPATCHES',
     'CONFIGURE_ARGS', 'CONFIGURE_ENV', 'MAKE_ENV', 'CFLAGS', 'CXXFLAGS',
     'CPPFLAGS', 'LDFLAGS', 'EMBERBSD_TARGET_BUILD_DEPENDS',
@@ -293,7 +294,7 @@ class Exporter:
         return normalize_makefile(
             text, roots, config_roots=config_roots, relocatable_variables=RELOCATABLE_MAKE_PATHS,
             config_exclusions={'PATCHDIR', 'FILESDIR', 'DISTINFO_FILE',
-                               'PLIST_SRC', 'LOCALPATCHES', 'EMBERBSD_RECIPE_INPUTS'})
+                               'PLIST_SRC', 'LOCALPATCHES', 'EMBERBSD_RECIPE_INPUTS', 'EMBERBSD_CARGO_PATCH_INPUTS'})
 
     def normalized_text(self, value):
         """Normalize only known build roots embedded in a Make value."""
@@ -516,6 +517,8 @@ class Exporter:
         loaded = {(directory / value).resolve(strict=True)
                   for value in shlex.split(metadata['.MAKE.MAKEFILES'])}
         paths = loaded.copy()
+        cargo, patches, _ = cargo_patch_inputs(directory, metadata)
+        paths.update(patches)
         if not loaded:
             raise ExportError('bmake did not report loaded makefiles')
         for path in directory.iterdir():
@@ -566,9 +569,9 @@ class Exporter:
                 records.append([logical, checksum])
         # PKGBASE selects an installed provider. Its resolved identity is already
         # bound to the node and moving the query must preserve existing locks.
-        inputs = {}
+        inputs = {'cargo_patches': cargo} if cargo else {}
         for key, value in metadata.items():
-            if key in ('PKGBASE', 'EMBERBSD_RECIPE_INPUTS') or (key == 'EMBERBSD_TARGET_BUILD_DEPENDS' and not value):
+            if key in ('PKGBASE', 'EMBERBSD_RECIPE_INPUTS', 'EMBERBSD_CARGO_PATCH_INPUTS') or (key == 'EMBERBSD_TARGET_BUILD_DEPENDS' and not value):
                 continue
             if (key in ('PATCHDIR', 'FILESDIR', 'DISTINFO_FILE', 'PLIST_SRC', 'LOCALPATCHES') or
                     key.startswith('FILESDIR.')):

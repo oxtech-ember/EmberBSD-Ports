@@ -3,6 +3,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 """Check which recipe and shared makefile changes keep the cross-bulk recipe digest."""
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ NAMES = ('PKGPATH MAKECONF WRKOBJDIR DISTDIR PACKAGES PKG_DBDIR LOCALBASE PREFIX
          'EMBERBSD_BUILD_ROOT EMBERBSD_HOST_PREFIX EMBERBSD_CROSS_HOST_PREFIX EMBERBSD_CROSS_SYSROOT '
          'EMBERBSD_CROSS_TOOLS EMBERBSD_SDK_SOURCE EMBERBSD_CACHE_ROOT TMPDIR TMP TEMP SYSROOT '
          'MAKE_JOBS MAKE_JOBS_SAFE MAKE_FLAGS _EMBER_TARGET_COMPILER_ID PKGVERSION_NOREV PATCHDIR FILESDIR '
-         'DISTINFO_FILE LOCALPATCHES EMBERBSD_RECIPE_INPUTS CFLAGS CONFIGURE_ARGS CC LD PATH PBULK_CACHE_DIRECTORY '
+         'DISTINFO_FILE LOCALPATCHES EMBERBSD_RECIPE_INPUTS EMBERBSD_CARGO_PATCH_INPUTS CFLAGS CONFIGURE_ARGS CC LD PATH PBULK_CACHE_DIRECTORY '
          '_EMBER_PROVIDER_OPTIONS .MAKE.MAKEFILES PKGNAME .CURDIR')
 
 
@@ -56,7 +57,7 @@ def digest(root, conf, wrkdir, revision='4', process_path=None, **override):
         'PKGVERSION_NOREV': '1.0', 'MAKE_FLAGS': '',
         'PKGPATH': 'cat/demo', 'PATCHDIR': str(recipe / 'patches'),
         'FILESDIR': str(recipe / 'files'), 'DISTINFO_FILE': str(recipe / 'distinfo'),
-        'LOCALPATCHES': '', 'EMBERBSD_RECIPE_INPUTS': '',
+        'LOCALPATCHES': '', 'EMBERBSD_RECIPE_INPUTS': '', 'EMBERBSD_CARGO_PATCH_INPUTS': '',
         'CFLAGS': '-O2 -I' + str(root / 'cat/demo/files'),
         'CONFIGURE_ARGS': '--prefix=/usr/pkg --sysroot=' + str(sysroot),
         'CC': 'democc -O2 --sysroot=' + str(sysroot), 'LD': '',
@@ -261,6 +262,27 @@ with tempfile.TemporaryDirectory() as temp:
     assert digest(root, conf, work, **selected) != first
     assert digest(root, conf, work) == base
 
+    registry = root / 'mk/registry'
+    registry.mkdir()
+    records = {'foo-1': {'patch': 'foo.patch'}, 'bar-1': {'patch': 'bar.patch'}}
+    index = registry / 'registry.json'
+    index.write_text(json.dumps(records))
+    (registry / 'foo.patch').write_text('one')
+    (registry / 'bar.patch').write_text('two')
+
+    def cargo(selection):
+        return digest(root, conf, work, EMBERBSD_CARGO_PATCH_INPUTS='../../mk/registry ' + selection)
+
+    first = cargo('selected foo-1 foo-1')
+    assert first == cargo('vendor foo-1 other-1')
+    (registry / 'bar.patch').write_text('three')
+    records['bar-1']['files'] = {}
+    index.write_text(json.dumps(records))
+    assert first == cargo('selected foo-1')
+    (registry / 'foo.patch').write_text('four')
+    assert first != cargo('selected foo-1')
+    assert digest(root, conf, work) == base
+
     def changed(apply, revert, **override):
         apply()
         try:
@@ -419,6 +441,22 @@ with tempfile.TemporaryDirectory() as directory:
         previous = cached()
         (root / 'possible-compiler').symlink_to(program)
         assert cached() != previous
+
+        registry = root / 'tree/mk/registry'
+        registry.mkdir()
+        (registry / 'registry.json').write_text(json.dumps({'foo-1': {'patch': 'shared.patch'}}))
+        shared = registry / 'shared.patch'
+        shared.write_bytes(b'one')
+        values['EMBERBSD_CARGO_PATCH_INPUTS'] = '../../mk/registry selected foo-1'
+        selected = cached()
+        count = run.call_count
+        assert cached() == selected and run.call_count == count
+        before = shared.stat()
+        shared.write_bytes(b'two')
+        os.utime(shared, ns=(before.st_atime_ns, before.st_mtime_ns))
+        assert cached() != selected
+        assert cached() == bulk_inputs.digest_inputs(root / 'tree', '', values)
+        values.pop('EMBERBSD_CARGO_PATCH_INPUTS')
 
         # The SDK wrapper has the same bytes when its bound executable changes.
         bindings = root / 'cross/commands'
