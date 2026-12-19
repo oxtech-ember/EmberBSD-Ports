@@ -1,10 +1,10 @@
 $NetBSD$
 
 Origin: EmberBSD (AI-assisted), keep build paths out of installed metadata.
-Use the installed-prefix mode for the NetBSD cross llvm-config executable.
+Use the installed-prefix mode for the NetBSD llvm-config executable.
 The actual compiler/linker flags retain the sysroot and transitive dependency
 searches. Report target -L paths, but omit the two common build-only rpath-link
-arguments. Host packages and builds without a sysroot are intact.
+arguments of a cross build. Other systems and their flags are intact.
 Not submitted upstream. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 --- tools/llvm-config/CMakeLists.txt.orig
@@ -15,8 +15,8 @@ Not submitted upstream. SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  # Use configure_file to create BuildVariables.inc.
 -set(LLVM_SRC_ROOT ${LLVM_MAIN_SRC_DIR})
 -set(LLVM_OBJ_ROOT ${LLVM_BINARY_DIR})
-+if(CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
-+  # The target executable runs from its installed prefix.
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
++  # The installed executable runs from its installed prefix.
 +  set(LLVM_SRC_ROOT "/__emberbsd_not_installed_source__")
 +  set(LLVM_OBJ_ROOT "/__emberbsd_not_installed_build__")
 +else()

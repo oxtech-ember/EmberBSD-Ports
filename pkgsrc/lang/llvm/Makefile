@@ -93,6 +93,11 @@ LDFLAGS.SunOS+=		-lsocket -lnsl
 
 .include "../../mk/bsd.prefs.mk"
 
+# llvm-config of a native NetBSD build reports no build directories.
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION= 1
+.endif
+
 # The native Darwin runtime is part of the C++ ABI used by libLLVM.
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
