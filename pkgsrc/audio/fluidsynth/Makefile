@@ -49,5 +49,7 @@ SUBST_SED.oss+=		-e "s,/dev/midi,${DEVOSSMIDI},g"
 .include "../../devel/libgetopt/buildlink3.mk"
 .include "../../math/gcem/buildlink3.mk"
 .include "../../mk/readline.buildlink3.mk"
+# The C++11 thread check calls pthread_create through libc++ headers.
+PTHREAD_AUTO_VARS=	yes
 .include "../../mk/pthread.buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
