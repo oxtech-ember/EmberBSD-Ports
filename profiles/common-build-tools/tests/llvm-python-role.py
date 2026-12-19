@@ -41,7 +41,7 @@ runtime, sdk, native = rows
 for field in ('CFLAGS', 'CXXFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CMAKE_CONFIGURE_ARGS', 'CONFIGURE_ENV'):
     assert runtime[field] == sdk[field], 'Cross inputs differ: ' + field
 assert [r['PKGNAME'] for r in (runtime, sdk)] == ['llvm-23.1.7', 'llvm-devel-23.1.7']
-native_revision = 'nb1' if native['OPSYS'] == 'Darwin' and native['EMBERBSD_NATIVE_CXX_ABI_NAMESPACE'] == '__ember1' else ''
+native_revision = 'nb1' if native['OPSYS'] == 'NetBSD' or (native['OPSYS'] == 'Darwin' and native['EMBERBSD_NATIVE_CXX_ABI_NAMESPACE'] == '__ember1') else ''
 assert native['PKGNAME'] == f'llvm-23.1.7{native_revision}'
 assert 'llvm-23.1.7:' in sdk['DEPENDS'] and 'llvm<23.1.4nb4' in sdk['CONFLICTS']
 assert all(r['PYTHON_FOR_BUILD_ONLY'] == 'tool' and re.search(r'python[0-9]+>=', r['TOOL_DEPENDS']) and r['BUILDLINK_DEPMETHOD.py-llvm-lit'] == 'build' for r in (runtime, sdk))

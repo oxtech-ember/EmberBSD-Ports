@@ -144,7 +144,7 @@ for i, bad in enumerate(('LLVM_PACKAGE_PART=devel', 'PKGREVISION=1', 'CROSS_MACH
     reasons = run('bad-contract-' + str(i), 'llvm', *[arg for arg in cross if not arg.startswith(bad.split('=')[0] + '=')], bad, '-v', 'PKG_FAIL_REASON')
     assert reasons.strip(), bad
 native_opsys, native_abi, native_name = run('native-name', 'llvm', *native_args, '-v', 'OPSYS', '-v', 'EMBERBSD_NATIVE_CXX_ABI_NAMESPACE', '-v', 'PKGNAME').splitlines()
-native_revision = 'nb1' if native_opsys == 'Darwin' and native_abi == '__ember1' else ''
+native_revision = 'nb1' if native_opsys == 'NetBSD' or (native_opsys == 'Darwin' and native_abi == '__ember1') else ''
 assert native_name == f'llvm-23.1.7{native_revision}'
 assert run('native-sdk-refused', 'llvm-devel', *native_args, '-v', 'PKG_FAIL_REASON').strip()
 original = work / 'full-stage'

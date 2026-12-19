@@ -79,11 +79,11 @@ with tempfile.TemporaryDirectory() as temporary:
             for language in ('C', 'CXX', 'ASM'):
                 assert settings['CMAKE_' + language + '_COMPILER_TARGET'] == target
                 flags = settings.get('CMAKE_' + language + '_FLAGS', '')
-                if system == 'WASI':
-                    assert not flags
-                else:
-                    assert flags.split() == ['--no-default-config', '-march=rv32imac_zicsr_zifencei',
-                                              '-mabi=ilp32', '-ffreestanding']
+                expected = [] if system == 'WASI' else [
+                    '--no-default-config', '-march=rv32imac_zicsr_zifencei', '-mabi=ilp32', '-ffreestanding']
+                expected += ['-ffile-prefix-map=%s=/usr/src/compiler-rt' % owner.paths.canonical_existing(args.source),
+                             '-ffile-prefix-map=%s=/usr/obj/compiler-rt' % Path(args.work)]
+                assert flags.split() == expected, flags
             assert commands[1][-4:] == ['--parallel', '3', '--target', 'builtins']
             assert record['target'] == target
             verify = lambda: (wasi.verify(owner, args) if target == 'wasm32-wasip1'
