@@ -27,6 +27,8 @@ PKGCONFIG_OVERRIDE=	fluidsynth.pc.in
 LDFLAGS.SunOS+=		-lsocket
 
 BUILDLINK_TRANSFORM.SunOS+=	rm:-Wl,--as-needed
+# SunOS declares the first mlock argument as caddr_t.
+BUILDLINK_TRANSFORM.SunOS+=	rm:-Werror=incompatible-pointer-types
 
 .include "../../mk/oss.buildlink3.mk"
 
@@ -39,9 +41,6 @@ SUBST_FILES.oss+=	src/drivers/fluid_oss.c
 SUBST_SED.oss+=		-e "s,/dev/dsp,${DEVOSSAUDIO},g"
 SUBST_SED.oss+=		-e "s,/dev/midi,${DEVOSSMIDI},g"
 .endif
-
-# mlock on SunOS has a caddr_t argument rather than void *
-BUILDLINK_TRANSFORM+=	rm:-Werror=incompatible-pointer-types
 
 .include "options.mk"
 
