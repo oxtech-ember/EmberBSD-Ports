@@ -19,7 +19,6 @@ HEADER_MAP = {
     'common/elfdefinitions.h': 'usr/include/elfdefinitions.h',
 }
 ARCHIVE_NAME = 'libelf.a'
-SHARED_NAME = 'libelf.so.2.0'
 SONAME = 'libelf.so.2'
 
 
@@ -125,7 +124,7 @@ def load_elf_api(recipe, sdk_source):
 
 def check_buildlink(buildlink):
     names = {'libelf.h', 'gelf.h', 'elfdefinitions.h', 'libelf.a',
-             'libelf.so', 'libelf.so.2', 'libelf.so.2.0', 'libelf.pc'}
+             'libelf.so', 'libelf.pc'}
     locations = ('include', 'include/sys', 'lib', 'lib64',
                  'lib/pkgconfig', 'lib64/pkgconfig', 'share/pkgconfig')
     found = []
@@ -141,7 +140,7 @@ def check_buildlink(buildlink):
 
 def rooted_path(root, relative, *, regular=False):
     path = root / relative
-    require(path.exists() or path.is_symlink(), f'missing target file: {relative}')
+    require(path.exists(), f'missing target file: {relative}')
     resolved = path.resolve(strict=True)
     require(resolved.is_relative_to(root), f'target path escapes selected root: {relative}')
     if regular:
@@ -175,16 +174,19 @@ def check_target(root, manifest, distinfo, elf_api, machine):
                 re.fullmatch(pattern, declarations[0]) is not None,
                 f'target ELF definitions have the wrong {name}')
 
-    shared = rooted_path(root, 'usr/lib/' + SHARED_NAME, regular=True)
+    linker_alias = rooted_path(root, 'usr/lib/libelf.so')
+    shared = linker_alias.resolve(strict=True)
+    require(linker_alias.is_symlink() and shared.is_file() and
+            shared.parent == linker_alias.parent.resolve(strict=True) and
+            re.fullmatch(re.escape(SONAME) + r'\.[0-9]+', shared.name) is not None,
+            f'base libelf linker alias does not select a versioned library in usr/lib: {shared}')
+    soname_alias = rooted_path(root, 'usr/lib/' + SONAME)
+    require(soname_alias.is_symlink() and soname_alias.resolve(strict=True) == shared,
+            f'base libelf alias does not resolve to {shared.name}: {SONAME}')
     dynamic = elf_api.read_elf_dynamic(shared, machine=machine)
     require(dynamic.get('class') == 64 and dynamic.get('endian') == 'little' and
             dynamic.get('type') == 3 and dynamic.get('soname') == SONAME,
             'base shared libelf has the wrong ELF class, type, endian, or SONAME')
-    for alias in ('usr/lib/libelf.so.2', 'usr/lib/libelf.so'):
-        path = rooted_path(root, alias)
-        require(path.is_symlink() and path.resolve(strict=True) == shared.resolve(strict=True),
-                f'base libelf alias does not resolve to {SHARED_NAME}: {alias}')
-
     archive = rooted_path(root, 'usr/lib/' + ARCHIVE_NAME, regular=True)
     archive_info = elf_api.read_archive(archive, machine)
     require(type(archive_info.get('elf_members')) is int and archive_info['elf_members'] > 0,

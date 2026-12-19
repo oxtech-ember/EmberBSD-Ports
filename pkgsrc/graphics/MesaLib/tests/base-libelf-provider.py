@@ -58,7 +58,7 @@ def write_bytes(path, data):
     path.write_bytes(data)
 
 
-def fixture(root, sdk_source):
+def fixture(root, sdk_source, *, shared_minor=0):
     pkgsrc = root / 'pkgsrc'
     recipe = pkgsrc / 'devel/elftoolchain'
     (recipe / 'patches').mkdir(parents=True)
@@ -103,10 +103,12 @@ def fixture(root, sdk_source):
                 b'/* Copyright \xc2\xa9 EmberBSD contributors. */\n'
                 b'#define ELFCLASS32 1U\n#define ELFCLASS64 2U\n#define ELFDATA2LSB 1U\n'
                 b'#define STN_UNDEF 0\n')
-    write_bytes(target / 'usr/lib/libelf.so.2.0', make_elf(62, 3, 'libelf.so.2'))
+    shared_name = f'libelf.so.2.{shared_minor}'
+    write_bytes(target / 'usr/lib' / shared_name, make_elf(62, 3, 'libelf.so.2'))
     write_bytes(target / 'usr/lib/libelf.a', make_archive(make_elf(62, 1)))
-    (target / 'usr/lib/libelf.so.2').symlink_to('libelf.so.2.0')
-    (target / 'usr/lib/libelf.so').symlink_to('libelf.so.2')
+    soname = target / 'usr/lib/libelf.so.2'
+    soname.symlink_to(shared_name)
+    (target / 'usr/lib/libelf.so').symlink_to(shared_name if shared_minor else soname.name)
     buildlink = root / 'buildlink'
     buildlink.mkdir()
     return dict(recipe=recipe, target=target, buildlink=buildlink,
@@ -137,6 +139,12 @@ def check_fixture(work, sdk_source):
     result = invoke(good)
     require(result.returncode == 0 and 'PASS:' in result.stdout,
             'actual checker rejected a valid cross provider: ' + result.stderr)
+    checks += 1
+
+    newer = fixture(work / 'cross-newer-minor', sdk_source, shared_minor=1)
+    result = invoke(newer)
+    require(result.returncode == 0 and 'PASS:' in result.stdout,
+            'actual checker rejected a compatible libelf minor: ' + result.stderr)
     checks += 1
 
     cases = []
@@ -192,6 +200,13 @@ def check_fixture(work, sdk_source):
     write_bytes(case['target'] / 'usr/lib/libother.so', b'wrong provider')
     (case['target'] / 'usr/lib/libelf.so.2').symlink_to('libother.so')
     cases.append(('alias mismatch', case, 'alias does not resolve'))
+
+    case = new_case('escaped-shared-library')
+    shared = case['target'] / 'usr/lib/libelf.so.2.0'
+    outside = work / shared.name
+    shared.rename(outside)
+    shared.symlink_to(outside)
+    cases.append(('library outside target root', case, 'target path escapes selected root'))
 
     case = new_case('buildlink-provider')
     write_bytes(case['buildlink'] / 'include/libelf.h', b'package header\n')
