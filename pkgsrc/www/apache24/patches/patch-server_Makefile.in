@@ -1,0 +1,23 @@
+$NetBSD$
+
+Build gen_test_char with the build host compiler in cross builds.
+
+--- server/Makefile.in.orig
++++ server/Makefile.in
+@@ -28,8 +28,14 @@
+ gen_test_char: $(gen_test_char_OBJECTS)
+ 	$(LINK) $(EXTRA_LDFLAGS) $(gen_test_char_OBJECTS) $(EXTRA_LIBS)
+ 
+-test_char.h: gen_test_char
+-	./gen_test_char > test_char.h
++# Cross builds set GEN_TEST_CHAR=gen_test_char_for_build and CC_FOR_BUILD,
++# as httpd trunk does with CC_FOR_BUILD.
++gen_test_char_for_build: $(srcdir)/gen_test_char.c
++	$(CC_FOR_BUILD) $(CFLAGS_FOR_BUILD) -DCROSS_COMPILE -o $@ $(srcdir)/gen_test_char.c
++
++GEN_TEST_CHAR = gen_test_char
++test_char.h: $(GEN_TEST_CHAR)
++	./$(GEN_TEST_CHAR) > test_char.h
+ 
+ util.lo: test_char.h
+ 

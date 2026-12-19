@@ -17,43 +17,11 @@ PKGNAME=	${DISTNAME:S/.source/${RCVER:S/build/rc/}/:S/esr//}
 CATEGORIES=	www
 EXTRACT_SUFX=	.tar.xz
 
-NODEJSKIT=		nodejs-output-156.0.1.tgz
-DISTFILES=		${DEFAULT_DISTFILES} ${NODEJSKIT}
-SITES.${NODEJSKIT}=	${MASTER_SITE_LOCAL}
-
 MAINTAINER=	ryoon@NetBSD.org
 HOMEPAGE=	https://www.mozilla.org/en-US/firefox/
 COMMENT=	Web browser with support for extensions (version ${FIREFOX_VER:tu:C/\\.[[:digit:]\.]*//})
 LICENSE=	mpl-1.1
 
-# -------- BEFORE UPDATING THIS PACKAGE PLEASE READ & UNDERSTAND: -------
-#
-# This package works around a (stupid) build time dependency on nodejs
-# (which is not available for all architectures and unnecessary for the
-# real build). To do this, it places some additional burden on the
-# maintainer.
-#
-# While working on the package, please make sure you have
-#
-#	FIREFOX_MAINTAINER=yes
-#
-# set in your build environment.
-# When the package is ready for commit (but before commit), do:
-#
-#	make maintainer-files
-#
-# This will do another round (depending on state of your work dir at this
-# moment) of one or two builds and generate a cache of all output that
-# nodejs generates during a build.
-#
-# When this is done, just commit the results (they will be in the files/
-# directory).
-#
-# -----------------------------------------------------------------------
-
-### As if 157.0, `make maintainer-files` does not work.
-### ryoon will disable build without nodejs for a while.
-FIREFOX_MAINTAINER=yes
 WRKSRC=		${WRKDIR}/firefox-${FIREFOX_VER:C/b.*//}
 
 MOZILLA_DIR=	# empty
@@ -122,48 +90,12 @@ MOZILLA_NAME=		Browser
 MOZILLA_BRANDING=	unofficial
 .endif
 
-pre-configure:
+pre-configure: nodejs-check-tool
 # As of 106.0, .in template files are not patched.
 #	cd ${WRKSRC} && autoconf
 #	cd ${WRKSRC}/js/src && autoconf
 	cd ${WRKSRC} && mkdir ${OBJDIR}
 	cd ${WRKSRC}/${OBJDIR} && touch old-configure.vars
-#	Do not fetch Rust Cargo file via network during build
-.if !defined(FIREFOX_MAINTAINER)
-	mv ${WRKDIR}/dist ${WRKSRC}/${OBJDIR}
-.endif
-
-.if defined(FIREFOX_MAINTAINER)
-# Create files needed only by the firefox maintainer when updating
-# the package
-# XXX - manually removing the .*_done files is wrong!
-.PHONY: build-list
-build-list:
-	cd ${WRKSRC}/${OBJDIR}/dist/bin/browser/chrome && \
-		find . -type f | sort > ${OUT:Q}
-
-NODE_LIST=	"${WRKDIR}/node.list"
-NO_NODE_LIST=	"${WRKDIR}/no-node.list"
-NODE_FILES=	"${WRKDIR}/node.flist"
-
-.PHONY: maintainer-files
-maintainer-files:
-	rm -f ${FILESDIR}/node-wrapper.sh
-	V=$$( node -v ) && \
-	    printf '#! /bin/sh\n\nVERS=%s\n\nif [ "$$1" = "-v" ] || [ "$$1" = "--version" ]; then\n\tprintf "$${VERS}\\n"\nfi\n\nexit 0\n' $$V \
-	    > ${FILESDIR}/node-wrapper.sh && \
-	    chmod 0755 ${FILESDIR}/node-wrapper.sh
-	rm -f ${WRKDIR}/.build_done ${WRKDIR}/.configure_done
-	${MAKE} MAINTAINER_INTERNAL=yes build
-	${MAKE} MAINTAINER_INTERNAL=yes OUT="${NO_NODE_LIST}" build-list
-	${MAKE} OUT="${NODE_LIST}" build-list
-	${DIFF} -u "${NO_NODE_LIST}" "${NODE_LIST}" | \
-	    ${AWK} \
-	    '/^\+\.\//{ printf("dist/bin/browser/chrome/%s\n", gensub(/^\+\.\//, "", "")) }' \
-	    > "${NODE_FILES}"
-	cd ${WRKSRC}/${OBJDIR} && tar -c -T "${NODE_FILES}" -z \
-	    -f ${FILESDIR}/nodejs-output-${PKGVERSION_NOREV}.tgz
-.endif
 
 pre-patch:
 	for f in $$(find ${WRKSRC}/third_party/libwebrtc -name moz.build -type f) ; \

@@ -108,7 +108,11 @@ PLIST.privileges=	yes
 
 .if !empty(PKG_OPTIONS:Mxml)
 .include "../../textproc/libxml2/buildlink3.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+CONFIGURE_ARGS+=	--with-libxml2=${BUILDLINK_DIR}
+.else
 CONFIGURE_ARGS+=	--with-libxml2=${BUILDLINK_PREFIX.libxml2}
+.endif
 CONFIGURE_ARGS+=	--enable-proxy-html
 CONFIGURE_ARGS+=	--enable-xml2enc
 PLIST.xml=		yes

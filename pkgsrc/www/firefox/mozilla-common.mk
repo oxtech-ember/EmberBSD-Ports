@@ -28,13 +28,8 @@ GCC_REQD+=		10
 
 TOOL_DEPENDS+=		cbindgen>=0.29.4:../../devel/cbindgen
 
-.if defined(FIREFOX_MAINTAINER) && !defined(MAINTAINER_INTERNAL)
-BUILDLINK_DEPMETHOD.nodejs=	build
-.include "../../lang/nodejs/nodeversion.mk"
-USE_TOOLS+=		diff
-.else
-CONFIGURE_ENV+=		NODEJS="${FILESDIR}/node-wrapper.sh"
-.endif
+.include "../../lang/nodejs/host-tools.mk"
+CONFIGURE_ENV+=		NODEJS="${TOOLBASE}/bin/node"
 
 .if ${MACHINE_ARCH} == "i386" || ${MACHINE_ARCH} == "x86_64"
 TOOL_DEPENDS+=		nasm>=2.14:../../devel/nasm
@@ -200,11 +195,7 @@ ALL_ENV+=		MOZ_APP_NAME=${MOZILLA}
 
 # Build outside ${WRKSRC}
 # Try to avoid conflict with config/makefiles/xpidl/Makefile.in
-.if ${MAINTAINER_INTERNAL:Uno} == "yes"
-OBJDIR=			../no-node-build
-.else
 OBJDIR=			../build
-.endif
 CONFIGURE_DIRS=		${OBJDIR}
 CONFIGURE_SCRIPT=	${WRKSRC}/configure
 

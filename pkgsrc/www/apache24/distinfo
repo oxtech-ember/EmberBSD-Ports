@@ -14,3 +14,4 @@ SHA1 (patch-aw) = 43cd64df886853ef7b75b91ed20183f329fcc9df
 SHA1 (patch-configure) = 4fc4083c601f67205a10c6d887b69026268c8575
 SHA1 (patch-include_ap__config.h) = 1d056e2d4db80ec97aaf755b6dd6aff69ed2cd96
 SHA1 (patch-modules_filters_mod_substitute.c) = 3aaa93108326328f3a80a994c74d66e46ef251bf
+SHA1 (patch-server_Makefile.in) = f778b44d23953b7402a34721140f41ea11d341e8

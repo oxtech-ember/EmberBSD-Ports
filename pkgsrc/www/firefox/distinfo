@@ -3,9 +3,6 @@ $NetBSD: distinfo,v 1.601 2026/11/30 15:26:04 ryoon Exp $
 BLAKE2s (firefox-162.0.1.source.tar.xz) = 09ff9d063555b87653afaf629c992a5b87e2351e3afd1f72565de0fff3aed240
 SHA512 (firefox-162.0.1.source.tar.xz) = 1346b00738c3e6ec2fc21203b1b82df9855b1642923cc05ac840d3af3d5301aba6ea44e1f85fd3bb21d6bfebe723a84415e748b93a993b4302820ec2b4ab5f1a
 Size (firefox-162.0.1.source.tar.xz) = 827675080 bytes
-BLAKE2s (nodejs-output-156.0.1.tgz) = 26aa0e33c007e8c08ebbe87dd1004c0cee01d9bed8a3b96ed5ccdc4062324e8d
-SHA512 (nodejs-output-156.0.1.tgz) = 6b6bc87f4dacc2f77bb525aa484ac7cb5035502033dc37f8b46d047659a516631281e332515ca450cd5cce4d01d7102d7fc011771a9bc0ea15633b233a0ffe31
-Size (nodejs-output-156.0.1.tgz) = 251380 bytes
 SHA1 (patch-browser_app_profile_firefox.js) = 1168ba368c5ffdcf77e330366848466f48a92642
 SHA1 (patch-build_gn__processor.py) = 5ac13bf4b12db60a87cb838288692c918e22cc07
 SHA1 (patch-build_moz.configure_init.configure) = 65deb3c233df0aab81eb1fca05d708e5a4ed169a

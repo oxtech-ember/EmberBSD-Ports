@@ -25,11 +25,12 @@ GNU_CONFIGURE=		yes
 CONFIGURE_ARGS+=	--enable-layout=NetBSD
 CONFIGURE_ARGS+=	--enable-mods-shared=all
 CONFIGURE_ARGS+=	--enable-so
-CONFIGURE_ARGS+=	--with-apr=${BUILDLINK_PREFIX.apr}
-CONFIGURE_ARGS+=	--with-apr-util=${BUILDLINK_PREFIX.apr-util}
+CONFIGURE_ARGS+=	--with-apr=${APR_CONFIG}
+CONFIGURE_ARGS+=	--with-apr-util=${APU_CONFIG}
 CONFIGURE_ARGS+=	--with-port=80
 CONFIGURE_ENV+=		perlbin=${PERL5:Q}
 CONFIGURE_ENV+=		ac_cv_path_RSYNC=/nonexistent
+CONFIGURE_ENV+=		PCRE_CONFIG=${PCRE2_CONFIG:Q}
 
 .include "../../mk/compiler.mk"
 
@@ -45,6 +46,14 @@ CFLAGS.SunOS+=	-D_XOPEN_SOURCE -D_XOPEN_SOURCE_EXTENDED=1
 .if ${OPSYS} == "Darwin" && ${OPSYS_VERSION} < 101300
 # Apparently Xcode 8 and later add support for thread_local.
 CPPFLAGS+=	-DAP_NO_THREAD_LOCAL=1
+.endif
+
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+CONFIGURE_ENV+=		ap_cv_void_ptr_lt_long=no
+MAKE_FLAGS+=		GEN_TEST_CHAR=gen_test_char_for_build
+MAKE_FLAGS+=		CC_FOR_BUILD=${NATIVE_CC:Q}
+# apxs and dbmmanage run on the target: name and depend on its perl.
+USE_TOOLS+=		perl:run
 .endif
 
 BUILDLINK_API_DEPENDS.apr+=	apr>=1.5.0

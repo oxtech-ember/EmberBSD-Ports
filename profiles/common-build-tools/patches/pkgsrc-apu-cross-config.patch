@@ -45,19 +45,6 @@ Test: profiles/common-build-tools/tests/apu-cross-config.sh
  .endif # APR_UTIL_BUILDLINK3_MK
  
  BUILDLINK_TREE+=	-apr-util
---- a/www/apache24/Makefile
-+++ b/www/apache24/Makefile
-@@ -26,8 +26,8 @@
- CONFIGURE_ARGS+=	--enable-layout=NetBSD
- CONFIGURE_ARGS+=	--enable-mods-shared=all
- CONFIGURE_ARGS+=	--enable-so
--CONFIGURE_ARGS+=	--with-apr=${BUILDLINK_PREFIX.apr}
--CONFIGURE_ARGS+=	--with-apr-util=${BUILDLINK_PREFIX.apr-util}
-+CONFIGURE_ARGS+=	--with-apr=${APR_CONFIG}
-+CONFIGURE_ARGS+=	--with-apr-util=${APU_CONFIG}
- CONFIGURE_ARGS+=	--with-port=80
- CONFIGURE_ENV+=		perlbin=${PERL5:Q}
- CONFIGURE_ENV+=		ac_cv_path_RSYNC=/nonexistent
 --- a/www/serf/Makefile
 +++ b/www/serf/Makefile
 @@ -11,13 +11,13 @@
