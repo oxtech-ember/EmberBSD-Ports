@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.114 2024/11/26 14:11:40 bacon Exp $
 
 DISTNAME=	binutils-2.47
-PKGREVISION=	4
+PKGREVISION=	5
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GNU:=binutils/}
 EXTRACT_SUFX=	.tar.xz
@@ -103,6 +103,11 @@ post-install:
 	    find ${MACHINE_GNU_PLATFORM}/lib/ldscripts -type f -print	\
 	    | sort -r							\
 	    > ${WRKDIR}/PLIST_DYNAMIC
+	# libtool records the private libiberty build directory in .la files.
+	set -e; for f in ${DESTDIR}${PREFIX}/lib/*.la; do \
+	    ${SED} 's| -L${WRKSRC}/[^ '\'']*||g' "$$f" > ${WRKDIR}/la.tmp; \
+	    ${CAT} ${WRKDIR}/la.tmp > "$$f"; \
+	done
 .for f in ${SYMLINK_FILES}
 	set -e; \
 	if [ -f ${DESTDIR}${PREFIX}/bin/g${f:Q} ]; then \
