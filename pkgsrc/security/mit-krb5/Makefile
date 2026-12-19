@@ -3,12 +3,12 @@
 EMBERBSD_MIT_KRB5_PKGDIR:= ${.PARSEDIR:tA}
 
 BRANCHNAME=	1.22
-DISTNAME=	krb5-${BRANCHNAME}.2
+KRB5_VERSION=	${BRANCHNAME}.5
+DISTNAME=	krb5-${KRB5_VERSION}
 PKGNAME=	mit-${DISTNAME}
-PKGREVISION=	13
 CATEGORIES=	security
 # It is not clear how stable this URL scheme is.
-MASTER_SITES=	http://web.mit.edu/kerberos/dist/krb5/${BRANCHNAME}/
+MASTER_SITES=	https://web.mit.edu/kerberos/dist/krb5/${BRANCHNAME}/
 
 MAINTAINER=	tez@NetBSD.org
 HOMEPAGE=	https://web.mit.edu/kerberos/
@@ -108,15 +108,15 @@ RCD_SCRIPTS=		kadmind kdc
 .if ${EMBERBSD_MIT_KRB5_DEVEL} != "yes" || ${PKGPATH} != "security/mit-krb5-devel"
 PKG_FAIL_REASON+= "The MIT Kerberos SDK role belongs to security/mit-krb5-devel"
 .endif
-PKGNAME= mit-krb5-devel-${BRANCHNAME}.2
+PKGNAME= mit-krb5-devel-${KRB5_VERSION}
 COMMENT= MIT Kerberos target SDK for the development-host sysroot
 DISTINFO_FILE= ${EMBERBSD_MIT_KRB5_PKGDIR}/distinfo
 PATCHDIR= ${EMBERBSD_MIT_KRB5_PKGDIR}/patches
 FILESDIR= ${EMBERBSD_MIT_KRB5_PKGDIR}/files
 RCD_SCRIPTS=
 OWN_DIRS_PERMS=
-DEPENDS+= mit-krb5>=${BRANCHNAME}.2nb7:../../security/mit-krb5
-CONFLICTS+= mit-krb5<${BRANCHNAME}.2nb7
+DEPENDS+= mit-krb5>=${KRB5_VERSION}:../../security/mit-krb5
+CONFLICTS+= mit-krb5<${KRB5_VERSION}
 .if ${USE_CROSS_COMPILE:Uno:tl} != "yes" || ${OPSYS} != "NetBSD"
 PKG_FAIL_REASON+= "The MIT Kerberos SDK requires a NetBSD cross build; native builds keep the full package"
 .endif

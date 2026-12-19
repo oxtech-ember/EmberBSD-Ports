@@ -58,7 +58,7 @@ graphics/OpenJPH	OpenJPH-0.33.0.tar.gz	3437f296ff8531b35558650b0ed7fde45cad39394
 textproc/rapidjson	rapidjson-1.1.0.20250205-24b5e7a8b27f42fa16b96fc70aade9106cf7102f.tar.gz	2d2601a82d2d3b7e143a3c8d43ef616671391034bc46891a9816b79cf2d3e7a8	https://github.com/Tencent/rapidjson/archive/24b5e7a8b27f42fa16b96fc70aade9106cf7102f.tar.gz
 x11/pixman	pixman-0.46.4.tar.xz	a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239	https://xorg.freedesktop.org/archive/individual/lib/pixman-0.46.4.tar.xz
 x11/tk	tk9.1.0-src.tar.gz	772ce7a97c07c2db4c957c93af7ab4dff4bd3037772836b6afbcd0974023b3d6	https://downloads.sourceforge.net/project/tcl/Tcl/9.1.0/tk9.1.0-src.tar.gz
-security/mit-krb5	krb5-1.22.2.tar.gz	3243ffbc8ea4d4ac22ddc7dd2a1dc54c57874c40648b60ff97009763554eaf13	https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.2.tar.gz
+security/mit-krb5	krb5-1.22.5.tar.gz	b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d	https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.5.tar.gz
 net/nng	nng-2.1.0.tar.gz	e2fdcdf126b530e331b4727812b710629cdb5d90d230ce8f080e2eb520299d8d	https://github.com/nanomsg/nng/archive/refs/tags/v2.1.0.tar.gz
 net/nng	nng-docs-8935ae95671151abc53e4ae81e330789b639781c.tar.gz	00c458bb3e184de5b5c88a8391af08eeb4e2a5d9eb48f145cd8c139a0de67e1b	https://codeload.github.com/nanomsg/nng/tar.gz/8935ae95671151abc53e4ae81e330789b639781c
 cad/occt	OCCT-8.0.1.tar.gz	6297cc55a1720523a437c54d07dc16b9da8c5f5ab5800da3c6ebded568d53c18	https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V8.0.1.tar.gz

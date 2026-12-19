@@ -21,11 +21,9 @@ library and its CMake/pkg-config interfaces. The GCC16 AArch64 stage, exported
 CMake target consumer and exact 24-entry PLIST pass; target execution and the
 normal pkgsrc package lifecycle remain pending.
 
-[MIT Kerberos 1.22.2nb2](cross/mit-krb5.md) retains GSS and thread-safe clients
-for printing dependencies. Normal native/cross packages, complete SDK readback,
-installed AArch64 APIs and actual loader checks pass. Explicit runtime/SDK roles
-keep target generators on the development host. Real realm and CUPS printing
-acceptance remain pending.
+[MIT Kerberos](cross/mit-krb5.md) provides GSS for printing clients.
+Install the runtime on the target. Keep the development files and generators
+on the build host. Check realm authentication and CUPS printing separately.
 
 The common [Tcl/Tk 9.1 pair](../common-build-tools/cross/tcltk.md) retains
 X11, Aqua, printing, accessibility, bidi text and ZipFS. Platform branch

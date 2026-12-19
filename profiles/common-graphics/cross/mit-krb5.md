@@ -1,13 +1,11 @@
 # MIT Kerberos for GUI clients
 
-MIT Kerberos 1.22.2 provides the common thread-safe GSS client API for GUI
-printing dependencies. GCC16 1.22.2nb6 runtime and SDK packages pass ordinary
-amd64 packaging and development-host installation. Earlier Linux amd64 and
-EmberBSD AArch64 checks keep their [recorded scope](mit-krb5-linux-aarch64.json).
-Realm authentication and CUPS printing remain separate checks.
+MIT Kerberos provides the thread-safe GSS client API for printing.
+The runtime and development packages use the [same release](../../../pkgsrc/security/mit-krb5/Makefile).
+See [sources.tsv](../sources.tsv) for its archive and SHA256.
+[Platform checks](mit-krb5-linux-aarch64.json) apply only to their recorded builds.
+Realm authentication and CUPS printing require separate checks.
 
-The selected release archive comes from MIT. Its SHA256 is
-`3243ffbc8ea4d4ac22ddc7dd2a1dc54c57874c40648b60ff97009763554eaf13`.
 The recipe retains pkgsrc patches and enables the upstream thread-safe client
 library. The optional LDAP backend keeps its existing option and dependency.
 Set `KRB5_DEFAULT=mit-krb5` to select the provider. This does not configure a realm.
