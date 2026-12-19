@@ -105,6 +105,13 @@ current stage and renaming a stage does not force a rebuild. The real headers
 and libraries the context was configured with (`lib`, `usr/include`,
 `usr/lib`) remain part of its key.
 
+The producer inventories the three sysroot trees on every run. Its SDK cache
+can reuse a file hash only when the file's device, inode, mode, size, mtime and
+ctime still match. It still walks directories and checks file types and link
+text. A missing, stale or damaged cache entry causes a normal hash; cache damage
+cannot make an unchecked tree ready. The context identity and runtime checks
+still run after inventory collection.
+
 The generated `target.mk` therefore records this link as both
 `_EMBER_TARGET_SYSROOT` and, for a sysroot runtime, `_EMBER_TARGET_RUNTIME_ROOT`.
 The cross libtool check in `mk/cwrappers.mk` accepts that one non-canonical

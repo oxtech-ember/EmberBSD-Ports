@@ -236,6 +236,92 @@ def current(name, identity, git, sdk, patch=None):
     raise Stale('its receipt does not name its recipe; prepare it again')
 
 
+def exported_input_identity(ports_root, destinations, git):
+    """Identify selected canonical-export files and patches without keying unrelated inputs."""
+    root = Path(ports_root).resolve(strict=True)
+    identity = selector()
+    destinations = tuple(destinations)
+    if (not destinations or len(set(destinations)) != len(destinations) or
+            any(not isinstance(name, str) or not name or name.startswith('/') or
+                any(part in ('', '.', '..') for part in name.split('/')) for name in destinations)):
+        raise ValueError('invalid exported input paths')
+    if not os.path.isabs(str(git)) or not os.path.isfile(git) or not os.access(git, os.X_OK):
+        raise ValueError('git must be an absolute executable')
+    exporter = identity._exporter(root / 'scripts/prepare-pkgsrc.py')
+    records = exporter.configuration_records(root)
+    upstream = root / 'upstream/pkgsrc'
+    overlays = {name: [] for name in destinations}
+    for method, _, source, destination, _, _ in records:
+        if method == 'file' and destination in overlays:
+            source = Path(source)
+            if not source.is_absolute():
+                source = root / source
+            relative = source.relative_to(root).as_posix()
+            overlays[destination].append([relative, identity._file_mode(source),
+                                          identity._hash_objects(git, root, [source])[0]])
+
+    def run(directory, *args):
+        return subprocess.run([str(git), '-C', str(directory), *args], stdout=subprocess.PIPE,
+                              check=True, env=identity._git_environment()).stdout.strip()
+
+    pin = run(root, 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
+    if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
+        raise ValueError('Expected one pinned pkgsrc gitlink')
+    revision = pin[1].decode('ascii')
+    if run(upstream, 'rev-parse', 'HEAD').decode('ascii') != revision:
+        raise ValueError('pkgsrc checkout differs from its gitlink')
+    tree = {}
+    for name in destinations:
+        if overlays[name]:
+            tree[name] = None
+            continue
+        row = run(upstream, 'ls-tree', '-z', revision, '--', name)
+        if not row:
+            raise ValueError('missing exported upstream input: ' + name)
+        metadata, _, path = row.partition(b'\t')
+        mode, kind, oid = metadata.split()
+        if path.rstrip(b'\0').decode('utf-8', 'surrogateescape') != name or kind != b'blob':
+            raise ValueError('exported upstream input is not a file: ' + name)
+        tree[name] = [mode.decode('ascii'), oid.decode('ascii')]
+
+    patches = {name: [] for name in destinations}
+    for method, _, source, _, _, manifest in records:
+        source = Path(source)
+        if not source.is_absolute():
+            source = root / source
+        manifest = Path(manifest) if manifest is not None else None
+        if manifest is not None and not manifest.is_absolute():
+            manifest = root / manifest
+        relative = source.relative_to(root).as_posix()
+        if method not in ('patch', 'git-apply'):
+            continue
+        data = source.read_bytes()
+        sections = identity._update_patch_sections(data)
+        if sections is None:
+            targets = identity._patch_targets_bytes(data)
+            affected = (name for name in destinations if not overlays[name] and
+                        (targets is None or name in targets))
+            for name in affected:
+                item = [method, relative, 'opaque', identity._hash_objects(git, root, [source])[0]]
+                if manifest is not None:
+                    manifest_path = manifest.relative_to(root).as_posix()
+                    item.append([manifest_path, identity._hash_objects(git, root, [manifest])[0]])
+                patches[name].append(item)
+            continue
+        for name in destinations:
+            if overlays[name]:
+                continue
+            selected = b''.join(section for targets, section in sections if name in targets)
+            if selected:
+                item = [method, relative, hashlib.sha256(selected).hexdigest()]
+                if manifest is not None:
+                    manifest_path = manifest.relative_to(root).as_posix()
+                    item.append([manifest_path, identity._hash_objects(git, root, [manifest])[0]])
+                patches[name].append(item)
+    return {name: {'upstream': tree[name], 'files': overlays[name], 'patches': patches[name]}
+            for name in destinations}
+
+
 def describe(item, git):
     """Return the current recipe of one source for a build plan.
 
@@ -256,7 +342,12 @@ def describe(item, git):
         effective = owner.git_effective_identity(git)
     else:
         effective = selector_module.git_package_identity(PORTS, package, git)
-    return dict(package=package, effective=effective, distfiles=distfiles(selector_module, package, git))
+    result = dict(package=package, effective=effective, distfiles=distfiles(selector_module, package, git))
+    if package == 'cross/cross-libtool-base':
+        result['exported_inputs'] = exported_input_identity(
+            PORTS, ('EMBERBSD-CROSS-MK.CONF', 'EMBERBSD-DEFAULTS-MK.CONF', 'EMBERBSD-NATIVE-TOOLS.MK',
+                    'mk/cwrappers.mk', 'mk/buildlink3/bsd.buildlink3.mk'), git)
+    return result
 
 
 _DISTFILE = re.compile(rb'^SHA512 \(([^)]+)\) = ')

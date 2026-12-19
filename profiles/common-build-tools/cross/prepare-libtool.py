@@ -203,10 +203,15 @@ def activate_context(tooldir, root, context):
     return alias
 
 
-def sysroot_inputs(sysroot, inventory):
-    """Record the headers and libraries used by the configured compiler."""
-    return {name: inventory.snapshot_installed_tree(os.path.join(sysroot, name))
-            for name in ('lib', 'usr/include', 'usr/lib')}
+def sysroot_inputs(sysroot, inventory, cache_root):
+    """Record compiler inputs, reusing only stable SDK inventory hashes."""
+    if getattr(inventory, 'INSTALLED_TREE_INVENTORY_CACHE_API', 0) < 1:
+        raise ValueError('the selected SDK cannot reuse installed-tree inventory hashes')
+    result = {}
+    for name in ('lib', 'usr/include', 'usr/lib'):
+        cache = os.path.join(cache_root, 'sysroot-inventory-' + name.replace('/', '-') + '.json')
+        result[name] = inventory.snapshot_installed_tree_cached(os.path.join(sysroot, name), cache)
+    return result
 
 
 def clang_runtime(sysroot, target, stage, base, paths, llvm_runtime, application_toolchain):
@@ -529,7 +534,7 @@ def main():
                         'target_cflags': '-O2',
                         'host': native.as_dict(), 'native_tool_hashes': selected_tools,
                         'compiler': compiler_record, 'sysroot': sysroot, 'runtime': runtime_record,
-                        'sysroot_inputs': sysroot_inputs(stage_sysroot, inventory),
+                        'sysroot_inputs': sysroot_inputs(stage_sysroot, inventory, work),
                         'wrapper_binding': json.loads(binding.read_text()) if binding.exists() else None,
                         'recipe': recipe_digest(exported),
                         'cross_config': {name: inventory.sha256_file(str(exported / name)) for name in

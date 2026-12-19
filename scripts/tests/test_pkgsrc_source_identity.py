@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('identity', ROOT / 'scripts/pkgsrc-source-identity.py')
 identity = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(identity)
+spec = importlib.util.spec_from_file_location('prepared_source_current', ROOT / 'scripts/prepared-source-current.py')
+prepared_source_current = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(prepared_source_current)
 
 
 class IdentityTest(unittest.TestCase):
@@ -365,6 +368,54 @@ class GitPackageIdentityTest(unittest.TestCase):
         ordered = self.current()
         self.write(patchfile, one.replace('+new', '+second') + one)
         self.assertFalse(identity.equivalent_effective_package(ordered, self.current()))
+
+    def test_selected_exported_inputs_bind_files_and_only_matching_patches(self):
+        destinations = ('EMBERBSD-CROSS-MK.CONF', 'EMBERBSD-DEFAULTS-MK.CONF',
+                        'EMBERBSD-NATIVE-TOOLS.MK', 'mk/cwrappers.mk',
+                        'mk/buildlink3/bsd.buildlink3.mk')
+        files = {'profiles/cross.mk': 'cross config\n', 'pkgsrc/defaults.mk.conf': 'defaults\n',
+                 'profiles/native.mk': 'native tools\n'}
+        for name, content in files.items():
+            self.write(self.root / name, content)
+        self.write(self.upstream / 'mk/cwrappers.mk', 'wrapper old\n')
+        self.write(self.upstream / 'mk/buildlink3/bsd.buildlink3.mk', 'buildlink old\n')
+        self.write(self.upstream / 'cat/other/Makefile', 'DISTNAME=other\n')
+        self.commit_upstream('selected exported inputs')
+        patch = ('--- a/mk/cwrappers.mk\n+++ b/mk/cwrappers.mk\n@@ -1 +1 @@\n'
+                 '-wrapper old\n+wrapper patched\n'
+                 '--- a/mk/buildlink3/bsd.buildlink3.mk\n+++ b/mk/buildlink3/bsd.buildlink3.mk\n@@ -1 +1 @@\n'
+                 '-buildlink old\n+buildlink patched\n'
+                 '--- a/cat/other/Makefile\n+++ b/cat/other/Makefile\n@@ -1 +1 @@\n'
+                 '-DISTNAME=other\n+DISTNAME=unrelated\n')
+        self.write(self.root / 'patches/cross.patch', patch)
+        self.conf('file\tprofiles/cross.mk\tEMBERBSD-CROSS-MK.CONF\n'
+                  'file\tpkgsrc/defaults.mk.conf\tEMBERBSD-DEFAULTS-MK.CONF\n'
+                  'file\tprofiles/native.mk\tEMBERBSD-NATIVE-TOOLS.MK\n'
+                  'patch\tpatches/cross.patch\n')
+        selected = prepared_source_current.exported_input_identity(self.root, destinations, self.git)
+        self.assertEqual(set(selected), set(destinations))
+        self.assertEqual(len(selected['EMBERBSD-CROSS-MK.CONF']['files']), 1)
+        self.assertEqual(len(selected['mk/cwrappers.mk']['patches']), 1)
+        self.assertEqual(len(selected['mk/buildlink3/bsd.buildlink3.mk']['patches']), 1)
+        self.write(self.upstream / 'cat/other/Makefile', 'DISTNAME=changed\n')
+        self.commit_upstream('unrelated upstream package')
+        self.assertEqual(selected, prepared_source_current.exported_input_identity(self.root, destinations, self.git))
+        self.write(self.root / 'patches/unrelated', 'unrelated export file\n')
+        self.conf('file\tprofiles/cross.mk\tEMBERBSD-CROSS-MK.CONF\n'
+                  'file\tpkgsrc/defaults.mk.conf\tEMBERBSD-DEFAULTS-MK.CONF\n'
+                  'file\tprofiles/native.mk\tEMBERBSD-NATIVE-TOOLS.MK\n'
+                  'patch\tpatches/cross.patch\n'
+                  'file\tpatches/unrelated\tcategory/unrelated/file\n')
+        self.assertEqual(selected, prepared_source_current.exported_input_identity(self.root, destinations, self.git))
+        self.write(self.root / 'patches/cross.patch', patch.replace('DISTNAME=unrelated', 'DISTNAME=other2'))
+        self.assertEqual(selected, prepared_source_current.exported_input_identity(self.root, destinations, self.git))
+        self.write(self.root / 'patches/cross.patch', patch.replace('wrapper patched', 'wrapper changed'))
+        self.assertNotEqual(selected['mk/cwrappers.mk'],
+                            prepared_source_current.exported_input_identity(self.root, destinations, self.git)['mk/cwrappers.mk'])
+        self.write(self.root / 'profiles/cross.mk', 'changed config\n')
+        changed = prepared_source_current.exported_input_identity(self.root, destinations, self.git)
+        self.assertNotEqual(selected['EMBERBSD-CROSS-MK.CONF'], changed['EMBERBSD-CROSS-MK.CONF'])
+        self.assertEqual(selected['mk/buildlink3/bsd.buildlink3.mk'], changed['mk/buildlink3/bsd.buildlink3.mk'])
 
     def test_whole_blob_hashes_are_batched(self):
         self.write(self.root / 'patches/a.patch', 'diff --git a/a b/a\n')
