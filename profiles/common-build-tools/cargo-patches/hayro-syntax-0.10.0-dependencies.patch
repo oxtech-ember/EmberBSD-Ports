@@ -504,12 +504,13 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          // Broken encoders can refer to data before the start, which should read as zeros.
 -        let decoded = inflate(data, false)
 -            .or_else(|_| inflate(data, true))
+-            .unwrap_or_else(|partial| partial);
+-        predictor::apply(decoded, params)
 +        // One extra byte distinguishes a complete stream from a truncated prefix.
 +        let cap = max_output.saturating_add(1);
 +        let decoded = inflate(data, false, cap, control)
 +            .or_else(|_| inflate(data, true, cap, control))
-             .unwrap_or_else(|partial| partial);
--        predictor::apply(decoded, params)
++            .ok()?;
 +        if decoded.len() > max_output || control.is_some_and(|c| !c.check()) {
 +            return None;
 +        }
@@ -539,6 +540,20 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
  
              let (total_in, total_out) = (inflate.total_in(), inflate.total_out());
              let result = inflate.decompress(data, &mut out[written..], InflateFlush::Finish);
+@@ -52,11 +62,11 @@
+ 
+             match result {
+                 Ok(Status::Ok | Status::BufError) if consumed != 0 || produced != 0 => {}
+-                Ok(_) => {
++                Ok(Status::StreamEnd) => {
+                     out.truncate(written);
+                     return Ok(out);
+                 }
+-                Err(_) => {
++                _ => {
+                     out.truncate(written);
+                     return Err(out);
+                 }
 @@ -65,7 +75,7 @@
      }
  
@@ -561,6 +576,15 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
  
              let (status, consumed, produced) = decompress(
                  &mut decompressor,
+@@ -96,7 +110,7 @@
+                 out.drain(..start);
+ 
+                 return match status {
+-                    TINFLStatus::Done | TINFLStatus::FailedCannotMakeProgress => Ok(out),
++                    TINFLStatus::Done => Ok(out),
+                     _ => Err(out),
+                 };
+             }
 @@ -112,14 +126,18 @@
      use alloc::vec;
      use alloc::vec::Vec;
@@ -779,6 +803,57 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
  pub use filter::*;
  pub use pdf::*;
 +pub use cancel::Cancellation;
+--- a/src/object/dict.rs
++++ b/src/object/dict.rs
+@@ -133,7 +133,7 @@
+         if offsets.len() <= MAX_UNSORTED_LEN {
+             offsets
+                 .iter()
+-                .find(|(name, _)| name.as_ref() == key)
++                .rfind(|(name, _)| name.as_ref() == key)
+                 .map(|(_, offset)| *offset)
+         } else {
+             let idx = offsets
+@@ -238,6 +238,8 @@
+     )?;
+ 
+     if offsets.len() > MAX_UNSORTED_LEN {
++        // The last occurrence wins in both dictionary representations.
++        offsets.reverse();
+         offsets.sort_by(|(a, _), (b, _)| a.as_ref().cmp(b.as_ref()));
+         offsets.dedup_by(|(a, _), (b, _)| a.as_ref() == b.as_ref());
+     }
+@@ -1004,6 +1006,19 @@
+     }
+ 
+     #[test]
++    fn last_key_wins_in_both_dictionary_sizes() {
++        for count in [0, 20] {
++            let mut data = String::from("<< /Show true");
++            for i in 0..count {
++                data.push_str(&format!(" /Item{i} 42"));
++            }
++            data.push_str(" /Show false >>");
++            let dict = dict_impl(data.as_bytes()).unwrap();
++            assert_eq!(dict.get::<bool>(b"Show"), Some(false));
++        }
++    }
++
++    #[test]
+     fn empty_dict_1() {
+         let dict_data = b"<<>>";
+         let dict = dict_impl(dict_data).unwrap();
+--- a/src/object/mod.rs
++++ b/src/object/mod.rs
+@@ -15,7 +15,7 @@
+ use crate::reader::{Readable, ReaderContext, ReaderExt, Skippable};
+ use core::fmt::{Debug, Display, Formatter};
+ 
+-const MAX_OBJECT_NESTING_DEPTH: usize = 512;
++const MAX_OBJECT_NESTING_DEPTH: usize = 64;
+ 
+ mod bool;
+ mod date;
 --- a/src/object/stream.rs
 +++ b/src/object/stream.rs
 @@ -156,8 +156,17 @@
@@ -799,16 +874,20 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          if self.filters().iter().any(|filter| {
              matches!(
                  filter,
-@@ -170,7 +179,7 @@
+@@ -170,7 +179,11 @@
              return Err(DecodeFailure::ImageDecode);
          }
  
 -        self.decoded()
++        // A stream that explicitly declares zero bytes contains no operators.
++        if self.dict.get::<u32>(b"Length") == Some(0) && self.raw_data().is_empty() {
++            return Ok(Cow::Borrowed(&[]));
++        }
 +        self.decoded_within(max_bytes)
      }
  
      /// Return the decoded data of the stream, with image metadata if available.
-@@ -178,6 +187,10 @@
+@@ -178,6 +191,10 @@
          &self,
          image_params: &ImageDecodeParams,
      ) -> Result<FilterResult<'a>, DecodeFailure> {
@@ -819,14 +898,15 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          if matches!(
              self.dict.get::<Object<'_>>(F),
              Some(Object::String(_) | Object::Dict(_))
-@@ -187,8 +200,18 @@
+@@ -187,8 +204,19 @@
  
          let data = self.raw_data();
          let filters_and_params = self.filters_and_params();
 +        let limits = self.dict.ctx().xref().decode_limits();
 +        let pixels = u64::from(image_params.width).saturating_mul(u64::from(image_params.height));
-+        let image_stream = filters_and_params.filters.iter().any(|f| matches!(f, Filter::DctDecode | Filter::JpxDecode | Filter::Jbig2Decode | Filter::CcittFaxDecode));
-+        if image_stream && image_params.width != 0 && image_params.height != 0 && pixels > limits.max_image_pixels() {
++        // Dimensions identify the image even when the stream uses a general filter.
++        let image_stream = image_params.width != 0 && image_params.height != 0;
++        if image_stream && pixels > limits.max_image_pixels() {
 +            return Err(DecodeFailure::ImageDecode);
 +        }
  
@@ -838,16 +918,25 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
  
          for (i, (filter, params)) in filters_and_params
              .filters
-@@ -200,11 +223,25 @@
+@@ -200,11 +228,34 @@
                  continue;
              }
  
-+            let output_limit = if i + 1 == filters_and_params.filters.len() && image_stream && image_params.width != 0 && image_params.height != 0 {
++            let output_limit = if i + 1 == filters_and_params.filters.len() && image_stream {
 +                let sample_bytes = u64::from(image_params.width)
 +                    .saturating_mul(u64::from(image_params.num_components.unwrap_or(4)))
 +                    .saturating_mul(u64::from(image_params.bpc.unwrap_or(8))).div_ceil(8)
 +                    .saturating_mul(u64::from(image_params.height));
-+                usize::try_from(sample_bytes.saturating_mul(2).min(limits.max_decoded_image())).unwrap_or(max_decoded_stream)
++                // General filters can carry row padding or additional samples. Keep the
++                // ordinary stream allowance for those, subject to the image cap.
++                let mut allowance = sample_bytes.saturating_mul(2);
++                match filter {
++                    // A JPEG frame may have more components than its PDF dictionary.
++                    Filter::DctDecode => allowance = allowance.max(pixels.saturating_mul(4)),
++                    Filter::JpxDecode | Filter::Jbig2Decode | Filter::CcittFaxDecode => {}
++                    _ => allowance = allowance.max(max_decoded_stream as u64),
++                }
++                usize::try_from(allowance.min(limits.max_decoded_image())).unwrap_or(max_decoded_stream)
 +            } else { max_decoded_stream };
              let new = filter.apply(
                  current.as_ref().map(|c| c.data.as_ref()).unwrap_or(&data),
@@ -902,7 +991,19 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      page_streams: OnceLock<Option<Box<[u8]>>>,
      resources: Resources<'a>,
      ctx: ReaderContext<'a>,
-@@ -221,6 +227,12 @@
+@@ -201,7 +207,10 @@
+             return None;
+         }
+ 
+-        let media_box = dict.get::<Rect>(MEDIA_BOX).or(ctx.media_box).unwrap_or(A4);
++        let media_box = dict.get::<Rect>(MEDIA_BOX).or(ctx.media_box)
++            .filter(|area| !(area.width() as f32).is_nearly_zero()
++                && !(area.height() as f32).is_nearly_zero())
++            .unwrap_or(LETTER);
+ 
+         let crop_box = dict
+             .get::<Rect>(CROP_BOX)
+@@ -221,6 +230,12 @@
              _ => Rotation::None,
          };
  
@@ -915,7 +1016,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          let resources = Resources::new(
              dict.get::<Dict<'a>>(RESOURCES)
                  .unwrap_or_else(|| ctx.resources.clone()),
-@@ -231,6 +243,7 @@
+@@ -231,6 +246,7 @@
              media_box,
              crop_box,
              rotation,
@@ -923,7 +1024,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
              page_streams: OnceLock::new(),
              resources,
              ctx: reader_ctx.clone(),
-@@ -244,35 +257,40 @@
+@@ -244,35 +260,40 @@
          Some(iter)
      }
  
@@ -991,7 +1092,23 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      }
  
      /// Get the resources of the page.
-@@ -326,7 +344,7 @@
+@@ -300,13 +321,13 @@
+         self.crop_box().intersect(self.media_box())
+     }
+ 
+-    /// Return the dimensions of the intersected crop box, or A4 for zero-area pages.
++    /// Return the dimensions of the intersected crop box, or US Letter for zero-area pages.
+     pub fn base_dimensions(&self) -> (f32, f32) {
+         let crop_box = self.intersected_crop_box();
+ 
+         if (crop_box.width() as f32).is_nearly_zero() || (crop_box.height() as f32).is_nearly_zero()
+         {
+-            (A4.width() as f32, A4.height() as f32)
++            (LETTER.width() as f32, LETTER.height() as f32)
+         } else {
+             (
+                 crop_box.width().max(1.0) as f32,
+@@ -326,7 +347,7 @@
              core::mem::swap(&mut base_width, &mut base_height);
          }
  
@@ -1000,7 +1117,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      }
  
      /// Return an untyped iterator over the operators of the page's content stream.
-@@ -348,11 +366,15 @@
+@@ -348,11 +369,15 @@
      pub fn typed_operations(&self) -> TypedIter<'_> {
          TypedIter::from_untyped(self.operations())
      }
@@ -1016,7 +1133,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          let (width, height) = self.render_dimensions();
  
          let horizontal_t = Transform::ROTATE_CW_90 * Transform::translate((0.0, -width as f64));
-@@ -386,15 +408,21 @@
+@@ -386,15 +411,21 @@
              Transform::IDENTITY
          };
  
@@ -1041,7 +1158,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      /// The raw dictionary of external graphics states.
      pub ext_g_states: Dict<'a>,
      /// The raw dictionary of fonts.
-@@ -412,6 +440,26 @@
+@@ -412,6 +443,26 @@
  }
  
  impl<'a> Resources<'a> {
@@ -1068,7 +1185,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      /// Create a new `Resources` object.
      pub fn new(resources: Dict<'a>) -> Self {
          let ext_g_states = resources.get::<Dict<'_>>(EXT_G_STATE).unwrap_or_default();
-@@ -423,6 +471,7 @@
+@@ -423,6 +474,7 @@
          let properties = resources.get::<Dict<'_>>(PROPERTIES).unwrap_or_default();
  
          Self {
@@ -1076,7 +1193,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
              ext_g_states,
              fonts,
              color_spaces,
-@@ -433,34 +482,39 @@
+@@ -433,39 +485,47 @@
          }
      }
  
@@ -1122,7 +1239,15 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      }
  }
  
-@@ -519,3 +573,46 @@
+ const POINTS_PER_INCH: f64 = 72.0;
+ const POINTS_PER_MM: f64 = 1.0 / (10.0 * 2.54) * POINTS_PER_INCH;
++
++/// The default page size for a missing or empty media box, in PDF points.
++pub const LETTER: Rect = Rect { x0: 0.0, y0: 0.0, x1: 612.0, y1: 792.0 };
+ 
+ /// The dimension of an A4 page.
+ pub const A4: Rect = Rect {
+@@ -519,3 +579,46 @@
          }
      }
  }

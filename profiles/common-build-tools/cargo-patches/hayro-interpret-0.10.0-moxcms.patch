@@ -59,7 +59,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      number_components: usize,
      is_srgb: bool,
      is_lab: bool,
-@@ -27,6 +28,7 @@
+@@ -27,16 +28,22 @@
  }
  
  impl ICCProfile {
@@ -67,18 +67,27 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
      pub(super) fn new(profile: &[u8], number_components: usize) -> Option<Self> {
          let src_profile = ColorProfile::new_from_slice(profile).ok()?;
  
-@@ -36,7 +38,9 @@
-             .get(52..56)
-             .map(|device_model| device_model == SRGB_MARKER)
-             .unwrap_or(false);
+         const SRGB_MARKER: &[u8] = b"sRGB";
+ 
+-        let is_srgb = profile
+-            .get(52..56)
+-            .map(|device_model| device_model == SRGB_MARKER)
+-            .unwrap_or(false);
 -        Self::new_from_src_profile(src_profile, is_srgb, number_components)
++        // Compact ICC Profiles sRGB v2 uses a different device model. Recognize
++        // the profile ID so the PDF/X exporter can round-trip sRGB samples.
++        const SRGB_V2_ID: [u8; 16] =
++            0x93b234a90eb0228a98fd9aafa367899bu128.to_be_bytes();
++        let is_srgb = number_components == 3
++            && (profile.get(52..56) == Some(SRGB_MARKER)
++                || profile.get(84..100) == Some(&SRGB_V2_ID));
 +        let mut result = Self::new_from_src_profile(src_profile, is_srgb, number_components)?;
 +        Arc::get_mut(&mut result.0)?.digest = Some(crate::util::hash128(profile));
 +        Some(result)
      }
  
      pub(super) fn new_from_src_profile(
-@@ -94,6 +98,7 @@
+@@ -94,6 +101,7 @@
          };
  
          Some(Self(Arc::new(ICCColorRepr {
@@ -1646,6 +1655,20 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
 +        EditDevice::end_annotations(self);
 +    }
 +}
+--- a/src/font/mod.rs
++++ b/src/font/mod.rs
+@@ -100,6 +100,11 @@
+ }
+ 
+ impl<'a> Type3Glyph<'a> {
++    /// Match the source font and glyph independently of the rendering state.
++    pub fn source_key(&self) -> u128 {
++        self.glyph.source_key()
++    }
++
+     /// Draw the type3 glyph to the given device.
+     pub fn interpret(
+         &self,
 --- a/src/function/mod.rs
 +++ b/src/function/mod.rs
 @@ -232,7 +232,8 @@
@@ -1971,7 +1994,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          match op {
              TypedInstruction::SaveState(_) => context.save_state(),
              TypedInstruction::StrokeColorDeviceRgb(s) => {
-@@ -586,7 +684,11 @@
+@@ -586,13 +684,19 @@
                  if let Some(x_object) = resources.get_x_object(x.0).and_then(|s| {
                      XObject::new(
                          &s,
@@ -1984,7 +2007,15 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
                          &warning_sink,
                          &cache,
                          transfer_function.clone(),
-@@ -601,7 +703,11 @@
+                     )
+                 }) {
+                     x_object.draw(resources, context, device);
++                    // Form operators can change the last state sent to the device.
++                    overprint = None;
+                 }
+             }
+             TypedInstruction::InlineImage(i) => {
+@@ -601,7 +705,11 @@
                  let cache = context.interpreter_cache.object_cache.clone();
                  if let Some(x_object) = ImageXObject::new(
                      i.0,
@@ -1997,7 +2028,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
                      &warning_sink,
                      &cache,
                      transfer_function,
-@@ -672,3 +778,37 @@
+@@ -672,3 +780,37 @@
          context.restore_state(device);
      }
  }
@@ -2035,6 +2066,78 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
 +            | b"RichMedia"
 +    )
 +}
+--- a/src/interpret/stack.rs
++++ b/src/interpret/stack.rs
+@@ -42,11 +42,13 @@
+     text: u16,
+     compositing: u16,
+     clips: u32,
++    saved_bytes: usize,
+ }
+ 
+ pub(crate) struct StateStack<'a> {
+     frames: Vec<Frame>,
+-    // TODO: Return an error instead once interpretation is fallible.
++    // Consecutive skipped saves usually share the same clip depth.
++    skipped: Vec<(usize, usize)>,
+     overflow: usize,
+     ctm: Group<Affine>,
+     stroke: Group<PaintState<'a>>,
+@@ -82,7 +84,9 @@
+                 text: 0,
+                 compositing: 0,
+                 clips: 0,
++                saved_bytes: 0,
+             }],
++            skipped: Vec::new(),
+             overflow: 0,
+             ctm: Group::new(state.ctm),
+             stroke: Group::new(state.stroke),
+@@ -119,19 +123,32 @@
+     }
+ 
+     pub(crate) fn save(&mut self) {
+-        if self.frames.len() > u16::MAX as usize {
++        // Bound the logical state, including shared clip and dash data. The editing
++        // scan must agree with the renderer about which saves restore the paint.
++        const MAX_STATES: usize = 4096;
++        const MAX_BYTES: usize = 64 << 20;
++        let bytes = self.top().saved_bytes
++            .saturating_add(size_of::<State<'_>>())
++            .saturating_add(self.stroke_props().dash_array.len().saturating_mul(size_of::<f32>()))
++            .saturating_add(self.text().clip_paths.elements().len().saturating_mul(size_of::<kurbo::PathEl>()))
++            .saturating_add(self.clips.len().saturating_mul(size_of::<ClipType>()));
++        if self.overflow != 0 || self.frames.len() >= MAX_STATES || bytes > MAX_BYTES {
++            if self.skipped.last().is_none_or(|&(depth, _)| depth != self.clips.len()) {
++                self.skipped.push((self.clips.len(), self.overflow));
++            }
+             self.overflow += 1;
+             return;
+         }
+ 
+         let mut frame = *self.top();
+         frame.clips = self.clips.len() as u32;
++        frame.saved_bytes = bytes;
+         self.frames.push(frame);
+     }
+ 
+     pub(crate) fn restore_target_clips(&self) -> Option<usize> {
+         if self.overflow > 0 {
+-            return Some(self.clips.len());
++            return self.skipped.last().map(|&(clips, _)| clips);
+         }
+ 
+         (self.frames.len() > 1).then(|| self.top().clips as usize)
+@@ -140,6 +157,9 @@
+     pub(crate) fn restore(&mut self) {
+         if self.overflow > 0 {
+             self.overflow -= 1;
++            if self.skipped.last().is_some_and(|&(_, start)| start == self.overflow) {
++                self.skipped.pop();
++            }
+             return;
+         }
+ 
 --- a/src/interpret/state.rs
 +++ b/src/interpret/state.rs
 @@ -250,6 +250,9 @@
@@ -2347,6 +2450,19 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
              self.matrix.cache_key(),
              self.opacity.to_bits(),
          ))
+@@ -159,6 +160,12 @@
+ }
+ 
+ impl<'a> TilingPattern<'a> {
++    /// Identify the source stream independently of the placement and paint.
++    pub fn source_key(&self) -> u128 {
++        self.cache_key
++    }
++
++
+     pub(crate) fn new(
+         stream: Stream<'a>,
+         ctx: &Context<'a>,
 --- a/src/types.rs
 +++ b/src/types.rs
 @@ -347,3 +347,45 @@
@@ -2397,7 +2513,21 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
 +}
 --- a/src/x_object/decode/image.rs
 +++ b/src/x_object/decode/image.rs
-@@ -49,7 +49,7 @@
+@@ -45,11 +45,21 @@
+     fn decode(mut self) -> Option<DecodedImage> {
+         let mut image = self.decode_image()?;
+         let alpha = self.decode_alpha(&mut image);
++        // Never place an opaque copy if a required mask failed to decode.
++        if alpha.is_none() {
++            let dict = self.obj.stream.dict();
++            if dict.get::<Stream<'_>>(SMASK).is_some()
++                || dict.get::<Stream<'_>>(MASK).is_some()
++                || dict.get::<hayro_syntax::object::Array<'_>>(MASK).is_some()
++            {
++                return None;
++            }
++        }
+ 
          Some(DecodedImage { image, alpha })
      }
  
@@ -2406,7 +2536,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          let num_components = self.ctx.color_space.num_components() as usize;
  
          // To prevent a panic when calling the `chunks` method.
-@@ -86,7 +86,7 @@
+@@ -86,7 +96,7 @@
              None
          };
  
@@ -2415,7 +2545,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
              fix_image_length(
                  self.ctx.decoded.data.to_mut(),
                  self.ctx.width,
-@@ -127,6 +127,30 @@
+@@ -127,6 +137,30 @@
              components
          };
  
@@ -2446,10 +2576,11 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          if self
              .obj
              .transfer_function
-@@ -192,6 +216,10 @@
+@@ -191,7 +225,10 @@
+             return Some(alpha);
          }
  
-         // Drop an invalid alpha channel so the image itself still renders (PDFJS-19611).
+-        // Drop an invalid alpha channel so the image itself still renders (PDFJS-19611).
 +        self.alpha_plane()
 +    }
 +
@@ -2457,7 +2588,19 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          let dict = self.obj.stream.dict();
  
          if let Some(1) = dict.get::<u8>(SMASK_IN_DATA) {
-@@ -308,3 +336,62 @@
+@@ -248,6 +285,11 @@
+     fn decode_color_key_mask(&self) -> Option<LumaData> {
+         let color_key_mask = self.color_key_mask.as_deref()?;
+         let num_components = self.ctx.color_space.num_components() as usize;
++        if color_key_mask.len() != 2 * num_components
++            || color_key_mask.chunks_exact(2).any(|range| range[0] > range[1])
++        {
++            return None;
++        }
+         let components = unpack_samples(
+             &self.ctx.decoded.data,
+             self.ctx.width,
+@@ -308,3 +350,62 @@
          }
      }
  }

@@ -26,13 +26,64 @@
      }
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -355,6 +355,24 @@
+@@ -123,7 +123,7 @@
+ 
+ /// A PDF font.
+ #[derive(Clone, Debug)]
+-pub struct Font<'a>(FontType<'a>);
++pub struct Font<'a>(FontType<'a>, u128);
+ 
+ impl<'a> Font<'a> {
+     /// Map a character code to a glyph.
+@@ -147,7 +147,7 @@
+             }
+         };
+ 
+-        FontGlyph::Outline(OutlineGlyph::new(font, glyph, char_code))
++        FontGlyph::Outline(OutlineGlyph::new(font, glyph, char_code, self.1))
+     }
+ 
+     /// Return the horizontal scale factor that fits a glyph to its expected width.
+@@ -210,13 +210,13 @@
+             _ => return None,
+         };
+ 
+-        Some(Self(f_type))
++        Some(Self(f_type, dict.cache_key()))
+     }
+ 
+     fn new_standard(standard_font: StandardFont, loader: &ProgramLoader<'_>) -> Option<Self> {
+         let font = Type1Font::new_standard(standard_font, loader)?;
+ 
+-        Some(Self(FontType::Type1(Rc::new(font))))
++        Some(Self(FontType::Type1(Rc::new(font)), hash128(&standard_font)))
+     }
+ }
+ 
+@@ -311,6 +311,7 @@
+ /// A glyph defined by an outline.
+ #[derive(Clone, Debug)]
+ pub struct OutlineGlyph {
++    font_key: u128,
+     id: GlyphId,
+     program: FontProgram,
+     hidden: bool,
+@@ -355,6 +356,33 @@
          self.font.font_data()
      }
  
-+    /// Key the font data and the collection face together.
++    /// Return the width adjustment in the outline transform.
++    pub fn outline_stretch(&self) -> f64 {
++        match &self.font {
++            OutlineFont::Type1(font) => font.glyph_stretch(self.id, self.char_code.as_u8()),
++            OutlineFont::TrueType(font) => font.glyph_stretch(self.id, self.char_code.as_u8()),
++            OutlineFont::Type0(font) => font.glyph_stretch(self.id, self.char_code),
++        }
++    }
++
++    /// Identify the source dictionary, including its encoding and Unicode map.
 +    pub fn font_cache_key(&self) -> u128 {
-+        self.program.content_hash()
++        self.font_key
 +    }
 +
 +    /// Return true for a vertical CID writing mode.
@@ -51,6 +102,17 @@
      /// Get the glyph ID within the font.
      pub fn glyph_id(&self) -> GlyphId {
          self.id
+@@ -370,8 +398,9 @@
+         self.font.glyph_advance_width(self.char_code)
+     }
+ 
+-    fn new(font: OutlineFont, id: GlyphId, char_code: CharCode) -> Self {
++    fn new(font: OutlineFont, id: GlyphId, char_code: CharCode, font_key: u128) -> Self {
+         Self {
++            font_key,
+             id,
+             program: font.program(),
+             hidden: id == GlyphId::NOTDEF && font.hides_notdef(),
 --- a/src/outline.rs
 +++ b/src/outline.rs
 @@ -9,6 +9,10 @@
@@ -109,3 +171,23 @@
      hash: u128,
      data: FontData,
      font: Font,
+--- a/src/type3.rs
++++ b/src/type3.rs
+@@ -47,6 +47,17 @@
+     /// Get the advance width for this glyph, scaled to [`UNITS_PER_EM`].
+     pub fn advance_width(&self) -> f32 {
+         self.font.glyph_width(self.char_code)
++    }
++
++    /// Identify the encoded procedure even if the font has no glyph program for it.
++    pub fn source_key(&self) -> u128 {
++        if self.program().is_some() {
++            return self.cache_key();
++        }
++        let name = u8::try_from(self.char_code)
++            .ok()
++            .and_then(|code| self.font.code_to_ps_name(code));
++        hash128(&(self.font.cache_key(), name))
+     }
+ 
+     /// Return the cache key of the glyph.

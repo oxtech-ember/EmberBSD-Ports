@@ -1033,7 +1033,7 @@
       },
       "src/color/icc.rs": {
         "before": "8842ccd6cee1a8811206042e7d6403360906a69ef90f41835a8bac50e5a0663b",
-        "after": "fdeaae28e6d03dbee2ba0f5c0088bc8344487543cd6b1fdf557eba1aa0771e87"
+        "after": "ee3afe13828515865d049d008b7d4ba31633224f741facaa1400849153513137"
       },
       "src/color/indexed.rs": {
         "before": "397279ece85f373c07813ed6165b680cfaab6c05f976f0b79f3a275cfd3f8a3c",
@@ -1063,6 +1063,10 @@
         "before": null,
         "after": "64351be488ff45bfe193cb1c93684c9baf3d1134ac4d9a2032070c43df16169f"
       },
+      "src/font/mod.rs": {
+        "before": "df34244b337f427027d713dc7bdc8fd19f8078b0d7fd29859460290bae200bb4",
+        "after": "3ff739198574c1420d76fba2c3aeeaa2f1979b18010829cef143261460a1f2d2"
+      },
       "src/function/mod.rs": {
         "before": "d43b0e11ee0c82a095d062d0d1bd2ae9d54044e12a74b0b27ab6d553e207c01e",
         "after": "07a7404559b3a9903cc2776117019cdec27c65993750284896500edffc256831"
@@ -1077,7 +1081,11 @@
       },
       "src/interpret/mod.rs": {
         "before": "e03e18338ec84749bcba700a31f4b5b62bd5008404f30479dacc1a842e969f6c",
-        "after": "63c97be69261e82896bac21c3dec0efb3f232746479a2a246c427d80b98009c9"
+        "after": "bd1ac0370efb084c7de70b22c2ed76c36dc88910abc6dd1e6be7cfa03967ca45"
+      },
+      "src/interpret/stack.rs": {
+        "before": "89c074d37f0b0296757b71970606d6e31e6bebf54dbe9ca374d9d936dc0b5a01",
+        "after": "41e173c6eec6afcaff25897ccf6556528f187e508fcd4d353abff12042b057b3"
       },
       "src/interpret/state.rs": {
         "before": "314bdfbade1a764aaa43879710c8223c4bbc28c940655683bb398d0183d57b16",
@@ -1097,7 +1105,7 @@
       },
       "src/pattern.rs": {
         "before": "008a7217a5b234d735d96ff74a2b6f381b38a53e941e17df3746a5a7c2b80573",
-        "after": "40dff5e5eb6b9592fd90f76212516f2abd0642f121d46e3dd82b0451908d296a"
+        "after": "a380ed72f73094c5bf2e2088bfe108b1b64a67841cde36593690553814e65abe"
       },
       "src/types.rs": {
         "before": "a7623a7282fcf6b3dcfe6b5fe60581b8d0f36f31dca48676637bac582b1892f2",
@@ -1105,7 +1113,7 @@
       },
       "src/x_object/decode/image.rs": {
         "before": "6998161da4a224c8fa284e20d0f8be1d0a3aa8f2525b5b878a8874e35657da29",
-        "after": "119c1f899cb47f0727d62d1a7d02092a047a0715208c4b6031297cd663c6c605"
+        "after": "db86fe5b953dbd6f32de4d4d9a8ce62694c2ae72dbcb62b94bdfc90d289c1244"
       },
       "src/x_object/decode/mod.rs": {
         "before": "c3b02a04161ec2ff0b461254d41930827e5aa4d74bc58c4f5c20638f1588c97f",
@@ -2230,7 +2238,7 @@
       },
       "src/filter/lzw_flate.rs": {
         "before": "e342f0e5dc5a39d1dbdb250232fc1ed2b0f98782791a88b46f3fd20635669d5f",
-        "after": "5ec9d70e9b2a6980c60e6a51240137123e12508414384398c593d751fbd9165d"
+        "after": "2978da161437958d713f8edcfffcc28ae9525d951c7f6ad8230c9caa230368aa"
       },
       "src/filter/mod.rs": {
         "before": "bd9ff9e3908808e648b9d3b6f08498ab9d857b1fae3219c0b07d6f940e037d7f",
@@ -2244,13 +2252,21 @@
         "before": "d44dbbacae47a56804688eaf5f272cfed6179d760e765d03a71ea1e4a76c281c",
         "after": "1d6cf70cec0dd05a43478a9c7ce107ebe950e1166d727f281edf2e8ca6167f89"
       },
+      "src/object/dict.rs": {
+        "before": "3ea3279b69bfcaa3a050738a8f43de5a558eda44970a872233b88e4098ccdd83",
+        "after": "dd8b5a7ce1ee82dcd8752a0de83e7e9a7b3d173a03298bb02fe6b7c642cb027f"
+      },
+      "src/object/mod.rs": {
+        "before": "2c77af83af066d642ea293f39e317fbc8ef1e84e16f37e8a6277cb1d8ee5e791",
+        "after": "d2ace13c24fe4d8b770aa750d30546ad04d8a8751dd0596854fe7a3434bbfc23"
+      },
       "src/object/stream.rs": {
         "before": "d6cde42a8460cb7d0d755cb121624d041c682c360121a3b0de31c59d1e69d445",
-        "after": "ebf9350db1a4a870e805a6c73c3bd5aa3ddd600a3846783d83f02d814396b1d4"
+        "after": "4aa2dae84329f2cd4747c92d51060725e12d76fee09c0b86d3b0ee8247208ac0"
       },
       "src/page.rs": {
         "before": "c5000816adc88dcf9caa6af35cf26c015ec4037d807ffd044cefcf13666edd86",
-        "after": "ad26e6e5199c885dbd2f8c2e875b45722c0d8630c1a53eff07919eee633fc84b"
+        "after": "dec6f70ed5908d82ab0b75248423d710a49f01d9cc14178e6260105a4792d90a"
       },
       "src/pdf.rs": {
         "before": "ea491013792b873f22aee0f445ece354efb94c13013ef8329017d9ef2ba0797b",
@@ -2444,7 +2460,7 @@
       },
       "src/lib.rs": {
         "before": "dee760f20ebb1d9cf3e1fa1250e2f3acde472eb60597b611ddab0cffead17506",
-        "after": "fd9b175d6318f7d36c8b5244c4300f9eea71a783e2c346c733bb396b8ed88c10"
+        "after": "e6afa313d8e124485af4404d63142c6ffdcfd433d337b07e3e738d7cf968e59c"
       },
       "src/outline.rs": {
         "before": "9620cb5e81ea9698c3ad398e40f12e701240a906160f1ab49509c92d0638602d",
@@ -2453,6 +2469,10 @@
       "src/program/mod.rs": {
         "before": "dcef216ab1d0b271ba6f57dc90e64e6c84dfdc023030db5fd6b27918737a0b55",
         "after": "7152e9c5678afbbddd9e9ff0ca7aeb852c3bdbad2c752a52bf844b35ee9a5eef"
+      },
+      "src/type3.rs": {
+        "before": "69d5bbb07f3cf0aca92d1701ad17a99750f9cc54f29d692e72972d23feaceac5",
+        "after": "7fc768a86bc9bd57d5a8c3787b926f536c32573faef7c920ae2071520b05bd41"
       }
     },
     "patch": "hayro-font-0.6.0-dependencies.patch"
@@ -3339,7 +3359,7 @@
       },
       "src/lib.rs": {
         "before": "53ff66343c3f76e199c5886399d6f2a73c882611b8da2939584fab8f22811fdd",
-        "after": "0b21c4099e4f87208827af03a8177a04e959e5b2c43ada86b99901fd8f7192e0"
+        "after": "ccf84d36f547ab12482d00d30cc9b4b0c5507cb61bb7e946d6710401030c874a"
       },
       "src/paint.rs": {
         "before": "5242dbd5f1aa2a3035584a05301a22822eabfad72095e3b2e1044f25ffb44d04",

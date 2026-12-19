@@ -87,7 +87,7 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
          }
      }
  }
-@@ -418,3 +423,146 @@
+@@ -418,3 +423,260 @@
  
      peniko::BlendMode::new(mix, Compose::SrcOver)
  }
@@ -192,9 +192,12 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
 +
 +#[cfg(test)]
 +mod separation_tests {
-+    use crate::{RenderCache, Viewport, PixmapSettings, render_region};
++    use crate::hayro_interpret::{
++        InterpreterSettings,
++        color::{Ink, Plate},
++    };
 +    use crate::hayro_syntax::Pdf;
-+    use crate::hayro_interpret::{InterpreterSettings, color::{Ink, Plate}};
++    use crate::{PixmapSettings, RenderCache, Viewport, render_region};
 +    use std::io::Write;
 +
 +    fn sample(content: &str) -> Pdf {
@@ -209,29 +212,140 @@ Keep the upstream Apache-2.0 OR MIT terms for the Hayro source.
 +            offsets.push(data.len());
 +            writeln!(data, "{} 0 obj\n{}\nendobj",idx+1,object).unwrap();
 +        }
-+        let start=data.len();
-+        writeln!(data,"xref\n0 5\n0000000000 65535 f ").unwrap();
-+        for offset in offsets { writeln!(data,"{offset:010} 00000 n ").unwrap(); }
-+        writeln!(data,"trailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n{start}\n%%EOF").unwrap();
++        let start = data.len();
++        writeln!(data, "xref\n0 5\n0000000000 65535 f ").unwrap();
++        for offset in offsets {
++            writeln!(data, "{offset:010} 00000 n ").unwrap();
++        }
++        writeln!(
++            data,
++            "trailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n{start}\n%%EOF"
++        )
++        .unwrap();
 +        Pdf::new(data).unwrap()
 +    }
 +
 +    #[test]
 +    fn separations_share_a_cache_without_mixing_inks() {
-+        let doc=sample("1 0 0 0 k 0 0 16 16 re f /GS1 gs 0 1 0 0 k 8 0 8 16 re f");
-+        let cache=RenderCache::new();
-+        let vp=Viewport{ size:[16,16],offset:[0.0;2],pixmap:PixmapSettings {
-+            x_scale:1.0,y_scale:1.0,bg_color:crate::vello_cpu::color::AlphaColor::from_rgba8(255,255,255,255),
-+        },color_replacement:None,max_coverage:Some(1024*1024)};
-+        for (ink,overprint,expected) in [
-+            (Ink::Cyan,true,[0,0]),(Ink::Cyan,false,[0,255]),
-+            (Ink::Magenta,true,[255,0]),(Ink::Black,false,[255,255]),
++        let doc = sample("1 0 0 0 k 0 0 16 16 re f /GS1 gs 0 1 0 0 k 8 0 8 16 re f");
++        let cache = RenderCache::new();
++        let vp = Viewport {
++            size: [16, 16],
++            offset: [0.0; 2],
++            pixmap: PixmapSettings {
++                x_scale: 1.0,
++                y_scale: 1.0,
++                bg_color: crate::vello_cpu::color::AlphaColor::from_rgba8(255, 255, 255, 255),
++            },
++            color_replacement: None,
++            max_coverage: Some(1024 * 1024),
++        };
++        for (ink, overprint, expected) in [
++            (Ink::Cyan, true, [0, 0]),
++            (Ink::Cyan, false, [0, 255]),
++            (Ink::Magenta, true, [255, 0]),
++            (Ink::Black, false, [255, 255]),
 +        ] {
-+            let options=InterpreterSettings {plate:Some(Plate{ink,overprint,spots_as_process:false,simulation:None}),..Default::default()};
-+            let mut buffer=vec![0;16*16*4];
-+            render_region(&doc.pages()[0],&cache,&options,&vp,&mut buffer).unwrap();
-+            assert_eq!([buffer[(8*16+4)*4],buffer[(8*16+12)*4]],expected);
++            let options = InterpreterSettings {
++                plate: Some(Plate {
++                    ink,
++                    overprint,
++                    spots_as_process: false,
++                    simulation: None,
++                }),
++                ..Default::default()
++            };
++            let mut buffer = vec![0; 16 * 16 * 4];
++            render_region(&doc.pages()[0], &cache, &options, &vp, &mut buffer).unwrap();
++            assert_eq!(
++                [buffer[(8 * 16 + 4) * 4], buffer[(8 * 16 + 12) * 4]],
++                expected
++            );
 +        }
++    }
++
++    #[test]
++    fn crop_and_repaint_with_one_cache() {
++        let doc = sample("0 0 0 rg 0 0 8 16 re f");
++        let cache = RenderCache::new();
++        let mut vp = Viewport {
++            size: [8, 8],
++            offset: [0.0; 2],
++            pixmap: PixmapSettings {
++                x_scale: 1.0,
++                y_scale: 1.0,
++                bg_color: crate::vello_cpu::color::AlphaColor::from_rgba8(255, 255, 255, 255),
++            },
++            color_replacement: Some(crate::ColorReplacement {
++                text: [224, 32, 16],
++                background: [255, 255, 255],
++                only_black: true,
++                line_art: true,
++            }),
++            max_coverage: Some(1024 * 1024),
++        };
++        let options = InterpreterSettings::default();
++        let mut buffer = vec![0; 8 * 8 * 4];
++        for (x, color) in [(0., [224, 32, 16, 255]), (8., [255; 4])] {
++            vp.offset = [x, 4.];
++            render_region(&doc.pages()[0], &cache, &options, &vp, &mut buffer).unwrap();
++            assert!(
++                buffer.chunks_exact(4).all(|p| p == color),
++                "{:?}",
++                &buffer[..4]
++            );
++        }
++        vp.offset = [0., 0.];
++        vp.color_replacement = None;
++        render_region(&doc.pages()[0], &cache, &options, &vp, &mut buffer).unwrap();
++        assert_eq!(&buffer[..4], &[0, 0, 0, 255]);
++        assert!(render_region(&doc.pages()[0], &cache, &options, &vp, &mut buffer[..20]).is_none());
++    }
++
++    #[test]
++    fn cancelled_and_bounded_render() {
++        use std::sync::{
++            Arc,
++            atomic::{AtomicBool, Ordering},
++        };
++        let doc = sample("0 0 0 rg 0 0 m 8 16 l 16 0 l h f");
++        let cache = RenderCache::new();
++        let mut vp = Viewport {
++            size: [16, 16],
++            offset: [0.; 2],
++            pixmap: PixmapSettings {
++                x_scale: 1.0,
++                y_scale: 1.0,
++                bg_color: crate::vello_cpu::color::AlphaColor::from_rgba8(255, 255, 255, 255),
++            },
++            color_replacement: None,
++            max_coverage: None,
++        };
++        let signal = Arc::new(AtomicBool::new(true));
++        let warning = Arc::new(AtomicBool::new(false));
++        let flagged = warning.clone();
++        let options = InterpreterSettings {
++            cancelled: Some(signal.clone()),
++            warning_sink: Arc::new(move |w| {
++                if matches!(
++                    w,
++                    crate::hayro_interpret::InterpreterWarning::ContentTruncated
++                ) {
++                    flagged.store(true, Ordering::Relaxed)
++                }
++            }),
++            ..Default::default()
++        };
++        let mut buf = vec![0; 16 * 16 * 4];
++        render_region(&doc.pages()[0], &cache, &options, &vp, &mut buf).unwrap();
++        assert!(buf.iter().all(|p| *p == 255));
++        signal.store(false, Ordering::Relaxed);
++        render_region(&doc.pages()[0], &cache, &options, &vp, &mut buf).unwrap();
++        assert!(buf.iter().any(|p| *p == 0));
++        vp.max_coverage = Some(0);
++        warning.store(false, Ordering::Relaxed);
++        render_region(&doc.pages()[0], &cache, &options, &vp, &mut buf).unwrap();
++        assert!(warning.load(Ordering::Relaxed));
 +    }
 +}
 --- a/src/paint.rs

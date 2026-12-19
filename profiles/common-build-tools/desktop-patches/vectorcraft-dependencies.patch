@@ -55,8 +55,12 @@ Use the shared Rust dependencies and the current desktop interfaces.
  use craft::pdf::syntax::page::Page;
 --- crates/pdf/src/import/builder.rs
 +++ crates/pdf/src/import/builder.rs
-@@ -1069,7 +1069,7 @@
-         let scope = crate::import_scan::ImageScope::Pattern(t.cache_key());
+@@ -1066,10 +1066,10 @@
+         // A swatch is shared with uses outside an alpha mask, and pattern paints keep their
+         // colours there: its images are read as they are.
+         let white = std::mem::take(&mut self.white_images);
+-        let scope = crate::import_scan::ImageScope::Pattern(t.cache_key());
++        let scope = crate::import_scan::ImageScope::Pattern(t.source_key());
          let art = self.nested(Rect::ZERO, BlendMode::Normal, Some(scope), |b| {
              // A cell whose content can't be decoded is empty.
 -            let _ = t.interpret(b, Affine::IDENTITY, stroke);
@@ -64,6 +68,29 @@ Use the shared Rust dependencies and the current desktop interfaces.
          });
          self.white_images = white;
          let art = art?;
+@@ -1424,7 +1424,7 @@
+         if self.text_as != TextAs::Text || self.nested > 0 || self.actual.textless() {
+             return false;
+         }
+-        let t3_key = craft::pdf::interpret::CacheKey::cache_key(t3);
++        let t3_key = t3.source_key();
+         let Some(&(font_key, has_to_unicode)) = self.scan.type3_cache_map.get(&t3_key) else {
+             return false;
+         };
+@@ -1516,6 +1516,13 @@
+         if self.text_as != TextAs::Text || self.nested > 0 || self.actual.textless() {
+             return false;
+         }
++        // Editable text uses the PDF advance. Only outlines need the width correction.
++        let stretch = o.outline_stretch();
++        let m = if stretch.is_finite() && stretch > 0.0 {
++            m * Affine::scale_non_uniform(stretch.recip(), 1.0)
++        } else {
++            m
++        };
+         let authored = self.actual.active();
+         let key = o.font_cache_key();
+         let glyph = o.glyph_id().to_u32();
 --- crates/pdf/src/import/cid.rs
 +++ crates/pdf/src/import/cid.rs
 @@ -1,5 +1,5 @@
@@ -102,6 +129,25 @@ Use the shared Rust dependencies and the current desktop interfaces.
      fn set_soft_mask(&mut self, mask: Option<SoftMask<'a>>) {
          let spec = mask.map(|m| self.soft_mask(&m));
          let same = match (&spec, &self.mask) {
+@@ -245,7 +245,7 @@
+                 }
+                 self.flush_glyphs();
+                 self.flush_text();
+-                let cache_key = craft::pdf::interpret::CacheKey::cache_key(t3.as_ref());
++                let cache_key = t3.source_key();
+                 let scope = Some(ImageScope::Type3(cache_key));
+                 let art = self.nested(self.page, self.blend, scope, |b| {
+                     t3.interpret(b, transform, glyph_transform, paint);
+@@ -289,6 +289,9 @@
+                 // Named spaces can differ between resource scopes. Ambiguous scopes are decoded
+                 // by the interpreter, which has the current resources. An absent scan entry
+                 // (as in nested readings) keeps the dictionary space and normal cache handling.
++                if crate::import_image::incomplete_indexed_space(cs) {
++                    return;
++                }
+                 let ambiguous = matches!(resolved, Some(None));
+                 let key = resolved_space
+                     .as_ref()
 --- crates/pdf/src/import/entry.rs
 +++ crates/pdf/src/import/entry.rs
 @@ -779,7 +779,7 @@
@@ -163,6 +209,25 @@ Use the shared Rust dependencies and the current desktop interfaces.
      fn set_soft_mask(&mut self, _: Option<SoftMask<'p>>) {}
      fn set_blend_mode(&mut self, _: BlendMode) {}
      fn draw_path(&mut self, _: &BezPath, _: Affine, _: &Paint<'p>, _: &PathDrawMode) {}
+@@ -617,7 +617,7 @@
+     fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'p>>, _: BlendMode) {}
+     fn draw_glyph(&mut self, glyph: &Glyph<'p>, _: Affine, _: Affine, _: &Paint<'p>, _: &GlyphDrawMode) {
+         self.0.push(match glyph {
+-            Glyph::Type3(glyph) => Some(glyph.cache_key()),
++            Glyph::Type3(glyph) => Some(glyph.source_key()),
+             Glyph::Outline(_) => None,
+         });
+     }
+@@ -2128,8 +2128,7 @@
+         let space = name.as_ref().and_then(|name| res.get_color_space(name));
+         let original = st.dict().get::<Object<'_>>(b"ColorSpace").or_else(|| st.dict().get::<Object<'_>>(b"CS"));
+         let cs = space.as_ref().or(original.as_ref());
+-        self.out.incomplete_indexed_images |=
+-            crate::import_image::is_indexed(cs) && matches!(cs, Some(Object::Array(a)) if a.iter::<Object<'_>>().take(4).count() < 4);
++        self.out.incomplete_indexed_images |= crate::import_image::incomplete_indexed_space(cs);
+         if name.is_some() {
+             self.out
+                 .image_spaces
 --- crates/pdf/src/import_shading.rs
 +++ crates/pdf/src/import_shading.rs
 @@ -35,11 +35,17 @@
@@ -249,15 +314,15 @@ Use the shared Rust dependencies and the current desktop interfaces.
 -                let colors = [0, 1, 2, 3].map(|i| mesh_color(p.colors.get(i).map_or(&[][..], |c| c.as_slice()), function.as_ref(), sp, colors, inks));
 -                out.extend(p.control_points.map(|q| m * q).first_chunk::<12>().and_then(|cp| GradientMesh::coons(cp, colors)));
 +                let cp = [
-+                    p.control_points[0][0], p.control_points[1][0], p.control_points[2][0], p.control_points[3][0],
-+                    p.control_points[3][1], p.control_points[3][2], p.control_points[3][3], p.control_points[2][3],
-+                    p.control_points[1][3], p.control_points[0][3], p.control_points[0][2], p.control_points[0][1],
++                    p.control_points[0][0], p.control_points[0][1], p.control_points[0][2], p.control_points[0][3],
++                    p.control_points[1][3], p.control_points[2][3], p.control_points[3][3], p.control_points[3][2],
++                    p.control_points[3][1], p.control_points[3][0], p.control_points[2][0], p.control_points[1][0],
 +                ].map(|q| m * q);
 +                let colors = [
 +                    mesh_color(p.colors[0][0].as_slice(), function.as_ref(), sp, colors, inks),
-+                    mesh_color(p.colors[1][0].as_slice(), function.as_ref(), sp, colors, inks),
-+                    mesh_color(p.colors[1][1].as_slice(), function.as_ref(), sp, colors, inks),
 +                    mesh_color(p.colors[0][1].as_slice(), function.as_ref(), sp, colors, inks),
++                    mesh_color(p.colors[1][1].as_slice(), function.as_ref(), sp, colors, inks),
++                    mesh_color(p.colors[1][0].as_slice(), function.as_ref(), sp, colors, inks),
 +                ];
 +                out.extend(GradientMesh::coons(&cp, colors));
              }
@@ -272,3 +337,212 @@ Use the shared Rust dependencies and the current desktop interfaces.
                  out.extend(GradientMesh::triangle(v));
              }
          }
+--- crates/pdf/src/tests/cmykimages.rs
++++ crates/pdf/src/tests/cmykimages.rs
+@@ -1376,7 +1376,7 @@
+             }
+             let cs: i32 = cs.trim_start().split(' ').next().unwrap().parse().unwrap();
+             let space = text.split(&format!("\n{cs} 0 obj\n")).nth(1).unwrap();
+-            let stream: i32 = space.strip_prefix("[/ICCBased ").unwrap().split(' ').next().unwrap().parse().unwrap();
++            let stream: u32 = space.strip_prefix("[/ICCBased ").unwrap().split(' ').next().unwrap().parse().unwrap();
+             let profile = file.xref().get::<Stream<'_>>(craft::pdf::syntax::object::ObjectIdentifier::new(stream, 0)).unwrap();
+             Some(profile.decoded().unwrap().into_owned())
+         })
+--- crates/pdf/src/tests/output.rs
++++ crates/pdf/src/tests/output.rs
+@@ -73,7 +73,7 @@
+     let text = String::from_utf8_lossy(pdf);
+     let mut out = vec![];
+     for (at, _) in text.match_indices("[/ICCBased ") {
+-        let n: i32 = text[at + 11..].split(' ').next().unwrap().parse().unwrap();
++        let n: u32 = text[at + 11..].split(' ').next().unwrap().parse().unwrap();
+         let s = file.xref().get::<Stream<'_>>(ObjectIdentifier::new(n, 0)).unwrap();
+         let entry = (s.dict().get::<i32>(b"N").unwrap(), s.decoded().unwrap().into_owned());
+         if !out.contains(&entry) {
+@@ -422,7 +422,7 @@
+     let group = text.split("/Group<<").nth(1).unwrap();
+     let cs: i32 = group.split("/CS ").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+     let space = text.split(&format!("\n{cs} 0 obj\n")).nth(1).unwrap();
+-    let stream: i32 = space.strip_prefix("[/ICCBased ").unwrap().split(' ').next().unwrap().parse().unwrap();
++    let stream: u32 = space.strip_prefix("[/ICCBased ").unwrap().split(' ').next().unwrap().parse().unwrap();
+     let file = Pdf::new(Arc::new(r.bytes.clone())).unwrap();
+     assert_eq!(file.xref().get::<Stream<'_>>(ObjectIdentifier::new(stream, 0)).unwrap().dict().get::<i32>(b"N"), Some(4), "{group}");
+ }
+@@ -577,7 +577,7 @@
+ /// The streams of `bytes` that hold an ICC profile (`acsp` at offset 36), decoded.
+ fn icc_streams(bytes: &[u8]) -> Vec<Vec<u8>> {
+     let file = Pdf::new(Arc::new(bytes.to_vec())).unwrap();
+-    let count = crate::patch::Xref::read(bytes).unwrap().count() as i32;
++    let count = u32::try_from(crate::patch::Xref::read(bytes).unwrap().count()).unwrap();
+     (1..count)
+         .filter_map(|n| file.xref().get::<Stream<'_>>(ObjectIdentifier::new(n, 0)))
+         .map(|s| s.decoded().unwrap().into_owned())
+--- crates/pdf/src/tests/text_placement.rs
++++ crates/pdf/src/tests/text_placement.rs
+@@ -639,7 +639,7 @@
+     let refs: Vec<&str> = objs.iter().map(String::as_str).collect();
+     let bytes = pdf_with(&[PdfPage::new(100.0, 100.0, "")], &refs, None);
+     let pdf = Pdf::new(Arc::new(bytes)).unwrap();
+-    let font = |k: usize| pdf.xref().get::<Dict<'_>>(ObjectIdentifier::new((n + k) as i32, 0)).unwrap();
++    let font = |k: usize| pdf.xref().get::<Dict<'_>>(ObjectIdentifier::new(u32::try_from(n + k).unwrap(), 0)).unwrap();
+     let mapped = crate::import_scan::vertical_metrics(&font(2), true).expect("vertical");
+     for (gid, want) in [(5, 222.0), (6, 300.0), (7, 200.0), (9, 250.0), (8, 333.0), (100, 450.0)] {
+         assert_eq!(mapped.centre(gid), want, "glyph {gid}");
+--- crates/pdf/src/import_image.rs
++++ crates/pdf/src/import_image.rs
+@@ -103,6 +103,11 @@
+     matches!(cs, Some(Object::Array(a)) if a.flex_iter().next::<Name<'_>>().is_some_and(|n| matches!(n.as_ref(), b"Indexed" | b"I")))
+ }
+ 
++/// The palette is required even if the decoder can supply fallback pixels.
++pub(crate) fn incomplete_indexed_space(cs: Option<&Object<'_>>) -> bool {
++    is_indexed(cs) && matches!(cs, Some(Object::Array(a)) if a.iter::<Object<'_>>().take(4).count() < 4)
++}
++
+ /// The image's color space when it is Indexed. `None` for any other space, for an Indexed space
+ /// without a base or with numeric `hival` and no lookup table, and for an Indexed image that an
+ /// image codec decodes (JPEG, JPEG 2000, JBIG2, CCITT): the interpreter reads it.
+--- crates/pdf/src/images.rs
++++ crates/pdf/src/images.rs
+@@ -1278,6 +1278,17 @@
+     {
+         return Recoded { warning: color_rule.instead, ..keep };
+     }
++    if jpeg && convert.is_some() && !oversize {
++        // A decoder can synthesize missing Huffman tables. Do not use guessed
++        // pixels to change the color model of an abbreviated JPEG.
++        for (marker, _) in jpeg_segments(bytes) {
++            match marker {
++                0xc4 | 0xcc => break,
++                0xda => return Recoded { unconverted: false, ..keep },
++                _ => {}
++            }
++        }
++    }
+     let budget = ImageBudget::new();
+     let input = Raster {
+         dims: source_dims,
+@@ -1737,7 +1748,7 @@
+ /// coefficient for each component of every pixel, with sides rounded up to 32 (the largest MCU).
+ /// `None` when that overflows.
+ fn jpeg_decoder_bytes(bytes: &[u8], (w, h): (u32, u32), channels: u8) -> Option<u64> {
+-    let copy = u64::try_from(bytes.len()).ok()?.checked_add(jpeg_metadata_bytes(bytes))?.checked_add(jpeg_row_bytes(bytes, w)?)?;
++    let copy = u64::try_from(bytes.len()).ok()?.checked_add(jpeg_metadata_bytes(bytes)?)?.checked_add(jpeg_row_bytes(bytes, w)?)?;
+     let Some(components) = coefficient_components(bytes) else { return Some(copy) };
+     let pad = |n: u32| u64::from(n).div_ceil(32) * 32;
+     let coefficients = (pad(w) * pad(h)).checked_mul(2 * u64::from(components.max(channels)))?;
+@@ -1771,7 +1782,7 @@
+ 
+ /// The bytes of the metadata segments of JPEG `bytes` the decoder copies while it reads the headers
+ /// and the markers between scans. Other segments are skipped without a copy.
+-fn jpeg_metadata_bytes(bytes: &[u8]) -> u64 {
++fn jpeg_metadata_bytes(bytes: &[u8]) -> Option<u64> {
+     /// The marker and first bytes of each kind of segment it copies, and whether it keeps every
+     /// one of them, rather than the last.
+     const COPIED: [(u8, &[u8], bool); 7] = [
+@@ -1786,7 +1797,16 @@
+     /// An entry in a list of the decoder's, whose old and new allocations are live while it grows.
+     const ENTRY: u64 = 256;
+     let mut held = [(0u64, 0u64); COPIED.len()];
++    // Do not let a tolerant decoder turn a truncated later scan into a complete image.
++    // With no initial scan, the decoder reports a header error before it
++    // allocates pixels. Keep that error distinct from a budget refusal.
++    let mut in_scans = false;
+     for (marker, data) in jpeg_segments_inner(bytes, true) {
++        in_scans |= marker == 0xda;
++        if marker == 0xd9 {
++            in_scans = false;
++            break;
++        }
+         let kind = COPIED.iter().position(|(m, prefix, _)| *m == marker && data.starts_with(prefix));
+         if let Some((total, longest)) = kind.and_then(|k| held.get_mut(k)) {
+             let len = data.len() as u64 + ENTRY;
+@@ -1801,7 +1821,7 @@
+         (true, _) => total,
+         (false, _) => total.min(longest * 2),
+     };
+-    held.iter().zip(&COPIED).map(bytes).sum()
++    (!in_scans).then(|| held.iter().zip(&COPIED).map(bytes).sum())
+ }
+ 
+ /// The frame component count when the decoder needs whole-image coefficient buffers:
+@@ -1849,7 +1869,8 @@
+         rest = rest.get(at + 1..)?;
+         let marker = *rest.first()?;
+         if marker == 0xd9 {
+-            return None;
++            rest = &[];
++            return through_scans.then_some((marker, &[][..]));
+         }
+         let len = usize::from(u16::from_be_bytes(rest.get(1..3)?.try_into().ok()?));
+         if len < 2 {
+--- crates/pdf/src/tests/colorize.rs
++++ crates/pdf/src/tests/colorize.rs
+@@ -2226,11 +2226,13 @@
+             let report = import_with_report(&bytes, &ImportOptions { layers: false, ..ImportOptions::default() }).unwrap();
+             let images = image_blobs(&report.document);
+             assert_eq!(images.len(), usize::from(visible), "{attachment} /{listed} /{view} /{event} /{category}");
+-            // The pinned interpreter does not resolve named color spaces on image XObjects
+-            // for ink decoding. The scan can still identify and report the loss of those plates.
++            // The current interpreter resolves named image spaces. Retain the plates
++            // for visible marked content and forms. A direct /OC image uses its alternate.
++            let separated = visible && attachment != "image";
++            assert_eq!(images.iter().any(|(blob, _)| blob.is_separated()), separated, "{attachment}");
+             assert_eq!(
+                 report.warnings.iter().filter(|warning| warning.contains("mixed DeviceN")).count(),
+-                usize::from(visible),
++                usize::from(visible && !separated),
+                 "{attachment} /{listed} /{view} /{event} /{category}: {:?}",
+                 report.warnings,
+             );
+--- crates/pdf/src/tests/jpegimages.rs
++++ crates/pdf/src/tests/jpegimages.rs
+@@ -509,3 +509,14 @@
+     assert_eq!(got.len(), 5);
+     assert!(got.iter().all(|(b, _)| b.mime == "image/png"), "{:?}", got.iter().map(|(b, _)| &b.mime).collect::<Vec<_>>());
+ }
++
++#[test]
++fn an_invalid_color_key_mask_does_not_leave_an_opaque_image() {
++    for ranges in ["0 0", "255 0 0 0 0 0", "0 0 0 0 /Bad 0"] {
++        let dict = format!("/Width 2 /Height 2 /ColorSpace /DeviceRGB /Mask [{ranges}]");
++        let pdf = pdf_with_images(&[(dict, jpeg(2, 2, 3))], &[]);
++        let report = import_with_report(&pdf, &ImportOptions::default()).unwrap();
++        assert!(images(&report.document).is_empty(), "{ranges}");
++        assert!(!report.warnings.is_empty(), "{ranges}");
++    }
++}
+--- crates/color/src/cms.rs
++++ crates/color/src/cms.rs
+@@ -1197,6 +1197,9 @@
+         let (CmykSpace::Icc(source), CmykSpace::Icc(dest)) = (&self.cmyk, &dest.cmyk) else {
+             return None;
+         };
++        if !source.has_cmyk_tables(dest, intent) {
++            return None;
++        }
+         let convert = |inks: [f32; 4]| source.to_same_model_of(dest, &inks, intent, self.settings.bpc)?.try_into().ok();
+         let data = CmykLut::samples().map(convert).collect::<Option<_>>()?;
+         Some(CmykLut { data })
+--- crates/color/src/cms/icc.rs
++++ crates/color/src/cms/icc.rs
+@@ -203,6 +203,19 @@
+             ProfileKind::Cmyk => 4,
+             ProfileKind::Gray => 1,
+             ProfileKind::Rgb => 3,
++        }
++    }
++
++    // A CMYK ink conversion must not fall back to perceptual tables.
++    pub(super) fn has_cmyk_tables(&self, dest: &Self, intent: Intent) -> bool {
++        let source = &self.profile;
++        let target = &dest.profile;
++        match intent {
++            Intent::Perceptual => source.lut_a_to_b_perceptual.is_some() && target.lut_b_to_a_perceptual.is_some(),
++            Intent::Saturation => source.lut_a_to_b_saturation.is_some() && target.lut_b_to_a_saturation.is_some(),
++            Intent::RelativeColorimetric | Intent::AbsoluteColorimetric => {
++                source.lut_a_to_b_colorimetric.is_some() && target.lut_b_to_a_colorimetric.is_some()
++            }
+         }
+     }
+ 
