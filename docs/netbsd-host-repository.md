@@ -55,11 +55,22 @@ devel/cmake@native cmake-4.2.0 <64 hex digits>
 ```
 
 A row that ends with `native` means that the package is installed but no
-archive was found. The publisher refuses it. Only a root that the run builds or
-replaces gets a checksum. A root that is already current in the native prefix
-is not built again and gets no row in a new `STATE`. To obtain receipts for
-such roots, build them in a native prefix that does not hold them, or after a
-version or `PKGREVISION` change.
+archive was found. The publisher refuses it. A root that the run builds or
+replaces gets a checksum.
+
+A root that is already current in the native prefix is not built again. If
+its archive is in `PACKAGES-native/All`, `build` compares it with the
+installed package. The file lists from `pkg_info -f` must be equal, including
+the `PKGNAME` (so version and `PKGREVISION`) and the MD5 sum of each file. If
+they are equal, `build` writes an `archive-current` result: a row with the
+archive SHA256 in `STATE/done` and `STATE/packaged`, and a line in
+`STATE/reuse`. If they differ, or the archive is missing, the root gets no row.
+This check does not prove that the archive came from the current recipe or
+inputs. It does not compare the build metadata, the file modes or the files
+on disk (use `pkg_admin check` for those), and it does not look at a newer
+installed version. Only the exact `PKGNAME` of the recipe qualifies. For
+a root that needs a rebuild, change its version or `PKGREVISION`, or build it
+in a native prefix that does not hold it.
 
 ## Publish
 

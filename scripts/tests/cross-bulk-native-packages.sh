@@ -25,15 +25,25 @@ WRAP
 # pkg_info -K DB -e PATTERN prints the installed name, as pkgsrc does.
 cat > "$out/pkg_info" <<WRAP
 #!/bin/sh
-db= pattern=
+db= pattern= list=
 while [ "\$#" -gt 0 ]; do
     case "\$1" in
         -K) db=\$2; shift 2 ;;
         -e) pattern=\$2; shift 2 ;;
+        -f) list=\$2; shift 2 ;;
         *) shift ;;
     esac
 done
 [ -n "\$db" ] || exit 1
+# pkg_info -f prints a header line and the packing list of an archive file or
+# of an installed package. This fixture keeps the list in the file itself.
+if [ -n "\$list" ]; then
+    if [ -f "\$list" ]; then file=\$list; else file=\$db/\$list; fi
+    [ -f "\$file" ] || exit 1
+    echo "Information for \$list:"
+    cat "\$file"
+    exit 0
+fi
 for installed in "\$db"/*; do
     [ -f "\$installed" ] || continue
     name=\${installed##*/}
@@ -133,5 +143,32 @@ for action in build selected-build; do
         grep -qxF "${native_name#*:}@native ${native_name%%:*} $digest" "$state/done" ||
             fail "$action did not record the native archive checksum of ${native_name#*:}@native"
     done
+done
+# A current native tool that the run does not rebuild gets a receipt only when
+# its archive is the installed package. The fixture archive lists "native".
+for case_name in match differs missing; do
+    state=$out/$case_name-state
+    mkdir "$state"
+    printf '%s\n' 't/dep@native t/dep@native' > "$state/edges"
+    printf '%s\n' t/dep@native > "$state/order"
+    echo native > "$out/packages-native/All/dep-1.0.tgz"
+    echo native > "$out/native-db/dep-1.0"
+    [ "$case_name" != differs ] || echo other > "$out/native-db/dep-1.0"
+    [ "$case_name" != missing ] || rm "$out/packages-native/All/dep-1.0.tgz"
+    : > "$out/calls"
+    BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
+        MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
+        sh "$ports/scripts/cross-bulk.sh" build "$state/order" "$state" > "$out/$case_name.log" 2>&1 ||
+        fail "$case_name: $(cat "$out/$case_name.log")"
+    ! grep -Eq ' (package|install|replace|package-install)( |$)' "$out/calls" ||
+        fail "$case_name rebuilt a current native package"
+    if [ "$case_name" = match ]; then
+        digest=$(shasum -a 256 "$out/packages-native/All/dep-1.0.tgz" | cut -d ' ' -f 1)
+        grep -qxF "t/dep@native dep-1.0 $digest" "$state/done" || fail 'current native archive has no receipt in done'
+        grep -qxF "t/dep@native dep-1.0 $digest" "$state/packaged" || fail 'current native archive has no receipt in packaged'
+    else
+        ! grep -q '^t/dep@native ' "$state/done" || fail "$case_name: a receipt was written without a matching archive"
+        ! grep -q '^t/dep@native ' "$state/packaged" || fail "$case_name: a packaged row was written without a matching archive"
+    fi
 done
 echo 'PASS: both commands separate native and target archives. Only selected-build installs the leaves.'

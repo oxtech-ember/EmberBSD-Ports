@@ -2203,6 +2203,29 @@ refresh_installed_native_tools()
     verified=$(refresh_native_tools "$@") && [ "$verified" = "$native" ]
 }
 
+# Print the SHA256 of the archive $4 when it is the installed native package
+# $3. The archive and the installed package must list the same files with
+# the same MD5 sums under the same PKGNAME, so version and PKGREVISION match.
+# Any other case, including a missing archive, prints nothing and fails.
+native_archive_receipt()
+(
+    set -f
+    [ -f "$4" ] || return 1
+    nar_installed=$($native_pkg_info -e "$3" 2> /dev/null) || return 1
+    [ "$nar_installed" = "$3" ] || return 1
+    nar_archive=$(LC_ALL=C $native_pkg_info -f "$4" 2> /dev/null | sed 1d) || return 1
+    nar_database=$(LC_ALL=C $native_pkg_info -f "$3" 2> /dev/null | sed 1d) || return 1
+    [ -n "$nar_archive" ] && [ "$nar_archive" = "$nar_database" ] || {
+        echo "Native archive differs from the installed package: $4" >&2
+        return 1
+    }
+    nar_digest=$("$host_python" -B -E -S "$receipt_tool" "$1" "$2" "$3" "$4") || return 1
+    nar_digest=${nar_digest%% *}
+    case "$nar_digest" in ''|*[!0123456789abcdef]*) return 1 ;; esac
+    [ "${#nar_digest}" -eq 64 ] || return 1
+    printf '%s\n' "$nar_digest"
+)
+
 build_native()
 {
     unset CROSS_BULK_PKG_ADD_JOB
@@ -2252,7 +2275,13 @@ build_native()
     fi
     if [ "${stage_local:-no}" != yes ]; then
         if native_current "$base" "$name" "$nnode"; then
-            result "$key" "done $nnode"
+            # A current tool that this run does not rebuild gets a receipt
+            # only if its archive in PACKAGES-native is the installed package.
+            if native_sha=$(native_archive_receipt "$run/$key" "$nnode" "$name" "$native_file" 2>> "$state/logs/$key.log"); then
+                result "$key" "archive-current $nnode $name $native_sha"
+            else
+                result "$key" "done $nnode"
+            fi
             return 0
         else
             case $? in 1) ;; *) result "$key" "failed $nnode native-pkgdb"; return 0 ;; esac
