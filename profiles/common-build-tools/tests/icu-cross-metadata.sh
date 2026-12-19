@@ -38,7 +38,9 @@ done > "$work/rewritten.sha256"
     ember-icu-cross-metadata > "$work/repeat.log" 2>&1
 shasum -a 256 -c "$work/rewritten.sha256" > "$work/idempotent.log"
 "$bmake" -C "$pkgsrc/textproc/icu" MAKECONF="$conf" show-icu-cross-tools > "$work/native-tools.txt"
-test -s "$work/native-tools.txt"
+for tool in icupkg pkgdata; do
+    grep -q "/$tool$" "$work/native-tools.txt"
+done
 for mode in yes no; do
     env USE_CROSS_COMPILE="$mode" "$bmake" -C "$pkgsrc/textproc/icu" \
         MAKECONF="$conf" show-vars \
@@ -51,6 +53,8 @@ done
 "$bmake" -C "$pkgsrc/textproc/icu" MAKECONF="$conf" \
     ICU_CROSS_DIR="$work/cross-tools" ICU_CROSS_COOKIE="$work/cross-tools/.cookie" \
     icu-cross-tools > "$work/cross-tools.log" 2>&1
+test -x "$work/cross-tools/bin/icupkg"
+test -x "$work/cross-tools/bin/pkgdata"
 grep -qx "CROSS_ICU_VERSION=$version" "$work/cross-tools/config/icucross.mk"
 grep -Fq 'CURR_FULL_DIR?=$(shell pwd | sed ' "$work/cross-tools/config/icucross.inc"
 mkdir "$work/cross path"

@@ -133,6 +133,7 @@ PKG_FAIL_REASON+= "ICU cross packages require EMBERBSD_SDK_SOURCE and EMBERBSD_C
 # Host tools must match the ICU release; target-only metadata revisions
 # do not change its data format or require rebuilding identical host tools.
 _ICU_HOST_PATTERN=	icu-${PKGVERSION_NOREV}{,nb[0-9]*}
+_ICU_HOST_DEVEL_PATTERN=	icu-devel-${PKGVERSION_NOREV}{,nb[0-9]*}
 # A staged replacement package can supply the matching native generators while
 # the previous ICU remains installed. Normal builds use the installed package.
 .if defined(ICU_STAGED_HOST_PREFIX)
@@ -186,8 +187,13 @@ icu-staged-tools-verify: .PHONY
 ICU_CROSS_TOOLS= ${FIND} ${ICU_STAGED_HOST_PREFIX:Q}/bin ${ICU_STAGED_HOST_PREFIX:Q}/sbin \
 	-maxdepth 1 \( -type f -o -type l \) -print
 .else
-ICU_CROSS_TOOLS=	\
-	${HOST_PKG_INFO} -qL ${_ICU_HOST_PATTERN:Q} \
+# A NetBSD host can use the split SDK packages. In that case the
+# matching development package owns the data generators.
+ICU_CROSS_TOOLS= \
+	{ ${HOST_PKG_INFO} -qL ${_ICU_HOST_PATTERN:Q}; \
+	if ${HOST_PKG_INFO} -qe ${_ICU_HOST_DEVEL_PATTERN:Q}; then \
+		${HOST_PKG_INFO} -qL ${_ICU_HOST_DEVEL_PATTERN:Q}; \
+	fi; } \
 	| ${GREP} -e '^'${TOOLBASE}/bin -e '^'${TOOLBASE}/sbin
 .endif
 
@@ -216,6 +222,9 @@ ${ICU_CROSS_COOKIE}:
 	| while read f; do \
 		${LN} -sfn "$$f" bin/; \
 	done
+.  for tool in icupkg pkgdata
+	${RUN}${TEST} -x ${ICU_CROSS_DIR}/bin/${tool}
+.  endfor
 	${RUN} {							\
 		${ECHO} CROSS_ICU_VERSION=${PKGVERSION_NOREV};		\
 		${ECHO} TOOLEXEEXT=;					\
