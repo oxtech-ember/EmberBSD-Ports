@@ -9,7 +9,7 @@ mkdir "$2"
 work=$(CDPATH= cd -- "$2" && pwd)
 recipe=$tree/databases/tdb
 get() { "$BMAKE" -C "$recipe" -V "\${$1}"; }
-[ "$(get PKGNAME)" = tdb-1.4.15nb8 ]
+[ "$(get PKGNAME)" = tdb-1.4.16 ]
 source=$(get WRKSRC)
 stage=$(get DESTDIR)$(get PREFIX)
 config=$source/bin/c4che/default_cache.py
@@ -17,7 +17,8 @@ host=$(get TOOLBASE)
 sysroot=$(get CROSS_DESTDIR)
 get CONFIGURE_ENV > "$work/configure-env.txt"
 grep -F "PYTHONPATH=$(get WRKDIR)/.pysite:$sysroot$(get LOCALBASE)/$(get PYLIB)" "$work/configure-env.txt" >/dev/null
-grep -F "'$host/bin/python$(get PYVERSSUFFIX)', '$sysroot$(get PYTHONBIN)-config'" "$config" >/dev/null
+target_config=$sysroot$(get LOCALBASE)/$(get PYLIB)/config-$(get PYVERSSUFFIX)/python-config.py
+grep -F "PYTHON_CONFIG = ['$(get TOOL_PYTHONBIN)', '$target_config']" "$config" >/dev/null
 grep -F "XSLTPROC = ['$host/bin/xsltproc']" "$config" >/dev/null
 grep -F "XSLTPROC_MANPAGES = '1'" "$config" >/dev/null
 grep -F "pyext_PATTERN = '%s.so'" "$config" >/dev/null
@@ -26,7 +27,7 @@ if grep -E 'DARWIN|MacOSX|apple|ldl' "$work/python-target-flags.txt"; then exit 
 if grep -F "$host" "$work/python-target-flags.txt"; then exit 1; fi
 native=$("$BMAKE" -C "$recipe" USE_CROSS_COMPILE=no -V '${CONFIGURE_ARGS}')
 case "$native" in *--cross-compile*|*--cross-execute*) exit 1 ;; esac
-sed -e '/^@/d' -e "s,\${PYSITELIB},$(get PYSITELIB),g" -e "s,\${PKGVERSION},$(get PKGVERSION_NOREV),g" "$recipe/PLIST" > "$work/package-files.txt"
+sed '/^@/d' "$(get PLIST)" > "$work/package-files.txt"
 while read -r file; do [ -e "$stage/$file" ]; done < "$work/package-files.txt"
 # The default build replays stored answers and never asks a target.
 case "$(get CONFIGURE_ARGS)" in *--cross-execute*) exit 1 ;; *--cross-answers=*) ;; *) exit 1 ;; esac
