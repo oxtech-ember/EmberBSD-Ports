@@ -22,6 +22,8 @@ const manifest = JSON.parse(await readFile(join(input, 'package.json')));
 assert.equal(manifest.name, 'betaflight-app');
 const dist = join(input, 'src/dist');
 assert.ok((await readFile(join(dist, 'index.html'), 'utf8')).includes('<script'));
+const receiver = join(dist, 'components/tabs/receiver-msp/receiver_msp.html');
+assert.ok((await readFile(receiver, 'utf8')).includes('<script'));
 const stage = await mkdtemp(join(work, '.asar-stage-'));
 const app = join(stage, 'app'), verified = join(stage, 'verified');
 const candidate = join(stage, 'app.asar');

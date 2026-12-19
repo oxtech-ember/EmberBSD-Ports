@@ -16,7 +16,11 @@ installs the same dependencies offline, runs Vite and packages the output
 with the local Electron shell. The helper extracts the ASAR and compares
 each file with its input before it publishes the build output.
 
-Run the shell tests with the selected native Node.js:
+The shell permits a second window only for the bundled Receiver MSP page.
+This page receives channel data from the main application. Both windows
+use the Electron sandbox and have no Node.js integration.
+
+Run the shell tests with the selected native Node.js.
 
 ```sh
 "$EMBERBSD_HOST_PREFIX/bin/node" tests/serial.cjs

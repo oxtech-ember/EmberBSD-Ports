@@ -4,7 +4,7 @@ const path = require("path");
 const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, dialog, protocol, session, shell } = require("electron");
 const { installSerialSelection } = require("./serial.cjs");
-const { appFilePath, isAllowedExternalURL } = require("./app-paths.cjs");
+const { appFilePath, isAllowedExternalURL, isReceiverWindow } = require("./app-paths.cjs");
 
 const DIST = path.join(__dirname, "dist");
 const SCHEME = "bfapp";
@@ -36,8 +36,18 @@ function createWindow() {
       spellcheck: false,
     },
   });
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedExternalURL(url)) shell.openExternal(url);
+  win.webContents.on("did-create-window", (child) => {
+    child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    child.webContents.on("will-navigate", (event) => event.preventDefault());
+  });
+  win.webContents.setWindowOpenHandler((details) => {
+    // ReceiverTab passes the channel callback to this same-origin window.
+    if (isReceiverWindow(details) && win.webContents.getURL().split("#")[0] === "bfapp://./index.html") {
+      return { action: "allow", overrideBrowserWindowOptions: {
+        parent: win, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
+      } };
+    }
+    if (isAllowedExternalURL(details.url)) shell.openExternal(details.url);
     return { action: "deny" };
   });
   win.loadURL(`${SCHEME}://./index.html`);

@@ -36,4 +36,9 @@ function isAllowedExternalURL(value) {
   }
 }
 
-module.exports = { appFilePath, isAppURL, isAllowedExternalURL };
+function isReceiverWindow({ url, frameName }) {
+  return frameName === "receiver_msp" &&
+    url === "bfapp://./components/tabs/receiver-msp/receiver_msp.html";
+}
+
+module.exports = { appFilePath, isAppURL, isAllowedExternalURL, isReceiverWindow };

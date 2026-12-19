@@ -54,7 +54,7 @@ async function install(dir) {
   await writeFile(join(dir, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
   await writeFile(join(dir, 'package-lock.json'), JSON.stringify(lock, null, 2) + '\n');
   const npm = join(dirname(process.execPath), 'npm');
-  execFileSync(process.execPath, [npm, 'ci', '--ignore-scripts', '--no-audit',
+  execFileSync(process.execPath, [npm, 'ci', '--include=dev', '--include=optional', '--ignore-scripts', '--no-audit',
     '--no-fund', '--no-update-notifier', '--userconfig=/dev/null', '--cache', cache,
     phase === 'fetch' ? '--prefer-offline' : '--offline'], { cwd: dir, stdio: 'inherit' });
 }
