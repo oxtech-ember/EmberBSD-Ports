@@ -1,0 +1,6 @@
+$NetBSD: distinfo,v 1.65 2026/08/12 06:39:39 adam Exp $
+
+BLAKE2s (fluidsynth-2.6.4.tar.gz) = d187c48dfbcc48e72899c026e2daa2247646525530647c283fcd37fc4bfe4f0f
+SHA512 (fluidsynth-2.6.4.tar.gz) = 7e29c33ab09b388ab6f2e0180fe77f13b6eda7a8105e4a52593d75aad5ec9eff307ed352c39bfe1ffa9d36da55d094d5f59521e12ce6a14f3a4779759f10d917
+Size (fluidsynth-2.6.4.tar.gz) = 2171083 bytes
+SHA1 (patch-include_fluidsynth_log.h) = ea7ed3939306fff3f6f2362eb641f3162ad0395b

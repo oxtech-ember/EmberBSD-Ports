@@ -654,3 +654,12 @@ x11/xterm
 inputmethod/ibus
 audio/alsa-plugins-oss
 audio/alsa-plugins-pulse
+mail/p5-Email-Address-XS
+net/p5-Net-DNS
+www/apache24
+x11/modular-xorg-server
+www/nginx
+audio/fluidsynth
+devel/p5-Data-Dump
+www/firefox
+www/firefox-l10n

@@ -1,0 +1,33 @@
+Origin: EmberBSD (AI-assisted). Use the current browser in the pkgsrc test sets.
+
+--- a/meta-pkgs/bulk-test-essential/Makefile
++++ b/meta-pkgs/bulk-test-essential/Makefile
+@@ -126,7 +126,7 @@
+     ${MACHINE_ARCH} == "i386" || \
+     ${MACHINE_ARCH} == "aarch64"
+ DEPENDS+=	gimp-[0-9]*:../../graphics/gimp
+-DEPENDS+=	firefox-esr-[0-9]*:../../www/firefox-esr
++DEPENDS+=	firefox-[0-9]*:../../www/firefox
+ DEPENDS+=	libreoffice-[0-9]*:../../misc/libreoffice
+ .endif
+ 
+--- a/meta-pkgs/bulk-test-rust/Makefile
++++ b/meta-pkgs/bulk-test-rust/Makefile
+@@ -31,7 +31,6 @@
+ # enormous programs
+ DEPENDS+=	thunderbird-[0-9]*:../../mail/thunderbird
+ DEPENDS+=	firefox-[0-9]*:../../www/firefox
+-DEPENDS+=	firefox-esr-[0-9]*:../../www/firefox-esr
+ 
+ # moderate programs
+ DEPENDS+=	matrix-synapse-[0-9]*:../../chat/matrix-synapse
+--- a/meta-pkgs/bulk-test-llvm/Makefile
++++ b/meta-pkgs/bulk-test-llvm/Makefile
+@@ -40,7 +40,6 @@
+ DEPENDS+=	ccls-[0-9]*:../../devel/ccls
+ DEPENDS+=	cvise-[0-9]*:../../devel/cvise
+ DEPENDS+=	firefox-[0-9]*:../../www/firefox
+-DEPENDS+=	firefox-esr-[0-9]*:../../www/firefox-esr
+ DEPENDS+=	include-what-you-use-[0-9]*:../../devel/include-what-you-use
+ DEPENDS+=	mozjs78-[0-9]*:../../lang/mozjs78
+ DEPENDS+=	opencl-clang-[0-9]*:../../parallel/opencl-clang

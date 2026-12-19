@@ -1,0 +1,33 @@
+$NetBSD: patch-third__party_angle_angle__program__version__id__gn_moz.build,v 1.1 2026/08/24 12:51:47 ryoon Exp $
+
+* Add FreeBSD and NetBSD file with SHA256 hash.
+
+Origin: NetBSD pkgsrc. EmberBSD adapted the patch to Firefox 162 (AI-assisted).
+
+--- third_party/angle/angle_program_version_id_gn/moz.build.orig
++++ third_party/angle/angle_program_version_id_gn/moz.build
+@@ -2787,6 +2787,24 @@
+             "gen/ANGLEShaderProgramVersion.h.rsp"
+         ],
+         script="/python/mozbuild/mozbuild/action/file_generate_wrapper.py",
++    )
++
++if CONFIG["OS_TARGET"] == "FreeBSD":
++
++    GeneratedFile(
++        "/third_party/angle/gen/ANGLEShaderProgramVersion.h.rsp",
++        entry_point="write_paths",
++        inputs=['ANGLEShaderProgramVersion.h-22c710649c380411.rsp.in'],
++        script="/python/mozbuild/mozbuild/action/write_path_list.py",
++    )
++
++if CONFIG["OS_TARGET"] == "NetBSD":
++
++    GeneratedFile(
++        "/third_party/angle/gen/ANGLEShaderProgramVersion.h.rsp",
++        entry_point="write_paths",
++        inputs=['ANGLEShaderProgramVersion.h-22c710649c380411.rsp.in'],
++        script="/python/mozbuild/mozbuild/action/write_path_list.py",
+     )
+ 
+ if CONFIG["OS_TARGET"] == "WINNT":

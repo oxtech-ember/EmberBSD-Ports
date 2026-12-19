@@ -12,6 +12,11 @@
 # onto the kept version to bring it back.
 # KiCad 10 replaces the unversioned upstream KiCad 8 recipe.
 EMBERBSD_VERSION_FAMILIES+=	cad/kicad=cad/kicad10
+# Keep the stable nginx release and its unversioned package path.
+EMBERBSD_VERSION_FAMILIES+=	www/nginx-devel=www/nginx
+# Use the current browser for the browser and compiler test sets.
+EMBERBSD_VERSION_FAMILIES+=	www/firefox[0-9]*=www/firefox
+EMBERBSD_VERSION_FAMILIES+=	www/firefox-esr=www/firefox
 EMBERBSD_VERSION_FAMILIES+=	lang/python[0-9]*=lang/python315
 EMBERBSD_VERSION_FAMILIES+=	lang/gcc[0-9]*=lang/gcc16*
 EMBERBSD_VERSION_FAMILIES+=	lang/go[0-9]*=lang/go127

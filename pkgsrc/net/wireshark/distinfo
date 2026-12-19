@@ -1,6 +1,6 @@
 $NetBSD: distinfo,v 1.194 2026/08/13 09:26:54 adam Exp $
 
-BLAKE2s (wireshark-4.6.8.tar.xz) = eb7e829d57ad9b4ab5f316eae8a521d2f75753e7c5814d37ad7639551e46820b
-SHA512 (wireshark-4.6.8.tar.xz) = 4692bd15bebd67475502b6afe106e3be85b90add16f932d7e58c4426fd62b5886e96daa522aafd9ee4a8300bf3e091a738b5b1fa20e3e0721d0d0f3be216f3c8
-Size (wireshark-4.6.8.tar.xz) = 56464692 bytes
-SHA1 (patch-CMakeLists.txt) = 80af7e00226894efe82db3b89ea8fee08bd30681
+BLAKE2s (wireshark-5.0.1.tar.xz) = b1be95051750afe5a63e15b4a91dfcd994b22bf80dc22813f30fcd20b6048f2a
+SHA512 (wireshark-5.0.1.tar.xz) = d167c74240515ae836516d4bf1aa6d8bc90ab7c451f2ab0097c25ea91372a5fe238d1196a5997f874ba1965368b4f6d583c506eccf33f0cd1cfd596ca660c60d
+Size (wireshark-5.0.1.tar.xz) = 60398512 bytes
+SHA1 (patch-CMakeLists.txt) = 6040446ede19ac842353565913ca32d55dfac0c2

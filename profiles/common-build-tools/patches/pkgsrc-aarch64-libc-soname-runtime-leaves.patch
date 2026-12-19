@@ -1196,19 +1196,6 @@
 +
  .include "../../mk/bsd.pkg.mk"
 
---- a/x11/modular-xorg-server/Makefile
-+++ b/x11/modular-xorg-server/Makefile
-@@ -20,4 +20,9 @@
- 
- X11_BIN_NAME=	X
- .include "../../meta-pkgs/modular-xorg/avoid-duplicate.mk"
-+.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-+PKGREVISION=	1	# Require the libc SONAME on AArch64.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
-
 --- a/multimedia/phonon-qt6/Makefile
 +++ b/multimedia/phonon-qt6/Makefile
 @@ -34,4 +34,10 @@

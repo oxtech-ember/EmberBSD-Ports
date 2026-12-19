@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.82 2026/09/12 20:45:03 wiz Exp $
+
+BLAKE2s (Net-DNS-1.58.tar.gz) = 978f37ad3d9beb9767c3aca006ff6ae28ca23b90ca34a2fb212447d81dbf8489
+SHA512 (Net-DNS-1.58.tar.gz) = 2e3242e2125c042851fc6812fe5428af1faeda8255b3a3bcbc4432dc282d96527d765563291cd6ebb9949fcb6bd3dca7e4d1e0e925a95519d8416f4985207806
+Size (Net-DNS-1.58.tar.gz) = 268477 bytes
