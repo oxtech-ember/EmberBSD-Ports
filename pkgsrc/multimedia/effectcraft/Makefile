@@ -17,7 +17,7 @@ ARTCRAFT_NOTICES=	ATTRIBUTION.md \
 DESKTOP_WGPU_MANIFESTS=	Cargo.toml
 ARTCRAFT_DEP_MANIFESTS=	crates/engine/Cargo.toml ../filmcraft-*/crates/platform/Cargo.toml
 
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} effectcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} effectcraft-dependencies
 DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 craft-libs-hayro-jbig2
 DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 craft-libs-hayro-syntax
 DESKTOP_SOURCE_PATCHES+=	craft-libs-8fa4db64a9bb943520259ea95331a303ba788f21 craft-libs-pdf-effectcraft

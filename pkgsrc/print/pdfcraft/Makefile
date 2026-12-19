@@ -27,7 +27,7 @@ ARTCRAFT_DEP_SED=	-e '/^ocrs = /s/"0\.13\.1"/"0.14.0"/' \
 			-e '/^rten[- ]/s/"0\.26\.0"/"0.28.0"/'
 ARTCRAFT_TEXT_MANIFESTS=	crates/fonts/Cargo.toml crates/print/Cargo.toml crates/render/Cargo.toml crates/ui-egui/Cargo.toml
 
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} pdfcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} pdfcraft-dependencies
 DESKTOP_SOURCE_PATCHES+=	craft-libs-9888a585552d872ec94734daf064f96a0a25c41e craft-libs-automation-stream-codecs
 DESKTOP_SOURCE_PATCHES+=	craft-libs-9888a585552d872ec94734daf064f96a0a25c41e craft-libs-hayro-cmap-hayro-interpret
 DESKTOP_SOURCE_PATCHES+=	craft-libs-9888a585552d872ec94734daf064f96a0a25c41e craft-libs-hayro-jbig2

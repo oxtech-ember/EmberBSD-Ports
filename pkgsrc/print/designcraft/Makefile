@@ -17,7 +17,7 @@ ARTCRAFT_DEP_MANIFESTS=	Cargo.toml crates/compose/Cargo.toml crates/engine/Cargo
 ARTCRAFT_DEP_SED=	-e '/^miniz_oxide = /s/"0\.8"/"0.9.1"/' \
 			-e '/^fancy-regex = /s/"0\.19\.2"/"0.21.0"/'
 
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} designcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} designcraft-dependencies
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-cmap-hayro-interpret
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-jbig2
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-syntax

@@ -21,7 +21,7 @@ ARTCRAFT_JXL_MANIFESTS+=	Cargo.toml
 ARTCRAFT_DEP_SED=	-e '/^jiff = /s/"0\.2"/"1.1.1"/'
 ARTCRAFT_TEXT_MANIFESTS=	crates/engine/Cargo.toml
 
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} lightcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} lightcraft-dependencies
 DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-desktop
 DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-image-codecs
 DESKTOP_SOURCE_PATCHES+=	craft-libs-b2d2a1e948c43d95aa769d4f0a06fe6b869edc39 craft-libs-image-codecs-designcraft

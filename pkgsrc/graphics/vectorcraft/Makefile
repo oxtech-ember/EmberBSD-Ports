@@ -45,7 +45,7 @@ SUBST_SED.vector-crates=	-e '/^heic-rs = /s/"=0\.1\.4"/"=0.1.5"/' \
 
 ARTCRAFT_TEXT_MANIFESTS=	Cargo.toml crates/engine/Cargo.toml crates/text/Cargo.toml
 
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} vectorcraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} vectorcraft-dependencies
 DESKTOP_SOURCE_PATCHES+=	acadrust-* acadrust-deps-vectorcraft
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-automation
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-desktop-vectorcraft

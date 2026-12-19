@@ -35,7 +35,7 @@ ARTCRAFT_DEP_SED=	-e '/^getrandom = /s/"0\.3"/"0.4.4"/' \
 			-e '/^lz4_flex = /s/"0\.11"/"0.14.2"/'
 ARTCRAFT_TEXT_MANIFESTS=	crates/text/Cargo.toml
 
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} photocraft-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} photocraft-dependencies
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-automation
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-cmap-hayro-interpret
 DESKTOP_SOURCE_PATCHES+=	craft-libs-* craft-libs-hayro-jbig2

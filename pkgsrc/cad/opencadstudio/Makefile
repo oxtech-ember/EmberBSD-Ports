@@ -85,7 +85,7 @@ BUILDLINK_API_DEPENDS.meshoptimizer+= meshoptimizer>=1.3nb1
 .include "../../graphics/meshoptimizer/buildlink3.mk"
 .include "../../lang/libcxx/buildlink3.mk"
 .include "../../security/aws-lc/buildlink3.mk"
-DESKTOP_SOURCE_PATCHES+=	${WRKSRC:T} opencadstudio-dependencies
+DESKTOP_SOURCE_PATCHES+=	${DISTNAME} opencadstudio-dependencies
 DESKTOP_SOURCE_PATCHES+=	acadrust-* acadrust-deps
 DESKTOP_SOURCE_PATCHES+=	cryoglyph-* cryoglyph-deps
 DESKTOP_SOURCE_PATCHES+=	iced-* iced-deps-tiny-skia-wgpu
