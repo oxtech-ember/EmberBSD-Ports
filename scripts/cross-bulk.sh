@@ -63,6 +63,9 @@
 # A built package is recorded in STATE/done with its PKGNAME and SHA256 and in
 # PACKAGES/reuse-keys by its reuse key. Source reuse looks the key up and
 # checks archive bytes and package requirements (source_archive_current).
+# A native package (ROOT@native) has the same row with the SHA256 of its
+# archive in PACKAGES-native. The word "native" replaces the SHA256 only when
+# no archive exists. Such a tool is installed but cannot be published.
 # Leaves of the order that are not installed yet are only packaged.
 # Failures go to STATE/failed. Packages with a failed dependency go to
 # STATE/blocked. Logs are in STATE/logs.
@@ -2214,6 +2217,7 @@ build_native()
         { result "$key" "failed $nnode vars"; return 0; }
     export CROSS_BULK_PKG_ADD_JOB="$key"
     name=$pv_name wrkdir=$pv_work skip=$pv_skip base=$pv_base version=$pv_version
+    native_file=$pv_file
     stage_verify_locked "$wrkdir" || { result "$key" "failed $nnode stage-lock-mismatch"; return 0; }
     log=$state/logs/$key.log
     if [ -n "$skip" ]; then
@@ -2311,7 +2315,31 @@ build_native()
         [ "${stage_local:-no}" = yes ] || finish_build_inputs "$wrkdir"
         [ "${stage_local:-no}" = yes ] || clean_success "$@"
         echo "$(date '+%Y-%m-%d %H:%M:%S') done $nnode" >> "$state/progress"
-        result "$key" "built $nnode $name native"
+        # The row ends with the archive SHA256, as for a target package, so a
+        # publisher can verify the archive bytes. A row without an archive
+        # ends with "native": an installed-only tool that nobody can publish.
+        native_sha=native
+        if [ -f "$native_file" ]; then
+            if [ "${stage_local:-no}" = yes ]; then
+                digest_output=$(shasum -a 256 "$native_file" 2>> "$log") || digest_output=
+            else
+                digest_output=$("$host_python" -B -E -S "$receipt_tool" "$run/$key" "$nnode" "$name" "$native_file" 2>> "$log") || digest_output=
+            fi
+            native_sha=${digest_output%% *}
+            case "$native_sha" in
+                ''|*[!0123456789abcdef]*) native_sha= ;;
+            esac
+            if [ "${#native_sha}" -ne 64 ]; then
+                echo "Could not compute SHA256 for native package archive: $native_file" >> "$log"
+                result "$key" "failed $nnode package-hash"
+                return 0
+            fi
+        elif [ "${package_only:-no}" = yes ]; then
+            echo "Native package archive is missing: $native_file" >> "$log"
+            result "$key" "failed $nnode package-archive"
+            return 0
+        fi
+        result "$key" "built $nnode $name $native_sha"
         return 0
     fi
     package_failure "$key" "$nnode" "$why"

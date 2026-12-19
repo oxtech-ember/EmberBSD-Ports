@@ -26,6 +26,8 @@ and orchestration. Ports owns package metadata, recipes and build behavior.
    [graphics and application dependencies](profiles/common-graphics/README.md).
 6. Keep probes and their limits with the relevant
    [probe](probes/) or [package profile](profiles/) documentation.
+7. Build and publish host tools for NetBSD amd64 as native packages by
+   following the [NetBSD host repository guide](docs/netbsd-host-repository.md).
 
 Select explicit `PKGPATH` roots for the requested target and ABI. The package
 graph adds native tools and target dependencies. A package set is a list of

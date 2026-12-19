@@ -377,5 +377,5 @@ env BMAKE="$out/bmake-fixture" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
         exit 1
     }
 grep -qx 'Binary graph candidates: 0 exact installed package identities' "$wave/logs/binary-projection.log"
-grep -qx 'cat/toold@native toold-1.0 native' "$wave/done"
+grep -Eqx 'cat/toold@native toold-1.0 [0-9a-f]{64}' "$wave/done"
 printf '%s\n' 'PASS: source graph identities and installed binary reuse'

@@ -8,7 +8,7 @@
 # would tell. The target package is built first; after the native node the
 # target repository must still hold the target package, with the checksum
 # that STATE/done recorded, and the native package must be in its own
-# repository (PACKAGES-native).
+# repository (PACKAGES-native), with its own checksum in STATE/done.
 # Usage: cross-bulk-native-packages.sh NEW_OUTPUT
 set -eu
 [ "$#" = 1 ] || { echo 'Usage: cross-bulk-native-packages.sh NEW_OUTPUT' >&2; exit 2; }
@@ -126,5 +126,12 @@ for action in build selected-build; do
         fail "$action recorded a different target checksum in STATE/done"
     [ "$(cat "$out/packages-native/All/x-1.0.tgz" 2> /dev/null)" = native ] ||
         fail "$action did not keep the native archive in PACKAGES-native/All"
+    # A native root has the same checksum receipt as a target root. The row
+    # for the target package of the same PKGNAME keeps the target checksum.
+    for native_name in dep-1.0:t/dep x-1.0:t/x; do
+        digest=$(shasum -a 256 "$out/packages-native/All/${native_name%%:*}.tgz" | cut -d ' ' -f 1)
+        grep -qxF "${native_name#*:}@native ${native_name%%:*} $digest" "$state/done" ||
+            fail "$action did not record the native archive checksum of ${native_name#*:}@native"
+    done
 done
 echo 'PASS: both commands separate native and target archives. Only selected-build installs the leaves.'

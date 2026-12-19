@@ -1,0 +1,122 @@
+# NetBSD amd64 host repository
+
+This guide gives the order to build and publish host tools for a NetBSD amd64
+system as native packages. Cross builds use the `netbsd-amd64` target
+repository. Host tools use a separate repository in the same signed channel.
+
+## Repository identity
+
+| Field | Value |
+| --- | --- |
+| `id` | `netbsd-amd64-host`. The `netbsd-amd64` id belongs to the target repository. The SDK refuses to change the platform of a published id. |
+| `host` | `{"os": "NetBSD", "arch": "amd64", "abi": LABEL, "runtime": "libc++"}` |
+| `target` | `null` |
+| `exact_prefix` | The `LOCALBASE` of the native prefix, for example `/usr/pkg`. |
+| Roots | `PKGPATH@native`. |
+
+`LABEL` follows the
+[SDK ABI rule](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/signed-release-format.md):
+`netbsd-<major>` on a release, for example `netbsd-11`. On trunk it is the exact
+version, for example `netbsd-11.99.11`. `ember-sdk` compares the label of
+the client configuration with the running system.
+
+A NetBSD ELF package keeps its prefix in RUNPATH and in generated files, so
+it cannot claim prefix independence. The SDK
+[`exact_prefix` rules](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/binary-catalog.md#exact-prefix-host-packages)
+define the publisher checks, the signed summary field and the hook policy.
+
+## Build
+
+1. Select the shared Ports export, SDK and native `MAKECONF` for the NetBSD
+   amd64 host. The native prefix must be the exact prefix above.
+2. Export the runtime graph of the host roots. Use `--mode native`, the host
+   triplet and `--dependency-phase runtime`:
+
+   ```sh
+   python3 scripts/export-build-graph.py --mode native \
+     --target amd64 --triplet x86_64--netbsd --dependency-phase runtime \
+     --root devel/cmake --root devel/ninja-build ... \
+     --sdk-source "$SDK" --pkgsrc "$STAGE/pkgsrc" --makeconf "$HOST_MAKECONF" \
+     --bmake "$BMAKE" --pkg-admin "$PKG_ADMIN" --toolchain-input "$TOOLCHAIN" \
+     --base-input "$BASE" --revision "$PORTS_COMMIT" --output host-graph.json
+   ```
+
+   The graph gives each node the id `host:PKGPATH`.
+3. Build the roots with `scripts/cross-bulk.sh build` (or `selected-build`),
+   with the `PKGPATH@native` list. `cross-bulk.sh package` also works. Do not
+   start two runs in one `STATE`.
+
+Each native package archive goes to `PACKAGES-native/All`. A completed root has
+a row in `STATE/done` (`package` mode: `STATE/packaged`) with the root, the
+`PKGNAME` and the SHA256 of that archive:
+
+```text
+devel/cmake@native cmake-4.2.0 <64 hex digits>
+```
+
+A row that ends with `native` means that the package is installed but no
+archive was found. The publisher refuses it. Only a root that the run builds or
+replaces gets a checksum. A root that is already current in the native prefix
+is not built again and gets no row in a new `STATE`. To obtain receipts for
+such roots, build them in a native prefix that does not hold them, or after a
+version or `PKGREVISION` change.
+
+## Publish
+
+Write `package-build.json` with one repository. Use the fields above, the graph
+from the build, `"sets": []`, the selected `roots` and `"packages": {}`:
+
+```json
+{
+  "schema": "emberbsd.package-build.v1",
+  "release_id": "netbsd-amd64-host-1",
+  "created_at": 1793700000,
+  "sources": {"os": "<OS commit>", "ports": "<Ports commit>", "sdk": "<SDK commit>"},
+  "repositories": [{
+    "id": "netbsd-amd64-host",
+    "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11.99.11", "runtime": "libc++"},
+    "target": null,
+    "exact_prefix": "/usr/pkg",
+    "graph": "/work/host-graph.json",
+    "sets": [],
+    "roots": ["devel/cmake@native"],
+    "packages": {}
+  }]
+}
+```
+
+`graph.provenance.revision` must equal `sources.ports`. Then run the
+[SDK publisher](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/s3-publish-additions.md)
+with the state and the native archive directory. Name every private work
+directory with `--forbid-prefix`. Do not name the exact prefix or a parent of it.
+
+```sh
+python3 scripts/publish-additions.py package-build.json \
+  --host-prefix "$HOST_PREFIX" --ports-root "$PORTS" --workdir "$PUBLISH_WORK" \
+  --state "$STATE" --packages "$PACKAGES_NATIVE/All" \
+  --state-root devel/cmake@native --state-root ... \
+  --forbid-prefix "$BUILD_ROOT" --forbid-prefix "$WORK_ROOT" \
+  --url "$CHANNEL_URL" --trust-root "$TRUST_ROOT" --signer-directory "$SIGNER"
+```
+
+Use `--follow` instead of `--state-root` to publish while the build runs. Use
+`--receipt packaged` after `cross-bulk.sh package`. The publisher accepts
+only the roots of this graph. It checks the receipt checksum, the prefix,
+the CPU of ELF files, producer paths and runtime dependencies before it signs.
+
+## Check
+
+Install the published roots into a control prefix. Use an `ember-sdk`
+configuration with the exact host entry and the same prefix:
+
+```json
+"netbsd-amd64-host": {
+  "prefix": "/usr/pkg", "pkgdb": "<package database of that prefix>",
+  "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11.99.11", "runtime": "libc++"}
+}
+```
+
+Run `ember-sdk plan` and `install` for the roots, then `pkg_admin check`.
+A different `prefix` fails before `pkg_add` runs. These checks show the
+package files and metadata. They do not replace a run of the installed tools on
+the target system.

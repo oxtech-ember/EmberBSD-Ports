@@ -186,7 +186,7 @@ case "\$target" in
                 _COOKIE.configure) echo "\$work/.configure_done";;
                 GNU_CONFIGURE) echo no;;
                 CONFIGURE_DIRS) echo "\$work/source";;
-                PKGFILE) echo $out/packages/All/demo-1.0.tgz;;
+                PKGFILE) if [ "\$native" = yes ]; then echo $out/packages-native/All/demo-1.0.tgz; else echo $out/packages/All/demo-1.0.tgz; fi;;
                 WRKOBJDIR) echo $out/work;;
                 STAGE_PKGFILE) echo $out/work/demo/.packages/demo-1.0.tgz;;
                 PKGBASE) echo demo;;
@@ -292,7 +292,8 @@ grep -q "^PACKAGES=$out/packages-native$" "$out/calls" || fail 'native rebuild d
 grep -q '^TARGET_SETTING=selected$' "$out/calls" || fail 'cross-fed native tool did not receive target settings'
 grep -q '^package$' "$out/targets" && grep -q '^replace$' "$out/targets" || fail 'matching installed native package was not rebuilt and replaced'
 ! grep -qx _package-clean "$out/targets" || fail 'unchanged native PKGNAME invoked _package-clean'
-grep -q '^cat/demo@native demo-1.0 native$' "$out/native-state/done" || fail 'native success was not recorded under its canonical role'
+native_sha=$(shasum -a 256 "$out/packages-native/All/demo-1.0.tgz" | awk '{ print $1 }')
+grep -qx "cat/demo@native demo-1.0 $native_sha" "$out/native-state/done" || fail 'native success was not recorded under its canonical role with the archive SHA256'
 [ -f "$out/work/demo-native/keep-native" ] || fail 'native package-install removed the retained WRKDIR'
 ! grep -qx clean "$out/calls" || fail 'native package-install invoked clean'
 
@@ -308,7 +309,7 @@ rm -f "$out/native-db"/demo-[0-9]*
 run_native "$out/native-fresh-state" > "$out/native-fresh.log" 2>&1 || fail "fresh native package-install: $(cat "$out/native-fresh.log")"
 grep -qx install "$out/targets" || fail 'fresh native package did not use install'
 ! grep -qx replace "$out/targets" || fail 'fresh native package unexpectedly used replace'
-grep -q '^cat/demo@native demo-1.0 native$' "$out/native-fresh-state/done" || fail 'fresh native package was not recorded under its role'
+grep -qx "cat/demo@native demo-1.0 $native_sha" "$out/native-fresh-state/done" || fail 'fresh native package was not recorded under its role with the archive SHA256'
 [ -f "$out/work/demo-native/keep-native" ] || fail 'fresh native package-install removed the retained WRKDIR'
 ! grep -qx clean "$out/calls" || fail 'fresh native package-install invoked clean'
 
@@ -523,6 +524,9 @@ printf '%s\n' cat/demo@native >> "$out/package-state/order"
 run_package cat/demo@native > "$out/package-native.log" 2>&1 || fail 'package-only native failed'
 grep -q '^package$' "$out/targets" || fail 'native package target missing'
 ! grep -Eq '^(install|replace|package-install)$' "$out/targets" || fail 'package-only installed native'
+# A native archive carries the same SHA256 receipt as a target archive.
+native_sha=$(shasum -a 256 "$out/packages-native/All/demo-1.0.tgz" | awk '{ print $1 }')
+grep -qx "cat/demo@native demo-1.0 $native_sha" "$out/package-state/packaged" || fail 'package-only native lacks its archive SHA256'
 : > "$out/fail-package"
 if run_package cat/demo > "$out/package-failure.log" 2>&1; then fail 'package-only failure returned success'; fi
 grep -q '^cat/demo ' "$out/package-state/package-failed" || fail 'package-only failure not recorded'
