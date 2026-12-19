@@ -1,0 +1,27 @@
+py-flit_core: keep the staging directory out of the byte-code files.
+
+Origin: EmberBSD (AI-assisted), based on the pinned pkgsrc recipe.
+The recipe compiles with py_compile, so each .pyc file records the DESTDIR
+path. The exact-prefix publisher refuses such a package. compileall -d
+records the installed path instead.
+
+--- a/devel/py-flit_core/Makefile
++++ b/devel/py-flit_core/Makefile
+@@ -2,6 +2,7 @@
+ 
+ DISTNAME=	flit_core-4.0.2
+ PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
++PKGREVISION=	1
+ CATEGORIES=	devel python
+ MASTER_SITES=	${MASTER_SITE_PYPI:=f/flit-core/}
+ 
+@@ -21,7 +22,8 @@
+ 
+ do-install:
+ 	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} ${PYTHONBIN} bootstrap_install.py --installdir ${DESTDIR}${PREFIX}/${PYSITELIB} dist/flit_core*.whl
+-	find ${DESTDIR}${PREFIX}/${PYSITELIB} -name *.py | ${PYTHONBIN} -m py_compile -
++	# -d keeps the staging directory out of the byte-code files.
++	${PYTHONBIN} -m compileall -q -d ${PREFIX}/${PYSITELIB} ${DESTDIR}${PREFIX}/${PYSITELIB}
+ 
+ do-test:
+ 	cd ${WRKSRC} && ${SETENV} ${TEST_ENV} pytest-${PYVERSSUFFIX} tests_core
