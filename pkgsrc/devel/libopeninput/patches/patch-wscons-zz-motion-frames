@@ -1,0 +1,189 @@
+$NetBSD$
+
+* Send the X and Y of one wscons report as one libinput motion event.
+  Separate events give the acceleration filter two moves at one instant,
+  and the pointer draws steps.
+* Ask a /dev/wsmouseN device for pointer motion in contact units
+  (WSMOUSEIO_SMOTIONSUBUNITS, EmberBSD imt) and divide before the filter.
+  The speed does not change; a slow finger moves the pointer in eight times
+  finer steps.  An older kernel rejects the request.  On NetBSD (EmberBSD)
+  a build against headers without the request stops with #error.
+
+--- src/wscons.h.orig
++++ src/wscons.h
+@@ -54,6 +54,14 @@ struct wscons_device {
+ 		struct normalized_coords delta;
+ 		bool has_x, has_y;
+ 	} swipe_motion;
++	/* X and Y of one kernel report, sent as one motion event. */
++	struct {
++		double x, y;
++		bool has_x, has_y;
++		struct timespec time;
++	} motion;
++	/* Delta units in one pointer unit (WSMOUSEIO_SMOTIONSUBUNITS). */
++	int motion_units;
+ 	bool pinches;
+ 	struct wscons_pinch pinch;
+ 	struct {
+--- src/wscons.c.orig
++++ src/wscons.c
+@@ -518,6 +518,75 @@ wscons_device_init_sendevents(struct wsc
+ #define WSCONS_SWIPE_SCALE (10.0 / WSCONS_GESTURE_SWIPE_SUBUNITS)
+ #endif
+ 
++#if !defined(WSMOUSEIO_SMOTIONSUBUNITS) && defined(__NetBSD__)
++#error "wsconsio.h lacks WSMOUSEIO_SMOTIONSUBUNITS; see patch-wscons-zz-motion-frames"
++#endif
++
++/* wscons-motion-frame begin: no libinput dependencies, tested on the host. */
++/*
++ * The kernel sends the X and Y of one report as two events with one time
++ * stamp. An event ends the pending report unless it adds the missing axis
++ * of that report.
++ */
++static bool
++wscons_motion_step_ends(unsigned int type, bool has_x, bool has_y,
++    bool same_time)
++{
++	if (type == WSCONS_EVENT_MOUSE_DELTA_X)
++		return has_x || (has_y && !same_time);
++	if (type == WSCONS_EVENT_MOUSE_DELTA_Y)
++		return has_y || (has_x && !same_time);
++	return true;
++}
++
++/*
++ * True for /dev/wsmouseN. A request on the mux /dev/wsmouse would succeed
++ * for one touchpad while the other mice keep whole pointer units.
++ */
++static bool
++wscons_is_mouse_unit(const char *devname)
++{
++	size_t i;
++
++	if (strncmp(devname, "/dev/wsmouse", 12) != 0)
++		return false;
++	for (i = 12; devname[i] >= '0' && devname[i] <= '9'; i++)
++		continue;
++	return i > 12 && devname[i] == '\0';
++}
++/* wscons-motion-frame end */
++
++/*
++ * One motion event for one report. The X and Y that arrive apart would
++ * reach the acceleration filter as two moves at one instant, and draw the
++ * pointer path as steps.
++ */
++static void
++wscons_flush_motion(struct libinput_device *device)
++{
++	struct wscons_device *dev = wscons_device(device);
++	struct normalized_coords delta;
++	struct device_float_coords raw;
++	usec_t time;
++
++	if (!dev->motion.has_x && !dev->motion.has_y)
++		return;
++	raw.x = dev->motion.x;
++	raw.y = dev->motion.y;
++	time = usec_from_timespec(&dev->motion.time);
++	dev->motion.x = dev->motion.y = 0;
++	dev->motion.has_x = dev->motion.has_y = false;
++
++	if (dev->pointer.filter) {
++		delta = filter_dispatch(dev->pointer.filter, &raw, device,
++		    time);
++	} else {
++		delta.x = raw.x;
++		delta.y = raw.y;
++	}
++	pointer_notify_motion(device, time, &delta, &raw);
++}
++
+ static void
+ wscons_process(struct libinput_device *device, struct wscons_event *wsevent)
+ {
+@@ -525,7 +594,6 @@ wscons_process(struct libinput_device *d
+ 	enum libinput_key_state kstate;
+ 	struct normalized_coords delta = { 0, 0};
+ 	struct wheel_v120 v120 = { 0.0, 0.0 };
+-	struct device_float_coords raw;
+ 	struct wscons_device *dev = wscons_device(device);
+ 	usec_t time;
+ 	uint32_t button;
+@@ -533,6 +601,11 @@ wscons_process(struct libinput_device *d
+ 	keycode_t keycode;
+ 
+ 	time = usec_from_timespec(&wsevent->time);
++	if (wscons_motion_step_ends(wsevent->type, dev->motion.has_x,
++	    dev->motion.has_y,
++	    wsevent->time.tv_sec == dev->motion.time.tv_sec &&
++	    wsevent->time.tv_nsec == dev->motion.time.tv_nsec))
++		wscons_flush_motion(device);
+ 	/* NetBSD has no frame delimiter. Flush paired axes before buttons. */
+ 	if (wsevent->type != WSCONS_EVENT_MOUSE_ABSOLUTE_X &&
+ 	    wsevent->type != WSCONS_EVENT_MOUSE_ABSOLUTE_Y)
+@@ -592,24 +665,17 @@ wscons_process(struct libinput_device *d
+ 
+ 	case WSCONS_EVENT_MOUSE_DELTA_X:
+ 	case WSCONS_EVENT_MOUSE_DELTA_Y:
+-		memset(&raw, 0, sizeof(raw));
+-
+-		if (wsevent->type == WSCONS_EVENT_MOUSE_DELTA_X)
+-			raw.x = wsevent->value;
+-		else
+-			raw.y = -wsevent->value;
+-
+-		if (dev->pointer.filter) {
+-			delta = filter_dispatch(dev->pointer.filter,
+-			                        &raw,
+-			                	device,
+-			                	time);
++		/* Y is positive upwards in wscons. */
++		if (wsevent->type == WSCONS_EVENT_MOUSE_DELTA_X) {
++			dev->motion.x = (double)wsevent->value /
++			    dev->motion_units;
++			dev->motion.has_x = true;
+ 		} else {
+-			delta.x = raw.x;
+-			delta.y = raw.y;
++			dev->motion.y = (double)-wsevent->value /
++			    dev->motion_units;
++			dev->motion.has_y = true;
+ 		}
+-
+-		pointer_notify_motion(device, time, &delta, &raw);
++		dev->motion.time = wsevent->time;
+ 		break;
+ 
+ 	case WSCONS_EVENT_MOUSE_DELTA_Z:
+@@ -759,6 +825,7 @@ wscons_device_dispatch(void *data)
+ 	for (i = 0; i < count; i++) {
+ 		wscons_process(device, &wsevents[i]);
+ 	}
++	wscons_flush_motion(device);
+ 	wscons_flush_absolute(device, usec_from_timespec(&wsevents[count - 1].time));
+ #ifdef WSCONS_HAVE_GESTURES
+ 	wscons_flush_swipe(device, usec_from_timespec(&wsevents[count - 1].time));
+@@ -1070,6 +1137,20 @@ wscons_device_init(struct wscons_device
+ 	if (strncmp(device->devname, "/dev/wsmouse", 12) == 0) {
+ 		/* XXX handle tablets and touchpanel */
+ 		wscons_device->capability = LIBINPUT_DEVICE_CAP_POINTER;
++		wscons_device->motion_units = 1;
++#ifdef WSMOUSEIO_SMOTIONSUBUNITS
++		/*
++		 * Finer pointer motion, if the device has it. An older
++		 * kernel and other mice reject the request.
++		 */
++		if (wscons_is_mouse_unit(device->devname)) {
++			int units = WSCONS_MOTION_SUBUNITS;
++
++			if (ioctl(device->fd, WSMOUSEIO_SMOTIONSUBUNITS,
++			    &units) == 0)
++				wscons_device->motion_units = units;
++		}
++#endif
+ #ifdef WSCONS_HAVE_GESTURES
+ 		/*
+ 		 * Gestures are offered only by a device that says it can
