@@ -9,7 +9,7 @@ mkdir "$2"
 work=$(CDPATH= cd -- "$2" && pwd)
 recipe=$tree/databases/tdb
 get() { "$BMAKE" -C "$recipe" -V "\${$1}"; }
-[ "$(get PKGNAME)" = tdb-1.4.15nb8 ]
+[ "$(get PKGNAME)" = tdb-1.4.16 ]
 source=$(get WRKSRC)
 stage=$(get DESTDIR)$(get PREFIX)
 config=$source/bin/c4che/default_cache.py

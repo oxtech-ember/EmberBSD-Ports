@@ -1,7 +1,7 @@
 # EmberBSD Waf cross answers 1
 # platform: NetBSD-11.0-aarch64
 # recipe: devel/talloc
-# package: talloc-2.5.0
+# package: talloc-2.6.0
 # answers-sha256: 553a78c70572b88c69de992ef970ff924b5f90d9adc764938a77ba6a3c889564
 Checking uname sysname type: "NetBSD"
 rpath library support: OK

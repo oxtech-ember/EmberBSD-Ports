@@ -12,7 +12,7 @@ header (Waf ignores '#' lines):
     # EmberBSD Waf cross answers 1
     # platform: NetBSD-11.0-aarch64
     # recipe: databases/tdb
-    # package: tdb-1.4.15
+    # package: tdb-1.4.16
     # answers-sha256: <SHA-256 of the answer lines>
 
 replay  copies a stored file whose identity matches into the work directory.

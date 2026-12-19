@@ -1,11 +1,7 @@
 # TDB and libdaemon cross packages
 
-The complete TDB 1.4.15nb1 and libdaemon 0.14nb3 packages cross-build on macOS
-for EmberBSD/AArch64. They unblock the normal PulseAudio dependency closure.
-The original archives, SHA256 and complete inherited recipes are in
-[sources.tsv](sources.tsv). TDB 1.4.15 is the current published Samba release;
-libdaemon 0.14 remains its upstream's final feature-complete release.
-No older parallel dependency was introduced.
+TDB and libdaemon are dependencies of PulseAudio for EmberBSD/AArch64.
+Use the versions, upstream archives and checksums in [sources.tsv](sources.tsv).
 
 TDB's Waf runs with host Python, while compiled configure probes use the
 [shared target executor](../common-graphics/cross/introspection.md#compiled-configure-probes).

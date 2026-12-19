@@ -84,7 +84,7 @@ def samba_cross():
 
 
 class Helper(unittest.TestCase):
-    ident = ('NetBSD-11.0-aarch64', 'databases/tdb', 'tdb-1.4.15')
+    ident = ('NetBSD-11.0-aarch64', 'databases/tdb', 'tdb-1.4.16')
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -108,7 +108,7 @@ class Helper(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         text = self.stored().read_text()
         self.assertTrue(text.startswith('# EmberBSD Waf cross answers 1\n# platform: NetBSD-11.0-aarch64\n'
-                                        '# recipe: databases/tdb\n# package: tdb-1.4.15\n# answers-sha256: '))
+                                        '# recipe: databases/tdb\n# package: tdb-1.4.16\n# answers-sha256: '))
         self.assertTrue(text.endswith(ANSWERS), text)
         output = self.root / 'replayed.txt'
         result = tool('replay', *self.ident, self.stored(), output)

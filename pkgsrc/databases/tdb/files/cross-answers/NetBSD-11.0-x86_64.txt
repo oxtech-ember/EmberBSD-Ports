@@ -1,7 +1,7 @@
 # EmberBSD Waf cross answers 1
 # platform: NetBSD-11.0-x86_64
 # recipe: databases/tdb
-# package: tdb-1.4.15
+# package: tdb-1.4.16
 # answers-sha256: 1c7e232974cafcd38d8fa61d49c72b941f6a8f1333dda41d68ccae41874f5980
 Checking uname sysname type: "NetBSD"
 rpath library support: OK

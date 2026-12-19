@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.27 2026/08/10 16:46:08 adam Exp $
 
-DISTNAME=	tevent-0.17.2
+DISTNAME=	tevent-0.17.4
 CATEGORIES=	devel
 MASTER_SITES=	https://www.samba.org/ftp/tevent/
 
@@ -45,7 +45,6 @@ SUBST_SED.docbook+=	-e 's,http://docbook.sourceforge.net/release/xsl/current,${T
 
 .include "../../devel/gettext-lib/buildlink3.mk"
 .include "../../devel/cmocka/buildlink3.mk"
-BUILDLINK_API_DEPENDS.talloc+=	talloc>=2.5.0
 .include "../../devel/talloc/buildlink3.mk"
 .include "../../lang/python/application.mk"
 .include "../../lang/python/extension.mk"

@@ -1,7 +1,7 @@
 # EmberBSD Waf cross answers 1
 # platform: NetBSD-11.0-aarch64
 # recipe: devel/tevent
-# package: tevent-0.17.2
+# package: tevent-0.17.4
 # answers-sha256: 64bc026a2c8dd56b6228147c7aeccd78c7570f239790733b14331fe8de491712
 Checking uname sysname type: "NetBSD"
 rpath library support: OK

@@ -6,7 +6,7 @@ BUILDLINK_TREE+=	tevent
 TEVENT_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.tevent+=	tevent>=0.9.37
-BUILDLINK_ABI_DEPENDS.tevent+=	tevent>=0.17.1nb1
+BUILDLINK_ABI_DEPENDS.tevent+=	tevent>=0.17.4
 BUILDLINK_PKGSRCDIR.tevent?=	../../devel/tevent
 
 .include "../../devel/talloc/buildlink3.mk"
