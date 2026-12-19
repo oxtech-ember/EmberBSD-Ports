@@ -1,0 +1,18 @@
+--- a/shells/bash/Makefile
++++ b/shells/bash/Makefile
+@@ -117,6 +117,15 @@
+ CONFIGURE_ENV+=		bash_cv_wexitstatus_offset=8
+ .endif
+ 
++.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=		3
++# The installed loadables makefile must not name the build directory.
++SUBST_CLASSES+=		loadables-builddir
++SUBST_STAGE.loadables-builddir=	pre-configure
++SUBST_FILES.loadables-builddir=	examples/loadables/Makefile.inc.in
++SUBST_SED.loadables-builddir=	-e 's|^BUILD_DIR[[:blank:]]*=.*|BUILD_DIR = .|'
++.endif
++
+ pre-configure:
+ 	${RM} -f ${WRKSRC}/y.tab.c
+ 
