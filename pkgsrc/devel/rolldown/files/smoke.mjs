@@ -13,6 +13,7 @@ assert.match(base, /^[a-z0-9]+(?:-[a-z0-9]+)+$/);
 for (const input of [source, binding, work]) assert.ok(path.isAbsolute(input));
 fs.mkdirSync(work, { recursive: true });
 const temporary = fs.mkdtempSync(path.join(work, 'rolldown-smoke-'));
+const dependencyLinks = [];
 try {
   const moduleRoot = path.join(temporary, 'node_modules', 'rolldown');
   fs.cpSync(source, moduleRoot, { recursive: true });
@@ -22,8 +23,10 @@ try {
     const installed = (process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean)
       .map(root => path.join(root, name)).find(candidate => fs.existsSync(path.join(candidate, 'package.json')));
     assert.ok(installed, 'missing runtime dependency ' + name);
-    fs.mkdirSync(path.dirname(path.join(temporary, 'node_modules', name)), { recursive: true });
-    fs.symlinkSync(installed, path.join(temporary, 'node_modules', name), 'dir');
+    const link = path.join(temporary, 'node_modules', name);
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(installed, link, 'dir');
+    dependencyLinks.push(link);
   }
   const rolldown = await import(pathToFileURL(path.join(moduleRoot, 'dist', 'index.mjs')));
   const manifest = JSON.parse(fs.readFileSync(path.join(moduleRoot, 'package.json'), 'utf8'));
@@ -45,5 +48,7 @@ try {
   await assert.rejects(rolldown.rolldown({ input: path.join(temporary, 'entry.ts'), cwd: temporary }).then(b => b.generate({})));
   console.log('Rolldown native bundle/sourcemap/TypeScript/error consumers passed.');
 } finally {
+  // On NetBSD, recursive rmSync can fail with EFTYPE on symlinks.
+  for (const link of dependencyLinks) fs.unlinkSync(link);
   fs.rmSync(temporary, { recursive: true, force: true });
 }

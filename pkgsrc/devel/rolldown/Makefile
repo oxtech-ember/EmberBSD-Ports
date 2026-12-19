@@ -2,6 +2,7 @@
 # Origin: EmberBSD (AI-assisted); upstream Rolldown with a source-built N-API binding.
 
 DISTNAME=	rolldown-1.3.4
+PKGREVISION=	1
 CATEGORIES=	devel
 ROLLDOWN_REVISION=	7b6091df36258c6c908243ec15549872275e4413
 ROLLDOWN_PARKING_LOT_REV=	eb33ab62f79d27d1c7880b60e06187be1cbd21f4

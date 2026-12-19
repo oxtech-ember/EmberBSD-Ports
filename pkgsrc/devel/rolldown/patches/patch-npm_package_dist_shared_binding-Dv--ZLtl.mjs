@@ -1,7 +1,8 @@
 $NetBSD$
 
 Select the source-built EmberBSD/NetBSD N-API binding through the upstream
-loader. Keep its missing-module and dlopen diagnostics.
+loader. Keep its missing-module and dlopen diagnostics. In this file
+__require() returns require, so call its result with the module path.
 
 --- npm/package/dist/shared/binding-Dv--ZLtl.mjs.orig
 +++ npm/package/dist/shared/binding-Dv--ZLtl.mjs
@@ -12,13 +13,13 @@ loader. Keep its missing-module and dlopen diagnostics.
 +		} else if (process.platform === "netbsd") {
 +			if (process.arch === "x64") {
 +				try {
-+					return __require("./rolldown-binding.netbsd-x64.node");
++					return (/* @__PURE__ */ __require())("./rolldown-binding.netbsd-x64.node");
 +				} catch (e) {
 +					loadErrors.push(e);
 +				}
 +			} else if (process.arch === "arm64") {
 +				try {
-+					return __require("./rolldown-binding.netbsd-arm64.node");
++					return (/* @__PURE__ */ __require())("./rolldown-binding.netbsd-arm64.node");
 +				} catch (e) {
 +					loadErrors.push(e);
 +				}
