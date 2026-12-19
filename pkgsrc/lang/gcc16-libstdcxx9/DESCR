@@ -1,0 +1,7 @@
+This package has libstdc++.so.9 and libgcc_s.so.1 from GCC 16, without the
+compiler. The files are in lib/gcc16-libstdcxx9.
+
+The GCC of the NetBSD base system gives its C++ library the major version 9.
+Programs built with it, such as the LLVM tools of the upstream Rust binaries,
+need that file and symbol versions of the GCC libgcc_s. The EmberBSD trunk base
+uses libc++, and its libgcc_s does not have the GCC_3.4 version.

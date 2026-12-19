@@ -271,9 +271,27 @@ FORCE_RPATH=		--force-rpath
 .    include "../../devel/libatomic/buildlink3.mk"
 .  endif
 
+# The upstream LLVM tools need the GNU C++ runtime of a NetBSD base system. The
+# EmberBSD trunk base has libc++ and no GCC_3.4 in libgcc_s, so take both
+# libraries from a package.
+.  if (${MACHINE_PLATFORM:MNetBSD-*-x86_64} || ${MACHINE_PLATFORM:MNetBSD-*-aarch64}) && \
+      !exists(${_CROSS_DESTDIR}/usr/lib/libstdc++.so.9)
+DEPENDS+=	gcc16-libstdcxx9>=16.2.0:../../lang/gcc16-libstdcxx9
+RUST_LIBSTDCXX_TOOLS=	llc llubi llvm-ar llvm-as llvm-cov llvm-dis llvm-link llvm-nm \
+			llvm-objcopy llvm-objdump llvm-profdata llvm-readobj llvm-size \
+			llvm-strip opt rust-lld
+.  endif
+
 .PHONY: fix-relative-rpath
 post-install: fix-relative-rpath
 fix-relative-rpath:
+.  for bin in ${RUST_LIBSTDCXX_TOOLS}
+	if [ -f ${DESTDIR}${PREFIX}/lib/rustlib/${RUST_ARCH}/bin/${bin} ]; then \
+		${PATCHELF} ${FORCE_RPATH} --set-rpath \
+		    ${PREFIX}/lib/gcc16-libstdcxx9 \
+		    ${DESTDIR}${PREFIX}/lib/rustlib/${RUST_ARCH}/bin/${bin} ; \
+	fi
+.  endfor
 .  for bin in \
 	bin/cargo \
 	bin/cargo-clippy \
