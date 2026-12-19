@@ -1,0 +1,177 @@
+--- a/textproc/xmlcatmgr/catalogs.mk
++++ b/textproc/xmlcatmgr/catalogs.mk
+@@ -21,6 +21,10 @@
+ 
+ .include "../../mk/bsd.prefs.mk"
+ 
++# The loops below expand catalog names when make reads them. PREFIX is not
++# set yet when a package includes this file before bsd.pkg.mk.
++PREFIX?=	${LOCALBASE}
++
+ # Catalogs to be registered.
+ SGML_CATALOGS?=
+ XML_CATALOGS?=
+--- a/textproc/docbook-simple/Makefile
++++ b/textproc/docbook-simple/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.20 2018/03/18 08:05:15 wiz Exp $
+ 
+ DISTNAME=	docbook-simple-1.1
+-PKGREVISION=	4
++PKGREVISION=	5
+ CATEGORIES=	textproc
+ MASTER_SITES=	https://docbook.org/xml/simple/1.1/
+ EXTRACT_SUFX=	.zip
+--- a/textproc/docbook-website/Makefile
++++ b/textproc/docbook-website/Makefile
+@@ -2,7 +2,7 @@
+ #
+ 
+ DISTNAME=	docbook-website-2.6.0
+-PKGREVISION=	3
++PKGREVISION=	4
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=docbook/}
+ 
+--- a/textproc/docbook-xml/Makefile
++++ b/textproc/docbook-xml/Makefile
+@@ -2,7 +2,7 @@
+ #
+ 
+ DISTNAME=			docbook-xml-4.5
+-PKGREVISION=	1
++PKGREVISION=	2
+ CATEGORIES=			textproc
+ MASTER_SITES=			http://www.oasis-open.org/docbook/xml/4.5/
+ SITES.docbook-xml-4.4.zip=	http://www.oasis-open.org/docbook/xml/4.4/
+--- a/textproc/docbook-xsl-ns/Makefile
++++ b/textproc/docbook-xsl-ns/Makefile
+@@ -2,7 +2,7 @@
+ 
+ DISTNAME=	${PKGNAME_NOREV:S/-ns//}
+ PKGNAME=	docbook-xsl-ns-1.79.2
+-PKGREVISION=	1
++PKGREVISION=	2
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=docbook/}
+ GITHUB_PROJECT=	xslt10-stylesheets
+--- a/textproc/docbook-xsl/Makefile
++++ b/textproc/docbook-xsl/Makefile
+@@ -2,7 +2,7 @@
+ 
+ DISTNAME=	docbook-xsl-nons-1.79.2
+ PKGNAME=	${DISTNAME:S/-nons//}
+-PKGREVISION=	9
++PKGREVISION=	10
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=docbook/}
+ GITHUB_PROJECT=	xslt10-stylesheets
+--- a/textproc/docbook/Makefile
++++ b/textproc/docbook/Makefile
+@@ -1,6 +1,7 @@
+ # $NetBSD: Makefile,v 1.49 2020/01/26 17:32:14 rillig Exp $
+ 
+ DISTNAME=		docbook-4.5
++PKGREVISION=	1
+ CATEGORIES=		textproc
+ MASTER_SITES=		http://www.oasis-open.org/docbook/sgml/4.5/
+ SITES.docbook-4.4.zip=	http://www.oasis-open.org/docbook/sgml/4.4/
+--- a/textproc/dsssl-docbook-modular/Makefile
++++ b/textproc/dsssl-docbook-modular/Makefile
+@@ -2,7 +2,7 @@
+ 
+ DISTNAME=	docbook-dsssl-1.79
+ PKGNAME=	dsssl-docbook-modular-1.79
+-PKGREVISION=	14
++PKGREVISION=	15
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=docbook/}
+ DISTFILES=	${DISTNAME}${EXTRACT_SUFX} docbook-dsssl-doc-1.79${EXTRACT_SUFX}
+--- a/textproc/dtdparse/Makefile
++++ b/textproc/dtdparse/Makefile
+@@ -2,7 +2,7 @@
+ #
+ 
+ DISTNAME=	dtdparse-2.0beta6
+-PKGREVISION=	23
++PKGREVISION=	24
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=dtdparse/}
+ 
+--- a/textproc/html/Makefile
++++ b/textproc/html/Makefile
+@@ -2,7 +2,7 @@
+ #
+ 
+ DISTNAME=	html-4.01
+-PKGREVISION=	4
++PKGREVISION=	5
+ CATEGORIES=	textproc
+ MASTER_SITES=	ftp://ftp.FreeBSD.org/pub/FreeBSD/ports/distfiles/
+ 
+--- a/textproc/iso12083/Makefile
++++ b/textproc/iso12083/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.24 2025/12/31 09:00:04 wiz Exp $
+ 
+ DISTNAME=	iso12083-1993
+-PKGREVISION=	5
++PKGREVISION=	6
+ CATEGORIES=	textproc
+ #MASTER_SITES=	ftp://ftp.ifi.uio.no/pub/SGML/ISO12083/
+ DISTFILES=	article.dtd book.dtd maths.dtd serial.dtd
+--- a/textproc/iso8879/Makefile
++++ b/textproc/iso8879/Makefile
+@@ -2,7 +2,7 @@
+ 
+ DISTNAME=	ISOEnts
+ PKGNAME=	iso8879-1986
+-PKGREVISION=	8
++PKGREVISION=	9
+ CATEGORIES=	textproc
+ MASTER_SITES=	http://www.oasis-open.org/cover/
+ EXTRACT_SUFX=	.zip
+--- a/textproc/openjade/Makefile
++++ b/textproc/openjade/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.46 2025/11/17 11:01:33 wiz Exp $
+ 
+ DISTNAME=	openjade-1.3.2
+-PKGREVISION=	20
++PKGREVISION=	21
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=openjade/}
+ 
+--- a/textproc/tei-p5-schema/Makefile
++++ b/textproc/tei-p5-schema/Makefile
+@@ -2,7 +2,7 @@
+ #
+ 
+ DISTNAME=	tei-p5-schema-1.2.0
+-PKGREVISION=	1
++PKGREVISION=	2
+ CATEGORIES=	textproc
+ MASTER_SITES=	${MASTER_SITE_SOURCEFORGE:=tei/}
+ EXTRACT_SUFX=	.zip
+--- a/textproc/tei/Makefile
++++ b/textproc/tei/Makefile
+@@ -2,7 +2,7 @@
+ 
+ DISTNAME=	dtd
+ PKGNAME=	tei-4
+-PKGREVISION=	5
++PKGREVISION=	6
+ CATEGORIES=	textproc
+ MASTER_SITES=	http://www.tei-c.org/P4X/DTD/
+ EXTRACT_SUFX=	.zip
+--- a/textproc/xhtml/Makefile
++++ b/textproc/xhtml/Makefile
+@@ -3,7 +3,7 @@
+ 
+ DISTNAME=	xhtml1
+ PKGNAME=	xhtml-1.0
+-PKGREVISION=	2
++PKGREVISION=	3
+ CATEGORIES=	textproc
+ MASTER_SITES=	http://www.w3.org/TR/xhtml1/
+ EXTRACT_SUFX=	.tgz
