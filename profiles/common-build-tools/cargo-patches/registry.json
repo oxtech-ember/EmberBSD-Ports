@@ -377,7 +377,7 @@
     "files": {
       "Cargo.toml": {
         "before": "531b772b2b1c2e25c5521ecdb571bc38b0f428efa6b72f1d5e96c42a62a2a440",
-        "after": "e5bc6f25da5a3270274d37743fdebebc68cc11c79c868ca2bfd4aa4bdf10977f"
+        "after": "1f61bcd098caff56d8efc561ebdbe16b34d68c84726cd35be5b778fc2e7d219f"
       }
     },
     "patch": "nalgebra-macros-0.3.0.patch"
@@ -394,8 +394,8 @@
   "phf_macros-0.14.0": {
     "files": {
       "Cargo.toml": {
-        "after": "de9a7c6f80249d992a74ba33773864e0b016c8bb9daa6bf8c4d53363ba0de585",
-        "before": "911505032fcf88f5bc8f82b646f8b72810c98b309a5c4794bed845f3c0fe8c13"
+        "before": "911505032fcf88f5bc8f82b646f8b72810c98b309a5c4794bed845f3c0fe8c13",
+        "after": "7751c0fd343e189a134936b36bad2f4fa4f69459afea4089964ae5eed9badf1d"
       }
     },
     "patch": "phf_macros-0.14.0.patch"
@@ -443,8 +443,8 @@
   "strum_macros-0.28.0": {
     "files": {
       "Cargo.toml": {
-        "after": "2aae4007c0cd7492ed27c1a028331ed477127208d11f257f4e1b1fe925e19d88",
-        "before": "49ce289db377f9e8b25772ccd2121263f05fe908072b9adaccd3bb1e095e3f4c"
+        "before": "49ce289db377f9e8b25772ccd2121263f05fe908072b9adaccd3bb1e095e3f4c",
+        "after": "d8a5df103beb88b4a9c019f452e103b3806864879bec82c7aac7ff7f0df5f890"
       }
     },
     "patch": "strum_macros-0.28.0.patch"
@@ -1513,7 +1513,7 @@
     "files": {
       "Cargo.toml": {
         "before": "b58928b2e116c8b29f71968315dd6e0e8cd6694b84fd41b4769f21f33581c401",
-        "after": "fc4be04564800aae70dafb02d35fd0367294483f9d279a3128bd7f5cdbe8652c"
+        "after": "c6b04d7fa685679e9835fbb4a40335eb6a1fc5ffdf749768fdce95b2a5d1c5fa"
       }
     },
     "patch": "ratex-parser-0.1.16-dependencies.patch"
@@ -1917,7 +1917,7 @@
     "files": {
       "Cargo.toml": {
         "before": "070e49af2a45b0c2319e8e718c5332486e7f2b2ba14a513a41879b866d0e338c",
-        "after": "b939dc5401a02ee4589a3c537c33ac20d74ba58782792e365b0ea7044f468d24"
+        "after": "42841941afa95e2ceed5c65a40d4cb9566dbd2a9f458fbc0da12efcc63e5314d"
       }
     },
     "patch": "rust-embed-impl-8.14.0-dependencies.patch"
@@ -2087,7 +2087,7 @@
     "files": {
       "Cargo.toml": {
         "before": "1cff14631dec8e79dfaa72dfdc8c9de48c35628c9a694461c6e467318b7e4cf8",
-        "after": "e8ab8b67179f1cdb7abdd62c8f95dce78ce25410ceb1f99a5c1ef741d17538e0"
+        "after": "cb58343afb5a7308205d7c3aa91d09cd46c860362914d4a6fcd40b0fd11c68e1"
       }
     },
     "patch": "jsonschema-0.49.9-dependencies.patch"
@@ -2145,7 +2145,7 @@
     "files": {
       "Cargo.toml": {
         "before": "31addb537f320450c199e4e4154c785ad563fe31ebd4c475228dc11743b6dd60",
-        "after": "4d183a2635772f60a2aa4913a27ad890af7a5963439ce3f4d5e5bb8ff843bb3e"
+        "after": "7d57fdbccad64ce101c0530d3c33ffccf30839906e1925ed260e437d48084681"
       }
     },
     "patch": "rav1e-0.8.1-dependencies.patch"
@@ -2163,7 +2163,7 @@
     "files": {
       "Cargo.toml": {
         "before": "cfdd024cb546af4246ef4b5816229f3efc9b409e7f47171e6778d8f180b13311",
-        "after": "d553155447d8eb142a6bc8a3d167f777d01f8f3ffbfb76561d805295c0e318ea"
+        "after": "de8b519112f21da11f6c2a5567b9b5e1ba8a2fa4e0df57927d6cac248e9be292"
       }
     },
     "patch": "tiny-xlib-0.2.5-dependencies.patch"
@@ -2172,7 +2172,11 @@
     "files": {
       "Cargo.toml": {
         "before": "e514ac884cfc51d42fb7f6ffac71125cca85e8b6176e00a1bcccaec064cdd583",
-        "after": "8e7ecbd434c758b64f689166ef5859207815a11ba6c0b5db6b462a3bd2582d91"
+        "after": "7191f0c5716f42bda84782f84320b6525f0ce6689279183e1dc2d61cf6754647"
+      },
+      "src/utils/fancy.rs": {
+        "before": "534ed9e80f94b5355cda3692a5ef9ad15296ec5e8f895dd854ee040d45669382",
+        "after": "59a603026c8389880fd927d65d3b844e62aa0b00ff984b4824e8b3258be66267"
       }
     },
     "patch": "tokenizers-0.23.2-dependencies.patch"
@@ -2478,5 +2482,426 @@
       }
     },
     "patch": "smithay-clipboard-0.7.3-dependencies.patch"
+  },
+  "aligned-vec-0.6.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "9267792e9e2025630fdf05e6e80fcc54a15a9715a324be14ea76931959cae4b9",
+        "after": "fd059ea016b783d0193dc81ee975634310aa23ec4d640ebc2079f327020352b4"
+      }
+    },
+    "patch": "aligned-vec-0.6.4-dependencies.patch"
+  },
+  "arg_enum_proc_macro-0.3.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "efdb6941b4d8f9e857a333f367e2a365022ab5e43b42e53ebfa10d874c636d0f",
+        "after": "2173864bfe196e62b6ee497419763452fd4a843726dfa60dead36f0832290d64"
+      }
+    },
+    "patch": "arg_enum_proc_macro-0.3.4-dependencies.patch"
+  },
+  "asn1-rs-0.7.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "668c9760ab09b6c019c101ebcc1d5b1197c29864eecd9486a22630f8dbac86e6",
+        "after": "51ead8a382966cc00c34810b2b63ae87206b8073f1bae3aa64095c48b0eea188"
+      }
+    },
+    "patch": "asn1-rs-0.7.2-dependencies.patch"
+  },
+  "asn1-rs-derive-0.7.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "f60b25c366af6d76b28138d9507500c0c9d347d2427796cd47462947c42a8992",
+        "after": "afbe5d5c2099b53c71d1e166e6d84e349f43206c251ef73f432120553ea97b84"
+      },
+      "src/container.rs": {
+        "before": "467e6d6d2de6e63af952b1342dc1cbf0b8b7c927b3b34d2538c59cd0174fbd7b",
+        "after": "681426ac3811789f8e59e2ea724aa135597cbe228e1f91b9a11b8cafb2928f21"
+      }
+    },
+    "patch": "asn1-rs-derive-0.7.0-dependencies.patch"
+  },
+  "asn1-rs-impl-0.3.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "8be8dbc5ae8d3d4e0b1a8be1a050120b031fa0457a7dbb4a20bcf04aeb6db94e",
+        "after": "0f5eb23062f5a281c362a0b75de0d208e027c62d785ef63caeefd2651b6c56e7"
+      }
+    },
+    "patch": "asn1-rs-impl-0.3.0-dependencies.patch"
+  },
+  "calcard-0.3.14": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ecc1931410d9eb7cb02d996a3429f764bc02d3331d850f42e45ffd18c140e53a",
+        "after": "f38b83c1269bc485ee61feb5fe2b71107a00b44b971e0acf1474c7d50b524032"
+      },
+      "src/common/parser.rs": {
+        "before": "05c71ea6ffb3fcd394ea31d5a31fd1353c96701f0bf31541cae4d530586f2c4e",
+        "after": "9a23f52f77ef84610059a433bd53870ca4d0c6468f646a07891c4840ab8cb037"
+      },
+      "src/common/timezone.rs": {
+        "before": "826ea438e23a0d0bee135d9e96c976ae21a5ff8679255efbc975fa40c40ed940",
+        "after": "e1c238f5498e77e1c854f192de467d522540cd62072b77727b28e3e5c8507b83"
+      },
+      "src/common/types.rs": {
+        "before": "633ac7430a2e902eb689c1a94d077889f4f104addf8214f53e46b5c3c5d34f2b",
+        "after": "01054f84ec56859a7896c8b9e8c9ca06f3e961412a076185aae9411dfc67ec11"
+      },
+      "src/common/writer.rs": {
+        "before": "1da11202ca63b4fc799cb3181930ced9fe4febb9010982afd887b23a319bc65b",
+        "after": "73ab26b3c891c28a94595b3c1bb30fdedb29e851bceeb02533b24f8d97d7b855"
+      },
+      "src/icalendar/parser.rs": {
+        "before": "0b5a47f49b1b9f019cdaa862dcf0b54239882cfacdc81faa78b292afb5204c4e",
+        "after": "f704ec1d13e85e0698a1212f5f34acfb2e76de93d1e9430bb14e6ada3d478289"
+      },
+      "src/icalendar/types.rs": {
+        "before": "d84a51cb1f2932106e7ed5955492e599a0d341aa7e05c2d6c4693a7f36a9b083",
+        "after": "aae116d7f7f7433d304fc1f759dce263a3f299d5061897ddd8c067a2df8aef3e"
+      },
+      "src/jscalendar/types.rs": {
+        "before": "f83b81cee515ac2ee019359063700c61532526ee992b4e94e83fea11847a224d",
+        "after": "aaeba285069f2fed1c56d77d238fc57a633b8ac2559900ff8af2d6a03269742b"
+      },
+      "src/jscontact/types.rs": {
+        "before": "cd6f8ace963d9e2e822642d54f8867ab7c57da86d7fc3b66f60d3dcb177ce02c",
+        "after": "a0aa11f1026baaa59987b636fcf30aecf50a232b160768ea5c1ed10b3d6035bf"
+      },
+      "src/vcard/media_type.rs": {
+        "before": "7979527122c8e9d1ad8bd57ec4870aa372c82c2df1dc6fd09522235cf079f9c1",
+        "after": "93cbaf2ec68749494e3584caedfc0d1e072e962360a4658872298fa4dcd6c128"
+      },
+      "src/vcard/parser.rs": {
+        "before": "101548a1e953f12daaec685d5cd5b0a35de97898cc332ca40a5155ed7725c31f",
+        "after": "dd93c25e3893eca6980451bef6bcec9e784182505a66ac9119a5597f41a876bd"
+      },
+      "src/vcard/types.rs": {
+        "before": "de0f0d30f355362a983f38935b29f8f8619369c0a6090ab02182a775c916b4c9",
+        "after": "d0f251d44d1a257d2ffd4c16683bd8a591f3580148749789c29b53a3fa1b6a84"
+      }
+    },
+    "patch": "calcard-0.3.14-dependencies.patch"
+  },
+  "cssparser-0.38.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "0a079271aa58bfa7f3f79b924f0dd788cfb4578e6234594ae257ed3d2d4d2539",
+        "after": "5c4da4df197f05355445664ea666b0dbe7d373c1a3f015e74e023edc5831019c"
+      },
+      "src/serializer.rs": {
+        "before": "ccc3f0e44189284b46dfad1d48ca5c21860f2c7e1c00540da5cee77e0c891275",
+        "after": "48ec1a85ec404921228b4ef8de9235f43e933c0f4ecf6d1d7d88c273513959e8"
+      }
+    },
+    "patch": "cssparser-0.38.0-dependencies.patch"
+  },
+  "derive_builder_core-0.20.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "fa5cd02373ba6ada793bd0878d350502df5b43ba41f34db6fa3770164105f764",
+        "after": "cac1e4dfb3b5c5c2e4ab7848e105f22fff2f9117d799b6fd8839b2e3385bc11b"
+      },
+      "src/builder.rs": {
+        "before": "1488ddba749269d85ace5065e8a2bb3d45a3e14285d16468c014bfc931e3c113",
+        "after": "bab299d239037ca09ebc41d1e64859bc28221d1632444b0ac4ff2d6edae5e645"
+      }
+    },
+    "patch": "derive_builder_core-0.20.2-dependencies.patch"
+  },
+  "derive_builder_macro-0.20.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "879f0b3c0e31481dd684a0763762a0a78b89dfb0881a3307b1ca1a06b2ffd333",
+        "after": "4a36b99eb4cb29ffab7091de3214a82aab22b4757abf026accec24717a559773"
+      }
+    },
+    "patch": "derive_builder_macro-0.20.2-dependencies.patch"
+  },
+  "dynify-macros-0.1.2": {
+    "files": {
+      "Cargo.toml": {
+        "before": "c90ec9bb8c10f51a3f48ae9e5350533307d8257a1665bac7dc50cd0ebe9a2350",
+        "after": "c9306beabac1e78fdb43732c7768793695cda18a1021a8c960bbcf11a0af1a8f"
+      },
+      "src/dynify.rs": {
+        "before": "7d93a2259ee9aaad9da3204f5f4854fe799ef9d1e922c234dc56838f688e4311",
+        "after": "db43cdf47258e9d2083dc9a16ca8cc0c9d599ed327deec85e93d400041ab9abe"
+      },
+      "src/lifetime.rs": {
+        "before": "966f50aa5de58e4bd76fe8d0fe2112a083f8281b69fedab951ce5c429d6efb2c",
+        "after": "6c0e5ed8633bf17daee0674e03a03f7fccda0c00b256bb4a9930f7a6a71d199a"
+      },
+      "src/receiver.rs": {
+        "before": "a1f08dc2ed803a00e8f5909fc5ff7a97f13daa2e7803c23dbbaa6bec4944aab3",
+        "after": "fcb5ca4c6c84cb2d0ca3f941863b763129f53fcd586bb5c065d3040f996a8e01"
+      }
+    },
+    "patch": "dynify-macros-0.1.2-dependencies.patch"
+  },
+  "enumflags2_derive-0.7.12": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1341c2d1b11a61cbc4b6b9cad181d53ae31264ef18f11d371c6b59b8948cfdbd",
+        "after": "7d27ba9f65438a2db75324bf46d2fab916408bf540d76f66705b4625b122d016"
+      }
+    },
+    "patch": "enumflags2_derive-0.7.12-dependencies.patch"
+  },
+  "enumn-0.1.14": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a96ef298539986626adbe9707ad983159a4ed70cd86cfe74bc5e5ae7cd0b9b45",
+        "after": "bc4b10c8072e8c443267374c6481a3551f73963f114a9492bb3842fddef6c7d9"
+      }
+    },
+    "patch": "enumn-0.1.14-dependencies.patch"
+  },
+  "ews_proc_macros-0.1.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "39f9446cc81bebf6331f5ab4fd27e967fa46147e3bd845fbb4f2d8fe3356502b",
+        "after": "fdd9a183356b25ebdbcac9fc5e92be104139f40289ec090f74264c2ab9ef4185"
+      }
+    },
+    "patch": "ews_proc_macros-0.1.0-dependencies.patch"
+  },
+  "faer-core-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bd645bd42e149f4565b7589f61e0b2433e4deefd6750f79fdbeb72f2b040490a",
+        "after": "43498d220d9f14ad4162647d2e5ea2b5574f455f3b6dc38cf258324989772ae4"
+      },
+      "src/lib.rs": {
+        "before": "8db9e2639b259cee01c1d5c023946cb99efc3a6ad111355237bf42a8d2bd48b1",
+        "after": "ff820774b1eb95b77ddcd161c67729648e26deba38132e5e75acffafeddba35b"
+      },
+      "src/sparse.rs": {
+        "before": "c0524e14fd75e3e94b449a28497e0a9aa4aa74ddffb73e3b856f309ec677730f",
+        "after": "fd0948cc5a793199c311a5176134954968df00042601c5f32096a2f2449a50e4"
+      }
+    },
+    "patch": "faer-core-0.17.1-dependencies.patch"
+  },
+  "fs-set-times-0.20.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "90f00369beed6b781bc5c37a77c52cf1f2ebda97288974c951d33a71f47301ba",
+        "after": "7f53170129fa03edfb4dd3d20f1591f5a53478bd1aaf2d8e64d16a1d0d8e9e68"
+      }
+    },
+    "patch": "fs-set-times-0.20.4-dependencies.patch"
+  },
+  "gemm-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "d8545b52c4e748f6570816ff4c68e67a299130ec9393c3c29a017828ae3435d6",
+        "after": "d99daa277517fd8e9e16b783f9c959d2ebcff3d68a40791b9b826bdd886b4733"
+      }
+    },
+    "patch": "gemm-0.17.1-dependencies.patch"
+  },
+  "gemm-c32-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "86d289481d8ce9c4281fe40fbfb41ea657a7db49b0371de9f0ef97449ffa071c",
+        "after": "b036859ac3a9ca946779f51e7f569ba492911ce84183f14f56719dced0584a86"
+      }
+    },
+    "patch": "gemm-c32-0.17.1-dependencies.patch"
+  },
+  "gemm-c64-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a44d0249cf27871a76b989e5e6941d1f0e2d1102a71b6cbdc369dec2bf70615c",
+        "after": "1782107c2807d8cf30cf12f0c78ce2aafab3e93dabbef08f8c8326ac69ff1291"
+      }
+    },
+    "patch": "gemm-c64-0.17.1-dependencies.patch"
+  },
+  "gemm-common-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "74db811fce622004a53ec6a8692f611108999cea4cc7e13d5dfb75744d7431ca",
+        "after": "354fbe1fb62b6fceb1fa1ab98716c8319671090b06cc40d48a85c9dba72c2387"
+      }
+    },
+    "patch": "gemm-common-0.17.1-dependencies.patch"
+  },
+  "gemm-f32-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ca76a9743a2eda5063daf0ee57ac4db626e3c2103d47aee4488d97bc274723bf",
+        "after": "882e1dfaeec0b366d311e82b9db1ccdb39eb22afd2534810c36d2d266491f502"
+      }
+    },
+    "patch": "gemm-f32-0.17.1-dependencies.patch"
+  },
+  "gemm-f64-0.17.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "a6ba7349742bcd53ab38e0def5b3d70019724115893d92727a8f6590f13a3dbb",
+        "after": "1cb6335e09609f98e0581677eaa10218d76c08c57940e7a2a96c7b4eb0c09161"
+      }
+    },
+    "patch": "gemm-f64-0.17.1-dependencies.patch"
+  },
+  "gl_generator-0.14.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "f586015aa2816b3c34d89f5e6a6539172efcd7f3ed055a0fab433ea83e2a0f0f",
+        "after": "b613c22ecf5b85c2fae69033e6f26a387166da7cde2504a373992d94d6123c9d"
+      },
+      "registry/parse.rs": {
+        "before": "5cb781082014f143b06ef7d3678f3c4ca59133a5732d4e136fd750b78fb9453f",
+        "after": "865ee4d78c41a7a02a806f11c279864aeeb429deadbb99c1de5d4d0c4325e7e4"
+      }
+    },
+    "patch": "gl_generator-0.14.0-dependencies.patch"
+  },
+  "i18n-embed-impl-0.8.4": {
+    "files": {
+      "Cargo.toml": {
+        "before": "2f337dbf76d72f19bcb5212e49895e188b0c0d4cd064f6873a28209bd38dd6e3",
+        "after": "934638ec17e9e188d380b96055e0692c5ab8a53015ec7000f913dc42ee1d1c4b"
+      }
+    },
+    "patch": "i18n-embed-impl-0.8.4-dependencies.patch"
+  },
+  "iced_fonts_macros-0.3.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "db8a6d83fb93579f71d213ed6a6d950c01685d6bcd7f633a23a0ceaf053cead5",
+        "after": "ccab14cb4bedaa5f52f114cb071b029528d04d97f569f5f13d667d6caf94fe4e"
+      }
+    },
+    "patch": "iced_fonts_macros-0.3.0-dependencies.patch"
+  },
+  "jsonschema-0.66.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "37d05d270848f65b16d297be1b14ada7971ac063376d554c7090aa6b7a0c5a4c",
+        "after": "58d299e7fcdb31f75f1374c8181c4ca2d8937a82681087f3f853dbd86fa6dc53"
+      }
+    },
+    "patch": "jsonschema-0.66.1-dependencies.patch"
+  },
+  "lettre-0.11.26": {
+    "files": {
+      "Cargo.toml": {
+        "before": "148e4c4b576537a6cfc18830cdd0c12f79f7167fa361652faf6200f0b40630c2",
+        "after": "d8bd72ed4f5f34a4a0be3d7da064971ffeab914c1aa75ebcf247c0dfe1f0f11c"
+      }
+    },
+    "patch": "lettre-0.11.26-dependencies.patch"
+  },
+  "lyon_tessellation-1.0.23": {
+    "files": {
+      "Cargo.toml": {
+        "before": "75816d66278bc4dd7823327b29a6177fdfa45e6cb17346da0b88ae24d032bf0f",
+        "after": "6c36ffdaad114147ddf8c22d99f6f4f3765aa7064890a73ad919483ccab06027"
+      }
+    },
+    "patch": "lyon_tessellation-1.0.23-dependencies.patch"
+  },
+  "num_enum_derive-0.7.6": {
+    "files": {
+      "Cargo.toml": {
+        "before": "c2b63f5feb0277a2d0e0cdd8c4620e144515daa0f53d30f892e1803ed4c835e2",
+        "after": "0e425c7ed4324391c50bb6ce8f7422e668f14a72b0f125fdb79400694fa99657"
+      }
+    },
+    "patch": "num_enum_derive-0.7.6-dependencies.patch"
+  },
+  "ouroboros_macro-0.18.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "1b9292bc317c8230aed6554ac29ec370325b6439ca0a654bcbe38b603f5eca40",
+        "after": "359aad8be81d052a1fdf03bef18474ddd493ff008c163d9d40ed6dfacd690245"
+      },
+      "src/covariance_detection.rs": {
+        "before": "3c4d64c09cf2bc403a5842e0708f0d56c81539fd0f3db4b34b2bab24013ff9cd",
+        "after": "e19bb91c4b4555dad53bb5f7df829c00520f401ab1d9b0a201e94024cab80122"
+      }
+    },
+    "patch": "ouroboros_macro-0.18.5-dependencies.patch"
+  },
+  "profiling-procmacros-1.0.18": {
+    "files": {
+      "Cargo.toml": {
+        "before": "bd4fef29709a44e6769efb66e2f65bf555557b86516deb249ef3dd9907f597c1",
+        "after": "8c8c176ca3546740aa2ac502c5819db36e5d345cfeaaab3db052b53cba9cdfd0"
+      }
+    },
+    "patch": "profiling-procmacros-1.0.18-dependencies.patch"
+  },
+  "reqwest-0.13.5": {
+    "files": {
+      "Cargo.toml": {
+        "before": "ab36603e15fa21c4fe1f4e9810245dcb06499cdcf6e6b07296e5d2a3c25c69a1",
+        "after": "d212c01155b09fa755f995f15bf42ad9eda52a5df964a8d4bbd27aa0cce51424"
+      }
+    },
+    "patch": "reqwest-0.13.5-dependencies.patch"
+  },
+  "stop-token-0.7.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "cbb30d8148332b3bc2f95b8e074aebdf0e6b4cb32843c7693c633b90fce444b7",
+        "after": "a87ab670b1542a25ea3329cf9772e2c28017d2ce611d7fb941fa7e6a339da439"
+      },
+      "src/stop_source.rs": {
+        "before": "45c2c00359a3cbbff1f36402b92ea4ba7c14d500fc43aa082cba1ba606d7a772",
+        "after": "b7725d944e594a622705467aacd91bb24d306906efcf407bc1ea7e17920cb3a3"
+      }
+    },
+    "patch": "stop-token-0.7.0-dependencies.patch"
+  },
+  "symphonia-format-riff-0.6.1": {
+    "files": {
+      "Cargo.toml": {
+        "before": "297779d8b28c7618435ee7e641218493a54d1b67e7b85f155e7f17d964c82796",
+        "after": "c02cf82ebf21b9025916ea814f1475000b5db58bc1c9847eb9392f2fac86fae0"
+      }
+    },
+    "patch": "symphonia-format-riff-0.6.1-dependencies.patch"
+  },
+  "wasmi-2.0.6": {
+    "files": {
+      "Cargo.toml": {
+        "before": "63616f1d5c494fe72abfe127a4a05428b131f8bf346fcc34d1b9d26d4164c957",
+        "after": "0eb4e3f9c911586d8e96bad23fef2a720af8df15ea6e0341f37f997a4e8d4984"
+      }
+    },
+    "patch": "wasmi-2.0.6-dependencies.patch"
+  },
+  "xml_struct_derive-1.0.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "7eb0b10403c5bce4f8619568cf300ce8a1435cfe17ae37bcd1cfdb1e22f28bb4",
+        "after": "7e68ebc497743f3a04e32a5b579db085fae26b790275aefdc90bdd5be19d5745"
+      }
+    },
+    "patch": "xml_struct_derive-1.0.0-dependencies.patch"
+  },
+  "zerocopy-derive-0.8.66": {
+    "files": {
+      "Cargo.toml": {
+        "before": "eeffe8c429de116336adc47e9e454616707f2b656b643b252999d70a526d12db",
+        "after": "b29888451fe590a4566087a10876532ddd0e43362926ad620c71c92438760fd3"
+      }
+    },
+    "patch": "zerocopy-derive-0.8.66-dependencies.patch"
+  },
+  "zeroize_derive-1.5.0": {
+    "files": {
+      "Cargo.toml": {
+        "before": "68bea85ad66f80bd96611edf839fdfdc64882742b1508326963a68df5788877b",
+        "after": "c5b8c71cb93d47ee8b7eb518523daff0f18474886b1d4cc448ad11336e4648cb"
+      }
+    },
+    "patch": "zeroize_derive-1.5.0-dependencies.patch"
   }
 }

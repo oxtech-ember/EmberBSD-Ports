@@ -1,0 +1,45 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -31,19 +31,19 @@
+ proc-macro = true
+ 
+ [dependencies.heck]
+-version = "0.4.1"
++version = "0.5.0"
+ 
+ [dependencies.proc-macro2]
+ version = "1.0"
+ 
+ [dependencies.proc-macro2-diagnostics]
+-version = "0.10"
++version = "0.11.0"
+ 
+ [dependencies.quote]
+ version = "1.0"
+ 
+ [dependencies.syn]
+-version = "2.0"
++version = "3.0.10"
+ features = ["full"]
+ 
+ [features]
+--- a/src/covariance_detection.rs
++++ b/src/covariance_detection.rs
+@@ -46,7 +46,7 @@
+     }
+     match ty {
+         Array(arr) => type_is_covariant_over_this_lifetime(&arr.elem),
+-        BareFn(f) => {
++        FnPtr(f) => {
+             debug_assert!(uses_this_lifetime(f.to_token_stream()));
+             None
+         }
+@@ -101,7 +101,7 @@
+             Some(true)
+         }
+         Ptr(ptr) => {
+-            if ptr.mutability.is_some() {
++            if matches!(ptr.mutability, syn::PointerMutability::Mut(_)) {
+                 Some(false)
+             } else {
+                 type_is_covariant_over_this_lifetime(&ptr.elem)

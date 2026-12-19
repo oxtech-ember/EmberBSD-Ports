@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		photocraft
 ARTCRAFT_VERSION=	0.24.6
-PKGREVISION=		6
+PKGREVISION=		7
 ARTCRAFT_DATE=		2026-12-10
 CATEGORIES=		graphics
 COMMENT=		Raster image editor with layers and masks
@@ -22,7 +22,8 @@ SUBST_FILES.photo-crates=	apps/photocraft/Cargo.toml \
 			crates/engine-core/Cargo.toml \
 			crates/engine-vector/Cargo.toml \
 			crates/raster/Cargo.toml
-SUBST_SED.photo-crates=	-e '/^plist = /s/"=1\.10\.3"/"=1.10.5"/' \
+SUBST_SED.photo-crates=	-e '/^async-io = /s/"=2\.6\.0"/"=2.7.0"/' \
+				-e '/^plist = /s/"=1\.10\.3"/"=1.10.5"/' \
 			-e '/^base64 = /s/"[=]*0\.22[.0-9]*"/"=0.23.1"/' \
 			-e '/^wl-clipboard-rs = /s/"=0\.9\.4"/"=0.9.5"/' \
 			-e '/^futures-lite = /s/"=2\.6\.1"/"=2.7.0"/' \

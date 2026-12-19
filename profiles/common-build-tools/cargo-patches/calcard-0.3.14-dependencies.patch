@@ -1,0 +1,1120 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -69,18 +69,20 @@
+ version = "0.10.3"
+ 
+ [dependencies.hashify]
+-version = "0.2.7"
++version = "0.3.2"
+ 
+ [dependencies.jmap-tools]
+ version = "0.1"
+ optional = true
+ 
+-[dependencies.mail-builder]
+-version = "1.0.0"
+-default-features = false
++[dependencies.base64]
++version = "0.23.1"
++
++[dependencies.percent-encoding]
++version = "2.3.2"
+ 
+ [dependencies.mail-parser]
+-version = "0.11"
++version = "1.0.6"
+ 
+ [dependencies.rkyv]
+ version = "0.8"
+--- a/src/common/parser.rs
++++ b/src/common/parser.rs
+@@ -10,10 +10,7 @@
+     common::{IanaParse, IanaString, IanaType},
+     icalendar::Uri,
+ };
+-use mail_parser::{
+-    DateTime,
+-    decoders::{base64::base64_decode, hex::decode_hex},
+-};
++use mail_parser::DateTime;
+ use std::{borrow::Cow, iter::Peekable, slice::Iter, str::FromStr};
+ 
+ impl<'x> Parser<'x> {
+@@ -92,6 +89,11 @@
+     pub(crate) fn into_boolean(self) -> bool {
+         self.text.as_ref().eq_ignore_ascii_case(b"true")
+     }
++}
++
++pub(crate) fn decode_transfer(input: &[u8], encoding: mail_parser::Encoding) -> Option<Vec<u8>> {
++    let (decoded, malformed) = encoding.decode_checked(input);
++    (!malformed).then(|| decoded.into_owned())
+ }
+ 
+ impl Data {
+@@ -145,14 +147,17 @@
+             let text = text.get(offset_start..).unwrap_or_default();
+             if !text.is_empty() {
+                 if is_base64 {
+-                    if let Some(bytes) = base64_decode(text) {
++                    if let Some(bytes) = decode_transfer(text, mail_parser::Encoding::Base64) {
+                         bin.data = bytes;
+                         return Some(bin);
+                     }
+                 } else {
+-                    let (success, bytes) = decode_hex(text);
+-                    if success {
+-                        bin.data = bytes;
++                    // Reject incomplete or invalid escapes instead of passing them through.
++                    if text.iter().enumerate().all(|(i, byte)| {
++                        *byte != b'%' || text.get(i + 1..i + 3)
++                            .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit))
++                    }) {
++                        bin.data = percent_encoding::percent_decode(text).collect();
+                         return Some(bin);
+                     }
+                 }
+--- a/src/common/timezone.rs
++++ b/src/common/timezone.rs
+@@ -7,7 +7,7 @@
+ use super::DateTimeResult;
+ use crate::common::PartialDateTime;
+ use chrono::{DateTime, FixedOffset, NaiveDate, Offset, TimeZone, Utc};
+-use hashify::tiny_map;
++use hashify::map;
+ use std::{borrow::Cow, hash::Hash, str::FromStr};
+ 
+ #[derive(Clone, Copy, Default, Eq)]
+@@ -152,7 +152,7 @@
+     pub fn from_ms_cdo_zone_id(id: &str) -> Option<Self> {
+         // Source https://learn.microsoft.com/en-us/previous-versions/office/developer/exchange-server-2007/aa563018(v=exchg.80)
+ 
+-        tiny_map!(id.as_bytes(),
++        map!(id.as_bytes(), chrono_tz::Tz,
+             "0" => chrono_tz::Tz::UTC,
+             "1" => chrono_tz::Tz::Europe__London,
+             "10" => chrono_tz::Tz::America__New_York,
+@@ -228,7 +228,7 @@
+             "76" => chrono_tz::Tz::Australia__Sydney,
+             "8" => chrono_tz::Tz::America__Sao_Paulo,
+             "9" => chrono_tz::Tz::America__Halifax,
+-        )
++        ).cloned()
+         .map(Self::Tz)
+     }
+ }
+--- a/src/common/types.rs
++++ b/src/common/types.rs
+@@ -46,24 +46,24 @@
+ 
+ impl IanaParse for CalendarScale {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, CalendarScale,
+             "gregorian" => CalendarScale::Gregorian,
+             "chinese" => CalendarScale::Chinese,
+             "islamic-civil" => CalendarScale::IslamicCivil,
+             "hebrew" => CalendarScale::Hebrew,
+             "ethiopic" => CalendarScale::Ethiopic,
+-        )
++        ).cloned()
+     }
+ }
+ 
+ impl Encoding {
+     pub fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, Encoding,
+             b"QUOTED-PRINTABLE" => Encoding::QuotedPrintable,
+             b"BASE64" => Encoding::Base64,
+             b"Q" => Encoding::QuotedPrintable,
+             b"B" => Encoding::Base64,
+-        )
++        ).cloned()
+     }
+ }
+ 
+--- a/src/common/writer.rs
++++ b/src/common/writer.rs
+@@ -6,7 +6,7 @@
+ 
+ use super::parser::Timestamp;
+ use crate::vcard::Jscomp;
+-use mail_builder::encoders::base64::*;
++use base64::{display::Base64Display, engine::general_purpose::STANDARD};
+ use mail_parser::DateTime;
+ use std::fmt::{Display, Write};
+ 
+@@ -116,58 +116,7 @@
+ }
+ 
+ pub(crate) fn write_bytes(out: &mut impl Write, value: &[u8]) -> std::fmt::Result {
+-    const CHARPAD: u8 = b'=';
+-
+-    let mut i = 0;
+-    let mut t1;
+-    let mut t2;
+-    let mut t3;
+-
+-    if value.len() > 2 {
+-        while i < value.len() - 2 {
+-            t1 = value[i];
+-            t2 = value[i + 1];
+-            t3 = value[i + 2];
+-
+-            for ch in [
+-                E0[t1 as usize],
+-                E1[(((t1 & 0x03) << 4) | ((t2 >> 4) & 0x0F)) as usize],
+-                E1[(((t2 & 0x0F) << 2) | ((t3 >> 6) & 0x03)) as usize],
+-                E2[t3 as usize],
+-            ] {
+-                out.write_char(char::from(ch))?;
+-            }
+-
+-            i += 3;
+-        }
+-    }
+-
+-    let remaining = value.len() - i;
+-    if remaining > 0 {
+-        t1 = value[i];
+-        let chs = if remaining == 1 {
+-            [
+-                E0[t1 as usize],
+-                E1[((t1 & 0x03) << 4) as usize],
+-                CHARPAD,
+-                CHARPAD,
+-            ]
+-        } else {
+-            t2 = value[i + 1];
+-            [
+-                E0[t1 as usize],
+-                E1[(((t1 & 0x03) << 4) | ((t2 >> 4) & 0x0F)) as usize],
+-                E2[((t2 & 0x0F) << 2) as usize],
+-                CHARPAD,
+-            ]
+-        };
+-
+-        for ch in chs.iter() {
+-            out.write_char(char::from(*ch))?;
+-        }
+-    }
+-
+-    Ok(())
++    write!(out, "{}", Base64Display::new(value, &STANDARD))
+ }
+ 
+ pub(crate) trait NeedsQuotes {
+--- a/src/icalendar/parser.rs
++++ b/src/icalendar/parser.rs
+@@ -13,10 +13,8 @@
+     },
+     icalendar::{ICalendarDay, ICalendarWeekday},
+ };
+-use mail_parser::decoders::{
+-    base64::base64_decode, charsets::map::charset_decoder,
+-    quoted_printable::quoted_printable_decode,
+-};
++use crate::common::parser::decode_transfer;
++use mail_parser::decoders::charsets::charset_decoder;
+ use std::{borrow::Cow, iter::Peekable, slice::Iter};
+ 
+ struct Params {
+@@ -219,9 +217,9 @@
+                         // Decode binary parts
+                         if let Some(encoding) = params.encoding {
+                             let (bytes, default_encoding) = match encoding {
+-                                Encoding::Base64 => (base64_decode(&token.text), None),
++                                Encoding::Base64 => (decode_transfer(&token.text, mail_parser::Encoding::Base64), None),
+                                 Encoding::QuotedPrintable => {
+-                                    (quoted_printable_decode(&token.text), "iso-8859-1".into())
++                                    (decode_transfer(&token.text, mail_parser::Encoding::QuotedPrintable), "iso-8859-1".into())
+                                 }
+                             };
+                             if let Some(bytes) = bytes {
+--- a/src/icalendar/types.rs
++++ b/src/icalendar/types.rs
+@@ -10,7 +10,7 @@
+ 
+ impl IanaParse for ICalendarProperty {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarProperty,
+             "CALSCALE" => ICalendarProperty::Calscale,
+             "METHOD" => ICalendarProperty::Method,
+             "PRODID" => ICalendarProperty::Prodid,
+@@ -89,7 +89,7 @@
+             "REASON" => ICalendarProperty::Reason,
+             "SUBSTATE" => ICalendarProperty::Substate,
+             "TASK-MODE" => ICalendarProperty::TaskMode,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -266,7 +266,7 @@
+ 
+ impl ICalendarParameterName {
+     pub fn try_parse(input: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(input,
++        hashify::map_ignore_case!(input, ICalendarParameterName,
+                 b"ALTREP" => ICalendarParameterName::Altrep,
+                 b"CN" => ICalendarParameterName::Cn,
+                 b"CUTYPE" => ICalendarParameterName::Cutype,
+@@ -303,7 +303,7 @@
+                 b"LINKREL" => ICalendarParameterName::Linkrel,
+                 b"JSPTR" => ICalendarParameterName::Jsptr,
+                 b"JSID" => ICalendarParameterName::Jsid,
+-        )
++        ).cloned()
+     }
+ 
+     pub fn as_str(&self) -> &str {
+@@ -399,7 +399,7 @@
+ 
+ impl IanaParse for ICalendarFrequency {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarFrequency,
+             b"SECONDLY" => ICalendarFrequency::Secondly,
+             b"MINUTELY" => ICalendarFrequency::Minutely,
+             b"HOURLY" => ICalendarFrequency::Hourly,
+@@ -407,7 +407,7 @@
+             b"WEEKLY" => ICalendarFrequency::Weekly,
+             b"MONTHLY" => ICalendarFrequency::Monthly,
+             b"YEARLY" => ICalendarFrequency::Yearly,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -427,11 +427,11 @@
+ 
+ impl IanaParse for ICalendarSkip {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarSkip,
+             b"OMIT" => ICalendarSkip::Omit,
+             b"BACKWARD" => ICalendarSkip::Backward,
+             b"FORWARD" => ICalendarSkip::Forward,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -447,7 +447,7 @@
+ 
+ impl IanaParse for ICalendarWeekday {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarWeekday,
+             b"SU" => ICalendarWeekday::Sunday,
+             b"MO" => ICalendarWeekday::Monday,
+             b"TU" => ICalendarWeekday::Tuesday,
+@@ -455,7 +455,7 @@
+             b"TH" => ICalendarWeekday::Thursday,
+             b"FR" => ICalendarWeekday::Friday,
+             b"SA" => ICalendarWeekday::Saturday,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -489,12 +489,12 @@
+ 
+ impl IanaParse for ICalendarAction {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarAction,
+             "AUDIO" => ICalendarAction::Audio,
+             "DISPLAY" => ICalendarAction::Display,
+             "EMAIL" => ICalendarAction::Email,
+             "PROCEDURE" => ICalendarAction::Procedure,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -511,13 +511,13 @@
+ 
+ impl IanaParse for ICalendarUserTypes {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarUserTypes,
+             "INDIVIDUAL" => ICalendarUserTypes::Individual,
+             "GROUP" => ICalendarUserTypes::Group,
+             "RESOURCE" => ICalendarUserTypes::Resource,
+             "ROOM" => ICalendarUserTypes::Room,
+             "UNKNOWN" => ICalendarUserTypes::Unknown,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -535,11 +535,11 @@
+ 
+ impl IanaParse for ICalendarClassification {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarClassification,
+             "PUBLIC" => ICalendarClassification::Public,
+             "PRIVATE" => ICalendarClassification::Private,
+             "CONFIDENTIAL" => ICalendarClassification::Confidential,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -555,7 +555,7 @@
+ 
+ impl IanaParse for ICalendarComponentType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarComponentType,
+             "VCALENDAR" => ICalendarComponentType::VCalendar,
+             "VEVENT" => ICalendarComponentType::VEvent,
+             "VTODO" => ICalendarComponentType::VTodo,
+@@ -571,7 +571,7 @@
+             "VLOCATION" => ICalendarComponentType::VLocation,
+             "VRESOURCE" => ICalendarComponentType::VResource,
+             "VSTATUS" => ICalendarComponentType::VStatus
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -622,12 +622,12 @@
+ 
+ impl IanaParse for ICalendarDisplayType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarDisplayType,
+             "BADGE" => ICalendarDisplayType::Badge,
+             "GRAPHIC" => ICalendarDisplayType::Graphic,
+             "FULLSIZE" => ICalendarDisplayType::Fullsize,
+             "THUMBNAIL" => ICalendarDisplayType::Thumbnail,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -644,7 +644,7 @@
+ 
+ impl IanaParse for ICalendarFeatureType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarFeatureType,
+             "AUDIO" => ICalendarFeatureType::Audio,
+             "CHAT" => ICalendarFeatureType::Chat,
+             "FEED" => ICalendarFeatureType::Feed,
+@@ -652,7 +652,7 @@
+             "PHONE" => ICalendarFeatureType::Phone,
+             "SCREEN" => ICalendarFeatureType::Screen,
+             "VIDEO" => ICalendarFeatureType::Video,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -672,12 +672,12 @@
+ 
+ impl IanaParse for ICalendarFreeBusyType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarFreeBusyType,
+             "FREE" => ICalendarFreeBusyType::Free,
+             "BUSY" => ICalendarFreeBusyType::Busy,
+             "BUSY-UNAVAILABLE" => ICalendarFreeBusyType::BusyUnavailable,
+             "BUSY-TENTATIVE" => ICalendarFreeBusyType::BusyTentative,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -694,7 +694,7 @@
+ 
+ impl IanaParse for ICalendarMethod {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarMethod,
+             "PUBLISH" => ICalendarMethod::Publish,
+             "REQUEST" => ICalendarMethod::Request,
+             "REPLY" => ICalendarMethod::Reply,
+@@ -703,7 +703,7 @@
+             "REFRESH" => ICalendarMethod::Refresh,
+             "COUNTER" => ICalendarMethod::Counter,
+             "DECLINECOUNTER" => ICalendarMethod::Declinecounter,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -724,10 +724,10 @@
+ 
+ impl IanaParse for ICalendarRelated {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarRelated,
+             "START" => ICalendarRelated::Start,
+             "END" => ICalendarRelated::End,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -742,7 +742,7 @@
+ 
+ impl IanaParse for ICalendarParticipantType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarParticipantType,
+             "ACTIVE" => ICalendarParticipantType::Active,
+             "INACTIVE" => ICalendarParticipantType::Inactive,
+             "SPONSOR" => ICalendarParticipantType::Sponsor,
+@@ -753,7 +753,7 @@
+             "PLANNER-CONTACT" => ICalendarParticipantType::PlannerContact,
+             "PERFORMER" => ICalendarParticipantType::Performer,
+             "SPEAKER" => ICalendarParticipantType::Speaker,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -776,13 +776,13 @@
+ 
+ impl IanaParse for ICalendarParticipationRole {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarParticipationRole,
+             "CHAIR" => ICalendarParticipationRole::Chair,
+             "REQ-PARTICIPANT" => ICalendarParticipationRole::ReqParticipant,
+             "OPT-PARTICIPANT" => ICalendarParticipationRole::OptParticipant,
+             "NON-PARTICIPANT" => ICalendarParticipationRole::NonParticipant,
+             "OWNER" => ICalendarParticipationRole::Owner,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -800,7 +800,7 @@
+ 
+ impl IanaParse for ICalendarStatus {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarStatus,
+             "TENTATIVE" => ICalendarStatus::Tentative,
+             "CONFIRMED" => ICalendarStatus::Confirmed,
+             "CANCELLED" => ICalendarStatus::Cancelled,
+@@ -811,7 +811,7 @@
+             "FINAL" => ICalendarStatus::Final,
+             "FAILED" => ICalendarStatus::Failed,
+             "PENDING" => ICalendarStatus::Pending
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -834,7 +834,7 @@
+ 
+ impl IanaParse for ICalendarParticipationStatus {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarParticipationStatus,
+             "NEEDS-ACTION" => ICalendarParticipationStatus::NeedsAction,
+             "ACCEPTED" => ICalendarParticipationStatus::Accepted,
+             "DECLINED" => ICalendarParticipationStatus::Declined,
+@@ -843,7 +843,7 @@
+             "COMPLETED" => ICalendarParticipationStatus::Completed,
+             "IN-PROCESS" => ICalendarParticipationStatus::InProcess,
+             "FAILED" => ICalendarParticipationStatus::Failed
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -864,12 +864,12 @@
+ 
+ impl IanaParse for ICalendarProximityValue {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarProximityValue,
+             "ARRIVE" => ICalendarProximityValue::Arrive,
+             "DEPART" => ICalendarProximityValue::Depart,
+             "CONNECT" => ICalendarProximityValue::Connect,
+             "DISCONNECT" => ICalendarProximityValue::Disconnect,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -886,7 +886,7 @@
+ 
+ impl IanaParse for ICalendarRelationshipType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarRelationshipType,
+             "CHILD" => ICalendarRelationshipType::Child,
+             "PARENT" => ICalendarRelationshipType::Parent,
+             "SIBLING" => ICalendarRelationshipType::Sibling,
+@@ -900,7 +900,7 @@
+             "REFID" => ICalendarRelationshipType::Refid,
+             "STARTTOFINISH" => ICalendarRelationshipType::Starttofinish,
+             "STARTTOSTART" => ICalendarRelationshipType::Starttostart,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -926,12 +926,12 @@
+ 
+ impl IanaParse for ICalendarResourceType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarResourceType,
+             "PROJECTOR" => ICalendarResourceType::Projector,
+             "ROOM" => ICalendarResourceType::Room,
+             "REMOTE-CONFERENCE-AUDIO" => ICalendarResourceType::RemoteConferenceAudio,
+             "REMOTE-CONFERENCE-VIDEO" => ICalendarResourceType::RemoteConferenceVideo,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -948,11 +948,11 @@
+ 
+ impl IanaParse for ICalendarScheduleAgentValue {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarScheduleAgentValue,
+             "SERVER" => ICalendarScheduleAgentValue::Server,
+             "CLIENT" => ICalendarScheduleAgentValue::Client,
+             "NONE" => ICalendarScheduleAgentValue::None,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -968,10 +968,10 @@
+ 
+ impl IanaParse for ICalendarScheduleForceSendValue {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarScheduleForceSendValue,
+             "REQUEST" => ICalendarScheduleForceSendValue::Request,
+             "REPLY" => ICalendarScheduleForceSendValue::Reply,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -986,7 +986,7 @@
+ 
+ impl IanaParse for ICalendarValueType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarValueType,
+             "BINARY" => ICalendarValueType::Binary,
+             "BOOLEAN" => ICalendarValueType::Boolean,
+             "CAL-ADDRESS" => ICalendarValueType::CalAddress,
+@@ -1004,7 +1004,7 @@
+             "UTC-OFFSET" => ICalendarValueType::UtcOffset,
+             "XML-REFERENCE" => ICalendarValueType::XmlReference,
+             "UID" => ICalendarValueType::Uid,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -1034,10 +1034,10 @@
+ 
+ impl IanaParse for ICalendarTransparency {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, ICalendarTransparency,
+             "OPAQUE" => ICalendarTransparency::Opaque,
+             "TRANSPARENT" => ICalendarTransparency::Transparent,
+-        )
++        ).cloned()
+     }
+ }
+ 
+--- a/src/jscalendar/types.rs
++++ b/src/jscalendar/types.rs
+@@ -12,7 +12,7 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarProperty,
+             "@type" => JSCalendarProperty::Type,
+             "acknowledged" => JSCalendarProperty::Acknowledged,
+             "action" => JSCalendarProperty::Action,
+@@ -129,7 +129,7 @@
+             "parameters" => JSCalendarProperty::Parameters,
+             "iCalendar" => JSCalendarProperty::ICalendar,
+             "blobId" => JSCalendarProperty::BlobId,
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -312,7 +312,7 @@
+ impl FromStr for JSCalendarType {
+     type Err = ();
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarType,
+             "Event" => JSCalendarType::Event,
+             "Task" => JSCalendarType::Task,
+             "Group" => JSCalendarType::Group,
+@@ -341,7 +341,7 @@
+             "ICalComponent" => JSCalendarType::ICalComponent,
+             "AbsoluteTrigger" => JSCalendarType::AbsoluteTrigger,
+             "OffsetTrigger" => JSCalendarType::OffsetTrigger,
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -385,10 +385,10 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarAlertAction,
+             "display" => JSCalendarAlertAction::Display,
+             "email" => JSCalendarAlertAction::Email
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -406,12 +406,12 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarLinkDisplay,
+             "badge" => JSCalendarLinkDisplay::Badge,
+             "graphic" => JSCalendarLinkDisplay::Graphic,
+             "fullsize" => JSCalendarLinkDisplay::Fullsize,
+             "thumbnail" => JSCalendarLinkDisplay::Thumbnail
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -431,7 +431,7 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarVirtualLocationFeature,
+             "audio" => JSCalendarVirtualLocationFeature::Audio,
+             "chat" => JSCalendarVirtualLocationFeature::Chat,
+             "feed" => JSCalendarVirtualLocationFeature::Feed,
+@@ -439,7 +439,7 @@
+             "phone" => JSCalendarVirtualLocationFeature::Phone,
+             "screen" => JSCalendarVirtualLocationFeature::Screen,
+             "video" => JSCalendarVirtualLocationFeature::Video
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -462,10 +462,10 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarFreeBusyStatus,
+             "free" => JSCalendarFreeBusyStatus::Free,
+             "busy" => JSCalendarFreeBusyStatus::Busy
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -483,12 +483,12 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarParticipantKind,
+             "individual" => JSCalendarParticipantKind::Individual,
+             "group" => JSCalendarParticipantKind::Group,
+             "resource" => JSCalendarParticipantKind::Resource,
+             "location" => JSCalendarParticipantKind::Location
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -508,13 +508,13 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarParticipationStatus,
+             "needs-action" => JSCalendarParticipationStatus::NeedsAction,
+             "accepted" => JSCalendarParticipationStatus::Accepted,
+             "declined" => JSCalendarParticipationStatus::Declined,
+             "tentative" => JSCalendarParticipationStatus::Tentative,
+             "delegated" => JSCalendarParticipationStatus::Delegated
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -535,11 +535,11 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarPrivacy,
+             "public" => JSCalendarPrivacy::Public,
+             "private" => JSCalendarPrivacy::Private,
+             "secret" => JSCalendarPrivacy::Secret
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -558,13 +558,13 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarProgress,
+             "needs-action" => JSCalendarProgress::NeedsAction,
+             "in-process" => JSCalendarProgress::InProcess,
+             "completed" => JSCalendarProgress::Completed,
+             "failed" => JSCalendarProgress::Failed,
+             "cancelled" => JSCalendarProgress::Cancelled,
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -585,13 +585,13 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarRelation,
+             "first" => JSCalendarRelation::First,
+             "next" => JSCalendarRelation::Next,
+             "child" => JSCalendarRelation::Child,
+             "parent" => JSCalendarRelation::Parent,
+             "snooze" => JSCalendarRelation::Snooze,
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -612,10 +612,10 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarRelativeTo,
+             "start" => JSCalendarRelativeTo::Start,
+             "end" => JSCalendarRelativeTo::End
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -633,13 +633,13 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarParticipantRole,
+             "owner" => JSCalendarParticipantRole::Owner,
+             "optional" => JSCalendarParticipantRole::Optional,
+             "informational" => JSCalendarParticipantRole::Informational,
+             "chair" => JSCalendarParticipantRole::Chair,
+             "required" => JSCalendarParticipantRole::Required,
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -660,11 +660,11 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarScheduleAgent,
+             "server" => JSCalendarScheduleAgent::Server,
+             "client" => JSCalendarScheduleAgent::Client,
+             "none" => JSCalendarScheduleAgent::None
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+@@ -683,11 +683,11 @@
+     type Err = ();
+ 
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSCalendarEventStatus,
+             "confirmed" => JSCalendarEventStatus::Confirmed,
+             "cancelled" => JSCalendarEventStatus::Cancelled,
+             "tentative" => JSCalendarEventStatus::Tentative
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+--- a/src/jscontact/types.rs
++++ b/src/jscontact/types.rs
+@@ -10,7 +10,7 @@
+ impl<I: JSContactId> FromStr for JSContactProperty<I> {
+     type Err = ();
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        hashify::tiny_map!(s.as_bytes(),
++        hashify::map!(s.as_bytes(), JSContactProperty,
+             "@type" => JSContactProperty::Type,
+             "address" => JSContactProperty::Address,
+             "addressBookIds" => JSContactProperty::AddressBookIds,
+@@ -88,7 +88,7 @@
+             "vCard" => JSContactProperty::VCard,
+             "version" => JSContactProperty::Version,
+             "year" => JSContactProperty::Year,
+-        )
++        ).cloned()
+         .ok_or(())
+     }
+ }
+--- a/src/vcard/media_type.rs
++++ b/src/vcard/media_type.rs
+@@ -37,23 +37,23 @@
+ 
+ fn legacy_alias(property: &str, token: &[u8]) -> Option<&'static str> {
+     match property {
+-        "PHOTO" | "LOGO" => hashify::tiny_map_ignore_case!(token,
++        "PHOTO" | "LOGO" => hashify::map_ignore_case!(token, &'static str,
+             b"JPG" => "image/jpeg",
+             b"TIF" => "image/tiff",
+-        ),
+-        "SOUND" => hashify::tiny_map_ignore_case!(token,
++        ).cloned(),
++        "SOUND" => hashify::map_ignore_case!(token, &'static str,
+             b"AIF" => "audio/aiff",
+             b"AIFF" => "audio/aiff",
+             b"MP3" => "audio/mpeg",
+             b"PCM" => "audio/l16",
+             b"WAV" => "audio/wav",
+             b"WAVE" => "audio/wav",
+-        ),
+-        "KEY" => hashify::tiny_map_ignore_case!(token,
++        ).cloned(),
++        "KEY" => hashify::map_ignore_case!(token, &'static str,
+             b"GPG" => "application/pgp-keys",
+             b"PGP" => "application/pgp-keys",
+             b"X509" => "application/x-x509-user-cert",
+-        ),
++        ).cloned(),
+         _ => None,
+     }
+ }
+--- a/src/vcard/parser.rs
++++ b/src/vcard/parser.rs
+@@ -20,10 +20,8 @@
+         VCardProperty, VCardSex,
+     },
+ };
+-use mail_parser::decoders::{
+-    base64::base64_decode, charsets::map::charset_decoder,
+-    quoted_printable::quoted_printable_decode,
+-};
++use crate::common::parser::decode_transfer;
++use mail_parser::decoders::charsets::charset_decoder;
+ use std::{borrow::Cow, iter::Peekable, slice::Iter};
+ 
+ struct Params {
+@@ -170,9 +168,9 @@
+                     // Decode old vCard
+                     if let Some(encoding) = params.encoding {
+                         let (bytes, default_encoding) = match encoding {
+-                            Encoding::Base64 => (base64_decode(&token.text), None),
++                            Encoding::Base64 => (decode_transfer(&token.text, mail_parser::Encoding::Base64), None),
+                             Encoding::QuotedPrintable => {
+-                                (quoted_printable_decode(&token.text), "iso-8859-1".into())
++                                (decode_transfer(&token.text, mail_parser::Encoding::QuotedPrintable), "iso-8859-1".into())
+                             }
+                         };
+                         if let Some(bytes) = bytes {
+--- a/src/vcard/types.rs
++++ b/src/vcard/types.rs
+@@ -10,7 +10,7 @@
+ 
+ impl IanaParse for VCardProperty {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardProperty,
+             "BEGIN" => VCardProperty::Begin,
+             "END" => VCardProperty::End,
+             "SOURCE" => VCardProperty::Source,
+@@ -63,7 +63,7 @@
+             "PRONOUNS" => VCardProperty::Pronouns,
+             "SOCIALPROFILE" => VCardProperty::Socialprofile,
+             "JSPROP" => VCardProperty::Jsprop,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -273,7 +273,7 @@
+ 
+ impl IanaParse for VCardValueType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardValueType,
+             "BOOLEAN" => VCardValueType::Boolean,
+             "DATE" => VCardValueType::Date,
+             "DATE-AND-OR-TIME" => VCardValueType::DateAndOrTime,
+@@ -286,20 +286,20 @@
+             "TIMESTAMP" => VCardValueType::Timestamp,
+             "URI" => VCardValueType::Uri,
+             "UTC-OFFSET" => VCardValueType::UtcOffset,
+-        )
++        ).cloned()
+     }
+ }
+ 
+ impl IanaParse for VCardLevel {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardLevel,
+             "beginner" => VCardLevel::Beginner,
+             "average" => VCardLevel::Average,
+             "expert" => VCardLevel::Expert,
+             "high" => VCardLevel::High,
+             "medium" => VCardLevel::Medium,
+             "low" => VCardLevel::Low,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -318,12 +318,12 @@
+ 
+ impl IanaParse for VCardPhonetic {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardPhonetic,
+             "ipa" => VCardPhonetic::Ipa,
+             "jyut" => VCardPhonetic::Jyut,
+             "piny" => VCardPhonetic::Piny,
+             "script" => VCardPhonetic::Script,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -340,7 +340,7 @@
+ 
+ impl IanaParse for VCardType {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardType,
+             "work" => VCardType::Work,
+             "home" => VCardType::Home,
+             "billing" => VCardType::Billing,
+@@ -373,7 +373,7 @@
+             "pager" => VCardType::Pager,
+             "textphone" => VCardType::Textphone,
+             "main-number" => VCardType::MainNumber,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -418,14 +418,14 @@
+ 
+ impl IanaParse for VCardGramGender {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardGramGender,
+             "animate" => VCardGramGender::Animate,
+             "common" => VCardGramGender::Common,
+             "feminine" => VCardGramGender::Feminine,
+             "inanimate" => VCardGramGender::Inanimate,
+             "masculine" => VCardGramGender::Masculine,
+             "neuter" => VCardGramGender::Neuter,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -444,13 +444,13 @@
+ 
+ impl IanaParse for VCardSex {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardSex,
+             "M" => VCardSex::Male,
+             "F" => VCardSex::Female,
+             "O" => VCardSex::Other,
+             "N" => VCardSex::NoneOrNotApplicable,
+             "U" => VCardSex::Unknown,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -468,14 +468,14 @@
+ 
+ impl IanaParse for VCardKind {
+     fn parse(value: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(value,
++        hashify::map_ignore_case!(value, VCardKind,
+             "individual" => VCardKind::Individual,
+             "group" => VCardKind::Group,
+             "org" => VCardKind::Org,
+             "location" => VCardKind::Location,
+             "application" => VCardKind::Application,
+             "device" => VCardKind::Device,
+-        )
++        ).cloned()
+     }
+ }
+ 
+@@ -494,7 +494,7 @@
+ 
+ impl VCardParameterName {
+     pub fn try_parse(input: &[u8]) -> Option<Self> {
+-        hashify::tiny_map_ignore_case!(input,
++        hashify::map_ignore_case!(input, VCardParameterName,
+             b"LANGUAGE" => VCardParameterName::Language,
+             b"VALUE" => VCardParameterName::Value,
+             b"PREF" => VCardParameterName::Pref,
+@@ -522,7 +522,7 @@
+             b"USERNAME" => VCardParameterName::Username,
+             b"JSPTR" => VCardParameterName::Jsptr,
+             b"JSCOMPS" => VCardParameterName::Jscomps,
+-        )
++        ).cloned()
+     }
+ 
+     pub fn parse(input: &str) -> Self {
+@@ -598,11 +598,11 @@
+ 
+ impl VCardVersion {
+     pub fn try_parse(input: &str) -> Option<Self> {
+-        hashify::tiny_map!(input.as_bytes(),
++        hashify::map!(input.as_bytes(), VCardVersion,
+             b"4.0" => VCardVersion::V4_0,
+             b"3.0" => VCardVersion::V3_0,
+             b"2.1" => VCardVersion::V2_1,
+             b"2.0" => VCardVersion::V2_0,
+-        )
+-    }
+-}
++        ).cloned()
++    }
++}

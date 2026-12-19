@@ -38,7 +38,7 @@ CARGO_CRATE_DEPENDS+=	bit-set-0.11.1
 CARGO_CRATE_DEPENDS+=	bit-vec-0.10.2
 CARGO_CRATE_DEPENDS+=	bitflags-1.3.2
 CARGO_CRATE_DEPENDS+=	bitflags-2.13.2
-CARGO_CRATE_DEPENDS+=	block-buffer-0.12.2
+CARGO_CRATE_DEPENDS+=	block-buffer-0.12.3
 CARGO_CRATE_DEPENDS+=	block2-0.5.1
 CARGO_CRATE_DEPENDS+=	block2-0.6.2
 CARGO_CRATE_DEPENDS+=	borsh-1.9.0
@@ -49,7 +49,7 @@ CARGO_CRATE_DEPENDS+=	byteorder-lite-0.1.0
 CARGO_CRATE_DEPENDS+=	bytes-1.12.2
 CARGO_CRATE_DEPENDS+=	calloop-0.14.5
 CARGO_CRATE_DEPENDS+=	calloop-wayland-source-0.4.2
-CARGO_CRATE_DEPENDS+=	cc-1.14.0
+CARGO_CRATE_DEPENDS+=	cc-1.15.0
 CARGO_CRATE_DEPENDS+=	cfg-if-1.0.5
 CARGO_CRATE_DEPENDS+=	cfg_aliases-0.2.2
 CARGO_CRATE_DEPENDS+=	cgl-0.3.2
@@ -464,7 +464,8 @@ CARGO_CRATE_DEPENDS+=	x11rb-protocol-0.14.0
 CARGO_CRATE_DEPENDS+=	xcursor-0.3.12
 CARGO_CRATE_DEPENDS+=	xkbcommon-dl-0.4.2
 CARGO_CRATE_DEPENDS+=	xkeysym-0.2.1
-CARGO_CRATE_DEPENDS+=	xml-rs-0.8.29
+CARGO_CRATE_DEPENDS+=	xml-1.4.0
+CARGO_CRATE_DEPENDS+=	xml-rs-1.0.0
 CARGO_CRATE_DEPENDS+=	yoke-0.8.4
 CARGO_CRATE_DEPENDS+=	yoke-derive-0.8.4
 CARGO_CRATE_DEPENDS+=	zbus-6.7.0
@@ -505,7 +506,7 @@ CARGO_CRATE_DEPENDS+=	image-webp-0.2.5
 CARGO_CRATE_DEPENDS+=	annotate-snippets-0.11.5
 CARGO_CRATE_DEPENDS+=	anstyle-1.0.15
 CARGO_CRATE_DEPENDS+=	async-broadcast-0.7.2
-CARGO_CRATE_DEPENDS+=	async-io-2.6.0
+CARGO_CRATE_DEPENDS+=	async-io-2.7.0
 CARGO_CRATE_DEPENDS+=	async-lock-3.5.0
 CARGO_CRATE_DEPENDS+=	async-process-2.6.0
 CARGO_CRATE_DEPENDS+=	async-recursion-1.2.0
@@ -717,7 +718,6 @@ CARGO_CRATE_DEPENDS+=	hmac-0.13.0
 CARGO_CRATE_DEPENDS+=	ipnet-2.12.3
 CARGO_CRATE_DEPENDS+=	windows-result-0.101.0
 CARGO_CRATE_DEPENDS+=	windows-strings-0.101.0
-CARGO_CRATE_DEPENDS+=	xml-1.4.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft" || ${ARTCRAFT_NAME} == "photocraft"
@@ -748,8 +748,8 @@ CARGO_CRATE_DEPENDS+=	linesweeper-0.5.0
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
 CARGO_CRATE_DEPENDS+=	aligned-vec-0.6.4
-CARGO_CRATE_DEPENDS+=	equator-0.4.2
-CARGO_CRATE_DEPENDS+=	equator-macro-0.4.2
+CARGO_CRATE_DEPENDS+=	equator-0.6.0
+CARGO_CRATE_DEPENDS+=	equator-macro-0.6.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "deckcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "photocraft"
@@ -828,14 +828,14 @@ CARGO_CRATE_DEPENDS+=	as-slice-0.2.1
 CARGO_CRATE_DEPENDS+=	av-scenechange-0.14.1
 CARGO_CRATE_DEPENDS+=	av1-grain-0.2.5
 CARGO_CRATE_DEPENDS+=	bitstream-io-4.10.0
-CARGO_CRATE_DEPENDS+=	built-0.8.1
+CARGO_CRATE_DEPENDS+=	built-0.9.0
 CARGO_CRATE_DEPENDS+=	interpolate_name-0.2.4
 CARGO_CRATE_DEPENDS+=	libfuzzer-sys-0.4.13
 CARGO_CRATE_DEPENDS+=	maybe-rayon-0.1.1
 CARGO_CRATE_DEPENDS+=	new_debug_unreachable-1.0.6
 CARGO_CRATE_DEPENDS+=	no_std_io2-0.9.4
 CARGO_CRATE_DEPENDS+=	noop_proc_macro-0.3.0
-CARGO_CRATE_DEPENDS+=	num-derive-0.4.2
+CARGO_CRATE_DEPENDS+=	num-derive-0.5.1
 CARGO_CRATE_DEPENDS+=	paste-1.0.15
 CARGO_CRATE_DEPENDS+=	pastey-0.1.1
 CARGO_CRATE_DEPENDS+=	profiling-procmacros-1.0.18
@@ -843,6 +843,10 @@ CARGO_CRATE_DEPENDS+=	rav1e-0.8.1
 CARGO_CRATE_DEPENDS+=	simd_helpers-0.1.1
 CARGO_CRATE_DEPENDS+=	v_frame-0.3.9
 CARGO_CRATE_DEPENDS+=	y4m-0.8.0
+.endif
+
+.if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft"
+CARGO_CRATE_DEPENDS+=	fancy-regex-0.21.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "gridcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "pdfcraft"
@@ -889,7 +893,7 @@ CARGO_CRATE_DEPENDS+=	tls_codec-0.4.2
 CARGO_CRATE_DEPENDS+=	tls_codec_derive-0.4.2
 CARGO_CRATE_DEPENDS+=	tokio-rustls-0.26.6
 CARGO_CRATE_DEPENDS+=	tower-0.5.3
-CARGO_CRATE_DEPENDS+=	tower-http-0.6.11
+CARGO_CRATE_DEPENDS+=	tower-http-0.7.1
 CARGO_CRATE_DEPENDS+=	tower-layer-0.3.3
 CARGO_CRATE_DEPENDS+=	tower-service-0.3.3
 CARGO_CRATE_DEPENDS+=	try-lock-0.2.5
@@ -915,6 +919,9 @@ CARGO_CRATE_DEPENDS+=	num_cpus-1.17.0
 .endif
 
 .if ${ARTCRAFT_NAME} == "effectcraft" || ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "photocraft"
+CARGO_CRATE_DEPENDS+=	darling-0.24.1
+CARGO_CRATE_DEPENDS+=	darling_core-0.24.1
+CARGO_CRATE_DEPENDS+=	darling_macro-0.24.1
 CARGO_CRATE_DEPENDS+=	ident_case-1.0.1
 CARGO_CRATE_DEPENDS+=	strsim-0.11.1
 .endif
@@ -936,7 +943,6 @@ CARGO_CRATE_DEPENDS+=	curve25519-dalek-derive-0.1.1
 CARGO_CRATE_DEPENDS+=	fontique-0.14.0
 CARGO_CRATE_DEPENDS+=	fs-set-times-0.20.4
 CARGO_CRATE_DEPENDS+=	io-extras-0.19.1
-CARGO_CRATE_DEPENDS+=	io-lifetimes-2.0.4
 CARGO_CRATE_DEPENDS+=	io-lifetimes-3.0.2
 CARGO_CRATE_DEPENDS+=	maybe-owned-0.3.4
 CARGO_CRATE_DEPENDS+=	parlance-0.1.2
@@ -978,8 +984,9 @@ CARGO_CRATE_DEPENDS+=	alsa-sys-0.4.0
 CARGO_CRATE_DEPENDS+=	coreaudio-rs-0.14.2
 CARGO_CRATE_DEPENDS+=	cpal-0.18.2
 CARGO_CRATE_DEPENDS+=	dasp_sample-0.11.0
-CARGO_CRATE_DEPENDS+=	extended-0.1.0
+CARGO_CRATE_DEPENDS+=	extended-0.2.1
 CARGO_CRATE_DEPENDS+=	mach2-0.6.0
+CARGO_CRATE_DEPENDS+=	num-derive-0.4.2
 CARGO_CRATE_DEPENDS+=	objc2-audio-toolbox-0.3.2
 CARGO_CRATE_DEPENDS+=	symphonia-0.6.1
 CARGO_CRATE_DEPENDS+=	symphonia-bundle-flac-0.6.1
@@ -1059,7 +1066,7 @@ CARGO_CRATE_DEPENDS+=	blake3-1.8.9
 CARGO_CRATE_DEPENDS+=	leb128fmt-0.1.0
 CARGO_CRATE_DEPENDS+=	ntapi-0.4.3
 CARGO_CRATE_DEPENDS+=	objc2-io-kit-0.3.2
-CARGO_CRATE_DEPENDS+=	spin-0.9.9
+CARGO_CRATE_DEPENDS+=	spin-0.12.3
 CARGO_CRATE_DEPENDS+=	string-interner-0.19.0
 CARGO_CRATE_DEPENDS+=	sysinfo-0.40.5
 CARGO_CRATE_DEPENDS+=	wasm-encoder-0.264.0
@@ -1132,10 +1139,6 @@ SITES.craft-libs-33be35625e252cc4f06aa375b3b428521faea37d.tar.gz=	-https://codel
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d craft-xml-042
 .endif
 
-.if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "filmcraft"
-CARGO_CRATE_DEPENDS+=	heck-0.4.1
-.endif
-
 .if ${ARTCRAFT_NAME} == "designcraft" || ${ARTCRAFT_NAME} == "photocraft"
 CARGO_CRATE_DEPENDS+=	fontconfig-parser-0.5.9
 .endif
@@ -1156,21 +1159,17 @@ CARGO_CRATE_DEPENDS+=	base64-0.13.1
 CARGO_CRATE_DEPENDS+=	candle-core-0.11.1
 CARGO_CRATE_DEPENDS+=	candle-nn-0.11.1
 CARGO_CRATE_DEPENDS+=	castaway-0.2.4
-CARGO_CRATE_DEPENDS+=	compact_str-0.9.1
-CARGO_CRATE_DEPENDS+=	daachorse-3.0.3
-CARGO_CRATE_DEPENDS+=	darling-0.20.11
-CARGO_CRATE_DEPENDS+=	darling_core-0.20.11
-CARGO_CRATE_DEPENDS+=	darling_macro-0.20.11
+CARGO_CRATE_DEPENDS+=	compact_str-0.10.0
+CARGO_CRATE_DEPENDS+=	daachorse-5.1.0
 CARGO_CRATE_DEPENDS+=	dary_heap-0.3.9
 CARGO_CRATE_DEPENDS+=	derive_builder-0.20.2
 CARGO_CRATE_DEPENDS+=	derive_builder_core-0.20.2
 CARGO_CRATE_DEPENDS+=	derive_builder_macro-0.20.2
 CARGO_CRATE_DEPENDS+=	esaxx-rs-0.1.10
-CARGO_CRATE_DEPENDS+=	fancy-regex-0.17.0
 CARGO_CRATE_DEPENDS+=	float8-0.7.0
 CARGO_CRATE_DEPENDS+=	matrixmultiply-0.3.11
-CARGO_CRATE_DEPENDS+=	monostate-0.1.18
-CARGO_CRATE_DEPENDS+=	monostate-impl-0.1.18
+CARGO_CRATE_DEPENDS+=	monostate-1.0.3
+CARGO_CRATE_DEPENDS+=	monostate-impl-1.0.3
 CARGO_CRATE_DEPENDS+=	ndarray-0.17.2
 CARGO_CRATE_DEPENDS+=	rawpointer-0.2.1
 CARGO_CRATE_DEPENDS+=	rayon-cond-0.4.0
@@ -1217,9 +1216,6 @@ SITES.egui-f5025284445ea19c35f746d96fc0b75468b3f560.tar.gz=	-https://codeload.gi
 .endif
 
 .if ${ARTCRAFT_NAME} == "filmcraft" || ${ARTCRAFT_NAME} == "photocraft"
-CARGO_CRATE_DEPENDS+=	darling-0.24.1
-CARGO_CRATE_DEPENDS+=	darling_core-0.24.1
-CARGO_CRATE_DEPENDS+=	darling_macro-0.24.1
 CARGO_CRATE_DEPENDS+=	dyn-clone-1.0.20
 CARGO_CRATE_DEPENDS+=	futures-0.3.34
 CARGO_CRATE_DEPENDS+=	futures-executor-0.3.34
@@ -1244,7 +1240,7 @@ CARGO_CRATE_DEPENDS+=	heic-rs-0.1.4
 
 .if ${ARTCRAFT_NAME} == "lightcraft" || ${ARTCRAFT_NAME} == "vectorcraft"
 CARGO_CRATE_DEPENDS+=	cvvdp-lite-0.1.4
-CARGO_CRATE_DEPENDS+=	jixel-0.5.16
+CARGO_CRATE_DEPENDS+=	jixel-0.5.17
 CARGO_CRATE_DEPENDS+=	msssim-lite-0.1.1
 CARGO_CRATE_DEPENDS+=	ssimu2-lite-0.1.4
 .endif
@@ -1299,7 +1295,6 @@ CARGO_CRATE_DEPENDS+=	caseless-0.2.2
 CARGO_CRATE_DEPENDS+=	core-text-20.1.0
 DISTFILES+=	egui-6d518fc799681571963842f95b55a6b68431b15a.tar.gz
 SITES.egui-6d518fc799681571963842f95b55a6b68431b15a.tar.gz=	-https://codeload.github.com/storytold/egui/tar.gz/6d518fc799681571963842f95b55a6b68431b15a
-CARGO_CRATE_DEPENDS+=	fancy-regex-0.21.0
 CARGO_CRATE_DEPENDS+=	flo_curves-0.8.1
 CARGO_CRATE_DEPENDS+=	fontdb-0.23.0
 CARGO_CRATE_DEPENDS+=	hayro-write-0.7.0
@@ -1308,12 +1303,11 @@ SITES.indd-utils-7f3060e5bce78d21ea70e0d5eacb96edce15dfbe.tar.gz=	-https://codel
 CARGO_CRATE_DEPENDS+=	krilla-svg-0.8.1
 CARGO_CRATE_DEPENDS+=	ouroboros-0.18.5
 CARGO_CRATE_DEPENDS+=	ouroboros_macro-0.18.5
-CARGO_CRATE_DEPENDS+=	proc-macro2-diagnostics-0.10.1
+CARGO_CRATE_DEPENDS+=	proc-macro2-diagnostics-0.11.0
 CARGO_CRATE_DEPENDS+=	qrcodegen-1.8.0
 CARGO_CRATE_DEPENDS+=	resvg-0.47.0
 CARGO_CRATE_DEPENDS+=	roots-0.0.8
 CARGO_CRATE_DEPENDS+=	usvg-0.47.0
-CARGO_CRATE_DEPENDS+=	yansi-1.0.1
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d docx
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d metadata
 ARTCRAFT_GIT_PATCHES+=	craft-libs-33be35625e252cc4f06aa375b3b428521faea37d svg
@@ -1354,6 +1348,7 @@ CARGO_CRATE_DEPENDS+=	gobject-sys-0.18.0
 CARGO_CRATE_DEPENDS+=	gtk-0.18.2
 CARGO_CRATE_DEPENDS+=	gtk-sys-0.18.2
 CARGO_CRATE_DEPENDS+=	gtk3-macros-0.18.2
+CARGO_CRATE_DEPENDS+=	heck-0.4.1
 CARGO_CRATE_DEPENDS+=	objc2-video-toolbox-0.3.2
 CARGO_CRATE_DEPENDS+=	pango-0.18.3
 CARGO_CRATE_DEPENDS+=	pango-sys-0.18.0
@@ -1377,7 +1372,6 @@ DESKTOP_X11_MANIFESTS+=	../craft-libs-a4db799563c9ccd7217e1731ec34c58f6ba57248/c
 .endif
 
 .if ${ARTCRAFT_NAME} == "gridcraft"
-CARGO_CRATE_DEPENDS+=	fancy-regex-0.20.2
 CARGO_CRATE_DEPENDS+=	landlock-0.4.7
 CARGO_CRATE_DEPENDS+=	ratex-font-0.1.16
 CARGO_CRATE_DEPENDS+=	ratex-layout-0.1.16
@@ -1408,8 +1402,6 @@ CARGO_CRATE_DEPENDS+=	ed25519-2.2.3
 CARGO_CRATE_DEPENDS+=	ed25519-dalek-2.2.0
 DISTFILES+=	egui-07c20531f89717e461c0f387dd1f9649553f9321.tar.gz
 SITES.egui-07c20531f89717e461c0f387dd1f9649553f9321.tar.gz=	-https://codeload.github.com/storytold/egui/tar.gz/07c20531f89717e461c0f387dd1f9649553f9321
-CARGO_CRATE_DEPENDS+=	equator-0.1.10
-CARGO_CRATE_DEPENDS+=	equator-macro-0.1.9
 CARGO_CRATE_DEPENDS+=	faer-core-0.17.1
 CARGO_CRATE_DEPENDS+=	faer-entity-0.17.0
 CARGO_CRATE_DEPENDS+=	fiat-crypto-0.2.9
@@ -1649,8 +1641,8 @@ CARGO_CRATE_DEPENDS+=	secret-service-6.0.0
 CARGO_CRATE_DEPENDS+=	serialport-4.10.1
 CARGO_CRATE_DEPENDS+=	unescaper-0.1.10
 CARGO_CRATE_DEPENDS+=	vcpkg-0.2.15
-CARGO_CRATE_DEPENDS+=	whichever-0.7.3
-CARGO_CRATE_DEPENDS+=	whichever-macros-0.7.3
+CARGO_CRATE_DEPENDS+=	whichever-0.11.0
+CARGO_CRATE_DEPENDS+=	whichever-macros-0.11.0
 CARGO_CRATE_DEPENDS+=	windows-native-keyring-store-1.1.0
 DISTFILES+=	winit-60d49bec0ab21a0f085dd0f89587771d42fdeda4.tar.gz
 SITES.winit-60d49bec0ab21a0f085dd0f89587771d42fdeda4.tar.gz=	-https://codeload.github.com/storytold/winit/tar.gz/60d49bec0ab21a0f085dd0f89587771d42fdeda4

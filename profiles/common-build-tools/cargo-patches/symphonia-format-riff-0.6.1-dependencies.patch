@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -56,7 +56,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.extended]
+-version = "0.1.0"
++version = "0.2.1"
+ 
+ [dependencies.log]
+ version = "0.4"

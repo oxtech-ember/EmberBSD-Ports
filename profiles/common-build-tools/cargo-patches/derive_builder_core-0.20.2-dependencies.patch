@@ -1,0 +1,41 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -35,7 +35,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.darling]
+-version = "0.20.10"
++version = "0.24.1"
+ 
+ [dependencies.proc-macro2]
+ version = "1.0.37"
+@@ -44,7 +44,7 @@
+ version = "1.0.35"
+ 
+ [dependencies.syn]
+-version = "2.0.15"
++version = "3.0.10"
+ features = [
+     "full",
+     "extra-traits",
+--- a/src/builder.rs
++++ b/src/builder.rs
+@@ -3,7 +3,7 @@
+ use proc_macro2::TokenStream;
+ use quote::{format_ident, ToTokens, TokenStreamExt};
+ use syn::punctuated::Punctuated;
+-use syn::{Path, TraitBound, TraitBoundModifier, TypeParamBound};
++use syn::{Path, TraitBound, TypeParamBound};
+ 
+ use crate::{doc_comment_from, BuildMethod, BuilderField, BuilderPattern, Setter};
+ 
+@@ -346,7 +346,8 @@
+ 
+             let clone_bound = TypeParamBound::Trait(TraitBound {
+                 paren_token: None,
+-                modifier: TraitBoundModifier::None,
++                modifiers: Default::default(),
++                maybe: None,
+                 lifetimes: None,
+                 path: syn::parse_quote!(#crate_root::export::core::clone::Clone),
+             });

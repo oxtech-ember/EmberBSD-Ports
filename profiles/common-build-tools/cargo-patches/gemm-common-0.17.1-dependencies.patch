@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -60,7 +60,7 @@
+ default-features = false
+ 
+ [dependencies.raw-cpuid]
+-version = "10.7"
++version = "11.6.0"
+ default-features = false
+ 
+ [dependencies.rayon]

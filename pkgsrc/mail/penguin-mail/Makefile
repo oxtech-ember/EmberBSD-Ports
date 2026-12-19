@@ -1,7 +1,7 @@
 # $NetBSD$
 # Origin: Upstream contributors. EmberBSD packaging (AI-assisted).
 DISTNAME=	penguin-mail-1.1.1
-PKGREVISION=	5
+PKGREVISION=	6
 CATEGORIES=	mail
 MASTER_SITES=	${MASTER_SITE_GITHUB:=c9dev/}
 GITHUB_PROJECT=	penguin-mail

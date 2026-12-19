@@ -1,6 +1,25 @@
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -178,7 +178,7 @@
+@@ -155,11 +155,11 @@
+ features = ["serde"]
+ 
+ [dependencies.compact_str]
+-version = "0.9"
++version = "0.10.0"
+ features = ["serde"]
+ 
+ [dependencies.daachorse]
+-version = "3.0.0"
++version = "5.1.0"
+ 
+ [dependencies.dary_heap]
+ version = "0.3.6"
+@@ -174,11 +174,11 @@
+ default-features = false
+ 
+ [dependencies.fancy-regex]
+-version = "0.17"
++version = "0.21.0"
  optional = true
  
  [dependencies.getrandom]
@@ -18,3 +37,23 @@
  
  [dependencies.log]
  version = "0.4"
+@@ -200,7 +200,7 @@
+ version = "0.2.0"
+ 
+ [dependencies.monostate]
+-version = "0.1.12"
++version = "1.0.3"
+ 
+ [dependencies.onig]
+ version = "6.5.1"
+--- a/src/utils/fancy.rs
++++ b/src/utils/fancy.rs
+@@ -20,7 +20,7 @@
+     }
+ }
+ 
+-pub struct Matches<'r, 't>(fancy_regex::Matches<'r, 't>);
++pub struct Matches<'r, 't>(fancy_regex::Matches<'r, 't, str>);
+ 
+ impl Iterator for Matches<'_, '_> {
+     type Item = (usize, usize);

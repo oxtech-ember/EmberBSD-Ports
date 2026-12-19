@@ -1,0 +1,22 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -33,7 +33,7 @@
+ version = "0.4"
+ 
+ [dependencies.xml-rs]
+-version = "0.8"
++version = "1.0.0"
+ 
+ [features]
+ unstable_generator_utils = []
+--- a/registry/parse.rs
++++ b/registry/parse.rs
+@@ -72,7 +72,7 @@
+ impl ParseEvent {
+     fn from_xml(event: XmlEvent) -> Option<ParseEvent> {
+         match event {
+-            XmlEvent::StartDocument { .. } => None,
++            XmlEvent::StartDocument { .. } | XmlEvent::Doctype { .. } => None,
+             XmlEvent::EndDocument => None,
+             XmlEvent::StartElement {
+                 name, attributes, ..

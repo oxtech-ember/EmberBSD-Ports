@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -434,7 +434,7 @@
+ default-features = false
+ 
+ [target.'cfg(not(all(target_arch = "wasm32", any(target_os = "unknown", target_os = "none"))))'.dependencies.tower-http]
+-version = "0.6.8"
++version = "0.7.1"
+ features = ["follow-redirect"]
+ default-features = false
+ 

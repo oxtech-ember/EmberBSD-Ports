@@ -1,0 +1,85 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -38,7 +38,7 @@
+ version = "1.0"
+ 
+ [dependencies.syn]
+-version = "2.0"
++version = "3.0.10"
+ features = [
+     "full",
+     "visit-mut",
+--- a/src/dynify.rs
++++ b/src/dynify.rs
+@@ -117,7 +117,7 @@
+         vis,
+         sig,
+         attrs,
+-        block: _,
++        ..
+     } = &mut dyn_fn;
+ 
+     let target_fn = if let Some(remote) = opts.remote {
+@@ -231,7 +231,7 @@
+             .skip(sealed_recv.is_some() as usize)
+             .for_each(|p| {
+                 match p.value() {
+-                    FnArg::Receiver(r) => r.ty.to_tokens(tokens),
++                    FnArg::Receiver(_) => unreachable!("the receiver was already handled"),
+                     FnArg::Typed(t) => t.ty.to_tokens(tokens),
+                 }
+                 p.punct_or_default().to_tokens(tokens);
+--- a/src/lifetime.rs
++++ b/src/lifetime.rs
+@@ -175,7 +175,7 @@
+ 
+ impl visit_mut::VisitMut for LifetimeCollector<'_> {
+     // ignore lifetimes in function pointers, e.g. `fn(&str) -> &str`.
+-    fn visit_type_bare_fn_mut(&mut self, _: &mut syn::TypeBareFn) {}
++    fn visit_type_fn_ptr_mut(&mut self, _: &mut syn::TypeFnPtr) {}
+ 
+     fn visit_fn_arg_mut(&mut self, arg: &mut syn::FnArg) {
+         match arg {
+@@ -185,10 +185,12 @@
+     }
+ 
+     fn visit_receiver_mut(&mut self, recv: &mut syn::Receiver) {
+-        if let Some((reference, lifetime)) = &mut recv.reference {
+-            self.collect_opt_lifetime(reference.span, lifetime);
+-        } else {
+-            visit_mut::visit_type_mut(self, &mut recv.ty);
++        match &mut recv.kind {
++            syn::ReceiverKind::Reference(reference, lifetime, _) => {
++                self.collect_opt_lifetime(reference.span, lifetime);
++            }
++            syn::ReceiverKind::Typed(_, ty) => self.visit_type_mut(ty),
++            _ => {}
+         }
+     }
+ 
+--- a/src/receiver.rs
++++ b/src/receiver.rs
+@@ -14,13 +14,21 @@
+         };
+     }
+ 
+-    let ty = as_variant!(&*recv.ty, Type::Path)
++    let declared = match &recv.kind {
++        syn::ReceiverKind::Reference(_, _, mutability) => {
++            let kind = if mutability.is_some() { "RefMutSelf" } else { "RefSelf" };
++            return Some(Ident::new(kind, recv.self_token.span));
++        }
++        syn::ReceiverKind::Typed(_, ty) => ty.as_ref(),
++        _ => return None,
++    };
++    let ty = as_variant!(declared, Type::Path)
+         .map(|ty| &ty.path)
+         // Extract the inner type of `Pin<T>`
+         .filter(|path| is_std(path, "core", "pin", "Pin"))
+         .and_then(|path| extract_inner_type(path))
+         .inspect(|_| pinned = true)
+-        .unwrap_or(&recv.ty);
++        .unwrap_or(declared);
+ 
+     let sealed = match ty {
+         Type::Reference(r) => {

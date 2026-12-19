@@ -1,0 +1,84 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -38,8 +38,8 @@
+ version = "1.0"
+ 
+ [dependencies.syn]
+-version = "2.0"
++version = "3.0.10"
+ features = ["full"]
+ 
+ [dependencies.synstructure]
+-version = "0.13"
++version = "0.14.0"
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -187,7 +187,7 @@
+                 any.tag().assert_eq(Self::TAG)?;
+ 
+                 // no need to parse sequence, we already have content
+-                let i = any.data.as_bytes2();
++                let i = any.data;
+                 //
+                 #parse_content
+                 //
+@@ -212,23 +212,12 @@
+     }
+ 
+     pub fn gen_tagged(&self) -> TokenStream {
+-        let mut constructed = true;
+-        let class;
+         let tag;
+         if self.container_type == ContainerType::Alias {
+-            constructed = false;
+             // special case: is this an alias for Any
+             if self.is_any {
+                 return quote! {
+                     gen impl<'ber> asn1_rs::DynTagged for @Self {
+-                        fn class(&self) -> asn1_rs::Class {
+-                            self.0.class()
+-                        }
+-
+-                        fn constructed(&self) -> bool {
+-                            self.0.constructed()
+-                        }
+-
+                         fn tag(&self) -> asn1_rs::Tag {
+                             self.0.tag()
+                         }
+@@ -242,17 +231,13 @@
+             }
+             // find type of sub-item
+             let ty = &self.fields[0].type_;
+-            class = quote! { <#ty as asn1_rs::Tagged>::CLASS };
+             tag = quote! { <#ty as asn1_rs::Tagged>::TAG };
+         } else {
+             let container_type = self.container_type;
+-            class = quote! { asn1_rs::Class::Universal };
+             tag = quote! { #container_type };
+         }
+         quote! {
+             gen impl<'ber> asn1_rs::Tagged for @Self {
+-                const CLASS: asn1_rs::Class = #class;
+-                const CONSTRUCTED: bool = #constructed;
+                 const TAG: asn1_rs::Tag = #tag;
+             }
+         }
+@@ -432,7 +417,7 @@
+                 .collect();
+             quote! {
+                 any.tag().assert_eq(Self::TAG)?;
+-                let rem = any.data.as_bytes2();
++                let rem = any.data;
+                 #(#check_fields)*
+                 Ok(())
+             }
+@@ -481,7 +466,7 @@
+             quote! {
+                 let (rem, any) = asn1_rs::Any::from_der(bytes).map_err(asn1_rs::nom::Err::convert)?;
+                 any.header.assert_tag(Self::TAG).map_err(|e| asn1_rs::nom::Err::Error(e.into()))?;
+-                let i = any.data.as_bytes2();
++                let i = any.data;
+                 //
+                 #parse_content
+                 //

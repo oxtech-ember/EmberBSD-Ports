@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -117,7 +117,7 @@
+ harness = false
+ 
+ [dependencies.spin]
+-version = "0.9"
++version = "0.12.3"
+ features = [
+     "mutex",
+     "spin_mutex",

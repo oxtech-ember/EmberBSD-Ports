@@ -1,5 +1,14 @@
 --- a/Cargo.toml
 +++ b/Cargo.toml
+@@ -55,7 +55,7 @@
+ path = "tests/expansion_allocations.rs"
+ 
+ [dependencies.fancy-regex]
+-version = "0.20"
++version = "0.21.0"
+ optional = true
+ 
+ [dependencies.ratex-font]
 @@ -82,7 +82,7 @@
  version = "1.0"
  

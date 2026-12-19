@@ -1,0 +1,40 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -23,7 +23,7 @@
+ features = ["docs"]
+ rustdoc-args = ["--cfg", "feature=\"docs\""]
+ [dependencies.async-channel]
+-version = "1.6.1"
++version = "2.5.0"
+ 
+ [dependencies.async-global-executor]
+ version = "2.0.2"
+--- a/src/stop_source.rs
++++ b/src/stop_source.rs
+@@ -29,7 +29,7 @@
+ /// `StopToken` is a future which completes when the associated `StopSource` is dropped.
+ #[derive(Debug, Clone)]
+ pub struct StopToken {
+-    chan: Receiver<Never>,
++    chan: Pin<Box<Receiver<Never>>>,
+ }
+ 
+ impl Default for StopSource {
+@@ -38,7 +38,7 @@
+ 
+         StopSource {
+             _chan: sender,
+-            stop_token: StopToken { chan: receiver },
++            stop_token: StopToken { chan: Box::pin(receiver) },
+         }
+     }
+ }
+@@ -69,7 +69,7 @@
+     type Output = ();
+ 
+     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+-        let chan = Pin::new(&mut self.chan);
++        let chan = self.chan.as_mut();
+         match Stream::poll_next(chan, cx) {
+             Poll::Pending => Poll::Pending,
+             Poll::Ready(Some(never)) => match never {},

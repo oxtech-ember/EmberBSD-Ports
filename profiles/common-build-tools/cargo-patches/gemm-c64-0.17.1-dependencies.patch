@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -40,7 +40,7 @@
+ version = "1.0"
+ 
+ [dependencies.raw-cpuid]
+-version = "10.7"
++version = "11.6.0"
+ default-features = false
+ 
+ [dependencies.seq-macro]

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,7 @@
+ version = "=0.20.2"
+ 
+ [dependencies.syn]
+-version = "2.0.15"
++version = "3.0.10"
+ features = [
+     "full",
+     "extra-traits",

@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -37,7 +37,7 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.io-lifetimes]
+-version = "2.0.0"
++version = "3.0.2"
+ default-features = false
+ 
+ [target."cfg(not(windows))".dependencies.rustix]

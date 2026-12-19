@@ -1,0 +1,15 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -147,10 +147,10 @@
+ path = "tests/x509.rs"
+ 
+ [dependencies.asn1-rs-derive]
+-version = "0.6"
++version = "0.7.0"
+ 
+ [dependencies.asn1-rs-impl]
+-version = "0.2"
++version = "0.3.0"
+ 
+ [dependencies.bitvec]
+ version = "1.0"

@@ -92,6 +92,13 @@ SUBST_FILES.craft-deps+=	${_CRAFT_VECTOR}/crates/eps/Cargo.toml \
 .endif
 .if ${ARTCRAFT_NAME} != "designcraft"
 _CRAFT_MODULES+=	automation platform
+
+SUBST_CLASSES+=		craft-syn
+SUBST_STAGE.craft-syn=	post-patch
+SUBST_FILES.craft-syn=	../craft-libs-*/crates/ui-macros/Cargo.toml \
+			../craft-libs-*/crates/ui-macros/src/component.rs
+SUBST_SED.craft-syn=	-e '/^syn = /s/version = "2"/version = "3.0.10"/' \
+			-e 's/matches!(bound\.modifier, syn::TraitBoundModifier::Maybe(_))/bound.maybe.is_some()/'
 .endif
 SUBST_FILES.craft-deps+= ${_CRAFT_MODULES:O:u:@m@../craft-libs-*/crates/${m}/Cargo.toml@}
 # Keep the platform verifier. Use the AWS-LC provider from ureq 3.6
@@ -133,7 +140,7 @@ SUBST_SED.craft-deps=	${_CRAFT_SHA2_SED} \
 SUBST_CLASSES+=		craft-jixel
 SUBST_STAGE.craft-jixel=	post-patch
 SUBST_FILES.craft-jixel=	${ARTCRAFT_JXL_MANIFESTS}
-SUBST_SED.craft-jixel=	-e '/^jixel = /s/"=0\.3\.4"/"=0.5.16"/'
+SUBST_SED.craft-jixel=	-e '/^jixel = /s/"=0\.3\.4"/"=0.5.17"/'
 .endif
 
 .if !empty(CARGO_CRATE_DEPENDS:Mvello_cpu-0.5.0)

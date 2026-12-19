@@ -3,7 +3,7 @@
 
 ARTCRAFT_NAME=		vectorcraft
 ARTCRAFT_VERSION=	0.26.0
-PKGREVISION=		6
+PKGREVISION=		7
 ARTCRAFT_DATE=		2026-12-16
 CATEGORIES=		graphics
 COMMENT=		Vector drawing application and SVG editor
