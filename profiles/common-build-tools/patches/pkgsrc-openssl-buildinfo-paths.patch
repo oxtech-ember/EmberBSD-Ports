@@ -1,0 +1,23 @@
+Keep cross build directories out of the compiler record in libcrypto.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/security/openssl/Makefile
++++ b/security/openssl/Makefile
+@@ -45,6 +45,17 @@
+ SUBST_SED.ember-prefix=	-e 's,@PREFIX@,/usr/pkg,g'
+ .else
+ SUBST_VARS.ember-prefix=	PREFIX
++.endif
++
++# libcrypto records the compiler flags. A cross build maps its build
++# directories with flags that name them, so drop those flags from the record.
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++PKGREVISION=		1
++SUBST_CLASSES+=		ember-buildinfo
++SUBST_STAGE.ember-buildinfo=	pre-configure
++SUBST_MESSAGE.ember-buildinfo=	Keeping build directories out of the compiler record
++SUBST_FILES.ember-buildinfo=	util/mkbuildinf.pl
++SUBST_SED.ember-buildinfo=	-e 's|join(. ., @ARGV);|join(" ", @ARGV) =~ s/ -f[a-z-]*-prefix-map=[^ ]*//gr;|'
+ .endif
+ 
+ .if ${OPSYS} == "NetBSD" && \
