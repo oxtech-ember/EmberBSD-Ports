@@ -94,12 +94,14 @@ CONFIGURE_ENV.SunOS+=	ac_cv_func_glob_working=no
 CONFIGURE_ENV.SunOS+=	ac_cv_header_vis_h=no
 
 PLIST_VARS+=		glob vis afskauth native_tools
+.if ${OPSYS} == "NetBSD"
+# The configure probe calls crypt(3) without a declaration, which C23
+# rejects. NetBSD provides the symbol in the base libcrypt.
+CONFIGURE_ENV+=		ac_cv_funclib_crypt=-lcrypt
+.endif
+
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 USE_TOOLS+=		flex
-.  if ${OPSYS} == "NetBSD"
-# The base provider exports crypt(3) from libcrypt.
-CONFIGURE_ENV+=		ac_cv_funclib_crypt=-lcrypt
-.  endif
 # security/heimdal-tools installs only the native code generators into the
 # tool prefix; they are not a build-host path setting.  The full native
 # Heimdal would conflict with MIT Kerberos that other native tools pull in.
