@@ -37,18 +37,20 @@ NODEJS_FOR_FETCH= yes
 
 BF_DIST=	${DISTDIR}/${DIST_SUBDIR}
 BF_CACHE=	${BF_DIST}/npm-cache
-BF_READY=	${BF_CACHE}/${DISTNAME}-${NATIVE_MACHINE_PLATFORM}.ready
 BF_INPUTS=	${BF_DIST:Q}/${BF_SOURCE:Q} ${BF_DIST:Q}/${BF_LEAFLET:Q} \
 		${DISTINFO_FILE:Q} ${BF_CACHE:Q} ${TOOLBASE:Q}/bin/bsdtar
 
-# Fetch npm archives from the upstream lock. Verify both distfiles before use.
+# Source archives have no Git checkout. Never read a parent repository.
+SUBST_CLASSES+=		revision
+SUBST_STAGE.revision=	post-extract
+SUBST_FILES.revision=	vite.config.ts
+SUBST_SED.revision=	-e '/^import { getCommitHash } from /d' \
+			-e 's/^const commitHash = getCommitHash(.*);/const commitHash = "9ed9a74d";/'
+
+# npm checks the locked archives and fetches missing cache entries.
 .PHONY: betaflight-check-build-tools
 post-fetch: do-fetch .WAIT nodejs-check-tool
-	${RUN} if ${TEST} ! -f ${BF_READY:Q}; then \
-		${TOOLBASE:Q}/bin/node ${FILESDIR:Q}/npm-inputs.mjs fetch \
-		    ${BF_INPUTS} && \
-		${TOUCH} ${BF_READY:Q}; \
-	fi
+	${TOOLBASE:Q}/bin/node ${FILESDIR:Q}/npm-inputs.mjs fetch ${BF_INPUTS}
 
 pre-build pre-test: betaflight-check-build-tools
 betaflight-check-build-tools: nodejs-check-tool
