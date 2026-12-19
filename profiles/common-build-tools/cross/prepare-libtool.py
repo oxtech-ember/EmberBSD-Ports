@@ -575,6 +575,10 @@ def main():
                     'TARGET_OPSYS=NetBSD', 'TARGET_OS_VERSION=' + os_version,
                     'TARGET_OPSYS_VERSION=' + opsys_version, 'TARGET_OBJECT_FMT=ELF',
                     'TARGET_LOWER_OPSYS=netbsd']
+            # The libtool recipe builds with USE_CROSS_COMPILE=no, so on a
+            # Mach-O build host pkgsrc omits the ARM ELF suffix from
+            # MACHINE_GNU_PLATFORM. Use the selected target triplet.
+            make.append('MACHINE_GNU_PLATFORM=' + triplet)
             name = process.capture([*make, 'PREFIX=' + str(context), '-V', '${PKGNAME}'], env=env).stdout.decode('utf-8').strip()
             if not name.startswith('cross-libtool-base-') or '/' in name or not name:
                 raise SDKError('cross-libtool recipe returned an invalid package name')
