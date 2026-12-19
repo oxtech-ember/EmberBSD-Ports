@@ -3,16 +3,16 @@
 PKG_OPTIONS_VAR=	PKG_OPTIONS.fluidsynth
 
 # Audio backends
-PKG_SUPPORTED_OPTIONS=		alsa jack portaudio pulseaudio sdl2 sdl3
+PKG_SUPPORTED_OPTIONS=		alsa jack portaudio pulseaudio sdl3
 PKG_SUGGESTED_OPTIONS.Linux=	alsa
 # Misc
 PKG_SUPPORTED_OPTIONS+=		dbus ladspa
 
 .include "../../mk/oss.buildlink3.mk"
 
-# On platforms without a native-ish backend, build the SDL2 backend.
+# Use SDL3 when the platform has no native audio backend.
 .if ${OPSYS} != "Linux" && ${OPSYS} != Darwin && ${OSS_TYPE} == "none"
-PKG_SUGGESTED_OPTIONS+=		sdl2
+PKG_SUGGESTED_OPTIONS+=		sdl3
 .endif
 
 # A guess at platforms where ladspa is likely to work...
@@ -55,13 +55,6 @@ CMAKE_CONFIGURE_ARGS+=	-Denable-pulseaudio=ON
 .include "../../audio/pulseaudio/buildlink3.mk"
 .else
 CMAKE_CONFIGURE_ARGS+=	-Denable-pulseaudio=OFF
-.endif
-
-.if !empty(PKG_OPTIONS:Msdl2)
-CMAKE_CONFIGURE_ARGS+=	-Denable-sdl2=ON
-.include "../../devel/SDL2/buildlink3.mk"
-.else
-CMAKE_CONFIGURE_ARGS+=	-Denable-sdl2=OFF
 .endif
 
 .if !empty(PKG_OPTIONS:Msdl3)
