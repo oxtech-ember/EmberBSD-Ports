@@ -1,20 +1,21 @@
 # Betaflight Configurator on system Electron (Web Serial).
-# Upstream application: https://github.com/betaflight/betaflight-configurator
+# Upstream application: https://github.com/betaflight/betaflight-app
 # Firmware project named by the requester: https://github.com/betaflight/betaflight
 # This recipe and the Electron shell were prepared with AI assistance.
 
-DISTNAME=	betaflight-configurator-2026.6.2-ember1
-PKGNAME=	betaflight-configurator-2026.6.2
-PKGREVISION=	1
+DISTNAME=	betaflight-app-2026.12.2
+PKGNAME=	${DISTNAME:S/betaflight-app/betaflight-configurator/}
 CATEGORIES=	ham
-MASTER_SITES=	# empty
-DISTFILES=	betaflight-configurator-2026.6.2-ember1.asar
+BF_SOURCE=	${DISTNAME}.tar.gz
+BF_LEAFLET=	leaflet-multioptionspolyline-ebd929f3.tar.gz
+DISTFILES=	${BF_SOURCE} ${BF_LEAFLET}
+SITES.${BF_SOURCE}=	-https://codeload.github.com/betaflight/betaflight-app/tar.gz/refs/tags/${PKGVERSION_NOREV}
+SITES.${BF_LEAFLET}=	-https://codeload.github.com/hgoebl/Leaflet.MultiOptionsPolyline/tar.gz/ebd929f3f3c9f0eca9ef13d46ff04533aa1d3116
 DIST_SUBDIR=	betaflight-configurator
-EXTRACT_SUFX=	.asar
-EXTRACT_ONLY=
+EXTRACT_ONLY=	${BF_SOURCE}
 
 MAINTAINER=	oxtech-ember@users.noreply.github.com
-HOMEPAGE=	https://github.com/betaflight/betaflight-configurator
+HOMEPAGE=	https://github.com/betaflight/betaflight-app
 COMMENT=	Betaflight flight controller configuration (Electron + Web Serial)
 LICENSE=	gnu-gpl-v3
 
@@ -24,33 +25,42 @@ DEPENDS+=	electron>=${BF_ELECTRON_MIN_PKG_VERSION}<46:${BF_ELECTRON_PKGDIR}
 TOOL_DEPENDS+=	node-electron-asar>=4.3.1:../../devel/node-electron-asar
 BF_ASAR_MODULE=	${TOOLBASE}/lib/node_modules/@electron/asar/lib/asar.js
 
-# Native Node builds the shell. The package uses no target compiler.
+# Native Node builds the Web UI and the shell. The package uses no target compiler.
 USE_LANGUAGES=	# none
 NO_CONFIGURE=	yes
 INSTALLATION_DIRS+=	bin lib/betaflight-configurator share/applications \
 	share/icons/hicolor/128x128/apps share/doc/betaflight-configurator
 
 .include "../../mk/bsd.prefs.mk"
-
-# Reissue the amd64 archive with only the OS and architecture in BUILD_HOST.
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2
-.endif
-
+NODEJS_FOR_FETCH= yes
 .include "../../lang/nodejs/host-tools.mk"
 
-# The checksum-pinned archive supplies the unchanged upstream WebUI. The
-# packaged shell is always rebuilt from this recipe, so editing files/ cannot
-# silently leave the previously packed main process in the installed app.
+BF_DIST=	${DISTDIR}/${DIST_SUBDIR}
+BF_CACHE=	${BF_DIST}/npm-cache
+BF_READY=	${BF_CACHE}/${DISTNAME}-${NATIVE_MACHINE_PLATFORM}.ready
+BF_INPUTS=	${BF_DIST:Q}/${BF_SOURCE:Q} ${BF_DIST:Q}/${BF_LEAFLET:Q} \
+		${DISTINFO_FILE:Q} ${BF_CACHE:Q} ${TOOLBASE:Q}/bin/bsdtar
+
+# Fetch npm archives from the upstream lock. Verify both distfiles before use.
 .PHONY: betaflight-check-build-tools
+post-fetch: do-fetch .WAIT nodejs-check-tool
+	${RUN} if ${TEST} ! -f ${BF_READY:Q}; then \
+		${TOOLBASE:Q}/bin/node ${FILESDIR:Q}/npm-inputs.mjs fetch \
+		    ${BF_INPUTS} && \
+		${TOUCH} ${BF_READY:Q}; \
+	fi
+
 pre-build pre-test: betaflight-check-build-tools
 betaflight-check-build-tools: nodejs-check-tool
 	${RUN}${TEST} -f ${BF_ASAR_MODULE:Q} || ${FAIL_MSG} "Install devel/node-electron-asar in the native tool prefix"
 
 do-build:
+	cd ${WRKSRC:Q} && ${TOOLBASE:Q}/bin/node ${FILESDIR:Q}/npm-inputs.mjs build \
+	    ${BF_INPUTS}
+	cd ${WRKSRC:Q} && ${MAKE_ENV} RAYON_NUM_THREADS=${MAKE_JOBS:U1} \
+	    ${TOOLBASE:Q}/bin/node node_modules/vite/bin/vite.js build
 	${TOOLBASE:Q}/bin/node ${FILESDIR:Q}/build-shell.mjs \
-	    --asar-module ${BF_ASAR_MODULE:Q} \
-	    --input ${DISTDIR:Q}/${DIST_SUBDIR:Q}/${DISTFILES:Q} \
+	    --asar-module ${BF_ASAR_MODULE:Q} --source ${WRKSRC:Q} \
 	    --files ${FILESDIR:Q} --work ${WRKDIR:Q}
 
 do-test:

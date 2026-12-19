@@ -1,26 +1,27 @@
-# Betaflight Configurator package
+# Betaflight Configurator
 
-The pinned `betaflight-configurator-2026.6.2-ember1.asar` is an external,
-checksum-verified input containing the upstream 2026.6.2 Vite WebUI. The
-package does not compile that WebUI from upstream source, and the distfile
-has no download location in this recipe: the builder must supply it in
-`DISTDIR/betaflight-configurator/`. Its checksum verifies the supplied
-archive, not independent reproducibility of the original WebUI build.
+This package builds the [Betaflight App 2026.12.2 web interface](https://github.com/betaflight/betaflight-app/tree/9ed9a74d7091c3e2293f3f89437ae9cf1c62e28a)
+from the 10 December 2026 release. The EmberBSD shell uses the system
+Electron runtime and Web Serial. The package does not include firmware.
 
-The normal pkgsrc build uses the selected native Node and `@electron/asar`
-to extract that archive, replace the three shell files from `files/`, and
-repack it. The helper verifies unchanged archive contents and the exact shell
-files before replacing the output. The original archive remains unchanged.
-A reproducible producer for the [upstream WebUI](https://github.com/betaflight/betaflight-configurator)
-is not yet provided; changing the WebUI requires establishing that source
-build and its dependencies separately.
+Use the normal Ports fetch and build phases. Select the native SDK Node.js,
+npm, bsdtar and @electron/asar tools. Upstream specifies Node.js 24.21.x
+or later in the 24.x series. Ports uses its shared Node.js 26 toolchain.
 
-Run the shell regressions with the selected native Node:
+The fetch phase verifies the source archives before it reads the npm lock.
+It uses the pinned Leaflet.MultiOptionsPolyline commit from the lock through
+a checked source archive. No GitHub SSH access is necessary. npm checks the
+registry archives against the lock and skips lifecycle scripts. The build
+installs the same dependencies offline, runs Vite and packages the output
+with the local Electron shell. The helper extracts the ASAR and compares
+each file with its input before it publishes the build output.
+
+Run the shell tests with the selected native Node.js:
 
 ```sh
 "$EMBERBSD_HOST_PREFIX/bin/node" tests/serial.cjs
 "$EMBERBSD_HOST_PREFIX/bin/node" tests/app-paths.cjs
 ```
 
-The tests exercise mocked Electron events and URL policy; they do not establish
-that a physical serial device or the graphical chooser works on EmberBSD.
+These tests cover mocked Electron events and URL policy. Check the UI,
+the serial chooser and the flight controller connection separately.

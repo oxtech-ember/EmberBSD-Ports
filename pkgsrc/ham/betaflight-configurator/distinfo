@@ -1,2 +1,4 @@
-SHA256 (betaflight-configurator/betaflight-configurator-2026.6.2-ember1.asar) = f75a3a0a87a329af3977a0297ea8cf7f26680765ebfbf21e301ecd8e0fcf7441
-Size (betaflight-configurator/betaflight-configurator-2026.6.2-ember1.asar) = 43403196
+SHA256 (betaflight-configurator/betaflight-app-2026.12.2.tar.gz) = 30637032c33255add966dcb91afcc34f498ea50b27a1db58427696cacd496fcd
+Size (betaflight-configurator/betaflight-app-2026.12.2.tar.gz) = 15477051
+SHA256 (betaflight-configurator/leaflet-multioptionspolyline-ebd929f3.tar.gz) = a31c6097e9de3ed6bd712116a4a5abc7f73f4f416b8f754672dda5fd1e64870f
+Size (betaflight-configurator/leaflet-multioptionspolyline-ebd929f3.tar.gz) = 27536
