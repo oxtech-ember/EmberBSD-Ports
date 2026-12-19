@@ -42,6 +42,12 @@ if [ -n "\$list" ]; then
     [ -f "\$file" ] || exit 1
     echo "Information for \$list:"
     cat "\$file"
+    # A line FAIL makes pkg_info fail after it printed a list. A line SWAP
+    # replaces the archive after pkg_info read it, as a concurrent job could.
+    if grep -qx SWAP "\$file" && [ -f "\$list" ]; then
+        echo other > "\$list.new" && mv "\$list.new" "\$list"
+    fi
+    ! grep -qx FAIL "\$file" || exit 1
     exit 0
 fi
 for installed in "\$db"/*; do
@@ -146,7 +152,9 @@ for action in build selected-build; do
 done
 # A current native tool that the run does not rebuild gets a receipt only when
 # its archive is the installed package. The fixture archive lists "native".
-for case_name in match differs missing; do
+# The other cases are not matches: pkg_info fails after it printed a list,
+# the archive is a link, and the archive is replaced during the check.
+for case_name in match differs missing pkg-info-fails symlink replaced; do
     state=$out/$case_name-state
     mkdir "$state"
     printf '%s\n' 't/dep@native t/dep@native' > "$state/edges"
@@ -154,6 +162,14 @@ for case_name in match differs missing; do
     echo native > "$out/packages-native/All/dep-1.0.tgz"
     echo native > "$out/native-db/dep-1.0"
     [ "$case_name" != differs ] || echo other > "$out/native-db/dep-1.0"
+    case $case_name in
+        pkg-info-fails) printf 'native\nFAIL\n' | tee "$out/packages-native/All/dep-1.0.tgz" > "$out/native-db/dep-1.0" ;;
+        replaced) printf 'native\nSWAP\n' | tee "$out/packages-native/All/dep-1.0.tgz" > "$out/native-db/dep-1.0" ;;
+        symlink)
+            rm "$out/packages-native/All/dep-1.0.tgz"
+            echo native > "$out/real-dep.tgz"
+            ln -s "$out/real-dep.tgz" "$out/packages-native/All/dep-1.0.tgz" ;;
+    esac
     [ "$case_name" != missing ] || rm "$out/packages-native/All/dep-1.0.tgz"
     : > "$out/calls"
     BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \

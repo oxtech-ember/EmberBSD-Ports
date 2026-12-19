@@ -68,7 +68,12 @@ archive SHA256 in `STATE/done` and `STATE/packaged`, and a line in
 This check does not prove that the archive came from the current recipe or
 inputs. It does not compare the build metadata, the file modes or the files
 on disk (use `pkg_admin check` for those), and it does not look at a newer
-installed version. Only the exact `PKGNAME` of the recipe qualifies. For
+installed version. In particular it does not compare `OS_VERSION` of the
+archive with the host: an archive built on another trunk version can match the
+files of an installed package. The publisher refuses such a package, because it
+requires one `OS_VERSION` in `+BUILD_INFO` that gives the host ABI label.
+A failing `pkg_info`, a link in place of the archive and an archive that is
+replaced during the check give no row. Only the exact `PKGNAME` of the recipe qualifies. For
 a root that needs a rebuild, change its version or `PKGREVISION`, or build it
 in a native prefix that does not hold it.
 

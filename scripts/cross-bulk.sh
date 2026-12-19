@@ -2207,22 +2207,44 @@ refresh_installed_native_tools()
 # $3. The archive and the installed package must list the same files with
 # the same MD5 sums under the same PKGNAME, so version and PKGREVISION match.
 # Any other case, including a missing archive, prints nothing and fails.
+# A failing pkg_info is never a match: its output goes to a file, so the
+# exit status is not lost in a pipe. The archive must be a regular file, not
+# a link. The check runs before and after the digest. A file that was replaced
+# in between has no receipt.
 native_archive_receipt()
 (
     set -f
-    [ -f "$4" ] || return 1
+    [ -f "$4" ] && [ ! -L "$4" ] || return 1
+    case $4 in
+        /*) nar_file=$4 ;;
+        *) nar_file=./$4 ;;
+    esac
+    nar_tmp="$1.nar.$$"
+    trap 'rm -f "$nar_tmp".*' EXIT
     nar_installed=$($native_pkg_info -e "$3" 2> /dev/null) || return 1
     [ "$nar_installed" = "$3" ] || return 1
-    nar_archive=$(LC_ALL=C $native_pkg_info -f "$4" 2> /dev/null | sed 1d) || return 1
-    nar_database=$(LC_ALL=C $native_pkg_info -f "$3" 2> /dev/null | sed 1d) || return 1
-    [ -n "$nar_archive" ] && [ "$nar_archive" = "$nar_database" ] || {
+    nar_match() {
+        LC_ALL=C $native_pkg_info -f "$nar_file" > "$nar_tmp.archive" 2> /dev/null || return 1
+        LC_ALL=C $native_pkg_info -f "$3" > "$nar_tmp.database" 2> /dev/null || return 1
+        sed 1d "$nar_tmp.archive" > "$nar_tmp.archive-list" || return 1
+        sed 1d "$nar_tmp.database" > "$nar_tmp.database-list" || return 1
+        [ -s "$nar_tmp.archive-list" ] && cmp -s "$nar_tmp.archive-list" "$nar_tmp.database-list"
+    }
+    nar_match "$@" || {
         echo "Native archive differs from the installed package: $4" >&2
         return 1
     }
-    nar_digest=$("$host_python" -B -E -S "$receipt_tool" "$1" "$2" "$3" "$4") || return 1
+    # The archive-current result writes the packaged row, so the tool does not.
+    nar_digest=$("$host_python" -B -E -S "$receipt_tool" --no-row "$1" "$2" "$3" "$4") || return 1
     nar_digest=${nar_digest%% *}
     case "$nar_digest" in ''|*[!0123456789abcdef]*) return 1 ;; esac
     [ "${#nar_digest}" -eq 64 ] || return 1
+    nar_again=$("$host_python" -B -E -S "$receipt_tool" --no-row "$1" "$2" "$3" "$4") || nar_again=
+    if [ "${nar_again%% *}" != "$nar_digest" ] || ! nar_match "$@"; then
+        rm -f "$1.archive"
+        echo "Native archive changed during the check: $4" >&2
+        return 1
+    fi
     printf '%s\n' "$nar_digest"
 )
 
@@ -2349,11 +2371,8 @@ build_native()
         # ends with "native": an installed-only tool that nobody can publish.
         native_sha=native
         if [ -f "$native_file" ]; then
-            if [ "${stage_local:-no}" = yes ]; then
-                digest_output=$(shasum -a 256 "$native_file" 2>> "$log") || digest_output=
-            else
-                digest_output=$("$host_python" -B -E -S "$receipt_tool" "$run/$key" "$nnode" "$name" "$native_file" 2>> "$log") || digest_output=
-            fi
+            # One receipt tool for every mode: it also writes the packaged row.
+            digest_output=$("$host_python" -B -E -S "$receipt_tool" "$run/$key" "$nnode" "$name" "$native_file" 2>> "$log") || digest_output=
             native_sha=${digest_output%% *}
             case "$native_sha" in
                 ''|*[!0123456789abcdef]*) native_sha= ;;
@@ -3495,6 +3514,7 @@ package_install_one()
     packages=$packages/All
     native_packages=${packages%/All}-native
     stamp=$(date '+%Y%m%d%H%M%S')
+    receipt_tool=$build_scripts/cross-bulk-package-receipt.py
     link_launcher_args
     if [ "$stage_supervised" = no ]; then
         package_stage_nodes > "$run/stage-node" || return 1
