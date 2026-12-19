@@ -15,6 +15,8 @@ DISTINFO_FILE=	${.CURDIR}/../../security/heimdal/distinfo
 PATCHDIR=	${.CURDIR}/../../security/heimdal/patches
 
 USE_TOOLS+=		bison flex perl
+# configure stops without the Perl JSON module.
+TOOL_DEPENDS+=		p5-JSON-[0-9]*:../../converters/p5-JSON
 GNU_CONFIGURE=		yes
 GNU_CONFIGURE_STRICT=	no # has multiple configure scripts
 # Static helper libraries with the bundled libtool (pkgsrc libtool would
