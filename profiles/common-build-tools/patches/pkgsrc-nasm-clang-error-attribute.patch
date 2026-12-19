@@ -1,0 +1,16 @@
+--- a/devel/nasm/Makefile
++++ b/devel/nasm/Makefile
+@@ -27,6 +27,13 @@
+ MAKE_FLAGS+=	INSTALL_DATA=${INSTALL_DATA:Q}
+ MAKE_FLAGS+=	INSTALL_PROGRAM=${INSTALL_PROGRAM:Q}
+ 
++.include "../../mk/compiler.mk"
++.if !empty(PKGSRC_COMPILER:Mclang)
++# The static assertions declare one local function with a new error message
++# each time. Clang 23 rejects that under the configure -Werror=attributes.
++CFLAGS+=	-Wno-ignored-attributes
++.endif
++
+ CTF_SUPPORTED=	no # https://smartos.org/bugview/OS-6510
+ 
+ .include "../../mk/bsd.pkg.mk"
