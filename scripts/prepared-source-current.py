@@ -15,6 +15,8 @@ stale: prepare it again through its owner.
 """
 
 import argparse
+import contextlib
+import copy
 import functools
 import hashlib
 import importlib.util
@@ -110,6 +112,10 @@ def owner_module(name, path):
     module = load(path, 'owner_' + re.sub(r'\W', '_', name))
     if hasattr(module, 'identity_module'):
         module.identity_module = selector
+    owner = getattr(module, 'Owner', None)
+    if isinstance(owner, type) and owner.__module__ == module.__name__ and hasattr(owner, 'identity_module'):
+        # A class-based producer creates an instance for each query.
+        owner.identity_module = staticmethod(selector)
     return module
 
 
@@ -322,6 +328,31 @@ def exported_input_identity(ports_root, destinations, git):
             for name in destinations}
 
 
+@contextlib.contextmanager
+def describe_query_cache():
+    """Reuse duplicate recipe queries for one describe batch only."""
+    module = selector()
+    names = ('git_package_inputs', '_plain_patch_sections', '_update_patch_sections')
+    original = {name: getattr(module, name) for name in names}
+    package_inputs = {}
+
+    def cached_package_inputs(ports_root, package, git):
+        key = Path(ports_root), package, git
+        if key not in package_inputs:
+            package_inputs[key] = original['git_package_inputs'](ports_root, package, git)
+        # git_package_identity pops "upstream"; return an independent nested value.
+        return copy.deepcopy(package_inputs[key])
+
+    try:
+        module.git_package_inputs = cached_package_inputs
+        module._plain_patch_sections = functools.cache(original['_plain_patch_sections'])
+        module._update_patch_sections = functools.cache(original['_update_patch_sections'])
+        yield
+    finally:
+        for name, function in original.items():
+            setattr(module, name, function)
+
+
 def describe(item, git):
     """Return the current recipe of one source for a build plan.
 
@@ -428,8 +459,9 @@ def main():
             parser.error('use --describe with a known source name or a package path')
         if not os.path.isabs(args.git):
             parser.error('select an absolute Git')
-        sys.stdout.write(json.dumps({item: describe(item, args.git) for item in args.describe},
-                                    sort_keys=True) + '\n')
+        with describe_query_cache():
+            described = {item: describe(item, args.git) for item in args.describe}
+        sys.stdout.write(json.dumps(described, sort_keys=True) + '\n')
         return 0
     if not os.path.isabs(args.git) or not os.path.isabs(args.sdk_source):
         parser.error('select an absolute Git and SDK source')

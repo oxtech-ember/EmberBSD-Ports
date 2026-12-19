@@ -203,6 +203,26 @@ class PreparedSourceCurrentTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn('select --patch', result.stderr)
 
+    def test_describe_shares_inputs_without_mutating_later_results(self):
+        selector = current.selector()
+        script, package = current.OWNERS['tree-sitter']
+        owner = current.owner_module('tree-sitter', ROOT / script)
+        self.assertIs(owner.Owner().identity_module(), selector)
+        original = selector.git_package_inputs
+        from unittest.mock import patch
+        with patch.object(selector, 'git_package_inputs', wraps=original) as query:
+            with current.describe_query_cache():
+                identity = owner.git_effective_identity(GIT)
+                inputs = selector.git_package_inputs(ROOT, package, GIT)
+                self.assertEqual(inputs.pop('upstream'), identity['upstream'])
+                inputs['tree'].clear()
+                fresh = selector.git_package_inputs(ROOT, package, GIT)
+                self.assertIn('Makefile', fresh['tree'])
+                self.assertIn('upstream', fresh)
+                self.assertEqual(query.call_count, 1)
+            self.assertIs(selector.git_package_inputs, query)
+        self.assertIs(selector.git_package_inputs, original)
+
     def test_configuration_is_read_once_for_every_source(self):
         selector = current.selector()
         exporter_path = ROOT / 'scripts/prepare-pkgsrc.py'
