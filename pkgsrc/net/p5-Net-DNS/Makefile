@@ -10,8 +10,7 @@ HOMEPAGE=		https://www.net-dns.org/
 COMMENT=		Perl5 module for DNS resolution
 LICENSE=		${PERL5_LICENSE}
 
-DEPENDS+=		p5-Digest-HMAC>=1.0:../../security/p5-Digest-HMAC
-DEPENDS+=		p5-Net-IP>=1.20:../../net/p5-Net-IP
+DEPENDS+=		p5-Digest-HMAC>=1.03:../../security/p5-Digest-HMAC
 TEST_DEPENDS+=		p5-Net-DNS-SEC-[0-9]*:../../security/p5-Net-DNS-SEC
 
 PKG_OPTIONS_VAR=	PKG_OPTIONS.p5-Net-DNS
@@ -21,8 +20,7 @@ PKG_SUGGESTED_OPTIONS=	inet6
 .include "../../mk/bsd.options.mk"
 
 .if !empty(PKG_OPTIONS:Minet6)
-DEPENDS+=		p5-IO-Socket-INET6>=2.01:../../net/p5-IO-Socket-INET6
-DEPENDS+=		p5-Socket6-[0-9]*:../../net/p5-Socket6
+# Net::DNS uses IO::Socket::IP from the Perl core for IPv4 and IPv6.
 MAKE_PARAMS+=		--IPv6-tests
 .else
 MAKE_PARAMS+=		--no-IPv6-tests

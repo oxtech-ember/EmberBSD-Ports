@@ -32,7 +32,6 @@ PYTHON_FOR_BUILD_ONLY=	tool
 .if ${OPSYS} == "Darwin"
 # The generated lexers use POSIX interfaces and Darwin resolver types.
 CPPFLAGS+=	-D_DARWIN_C_SOURCE
-PKGREVISION=	1
 .endif
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
