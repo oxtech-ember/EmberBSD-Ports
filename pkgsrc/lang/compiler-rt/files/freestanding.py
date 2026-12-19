@@ -103,9 +103,11 @@ def build(owner, args, target):
         settings['COMPILER_RT_BUILTINS_ENABLE_PIC'] = 'ON'
     else:
         settings['COMPILER_RT_HAS_FPIC_FLAG'] = 'OFF'
-    if profile['flags']:
-        settings.update({'CMAKE_' + language + '_FLAGS': profile['flags']
-                         for language in ('C', 'CXX', 'ASM')})
+    # Keep the private source and build directories out of the archive members.
+    flags = ' '.join(filter(None, (profile['flags'],
+        '-ffile-prefix-map=%s=/usr/src/compiler-rt' % source,
+        '-ffile-prefix-map=%s=/usr/obj/compiler-rt' % work)))
+    settings.update({'CMAKE_' + language + '_FLAGS': flags for language in ('C', 'CXX', 'ASM')})
     cmake = native.tool('cmake')
     commands = [
         [cmake, '-S', str(source / 'compiler-rt'), '-B', str(work / 'build'), '-G', 'Ninja'] +

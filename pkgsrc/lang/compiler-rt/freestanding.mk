@@ -2,6 +2,7 @@
 .include "../../lang/llvm/version.mk"
 
 PKGNAME= ${FREESTANDING_PACKAGE}-${LLVM_VERSION}
+PKGREVISION= 1
 NO_ARCH= yes
 CATEGORIES= lang devel
 HOMEPAGE= https://compiler-rt.llvm.org/
