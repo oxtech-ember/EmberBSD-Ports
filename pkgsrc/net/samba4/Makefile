@@ -231,15 +231,14 @@ REPLACE_PYTHON+=	source4/scripting/bin/*
 .include "../../archivers/libarchive/buildlink3.mk"
 .include "../../converters/libiconv/buildlink3.mk"
 .include "../../databases/lmdb/buildlink3.mk"
-BUILDLINK_API_DEPENDS.tdb+=	tdb>=1.4.15
+BUILDLINK_API_DEPENDS.tdb+=	tdb>=1.4.16
 .include "../../databases/tdb/buildlink3.mk"
 .include "../../devel/cmocka/buildlink3.mk"
 .include "../../devel/gettext-lib/buildlink3.mk"
 .include "../../devel/popt/buildlink3.mk"
 .include "../../devel/readline/buildlink3.mk"
-BUILDLINK_API_DEPENDS.talloc+=	talloc>=2.5.0
 .include "../../devel/talloc/buildlink3.mk"
-BUILDLINK_API_DEPENDS.tevent+=	tevent>=0.17.2
+BUILDLINK_API_DEPENDS.tevent+=	tevent>=0.17.4
 .include "../../devel/tevent/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
 .include "../../lang/python/application.mk"
