@@ -131,3 +131,9 @@ Run a package update through the
 [update workflow](update-ports.md). It evaluates selected package metadata,
 updates only the affected dependency closure, and keeps producer/build
 acceptance separate from metadata validation.
+
+## Prepared source checks
+
+Each recipe query batch checks the pkgsrc gitlink against the checkout once.
+The index query does not start a filesystem monitor. The export still checks
+the worktree for changes. Each new batch reads the selected revision again.

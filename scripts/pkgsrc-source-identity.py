@@ -304,6 +304,21 @@ def _digest_payload(payload):
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
+def pkgsrc_revision(root, git):
+    """Check the index gitlink against the selected pkgsrc checkout."""
+    def run(directory, *args):
+        return subprocess.check_output([str(git), '-C', str(directory), *args],
+                                       env=_git_environment()).strip()
+
+    # This reads only the index. A filesystem monitor has no work to do.
+    pin = run(root, '-c', 'core.fsmonitor=false', 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
+    if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
+        raise ValueError('Expected one pinned pkgsrc gitlink')
+    if run(root / 'upstream/pkgsrc', 'rev-parse', 'HEAD') != pin[1]:
+        raise ValueError('pkgsrc checkout differs from its gitlink')
+    return pin[1].decode('ascii')
+
+
 def git_package_inputs(ports_root, package, git):
     """Identify one effective recipe from Git object ids, without an export.
 
@@ -322,16 +337,7 @@ def git_package_inputs(ports_root, package, git):
     if exporter.version_pruned(package, exporter.version_families(root)):
         raise ValueError('pkgsrc/versions.mk removes ' + package)
 
-    def run(directory, *args):
-        return subprocess.run([str(git), '-C', str(directory), *args], stdout=subprocess.PIPE,
-                              check=True, env=_git_environment()).stdout.strip()
-
-    pin = run(root, 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
-    if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
-        raise ValueError('Expected one pinned pkgsrc gitlink')
-    upstream = pin[1].decode('ascii')
-    if run(root / 'upstream/pkgsrc', 'rev-parse', 'HEAD').decode('ascii') != upstream:
-        raise ValueError('pkgsrc checkout differs from its gitlink')
+    upstream = pkgsrc_revision(root, git)
     overlay = dict(recipes).get(package)
     if overlay is not None:
         origin = 'ports'
@@ -475,11 +481,7 @@ def export_inputs(ports_root, git, sdk_source, package=None):
         return subprocess.check_output([str(git), '-C', str(directory), *args],
                                        env=process.sanitized_environment()).strip()
 
-    pin = run(root, 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
-    if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
-        raise ValueError('Expected one pinned pkgsrc gitlink')
-    if run(root / 'upstream/pkgsrc', 'rev-parse', 'HEAD') != pin[1]:
-        raise ValueError('pkgsrc checkout differs from its gitlink')
+    upstream = pkgsrc_revision(root, git)
 
     inputs = {path, root / 'pkgsrc/export.conf', root / 'pkgsrc/replaces'}
     inputs.update(source for _, source, _, _ in patches)
@@ -524,7 +526,7 @@ def export_inputs(ports_root, git, sdk_source, package=None):
                 nested[prefix]['/'.join(parts[end:])] = row.copy()
     # Include overlay category metadata and replacement-list state as well.
     trees['pkgsrc'] = pkgsrc_rows
-    payload = {'api': 1, 'upstream': pin[1].decode('ascii'),
+    payload = {'api': 1, 'upstream': upstream,
                'files': inputs, 'trees': trees}
     return root, package, payload, run
 

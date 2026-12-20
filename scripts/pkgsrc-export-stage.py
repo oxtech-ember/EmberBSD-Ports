@@ -143,7 +143,7 @@ def fingerprint_inputs(git, patch, root=PORTS):
     if entries:
         names = sorted({entry[3:] for entry in entries if len(entry) > 3})
         raise ValueError('uncommitted pkgsrc export inputs have no Git fingerprint: ' + ', '.join(names[:5]))
-    pin = _git(git, root, 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
+    pin = _git(git, root, '-c', 'core.fsmonitor=false', 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
     if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
         raise ValueError('expected one pinned pkgsrc gitlink')
     objects = _object_ids(git, root, paths)

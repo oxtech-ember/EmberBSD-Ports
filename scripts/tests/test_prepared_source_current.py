@@ -211,7 +211,7 @@ class PreparedSourceCurrentTest(unittest.TestCase):
         original = selector.git_package_inputs
         from unittest.mock import patch
         with patch.object(selector, 'git_package_inputs', wraps=original) as query:
-            with current.describe_query_cache():
+            with current.recipe_query_cache():
                 identity = owner.git_effective_identity(GIT)
                 inputs = selector.git_package_inputs(ROOT, package, GIT)
                 self.assertEqual(inputs.pop('upstream'), identity['upstream'])
@@ -222,6 +222,18 @@ class PreparedSourceCurrentTest(unittest.TestCase):
                 self.assertEqual(query.call_count, 1)
             self.assertIs(selector.git_package_inputs, query)
         self.assertIs(selector.git_package_inputs, original)
+
+    def test_gitlink_is_checked_once_per_batch(self):
+        from unittest.mock import patch
+        module = current.selector()
+        original = module.pkgsrc_revision
+        with patch.object(module, 'pkgsrc_revision', wraps=original) as query:
+            for batch in (1, 2):
+                with current.recipe_query_cache():
+                    for name in ('libarchive', 'byacc'):
+                        module.git_package_inputs(ROOT, current.OWNERS[name][1], GIT)
+                self.assertEqual(query.call_count, batch)
+        self.assertIs(module.pkgsrc_revision, original)
 
     def test_configuration_is_read_once_for_every_source(self):
         selector = current.selector()

@@ -556,7 +556,8 @@ def export_pkgsrc(root, destination, *, selection, runner, scratch):
     patch_safety = patch_safety_options(selection, runner)
 
     try:
-        expected = invoke('git', '-C', root, 'ls-files', '--stage', '--', 'upstream/pkgsrc')
+        expected = invoke('git', '-C', root, '-c', 'core.fsmonitor=false',
+                          'ls-files', '--stage', '--', 'upstream/pkgsrc')
     except Exception as error:
         if not hasattr(error, 'returncode'):
             raise

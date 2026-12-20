@@ -270,12 +270,7 @@ def exported_input_identity(ports_root, destinations, git):
         return subprocess.run([str(git), '-C', str(directory), *args], stdout=subprocess.PIPE,
                               check=True, env=identity._git_environment()).stdout.strip()
 
-    pin = run(root, 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
-    if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
-        raise ValueError('Expected one pinned pkgsrc gitlink')
-    revision = pin[1].decode('ascii')
-    if run(upstream, 'rev-parse', 'HEAD').decode('ascii') != revision:
-        raise ValueError('pkgsrc checkout differs from its gitlink')
+    revision = identity.pkgsrc_revision(root, git)
     tree = {}
     for name in destinations:
         if overlays[name]:
@@ -329,10 +324,10 @@ def exported_input_identity(ports_root, destinations, git):
 
 
 @contextlib.contextmanager
-def describe_query_cache():
-    """Reuse duplicate recipe queries for one describe batch only."""
+def recipe_query_cache():
+    """Share one Git pin and duplicate queries within one recipe batch."""
     module = selector()
-    names = ('git_package_inputs', '_plain_patch_sections', '_update_patch_sections')
+    names = ('git_package_inputs', 'pkgsrc_revision', '_plain_patch_sections', '_update_patch_sections')
     original = {name: getattr(module, name) for name in names}
     package_inputs = {}
 
@@ -345,8 +340,8 @@ def describe_query_cache():
 
     try:
         module.git_package_inputs = cached_package_inputs
-        module._plain_patch_sections = functools.cache(original['_plain_patch_sections'])
-        module._update_patch_sections = functools.cache(original['_update_patch_sections'])
+        for name in names[1:]:
+            setattr(module, name, functools.cache(original[name]))
         yield
     finally:
         for name, function in original.items():
@@ -459,12 +454,17 @@ def main():
             parser.error('use --describe with a known source name or a package path')
         if not os.path.isabs(args.git):
             parser.error('select an absolute Git')
-        with describe_query_cache():
+        with recipe_query_cache():
             described = {item: describe(item, args.git) for item in args.describe}
         sys.stdout.write(json.dumps(described, sort_keys=True) + '\n')
         return 0
     if not os.path.isabs(args.git) or not os.path.isabs(args.sdk_source):
         parser.error('select an absolute Git and SDK source')
+    with recipe_query_cache():
+        return check_sources(args, parser)
+
+
+def check_sources(args, parser):
     stale, notes = [], []
     for item in args.source:
         name, sep, path = item.partition('=')
