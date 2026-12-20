@@ -14,6 +14,14 @@ CMAKE_CONFIGURE_ARGS+=	-DBUILD_opencv_python3=OFF
 # The C++ library no longer includes it indirectly.
 CXXFLAGS+=	-include iterator
 
+# OpenCV writes the build directory into libopencv_core, to find test data in a
+# build tree.  An installed library must not name the build directory.
+SUBST_CLASSES+=		builddir
+SUBST_STAGE.builddir=	pre-configure
+SUBST_MESSAGE.builddir=	Removing the build directory from the data search code.
+SUBST_FILES.builddir=	modules/core/CMakeLists.txt
+SUBST_SED.builddir=	-e '/OPENCV_BUILD_DIR/s|$${CMAKE_BINARY_DIR}|/nonexistent-opencv-build-dir|'
+
 PLIST_VARS+=	clapack opencl
 
 .include "../../mk/bsd.prefs.mk"
