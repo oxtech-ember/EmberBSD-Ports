@@ -14,7 +14,7 @@ Local EmberBSD Ports change, prepared with AI assistance. Not submitted upstream
  AC_CHECK_LIB(ncurses, tgetent,,
    [AC_CHECK_LIB(curses, tgetent,,
      [AC_CHECK_LIB(termcap, tgetent,,
-@@ -64,6 +65,7 @@ AC_CHECK_LIB(ncurses, tgetent,,
+@@ -64,5 +65,6 @@ AC_CHECK_LIB(ncurses, tgetent,,
    )]
  )
 +])

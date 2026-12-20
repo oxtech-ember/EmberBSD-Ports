@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted), not submitted upstream.
 
 --- cmake/compileroptions.cmake.orig
 +++ cmake/compileroptions.cmake
-@@ -260,7 +260,8 @@
+@@ -260,6 +260,7 @@
  # TODO: check if this can be enabled again - also done in Makefile
  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
 -    CMAKE_CXX_COMPILER_ID MATCHES "Clang")

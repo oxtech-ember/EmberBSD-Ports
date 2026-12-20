@@ -195,6 +195,7 @@ def destination_path(value):
 def patch_sha1(path):
     raw = path.read_bytes()
     chunks = raw.split(b'\n')
+    check_unified_patch_lengths(chunks, path)
     filtered = b''.join(line + (b'\n' if index < len(chunks) - 1 else b'')
                         for index, line in enumerate(chunks) if b'$NetBSD' not in line)
     return hashlib.sha1(filtered).hexdigest()
@@ -277,6 +278,41 @@ def configuration_input_paths(root):
     return sources
 
 
+_UNIFIED_HUNK = re.compile(rb'^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@')
+
+
+def check_unified_patch_lengths(lines, label):
+    """Check overlay patches while reading the bytes for the pkgsrc checksum."""
+    expected = None
+    old = new = 0
+    for index, line in enumerate(lines):
+        if expected is not None:
+            if line.startswith(b'\\ No newline at end of file'):
+                continue
+            if (old, new) == expected and (line == b'-- ' or (
+                    line.startswith(b'--- ') and index + 1 < len(lines) and lines[index + 1].startswith(b'+++ '))):
+                expected = None
+            elif not line and index + 1 < len(lines) and old < expected[0] and new < expected[1]:
+                # BSD patch accepts a blank context line with its space stripped.
+                old += 1
+                new += 1
+                continue
+            elif line[:1] in (b' ', b'\t', b'+', b'-'):
+                old += line[0] != ord('+')
+                new += line[0] != ord('-')
+                continue
+            else:
+                require((old, new) == expected, f'{label}:{start}: unified patch line counts differ')
+                expected = None
+        match = _UNIFIED_HUNK.match(line)
+        if match:
+            start = index + 1
+            old = new = 0
+            expected = tuple(int(count or b'1') for count in match.groups())
+    if expected is not None:
+        require((old, new) == expected, f'{label}:{start}: unified patch line counts differ')
+
+
 def configuration(root, *, include_manifests=False):
     root = Path(root).resolve(strict=True)
     recipes, patches, files, manifests = [], [], [], []
@@ -297,6 +333,7 @@ def configuration(root, *, include_manifests=False):
             patches.append((method, source, '', ''))
         elif method == 'recipe-patch':
             require(source.is_file() and source.stat().st_size, f'Missing recipe patch: {first}')
+            check_unified_patch_lengths(source.read_bytes().split(b'\n'), first)
             patches.append((method, source, second, third))
         elif method == 'file':
             require(source.is_file(), f'Missing exported file: {first}')

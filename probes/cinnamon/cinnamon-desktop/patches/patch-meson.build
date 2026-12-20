@@ -80,7 +80,7 @@ builds while removing only an exact pkg-config sysroot boundary.
  
  ################################################################################
  # Config
-@@ -109,7 +120,7 @@
+@@ -109,6 +120,6 @@
  conf.set('ENABLE_SECCOMP',      have_bwrap)
  conf.set('_GNU_SOURCE',         have_bwrap)
  if have_bwrap
