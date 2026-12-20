@@ -10,6 +10,14 @@ HOMEPAGE=	https://xorg.freedesktop.org/
 COMMENT=	PCI access utility library from X.org
 LICENSE=	mit AND x11
 
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD"
+# The NetBSD loader searches the package prefix first. libz then comes from
+# the zlib package when another package installs it. Record that dependency.
+PREFER.zlib=	pkgsrc
+PKGREVISION=	1
+.endif
+
 DEPENDS+=	pciids-[0-9]*:../../misc/pciids
 
 MESON_ARGS+=	-Dpci-ids=${PREFIX}/share/pciids
