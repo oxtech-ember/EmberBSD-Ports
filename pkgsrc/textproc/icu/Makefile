@@ -72,6 +72,11 @@ CONFIGURE_ENV+=		AR=${AR:Q} RANLIB=${RANLIB:Q}
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
 PKGREVISION= 1
 .endif
+# A consumer from a cross configuration asks for icu>=79.1nb1. The native
+# amd64 package of the build host repository must satisfy it.
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION= 1 # base: EmberBSD 11.1
+.endif
 
 # The upstream data tests require the explicit development-host Python.
 .if defined(EMBERBSD_CROSS_BUILD_PYTHON)
