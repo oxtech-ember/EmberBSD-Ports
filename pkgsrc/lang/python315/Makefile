@@ -5,15 +5,19 @@
 PKGNAME=	python315-${PY_DISTVERSION}
 
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    ${MACHINE_ARCH} == "aarch64"
+.if ${OPSYS} == "NetBSD"
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	1
+.    if ${MACHINE_ARCH} == "aarch64"
 # Supported NetBSD 11 base sets have different OpenSSL SONAMEs.
 PREFER.openssl=	pkgsrc
 BUILDLINK_ABI_DEPENDS.openssl+=	openssl>=4.1.0
-.elif ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD"
+.    endif
+.  else
 # Native NetBSD publishes plain tool names in its installed sysconfig. Stay
 # above the cross revisions: a native build must not reuse their names.
-PKGREVISION=	1
+PKGREVISION=	2
+.  endif
 .endif
 CATEGORIES=	lang python
 
