@@ -31,7 +31,9 @@ _EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxy
     x11/plasma6-plasma-workspace x11/plasma6-union \
     sysutils/plasma6-systemsettings \
     sysutils/plasma6-powerdevil x11/plasma6-kactivitymanagerd \
-    x11/plasma6-kwin x11/plasma6-kwin-qtwaylandscanner
+    x11/plasma6-kwin x11/plasma6-kwin-qtwaylandscanner \
+    sysutils/plasma6-plasma-setup x11/plasma6-plasma-nano x11/plasma6-plasma-mobile \
+    x11/plasma6-plasma-dialer x11/plasma6-plasma-bigscreen x11/plasma6-spacebar
 .if !empty(_EMBERBSD_PLASMA6_684_RECIPES:M${PKGPATH})
 _EMBERBSD_PLASMA6_REQUIRED_VERSION= 6.8.4
 .if !defined(PLASMAVER)

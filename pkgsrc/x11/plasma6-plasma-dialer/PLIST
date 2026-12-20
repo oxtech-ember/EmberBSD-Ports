@@ -35,6 +35,8 @@ share/locale/cs/LC_MESSAGES/kde-telephony-daemon.mo
 share/locale/cs/LC_MESSAGES/plasma-dialer.mo
 share/locale/de/LC_MESSAGES/kde-telephony-daemon.mo
 share/locale/de/LC_MESSAGES/plasma-dialer.mo
+share/locale/el/LC_MESSAGES/kde-telephony-daemon.mo
+share/locale/el/LC_MESSAGES/plasma-dialer.mo
 share/locale/en_GB/LC_MESSAGES/kde-telephony-daemon.mo
 share/locale/en_GB/LC_MESSAGES/plasma-dialer.mo
 share/locale/eo/LC_MESSAGES/kde-telephony-daemon.mo
@@ -97,6 +99,14 @@ share/locale/sk/LC_MESSAGES/kde-telephony-daemon.mo
 share/locale/sk/LC_MESSAGES/plasma-dialer.mo
 share/locale/sl/LC_MESSAGES/kde-telephony-daemon.mo
 share/locale/sl/LC_MESSAGES/plasma-dialer.mo
+share/locale/sr/LC_MESSAGES/kde-telephony-daemon.mo
+share/locale/sr/LC_MESSAGES/plasma-dialer.mo
+share/locale/sr@ijekavian/LC_MESSAGES/kde-telephony-daemon.mo
+share/locale/sr@ijekavian/LC_MESSAGES/plasma-dialer.mo
+share/locale/sr@ijekavianlatin/LC_MESSAGES/kde-telephony-daemon.mo
+share/locale/sr@ijekavianlatin/LC_MESSAGES/plasma-dialer.mo
+share/locale/sr@latin/LC_MESSAGES/kde-telephony-daemon.mo
+share/locale/sr@latin/LC_MESSAGES/plasma-dialer.mo
 share/locale/sv/LC_MESSAGES/kde-telephony-daemon.mo
 share/locale/sv/LC_MESSAGES/plasma-dialer.mo
 share/locale/tr/LC_MESSAGES/kde-telephony-daemon.mo

@@ -1,6 +1,6 @@
 $NetBSD$
 
-BLAKE2s (spacebar-6.8.3.tar.xz) = 21025c518b62aad415ab9517e014a4ae18c47c533722ad630fd703ba790f6593
-SHA512 (spacebar-6.8.3.tar.xz) = 430c57cd5866de2c281f2e3e5d2d77235725ca994715de5b484212532d0ae9067fce6b347168933a497b1c9ac5037c724a8a355ceed73c58b8323c5500935459
-Size (spacebar-6.8.3.tar.xz) = 148128 bytes
+BLAKE2s (spacebar-6.8.4.tar.xz) = 59cabf64fcfd1c6a3cea5ed4e0c2b7e24f3b79787def78e07b1d1d303c37d3cf
+SHA512 (spacebar-6.8.4.tar.xz) = 733cf0ee30787f0369b8f5d690b185f53f5fe6a377aa22b574433a2edfb26ffa6082910437484ccbc32610964df3e7c601efd83e3dccff2eacf2fb60435d77bd
+Size (spacebar-6.8.4.tar.xz) = 151248 bytes
 SHA1 (patch-src_messagemodel.cpp) = 4e8a304082f593fcfd8cf9e585802c3dcc8eb4cc

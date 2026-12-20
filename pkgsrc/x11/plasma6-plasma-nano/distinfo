@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-nano-6.8.3.tar.xz) = 28ba7a97c03d01445caa47ff1fc1ccc947bd66bbe8c4726866d7bfaf6b8c974a
-SHA512 (plasma-nano-6.8.3.tar.xz) = 704e4a0b2cf7fe496ed670066e026448ae0173a19942f76f2d44db81b0993f02f505577951f0a9d9db02d1659e52a8c3b6b70cb4ed97722d474b6c67ad575915
-Size (plasma-nano-6.8.3.tar.xz) = 73900 bytes
+BLAKE2s (plasma-nano-6.8.4.tar.xz) = 7129f87dad90efabc9ea983bc07bd85b71f3afbe2ca008bf30f1fd7750d62156
+SHA512 (plasma-nano-6.8.4.tar.xz) = 119605daf23ed598a073d86c2e04407ea1ae2dd5ed037bd75b01828ab1745167f3a73bea2aec3f927314d0ed9b642344b4f534896df1bead79677b4d85418007
+Size (plasma-nano-6.8.4.tar.xz) = 74548 bytes

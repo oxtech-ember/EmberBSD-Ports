@@ -65,6 +65,7 @@ share/examples/plasma6-plasma-setup/plasma-setup.service
 share/examples/plasma6-plasma-setup/plasmasetuprc
 share/locale/ar/LC_MESSAGES/org.kde.plasmasetup.mo
 share/locale/az/LC_MESSAGES/org.kde.plasmasetup.mo
+share/locale/bg/LC_MESSAGES/org.kde.plasmasetup.mo
 share/locale/ca/LC_MESSAGES/org.kde.plasmasetup.mo
 share/locale/ca@valencia/LC_MESSAGES/org.kde.plasmasetup.mo
 share/locale/cs/LC_MESSAGES/org.kde.plasmasetup.mo

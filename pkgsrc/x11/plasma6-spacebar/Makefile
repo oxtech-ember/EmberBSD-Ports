@@ -1,7 +1,6 @@
 # $NetBSD$
 
 DISTNAME=	spacebar-${PLASMAVER}
-PKGREVISION=	1
 CATEGORIES=	x11
 
 HOMEPAGE=	https://invent.kde.org/plasma-mobile/spacebar

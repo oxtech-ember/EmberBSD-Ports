@@ -13,6 +13,8 @@ USE_CXX_FEATURES+=	c++23
 USE_TOOLS+=		msgmerge pkg-config
 
 # Account creation and the boot switch call systemd over D-Bus.
+# The keyboard page imports the QML module of plasma-desktop when it runs.
+# The build does not need that module, so the check becomes optional.
 # The polkit rule stays in examples and is not installed as live policy.
 
 post-install:
@@ -37,6 +39,12 @@ post-install:
 		${MV} ${DESTDIR}${PREFIX}/lib/tmpfiles.d/plasma-setup-tmpfiles.conf \
 			${DESTDIR}${PREFIX}/share/examples/plasma6-plasma-setup/ ; \
 	fi
+
+SUBST_CLASSES+=		qmlopt
+SUBST_STAGE.qmlopt=	post-patch
+SUBST_MESSAGE.qmlopt=	Do not require the plasma-desktop QML module at build time.
+SUBST_FILES.qmlopt=	modules/keyboard/CMakeLists.txt
+SUBST_SED.qmlopt=	-e 's/\(ecm_find_qmlmodule(org.kde.plasma.private.kcm_keyboard\) REQUIRED)/\1)/'
 
 .include "../../devel/kf6-kconfig/buildlink3.mk"
 .include "../../devel/kf6-kcoreaddons/buildlink3.mk"

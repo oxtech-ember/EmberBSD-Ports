@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-dialer-6.8.3.tar.xz) = 31c0816a2f66a99bb4f6bda2231ac845e90bc2edbee8e4a8ed10bf58558f931e
-SHA512 (plasma-dialer-6.8.3.tar.xz) = 64c44ea4b26d4b62a1ed6f818b56254e47d3fc01310cfac0a40e104d3e1e8c9304406f539731bdff01450d359d7dcf24e875726a8c55069b2dbb615efd350925
-Size (plasma-dialer-6.8.3.tar.xz) = 153032 bytes
+BLAKE2s (plasma-dialer-6.8.4.tar.xz) = 6eab0ffbe10f6f3056836937fa7da5bdceb19bf7906707181a9169ae0a961d65
+SHA512 (plasma-dialer-6.8.4.tar.xz) = 60b810a99fe381f7e73ca44f8ebb80077f7353f32d9e34e5798ebba4117ee75f10dbd8de91c62c41c653e48cc8d442c260b37f6ea5f6a37584c00f864e470178
+Size (plasma-dialer-6.8.4.tar.xz) = 157584 bytes

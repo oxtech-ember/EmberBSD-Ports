@@ -1,7 +1,7 @@
 $NetBSD$
 
-BLAKE2s (plasma-mobile-6.8.3.tar.xz) = a2e6acc63ea3c6c71ab35f866d1d37c8bc5e3dc9dc61499c68eed4b149efcf9b
-SHA512 (plasma-mobile-6.8.3.tar.xz) = ae1c389294e2ba3393ba3b001fa88a959f3babfd0cbb06df735d35ab039255d73d6a7499d66a7bd98647b848385e4e545a25bc1b1420ecfd564c28c21067704c
-Size (plasma-mobile-6.8.3.tar.xz) = 6560268 bytes
+BLAKE2s (plasma-mobile-6.8.4.tar.xz) = ff1144b93758c78600e928d55eeacad9700561664afedeae98350e56692e207f
+SHA512 (plasma-mobile-6.8.4.tar.xz) = c533492e57e12b087e5f295cd079d0163a36580335ab8c2799b9714926de90a217b7c2abbefcda2c0e8b547c29764f1bceb19099d33a6a7a29a81b8ef6c5bfd8
+Size (plasma-mobile-6.8.4.tar.xz) = 6596556 bytes
 SHA1 (patch-CMakeLists.txt) = dbefbad35d001a456749a1a2f52200bc960c984b
 SHA1 (patch-quicksettings_CMakeLists.txt) = b1dca278dab46654e7a7ea3a855b8d10863e39c8
