@@ -1,0 +1,62 @@
+--- a/geography/gpsd/Makefile
++++ b/geography/gpsd/Makefile
+@@ -10,9 +10,9 @@
+ COMMENT=	GPS information daemon
+ LICENSE=	modified-bsd
+ 
+-TOOL_DEPENDS+=	${RUBY_PKGPREFIX}-asciidoctor>=2.0.0:../../textproc/ruby-asciidoctor
+ DEPENDS+=	${PYPKGPREFIX}-gobject3-[0-9]*:../../devel/py-gobject3
+-DEPENDS+=	${PYPKGPREFIX}-matplotlib-[0-9]*:../../graphics/py-matplotlib
++# Only gpsplot needs matplotlib.  It pulls in the Fortran runtime, so it is not a dependency here.
++# Install ${PYPKGPREFIX}-matplotlib to use gpsplot.
+ DEPENDS+=	${PYPKGPREFIX}-serial-[0-9]*:../../comms/py-serial
+ 
+ USE_TOOLS+=		pkg-config gmake
+@@ -36,8 +36,15 @@
+ # Use the python chosen by pkgsrc, not "/usr/bin/env python"
+ SCONS_BUILD_ARGS+=	python_shebang=${PYTHONBIN}
+ SCONS_BUILD_ARGS+=	target_python=${PYTHONBIN}
+-# Require man pages (the build suceeeds and skips them w/o asciidoctor).
+-SCONS_BUILD_ARGS+=	manbuild=yes
++# The man pages need Ruby asciidoctor at build time.  The tarball ships them, so use these.
++SCONS_BUILD_ARGS+=	manbuild=no
++# gpsd calls pthread_create, which NetBSD keeps in libpthread.
++SUBST_CLASSES+=		pthread
++SUBST_STAGE.pthread=	pre-configure
++SUBST_MESSAGE.pthread=	Linking the gpsd programs with libpthread.
++SUBST_FILES.pthread=	SConscript
++SUBST_SED.pthread=	-e 's|rtlibs = \["-lrt"\]|rtlibs = ["-lrt", "-lpthread"]|'
++
+ # Do not use the net at build time.
+ SCONS_BUILD_ARGS+=	leapfetch=no
+ # scons is hard to understand, so enable debugging always
+@@ -46,9 +53,6 @@
+ RCD_SCRIPTS=	gpsd
+ 
+ REPLACE_PYTHON+=	tests/test_misc.py
+-
+-pre-configure:
+-	${LN} -s ${PREFIX}/bin/asciidoctor${RUBY_SUFFIX} ${BUILDLINK_DIR}/bin/asciidoctor
+ 
+ # \todo Separate upstream's build into configure and build.
+ do-configure:
+@@ -64,6 +68,8 @@
+ PLIST_SUBST+=	PLIST_SO=.so
+ PLIST_SUBST+=	PLIST_DYLIB=
+ .endif
++
++PLIST_SUBST+=	PKGVERSION_NOREV=${PKGVERSION_NOREV}
+ 
+ .include "../../lang/ruby/rubyversion.mk"
+ .include "../../devel/scons4/build.mk"
+--- a/geography/gpsd/PLIST
++++ b/geography/gpsd/PLIST
+@@ -32,7 +32,7 @@
+ lib/libgpsdpacket${PLIST_SO}.32${PLIST_DYLIB}
+ lib/libgpsdpacket${PLIST_SO}.32.0.0${PLIST_DYLIB}
+ lib/pkgconfig/libgps.pc
+-${PYSITELIB}/gps-${PKGVERSION}.egg-info
++${PYSITELIB}/gps-${PKGVERSION_NOREV}.egg-info
+ ${PYSITELIB}/gps/__init__.py
+ ${PYSITELIB}/gps/__main__.py
+ ${PYSITELIB}/gps/aiogps.py

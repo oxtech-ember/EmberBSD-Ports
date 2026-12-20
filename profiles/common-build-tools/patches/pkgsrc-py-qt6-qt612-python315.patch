@@ -1,0 +1,170 @@
+--- a/x11/py-qt6/Makefile
++++ b/x11/py-qt6/Makefile
+@@ -25,6 +25,18 @@
+ SUBST_FILES.x11lib+=	designer/designer.pro-in
+ SUBST_FILES.x11lib+=	qmlscene/qmlscene.pro-in
+ SUBST_SED.x11lib+=	-e 's,@X11LIB@,${X11BASE}/lib,'
++
++SUBST_CLASSES+=		keypad
++SUBST_STAGE.keypad=	pre-configure
++SUBST_MESSAGE.keypad=	Removing the edit focus events that Qt 6.12 dropped.
++SUBST_FILES.keypad=	sip/QtCore/qcoreevent.sip
++SUBST_SED.keypad=	-e '/^[ \t]*EnterEditFocus,$$/d' -e '/^[ \t]*LeaveEditFocus,$$/d'
++
++SUBST_CLASSES+=		weakref
++SUBST_STAGE.weakref=	pre-configure
++SUBST_MESSAGE.weakref=	Replacing PyWeakref_GetObject, which Python 3.15 removed.
++SUBST_FILES.weakref=	qpy/QtCore/qpycore_pyqtslot.cpp
++SUBST_SED.weakref=	-e 's|return PyWeakref_GetObject(mself_wr);|{ PyObject *o_ = PyObject_CallNoArgs(mself_wr); Py_XDECREF(o_); return o_ ? o_ : Py_None; }|'
+ 
+ pre-configure:
+ 	${LN} -sf ${QTDIR}/bin/qmake ${BUILDLINK_DIR}/bin/
+--- a/x11/py-qt6/PLIST
++++ b/x11/py-qt6/PLIST
+@@ -6,16 +6,12 @@
+ ${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+ ${PYSITELIB}/${WHEEL_INFODIR}/entry_points.txt
+ ${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+-${PYSITELIB}/PyQt6/QtBluetooth.abi3.so
+ ${PYSITELIB}/PyQt6/QtCore.abi3.so
+ ${PYSITELIB}/PyQt6/QtDBus.abi3.so
+-${PYSITELIB}/PyQt6/QtDesigner.abi3.so
+ ${PYSITELIB}/PyQt6/QtGui.abi3.so
+-${PYSITELIB}/PyQt6/QtHelp.abi3.so
+ ${PYSITELIB}/PyQt6/QtMultimedia.abi3.so
+ ${PYSITELIB}/PyQt6/QtMultimediaWidgets.abi3.so
+ ${PYSITELIB}/PyQt6/QtNetwork.abi3.so
+-${PYSITELIB}/PyQt6/QtNfc.abi3.so
+ ${PYSITELIB}/PyQt6/QtOpenGL.abi3.so
+ ${PYSITELIB}/PyQt6/QtOpenGLWidgets.abi3.so
+ ${PYSITELIB}/PyQt6/QtPositioning.abi3.so
+@@ -33,39 +29,12 @@
+ ${PYSITELIB}/PyQt6/QtSvgWidgets.abi3.so
+ ${PYSITELIB}/PyQt6/QtTest.abi3.so
+ ${PYSITELIB}/PyQt6/QtTextToSpeech.abi3.so
+-${PYSITELIB}/PyQt6/QtWebChannel.abi3.so
+ ${PYSITELIB}/PyQt6/QtWebSockets.abi3.so
+ ${PYSITELIB}/PyQt6/QtWidgets.abi3.so
+ ${PYSITELIB}/PyQt6/QtXml.abi3.so
+ ${PYSITELIB}/PyQt6/__init__.py
+ ${PYSITELIB}/PyQt6/__init__.pyc
+ ${PYSITELIB}/PyQt6/__init__.pyo
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/QtBluetooth.toml
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/QtBluetoothmod.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetooth.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothaddress.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothdevicediscoveryagent.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothdeviceinfo.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothhostinfo.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothlocaldevice.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothserver.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothservicediscoveryagent.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothserviceinfo.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothsocket.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qbluetoothuuid.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergyadvertisingdata.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergyadvertisingparameters.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergycharacteristic.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergycharacteristicdata.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergyconnectionparameters.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergycontroller.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergydescriptor.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergydescriptordata.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergyservice.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qlowenergyservicedata.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qpybluetooth_qlist.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qpybluetooth_qmultihash.sip
+-${PYSITELIB}/PyQt6/bindings/QtBluetooth/qpybluetooth_quint128.sip
+ ${PYSITELIB}/PyQt6/bindings/QtCore/QtCore.toml
+ ${PYSITELIB}/PyQt6/bindings/QtCore/QtCoremod.sip
+ ${PYSITELIB}/PyQt6/bindings/QtCore/pyqt-gpl.sip5
+@@ -227,32 +196,6 @@
+ ${PYSITELIB}/PyQt6/bindings/QtDBus/qdbusunixfiledescriptor.sip
+ ${PYSITELIB}/PyQt6/bindings/QtDBus/qpydbuspendingreply.sip
+ ${PYSITELIB}/PyQt6/bindings/QtDBus/qpydbusreply.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/QtDesigner.toml
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/QtDesignermod.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractactioneditor.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractformbuilder.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractformeditor.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractformwindow.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractformwindowcursor.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractformwindowmanager.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractobjectinspector.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractpropertyeditor.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/abstractwidgetbox.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/container.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/customwidget.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/default_extensionfactory.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/extension.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/formbuilder.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/membersheet.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/propertysheet.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qextensionmanager.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qpydesignercontainerextension.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qpydesignercustomwidgetcollectionplugin.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qpydesignercustomwidgetplugin.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qpydesignermembersheetextension.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qpydesignerpropertysheetextension.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/qpydesignertaskmenuextension.sip
+-${PYSITELIB}/PyQt6/bindings/QtDesigner/taskmenu.sip
+ ${PYSITELIB}/PyQt6/bindings/QtGui/QtGui.toml
+ ${PYSITELIB}/PyQt6/bindings/QtGui/QtGuimod.sip
+ ${PYSITELIB}/PyQt6/bindings/QtGui/opengl_types.sip
+@@ -352,23 +295,6 @@
+ ${PYSITELIB}/PyQt6/bindings/QtGui/qvectornd.sip
+ ${PYSITELIB}/PyQt6/bindings/QtGui/qwindow.sip
+ ${PYSITELIB}/PyQt6/bindings/QtGui/qwindowdefs.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/QtHelp.toml
+-${PYSITELIB}/PyQt6/bindings/QtHelp/QtHelpmod.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qcompressedhelpinfo.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpcontentitem.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpcontentwidget.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpengine.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpenginecore.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpfilterdata.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpfilterengine.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpfiltersettingswidget.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpindexwidget.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelplink.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpsearchengine.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpsearchenginecore.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpsearchquerywidget.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpsearchresult.sip
+-${PYSITELIB}/PyQt6/bindings/QtHelp/qhelpsearchresultwidget.sip
+ ${PYSITELIB}/PyQt6/bindings/QtMultimedia/QtMultimedia.toml
+ ${PYSITELIB}/PyQt6/bindings/QtMultimedia/QtMultimediamod.sip
+ ${PYSITELIB}/PyQt6/bindings/QtMultimedia/qaudio.sip
+@@ -456,16 +382,6 @@
+ ${PYSITELIB}/PyQt6/bindings/QtNetwork/qtcpserver.sip
+ ${PYSITELIB}/PyQt6/bindings/QtNetwork/qtcpsocket.sip
+ ${PYSITELIB}/PyQt6/bindings/QtNetwork/qudpsocket.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/QtNfc.toml
+-${PYSITELIB}/PyQt6/bindings/QtNfc/QtNfcmod.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qndeffilter.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qndefmessage.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qndefnfcsmartposterrecord.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qndefnfctextrecord.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qndefnfcurirecord.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qndefrecord.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qnearfieldmanager.sip
+-${PYSITELIB}/PyQt6/bindings/QtNfc/qnearfieldtarget.sip
+ ${PYSITELIB}/PyQt6/bindings/QtOpenGL/QtOpenGL.toml
+ ${PYSITELIB}/PyQt6/bindings/QtOpenGL/QtOpenGLmod.sip
+ ${PYSITELIB}/PyQt6/bindings/QtOpenGL/qopenglbuffer.sip
+@@ -662,10 +578,6 @@
+ ${PYSITELIB}/PyQt6/bindings/QtTextToSpeech/QtTextToSpeechmod.sip
+ ${PYSITELIB}/PyQt6/bindings/QtTextToSpeech/qtexttospeech.sip
+ ${PYSITELIB}/PyQt6/bindings/QtTextToSpeech/qvoice.sip
+-${PYSITELIB}/PyQt6/bindings/QtWebChannel/QtWebChannel.toml
+-${PYSITELIB}/PyQt6/bindings/QtWebChannel/QtWebChannelmod.sip
+-${PYSITELIB}/PyQt6/bindings/QtWebChannel/qwebchannel.sip
+-${PYSITELIB}/PyQt6/bindings/QtWebChannel/qwebchannelabstracttransport.sip
+ ${PYSITELIB}/PyQt6/bindings/QtWebSockets/QtWebSockets.toml
+ ${PYSITELIB}/PyQt6/bindings/QtWebSockets/QtWebSocketsmod.sip
+ ${PYSITELIB}/PyQt6/bindings/QtWebSockets/qmaskgenerator.sip
+@@ -905,4 +817,3 @@
+ ${PYSITELIB}/PyQt6/uic/widget-plugins/qtwebenginewidgets.py
+ ${PYSITELIB}/PyQt6/uic/widget-plugins/qtwebenginewidgets.pyc
+ ${PYSITELIB}/PyQt6/uic/widget-plugins/qtwebenginewidgets.pyo
+-${PYSITELIB}/dbus/mainloop/pyqt6.abi3.so
