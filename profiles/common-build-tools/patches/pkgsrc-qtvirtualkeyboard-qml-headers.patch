@@ -1,0 +1,20 @@
+qt6-qtvirtualkeyboard drops two headers that Qt 6.12.1 does not make.
+
+The QtVirtualKeyboardQml module sets NO_CONFIG_HEADER_FILE. The two
+config headers are not installed, so the package step fails.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/inputmethod/qt6-qtvirtualkeyboard/PLIST
++++ b/inputmethod/qt6-qtvirtualkeyboard/PLIST
+@@ -55,11 +55,9 @@
+ qt6/include/QtVirtualKeyboard/qvirtualkeyboardobserver.h
+ qt6/include/QtVirtualKeyboard/qvirtualkeyboardselectionlistmodel.h
+ qt6/include/QtVirtualKeyboard/qvirtualkeyboardtrace.h
+-qt6/include/QtVirtualKeyboardQml/${PKGVERSION}/QtVirtualKeyboardQml/private/qtvirtualkeyboardqml-config_p.h
+ qt6/include/QtVirtualKeyboardQml/QtVirtualKeyboardQml
+ qt6/include/QtVirtualKeyboardQml/QtVirtualKeyboardQmlDepends
+ qt6/include/QtVirtualKeyboardQml/QtVirtualKeyboardQmlVersion
+-qt6/include/QtVirtualKeyboardQml/qtvirtualkeyboardqml-config.h
+ qt6/include/QtVirtualKeyboardQml/qtvirtualkeyboardqmlexports.h
+ qt6/include/QtVirtualKeyboardQml/qtvirtualkeyboardqmlversion.h
+ qt6/include/QtVirtualKeyboardSettings/${PKGVERSION}/QtVirtualKeyboardSettings/private/qquickvirtualkeyboardsettings_p.h
