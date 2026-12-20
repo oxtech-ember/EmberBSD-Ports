@@ -1,0 +1,15 @@
+kfind installs no Norwegian Bokmal man page, so the PLIST drops it.
+
+The package step failed on the missing file.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/misc/kfind/PLIST
++++ b/misc/kfind/PLIST
+@@ -7,7 +7,6 @@
+ man/it/man1/kfind.1
+ man/lt/man1/kfind.1
+ man/man1/kfind.1
+-man/nb/man1/kfind.1
+ man/nl/man1/kfind.1
+ man/pl/man1/kfind.1
+ man/pt/man1/kfind.1
