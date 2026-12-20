@@ -1,0 +1,11 @@
+--- a/misc/akonadi-search/Makefile
++++ b/misc/akonadi-search/Makefile
+@@ -29,4 +29,8 @@
+ .include "../../textproc/xapian/buildlink3.mk"
+ .include "../../time/kf6-kcalendarcore/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
++# The finder of this package does not look into the sysroot by itself.
++CMAKE_CONFIGURE_ARGS+=	-DXAPIAN_INCLUDE_DIR=${BUILDLINK_DIR}/include
++CMAKE_CONFIGURE_ARGS+=	-DXAPIAN_SHARED_LIBRARY=${BUILDLINK_DIR}/lib/libxapian.so
++
+ .include "../../mk/bsd.pkg.mk"

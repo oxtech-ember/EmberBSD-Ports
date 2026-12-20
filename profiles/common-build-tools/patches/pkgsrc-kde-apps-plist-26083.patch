@@ -1,0 +1,485 @@
+--- a/devel/kcachegrind/PLIST
++++ b/devel/kcachegrind/PLIST
+@@ -145,6 +145,10 @@
+ share/locale/sl/LC_MESSAGES/kcachegrind.mo
+ share/locale/sl/LC_MESSAGES/kcachegrind_qt.qm
+ share/locale/sq/LC_MESSAGES/kcachegrind.mo
++share/locale/sr/LC_MESSAGES/kcachegrind.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kcachegrind.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kcachegrind.mo
++share/locale/sr@latin/LC_MESSAGES/kcachegrind.mo
+ share/locale/sv/LC_MESSAGES/kcachegrind.mo
+ share/locale/sv/LC_MESSAGES/kcachegrind_qt.qm
+ share/locale/ta/LC_MESSAGES/kcachegrind.mo
+--- a/devel/lokalize/PLIST
++++ b/devel/lokalize/PLIST
+@@ -38,6 +38,8 @@
+ share/doc/HTML/ru/lokalize/configure_toolbar.png
+ share/doc/HTML/ru/lokalize/default_editor_lokalize.png
+ share/doc/HTML/ru/lokalize/glossary.png
++share/doc/HTML/ru/lokalize/index.cache.bz2
++share/doc/HTML/ru/lokalize/index.docbook
+ share/doc/HTML/ru/lokalize/original-diff.png
+ share/doc/HTML/ru/lokalize/project_overview.png
+ share/doc/HTML/ru/lokalize/sync.png
+--- a/games/blinken/PLIST
++++ b/games/blinken/PLIST
+@@ -52,6 +52,8 @@
+ share/doc/HTML/pt_BR/blinken/blinken_nickprompt.png
+ share/doc/HTML/pt_BR/blinken/index.cache.bz2
+ share/doc/HTML/pt_BR/blinken/index.docbook
++share/doc/HTML/ru/blinken/index.cache.bz2
++share/doc/HTML/ru/blinken/index.docbook
+ share/doc/HTML/sv/blinken/blinken1.png
+ share/doc/HTML/sv/blinken/blinken2.png
+ share/doc/HTML/sv/blinken/blinken_accesskeys.png
+--- a/games/bomber/PLIST
++++ b/games/bomber/PLIST
+@@ -37,6 +37,8 @@
+ share/doc/HTML/pt/bomber/index.docbook
+ share/doc/HTML/pt_BR/bomber/index.cache.bz2
+ share/doc/HTML/pt_BR/bomber/index.docbook
++share/doc/HTML/ru/bomber/index.cache.bz2
++share/doc/HTML/ru/bomber/index.docbook
+ share/doc/HTML/sl/bomber/index.cache.bz2
+ share/doc/HTML/sl/bomber/index.docbook
+ share/doc/HTML/sv/bomber/index.cache.bz2
+--- a/games/kapman/PLIST
++++ b/games/kapman/PLIST
+@@ -35,6 +35,8 @@
+ share/doc/HTML/pt_BR/kapman/index.cache.bz2
+ share/doc/HTML/pt_BR/kapman/index.docbook
+ share/doc/HTML/pt_BR/kapman/kapman.png
++share/doc/HTML/ru/kapman/index.cache.bz2
++share/doc/HTML/ru/kapman/index.docbook
+ share/doc/HTML/sl/kapman/index.cache.bz2
+ share/doc/HTML/sl/kapman/index.docbook
+ share/doc/HTML/sv/kapman/index.cache.bz2
+--- a/games/kblackbox/PLIST
++++ b/games/kblackbox/PLIST
+@@ -23,6 +23,8 @@
+ share/doc/HTML/pt/kblackbox/index.docbook
+ share/doc/HTML/pt_BR/kblackbox/index.cache.bz2
+ share/doc/HTML/pt_BR/kblackbox/index.docbook
++share/doc/HTML/ru/kblackbox/index.cache.bz2
++share/doc/HTML/ru/kblackbox/index.docbook
+ share/doc/HTML/sl/kblackbox/index.cache.bz2
+ share/doc/HTML/sl/kblackbox/index.docbook
+ share/doc/HTML/sv/kblackbox/index.cache.bz2
+--- a/games/kblocks/PLIST
++++ b/games/kblocks/PLIST
+@@ -28,6 +28,8 @@
+ share/doc/HTML/pt/kblocks/index.docbook
+ share/doc/HTML/pt_BR/kblocks/index.cache.bz2
+ share/doc/HTML/pt_BR/kblocks/index.docbook
++share/doc/HTML/ru/kblocks/index.cache.bz2
++share/doc/HTML/ru/kblocks/index.docbook
+ share/doc/HTML/sl/kblocks/index.cache.bz2
+ share/doc/HTML/sl/kblocks/index.docbook
+ share/doc/HTML/sv/kblocks/index.cache.bz2
+--- a/games/kbounce/PLIST
++++ b/games/kbounce/PLIST
+@@ -40,6 +40,8 @@
+ share/doc/HTML/pt_BR/kbounce/index.docbook
+ share/doc/HTML/pt_BR/kbounce/kbounce_corridor1.png
+ share/doc/HTML/pt_BR/kbounce/kbounce_corridor2.png
++share/doc/HTML/ru/kbounce/index.cache.bz2
++share/doc/HTML/ru/kbounce/index.docbook
+ share/doc/HTML/sl/kbounce/index.cache.bz2
+ share/doc/HTML/sl/kbounce/index.docbook
+ share/doc/HTML/sv/kbounce/index.cache.bz2
+--- a/games/kbreakout/PLIST
++++ b/games/kbreakout/PLIST
+@@ -47,6 +47,8 @@
+ share/doc/HTML/pt/kbreakout/index.docbook
+ share/doc/HTML/pt_BR/kbreakout/index.cache.bz2
+ share/doc/HTML/pt_BR/kbreakout/index.docbook
++share/doc/HTML/ru/kbreakout/index.cache.bz2
++share/doc/HTML/ru/kbreakout/index.docbook
+ share/doc/HTML/sl/kbreakout/index.cache.bz2
+ share/doc/HTML/sl/kbreakout/index.docbook
+ share/doc/HTML/sv/kbreakout/index.cache.bz2
+--- a/games/kfourinline/PLIST
++++ b/games/kfourinline/PLIST
+@@ -29,6 +29,8 @@
+ share/doc/HTML/pt/kfourinline/index.docbook
+ share/doc/HTML/pt_BR/kfourinline/index.cache.bz2
+ share/doc/HTML/pt_BR/kfourinline/index.docbook
++share/doc/HTML/ru/kfourinline/index.cache.bz2
++share/doc/HTML/ru/kfourinline/index.docbook
+ share/doc/HTML/sl/kfourinline/index.cache.bz2
+ share/doc/HTML/sl/kfourinline/index.docbook
+ share/doc/HTML/sv/kfourinline/index.cache.bz2
+--- a/games/kgoldrunner/PLIST
++++ b/games/kgoldrunner/PLIST
+@@ -34,6 +34,8 @@
+ share/doc/HTML/pt/kgoldrunner/index.docbook
+ share/doc/HTML/pt_BR/kgoldrunner/index.cache.bz2
+ share/doc/HTML/pt_BR/kgoldrunner/index.docbook
++share/doc/HTML/ru/kgoldrunner/index.cache.bz2
++share/doc/HTML/ru/kgoldrunner/index.docbook
+ share/doc/HTML/sl/kgoldrunner/index.cache.bz2
+ share/doc/HTML/sl/kgoldrunner/index.docbook
+ share/doc/HTML/sv/kgoldrunner/editbar.png
+--- a/games/killbots/PLIST
++++ b/games/killbots/PLIST
+@@ -33,6 +33,8 @@
+ share/doc/HTML/pt/killbots/index.docbook
+ share/doc/HTML/pt_BR/killbots/index.cache.bz2
+ share/doc/HTML/pt_BR/killbots/index.docbook
++share/doc/HTML/ru/killbots/index.cache.bz2
++share/doc/HTML/ru/killbots/index.docbook
+ share/doc/HTML/sl/killbots/index.cache.bz2
+ share/doc/HTML/sl/killbots/index.docbook
+ share/doc/HTML/sv/killbots/index.cache.bz2
+--- a/games/kiriki/PLIST
++++ b/games/kiriki/PLIST
+@@ -27,6 +27,8 @@
+ share/doc/HTML/pt/kiriki/index.docbook
+ share/doc/HTML/pt_BR/kiriki/index.cache.bz2
+ share/doc/HTML/pt_BR/kiriki/index.docbook
++share/doc/HTML/ru/kiriki/index.cache.bz2
++share/doc/HTML/ru/kiriki/index.docbook
+ share/doc/HTML/sl/kiriki/index.cache.bz2
+ share/doc/HTML/sl/kiriki/index.docbook
+ share/doc/HTML/sv/kiriki/index.cache.bz2
+--- a/games/klickety/PLIST
++++ b/games/klickety/PLIST
+@@ -45,6 +45,8 @@
+ share/doc/HTML/pt/klickety/index.docbook
+ share/doc/HTML/pt_BR/klickety/index.cache.bz2
+ share/doc/HTML/pt_BR/klickety/index.docbook
++share/doc/HTML/ru/klickety/index.cache.bz2
++share/doc/HTML/ru/klickety/index.docbook
+ share/doc/HTML/sl/klickety/index.cache.bz2
+ share/doc/HTML/sl/klickety/index.docbook
+ share/doc/HTML/sv/klickety/index.cache.bz2
+--- a/games/klines/PLIST
++++ b/games/klines/PLIST
+@@ -25,6 +25,8 @@
+ share/doc/HTML/pt/klines/index.docbook
+ share/doc/HTML/pt_BR/klines/index.cache.bz2
+ share/doc/HTML/pt_BR/klines/index.docbook
++share/doc/HTML/ru/klines/index.cache.bz2
++share/doc/HTML/ru/klines/index.docbook
+ share/doc/HTML/sl/klines/index.cache.bz2
+ share/doc/HTML/sl/klines/index.docbook
+ share/doc/HTML/sv/klines/index.cache.bz2
+--- a/games/knavalbattle/PLIST
++++ b/games/knavalbattle/PLIST
+@@ -27,6 +27,8 @@
+ share/doc/HTML/pt/knavalbattle/index.docbook
+ share/doc/HTML/pt_BR/knavalbattle/index.cache.bz2
+ share/doc/HTML/pt_BR/knavalbattle/index.docbook
++share/doc/HTML/ru/knavalbattle/index.cache.bz2
++share/doc/HTML/ru/knavalbattle/index.docbook
+ share/doc/HTML/sl/knavalbattle/index.cache.bz2
+ share/doc/HTML/sl/knavalbattle/index.docbook
+ share/doc/HTML/sv/knavalbattle/index.cache.bz2
+--- a/games/kollision/PLIST
++++ b/games/kollision/PLIST
+@@ -33,6 +33,8 @@
+ share/doc/HTML/pt/kollision/index.docbook
+ share/doc/HTML/pt_BR/kollision/index.cache.bz2
+ share/doc/HTML/pt_BR/kollision/index.docbook
++share/doc/HTML/ru/kollision/index.cache.bz2
++share/doc/HTML/ru/kollision/index.docbook
+ share/doc/HTML/sl/kollision/index.cache.bz2
+ share/doc/HTML/sl/kollision/index.docbook
+ share/doc/HTML/sv/kollision/index.cache.bz2
+--- a/games/kpat/PLIST
++++ b/games/kpat/PLIST
+@@ -51,6 +51,8 @@
+ share/doc/HTML/pt/kpat/index.docbook
+ share/doc/HTML/pt_BR/kpat/index.cache.bz2
+ share/doc/HTML/pt_BR/kpat/index.docbook
++share/doc/HTML/ru/kpat/index.cache.bz2
++share/doc/HTML/ru/kpat/index.docbook
+ share/doc/HTML/sl/kpat/index.cache.bz2
+ share/doc/HTML/sl/kpat/index.docbook
+ share/doc/HTML/sv/kpat/index.cache.bz2
+--- a/games/ksnakeduel/PLIST
++++ b/games/ksnakeduel/PLIST
+@@ -22,6 +22,8 @@
+ share/doc/HTML/nl/ksnakeduel/index.docbook
+ share/doc/HTML/pt_BR/ksnakeduel/index.cache.bz2
+ share/doc/HTML/pt_BR/ksnakeduel/index.docbook
++share/doc/HTML/ru/ksnakeduel/index.cache.bz2
++share/doc/HTML/ru/ksnakeduel/index.docbook
+ share/doc/HTML/sv/ksnakeduel/index.cache.bz2
+ share/doc/HTML/sv/ksnakeduel/index.docbook
+ share/doc/HTML/uk/ksnakeduel/index.cache.bz2
+--- a/games/ksquares/PLIST
++++ b/games/ksquares/PLIST
+@@ -30,6 +30,8 @@
+ share/doc/HTML/pt/ksquares/index.docbook
+ share/doc/HTML/pt_BR/ksquares/index.cache.bz2
+ share/doc/HTML/pt_BR/ksquares/index.docbook
++share/doc/HTML/ru/ksquares/index.cache.bz2
++share/doc/HTML/ru/ksquares/index.docbook
+ share/doc/HTML/sl/ksquares/index.cache.bz2
+ share/doc/HTML/sl/ksquares/index.docbook
+ share/doc/HTML/sv/ksquares/index.cache.bz2
+--- a/games/kubrick/PLIST
++++ b/games/kubrick/PLIST
+@@ -23,6 +23,8 @@
+ share/doc/HTML/pt/kubrick/index.docbook
+ share/doc/HTML/pt_BR/kubrick/index.cache.bz2
+ share/doc/HTML/pt_BR/kubrick/index.docbook
++share/doc/HTML/ru/kubrick/index.cache.bz2
++share/doc/HTML/ru/kubrick/index.docbook
+ share/doc/HTML/sl/kubrick/index.cache.bz2
+ share/doc/HTML/sl/kubrick/index.docbook
+ share/doc/HTML/sv/kubrick/index.cache.bz2
+--- a/games/libkdegames/PLIST
++++ b/games/libkdegames/PLIST
+@@ -60,10 +60,10 @@
+ lib/cmake/KDEGames6/KDEGames6Targets.cmake
+ lib/libKDEGames6.so
+ lib/libKDEGames6.so.6
+-lib/libKDEGames6.so.6.0.260800
++lib/libKDEGames6.so.6.0.260803
+ lib/libKDEGames6Private.so
+ lib/libKDEGames6Private.so.6
+-lib/libKDEGames6Private.so.6.0.260800
++lib/libKDEGames6Private.so.6.0.260803
+ qt6/qml/org/kde/games/core/KGameItem.qml
+ qt6/qml/org/kde/games/core/corebindingsplugin.qmltypes
+ qt6/qml/org/kde/games/core/kde-qmlmodule.version
+--- a/games/libkmahjongg/PLIST
++++ b/games/libkmahjongg/PLIST
+@@ -13,7 +13,7 @@
+ lib/cmake/KMahjongglib6/KMahjongglib6Targets.cmake
+ lib/libKMahjongg6.so
+ lib/libKMahjongg6.so.6
+-lib/libKMahjongg6.so.6.0.260800
++lib/libKMahjongg6.so.6.0.260803
+ share/kmahjongglib/backgrounds/chinese_landscape.desktop
+ share/kmahjongglib/backgrounds/chinese_landscape.svgz
+ share/kmahjongglib/backgrounds/color_plain.desktop
+--- a/games/picmi/PLIST
++++ b/games/picmi/PLIST
+@@ -23,6 +23,8 @@
+ share/doc/HTML/pt/picmi/index.docbook
+ share/doc/HTML/pt_BR/picmi/index.cache.bz2
+ share/doc/HTML/pt_BR/picmi/index.docbook
++share/doc/HTML/ru/picmi/index.cache.bz2
++share/doc/HTML/ru/picmi/index.docbook
+ share/doc/HTML/sl/picmi/index.cache.bz2
+ share/doc/HTML/sl/picmi/index.docbook
+ share/doc/HTML/sv/picmi/index.cache.bz2
+--- a/misc/akonadi-contacts/PLIST
++++ b/misc/akonadi-contacts/PLIST
+@@ -87,10 +87,10 @@
+ lib/cmake/KPim6AkonadiContactWidgets/KPim6AkonadiContactWidgetsTargets.cmake
+ lib/libKPim6AkonadiContactCore.so
+ lib/libKPim6AkonadiContactCore.so.6
+-lib/libKPim6AkonadiContactCore.so.6.8.0
++lib/libKPim6AkonadiContactCore.so.6.8.3
+ lib/libKPim6AkonadiContactWidgets.so
+ lib/libKPim6AkonadiContactWidgets.so.6
+-lib/libKPim6AkonadiContactWidgets.so.6.8.0
++lib/libKPim6AkonadiContactWidgets.so.6.8.3
+ qt6/plugins/akonadi_serializer_addressee.so
+ qt6/plugins/akonadi_serializer_contactgroup.so
+ share/akonadi/plugins/serializer/akonadi_serializer_addressee.desktop
+--- a/misc/akonadi-search/PLIST
++++ b/misc/akonadi-search/PLIST
+@@ -35,16 +35,16 @@
+ lib/cmake/KPim6AkonadiSearch/KPim6AkonadiSearchTargets.cmake
+ lib/libKPim6AkonadiSearchCore.so
+ lib/libKPim6AkonadiSearchCore.so.6
+-lib/libKPim6AkonadiSearchCore.so.6.8.0
++lib/libKPim6AkonadiSearchCore.so.6.8.3
+ lib/libKPim6AkonadiSearchDebug.so
+ lib/libKPim6AkonadiSearchDebug.so.6
+-lib/libKPim6AkonadiSearchDebug.so.6.8.0
++lib/libKPim6AkonadiSearchDebug.so.6.8.3
+ lib/libKPim6AkonadiSearchPIM.so
+ lib/libKPim6AkonadiSearchPIM.so.6
+-lib/libKPim6AkonadiSearchPIM.so.6.8.0
++lib/libKPim6AkonadiSearchPIM.so.6.8.3
+ lib/libKPim6AkonadiSearchXapian.so
+ lib/libKPim6AkonadiSearchXapian.so.6
+-lib/libKPim6AkonadiSearchXapian.so.6.8.0
++lib/libKPim6AkonadiSearchXapian.so.6.8.3
+ qt6/plugins/kf6/krunner/kcms/kcm_krunner_pimcontacts.so
+ qt6/plugins/kf6/krunner/krunner_pimcontacts.so
+ qt6/plugins/pim6/akonadi/akonadi_search_plugin.so
+--- a/misc/kaddressbook/PLIST
++++ b/misc/kaddressbook/PLIST
+@@ -26,9 +26,9 @@
+ lib/cmake/KPim6AddressbookImportExport/KPim6AddressbookImportExportTargets.cmake
+ lib/libKPim6AddressbookImportExport.so
+ lib/libKPim6AddressbookImportExport.so.6
+-lib/libKPim6AddressbookImportExport.so.6.8.0
++lib/libKPim6AddressbookImportExport.so.6.8.3
+ lib/libkaddressbookprivate.so.6
+-lib/libkaddressbookprivate.so.6.8.0
++lib/libkaddressbookprivate.so.6.8.3
+ qt6/plugins/kaddressbookpart.so
+ qt6/plugins/pim6/kcms/kaddressbook/kaddressbook_config_activities.so
+ qt6/plugins/pim6/kcms/kaddressbook/kaddressbook_config_ldap.so
+--- a/misc/klettres/PLIST
++++ b/misc/klettres/PLIST
+@@ -73,6 +73,8 @@
+ share/doc/HTML/pt_BR/klettres/klettres4.png
+ share/doc/HTML/pt_BR/klettres/klettres5.png
+ share/doc/HTML/pt_BR/klettres/klettres6.png
++share/doc/HTML/ru/klettres/index.cache.bz2
++share/doc/HTML/ru/klettres/index.docbook
+ share/doc/HTML/sl/klettres/index.cache.bz2
+ share/doc/HTML/sl/klettres/index.docbook
+ share/doc/HTML/sv/klettres/index.cache.bz2
+--- a/misc/kmousetool/PLIST
++++ b/misc/kmousetool/PLIST
+@@ -10,6 +10,7 @@
+ man/nl/man1/kmousetool.1
+ man/pt/man1/kmousetool.1
+ man/pt_BR/man1/kmousetool.1
++man/ru/man1/kmousetool.1
+ man/sl/man1/kmousetool.1
+ man/sv/man1/kmousetool.1
+ man/uk/man1/kmousetool.1
+--- a/misc/kontactinterface/PLIST
++++ b/misc/kontactinterface/PLIST
+@@ -19,7 +19,7 @@
+ lib/cmake/KPim6KontactInterface/KPim6KontactInterfaceTargets.cmake
+ lib/libKPim6KontactInterface.so
+ lib/libKPim6KontactInterface.so.6
+-lib/libKPim6KontactInterface.so.6.8.0
++lib/libKPim6KontactInterface.so.6.8.3
+ share/locale/ar/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/ast/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/az/LC_MESSAGES/kontactinterfaces6.mo
+@@ -74,6 +74,7 @@
+ share/locale/sr@ijekavianlatin/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/sr@latin/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/sv/LC_MESSAGES/kontactinterfaces6.mo
++share/locale/ta/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/tr/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/ug/LC_MESSAGES/kontactinterfaces6.mo
+ share/locale/uk/LC_MESSAGES/kontactinterfaces6.mo
+--- a/misc/kwordquiz/PLIST
++++ b/misc/kwordquiz/PLIST
+@@ -348,6 +348,10 @@
+ share/locale/sk/LC_MESSAGES/kwordquiz.mo
+ share/locale/sl/LC_MESSAGES/kwordquiz.mo
+ share/locale/sq/LC_MESSAGES/kwordquiz.mo
++share/locale/sr/LC_MESSAGES/kwordquiz.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kwordquiz.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kwordquiz.mo
++share/locale/sr@latin/LC_MESSAGES/kwordquiz.mo
+ share/locale/sv/LC_MESSAGES/kwordquiz.mo
+ share/locale/ta/LC_MESSAGES/kwordquiz.mo
+ share/locale/tg/LC_MESSAGES/kwordquiz.mo
+--- a/misc/pimcommon/PLIST
++++ b/misc/pimcommon/PLIST
+@@ -114,13 +114,13 @@
+ lib/cmake/KPim6PimCommonAkonadi/KPim6PimCommonAkonadiTargets.cmake
+ lib/libKPim6PimCommon.so
+ lib/libKPim6PimCommon.so.6
+-lib/libKPim6PimCommon.so.6.8.0
++lib/libKPim6PimCommon.so.6.8.3
+ lib/libKPim6PimCommonActivities.so
+ lib/libKPim6PimCommonActivities.so.6
+-lib/libKPim6PimCommonActivities.so.6.8.0
++lib/libKPim6PimCommonActivities.so.6.8.3
+ lib/libKPim6PimCommonAkonadi.so
+ lib/libKPim6PimCommonAkonadi.so.6
+-lib/libKPim6PimCommonAkonadi.so.6.8.0
++lib/libKPim6PimCommonAkonadi.so.6.8.3
+ qt6/plugins/designer/pimcommon6akonadiwidgets.so
+ qt6/plugins/designer/pimcommon6widgets.so
+ share/locale/ar/LC_MESSAGES/libpimcommon6.mo
+--- a/misc/step/PLIST
++++ b/misc/step/PLIST
+@@ -165,6 +165,7 @@
+ share/locale/gl/LC_MESSAGES/step_qt.qm
+ share/locale/gu/LC_MESSAGES/step.mo
+ share/locale/gu/LC_MESSAGES/step_qt.qm
++share/locale/he/LC_MESSAGES/step_example_files.mo
+ share/locale/hr/LC_MESSAGES/step.mo
+ share/locale/hr/LC_MESSAGES/step_qt.qm
+ share/locale/hu/LC_MESSAGES/step.mo
+@@ -558,6 +559,23 @@
+ share/step/examples/gl/springs.step
+ share/step/examples/gl/wave.step
+ share/step/examples/graph.step
++share/step/examples/he/brownian.step
++share/step/examples/he/doublependulum.step
++share/step/examples/he/eightpendula.step
++share/step/examples/he/first.step
++share/step/examples/he/fourpendula.step
++share/step/examples/he/gas.step
++share/step/examples/he/graph.step
++share/step/examples/he/liquid.step
++share/step/examples/he/lissajous.step
++share/step/examples/he/motor.step
++share/step/examples/he/motor1.step
++share/step/examples/he/note.step
++share/step/examples/he/resonance.step
++share/step/examples/he/softbody.step
++share/step/examples/he/solar.step
++share/step/examples/he/springs.step
++share/step/examples/he/wave.step
+ share/step/examples/ia/brownian.step
+ share/step/examples/ia/doublependulum.step
+ share/step/examples/ia/eightpendula.step
+@@ -1710,6 +1728,11 @@
+ share/step/tutorials/gl/tutorial3.step
+ share/step/tutorials/gl/tutorial4.step
+ share/step/tutorials/gl/tutorial5.step
++share/step/tutorials/he/tutorial1.step
++share/step/tutorials/he/tutorial2.step
++share/step/tutorials/he/tutorial3.step
++share/step/tutorials/he/tutorial4.step
++share/step/tutorials/he/tutorial5.step
+ share/step/tutorials/ia/tutorial1.step
+ share/step/tutorials/ia/tutorial2.step
+ share/step/tutorials/ia/tutorial3.step
+--- a/multimedia/audiocd-kio/PLIST
++++ b/multimedia/audiocd-kio/PLIST
+@@ -4,7 +4,7 @@
+ include/audiocdplugins/audiocdplugins_version.h
+ lib/libaudiocdplugins.so
+ lib/libaudiocdplugins.so.5
+-lib/libaudiocdplugins.so.5.1.26080
++lib/libaudiocdplugins.so.5.1.26083
+ qt6/plugins/audiocd/libaudiocd_encoder_flac.so
+ qt6/plugins/audiocd/libaudiocd_encoder_lame.so
+ qt6/plugins/audiocd/libaudiocd_encoder_opus.so
+--- a/multimedia/juk/PLIST
++++ b/multimedia/juk/PLIST
+@@ -60,6 +60,8 @@
+ share/doc/HTML/pt_BR/juk/juk-main.png
+ share/doc/HTML/pt_BR/juk/juk-tag-guesser.png
+ share/doc/HTML/pt_BR/juk/toolbar.png
++share/doc/HTML/ru/juk/index.cache.bz2
++share/doc/HTML/ru/juk/index.docbook
+ share/doc/HTML/sl/juk/index.cache.bz2
+ share/doc/HTML/sl/juk/index.docbook
+ share/doc/HTML/sr/juk/index.cache.bz2
+--- a/net/qt6-qtremoteobjects/PLIST
++++ b/net/qt6-qtremoteobjects/PLIST
+@@ -35,7 +35,6 @@
+ qt6/include/QtRemoteObjects/QRemoteObjectRegistryHost
+ qt6/include/QtRemoteObjects/QRemoteObjectReplica
+ qt6/include/QtRemoteObjects/QRemoteObjectSettingsStore
+-qt6/include/QtRemoteObjects/QRemoteObjectSourceLocation
+ qt6/include/QtRemoteObjects/QRemoteObjectSourceLocationInfo
+ qt6/include/QtRemoteObjects/QRemoteObjectSourceLocations
+ qt6/include/QtRemoteObjects/QtROClientFactory
+@@ -65,9 +64,12 @@
+ qt6/include/QtRemoteObjectsQml/QtRemoteObjectsQmlDepends
+ qt6/include/QtRemoteObjectsQml/QtRemoteObjectsQmlVersion
+ qt6/include/QtRemoteObjectsQml/qtremoteobjectsqmlversion.h
++qt6/include/QtRepParser/QtRepParser
+ qt6/include/QtRepParser/QtRepParserDepends
++qt6/include/QtRepParser/QtRepParserVersion
+ qt6/include/QtRepParser/parser.g
+ qt6/include/QtRepParser/qregexparser.h
++qt6/include/QtRepParser/qtrepparserversion.h
+ qt6/lib/cmake/Qt6BuildInternals/StandaloneTests/QtRemoteObjectsTestsConfig.cmake
+ qt6/lib/cmake/Qt6Qml/QmlPlugins/Qt6declarative_remoteobjectsAdditionalTargetInfo.cmake
+ qt6/lib/cmake/Qt6Qml/QmlPlugins/Qt6declarative_remoteobjectsConfig.cmake

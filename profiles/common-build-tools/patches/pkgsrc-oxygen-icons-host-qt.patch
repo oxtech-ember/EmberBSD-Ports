@@ -1,0 +1,9 @@
+--- a/graphics/oxygen-icons/Makefile
++++ b/graphics/oxygen-icons/Makefile
+@@ -27,4 +27,6 @@
+ 
+ BUILDLINK_API_DEPENDS.extra-cmake-modules+=	extra-cmake-modules>=6.28.0
+ .include "../../devel/extra-cmake-modules/buildlink3.mk"
++# ECM asks Qt for the install directories.  A cross build needs the host Qt for that.
++.include "../../x11/qt6-qtbase/host-tools.mk"
+ .include "../../mk/bsd.pkg.mk"

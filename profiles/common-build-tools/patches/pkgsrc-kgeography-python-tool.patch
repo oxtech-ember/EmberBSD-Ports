@@ -1,0 +1,10 @@
+--- a/misc/kgeography/Makefile
++++ b/misc/kgeography/Makefile
+@@ -18,4 +18,7 @@
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
+ .include "../../x11/kf6-kxmlgui/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
++# KI18n compiles the .pmap translation files with Python at build time.
++.include "../../lang/python/tool.mk"
++CMAKE_CONFIGURE_ARGS+=	-DPython3_EXECUTABLE=${TOOL_PYTHONBIN}
+ .include "../../mk/bsd.pkg.mk"

@@ -1,0 +1,10 @@
+--- a/multimedia/audiocd-kio/Makefile
++++ b/multimedia/audiocd-kio/Makefile
+@@ -17,4 +17,7 @@
+ .include "../../devel/kf6-kcmutils/buildlink3.mk"
+ .include "../../multimedia/libkcddb/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
++# libvorbisfile does not name libm.  Without it the Vorbis link test fails.
++LDFLAGS+=	-lm
++
+ .include "../../mk/bsd.pkg.mk"

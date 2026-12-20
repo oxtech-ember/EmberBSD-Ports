@@ -1,0 +1,10 @@
+--- a/misc/kmousetool/Makefile
++++ b/misc/kmousetool/Makefile
+@@ -21,4 +21,7 @@
+ .include "../../x11/kf6-kxmlgui/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../x11/libXtst/buildlink3.mk"
++# The X11 headers predate C++17 and the KDE warning set.
++CXXFLAGS+=		-Wno-register
++BUILDLINK_TRANSFORM+=	rm:-Werror=undef
+ .include "../../mk/bsd.pkg.mk"
