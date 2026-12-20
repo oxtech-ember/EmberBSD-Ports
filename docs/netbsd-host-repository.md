@@ -16,8 +16,7 @@ repository. Host tools use a separate repository in the same signed channel.
 
 `LABEL` follows the
 [SDK ABI rule](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/signed-release-format.md):
-`netbsd-<major>` on a release, for example `netbsd-11`. On trunk it is the exact
-version, for example `netbsd-11.99.11`. `ember-sdk` compares the label of
+`netbsd-<major>`, for example `netbsd-11`. `ember-sdk` compares the label of
 the client configuration with the running system.
 
 A NetBSD ELF package keeps its prefix in RUNPATH and in generated files, so
@@ -90,7 +89,7 @@ from the build, `"sets": []`, the selected `roots` and `"packages": {}`:
   "sources": {"os": "<OS commit>", "ports": "<Ports commit>", "sdk": "<SDK commit>"},
   "repositories": [{
     "id": "netbsd-amd64-host",
-    "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11.99.11", "runtime": "libc++"},
+    "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11", "runtime": "libc++"},
     "target": null,
     "exact_prefix": "/usr/pkg",
     "graph": "/work/host-graph.json",
@@ -128,7 +127,7 @@ configuration with the exact host entry and the same prefix:
 ```json
 "netbsd-amd64-host": {
   "prefix": "/usr/pkg", "pkgdb": "<package database of that prefix>",
-  "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11.99.11", "runtime": "libc++"}
+  "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11", "runtime": "libc++"}
 }
 ```
 

@@ -1,0 +1,16 @@
+<!-- EmberBSD GI dump 2
+platform: NetBSD-11.2-x86_64
+recipe: multimedia/gst-plugins1-bad
+package: gst-plugins1-bad-1.28.10
+program: GstAnalytics-1.0
+types-sha256: 3b967352240e0f30396d22c275db3853925d53ffc370df4a829805daef017691
+dump-sha256: c0477afbdf0f8cd18fede77a8805ebfd9a185f9fbe397450fd39408f181d1bae
+-->
+<?xml version="1.0"?>
+<dump>
+  <pointer name="GstAnalyticsRelationMetaAPI" get-type="gst_analytics_relation_meta_api_get_type"/>
+  <boxed name="GstTensor" get-type="gst_tensor_get_type"/>
+  <pointer name="GstTensorMetaAPI" get-type="gst_tensor_meta_api_get_type"/>
+  <pointer name="GstAnalyticsBatchMetaAPI" get-type="gst_analytics_batch_meta_api_get_type"/>
+  <boxed name="GstAnalyticsModelInfo" get-type="gst_analytics_modelinfo_get_type"/>
+</dump>
