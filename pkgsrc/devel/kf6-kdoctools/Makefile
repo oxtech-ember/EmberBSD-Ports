@@ -16,6 +16,9 @@ PLIST.generators=	yes
 .else
 # kf6-kdoctools-generators installs the native library, generators, DocBook
 # data and CMake files. This package adds their translations.
+.  if ${OPSYS} == "NetBSD"
+PKGREVISION=	1
+.  endif
 DEPENDS+=	kf6-kdoctools-generators-${KF6VER}{,nb[0-9]*}:../../devel/kf6-kdoctools-generators
 post-install:
 	${RUN}cd ${DESTDIR}${PREFIX} && ${FIND} . \( -type f -o -type l \) \

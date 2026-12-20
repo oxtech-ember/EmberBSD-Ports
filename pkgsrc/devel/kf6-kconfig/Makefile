@@ -14,6 +14,9 @@ CONFLICTS+=	kf6-kconfig-compiler-[0-9]*
 PLIST.kconfig_tools=	yes
 .else
 # The native generators are installed by the matching host-tools package.
+.  if ${OPSYS} == "NetBSD"
+PKGREVISION=	1
+.  endif
 DEPENDS+=	kf6-kconfig-compiler-${KF6VER}{,nb[0-9]*}:../../devel/kf6-kconfig-compiler
 post-install:
 	${RUN}${RM} -f \
