@@ -10,6 +10,10 @@ COMMENT=	Library for computer vision problems
 # cv2 is built by graphics/opencv-contrib, with every module.
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_opencv_python3=OFF
 
+# Several modules call back_inserter() without including <iterator>.
+# The C++ library no longer includes it indirectly.
+CXXFLAGS+=	-include iterator
+
 PLIST_VARS+=	clapack opencl
 
 .include "../../mk/bsd.prefs.mk"

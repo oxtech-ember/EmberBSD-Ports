@@ -1,4 +1,6 @@
 @comment $NetBSD: PLIST,v 1.30 2026/07/23 10:05:03 adam Exp $
+bin/opencv_camera_enumerate
+bin/opencv_interactive-calibration
 bin/opencv_model_diagnostics
 bin/opencv_version
 include/opencv5/opencv2/calib.hpp
@@ -233,6 +235,12 @@ include/opencv5/opencv2/ptcloud/detail/submap.hpp
 include/opencv5/opencv2/ptcloud/odometry.hpp
 include/opencv5/opencv2/ptcloud/odometry_frame.hpp
 include/opencv5/opencv2/ptcloud/odometry_settings.hpp
+include/opencv5/opencv2/ptcloud/slam.hpp
+include/opencv5/opencv2/ptcloud/slam/map.hpp
+include/opencv5/opencv2/ptcloud/slam/odometry_params.hpp
+include/opencv5/opencv2/ptcloud/slam/types.hpp
+include/opencv5/opencv2/ptcloud/slam/visual_odometry.hpp
+include/opencv5/opencv2/ptcloud/viz3d.hpp
 include/opencv5/opencv2/ptcloud/volume.hpp
 include/opencv5/opencv2/ptcloud/volume_settings.hpp
 include/opencv5/opencv2/stereo.hpp

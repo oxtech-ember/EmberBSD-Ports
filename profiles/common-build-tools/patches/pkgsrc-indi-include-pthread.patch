@@ -1,0 +1,20 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+Several drivers call pthread_mutex_lock() and similar functions without
+including <pthread.h>. The C++ library no longer includes it indirectly.
+Include it for every source file.
+
+--- a/misc/indi/Makefile
++++ b/misc/indi/Makefile
+@@ -14,6 +14,10 @@
+ USE_LANGUAGES=		c c++
+ USE_TOOLS+=		pkg-config
+ 
++# The drivers use pthread functions without including <pthread.h>.
++CFLAGS+=		-include pthread.h
++CXXFLAGS+=		-include pthread.h
++
+ CMAKE_CONFIGURE_ARGS+=	-DINDI_BUILD_SERVER=NO
+ CMAKE_CONFIGURE_ARGS+=	-DFIX_WARNINGS=NO # avoid -Werror
+ 
