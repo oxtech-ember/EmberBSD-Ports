@@ -13,4 +13,6 @@ PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6RemoteObjectsQml.pc
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
+.include "../../x11/qt6-qtbase/full-tools-required.mk"
+.include "host-tools.mk"
 .include "../../mk/bsd.pkg.mk"
