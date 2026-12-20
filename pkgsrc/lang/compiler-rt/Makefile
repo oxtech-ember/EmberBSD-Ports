@@ -3,6 +3,7 @@
 .include "../../lang/llvm/version.mk"
 
 PKGNAME=	compiler-rt-${LLVM_VERSION}
+PKGREVISION=	1
 # The common runtime patch set also changes libunwind CMake checks and
 # libc++ headers.
 EXTRACT_ELEMENTS+=	${DISTNAME}/libunwind
@@ -36,6 +37,9 @@ CMAKE_CONFIGURE_ARGS+=	-DCOMPILER_RT_INSTALL_PATH:PATH=${PREFIX}/lib/clang/${LLV
 _COMPILER_RT_LLVM_PREFIX= ${BUILDLINK_PREFIX.llvm:U${LOCALBASE}}
 CMAKE_CONFIGURE_ARGS+=	-DLLVM_CMAKE_DIR=${_COMPILER_RT_LLVM_PREFIX:Q}
 CMAKE_CONFIGURE_ARGS+=	-DCOMPILER_RT_ENABLE_IOS=OFF
+# No EmberBSD package or SDK tool links the ORC JIT runtime or GWP-ASan.
+CMAKE_CONFIGURE_ARGS+=	-DCOMPILER_RT_BUILD_ORC=OFF
+CMAKE_CONFIGURE_ARGS+=	-DCOMPILER_RT_BUILD_GWP_ASAN=OFF
 
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Linux"
