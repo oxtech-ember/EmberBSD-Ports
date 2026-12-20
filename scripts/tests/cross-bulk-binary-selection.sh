@@ -30,6 +30,8 @@ for node in app dep probe tool@native toold@native; do
     name=\$(printf '%s' "\$node" | cut -d@ -f1)
     printf '%s\\t%s\\t%s\\n' '$out/work/cat' "$out/work/cat/\$name" "cat/\$node"
 done > "\$locks"
+. '$ports/scripts/tests/lib/worker-pool.sh'
+test_worker_pool "\$state" "\$CROSS_BULK_CPUS"
 CROSS_BULK_SUPERVISED="\$\$|build|\$list|\$state" \\
 CROSS_BULK_STAGE_MANIFEST="\$manifest" CROSS_BULK_STAGE_LOCKS="\$locks" \\
 CROSS_BULK_BINARY_INSTALLED="\$selection" \\

@@ -308,24 +308,15 @@ run_bulk()
         state=$3
         manifest=$state/test-stage-manifest
         root=${state%/*}
-        # This shim bypasses the supervisor. Supply its worker tokens.
-        host_fifo=$root/test-host.fifo
-        rm -f "$host_fifo"
-        mkfifo -m 600 "$host_fifo"
-        exec 7<> "$host_fifo"
-        capacity=${CROSS_BULK_CPUS:-${FAKE_CPU_COUNT:-10}}
-        tokens=
-        i=0
-        while [ "$i" -lt "$capacity" ]; do tokens=${tokens}+; i=$((i + 1)); done
-        printf "%s" "$tokens" >&7
+        . "${script%/*}/tests/lib/worker-pool.sh"
+        test_worker_pool "$root" "${CROSS_BULK_CPUS:-${FAKE_CPU_COUNT:-10}}"
         : > "$manifest"
         while IFS= read -r node; do
             echo "$root/work/${node##*/}" >> "$manifest"
         done < "$2"
         CROSS_BULK_STAGE_MANIFEST=$manifest
-        CROSS_BULK_HOST_FIFO=$host_fifo
         CROSS_BULK_SUPERVISED="$PPID|$1|$2|$3"
-        export CROSS_BULK_STAGE_MANIFEST CROSS_BULK_HOST_FIFO CROSS_BULK_SUPERVISED
+        export CROSS_BULK_STAGE_MANIFEST CROSS_BULK_SUPERVISED
         . "$script"
     ' "$ports/scripts/cross-bulk.sh" "$ports/scripts/cross-bulk.sh" "$@"
 }
