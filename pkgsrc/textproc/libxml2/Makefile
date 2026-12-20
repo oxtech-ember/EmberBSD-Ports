@@ -5,6 +5,11 @@
 PKGREVISION=	5
 
 .include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
+    ${PKG_SYSCONFDIR} == "${PREFIX}/etc"
+PKGREVISION=	6
+CPPFLAGS+=	-DEMBERBSD_RELATIVE_CATALOGS
+.endif
 .if ${OPSYS} == "NetBSD"
 # libxml2 links to libz in the package prefix.
 PREFER.zlib=	pkgsrc
@@ -13,6 +18,10 @@ PKGREVISION=	7
 
 # The release tarball omits two CMake test drivers from the same upstream tag.
 post-extract:
+.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
+    ${PKG_SYSCONFDIR} == "${PREFIX}/etc"
+	${CP} ${PKGSRCDIR}/mk/emberbsd-catalog-path.h ${WRKSRC}/
+.endif
 	${CP} ${FILESDIR}/run_and_diff.cmake ${WRKSRC}/
 	${CP} ${FILESDIR}/test_xmlcatalog_add_del.cmake ${WRKSRC}/
 

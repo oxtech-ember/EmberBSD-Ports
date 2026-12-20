@@ -57,8 +57,8 @@ the public PL_sh_path symbol and other hosts/targets remain unchanged.
  case "$CONFIG_H" in
  already-done) echo "Not re-extracting config.h" ;;
  *)
-+# Keep SH_PATH and its public symbol unchanged. Only a native Darwin
-+# relocatable interpreter resolves its selected sibling shell at runtime.
++# Store the sibling shell relative to the interpreter. Resolve the
++# path before exec. Other builds retain the configured target shell.
 +emberbsd_shell_relative=''
 +emberbsd_miniperl_shell_relative=''
 +case "$userelocatableinc:$osname:$targetsh" in
@@ -93,7 +93,8 @@ the public PL_sh_path symbol and other hosts/targets remain unchanged.
 @@ -2241,6 +2271,8 @@
   *	D:/bin/sh.exe.
   */
- #define SH_PATH "$targetsh"  /**/
+-#define SH_PATH "$targetsh"  /**/
++#define SH_PATH "${emberbsd_shell_relative:-$targetsh}"  /**/
 +#define EMBERBSD_PERL_SHELL_RELATIVE "$emberbsd_shell_relative"
 +#define EMBERBSD_PERL_MINIPERL_SHELL_RELATIVE "$emberbsd_miniperl_shell_relative"
  

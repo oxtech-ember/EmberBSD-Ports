@@ -98,10 +98,15 @@ LDFLAGS.SunOS+=		-lsocket -lnsl
 PKGREVISION= 1
 .endif
 
+# Do not publish the source and object roots through llvm-config.
+.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION= 2
+.endif
+
 # The native Darwin runtime is part of the C++ ABI used by libLLVM.
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
-PKGREVISION= 1
+PKGREVISION= 3
 DEPENDS+= libcxx>=23.1.7:../../lang/libcxx
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif

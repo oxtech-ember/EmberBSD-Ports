@@ -320,6 +320,9 @@ perl5-post-install:
 .include "packlist.mk"
 .include "cross.mk"
 .include "host-tools.mk"
+.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION=	20	# Relocate the native shell and installed Config.
+.endif
 PERLLINK_SH?= ${SH}
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")

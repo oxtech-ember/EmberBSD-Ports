@@ -1,0 +1,49 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+Resolve the native Darwin SDK catalogs at runtime.
+
+--- xmlcatalog.c.orig
++++ xmlcatalog.c
+@@ -56,7 +56,11 @@
+ 
+ 
+ #ifdef LIBXML_SGML_CATALOG_ENABLED
+-#ifndef XML_SGML_DEFAULT_CATALOG
++#ifdef EMBERBSD_RELATIVE_CATALOGS
++#include "emberbsd-catalog-path.h"
++static char sgml_catalog[PATH_MAX];
++#define XML_SGML_DEFAULT_CATALOG sgml_catalog
++#elif !defined(XML_SGML_DEFAULT_CATALOG)
+ #define XML_SGML_DEFAULT_CATALOG XML_SYSCONFDIR "/sgml/catalog"
+ #endif
+ #endif
+@@ -353,6 +357,12 @@
+     int i;
+     int ret;
+     int exit_value = 0;
++#if defined(EMBERBSD_RELATIVE_CATALOGS) && defined(LIBXML_SGML_CATALOG_ENABLED)
++    if (emberbsd_catalog_path(sgml_catalog, sizeof(sgml_catalog), "sgml") != 0) {
++        fprintf(stderr, "Cannot locate the SDK catalog directory\n");
++        return 1;
++    }
++#endif
+ 
+ #ifdef _WIN32
+     _setmode(_fileno(stdin), _O_BINARY);
+--- xmllint.c.orig
++++ xmllint.c
+@@ -2449,9 +2449,13 @@
+     fprintf(f, "\t--nsclean : remove redundant namespace declarations\n");
+ #ifdef LIBXML_CATALOG_ENABLED
+     fprintf(f, "\t--catalogs : use SGML catalogs from $SGML_CATALOG_FILES\n");
++#ifdef EMBERBSD_RELATIVE_CATALOGS
++    fprintf(f, "\t             otherwise use the SDK XML catalog\n");
++#else
+     fprintf(f, "\t             otherwise XML Catalogs starting from \n");
+     fprintf(f, "\t         file://" XML_SYSCONFDIR "/xml/catalog "
+             "are activated by default\n");
++#endif
+     fprintf(f, "\t--nocatalogs: deactivate all catalogs\n");
+ #endif
+     fprintf(f, "\t--auto : generate a small doc on the fly\n");

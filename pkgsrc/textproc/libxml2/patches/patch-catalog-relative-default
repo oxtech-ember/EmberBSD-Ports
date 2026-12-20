@@ -94,7 +94,7 @@ declarations. Relative-catalog behavior is unchanged on every platform.
  static xmlChar *xmlCatalogNormalizePublic(const xmlChar *pubID);
  static int xmlExpandCatalog(xmlCatalogPtr catal, const char *filename, int depth);
  
-@@ -3234,8 +3292,11 @@
+@@ -3234,8 +3292,15 @@
  	xmlCatalogEntryPtr *nextent;
  
  	catalogs = (const char *) getenv("XML_CATALOG_FILES");
@@ -102,8 +102,13 @@ declarations. Relative-catalog behavior is unchanged on every platform.
 -	    catalogs = XML_XML_DEFAULT_CATALOG;
 +	if (catalogs == NULL) {
 +	    catalogs = emberbsd_relative_xml_catalog();
++#ifndef EMBERBSD_RELATIVE_CATALOGS
 +	    if (catalogs == NULL)
 +		catalogs = XML_XML_DEFAULT_CATALOG;
++#else
++	    if (catalogs == NULL)
++		catalogs = "";
++#endif
 +	}
  
  	catal = xmlCreateNewCatalog(XML_XML_CATALOG_TYPE,

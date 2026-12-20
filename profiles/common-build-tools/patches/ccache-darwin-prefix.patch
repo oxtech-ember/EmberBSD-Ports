@@ -1,0 +1,66 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+Resolve the native Darwin SDK layout at runtime.
+
+--- src/ccache/config.cpp.orig
++++ src/ccache/config.cpp
+@@ -60,6 +60,16 @@
+ DLLIMPORT extern char** environ;
+ #endif
+ 
++#ifdef __APPLE__
++#  include <ccache/util/process.hpp>
++
++static std::filesystem::path
++install_dir(const char* name)
++{
++  const auto path = std::filesystem::canonical(util::get_executable_path());
++  return path.parent_path().parent_path() / name;
++}
++#else
+ // Make room for binary patching at install time. The extra pointer to a buffer
+ // is needed to prevent the compiler from assuming too much about the string,
+ // such as its actual length.
+@@ -67,6 +77,8 @@
+ const char* k_libexecdir = k_libexecdir_array;
+ const char k_sysconfdir_array[4096 + 1] = SYSCONFDIR;
+ const char* k_sysconfdir = k_sysconfdir_array;
++
++#endif
+ 
+ namespace fs = util::filesystem;
+ 
+@@ -661,7 +673,7 @@
+     // Only used for ccache tests:
+     auto env_ccache_configpath2 = util::getenv_path("CCACHE_CONFIGPATH2");
+ 
+-    fs::path sysconfdir(k_sysconfdir);
++    fs::path sysconfdir(sysconf_dir());
+ #ifdef _WIN32
+     auto program_data = util::getenv_path("ALLUSERSPROFILE");
+     if (program_data) {
+@@ -785,13 +797,23 @@
+ const char*
+ Config::libexec_dir()
+ {
++#ifdef __APPLE__
++  static const auto path = install_dir("libexec");
++  return path.c_str();
++#else
+   return k_libexecdir;
++#endif
+ }
+ 
+ const char*
+ Config::sysconf_dir()
+ {
++#ifdef __APPLE__
++  static const auto path = install_dir("etc");
++  return path.c_str();
++#else
+   return k_sysconfdir;
++#endif
+ }
+ 
+ const fs::path&

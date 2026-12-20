@@ -1,0 +1,37 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+Resolve the native Darwin SDK catalogs at runtime.
+
+--- src/main.c.orig
++++ src/main.c
+@@ -36,6 +36,15 @@
+  */
+ 
+ #include "system.h"
++
++#ifdef EMBERBSD_RELATIVE_CATALOGS
++#include "emberbsd-catalog-path.h"
++static char sgml_catalog[PATH_MAX], xml_catalog[PATH_MAX];
++#undef DEFAULT_CATALOG_SGML
++#undef DEFAULT_CATALOG_XML
++#define DEFAULT_CATALOG_SGML sgml_catalog
++#define DEFAULT_CATALOG_XML xml_catalog
++#endif
+ 
+ #ifndef lint
+ __RCSID("$Id: main.c,v 1.2 2004/08/31 21:25:47 jmmv Exp $");
+@@ -128,6 +137,13 @@
+ 
+     setprogname(argv[0]);
+ 
++#ifdef EMBERBSD_RELATIVE_CATALOGS
++    if (emberbsd_catalog_path(xml_catalog, sizeof(xml_catalog), "xml") != 0 ||
++        emberbsd_catalog_path(sgml_catalog, sizeof(sgml_catalog), "sgml") != 0) {
++        fprintf(stderr, "Cannot locate the SDK catalog directory\n");
++        return EXIT_FAILURE;
++    }
++#endif
+     catname = DEFAULT_CATALOG_XML;
+     pflag = false;
+     sflag = false;

@@ -1,0 +1,28 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+Keep private Darwin build details out of installed Perl metadata.
+
+--- Configure.orig
++++ Configure
+@@ -24993,6 +24993,20 @@
+ 
+ : create config.sh file
+ echo " "
++# The installed Config also describes the compiler to extension builds.
++case "$userelocatableinc:$osname" in
++define:darwin|true:darwin)
++    myhostname=localhost
++    mydomain=''
++    myuname="darwin $osvers $archname"
++    cf_by=root
++    cf_email=root@localhost
++    perladmin=root@localhost
++    case "$make_set_make" in
++    MAKE=*) make_set_make='' ;;
++    esac
++    ;;
++esac
+ echo "Creating config.sh..." >&4
+ $spitshell <<EOT >config.sh
+ $startsh

@@ -26,6 +26,10 @@ CMAKE_CONFIGURE_ARGS+=	-DFMT_TEST=OFF
 PKGCONFIG_OVERRIDE+=	support/cmake/fmt.pc.in
 
 .include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION=	1
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_NAME_DIR=@rpath
+.endif
 .include "../../mk/emberbsd-native-cxx-runtime.mk"
 
 .include "../../devel/cmake/build.mk"
