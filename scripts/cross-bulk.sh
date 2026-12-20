@@ -1364,7 +1364,7 @@ stage_supervise()
         case "$stage_db" in /*) set -- "$@" --prefix-database "$stage_db" ;; esac
     done
     # The SDK accounts for the implicit slot of an inherited jobserver.
-    if [ "$mode" = build ] && [ -z "$scheduler_cpus" ]; then
+    if [ "$mode" = build ]; then
         set -- "$@" --host-jobs "$cpus"
     fi
     set -- "$host_python" -B -E -S "$build_scripts/stage-context-supervisor.py" \
@@ -3943,17 +3943,9 @@ build()
     fi
     echo "Building with $workers packages at once (selected SDK CPU capacity=$cpus)"
     echo "One jobserver shares $cpus CPUs; MAKE_JOBS=$worker_make_jobs for tools outside it"
-    if [ -n "${CROSS_BULK_HOST_FIFO:-}" ]; then
-        jobserver=$CROSS_BULK_HOST_FIFO
-        [ -p "$jobserver" ] || return 1
-        unset CROSS_BULK_HOST_FIFO
-    else
-        # An explicit CPU override selects a separate budget.
-        jobserver=$(cd "$run" && pwd -P)/jobserver
-        mkfifo -m 600 "$jobserver" || return 1
-        exec 7<> "$jobserver"
-        printf "%${cpus}s" '' | tr ' ' + >&7
-    fi
+    jobserver=${CROSS_BULK_HOST_FIFO:?the SDK supervisor must supply a CPU pool}
+    [ -p "$jobserver" ] || return 1
+    unset CROSS_BULK_HOST_FIFO
     stats_tool=${host_python%/*/*}/bin/ccache
     stats_dir=${EMBERBSD_CACHE_ROOT:-${host_python%/*/*}/var/cache}/ccache
     installed_count=0 local_count=0 signed_count=0 built_count=0

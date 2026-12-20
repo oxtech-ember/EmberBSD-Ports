@@ -35,10 +35,10 @@ before the next request starts. This avoids prefix-lock error 75 and avoids a
 reader/writer deadlock.
 
 The scheduler runs independent packages in parallel inside each request.
-The automatic CPU budget uses the same SDK host FIFO as application and
-profile builds. A nested controller with a make jobserver reserves free
-parent slots.
-An explicit `CROSS_BULK_CPUS` selects a private budget.
+Ports workers, application builds and profiles use the same SDK host FIFO.
+`CROSS_BULK_CPUS` limits this request within that budget. Nested requests
+use the parent make jobserver. A capped request returns idle tokens and
+can borrow more as other clients finish.
 
 For maximum parallelism, give one request all the required package roots.
 The scheduler can then build a shared library once and start each consumer

@@ -166,6 +166,7 @@ def main():
             fifo = stack.enter_context(jobserver.worker_pool(
                 a.manifest.with_suffix('.fifo'), a.host_jobs, env.get('MAKEFLAGS')))
             env['CROSS_BULK_HOST_FIFO'] = str(fifo)
+            env['CROSS_BULK_CPUS'] = str(a.host_jobs)
         if a.bulk:
             if a.manifest is None:
                 raise ValueError('supervised cross-bulk requires a stage manifest')
