@@ -1,0 +1,16 @@
+$NetBSD$
+
+SHA256 (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/LICENCE.ibt_firmware) = 5181b0b51efc79d5acb2c9bb92042878fdbad97a92114d4ab5e32e2b5b52fce4
+BLAKE2s (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/LICENCE.ibt_firmware) = 0e2004323d361804d826b82d5befc59bd9f561318f9de8b164374b5738ca9369
+SHA512 (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/LICENCE.ibt_firmware) = 61dcafae25a6ba09732cae01a9d1e2c2ba41f247716eb057e7da152dd24c174e0e8deffed9a068140a3dd5b7ec87c89b2d8bab081bdb7a2db243d93f2d1f6e35
+Size (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/LICENCE.ibt_firmware) = 2040 bytes
+
+SHA256 (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.ddc) = e0fb10fe29f60607d6507ced3f697492d9611f62c4765feaee59c4bd4101d3e7
+BLAKE2s (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.ddc) = 40eaa1d971bb9a0f4d7b82f0128039bde5d78e6ee95ff061abb70f0ae85945ef
+SHA512 (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.ddc) = b74dae5c71afeccfc23b2175459243f015965e02f15bd37f77fdf09e191b712b49636e57864edcb06da13748d931bb0d465e5872447b8a9e1036b2a82460546f
+Size (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.ddc) = 4 bytes
+
+SHA256 (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.sfi) = bb816f7c74390073d5c410dc666a7e5b157da8c665a996d1f9fd3a678df21adf
+BLAKE2s (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.sfi) = 736a0b9fed503a5373bc25ce97feebf670ae5c16afc39f2d3cb9f435f938cc31
+SHA512 (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.sfi) = 6dc39fe7ddc310e3a0510150d0770e5e966f4234e2e6b306658734a607e5556ecec45c5ae3dc85a84f7ed586870d0f4b8b6a07ec3a03a913ef6e6335e405db02
+Size (intel-bt-firmware/a1ebb5ad7eae3caca60b8b3db5792cf43339ba58/ibt-0291-0291.sfi) = 979432 bytes

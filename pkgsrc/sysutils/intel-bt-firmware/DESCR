@@ -1,0 +1,5 @@
+This package provides the firmware of the Intel Gale Peak Bluetooth controller
+(USB 8087:0036), as found in the MSI Vector 17 HX AI: the image ibt-0291-0291
+and its configuration data. It installs the original Intel licence with the
+images. It does not load the firmware. EmberBSD has no native loader for this
+controller yet.

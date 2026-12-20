@@ -1,0 +1,4 @@
+@comment $NetBSD$
+libdata/firmware/intel/ibt-0291-0291.ddc
+libdata/firmware/intel/ibt-0291-0291.sfi
+share/licenses/intel-bt-firmware/LICENCE.ibt_firmware
