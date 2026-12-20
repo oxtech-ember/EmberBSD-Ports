@@ -325,5 +325,9 @@ PERLLINK_SH?= ${SH}
     (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
 PKGREVISION=	20	# Record the base libc SONAME.
 .endif
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
+    ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	21	# Native package includes the Perl cross-build helpers.
+.endif
 
 .include "../../mk/bsd.pkg.mk"
