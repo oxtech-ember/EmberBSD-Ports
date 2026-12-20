@@ -20,6 +20,97 @@ producer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(producer)
 
 class ContextTest(unittest.TestCase):
+    def test_package_build_traces_configure_and_make_headers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            trace = root / 'configure-headers.trace'
+            calls = []
+            def run(argv, log, *, env):
+                calls.append(argv)
+                if argv[-1] == 'package':
+                    self.assertEqual(env['CC_PRINT_HEADERS'], '1')
+                    self.assertEqual(env['CC_PRINT_HEADERS_FILE'], str(trace))
+                    trace.write_text(str(root / 'sysroot/usr/include/stdio.h') + '\n')
+            producer.build_package(['/selected/bmake'], '/selected/native', '/selected/db', root,
+                                   '/selected/pkg_add', SimpleNamespace(run_logged=run), {},
+                                   header_trace=trace)
+            self.assertEqual(calls[-1][-1], 'package')
+
+    def test_only_unread_regular_header_hash_and_size_changes_reuse_current_context(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / 'libtool'
+            sysroot = root.parent / 'sysroot'
+            sysroot.mkdir()
+            base = {'lib': {}, 'usr/lib': {}, 'usr/include': {
+                'stdio.h': {'kind': 'file', 'mode': 292, 'size': 10, 'sha256': 'a' * 64},
+                'stdlib.h': {'kind': 'file', 'mode': 292, 'size': 10, 'sha256': 'b' * 64},
+                'gnu.h': {'kind': 'file', 'mode': 292, 'size': 10, 'sha256': 'f' * 64},
+            }}
+            old_identity = {'version': 2, 'header_trace_version': 1, 'sysroot_inputs': base}
+            context, reused = producer.claim_context(root, old_identity)
+            self.assertFalse(reused)
+            (context / 'bin').mkdir()
+            (context / 'bin/target-libtool').write_text('tool')
+            config_trace = context / producer._HEADER_TRACE_FILE
+            config_trace.write_text('usr/include/stdio.h\n')
+            producer.record_header_trace(context, config_trace, ['usr/include/stdio.h'])
+            (context / 'gnu-headers.trace').write_text('usr/include/gnu.h\n')
+            (root / 'current').symlink_to(context.name)
+            new_identity = {'version': 2, 'header_trace_version': 1, 'sysroot_inputs': {
+                'lib': {}, 'usr/lib': {}, 'usr/include': {
+                    'stdio.h': dict(base['usr/include']['stdio.h']),
+                    'stdlib.h': {'kind': 'file', 'mode': 292, 'size': 14, 'sha256': 'c' * 64},
+                    'gnu.h': dict(base['usr/include']['gnu.h']),
+                }}}
+            traced = SimpleNamespace(traced_headers=lambda path, selected:
+                                     Path(path).read_text().splitlines())
+            reused_context = producer.reuse_current_header_context(root, new_identity, sysroot, traced)
+            self.assertEqual(reused_context, (context, True))
+
+            new_identity['sysroot_inputs']['usr/include']['stdio.h'] = {
+                'kind': 'file', 'mode': 292, 'size': 11, 'sha256': 'd' * 64}
+            self.assertIsNone(producer.reuse_current_header_context(root, new_identity, sysroot, traced))
+            new_identity['sysroot_inputs']['usr/include'] = dict(base['usr/include'])
+            new_identity['sysroot_inputs']['usr/include']['gnu.h'] = {
+                'kind': 'file', 'mode': 292, 'size': 11, 'sha256': 'e' * 64}
+            self.assertIsNone(producer.reuse_current_header_context(root, new_identity, sysroot, traced))
+
+    def test_header_reuse_rejects_membership_types_and_invalid_traces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / 'libtool'
+            sysroot = root.parent / 'sysroot'
+            sysroot.mkdir()
+            old_headers = {'read.h': {'kind': 'file', 'mode': 292, 'size': 4, 'sha256': 'a' * 64},
+                           'link.h': {'kind': 'link', 'mode': 511, 'target': 'real.h'}}
+            old_identity = {'version': 2, 'header_trace_version': 1,
+                            'sysroot_inputs': {'lib': {}, 'usr/lib': {}, 'usr/include': old_headers}}
+            context, _ = producer.claim_context(root, old_identity)
+            (context / 'bin').mkdir()
+            (context / 'bin/target-libtool').write_text('tool')
+            config_trace = context / producer._HEADER_TRACE_FILE
+            config_trace.write_text('usr/include/read.h\n')
+            producer.record_header_trace(context, config_trace, ['usr/include/read.h'])
+            gnu_trace = context / 'gnu-headers.trace'
+            gnu_trace.write_text('usr/include/link.h\n')
+            (root / 'current').symlink_to(context.name)
+            traced = SimpleNamespace(traced_headers=lambda path, selected:
+                                     Path(path).read_text().splitlines())
+            changed = {'version': 2, 'header_trace_version': 1,
+                       'sysroot_inputs': {'lib': {}, 'usr/lib': {}, 'usr/include': {
+                           **old_headers, 'new.h': {'kind': 'file', 'mode': 292, 'size': 1,
+                                                    'sha256': 'e' * 64}}}}
+            self.assertIsNone(producer.reuse_current_header_context(root, changed, sysroot, traced))
+            changed['sysroot_inputs']['usr/include'] = dict(old_headers)
+            changed['sysroot_inputs']['usr/include']['link.h'] = {
+                'kind': 'link', 'mode': 511, 'target': 'other.h'}
+            self.assertIsNone(producer.reuse_current_header_context(root, changed, sysroot, traced))
+            changed['sysroot_inputs']['usr/include'] = dict(old_headers)
+            gnu_trace.write_text('')
+            self.assertIsNone(producer.reuse_current_header_context(root, changed, sysroot, traced))
+            gnu_trace.write_text('usr/include/link.h\n')
+            (context / producer._HEADER_TRACE_RECORD).write_text('{}\n')
+            self.assertIsNone(producer.reuse_current_header_context(root, changed, sysroot, traced))
+
     def test_dependencies_use_native_prefix_before_provider_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -35,12 +126,13 @@ class ContextTest(unittest.TestCase):
                     cookie.write_text('native dependencies ready')
                 else:
                     self.assertEqual(argv[-1], 'package')
-                    self.assertEqual(argv[-2], 'CFLAGS=-O2')
-                    self.assertEqual(argv[-3], 'PREFIX=' + str(root))
+                    self.assertIn('CFLAGS=-O2', argv)
+                    self.assertIn('PREFIX=' + str(root), argv)
                     self.assertEqual(cookie.read_text(), 'native dependencies ready')
             producer.build_package(make, '/selected/native', '/selected/native/pkgdb', root,
                                    '/selected/native/sbin/pkg_add',
-                                   SimpleNamespace(run_logged=run), {'PATH': '/selected/native/bin'})
+                                   SimpleNamespace(run_logged=run), {'PATH': '/selected/native/bin'},
+                                   header_trace=None)
             self.assertEqual([call[0][-1] for call in calls], ['depends', 'package'])
             self.assertEqual(calls[0][0][:-3], make)
             self.assertEqual(calls[1][0][:-3], make)
@@ -49,7 +141,7 @@ class ContextTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'dependency failure'):
                 producer.build_package(make, '/selected/native', '/selected/native/pkgdb', root,
                                        '/selected/native/sbin/pkg_add',
-                                       SimpleNamespace(run_logged=fail), {})
+                                       SimpleNamespace(run_logged=fail), {}, header_trace=None)
 
     def test_package_database_comes_from_native_pkg_install(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -248,7 +340,8 @@ class ContextTest(unittest.TestCase):
                     producer.build_selected_package(
                         ['/selected/bmake'], str(prefix), selected, str(sysroot), root / 'context',
                         str(prefix / 'sbin/pkg_add'), SimpleNamespace(run_logged=run_logged),
-                        {'PATH': str(prefix / 'bin')}, prove_contents=True)
+                        {'PATH': str(prefix / 'bin')}, prove_contents=True,
+                        header_trace=root / 'trace')
             self.assertEqual(calls, [])
             self.assertEqual(selected, str(database))
 

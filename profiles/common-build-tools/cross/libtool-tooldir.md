@@ -103,7 +103,21 @@ points this link at its selected stage before it selects a context, while the
 SDK holds the TOOLDIR for the whole run, so a reused context reaches the
 current stage and renaming a stage does not force a rebuild. The real headers
 and libraries the context was configured with (`lib`, `usr/include`,
-`usr/lib`) remain part of its key.
+`usr/lib`) remain part of its key, except for verified changes to unread regular
+headers described below.
+
+The producer enables Clang `CC_PRINT_HEADERS` for the cross-libtool configure
+and package build. It stores `configure-headers.trace` and a JSON record in the
+unique context. The record binds the parsed SDK header list and raw trace digest
+to that context identity. On a later run, the producer first checks the active
+context's configure trace and `gnu-headers.trace` from the OS GNU consumers.
+It may reuse that context only when both traces are complete and every sysroot
+input except `usr/include` is identical. Header inventory membership and entry
+types must match. Every changed header must be a regular file, may differ in
+size or content hash, and must be absent from both traces. Symlink changes,
+missing traces, malformed records, incomplete tracing, and other sysroot
+changes select a full new context. The first run always builds a full context;
+it records configure dependencies for the next run.
 
 The libtool key excludes only the reproducible build timestamp in the
 `sysctl.o` member of `usr/lib/libc.a`. The archive, its inventory digest and

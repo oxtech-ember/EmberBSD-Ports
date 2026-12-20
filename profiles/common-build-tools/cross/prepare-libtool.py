@@ -264,6 +264,118 @@ def sysroot_inputs(sysroot, inventory, cache_root):
     return result
 
 
+_HEADER_TRACE_VERSION = 1
+_HEADER_TRACE_FILE = 'configure-headers.trace'
+_HEADER_TRACE_RECORD = 'configure-headers.json'
+
+
+def record_header_trace(context, trace_path, headers):
+    """Bind the raw compiler trace and parsed headers to one complete context."""
+    context = Path(context)
+    trace_path = Path(trace_path)
+    if trace_path != context / _HEADER_TRACE_FILE or not trace_path.is_file() or trace_path.is_symlink():
+        raise ValueError('cross-libtool compiler header trace is missing or unsafe')
+    record = {'version': _HEADER_TRACE_VERSION,
+              'identity_sha256': context.name.removeprefix('context-'),
+              'trace_sha256': hashlib.sha256(trace_path.read_bytes()).hexdigest(),
+              'headers': headers}
+    with (context / _HEADER_TRACE_RECORD).open('x', encoding='utf-8') as stream:
+        json.dump(record, stream, sort_keys=True)
+        stream.write('\n')
+
+
+def _read_header_trace(context, identity, sysroot, llvm_stage_inputs):
+    """Validate trace evidence against its context identity and selected sysroot."""
+    context = Path(context)
+    trace_path = context / _HEADER_TRACE_FILE
+    record_path = context / _HEADER_TRACE_RECORD
+    try:
+        if (context.is_symlink() or trace_path.is_symlink() or record_path.is_symlink() or
+                not trace_path.is_file() or not record_path.is_file()):
+            return None
+        with record_path.open(encoding='utf-8') as stream:
+            record = json.load(stream)
+        expected_identity = context.name.removeprefix('context-')
+        if (record.get('version') != _HEADER_TRACE_VERSION or
+                record.get('identity_sha256') != expected_identity or
+                expected_identity != context_name(identity).removeprefix('context-') or
+                record.get('trace_sha256') != hashlib.sha256(trace_path.read_bytes()).hexdigest()):
+            return None
+        headers = record.get('headers')
+        if not isinstance(headers, list) or not headers:
+            return None
+        parsed = llvm_stage_inputs.traced_headers(str(trace_path), str(sysroot))
+        if parsed != headers:
+            return None
+        return set(headers)
+    except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+
+def _only_unread_header_hashes_changed(old, new, consumed):
+    """Prove that changes are hashes of unread regular installed headers only."""
+    try:
+        old_inputs, new_inputs = old['sysroot_inputs'], new['sysroot_inputs']
+        old_headers, new_headers = old_inputs['usr/include'], new_inputs['usr/include']
+        old_rest = {key: value for key, value in old_inputs.items() if key != 'usr/include'}
+        new_rest = {key: value for key, value in new_inputs.items() if key != 'usr/include'}
+        if old_rest != new_rest or set(old_headers) != set(new_headers):
+            return False
+        old_keys = set(old) - {'sysroot_inputs'}
+        new_keys = set(new) - {'sysroot_inputs'}
+        if old_keys != new_keys or any(old[key] != new[key] for key in old_keys):
+            return False
+        changed = False
+        for name in old_headers:
+            before, after = old_headers[name], new_headers[name]
+            if before == after:
+                continue
+            if ('usr/include/' + name in consumed or before.get('kind') != 'file' or after.get('kind') != 'file' or
+                    set(before) != {'kind', 'mode', 'size', 'sha256'} or
+                    set(after) != {'kind', 'mode', 'size', 'sha256'} or
+                    before['mode'] != after['mode'] or
+                    not re.fullmatch(r'[0-9a-f]{64}', before['sha256']) or
+                    not re.fullmatch(r'[0-9a-f]{64}', after['sha256'])):
+                return False
+            changed = True
+        return changed
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
+def reuse_current_header_context(root, identity, sysroot, llvm_stage_inputs):
+    """Reuse the active complete context after changes to unread plain headers."""
+    root = Path(root)
+    current = root / 'current'
+    if not current.is_symlink():
+        return None
+    name = os.readlink(current)
+    if not re.fullmatch(r'context-[0-9a-f]{64}', name):
+        return None
+    context = root / name
+    config = context / 'configure-inputs.json'
+    try:
+        if context.is_symlink() or not context.is_dir() or config.is_symlink():
+            return None
+        with config.open(encoding='utf-8') as stream:
+            previous = json.load(stream)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    configure_headers = _read_header_trace(context, previous, sysroot, llvm_stage_inputs)
+    gnu_trace = context / 'gnu-headers.trace'
+    if (configure_headers is None or gnu_trace.is_symlink() or not gnu_trace.is_file()):
+        return None
+    gnu_headers = llvm_stage_inputs.traced_headers(str(gnu_trace), str(sysroot))
+    if not gnu_headers:
+        return None
+    consumed = configure_headers | set(gnu_headers)
+    if not _only_unread_header_hashes_changed(previous, identity, consumed):
+        return None
+    # claim_context rechecks the owned context and complete producer output.
+    claimed, reused = claim_context(root, previous)
+    return (claimed, True) if reused and claimed == context else None
+
+
 def clang_runtime(sysroot, target, stage, base, paths, llvm_runtime, application_toolchain):
     if stage:
         return llvm_runtime.validate_stage(stage, target=target,
@@ -400,7 +512,7 @@ def package_database_conf(pkgdb):
     return ['HOST_PKG_DBDIR=' + pkgdb, 'PKG_DBDIR=' + pkgdb]
 
 
-def build_package(make, prefix, pkgdb, context, pkg_add, process, env):
+def build_package(make, prefix, pkgdb, context, pkg_add, process, env, *, header_trace):
     """Install dependencies in the native prefix before staging this tool."""
     process.run_logged([*make, 'PREFIX=' + prefix,
                         'PKG_ADD=' + pkg_add + ' -K ' + pkgdb + ' -U', 'depends'],
@@ -408,12 +520,18 @@ def build_package(make, prefix, pkgdb, context, pkg_add, process, env):
     # The selected cross compiler supplies the target sysroot and ABI. Do not
     # carry host CFLAGS (for example a Darwin SDK path) into the generated
     # target libtool's LTCFLAGS; target system headers are compiler defaults.
-    process.run_logged([*make, 'PREFIX=' + str(context), 'CFLAGS=-O2', 'package'],
-                       str(context / 'build.log'), env=env)
+    package_make = [*make, 'PREFIX=' + str(context), 'CFLAGS=-O2']
+    package_env = dict(env)
+    if header_trace is not None:
+        package_env['CC_PRINT_HEADERS'] = '1'
+        package_env['CC_PRINT_HEADERS_FILE'] = str(header_trace)
+    package_make.append('package')
+    process.run_logged(package_make,
+                       str(context / 'build.log'), env=package_env)
 
 
 def build_selected_package(make, prefix, pkgdb, sysroot, context, pkg_add, process, env, *,
-                           prove_contents):
+                           prove_contents, header_trace):
     """Install dependencies only after the locked database still has this prefix.
 
     The caller holds the host-prefix lock and the lock for this same database
@@ -427,12 +545,12 @@ def build_selected_package(make, prefix, pkgdb, sysroot, context, pkg_add, proce
         if confirmed != os.path.normpath(pkgdb):
             raise ValueError('selected package database changed')
         pkgdb = confirmed
-    build_package(make, prefix, pkgdb, context, pkg_add, process, env)
+    build_package(make, prefix, pkgdb, context, pkg_add, process, env, header_trace=header_trace)
 
 
 def main():
     sdk, argv = load_sdk()
-    from emberbsd_sdk import (application_toolchain, inventory, llvm_runtime, native_toolset,
+    from emberbsd_sdk import (application_toolchain, inventory, llvm_runtime, llvm_stage_inputs, native_toolset,
                               paths, process, target_toolchain)
     from emberbsd_sdk.errors import SDKError
     parser = argparse.ArgumentParser(description=__doc__)
@@ -580,7 +698,8 @@ def main():
             # Bound commands import this SDK module at execution time. Other
             # producer sources are reflected in the effective recipe and bindings.
             bindings_code = inventory.sha256_file(os.path.join(sdk, 'src/emberbsd_sdk/compiler_bindings.py'))
-            identity = {'version': 1, 'target': a.target, 'compiler_family': a.compiler_family,
+            identity = {'version': 2, 'header_trace_version': _HEADER_TRACE_VERSION,
+                        'target': a.target, 'compiler_family': a.compiler_family,
                         'target_cflags': '-O2',
                         'host': native.as_dict(), 'native_tool_hashes': selected_tools,
                         'compiler': compiler_record, 'sysroot': sysroot, 'runtime': runtime_record,
@@ -593,16 +712,26 @@ def main():
                         'cross_pkgsrc_rules': {name: inventory.sha256_file(str(exported / name)) for name in
                                                ('mk/cwrappers.mk', 'mk/buildlink3/bsd.buildlink3.mk')},
                         'binding_code': bindings_code, 'object_format': 'ELF', 'package_cross_mode': 'native'}
-            context, reused = claim_context(output, identity)
+            current = Path(output) / 'current'
+            if current.is_symlink() and os.readlink(current) == context_name(identity):
+                context, reused = claim_context(output, identity)
+            else:
+                reusable = reuse_current_header_context(output, identity, sysroot, llvm_stage_inputs)
+                if reusable is not None:
+                    context, reused = reusable
+                else:
+                    context, reused = claim_context(output, identity)
             target_tools = context / 'target-tools'
             if not reused:
+                header_trace = context / _HEADER_TRACE_FILE
+                header_trace.touch(exist_ok=False)
                 process.capture([*command, compiler, tooldir, str(target_tools)], env=env)
             process.capture([python, '-B', str(cross / 'prepare-native-tools.py'), '--sdk-source', sdk,
                              'write', '--host-prefix', prefix, '--compiler-family', a.host_compiler_family,
                              '--output', str(native_conf)], env=env)
             conf = tmp / 'cross.conf'
             chosen_distdir = distdir or str(tmp / 'distfiles')
-            conf.write_text('\n'.join([
+            conf_lines = [
                 'LOCALBASE=' + prefix, 'TOOLBASE=' + prefix,
                 *package_database_conf(pkgdb), 'UNPRIVILEGED=yes',
                 'PKG_TOOLS_BIN=' + prefix + '/sbin', 'NATIVE_PKG_TOOLS_BIN=' + prefix + '/sbin',
@@ -614,8 +743,14 @@ def main():
                 'EMBERBSD_HOST_COMPILER_FAMILY=' + a.host_compiler_family,
                 # Keep a shared export unchanged: no work links in package dirs.
                 'WRKOBJDIR=' + str(tmp / 'obj'), 'CREATE_WRKDIR_SYMLINK=no', 'DISTDIR=' + chosen_distdir,
-                'PACKAGES=' + str(tmp / 'packages'), 'MAKE_JOBS=' + str(a.jobs),
-                '.include "' + str(exported / 'EMBERBSD-CROSS-MK.CONF') + '"', '.endif', '']))
+                'PACKAGES=' + str(tmp / 'packages'), 'MAKE_JOBS=' + str(a.jobs)]
+            if a.compiler_family == 'clang':
+                conf_lines += ['CONFIGURE_ENV+=CC_PRINT_HEADERS=1',
+                               'CONFIGURE_ENV+=CC_PRINT_HEADERS_FILE=' + str(context / _HEADER_TRACE_FILE),
+                               'MAKE_ENV+=CC_PRINT_HEADERS=1',
+                               'MAKE_ENV+=CC_PRINT_HEADERS_FILE=' + str(context / _HEADER_TRACE_FILE)]
+            conf_lines += ['.include "' + str(exported / 'EMBERBSD-CROSS-MK.CONF') + '"', '.endif', '']
+            conf.write_text('\n'.join(conf_lines))
             arch = {'aarch64': 'aarch64', 'amd64': 'x86_64', 'earmv7hf': 'earmv7hf', 'riscv32': 'riscv32'}[a.target]
             recipe = str(exported / 'cross/cross-libtool-base')
             query = [native.tool('make'), '-C', recipe, 'MAKECONF=' + str(conf),
@@ -643,10 +778,13 @@ def main():
                 # before depends; do not switch to another database.
                 build_selected_package(make, prefix, pkgdb, stage_sysroot, context,
                                        native.tool('pkg_add'), process, env,
-                                       prove_contents=a.native_makeconf is not None)
+                                       prove_contents=a.native_makeconf is not None,
+                                       header_trace=header_trace)
                 package = tmp / 'packages/All' / (name + '.tgz')
                 if not package.is_file():
                     raise SDKError('cross-libtool package was not produced')
+                headers = llvm_stage_inputs.traced_headers(str(header_trace), sysroot)
+                record_header_trace(context, header_trace, headers)
                 database.mkdir()
                 process.capture([native.tool('pkg_add'), '-K', str(database), '-p', str(context), str(package)], env=env)
             process.capture([native.tool('pkg_admin'), '-K', str(database), 'check', name], env=env)
