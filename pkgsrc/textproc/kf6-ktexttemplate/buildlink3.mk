@@ -8,6 +8,8 @@ KF6_KTEXTTEMPLATE_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.kf6-ktexttemplate+=	kf6-ktexttemplate>=6.31.0
 BUILDLINK_ABI_DEPENDS.kf6-ktexttemplate+=	kf6-ktexttemplate>=6.31.0
 BUILDLINK_PKGSRCDIR.kf6-ktexttemplate?=		../../textproc/kf6-ktexttemplate
+# KF6TextTemplateTargets.cmake checks that its plugin files exist.
+BUILDLINK_FILES.kf6-ktexttemplate+=	qt6/plugins/kf6/ktexttemplate/*.so
 
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
