@@ -1,0 +1,32 @@
+--- a/games/kajongg/Makefile
++++ b/games/kajongg/Makefile
+@@ -15,6 +15,18 @@
+ 
+ USE_TOOLS+=	msgmerge
+ 
++SUBST_CLASSES+=		twisted
++SUBST_STAGE.twisted=	pre-configure
++SUBST_MESSAGE.twisted=	Twisted is needed at run time, not at build time.
++SUBST_FILES.twisted=	CMakeLists.txt
++SUBST_SED.twisted=	-e 's|^find_package(Twisted .*REQUIRED)|\# Twisted is a run-time dependency.|'
++
++SUBST_CLASSES+=		findfile
++SUBST_STAGE.findfile=	pre-configure
++SUBST_MESSAGE.findfile=	Looking for PythonCompile.py in the sources, not in the sysroot.
++SUBST_FILES.findfile=	cmake-modules/KDEPython.cmake
++SUBST_SED.findfile=	-e 's|PATHS $${CMAKE_MODULE_PATH})|PATHS $${CMAKE_MODULE_PATH} NO_CMAKE_FIND_ROOT_PATH)|'
++
+ CONFIGURE_ENV+=	DESTDIR=${DESTDIR}
+ 
+ REPLACE_PYTHON+=	src/kajongg.py
+--- a/games/kajongg/PLIST
++++ b/games/kajongg/PLIST
+@@ -36,6 +36,8 @@
+ share/doc/HTML/pt/kajongg/index.docbook
+ share/doc/HTML/pt_BR/kajongg/index.cache.bz2
+ share/doc/HTML/pt_BR/kajongg/index.docbook
++share/doc/HTML/ru/kajongg/index.cache.bz2
++share/doc/HTML/ru/kajongg/index.docbook
+ share/doc/HTML/sl/kajongg/index.cache.bz2
+ share/doc/HTML/sl/kajongg/index.docbook
+ share/doc/HTML/sv/kajongg/index.cache.bz2
