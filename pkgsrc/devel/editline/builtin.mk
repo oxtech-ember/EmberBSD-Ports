@@ -14,6 +14,20 @@ BUILTIN_FIND_FILES.F_EDITLINE_LIBRARY= /usr/lib${LIBABISUFFIX}/libedit.so /usr/l
 
 .include "../../mk/buildlink3/bsd.builtin.mk"
 
+# Markers of earlier recipes whose base libedit has the same ABI. Each name is
+# the SHA256 of the marker; files/base-markers holds its exact bytes. A marker
+# that is not here and is not the current distinfo is still refused. Remove all
+# entries when DISTNAME changes.
+#
+# bb67689c: the recipe before EmberBSD-Ports 473df77b6, as in every base built
+#   before that commit (for example OS a39a5d8b and 2c3f530f2, up to 11.1, and
+#   earlier 11.99 build hosts). 473df77b6 only adds EL_MATCH_HIDDEN_FILES and
+#   FN_MATCH_HIDDEN_FILES for the base sh(1). SONAME and exported symbols are
+#   equal; histedit.h only gains a definition. Remove when no package build
+#   uses a base from before 11.2, on the target or on the build host.
+_EDITLINE_COMPATIBLE_MARKERS= \
+	bb67689c5cd3714ce1e01581fe4485aa3904892831f246558cf96e6df8f6d457
+
 # The generic readline detector can set IS_BUILTIN.editline before this file.
 # Always check the source identity. Never accept that detector's version guess.
 _EDITLINE_QUALIFIED= no
@@ -23,7 +37,7 @@ _EDITLINE_QUALIFIED= no
     !empty(H_EDITLINE:M/usr/include/*) && ${H_HISTEDIT:U} == "/usr/include/histedit.h" && \
     ${F_EDITLINE_LIBRARY:U} != "__nonexistent__" && \
     ${BUILTIN_LIB_FOUND.edit:U:tl} == "yes"
-_EDITLINE_QUALIFIED!= if cmp -s ${TOOLS_CROSS_DESTDIR:Q}${F_EDITLINE_DISTINFO:Q} ${_EDITLINE_RECIPE_DIR:Q}/distinfo; then echo yes; else echo no; fi
+_EDITLINE_QUALIFIED!= found=no; for known in ${_EDITLINE_RECIPE_DIR:Q}/distinfo ${_EDITLINE_COMPATIBLE_MARKERS:@m@${_EDITLINE_RECIPE_DIR:Q}/files/base-markers/$m@}; do if cmp -s ${TOOLS_CROSS_DESTDIR:Q}${F_EDITLINE_DISTINFO:Q} "$$known"; then found=yes; fi; done; echo $$found
 .endif
 IS_BUILTIN.editline= ${_EDITLINE_QUALIFIED}
 

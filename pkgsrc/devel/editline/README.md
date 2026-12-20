@@ -23,12 +23,18 @@ wide ncurses library `libncurses`; its normal buildlink transform handles both n
 The recipe requires ncurses 6.6 and GCC 16.2. Autoreconf regenerates configure.
 An EmberBSD base built from these sources installs the exact recipe `distinfo`
 at `/usr/share/emberbsd/ports/editline.distinfo`. Consumers use that base library
-only when the marker matches this recipe and the base headers and library exist.
+only when the marker is known and the base headers and library exist. A known
+marker is the current `distinfo` or an earlier one that `builtin.mk` names.
+`builtin.mk` states for each earlier marker why its ABI is equal and when to
+remove it. A new entry needs a comparison of the built libraries and headers.
 The base retains its OS ABI and SONAME. It is not replaced by the portable package.
 
 The common EmberBSD defaults identify NetBSD-ABI package builds with
-`EMBERBSD_PORTS=yes`. A stale or unmarked base in that context stops the build.
+`EMBERBSD_PORTS=yes`. An unknown or unmarked base in that context stops the build.
 Rebuild the base from the current recipe before building its consumers.
+A consumer that needs `EL_MATCH_HIDDEN_FILES` or `FN_MATCH_HIDDEN_FILES` must
+not build against an earlier base. No Ports recipe uses them; the base `sh(1)`
+is built with the recipe of its own OS tree.
 The exported tree marker `EMBERBSD-PKGSRC-REVISION` also identifies a NetBSD-ABI
 EmberBSD build without that profile setting. An installed source marker identifies
 the target when the recipe is used outside the exported tree.

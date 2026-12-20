@@ -3,6 +3,7 @@
 # Origin: EmberBSD; AI-assisted tests of actual pkgsrc builtin fragments.
 """Check direct and generic libedit selection with a real BSD make and pkg_admin."""
 import argparse
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,6 +17,19 @@ parser.add_argument('--work-parent', required=True, type=Path)
 a = parser.parse_args()
 recipe = Path(__file__).resolve().parents[1]
 checks = 0
+compatible = {path.name: path.read_bytes() for path in (recipe / 'files/base-markers').iterdir()}
+builtin = (recipe / 'builtin.mk').read_text()
+listed = builtin.split('_EDITLINE_COMPATIBLE_MARKERS=', 1)[1].split('\n\n', 1)[0].replace('\\', ' ').split()
+assert sorted(listed) == sorted(compatible), (listed, sorted(compatible))
+
+
+def distfile_lines(data):
+    return [line for line in data.splitlines() if b'(libedit-' in line]
+
+
+for name, data in compatible.items():
+    assert hashlib.sha256(data).hexdigest() == name, name
+    assert distfile_lines(data) == distfile_lines((recipe / 'distinfo').read_bytes()), name
 with tempfile.TemporaryDirectory(prefix='editline-builtin-', dir=a.work_parent) as temporary:
     root = Path(temporary)
     tree = root / 'pkgsrc'
@@ -59,8 +73,14 @@ PKG_FAIL_REASON=
         global checks
         if marker_state == 'match':
             marker.write_bytes((recipe / 'distinfo').read_bytes())
+        elif marker_state in compatible:
+            marker.write_bytes(compatible[marker_state])
         elif marker_state == 'stale':
             marker.write_bytes((recipe / 'distinfo').read_bytes().replace(b'SHA1', b'SHA2', 1))
+        elif marker_state == 'changed-earlier':
+            marker.write_bytes(next(iter(compatible.values())).replace(b'SHA1', b'SHA2', 1))
+        elif marker_state == 'foreign':
+            marker.write_bytes(b'another libedit\n')
         elif marker.exists():
             marker.unlink()
         include = '../../mk/readline.buildlink3.mk' if generic else '../../devel/editline/buildlink3.mk'
@@ -91,6 +111,10 @@ PKG_FAIL_REASON=
         run('unmarked-external-' + suffix, generic=generic, marker_state='missing', expected='no')
         run('unmarked-emberbsd-' + suffix, generic=generic, marker_state='missing', overrides='EMBERBSD_PORTS=yes\n', expected='no', fail=True)
         run('changed-patch-' + suffix, generic=generic, marker_state='stale', expected='no', fail=True)
+        for earlier in compatible:
+            run('earlier-marker-' + suffix, generic=generic, marker_state=earlier, overrides='EMBERBSD_PORTS=yes\n')
+        run('changed-earlier-marker-' + suffix, generic=generic, marker_state='changed-earlier', expected='no', fail=True)
+        run('foreign-marker-' + suffix, generic=generic, marker_state='foreign', expected='no', fail=True)
         run('preset-detection-' + suffix, generic=generic, marker_state='missing', overrides='IS_BUILTIN.editline=yes\n', expected='no')
         run('forced-invalid-' + suffix, generic=generic, marker_state='missing', overrides='USE_BUILTIN.editline=yes\n', expected='yes', fail=True)
         run('second-provider-' + suffix, generic=generic, overrides='PREFER.editline=pkgsrc\n', expected='no', fail=True)
