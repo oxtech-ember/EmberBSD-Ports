@@ -129,8 +129,10 @@ def claim_context(root, identity):
         if current.is_symlink() and os.readlink(current) == context.name:
             raise ValueError('cannot replace an incomplete active cross-libtool context')
         # Delete only outputs belonging to a matching interrupted producer.
+        owned = {'configure-inputs.json', 'depends.log', 'build.log', 'target-tools', 'pkgdb', 'bin',
+                 _HEADER_TRACE_FILE, _HEADER_TRACE_RECORD}
         for child in context.iterdir():
-            if child.name not in ('configure-inputs.json', 'depends.log', 'build.log', 'target-tools', 'pkgdb', 'bin') and not re.fullmatch(r'cross-NetBSD-[0-9.]+-[A-Za-z0-9_]+', child.name):
+            if child.name not in owned and not re.fullmatch(r'cross-NetBSD-[0-9.]+-[A-Za-z0-9_]+', child.name):
                 raise ValueError('incompatible files in partial cross-libtool context')
         shutil.rmtree(context)
     context.mkdir()
@@ -296,7 +298,7 @@ def _read_header_trace(context, identity, sysroot, llvm_stage_inputs):
         with record_path.open(encoding='utf-8') as stream:
             record = json.load(stream)
         expected_identity = context.name.removeprefix('context-')
-        if (record.get('version') != _HEADER_TRACE_VERSION or
+        if (not isinstance(record, dict) or record.get('version') != _HEADER_TRACE_VERSION or
                 record.get('identity_sha256') != expected_identity or
                 expected_identity != context_name(identity).removeprefix('context-') or
                 record.get('trace_sha256') != hashlib.sha256(trace_path.read_bytes()).hexdigest()):
@@ -312,35 +314,35 @@ def _read_header_trace(context, identity, sysroot, llvm_stage_inputs):
         return None
 
 
-def _only_unread_header_hashes_changed(old, new, consumed):
-    """Prove that changes are hashes of unread regular installed headers only."""
+def _changed_headers(old, new):
+    """Check the cheap inventory comparisons before reading either compiler trace."""
     try:
         old_inputs, new_inputs = old['sysroot_inputs'], new['sysroot_inputs']
         old_headers, new_headers = old_inputs['usr/include'], new_inputs['usr/include']
         old_rest = {key: value for key, value in old_inputs.items() if key != 'usr/include'}
         new_rest = {key: value for key, value in new_inputs.items() if key != 'usr/include'}
         if old_rest != new_rest or set(old_headers) != set(new_headers):
-            return False
+            return None
         old_keys = set(old) - {'sysroot_inputs'}
         new_keys = set(new) - {'sysroot_inputs'}
         if old_keys != new_keys or any(old[key] != new[key] for key in old_keys):
-            return False
-        changed = False
+            return None
+        changed = set()
         for name in old_headers:
             before, after = old_headers[name], new_headers[name]
             if before == after:
                 continue
-            if ('usr/include/' + name in consumed or before.get('kind') != 'file' or after.get('kind') != 'file' or
+            if (before.get('kind') != 'file' or after.get('kind') != 'file' or
                     set(before) != {'kind', 'mode', 'size', 'sha256'} or
                     set(after) != {'kind', 'mode', 'size', 'sha256'} or
                     before['mode'] != after['mode'] or
                     not re.fullmatch(r'[0-9a-f]{64}', before['sha256']) or
                     not re.fullmatch(r'[0-9a-f]{64}', after['sha256'])):
-                return False
-            changed = True
+                return None
+            changed.add('usr/include/' + name)
         return changed
     except (KeyError, TypeError, AttributeError):
-        return False
+        return None
 
 
 def reuse_current_header_context(root, identity, sysroot, llvm_stage_inputs):
@@ -361,15 +363,16 @@ def reuse_current_header_context(root, identity, sysroot, llvm_stage_inputs):
             previous = json.load(stream)
     except (OSError, UnicodeError, json.JSONDecodeError):
         return None
+    changed = _changed_headers(previous, identity)
+    if not changed:
+        return None
     configure_headers = _read_header_trace(context, previous, sysroot, llvm_stage_inputs)
     gnu_trace = context / 'gnu-headers.trace'
-    if (configure_headers is None or gnu_trace.is_symlink() or not gnu_trace.is_file()):
+    if (not configure_headers or changed.intersection(configure_headers) or
+            gnu_trace.is_symlink() or not gnu_trace.is_file()):
         return None
     gnu_headers = llvm_stage_inputs.traced_headers(str(gnu_trace), str(sysroot))
-    if not gnu_headers:
-        return None
-    consumed = configure_headers | set(gnu_headers)
-    if not _only_unread_header_hashes_changed(previous, identity, consumed):
+    if not gnu_headers or changed.intersection(gnu_headers):
         return None
     # claim_context rechecks the owned context and complete producer output.
     claimed, reused = claim_context(root, previous)
@@ -713,7 +716,7 @@ def main():
                                                ('mk/cwrappers.mk', 'mk/buildlink3/bsd.buildlink3.mk')},
                         'binding_code': bindings_code, 'object_format': 'ELF', 'package_cross_mode': 'native'}
             current = Path(output) / 'current'
-            if current.is_symlink() and os.readlink(current) == context_name(identity):
+            if a.compiler_family != 'clang' or (current.is_symlink() and os.readlink(current) == context_name(identity)):
                 context, reused = claim_context(output, identity)
             else:
                 reusable = reuse_current_header_context(output, identity, sysroot, llvm_stage_inputs)
@@ -723,8 +726,9 @@ def main():
                     context, reused = claim_context(output, identity)
             target_tools = context / 'target-tools'
             if not reused:
-                header_trace = context / _HEADER_TRACE_FILE
-                header_trace.touch(exist_ok=False)
+                header_trace = context / _HEADER_TRACE_FILE if a.compiler_family == 'clang' else None
+                if header_trace is not None:
+                    header_trace.touch(exist_ok=False)
                 process.capture([*command, compiler, tooldir, str(target_tools)], env=env)
             process.capture([python, '-B', str(cross / 'prepare-native-tools.py'), '--sdk-source', sdk,
                              'write', '--host-prefix', prefix, '--compiler-family', a.host_compiler_family,
@@ -783,8 +787,9 @@ def main():
                 package = tmp / 'packages/All' / (name + '.tgz')
                 if not package.is_file():
                     raise SDKError('cross-libtool package was not produced')
-                headers = llvm_stage_inputs.traced_headers(str(header_trace), sysroot)
-                record_header_trace(context, header_trace, headers)
+                if header_trace is not None:
+                    headers = llvm_stage_inputs.traced_headers(str(header_trace), sysroot)
+                    record_header_trace(context, header_trace, headers)
                 database.mkdir()
                 process.capture([native.tool('pkg_add'), '-K', str(database), '-p', str(context), str(package)], env=env)
             process.capture([native.tool('pkg_admin'), '-K', str(database), 'check', name], env=env)
