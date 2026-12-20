@@ -1,11 +1,14 @@
 $NetBSD$
 
-QTBUG-151629: limit the nesting depth of a COLRv1 paint graph.
+Harden COLRv1 rendering for untrusted color fonts.
+QTBUG-151629: limit the nesting depth of a paint graph.
 Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
+QTBUG-151634: limit the size of a rendered glyph.
+Backport of the qtbase 6.12 commit 66dfc738cc1edc2db363569f5825e5e93eb98509.
 
 --- src/gui/text/freetype/qfontengine_ft.cpp.orig
 +++ src/gui/text/freetype/qfontengine_ft.cpp
-@@ -1234,10 +1234,17 @@
+@@ -1234,10 +1234,17 @@ bool QFontEngineFT::traverseColr1(FT_Opa
                                    QColor foregroundColor,
                                    FT_Color *palette,
                                    ushort paletteCount,
@@ -24,7 +27,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
      auto key = std::pair{opaquePaint.p, opaquePaint.insert_root_transform};
      if (loops->contains(key)) {
          qCWarning(lcColrv1) << "Cycle detected in COLRv1 graph";
-@@ -1259,7 +1266,7 @@
+@@ -1259,7 +1266,7 @@ bool QFontEngineFT::traverseColr1(FT_Opa
          FT_OpaquePaint layerPaint;
          layerPaint.p = nullptr;
          while (FT_Get_Paint_Layers(face, &paint.u.colr_layers.layer_iterator, &layerPaint)) {
@@ -33,7 +36,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
                  return false;
          }
      } else if (paint.format == FT_COLR_PAINTFORMAT_TRANSFORM
-@@ -1331,7 +1338,7 @@
+@@ -1331,7 +1338,7 @@ bool QFontEngineFT::traverseColr1(FT_Opa
          };
  
          paintGraphRenderer->prependTransform(xform);
@@ -42,7 +45,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
              return false;
      } else if (paint.format == FT_COLR_PAINTFORMAT_LINEAR_GRADIENT
                 || paint.format == FT_COLR_PAINTFORMAT_RADIAL_GRADIENT
-@@ -1456,7 +1463,8 @@
+@@ -1456,7 +1463,8 @@ bool QFontEngineFT::traverseColr1(FT_Opa
                                 foregroundColor,
                                 palette,
                                 paletteCount,
@@ -52,7 +55,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
                  return false;
              }
              if (!traverseColr1(paint.u.composite.source_paint,
-@@ -1464,7 +1472,8 @@
+@@ -1464,7 +1472,8 @@ bool QFontEngineFT::traverseColr1(FT_Opa
                                 foregroundColor,
                                 palette,
                                 paletteCount,
@@ -62,7 +65,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
                  return false;
              }
          } else {
-@@ -1556,7 +1565,8 @@
+@@ -1556,7 +1565,8 @@ bool QFontEngineFT::traverseColr1(FT_Opa
                                 foregroundColor,
                                 palette,
                                 paletteCount,
@@ -72,7 +75,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
                  return false;
              }
  
-@@ -1566,7 +1576,8 @@
+@@ -1566,7 +1576,8 @@ bool QFontEngineFT::traverseColr1(FT_Opa
                                 foregroundColor,
                                 palette,
                                 paletteCount,
@@ -82,7 +85,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
                  return false;
              }
              paintGraphRenderer->drawImage(compositeRenderer.endRender());
-@@ -1592,7 +1603,7 @@
+@@ -1592,7 +1603,7 @@ bool QFontEngineFT::traverseColr1(FT_Opa
  
          paintGraphRenderer->appendPath(path);
  
@@ -91,7 +94,7 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
              return false;
      } else if (paint.format == FT_COLR_PAINTFORMAT_COLR_GLYPH) {
          FT_OpaquePaint otherOpaquePaint;
-@@ -1607,7 +1618,7 @@
+@@ -1607,7 +1618,7 @@ bool QFontEngineFT::traverseColr1(FT_Opa
              return false;
          }
  
@@ -100,3 +103,16 @@ Backport of the qtbase 6.12 commit 277022d93a3323e280e18713b718f88034f108b5.
              return false;
      }
  
+@@ -1716,6 +1727,12 @@ QFontEngineFT::Glyph *QFontEngineFT::loa
+     // If requested, we now render the scene graph into an image using QPainter
+     QImage destinationImage;
+     if (!fetchMetricsOnly && !bounds.size().isEmpty()) {
++        if (glyphBoundingBoxExceedsLimit(bounds.width(),
++                                         bounds.height(),
++                                         effectivePixelSizeSquared(originalXform))) {
++            return nullptr;
++        }
++
+         FT_Palette_Data paletteData;
+         if (FT_Palette_Data_Get(face, &paletteData))
+             return nullptr;
