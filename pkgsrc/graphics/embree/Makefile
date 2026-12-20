@@ -18,6 +18,13 @@ CMAKE_CONFIGURE_ARGS+= -DFETCHCONTENT_FULLY_DISCONNECTED=ON
 
 PLIST_VARS+= darwin elf
 
+# The global-variable check only warns.  Keep it working without objdump.
+SUBST_CLASSES+=			check-globals
+SUBST_STAGE.check-globals=	pre-configure
+SUBST_FILES.check-globals=	common/cmake/check_globals.cmake
+SUBST_SED.check-globals=	-e 's,";" output $${output}),";" output "$${output}"),'
+SUBST_MESSAGE.check-globals=	Quoting the objdump output.
+
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Darwin"
 PLIST.darwin= yes
