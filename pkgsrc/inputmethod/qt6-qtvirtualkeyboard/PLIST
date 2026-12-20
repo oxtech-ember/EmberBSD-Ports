@@ -55,11 +55,9 @@ qt6/include/QtVirtualKeyboard/qvirtualkeyboardinputengine.h
 qt6/include/QtVirtualKeyboard/qvirtualkeyboardobserver.h
 qt6/include/QtVirtualKeyboard/qvirtualkeyboardselectionlistmodel.h
 qt6/include/QtVirtualKeyboard/qvirtualkeyboardtrace.h
-qt6/include/QtVirtualKeyboardQml/${PKGVERSION}/QtVirtualKeyboardQml/private/qtvirtualkeyboardqml-config_p.h
 qt6/include/QtVirtualKeyboardQml/QtVirtualKeyboardQml
 qt6/include/QtVirtualKeyboardQml/QtVirtualKeyboardQmlDepends
 qt6/include/QtVirtualKeyboardQml/QtVirtualKeyboardQmlVersion
-qt6/include/QtVirtualKeyboardQml/qtvirtualkeyboardqml-config.h
 qt6/include/QtVirtualKeyboardQml/qtvirtualkeyboardqmlexports.h
 qt6/include/QtVirtualKeyboardQml/qtvirtualkeyboardqmlversion.h
 qt6/include/QtVirtualKeyboardSettings/${PKGVERSION}/QtVirtualKeyboardSettings/private/qquickvirtualkeyboardsettings_p.h
