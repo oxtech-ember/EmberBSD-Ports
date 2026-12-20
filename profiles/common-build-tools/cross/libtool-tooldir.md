@@ -118,10 +118,16 @@ size or content hash, and must be absent from both traces. Symlink changes,
 missing traces, malformed records, incomplete tracing, and other sysroot
 changes select a full new context. The first run builds a full context and records the configure dependencies.
 
-The libtool key excludes only the reproducible build timestamp in the
-`sysctl.o` member of `usr/lib/libc.a`. The archive, its inventory digest and
-the released OS keep the real timestamp. An unrecognized archive, an
-ambiguous stamp or another member uses the full file identity.
+The configure key ignores the reproducible timestamp in one ELF `sysctl.o`
+member of `usr/lib/libc.a`. Apply this rule to both the current sysroot and
+the verified runtime foundation. Reuse the result for identical archives.
+Keep the full hash for an unknown format, ambiguous stamp or unavailable
+foundation. All other bytes affect the key. The original manifests, inventory
+and OS archives keep the exact bytes and digests.
+
+In the shared defaults, comments and literal `ACCEPTABLE_LICENSES+=`
+approvals do not change compiler settings. The package build still checks
+licenses. Other assignments and expressions remain configure inputs.
 
 The producer inventories the three sysroot trees on every run. Its SDK cache
 can reuse a file hash only when the file's device, inode, mode, size, mtime and

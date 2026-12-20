@@ -381,6 +381,18 @@ class ContextTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'damaged runtime'):
             producer.clang_runtime('/final', 'aarch64', None, None, paths, stage, ready)
 
+    def test_license_approval_does_not_change_configure_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'EMBERBSD-DEFAULTS-MK.CONF'
+            path.write_bytes(b'CFLAGS+= -O2\n')
+            original = producer.config_digest(path)
+            path.write_bytes(b'CFLAGS+= -O2\n# Firmware\nACCEPTABLE_LICENSES+= device-license\n')
+            self.assertEqual(producer.config_digest(path), original)
+            for extra in (b'CFLAGS+= -fPIC', b'ACCEPTABLE_LICENSES+= ${OPTIONS}',
+                          b'ACCEPTABLE_LICENSES= different'):
+                path.write_bytes(b'CFLAGS+= -O2\n' + extra)
+                self.assertNotEqual(producer.config_digest(path), original)
+
     def test_libc_build_time_is_not_a_link_input(self):
         import hashlib
         sys.path.insert(0, os.path.join(os.environ['EMBERBSD_SDK_SOURCE'], 'src'))
@@ -396,6 +408,27 @@ class ContextTest(unittest.TestCase):
             for name in ('lib', 'usr/lib', 'usr/include'):
                 (root / name).mkdir(parents=True)
             archive = root / 'usr/lib/libc.a'
+            def runtime(data, separate=False):
+                archive.write_bytes(data)
+                raw = hashlib.sha256(data).hexdigest()
+                name = 'usr/lib/libc.a'
+                record = {'base': {'files': {name: raw}}, 'bootstrap': {'manifest_sha256': 'a' * 64}}
+                digests = {}
+                if not separate:
+                    producer.sysroot_inputs(root, inventory, root, digests)
+                result = producer.runtime_inputs(record, root if separate else None, digests)
+                self.assertEqual(record['base']['files'][name], raw)
+                self.assertEqual(result['bootstrap'], record['bootstrap'])
+                return result
+            measured = runtime(lib)
+            self.assertIn('link_sha256', measured['base']['files']['usr/lib/libc.a'])
+            self.assertEqual(runtime(lib.replace(b'36:30', b'36:34'), separate=True), measured)
+            self.assertNotEqual(runtime(lib.replace(b'other', b'delta')), measured)
+            bad = {'base': {'files': {'usr/lib/libc.a': 'f' * 64}}}
+            self.assertEqual(producer.runtime_inputs(bad, None, {}), bad)
+            with self.assertRaisesRegex(ValueError, 'changed during'):
+                producer.runtime_inputs(bad, root, {})
+
             def identity(data):
                 archive.write_bytes(data)
                 inputs = producer.sysroot_inputs(root, inventory, root)

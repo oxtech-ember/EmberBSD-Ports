@@ -244,7 +244,51 @@ def libc_link_digest(data):
     return digest.hexdigest()
 
 
-def sysroot_inputs(sysroot, inventory, cache_root):
+def archive_input(path, expected, digests):
+    """Use the same link identity for both verified views of libc.a."""
+    if expected not in digests:
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError('libc.a changed during cross-libtool selection')
+        digests[expected] = libc_link_digest(data)
+    return digests[expected]
+
+
+def runtime_inputs(record, base, digests):
+    """Select configure inputs without changing the runtime manifest."""
+    result = copy.deepcopy(record)
+    if isinstance(result.get('recipe'), dict):
+        result['recipe'].pop('ports_revision', None)
+    if isinstance(result.get('base'), dict):
+        result['base'].pop('os_revision', None)
+        files = result['base'].get('files', {})
+        name = 'usr/lib/libc.a'
+        raw = files.get(name)
+        # Installed runtimes can refer to an unavailable producer foundation.
+        # Only use matching measured bytes or a separately validated stage.
+        if raw and (raw in digests or base):
+            digest = archive_input(Path(base or '.') / name, raw, digests)
+            if digest is not None:
+                files[name] = {'link_sha256': digest}
+    return result
+
+
+def config_digest(path):
+    """Keep build settings. Literal license approvals only control admission."""
+    data = path.read_bytes()
+    if path.name == 'EMBERBSD-DEFAULTS-MK.CONF':
+        keep = []
+        continued = False
+        for line in data.splitlines(keepends=True):
+            if continued or not re.fullmatch(
+                    rb' *(?:#[^\n]*|ACCEPTABLE_LICENSES\+=[ \t]+[-A-Za-z0-9_+. \t]+)?\n?', line):
+                keep.append(line)
+            continued = line.endswith(b'\\\n')
+        data = b''.join(keep)
+    return hashlib.sha256(data).hexdigest()
+
+
+def sysroot_inputs(sysroot, inventory, cache_root, digests=None):
     """Record compiler inputs, reusing only stable SDK inventory hashes."""
     if getattr(inventory, 'INSTALLED_TREE_INVENTORY_CACHE_API', 0) < 1:
         raise ValueError('the selected SDK cannot reuse installed-tree inventory hashes')
@@ -254,10 +298,8 @@ def sysroot_inputs(sysroot, inventory, cache_root):
         result[name] = inventory.snapshot_installed_tree_cached(os.path.join(sysroot, name), cache)
     libc = result['usr/lib'].get('libc.a')
     if libc and libc['kind'] == 'file':
-        data = (Path(sysroot) / 'usr/lib/libc.a').read_bytes()
-        if hashlib.sha256(data).hexdigest() != libc['sha256']:
-            raise ValueError('libc.a changed during cross-libtool selection')
-        digest = libc_link_digest(data)
+        digest = archive_input(Path(sysroot) / 'usr/lib/libc.a', libc['sha256'],
+                               {} if digests is None else digests)
         if digest is not None:
             # The SDK inventory cache always retains the unmodified file hash.
             item = libc.copy()
@@ -684,11 +726,10 @@ def main():
                 compiler_record = {'prefix': compiler}
                 runtime_record = {name: inventory.snapshot_tree(os.path.join(stage_sysroot, name))
                                   for name in ('usr/include', 'usr/lib')}
-            runtime_record = copy.deepcopy(runtime_record)
-            if isinstance(runtime_record.get('recipe'), dict):
-                runtime_record['recipe'].pop('ports_revision', None)
-            if isinstance(runtime_record.get('base'), dict):
-                runtime_record['base'].pop('os_revision', None)
+            digests = {}
+            inputs = sysroot_inputs(stage_sysroot, inventory, work, digests)
+            base = (a.runtime_base or stage_sysroot) if a.runtime_stage else a.c_foundation_base
+            runtime_record = runtime_inputs(runtime_record, base, digests)
             probe = tmp / 'probe-tools'
             process.capture([*command, compiler, tooldir, str(probe)], env=env)
             binding = probe / 'commands/commands.json'
@@ -706,10 +747,10 @@ def main():
                         'target_cflags': '-O2',
                         'host': native.as_dict(), 'native_tool_hashes': selected_tools,
                         'compiler': compiler_record, 'sysroot': sysroot, 'runtime': runtime_record,
-                        'sysroot_inputs': sysroot_inputs(stage_sysroot, inventory, work),
+                        'sysroot_inputs': inputs,
                         'wrapper_binding': json.loads(binding.read_text()) if binding.exists() else None,
                         'recipe': recipe_digest(exported),
-                        'cross_config': {name: inventory.sha256_file(str(exported / name)) for name in
+                        'cross_config': {name: config_digest(exported / name) for name in
                                          ('EMBERBSD-CROSS-MK.CONF', 'EMBERBSD-DEFAULTS-MK.CONF',
                                           'EMBERBSD-NATIVE-TOOLS.MK')},
                         'cross_pkgsrc_rules': {name: inventory.sha256_file(str(exported / name)) for name in
