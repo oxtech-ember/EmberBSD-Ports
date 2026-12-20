@@ -6,8 +6,10 @@ PKGREVISION=	5
 
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
-    ${PKG_SYSCONFDIR} == "${PREFIX}/etc"
+    empty(PKG_SYSCONFSUBDIR) && \
+    "${PKG_SYSCONFDIR:U${PKG_SYSCONFDIR.libxml2:U${PKG_SYSCONFBASE}}}" == "${PREFIX}/etc"
 PKGREVISION=	6
+_EMBERBSD_RELATIVE_CATALOGS=	yes
 CPPFLAGS+=	-DEMBERBSD_RELATIVE_CATALOGS
 .endif
 .if ${OPSYS} == "NetBSD"
@@ -18,8 +20,7 @@ PKGREVISION=	7
 
 # The release tarball omits two CMake test drivers from the same upstream tag.
 post-extract:
-.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
-    ${PKG_SYSCONFDIR} == "${PREFIX}/etc"
+.if defined(_EMBERBSD_RELATIVE_CATALOGS)
 	${CP} ${PKGSRCDIR}/mk/emberbsd-catalog-path.h ${WRKSRC}/
 .endif
 	${CP} ${FILESDIR}/run_and_diff.cmake ${WRKSRC}/

@@ -17,13 +17,14 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
  .include "../../archivers/zstd/buildlink3.mk"
 --- a/textproc/xmlcatmgr/Makefile
 +++ b/textproc/xmlcatmgr/Makefile
-@@ -25,6 +25,14 @@
+@@ -25,6 +25,15 @@
  INSTALLATION_DIRS+=	share/examples/xmlcatmgr
  
  .include "../../mk/bsd.prefs.mk"
 +
 +.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
-+    ${PKG_SYSCONFDIR} == "${PREFIX}/etc"
++    empty(PKG_SYSCONFSUBDIR) && \
++    "${PKG_SYSCONFDIR:U${PKG_SYSCONFDIR.xmlcatmgr:U${PKG_SYSCONFBASE}}}" == "${PREFIX}/etc"
 +PKGREVISION=	2
 +CPPFLAGS+=	-DEMBERBSD_RELATIVE_CATALOGS
 +post-extract:
