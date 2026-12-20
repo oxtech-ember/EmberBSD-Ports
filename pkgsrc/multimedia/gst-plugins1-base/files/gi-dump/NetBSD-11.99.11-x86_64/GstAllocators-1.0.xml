@@ -1,0 +1,26 @@
+<!-- EmberBSD GI dump 2
+platform: NetBSD-11.99.11-x86_64
+recipe: multimedia/gst-plugins1-base
+package: gst-plugins1-base-1.28.10
+program: GstAllocators-1.0
+types-sha256: 53de4be80a008ef61d10399ab78b6c640d5ef380b6bbe65e8d3ca7ac717e360d
+dump-sha256: 0e497df0713ceb48e7510272bf88d0143190d1018c61c029cb857b469912afe4
+-->
+<?xml version="1.0"?>
+<dump>
+  <class name="GstFdAllocator" get-type="gst_fd_allocator_get_type" parents="GstAllocator,GstObject,GInitiallyUnowned,GObject">
+  </class>
+  <class name="GstDmaBufAllocator" get-type="gst_dmabuf_allocator_get_type" parents="GstFdAllocator,GstAllocator,GstObject,GInitiallyUnowned,GObject">
+  </class>
+  <interface name="GstPhysMemoryAllocator" get-type="gst_phys_memory_allocator_get_type">
+    <prerequisite name="GstAllocator"/>
+  </interface>
+  <class name="GstDRMDumbAllocator" get-type="gst_drm_dumb_allocator_get_type" parents="GstAllocator,GstObject,GInitiallyUnowned,GObject">
+    <property name="drm-fd" type="gint" flags="235" default-value="-1"/>
+    <property name="drm-device-path" type="gchararray" flags="235" default-value="NULL"/>
+  </class>
+  <class name="GstShmAllocator" get-type="gst_shm_allocator_get_type" parents="GstFdAllocator,GstAllocator,GstObject,GInitiallyUnowned,GObject">
+  </class>
+  <class name="GstUdmabufAllocator" get-type="gst_udmabuf_allocator_get_type" parents="GstDmaBufAllocator,GstFdAllocator,GstAllocator,GstObject,GInitiallyUnowned,GObject">
+  </class>
+</dump>
