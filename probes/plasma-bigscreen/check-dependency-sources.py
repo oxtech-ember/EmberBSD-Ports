@@ -158,13 +158,26 @@ def main():
     webengine = owner / "recipes/www/qt6-qtwebengine"
     original = args.pkgsrc / "www/qt6-qtwebengine"
     differences = sorted(str(p.relative_to(original)) for p in original.rglob("*")
-                         if p.is_file() and p.read_bytes() !=
-                         (webengine / p.relative_to(original)).read_bytes())
+                         if p.is_file() and (webengine / p.relative_to(original)).is_file()
+                         and p.read_bytes() != (webengine / p.relative_to(original)).read_bytes())
+    # WebEngine 6.140.1 rebases the 6.11 patch set. Three patches are obsolete
+    # or moved, so name the exact differences instead of requiring equality.
     assert differences == ["Makefile", "PLIST", "buildlink3.mk", "distinfo",
-                           "patches/patch-configure.cmake"], differences
-    assert sorted(p.name for p in (original / "patches").iterdir()) == sorted(
-        p.name for p in (webengine / "patches").iterdir())
-    patch_count = len(list((original / "patches").iterdir()))
+                           "patches/patch-cmake_Functions.cmake",
+                           "patches/patch-configure.cmake",
+                           "patches/patch-src_3rdparty_chromium_build_config_compiler_BUILD.gn",
+                           "patches/patch-src_3rdparty_chromium_media_ffmpeg_scripts_build__ffmpeg.py",
+                           "patches/patch-src_3rdparty_chromium_ui_gfx_font__util.cc",
+                           "patches/patch-src_core_CMakeLists.txt"], differences
+    original_names = {p.name for p in (original / "patches").iterdir()}
+    webengine_names = {p.name for p in (webengine / "patches").iterdir()}
+    assert original_names - webengine_names == {
+        "patch-src_3rdparty_chromium_third__party_brotli_common_platform.h",
+        "patch-src_3rdparty_chromium_third__party_ffmpeg_libavcodec_x86_cabac.h",
+        "patch-src_3rdparty_chromium_third__party_lzma__sdk_C_CpuArch.c"}
+    assert webengine_names - original_names == {
+        "patch-src_3rdparty_chromium_third__party_lzma__sdk_src_C_CpuArch.c"}
+    patch_count = len(webengine_names)
     for recipe in [bluezqt, webengine]:
         distinfo = (recipe / "distinfo").read_text()
         for patch in (recipe / "patches").iterdir():
@@ -178,15 +191,12 @@ def main():
     assert "+#qt_webengine_configure_check(\"glibc\"" not in (
         webengine / "patches/patch-configure.cmake").read_text()
     configure_patch = (webengine / "patches/patch-configure.cmake").read_text()
-    target_lines = "".join(line[1:] for line in configure_patch.splitlines(keepends=True)
-                           if line.startswith((" ", "+")) and not line.startswith("+++"))
-    glibc_block = ('qt_webengine_configure_check("glibc"\n'
-        '    MODULES QtWebEngine\n'
-        '    CONDITION NOT LINUX OR TEST_glibc\n'
-        '    MESSAGE "A suitable version >= ${QT_CONFIGURE_CHECK_glibc_version} of glibc is required."\n'
-        '    DOCUMENTATION "Glibc library at least ${QT_CONFIGURE_CHECK_glibc_version} version or later."\n'
-        '    TAGS LINUX_PLATFORM\n)')
-    assert target_lines.count(glibc_block) == 1, "Linux glibc check must stay active"
+    # The patch must not touch the glibc check, so the Linux requirement stays
+    # active. The context of the check changes with each WebEngine release.
+    changed_glibc = [line for line in configure_patch.splitlines()
+                     if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
+                     and "glibc" in line]
+    assert not changed_glibc, "Linux glibc check must stay active"
     toolchains = (webengine / "patches/patch-cmake_QtToolchainHelpers.cmake").read_text()
     assert '+    elseif(NETBSD)\n+        set(${result} "netbsd" PARENT_SCOPE)' in toolchains
     assert 'is_gcc CONDITION UNIX AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"' in toolchains

@@ -5,19 +5,18 @@
   "sources": [
     {
       "recipe": "www/qt6-qtwebengine",
-      "version": "6.11.2",
-      "url": "https://download.qt.io/official_releases/qt/6.11/6.11.2/submodules/qtwebengine-everywhere-src-6.11.2.tar.xz",
-      "size": 580351104,
-      "blake2s": "d28d300a63efe02ad3f7bae1db286058309de5368f96af92ebcf338f4de57735",
-      "sha512": "1bb67ca80ed8daf4fab2ac4afe8261903175b9685e499a73dfb1432f5dda39c15c299ca2e0f9681dbac9b92a0cc185b14890036301bebabe8134074350c164ea",
-      "provenance": "The exact archive bytes match the pinned pkgsrc BLAKE2s, SHA512 and size. SHA256 was computed from those verified bytes. Download used a Qt-listed mirror; the primary server timed out.",
-      "version_basis": "Latest stable source in the official Qt 6.11 index. Separate WebEngine 6.140.0 is visible as RC. Check the stable release index again before fetching.",
+      "version": "6.140.1",
+      "url": "https://download.qt.io/official_releases/qtwebengine/6.140/6.140.1/src/qtwebengine-everywhere-src-6.140.1.tar.xz",
+      "size": 583182796,
+      "blake2s": "39b9f981f430af4daf81f4a63f18be9d8edc785b8ddaacd4c3382c7a3e2e735f",
+      "sha512": "ba077b5d29d91927cfdd4e94e7ad6cb1a2a93eaf88e222c40490a7b9dc01cd9306bd7aa465f3daa03394c970d29496d7439a0b1c1b0c0dc64f315cc08d5f9887",
+      "provenance": "Archive fetched from the ftp.fau.de and mirror.accum.se Qt mirrors. SHA256 matches the FreeBSD ports distinfo for 6.140.1; MD5 matches the Qt md5sums.txt. BLAKE2s and SHA512 were computed from the same bytes. This is not a release-signature verification.",
+      "version_basis": "Qt 6.12 has no qtwebengine submodule. WebEngine is released separately as 6.140.x (Chromium 140). 6.140.1 is the latest stable release in the official qtwebengine index; FreeBSD ports pair it with Qt 6.12.1.",
       "primary_sources": [
-        "https://download.qt.io/official_releases/qt/6.11/",
-        "https://download.qt.io/development_releases/qtwebengine/",
+        "https://download.qt.io/official_releases/qtwebengine/6.140/",
         "https://www.qt.io/blog/qt-webengine-will-release-separate"
       ],
-      "sha256": "6101c1aa00ff933d1b65ee5d167f76e8d71b9ac5b378b0111277723ebda7c163"
+      "sha256": "41178e50c07c5c2d33e6852b7eca50a45124a492872fc0cad6ad056cb4e6f9d3"
     },
     {
       "recipe": "net/kf6-bluez-qt",

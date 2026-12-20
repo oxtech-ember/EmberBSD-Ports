@@ -1,10 +1,9 @@
 # $NetBSD: Makefile,v 1.15 2026/09/06 09:04:05 markd Exp $
 
 # WebEngine has its own source release. Keep the common Qt ABI selected.
-WEBENGINE_VERSION=	6.11.2
+WEBENGINE_VERSION=	6.140.1
 DISTNAME=	qtwebengine-everywhere-src-${WEBENGINE_VERSION}
 PKGNAME=	qt6-qtwebengine-${WEBENGINE_VERSION}
-PKGREVISION=	3
 COMMENT=	Qt6 webengine module
 CATEGORIES=	www
 LICENSE=	gnu-lgpl-v3 OR gnu-gpl-v2 OR gnu-gpl-v3
@@ -15,8 +14,11 @@ NODE_VERSIONS_ACCEPTED=	26
 
 .include "../../x11/qt6-qtbase/Makefile.common"
 
-MASTER_SITES= https://download.qt.io/official_releases/qt/${WEBENGINE_VERSION:R}/${WEBENGINE_VERSION}/submodules/
-PLIST_SUBST+= QTMODULE_VERSION=${QTVERSION}
+MASTER_SITES=	https://download.qt.io/official_releases/qtwebengine/${WEBENGINE_VERSION:R}/${WEBENGINE_VERSION}/src/
+MASTER_SITES+=	https://ftp.fau.de/qtproject/official_releases/qtwebengine/${WEBENGINE_VERSION:R}/${WEBENGINE_VERSION}/src/
+MASTER_SITES+=	https://mirror.accum.se/mirror/qt.io/qtproject/official_releases/qtwebengine/${WEBENGINE_VERSION:R}/${WEBENGINE_VERSION}/src/
+# The project version is QT_REPO_MODULE_VERSION from .cmake.conf: 6.140.1.
+PLIST_SUBST+=	QTMODULE_VERSION=${WEBENGINE_VERSION}
 
 AUDIOIO=			kikadf-chromium-audioio-v130.0.tar.gz
 DISTFILES+=			${DEFAULT_DISTFILES}

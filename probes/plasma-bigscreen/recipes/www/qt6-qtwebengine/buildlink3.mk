@@ -6,7 +6,7 @@ BUILDLINK_TREE+=	qt6-qtwebengine
 QT6_QTWEBENGINE_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.qt6-qtwebengine+=	qt6-qtwebengine>=6.8.2
-BUILDLINK_ABI_DEPENDS.qt6-qtwebengine+=	qt6-qtwebengine>=6.11.2nb3
+BUILDLINK_ABI_DEPENDS.qt6-qtwebengine+=	qt6-qtwebengine>=6.140.1
 BUILDLINK_PKGSRCDIR.qt6-qtwebengine?=	../../www/qt6-qtwebengine
 
 .include "../../geography/qt6-qtpositioning/buildlink3.mk"

@@ -3,9 +3,9 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
 * Based on OpenBSD's qt6-qtwebengine patches, and
   pkgsrc's qt5-qtwebengine patches
 
---- configure.cmake.orig	2025-11-14 07:55:10.000000000 +0000
+--- configure.cmake.orig
 +++ configure.cmake
-@@ -116,7 +116,7 @@ if(Python3_EXECUTABLE)
+@@ -124,7 +124,7 @@
      )
  endif()
  
@@ -14,7 +14,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
     qt_webengine_configure_check_for_ulimit()
  endif()
  
-@@ -302,16 +302,16 @@ unset(targets_to_check)
+@@ -310,16 +310,16 @@
  
  qt_webengine_configure_check("supported-platform"
      MODULES QtWebEngine
@@ -24,9 +24,9 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
  )
  qt_webengine_configure_check("supported-platform"
      MODULES QtPdf
--    CONDITION LINUX OR WIN32 OR MACOS OR IOS OR ANDROID
-+    CONDITION UNIX OR WIN32 OR MACOS OR IOS OR ANDROID
-     MESSAGE "Build can be done only on Linux, Windows, macO, iOS and Android."
+-    CONDITION LINUX OR WIN32 OR MACOS OR IOS OR ANDROID OR OHOS
++    CONDITION UNIX OR WIN32 OR MACOS OR IOS OR ANDROID OR OHOS
+     MESSAGE "Build can be done only on Linux, Windows, macO, iOS, Android and OHOS."
  )
  
 -if(LINUX AND CMAKE_CROSSCOMPILING)
@@ -34,7 +34,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
      set(supported_targets "arm" "arm64" "armv7-a" "x86_64")
      qt_webengine_configure_check("supported-arch"
          MODULES QtWebEngine QtPdf
-@@ -381,42 +381,42 @@ qt_webengine_configure_check("flex"
+@@ -389,7 +389,7 @@
  )
  qt_webengine_configure_check("pkg-config"
      MODULES QtWebEngine QtPdf
@@ -43,13 +43,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
      MESSAGE "A pkg-config support is required."
      DOCUMENTATION "A pkg-config binary."
      TAGS LINUX_PLATFORM
- )
- qt_webengine_configure_check("glibc"
-     MODULES QtWebEngine
-     CONDITION NOT LINUX OR TEST_glibc
-     MESSAGE "A suitable version >= ${QT_CONFIGURE_CHECK_glibc_version} of glibc is required."
-     DOCUMENTATION "Glibc library at least ${QT_CONFIGURE_CHECK_glibc_version} version or later."
-     TAGS LINUX_PLATFORM
+@@ -403,28 +403,28 @@
  )
  qt_webengine_configure_check("mesa-headers"
      MODULES QtWebEngine
@@ -82,7 +76,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
      MESSAGE "Build requires dbus."
      DOCUMENTATION "Dbus"
      TAGS LINUX_PKG_CONFIG
-@@ -424,8 +424,8 @@ qt_webengine_configure_check("dbus"
+@@ -432,8 +432,8 @@
  qt_webengine_configure_check("compiler"
      MODULES QtWebEngine
      CONDITION MSVC OR
@@ -93,7 +87,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
          (MACOS AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
      MESSAGE
          "${CMAKE_CXX_COMPILER_ID} compiler is not supported."
-@@ -433,8 +433,8 @@ qt_webengine_configure_check("compiler"
+@@ -441,8 +441,8 @@
  qt_webengine_configure_check("compiler"
      MODULES QtPdf
      CONDITION MSVC OR
@@ -104,7 +98,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
          (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang") OR
          (ANDROID AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang") OR
          (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU") OR
-@@ -466,7 +466,7 @@ qt_webengine_configure_check("msvc-2022"
+@@ -475,7 +475,7 @@
  
  qt_webengine_configure_check("gcc"
      MODULES QtWebEngine
@@ -113,16 +107,16 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
                NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${QT_CONFIGURE_CHECK_gcc_version}
      MESSAGE "Gcc version must be at least ${QT_CONFIGURE_CHECK_gcc_version}"
      DOCUMENTATION "Gcc version must be at least ${QT_CONFIGURE_CHECK_gcc_version} to compile QtWebEngine."
-@@ -475,7 +475,7 @@ qt_webengine_configure_check("gcc"
+@@ -484,7 +484,7 @@
  
  qt_webengine_configure_check("clang"
      MODULES QtWebEngine
 -    CONDITION NOT (LINUX OR MINGW) OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "CLANG" OR
 +    CONDITION NOT (UNIX OR MINGW) OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "CLANG" OR
-               NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${QT_CONFIGURE_CHECK_calng_version}
+               NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${QT_CONFIGURE_CHECK_clang_version}
      MESSAGE "Clang version must be at least ${QT_CONFIGURE_CHECK_clang_version}"
      DOCUMENTATION "Clang version must be at least ${QT_CONFIGURE_CHECK_clang_version} to compile QtWebEngine."
-@@ -484,7 +484,7 @@ qt_webengine_configure_check("clang"
+@@ -493,7 +493,7 @@
  
  qt_webengine_configure_check("gcc_for_pdf"
      MODULES QtPdf
@@ -131,7 +125,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
                NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${QT_CONFIGURE_CHECK_gcc_for_pdf_version}
      MESSAGE "GCC version must be at least ${QT_CONFIGURE_CHECK_gcc_for_pdf_version}"
      DOCUMENTATION "Gcc version must be at least ${QT_CONFIGURE_CHECK_gcc_for_pdf_version}"
-@@ -516,7 +516,7 @@ foreach(x_lib ${x_libs})
+@@ -555,7 +555,7 @@
      string(TOLOWER ${x_lib} lib)
      qt_webengine_configure_check("${lib}"
          MODULES QtWebEngine
@@ -140,7 +134,7 @@ $NetBSD: patch-configure.cmake,v 1.2 2026/04/30 06:39:34 adam Exp $
          MESSAGE "Could not find ${lib} library for qpa-xcb support."
          DOCUMENTATION "${lib}"
          TAGS LINUX_XCB
-@@ -743,7 +743,7 @@ qt_feature("webengine-system-openh264" P
+@@ -792,7 +792,7 @@
  
  qt_feature("webengine-ozone-x11" PRIVATE
      LABEL "Support X11 on qpa-xcb"

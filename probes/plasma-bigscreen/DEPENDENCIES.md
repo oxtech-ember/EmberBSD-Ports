@@ -6,17 +6,27 @@ The source pins and their verification limits are in `dependency-sources.json`.
 
 ## Qt WebEngine
 
-The recipe imports all 1,180 portability patches from pkgsrc
+The recipe imports the portability patches from pkgsrc
 `fff4deb639a1a640476203c80f752fb77b6cb14b`, including its NetBSD backend.
-WebEngine 6.11.2 is the verified stable source release in the official 6.11
-index. Qt has announced separate WebEngine versioning beginning with 6.140;
-the inspected development index contains 6.140.0-rc. Recheck the official
-stable index before building. An RC is not selected as a stable release.
+Qt 6.12 has no `qtwebengine` submodule. Qt releases WebEngine separately as
+6.140.x (Chromium 140). Version 6.140.1 is the latest stable release in the
+official `qtwebengine` index; FreeBSD ports pair it with Qt 6.12.1.
+The pkgsrc patches were written for 6.11 (Chromium 134). 1,169 of the 1,180
+apply to 6.140.1 with zero fuzz. The recipe rebases six patches
+(`cmake/Functions.cmake`, `configure.cmake`, `src/core/CMakeLists.txt`,
+`build/config/compiler/BUILD.gn`, `ffmpeg/scripts/build_ffmpeg.py` and
+`ui/gfx/font_util.cc`), moves the lzma SDK patch to its new `src/C` path and
+drops two patches whose upstream code changed (`brotli/common/platform.h` and
+the i386-only `ffmpeg/libavcodec/x86/cabac.h`). The Brotli header now includes
+`sys/types.h` for the byte order; a build must confirm this on NetBSD.
+Applying the set is verified on the real source. No compilation or target
+configure ran for 6.140.1.
 
 `WEBENGINE_VERSION` selects the source archive and package version.
-`QTVERSION` selects the common Qt ABI. The upstream project derives its module
-version from the selected Qt BuildInternals. The PLIST uses `QTMODULE_VERSION`
-for those paths. This requires confirmation by an actual configure and package.
+`QTVERSION` selects the common Qt ABI. The upstream project sets its own module
+version (`QT_REPO_MODULE_VERSION`, 6.140.1) in `.cmake.conf`. The PLIST uses
+`QTMODULE_VERSION`, now `WEBENGINE_VERSION`, for those paths. The first package
+step must confirm the library and private header names.
 The downloaded archive matches the pinned pkgsrc BLAKE2s, SHA512 and exact
 size. `sources.tsv` records the computed SHA256. The primary Qt server timed
 out; a Qt-listed mirror supplied the identical verified source bytes.
