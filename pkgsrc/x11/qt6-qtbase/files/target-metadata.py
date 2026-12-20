@@ -34,13 +34,50 @@ def write(path, text):
         fail(f"{path}: {exc}")
 
 
-def native(args):
+def native_sbom(args):
     if len(args) != 4:
-        fail(f"usage: {sys.argv[0]} --native ROOT CC CXX")
-    _, root_arg, cc, cxx = args
+        fail(f"usage: {sys.argv[0]} --native-sbom ROOT WORKDIR PREFIX")
+    _, root_arg, work_arg, prefix_arg = args
+    root, work, prefix = map(absolute_nonroot, (root_arg, work_arg, prefix_arg))
+    qmodule = root / "mkspecs/qmodule.pri"
+    if qmodule.is_file() and not qmodule.is_symlink():
+        # Resolve the SDK's selected pkg-config from PATH; the host tools may
+        # reside in a prefix distinct from the installed Qt package prefix.
+        text = re.sub(r"^PKG_CONFIG_EXECUTABLE\s*=.*$",
+                      "PKG_CONFIG_EXECUTABLE = pkg-config",
+                      read(qmodule), flags=re.MULTILINE)
+        text = re.sub(re.escape(str(work / ".buildlink")) + r'(?=/|["\s)]|$)',
+                      lambda _match: str(prefix), text)
+        write(qmodule, text)
+    sbom = root / "sbom"
+    if not sbom.is_dir() or sbom.is_symlink():
+        return
+    pattern = re.compile(
+        r"(^[a-z0-9][a-z0-9._+-]* was configured with:\n)(.*?)(?=^</text>$)",
+        re.MULTILINE | re.DOTALL,
+    )
+    for path in sbom.glob("*.spdx"):
+        if not path.is_file() or path.is_symlink():
+            continue
+        old = read(path)
+        def normalize(match):
+            args = re.sub(re.escape(str(work)) + r'(?=/|["\s);]|$)',
+                          '<build>', match.group(2))
+            return match.group(1) + args
+        write(path, pattern.sub(normalize, old))
+
+
+def native(args):
+    if args[0] == "--native-default" and len(args) == 2:
+        _, root_arg = args
+        cc_path = cxx_path = ""
+    elif len(args) == 4:
+        _, root_arg, cc, cxx = args
+        cc_path = str(absolute_nonroot(cc))
+        cxx_path = str(absolute_nonroot(cxx))
+    else:
+        fail(f"usage: {sys.argv[0]} --native ROOT CC CXX | --native-default ROOT")
     root = absolute_nonroot(root_arg)
-    cc_path = absolute_nonroot(cc)
-    cxx_path = absolute_nonroot(cxx)
 
     def cmake_quote(value):
         return value.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
@@ -253,7 +290,9 @@ def target(args):
 if __name__ == "__main__":
     argv = sys.argv[1:]
     try:
-        if argv and argv[0] == "--native":
+        if argv and argv[0] == "--native-sbom":
+            native_sbom(argv)
+        elif argv and argv[0] in ("--native", "--native-default"):
             native(argv)
         else:
             target(argv)

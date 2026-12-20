@@ -22,6 +22,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert '"/selected/bin/clang"' in cmake.read_text()
     assert '"/selected/bin/clang++"' in cmake.read_text()
     assert 'set(QT_SOURCE_TREE ""' in extra.read_text()
+    sbom = root / 'sbom/qtbase.spdx'
+    sbom.parent.mkdir()
+    sbom.write_text('qtbase was configured with:\n'
+                    '    -DCMAKE_LINKER=/work/build/.cwrapper/bin/ld\n'
+                    '</text>\nPackageComment: /work/build/license\n')
+    qmodule = root / 'mkspecs/qmodule.pri'
+    qmodule.parent.mkdir()
+    qmodule.write_text('PKG_CONFIG_EXECUTABLE = /work/build/.tools/bin/pkg-config\n'
+                       'QMAKE_INCDIR_DBUS = /work/build/.buildlink/include/dbus-1.0\n')
+    subprocess.run([sys.executable, '-B', str(script), '--native-sbom', str(root),
+                    '/work/build', '/usr/pkg'], check=True)
+    assert '    -DCMAKE_LINKER=<build>/.cwrapper/bin/ld' in sbom.read_text()
+    assert 'PackageComment: /work/build/license' in sbom.read_text()
+    assert qmodule.read_text() == ('PKG_CONFIG_EXECUTABLE = pkg-config\n'
+                                  'QMAKE_INCDIR_DBUS = /usr/pkg/include/dbus-1.0\n')
+    subprocess.run([sys.executable, '-B', str(script), '--native-default', str(root)], check=True)
+    assert 'set(__qt_initial_c_compiler "")' in cmake.read_text()
+    assert 'set(__qt_initial_cxx_compiler "")' in cmake.read_text()
     strange = '/selected/quote"back\\dollar$/clang'
     for _ in range(2):
         subprocess.run([sys.executable, '-B', str(script), '--native', str(root), strange,

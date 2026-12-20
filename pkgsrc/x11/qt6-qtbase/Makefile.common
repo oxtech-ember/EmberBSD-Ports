@@ -37,6 +37,8 @@
 .if !defined(EMBERBSD_QT_MAKEFILE_COMMON)
 EMBERBSD_QT_MAKEFILE_COMMON= yes
 EMBERBSD_QTBASE_PKGDIR:= ${.PARSEDIR:tA}
+# The shared helper changes the installed metadata of base and modules.
+EMBERBSD_RECIPE_INPUTS+= ${EMBERBSD_QTBASE_PKGDIR}/files/target-metadata.py
 .if defined(EMBERBSD_QTBASE_DEVEL) && defined(EMBERBSD_QTBASE_SHARED_STAGE)
 _EMBERBSD_QTBASE_SHARED_DEVEL= yes
 .endif
@@ -192,6 +194,18 @@ pkgconfig-link:
 			${LN} -f -s ${QTPREFIX}/lib/pkgconfig/$${pcfile} $${pcfile};	\
 		done									\
 		fi
+
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+.if ${PKGPATH} == "x11/qt6-qtbase"
+PYTHON_FOR_BUILD_ONLY?= no
+.endif
+.include "../../lang/python/tool.mk"
+post-install: qt-native-sbom
+.PHONY: qt-native-sbom
+qt-native-sbom:
+	${TOOL_PYTHONBIN:Q} -B ${.CURDIR:Q}/../../x11/qt6-qtbase/files/target-metadata.py \
+	    --native-sbom ${DESTDIR:Q}${QTPREFIX:Q} ${WRKDIR:Q} ${PREFIX:Q}
+.endif
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${PKGPATH} != "x11/qt6-qtbase" && !defined(EMBERBSD_QTBASE_DEVEL)
 # Data-only packages select a strict metadata mode of their own.

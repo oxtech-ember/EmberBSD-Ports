@@ -290,12 +290,18 @@ qt-target-metadata:
 
 .endif
 
-.if defined(_EMBER_SDK_CC) && defined(_EMBER_SDK_CXX) && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
+    ((defined(_EMBER_SDK_CC) && defined(_EMBER_SDK_CXX)) || \
+    (${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"))
 post-install: qt-native-metadata
 .PHONY: qt-native-metadata
 qt-native-metadata:
+.if defined(_EMBER_SDK_CC) && defined(_EMBER_SDK_CXX)
 	${EMBERBSD_HOST_PYTHON:Q} -B ${FILESDIR:Q}/target-metadata.py --native ${DESTDIR:Q}${QTPREFIX:Q} \
 	    ${_EMBER_SDK_CC:Q} ${_EMBER_SDK_CXX:Q}
+.else
+	${TOOL_PYTHONBIN:Q} -B ${FILESDIR:Q}/target-metadata.py --native-default ${DESTDIR:Q}${QTPREFIX:Q}
+.endif
 .endif
 
 .include "options.mk"
