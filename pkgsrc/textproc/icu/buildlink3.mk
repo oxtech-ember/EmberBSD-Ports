@@ -16,9 +16,9 @@ BUILDLINK_ABI_DEPENDS.icu+= icu>=79.1nb1
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
 BUILDLINK_ABI_DEPENDS.icu+= icu>=79.1nb1
 .include "../../textproc/icu-devel/buildlink3.mk"
-.elif ${EMBERBSD_CROSS_HOST_IS_TARGET:Uno} == "yes" && ${OPSYS} == "NetBSD"
-# The host prefix of an EmberBSD build host with the target ABI can hold the
-# split runtime package from the channel. Its native consumers then take the
+.elif !empty(EMBERBSD_CROSS_TARGET) && ${OPSYS} == "NetBSD"
+# The host prefix of an EmberBSD build host can hold the split runtime package
+# from the channel, for each cross target. Its native consumers then take the
 # headers and pkg-config data from the matching icu-devel package.
 BUILDLINK_ABI_DEPENDS.icu+= icu>=79.1nb1
 .include "../../textproc/icu-devel/buildlink3.mk"
