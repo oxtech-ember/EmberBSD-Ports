@@ -1,0 +1,16 @@
+Origin: EmberBSD, AI-assisted. Reissues the native amd64 xz package that must
+run on EmberBSD 11.1. Not submitted upstream.
+--- a/archivers/xz/Makefile
++++ b/archivers/xz/Makefile
+@@ -41,4 +41,11 @@
+ .include "options.mk"
+ 
+ .include "../../mk/pthread.buildlink3.mk"
++.include "../../mk/bsd.prefs.mk"
++# The earlier native amd64 package was built on EmberBSD trunk and does not
++# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
++.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"

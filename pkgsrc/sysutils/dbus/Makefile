@@ -125,4 +125,10 @@ post-install:
 BUILDLINK_API_DEPENDS.expat+=	expat>=2.1.0
 .include "../../textproc/expat/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
+# The earlier native amd64 package was built on EmberBSD trunk and does not
+# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
+    ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	1
+.endif
 .include "../../mk/bsd.pkg.mk"

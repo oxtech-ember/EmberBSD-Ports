@@ -74,4 +74,10 @@ BUILDLINK_DEPMETHOD.gobject-introspection=	build
 .include "../../devel/gmp/buildlink3.mk"
 .include "../../math/gsl/buildlink3.mk"
 .include "../../mk/atomic64.mk"
+# The earlier native amd64 package was built on EmberBSD trunk and does not
+# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
+    ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	1
+.endif
 .include "../../mk/bsd.pkg.mk"

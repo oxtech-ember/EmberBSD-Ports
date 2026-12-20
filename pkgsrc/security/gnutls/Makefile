@@ -114,4 +114,10 @@ BUILDLINK_API_DEPENDS.nettle+=		nettle>=3.10
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
 PKGREVISION=	1	# Reissue: the earlier amd64 name is in a released record.
 .endif
+# The earlier native amd64 package was built on EmberBSD trunk and does not
+# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
+    ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	1
+.endif
 .include "../../mk/bsd.pkg.mk"

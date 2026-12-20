@@ -62,4 +62,10 @@ pre-configure:
 PKGREVISION=	2	# Record the base libc SONAME.
 .endif
 
+# The earlier native amd64 package was built on EmberBSD trunk and does not
+# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
+    ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	2
+.endif
 .include "../../mk/bsd.pkg.mk"
