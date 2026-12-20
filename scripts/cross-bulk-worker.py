@@ -14,7 +14,7 @@ take their extra tokens without waiting and run with that numeric -j.
 """
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import os
 from pathlib import Path
 import re
@@ -178,7 +178,7 @@ def run_child(command, env):
     return result if result >= 0 else 128 - result
 
 
-def run(fifo, jobs, command, safe, capped, engine):
+def run(fifo, jobs, command, safe, capped, engine, sdk_source):
     env = dict(os.environ)
     if engine == 'cargo':
         # cargo accepts -j after its subcommand. Keep the helper's arguments
@@ -217,7 +217,21 @@ def run(fifo, jobs, command, safe, capped, engine):
     # BSD make can drain the pool on failure. B2 takes a fixed count.
     # Only engines that support the FIFO can acquire more slots as they run.
     shared = engine in ('gmake', 'ninja') and not explicit and capped != 'yes' and safe != 'no'
-    with tokens(fifo, 1 if shared else explicit or limit) as taken:
+    with ExitStack() as stack:
+        slots = explicit or limit
+        heavy = env.pop('EMBERBSD_BULK_WORKER_HEAVY', None) == 'yes'
+        if heavy:
+            # Use the SDK host directory even for nested jobservers. Neither
+            # the link slots nor CPU tokens can be held while we wait here.
+            sys.path.insert(0, str(sdk_source / 'src'))
+            from emberbsd_sdk import link_slots
+            from cross_bulk_memory import compile_slots
+            slots = stack.enter_context(compile_slots(link_slots.directory(), slots))
+            shared = False
+        taken = stack.enter_context(tokens(fifo, 1 if shared else slots))
+        if heavy and taken < capacity:
+            print(f'Heavy build: {taken} jobs after memory and CPU limits '
+                  f'(CPU capacity {capacity})', file=sys.stderr)
         if shared:
             env['MAKEFLAGS'] = worker_makeflags(env.get('MAKEFLAGS'), fifo)
             if 'MFLAGS' in env:
@@ -244,7 +258,7 @@ def main():
     if not args.command:
         parser.error('select the build command')
     try:
-        return run(args.fifo, args.jobs, args.command, args.safe, args.capped, args.engine)
+        return run(args.fifo, args.jobs, args.command, args.safe, args.capped, args.engine, args.sdk_source)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f'cross-bulk-worker: {error}\n')
 

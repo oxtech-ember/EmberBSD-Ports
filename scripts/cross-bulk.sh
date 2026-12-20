@@ -270,6 +270,7 @@ environment_identity()
 # line and skip the per-parse verifier.
 # Parallel order queries run as child runs of this script (mode deps) and
 # get the verified selection in CROSS_BULK_NATIVE.
+unset EMBERBSD_BULK_WORKER_HEAVY
 unset EMBERBSD_NATIVE_TOOLSET_VERIFIED EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_ACTIVE EMBERBSD_BULK_WORKER_CAPACITY
 case "$mode" in
     order|fetch|selected-order|selected-build)
@@ -4105,8 +4106,10 @@ build()
         deleter $$ < /dev/null > /dev/null 2>&1 &
         deleter_pid=$!
     fi
-    echo "Building with $workers packages at once (selected SDK CPU capacity=$cpus)"
+    worker_source="SDK CPU budget"
+    [ -z "$scheduler_jobs" ] || worker_source=CROSS_BULK_JOBS
     echo "One jobserver shares $cpus CPUs; MAKE_JOBS=$worker_make_jobs for tools outside it"
+    echo "Building with $workers packages at once ($worker_source, selected SDK CPU capacity=$cpus)"
     jobserver=${CROSS_BULK_HOST_FIFO:?the SDK supervisor must supply a CPU pool}
     [ -p "$jobserver" ] || return 1
     unset CROSS_BULK_HOST_FIFO
@@ -4282,6 +4285,10 @@ build()
                         EMBERBSD_BULK_WORKER_RUNNER=$worker_runner
                         EMBERBSD_BULK_WORKER_CAPACITY=$cpus
                         export EMBERBSD_BULK_WORKER_BUDGET EMBERBSD_BULK_WORKER_RUNNER EMBERBSD_BULK_WORKER_CAPACITY
+                        case "${path%@native}" in
+                            lang/llvm|lang/clang|lang/mlir|lang/flang)
+                                export EMBERBSD_BULK_WORKER_HEAVY=yes ;;
+                        esac
                         make_jobs=$worker_make_jobs
                         node=$path
                         reported=

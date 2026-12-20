@@ -15,6 +15,17 @@ a host link slot (SDK `docs/link-launcher.md`). Explicit `CROSS_BULK_JOBS`
 cannot exceed capacity. Cargo 1.100.1 uses the shared FIFO jobserver; Ports
 verified its parallel work and token return with an offline build.
 
+Leave `CROSS_BULK_JOBS` unset for the full CPU budget. The startup message
+shows the worker limit and its source. A small set of ready nodes can also
+limit parallel work.
+
+LLVM, Clang, MLIR and Flang share an additional compiler limit. Before a
+build tool starts, Ports reserves 2 GiB for other work and estimates 2 GiB
+per job from the available memory. At least one heavy job can run. Linux
+also checks cgroup v2 limits. If available memory is unknown, Ports uses
+half the physical memory. This estimate limits concurrency, not the memory
+of an individual process. Light packages still use the CPU jobserver.
+
 Order reuses its dependency graph when its recorded makefile signatures still
 match. It tracks installed versions only for native nodes in that graph, and
 `PKG_OPTIONS` only for providers read during dependency queries. Installing an

@@ -66,6 +66,15 @@ class WorkerTests(unittest.TestCase):
         os.write(self.server, tokens)
         return len(tokens)
 
+    def test_heavy_worker_limits_explicit_jobs_and_releases_the_fifo(self):
+        self.env['EMBERBSD_BULK_WORKER_HEAVY'] = 'yes'
+        args, flags = self.run_fake('-j99')
+        self.assertGreaterEqual(int(args[0][2:]), 1)
+        self.assertLessEqual(int(args[0][2:]), CAPACITY)
+        self.assertIsNone(flags)
+        self.assertEqual(self.free_tokens(), CAPACITY)
+        self.assertEqual(self.run_fake(safe='no'), [['-j', '1'], None])
+
     def test_cargo_joins_the_fifo_without_overriding_the_job_count(self):
         self.env.update(CARGO_BUILD_JOBS='99', CARGO_MAKEFLAGS='-j99')
         self.fake.write_text(f'#!{sys.executable}\nimport os,json,sys\n'
