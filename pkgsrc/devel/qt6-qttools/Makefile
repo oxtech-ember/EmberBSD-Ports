@@ -26,7 +26,9 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON
 PKGREVISION=	${QTTOOLS_HOST_TOOLS_REVISION}
 .elif ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 # Only the regular native package builds Assistant against shared litehtml.
-.  if ${OPSYS} == "NetBSD"
+.  if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION= ${QTTOOLS_NETBSD_AMD64_FULL_REVISION}
+.  elif ${OPSYS} == "NetBSD"
 PKGREVISION= ${QTTOOLS_NETBSD_FULL_REVISION}
 .  endif
 CMAKE_CONFIGURE_ARGS+= -DQLITEHTML_USE_SYSTEM_LITEHTML=ON
@@ -45,6 +47,15 @@ PLIST_VARS+=	help
 CMAKE_CONFIGURE_ARGS+=	-DFEATURE_assistant=OFF -DFEATURE_fullqthelp=ON
 .else
 PLIST.help=	yes
+.endif
+
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64" && empty(PKG_OPTIONS:Mhost-tools)
+# Keep native qmake metadata independent of the temporary buildlink tree.
+post-install: qttools-native-prl
+.PHONY: qttools-native-prl
+qttools-native-prl:
+	${TOOL_PYTHONBIN:Q} -B ${FILESDIR:Q}/native-prl.py \
+	    ${DESTDIR:Q}${QTPREFIX:Q} ${WRKDIR:Q} ${PREFIX:Q}
 .endif
 
 # Designer resource compression uses libzstd directly.
