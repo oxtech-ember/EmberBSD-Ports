@@ -40,11 +40,14 @@ def main():
     llvm_host.log_run = record
     llvm_host.extract_source = lambda *unused, **kwargs: None
     with tempfile.TemporaryDirectory() as temp:
+        os.environ['EMBER_HOST_SYSROOT'] = temp
         try:
             llvm_host.native('clang', [args.archive, prefix, temp + '/work',
                                        prefix + '/bin/cmake', prefix + '/bin/ninja'])
         except Configured:
             pass
+    if '-DCMAKE_OSX_SYSROOT=' + temp not in commands[0]:
+        raise AssertionError('missing selected Darwin sysroot')
     if '-j' in commands[1] or '--jobserver-auth=fifo:' not in environments[1]['MAKEFLAGS']:
         raise AssertionError('Ninja must use the SDK jobserver')
     launcher = Path(prefix) / 'bin/ccache'

@@ -13,10 +13,13 @@ only the matching native Clang generator from the same verified archive:
 
 ```sh
 export EMBERBSD_SDK_SOURCE=/absolute/EmberBSD-SDK
-HOST_PYTHON=/absolute/host-python3.15 \
-    python3 -B profiles/common-build-tools/cross/build-clang-native.py \
-    /absolute/llvm-project-23.1.7.src.tar.xz /absolute/native-llvm \
-    /absolute/new-clang-host-work /absolute/cmake /absolute/ninja
+export EMBERBSD_HOST_PREFIX=/absolute/native-llvm
+# On Darwin, select the macOS SDK for the host compiler.
+export EMBER_HOST_SYSROOT=/absolute/MacOSX.sdk
+"$EMBERBSD_HOST_PREFIX/bin/python3.15" -BS profiles/common-build-tools/cross/build-clang-native.py \
+    --sdk-source "$EMBERBSD_SDK_SOURCE" \
+    /absolute/llvm-project-23.1.7.src.tar.xz "$EMBERBSD_HOST_PREFIX" \
+    /absolute/new-clang-host-work "$EMBERBSD_HOST_PREFIX/bin/cmake" "$EMBERBSD_HOST_PREFIX/bin/ninja"
 ```
 
 The script verifies the source SHA256 and native LLVM version, and records

@@ -35,11 +35,22 @@ def log_run(path, argv, cwd=None, env=None):
 
 def extract_source(archive, destination, components=None):
     # The caller authenticates the upstream release before this operation.
+    # Walk the xz stream once. getmembers() would decompress it before extraction.
+    roots = tuple(SOURCE + '/' + name for name in (components or ()))
+    prefixes = tuple(name + '/' for name in roots)
+    found = False
+
+    def selected(source):
+        nonlocal found
+        for member in source:
+            if components is None or member.name in roots or member.name.startswith(prefixes):
+                found = True
+                yield member
+
     with tarfile.open(archive, 'r:*') as source:
-        members = [m for m in source.getmembers() if components is None or any(m.name == SOURCE + '/' + p or m.name.startswith(SOURCE + '/' + p + '/') for p in components)]
-        if not members:
-            raise ValueError('Empty selected upstream source')
-        source.extractall(destination, members=members, filter='data')
+        source.extractall(destination, members=selected(source), filter='data')
+    if not found:
+        raise ValueError('Empty selected upstream source')
     # The release archive has llvm/cmake/config.guess and config.sub without
     # the execute bit (lang/llvm replaces them in post-extract). CMake runs
     # config.guess directly to find the host triple.
@@ -107,6 +118,9 @@ def native(kind, arguments):
     env['PKG_CONFIG'] = toolset.tool('pkg-config')
     if llvm and (not Path(llvm, 'lib/cmake/llvm/LLVMConfig.cmake').is_file() or query([llvm + '/bin/llvm-config', '--version'], env=env) != '23.1.7'):
         raise SDKError('Matching native LLVM build required')
+    from emberbsd_sdk.build_profile import host_sysroot_flags
+    sysroot = os.environ.get('EMBER_HOST_SYSROOT')
+    host_sysroot_flags(sysroot)  # Validate the selected host SDK before extraction.
     os.mkdir(work)
     # CMake's GetHostTriple runs "sh config.guess" through PATH, and on Darwin
     # config.guess needs CC_FOR_BUILD to tell arm64 from 32-bit arm. The SDK
@@ -120,6 +134,9 @@ def native(kind, arguments):
     command = [cmake, '-S', work + '/source/' + SOURCE + '/' + kind, '-B', work + '/native', '-G', 'Ninja',
         '-DCMAKE_C_COMPILER=' + tools[3], '-DCMAKE_CXX_COMPILER=' + tools[4], '-DCMAKE_BUILD_TYPE=Release',
         '-DCMAKE_MAKE_PROGRAM=' + ninja, '-DPython3_EXECUTABLE=' + host_python]
+    if sysroot:
+        setting = 'CMAKE_OSX_SYSROOT' if platform.system() == 'Darwin' else 'CMAKE_SYSROOT'
+        command.append('-D' + setting + '=' + sysroot)
     if family == 'clang' and not any(key in os.environ for key in ('CC_PRINT_HEADERS', 'CC_PRINT_HEADERS_FILE')):
         cache = workspace.compile_cache(toolset, work, 'llvm-host-' + toolset.compiler['triplet'] +
                                         '-' + toolset.compiler['version'])
