@@ -212,7 +212,15 @@ sed -n '/^replacement_window()$/,/^}/p; /^ready()$/,/^}/p' "$ports/scripts/cross
     : > "$run/status"
     echo t/fed@native > "$run/crossfed"
     printf '%s no\n' t/target t/fed@native t/free@native > "$run/dispatch-order"
-    [ "$(ready 1)" = 'R t/free@native no' ] || fail 'wrong ready set during target replace'
+    [ "$(ready 1)" = 'R t/free@native no t_free@native ordinary' ] ||
+        fail 'wrong ready set during target replace'
+    (
+        dispatch=all
+        printf '%s\n' 't/fed@native no' 't/free@native yes prior' 't/target no' > "$run/dispatch-order"
+        [ "$(ready 3)" = 'R t/fed@native no t_fed@native crossfed
+R t/free@native yes t_free@native ordinary prior
+R t/target no t_target ordinary' ] || fail 'wrong worker key, target access or prior receipt'
+    )
     : > "$run/l_other.replace"
     replacement_window
     [ "$parked" = 1 ] && [ "$dispatch" = native ] || fail 'second target installer blocked independent work'

@@ -3788,7 +3788,7 @@ worker_clock()
     fi
 }
 
-# Print "R PATH PACKAGE_ONLY [prior]" for up to $1 packages with all dependencies done and
+# Print "R PATH PACKAGE_ONLY KEY ACCESS [prior]" for at most $1 ready packages and
 # "B PATH DEP" for packages with a failed, blocked or skipped dependency.
 ready()
 {
@@ -3811,7 +3811,10 @@ ready()
                 }
                 if (bad != "") { print "B", p, bad; st[p] = "blocked"; continue }
                 if (!wait && started < max) {
-                    print "R", p, listed[p] prior[p]
+                    key = p
+                    gsub("/", "_", key)
+                    access = (p in crossfed) ? "crossfed" : "ordinary"
+                    print "R", p, listed[p], key, access prior[p]
                     started++; st[p] = "running"
                 }
             }
@@ -4082,7 +4085,7 @@ build()
                 if [ "$binary_progress" = yes ]; then changed=1; continue; fi
             fi
             archive_worker=
-            while read -r kind path detail prior; do
+            while read -r kind path detail budget_key worker_access prior; do
                 if [ "$kind" = B ]; then
                     echo "$path $detail" >> "$state/blocked"
                     echo "$path blocked" >> "$run/status"
@@ -4090,7 +4093,6 @@ build()
                     poll_delay=0.05
                 else
                     # Remove a previous receipt before this worker can replace its archive.
-                    budget_key=$(echo "$path" | tr / _)
                     if [ -f "$run/$budget_key.retry-archive" ]; then
                         : # Registration will reuse this worker's receipt.
                     elif [ -f "$run/$budget_key.archive" ]; then
@@ -4099,12 +4101,9 @@ build()
                     elif [ "$prior" = prior ]; then
                         state_path_row "$state/packaged" "$path" || return 1
                     fi
-                    case "$path" in
-                        *@native)
-                            if grep -qFx "$path" "$run/crossfed"; then
-                                : > "$run/$budget_key.reads-target"
-                            fi ;;
-                    esac
+                    if [ "$worker_access" = crossfed ]; then
+                        : > "$run/$budget_key.reads-target"
+                    fi
                     echo "$path running" >> "$run/status"
                     running=$((running + 1))
                     job=$((job + 1))
