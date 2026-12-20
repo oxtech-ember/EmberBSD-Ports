@@ -39,3 +39,9 @@ of a device boot failure.
 Pass `--sanitize` to run the interface lifecycle fixture with AddressSanitizer
 and UndefinedBehaviorSanitizer. The default command adds no sanitizer runtime
 dependency.
+
+On a disposable NetBSD VM, use a dedicated Ethernet interface with a test IPv6
+address. Start syslogd and mdnsd and let the initial announcements finish.
+Run `sh test-renewal.sh vioif0 fd00::1` as root for that example configuration.
+The test changes the address preferred lifetime to one hour.
+It checks for registration churn and packet traces in the default system log.

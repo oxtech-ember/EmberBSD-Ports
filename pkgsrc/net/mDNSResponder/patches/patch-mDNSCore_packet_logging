@@ -1,0 +1,112 @@
+$NetBSD$
+
+Only format routine packet, query, reply and goodbye details during
+NetBSD diagnostics. Keep failure reports and cache expiry independent of logging.
+Origin: EmberBSD (AI-assisted).
+
+--- mDNSCore/mDNSDebug.h.orig
++++ mDNSCore/mDNSDebug.h
+@@ -181,6 +181,12 @@
+ extern int mDNS_McastLoggingEnabled;
+ extern int mDNS_McastTracingEnabled;
+ extern int mDNS_DebugMode;          // If non-zero, LogMsg() writes to stderr instead of syslog
++
++#ifdef __NetBSD__
++#define mDNS_TraceDNS (mDNS_PacketLoggingEnabled || mDNS_DebugMode || mDNS_DebugLoggingEnabled)
++#else
++#define mDNS_TraceDNS 1
++#endif
+ 
+ 
+ extern const char ProgramName[];
+--- mDNSCore/DNSCommon.c.orig
++++ mDNSCore/DNSCommon.c
+@@ -4900,6 +4900,8 @@
+     const mDNSAddr zeroIPv4Addr = { mDNSAddrType_IPv4, {{{ 0 }}} };
+     char action[32];
+ 
++    if (!status && !mDNS_TraceDNS) return;
++
+     if (!status) mDNS_snprintf(action, sizeof(action), sent ? "Sent" : "Received");
+     else         mDNS_snprintf(action, sizeof(action), "ERROR %d %sing", status, sent ? "Send" : "Receiv");
+ 
+--- mDNSCore/mDNS.c.orig
++++ mDNSCore/mDNS.c
+@@ -9710,27 +9710,30 @@
+ 
+                     if (RRExpireTime(cr) - m->timenow > mDNSPlatformOneSecond)
+                     {
+-                        const ResourceRecord *const resrec = &cr->resrec;
+-
+-                        // Since the Goodbye packet we care about is the PTR Goodbye packet, which tells us what
+-                        // host is deregistering the record, only print the domain name in the RDATA if the RDATA type
+-                        // is PTR.
+-                        const domainname *ptrDomain = mDNSNULL;
+-                        if (resrec->rrtype == kDNSType_PTR)
++                        if (mDNS_TraceDNS)
+                         {
+-                            ptrDomain = &resrec->rdata->u.name;
++                            const ResourceRecord *const resrec = &cr->resrec;
++
++                            // Since the Goodbye packet we care about is the PTR Goodbye packet, which tells us what
++                            // host is deregistering the record, only print the domain name in the RDATA if the RDATA type
++                            // is PTR.
++                            const domainname *ptrDomain = mDNSNULL;
++                            if (resrec->rrtype == kDNSType_PTR)
++                            {
++                                ptrDomain = &resrec->rdata->u.name;
++                            }
++                            const mDNSu32 nameHash =  mDNS_DomainNameFNV1aHash(resrec->name);
++                            const mDNSu32 ptrNameHash = (ptrDomain != mDNSNULL) ? mDNS_DomainNameFNV1aHash(ptrDomain) : 0;
++                            struct timeval now;
++                            mDNSGetTimeOfDay(&now, mDNSNULL);
++                            const mDNSu32 ifIndex = mDNSPlatformInterfaceIndexfromInterfaceID(m, InterfaceID, mDNStrue);
++                            LogRedact(MDNS_LOG_CATEGORY_DEFAULT, MDNS_LOG_DEFAULT,
++                                "Received Goodbye packet for cached record -- "
++                                "name hash: %x, type: " PUB_DNS_TYPE ", last time received: " PUB_TIMEV
++                                ", interface index: %u, source address: " PRI_IP_ADDR ", name hash if PTR: %x",
++                                nameHash, DNS_TYPE_PARAM(resrec->rrtype), TIMEV_PARAM(&now), ifIndex, &cr->sourceAddress,
++                                ptrNameHash);
+                         }
+-                        const mDNSu32 nameHash =  mDNS_DomainNameFNV1aHash(resrec->name);
+-                        const mDNSu32 ptrNameHash = (ptrDomain != mDNSNULL) ? mDNS_DomainNameFNV1aHash(ptrDomain) : 0;
+-                        struct timeval now;
+-                        mDNSGetTimeOfDay(&now, mDNSNULL);
+-                        const mDNSu32 ifIndex = mDNSPlatformInterfaceIndexfromInterfaceID(m, InterfaceID, mDNStrue);
+-                        LogRedact(MDNS_LOG_CATEGORY_DEFAULT, MDNS_LOG_DEFAULT,
+-                            "Received Goodbye packet for cached record -- "
+-                            "name hash: %x, type: " PUB_DNS_TYPE ", last time received: " PUB_TIMEV
+-                            ", interface index: %u, source address: " PRI_IP_ADDR ", name hash if PTR: %x",
+-                            nameHash, DNS_TYPE_PARAM(resrec->rrtype), TIMEV_PARAM(&now), ifIndex, &cr->sourceAddress,
+-                            ptrNameHash);
+ 
+                         cr->resrec.rroriginalttl = 1;
+                         cr->TimeRcvd = m->timenow;
+@@ -12970,7 +12973,7 @@
+         question->AuthInfo = question->DuplicateOf->AuthInfo;
+ 
+     InsertNewQuestionInList(question);
+-    if (question->request_id == 0)
++    if (mDNS_TraceDNS && question->request_id == 0)
+     {
+         // After: [Q0] mDNS_StartQuery_internal START -- qname: 70-35-60-63\134.1\134 joey-test-atv._sleep-proxy._udp.local., qtype: SRV
+         // request_id == 0 indicates that the query is started by mDNSResponder itself, in which case no request
+@@ -13068,7 +13071,7 @@
+         return(mStatus_BadReferenceErr);
+     }
+ 
+-    if (question->request_id == 0)
++    if (mDNS_TraceDNS && question->request_id == 0)
+     {
+         // request_id == 0 indicates that the query is stopped by mDNSResponder itself, in which case no request
+         // level log is available. Therefore, we need to print the query stop log message to indicate that
+--- mDNSShared/uds_daemon.c.orig
++++ mDNSShared/uds_daemon.c
+@@ -235,6 +235,7 @@
+ 
+ #define UDS_LOG_ANSWER_EVENT(CATEGORY, LEVEL, REQUEST_PTR, Q_PTR, RR_PTR, EXPIRED, REQUEST_DESP, QC_RESULT)         \
+     do {                                                                                                            \
++        if ((LEVEL) == MDNS_LOG_DEFAULT && !mDNS_TraceDNS) break;                                                   \
+         const mDNSu32 __ifIndex = mDNSPlatformInterfaceIndexfromInterfaceID(m, (RR_PTR)->InterfaceID, mDNSfalse);   \
+         const mDNSu32 __nameHash = mDNS_DomainNameFNV1aHash(&question->qname);                                      \
+         if (requestShouldLogName(REQUEST_PTR))                                                                      \

@@ -1,0 +1,203 @@
+$NetBSD$
+
+Keep NetBSD multicast registrations on address lifetime renewals.
+Use getifaddrs to check the current address set and address flags.
+Origin: EmberBSD (AI-assisted).
+
+--- mDNSPosix/mDNSPosix.c.orig
++++ mDNSPosix/mDNSPosix.c
+@@ -48,6 +48,9 @@
+ #else // USES_NETLINK
+ #include <net/route.h>
+ #include <net/if.h>
++#ifdef __NetBSD__
++#include <net/if_dl.h>
++#endif
+ #endif // USES_NETLINK
+ #if defined(TARGET_OS_MAC) && TARGET_OS_MAC
+ #include <netinet/in_var.h>
+@@ -1375,9 +1378,12 @@
+ 
+ // Creates a PosixNetworkInterface for the interface whose IP address is
+ // intfAddr and whose name is intfName and registers it with mDNS core.
+-mDNSlocal int SetupOneInterface(mDNS *const m, struct sockaddr *intfAddr, struct sockaddr *intfMask,
+-    const mDNSu8 *intfHaddr, mDNSu16 intfHlen, const char *intfName, int intfIndex)
+-{
++mDNSlocal int SetupOneInterface(mDNS *const m, const struct ifaddrs *ifa,
++    const mDNSu8 *intfHaddr, mDNSu16 intfHlen, int intfIndex)
++{
++    struct sockaddr *intfAddr = ifa->ifa_addr;
++    struct sockaddr *intfMask = ifa->ifa_netmask;
++    const char *intfName = ifa->ifa_name;
+     int err = 0;
+     PosixNetworkInterface *intf;
+     PosixNetworkInterface *alias = NULL;
+@@ -1443,6 +1449,9 @@
+         // Set up the extra fields in PosixNetworkInterface.
+         assert(intf->intfName != NULL);         // intf->intfName already set up above
+         intf->index                = intfIndex;
++#ifdef __NetBSD__
++        intf->addrFlags            = ifa->ifa_addrflags;
++#endif
+         intf->multicastSocket4     = -1;
+ #if HAVE_IPV6
+         intf->multicastSocket6     = -1;
+@@ -1518,7 +1527,7 @@
+ {
+     mDNSBool foundav4       = mDNSfalse;
+     int err            = 0;
+-    struct ifaddrs *intfList;
++    struct ifaddrs *intfList = NULL;
+     struct ifaddrs *firstLoopback = NULL;
+     int firstLoopbackIndex = 0;
+ 
+@@ -1533,8 +1542,7 @@
+ 
+     if (err == 0)
+     {
+-        struct ifaddrs *i = intfList;
+-        while (i)
++        for (struct ifaddrs *i = intfList; i != NULL; i = i->ifa_next)
+         {
+             if (     i->ifa_addr != NULL &&
+                      ((i->ifa_addr->sa_family == AF_INET)
+@@ -1601,15 +1609,13 @@
+                         }
+                     }
+ #endif
+-                    if (SetupOneInterface(m, i->ifa_addr, i->ifa_netmask,
+-                                          hwaddr, hwaddr_len, i->ifa_name, ifIndex) == 0)
++                    if (SetupOneInterface(m, i, hwaddr, hwaddr_len, ifIndex) == 0)
+                     {
+                         if (i->ifa_addr->sa_family == AF_INET)
+                             foundav4 = mDNStrue;
+                     }
+                 }
+             }
+-            i = i->ifa_next;
+         }
+ 
+         // If we found no normal interfaces but we did find a loopback interface, register the
+@@ -1618,8 +1624,7 @@
+         // In the interim, we skip loopback interface only if we found at least one v4 interface to use
+         // if ((m->HostInterfaces == NULL) && (firstLoopback != NULL))
+         if (!foundav4 && firstLoopback)
+-            (void) SetupOneInterface(m, firstLoopback->ifa_addr, firstLoopback->ifa_netmask,
+-                NULL, 0, firstLoopback->ifa_name, firstLoopbackIndex);
++            (void) SetupOneInterface(m, firstLoopback, NULL, 0, firstLoopbackIndex);
+     }
+ 
+     // Clean up.
+@@ -1858,7 +1863,68 @@
+ 
+     int index = pRSMsg->ifam_type == RTM_IFINFO ? ((struct if_msghdr*) pRSMsg)->ifm_index : pRSMsg->ifam_index;
+ 
+-    printf("ifa_msghdr len=%d, type=%s, index=%d\n", pRSMsg->ifam_msglen, kRSMsgTypes[pRSMsg->ifam_type], index);
++    printf("ifa_msghdr len=%d, type=%s, index=%d\n", pRSMsg->ifam_msglen,
++        pRSMsg->ifam_type < sizeof(kRSMsgTypes) / sizeof(kRSMsgTypes[0]) ? kRSMsgTypes[pRSMsg->ifam_type] : "other", index);
++}
++#endif
++
++#ifdef __NetBSD__
++// A lifetime renewal can send RTM_NEWADDR without changing any records.
++// Compare the live addresses with the registered set, including aliases and DAD.
++mDNSlocal mDNSBool InterfaceAddressesUnchanged(const mDNS *m, int index)
++{
++    struct ifaddrs *list;
++    const char *name = NULL;
++    int count = 0;
++    mDNSBool same = mDNSfalse;
++
++    if (getifaddrs(&list) < 0)
++        return mDNSfalse;
++    for (const struct ifaddrs *i = list; i; i = i->ifa_next)
++    {
++        if (i->ifa_addr && i->ifa_addr->sa_family == AF_LINK &&
++            ((const struct sockaddr_dl *)i->ifa_addr)->sdl_index == index)
++        {
++            name = i->ifa_name;
++            break;
++        }
++    }
++    if (!name) goto out;
++    for (NetworkInterfaceInfo *n = m->HostInterfaces; n; n = n->next)
++        if (((PosixNetworkInterface *)n)->index == index)
++            count++;
++    if (!count) goto out;
++
++    for (const struct ifaddrs *i = list; i; i = i->ifa_next)
++    {
++        if (!i->ifa_addr || strcmp(name, i->ifa_name)) continue;
++        if (i->ifa_addr->sa_family != AF_INET
++#if HAVE_IPV6
++            && i->ifa_addr->sa_family != AF_INET6
++#endif
++            ) continue;
++        if (!(i->ifa_flags & IFF_UP) || (i->ifa_flags & (IFF_POINTOPOINT | IFF_LOOPBACK)) || !i->ifa_netmask)
++            goto out;
++
++        mDNSAddr addr, mask;
++        SockAddrTomDNSAddr(i->ifa_addr, &addr, NULL);
++        SockAddrTomDNSAddr(i->ifa_netmask, &mask, NULL);
++        NetworkInterfaceInfo *n;
++        for (n = m->HostInterfaces; n; n = n->next)
++        {
++            const PosixNetworkInterface *intf = (const PosixNetworkInterface *)n;
++            if (intf->index == index && !strcmp(intf->intfName, name) &&
++                intf->addrFlags == i->ifa_addrflags && mDNSSameAddress(&n->ip, &addr) &&
++                mDNSSameAddress(&n->mask, &mask))
++                break;
++        }
++        if (!n) goto out;
++        count--;
++    }
++    same = (count == 0);
++out:
++    freeifaddrs(list);
++    return same;
+ }
+ #endif
+ 
+@@ -1869,7 +1935,6 @@
+     ssize_t readCount;
+     char buff[4096];
+     struct ifa_msghdr       *pRSMsg = (struct ifa_msghdr*) buff;
+-    mDNSu32 result = 0;
+ 
+     (void)m; // Unused
+ 
+@@ -1881,7 +1946,13 @@
+     PrintRoutingSocketMsg(pRSMsg);
+ #endif
+ 
+-    // Process the message
++#ifdef __NetBSD__
++    // The callback only needs a change indication. Interface indices can exceed 31.
++    if (pRSMsg->ifam_type == RTM_NEWADDR || pRSMsg->ifam_type == RTM_CHGADDR)
++        return !InterfaceAddressesUnchanged(m, pRSMsg->ifam_index);
++    return pRSMsg->ifam_type == RTM_DELADDR || pRSMsg->ifam_type == RTM_IFINFO;
++#else
++    mDNSu32 result = 0;
+     if (pRSMsg->ifam_type == RTM_NEWADDR || pRSMsg->ifam_type == RTM_DELADDR ||
+         pRSMsg->ifam_type == RTM_IFINFO)
+     {
+@@ -1892,6 +1963,7 @@
+     }
+ 
+     return result;
++#endif
+ }
+ 
+ #endif // USES_NETLINK
+--- mDNSPosix/mDNSPosix.h.orig
++++ mDNSPosix/mDNSPosix.h
+@@ -40,6 +40,9 @@
+     char *                  intfName;
+     PosixNetworkInterface * aliasIntf;
+     int index;
++#ifdef __NetBSD__
++    unsigned int addrFlags;
++#endif
+     int multicastSocket4;
+ #if HAVE_IPV6
+     int multicastSocket6;

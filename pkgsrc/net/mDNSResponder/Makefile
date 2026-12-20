@@ -2,7 +2,7 @@
 # Origin: EmberBSD (AI-assisted), current Apple source and target tool roles.
 
 .include "../../net/mDNSResponder/Makefile.common"
-PKGREVISION=	9
+PKGREVISION=	10
 
 CATEGORIES=	net
 
@@ -69,7 +69,7 @@ CWRAPPERS_PREPEND.cxx+=	${_RELRO_LDFLAGS}
 .include "../../mk/bsd.prefs.mk"
 
 .if ${OPSYS} == "NetBSD"
-PKGREVISION=	10
+PKGREVISION=	11
 .endif
 # Use the target VARBASE for both the daemon and its clients.
 CFLAGS+=		-DPID_FILE=\"${VARBASE}/run/mdnsd/mdnsd.pid\"

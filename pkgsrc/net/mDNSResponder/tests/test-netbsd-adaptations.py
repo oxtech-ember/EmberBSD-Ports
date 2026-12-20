@@ -100,7 +100,10 @@ enum { mDNSAddrType_None = 0, mDNSAddrType_IPv4 = 4 };
 static domainname DynDNSHostname, DynDNSZone;
 static mDNSAddr probed;
 static int info_logs, error_logs, config_changes, primary_changes;
-static int ParseDNSServers(mDNS *m, const char *p) { (void)m; (void)p; return -1; }
+static int locked;
+#define mDNS_Lock(m) do { assert(!locked); locked = 1; } while (0)
+#define mDNS_Unlock(m) do { assert(locked); locked = 0; } while (0)
+static int ParseDNSServers(mDNS *m, const char *p) { (void)m; (void)p; assert(locked); return -1; }
 static void LogInfo(const char *fmt, ...) { (void)fmt; info_logs++; }
 static void __attribute__((unused)) LogMsg(const char *fmt, ...) { (void)fmt; error_logs++; }
 static void mDNS_SetPrimaryInterfaceInfo(mDNS *m, const mDNSAddr *a, const void *b, const void *c)
@@ -118,6 +121,7 @@ static void mDNS_ConfigChanged(mDNS *m) { (void)m; config_changes++; }
     mDNS context = {0};
     const mDNSu8 expected[4] = {198, 51, 100, 42};
     Reconfigure(&context);
+    assert(!locked);
     assert(probed.type == mDNSAddrType_IPv4);
     assert(memcmp(probed.ip.v4.b, expected, sizeof(expected)) == 0);
     assert(info_logs == 1 && error_logs == 0);

@@ -6,7 +6,7 @@ checked on 2026-10-18. The tag resolves to commit
 `641cdf73ef46e1824895cbc44ad8ac7647da2479`. The official archive SHA256 is
 `f665cf02b5c930f9b70fb39b7567f03dd821997594c56ce399098eaa0372fb15`.
 The [manifest](../sources.tsv) and pkgsrc distinfo pin that archive.
-The exporter checks all nine retained patch checksums before copying the recipe.
+The exporter checks the complete patch inventory before copying the recipe.
 
 The public header still reports API version `16610000` and a 16-byte
 `TXTRecordRef`. These values do not identify the project release. Buildlink
@@ -33,8 +33,7 @@ drives interface records where its interface advertises. Removing the last
 AutoHost service no longer withdraws local-address records when initialization
 requested them. The existing actual-function regression covers both init
 modes, zero and one AutoTarget service, last-service removal and the per-
-interface `Advertise` gate. This is source-policy validation only: the updated
-prepared source and a rebuilt daemon's runtime network behavior remain pending.
+interface `Advertise` gate.
 
 Daemon startup now stops if `F_GETFL` fails. A startup error closes a listening
 socket created by that call and invalidates its saved descriptor. Caller-owned
@@ -48,6 +47,15 @@ platform close remove the event source and close its route socket. The
 actual-function regression simulates an address event during the snapshot and
 checks event retention and cleanup. It does not establish the historical cause
 of a device's cold-start failure.
+
+On NetBSD, address renewal keeps multicast registrations when the interface,
+addresses, masks and address flags still match. The daemon checks the live
+interface list. Link events, removed addresses and uncertain state trigger
+a refresh. DNS configuration reloads use the same core lock as startup.
+
+Routine packet and query details are off by default on NetBSD.
+Use `SIGUSR1` for a state summary and `SIGUSR2` to toggle detailed logging.
+Warnings and errors stay visible. The OS and package use the same source.
 
 The upstream POSIX Makefile assigns `os` from the build host's `uname` result.
 This overrides a recipe environment value. The recipe passes all seven existing
