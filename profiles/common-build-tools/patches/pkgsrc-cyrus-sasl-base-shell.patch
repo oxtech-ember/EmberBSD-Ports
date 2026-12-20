@@ -1,0 +1,27 @@
+$NetBSD$
+
+Give the cyrus user the base shell. The default shell is mksh in the cross
+build. The package has no dependency on mksh, so the +INSTALL script named a
+shell that was not installed.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/security/cyrus-sasl/Makefile
++++ b/security/cyrus-sasl/Makefile
+@@ -1,7 +1,7 @@
+ # $NetBSD: Makefile,v 1.83 2026/06/14 19:25:35 nia Exp $
+ 
+ COMMENT=	Simple Authentication and Security Layer
+-PKGREVISION=	2
++PKGREVISION=	3
+ 
+ .include "Makefile.common"
+ 
+@@ -62,7 +62,7 @@
+ 
+ PKG_GROUPS=		${CYRUS_GROUP}
+ PKG_USERS=		${CYRUS_USER}:${CYRUS_GROUP}
+-PKG_SHELL.${CYRUS_USER}= ${SH}
++PKG_SHELL.${CYRUS_USER}= /bin/sh
+ 
+ MESSAGE_SUBST+=		PLUGINDIR=${PLUGINDIR:Q}
+ 

@@ -1,0 +1,22 @@
+$NetBSD$
+
+Do not suggest the fftw-fortran option for NetBSD x86_64. The packages for
+this target are built without a Fortran compiler and runtime. Other targets keep
+the default. The FFTW package stays as it is in the channel.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/math/fftw/options.mk
++++ b/math/fftw/options.mk
+@@ -6,6 +6,12 @@
+ 
+ .include "../../mk/bsd.prefs.mk"
+ 
++# Fortran bindings need a Fortran compiler and runtime for the target.
++# The NetBSD x86_64 packages are built without them.
++.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
++PKG_SUGGESTED_OPTIONS:=	${PKG_SUGGESTED_OPTIONS:Nfftw-fortran}
++.endif
++
+ .if !empty(PKGSRC_COMPILER:M*gcc*) || !empty(PKGSRC_COMPILER:M*clang*)
+ .  if ${MACHINE_ARCH} == "x86_64"
+ PKG_SUPPORTED_OPTIONS+=	avx
