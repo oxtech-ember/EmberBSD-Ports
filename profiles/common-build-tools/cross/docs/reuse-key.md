@@ -57,10 +57,9 @@ can change its output even if its shared library ABI stays the same.
 
 Cross-bulk tries an installed SDK selection, then the local archive and its
 key. On the first local miss it obtains the signed public package indexes
-once per run. Set `CROSS_BULK_TARGET_CHANNEL=trunk` for trunk target packages;
-the default is `current`. Explicit channel selection needs an SDK whose `fetch` and
-`fetch-reuse` accept `--channel`. This setting applies only to target reuse, not
-native host packages.
+from `current` once per run. Leave `CROSS_BULK_TARGET_CHANNEL` unset or set it
+to `current`. Other values disable signed target reuse and report
+`unsupported-target-channel` in the build summary.
 Set `CROSS_BULK_RELEASE_URL` to a trusted HTTPS mirror or to
 an empty value for offline work. The default is
 `https://emberbsd-pkg.oxteam.me`. Only a matching key can request a signed

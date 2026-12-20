@@ -402,14 +402,13 @@ app_key=${app_key##*/}
 cp "$out/packages/All/app-1.0.tgz" "$out/signed-app.tgz"
 app_sha=$(shasum -a 256 "$out/signed-app.tgz" | cut -d' ' -f1)
 cat > "$out/sdk/scripts/s3-release.py" <<SDK
-import json, shutil, sys
+import json, os, shutil, sys
 args = sys.argv[1:]
 value = lambda name: args[args.index(name) + 1]
-import os
-expected = os.environ.get('CROSS_BULK_TARGET_CHANNEL')
-assert (value('--channel') if '--channel' in args else None) == expected
+open('$out/signed-sdk-called', 'a').close()
+assert '--channel' not in args
 if 'fetch' in args:
-    import os; os.makedirs(value('--output') + '/repo')
+    os.makedirs(value('--output') + '/repo')
     assert '--list-reuse-keys' in args
     print('0' * 64 if os.path.exists('$out/omit-signed') else '$app_key')
 elif value('--reuse-key') != '$app_key':
@@ -421,6 +420,7 @@ else:
 SDK
 rm "$out/packages/All/app-1.0.tgz" "$out/packages/reuse-keys/$app_key" "$out/state/source-inputs/cat_app"
 : > "$out/targets"
+unset CROSS_BULK_TARGET_CHANNEL
 env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
     CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
@@ -439,12 +439,23 @@ grep -qx "$app_key $app_sha" "$out/packages/reuse-by-name/app-1.0" || fail 'prod
 printf 'changed\n' > "$out/packages/All/app-1.0.tgz"
 : > "$out/targets"
 env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
-    CROSS_BULK_TARGET_CHANNEL=trunk CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    CROSS_BULK_TARGET_CHANNEL=current CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
     > "$out/repair.log" 2>&1 || fail "archive recovery failed: $(cat "$out/repair.log")"
 grep -qx 'cat/app signed-current' "$out/state/reuse" || fail 'did not replace a damaged local archive'
 cmp -s "$out/signed-app.tgz" "$out/packages/All/app-1.0.tgz" || fail 'wrong replacement archive'
 ! grep -Fqx 'TARGET package' "$out/targets" || fail 'rebuilt a recoverable package'
+
+# An explicit retired channel skips the signed cache and reports the reason.
+rm "$out/signed-sdk-called"
+printf 'changed\n' > "$out/packages/All/app-1.0.tgz"
+env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
+    CROSS_BULK_TARGET_CHANNEL=trunk CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
+    > "$out/retired-channel.log" 2>&1 || fail "retired channel fallback failed: $(cat "$out/retired-channel.log")"
+[ ! -e "$out/signed-sdk-called" ] || fail 'retired channel contacted the signed cache'
+grep -q '^cat/app: local=.* S3=unsupported-target-channel$' "$out/retired-channel.log" ||
+    fail 'the build did not explain the retired channel cache miss'
 : > "$out/omit-signed"
 
 # A retained pre-change provider list cannot vouch for existing objects.
