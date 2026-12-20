@@ -1,0 +1,27 @@
+libspectre skips the libgs run test in a cross build.
+
+configure compiles a program against the target libgs and runs it on the
+build host. Host and target triplets can match, so configure does not see
+the cross build. The program then finds no libgs and configure stops.
+The recipe already requires ghostscript-agpl 9.24 or later.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/print/libspectre/Makefile
++++ b/print/libspectre/Makefile
+@@ -15,6 +15,16 @@
+ 
+ PKGCONFIG_OVERRIDE+=	libspectre.pc.in
+ 
++.include "../../mk/bsd.prefs.mk"
++
++# The version probe runs a target program. A cross build cannot run it.
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++SUBST_CLASSES+=		cross-gs
++SUBST_STAGE.cross-gs=	pre-configure
++SUBST_FILES.cross-gs=	configure
++SUBST_SED.cross-gs=	-e '/checking for libgs >= /,/have_libgs=yes/s/"$$cross_compiling" = yes/yes = yes/'
++.endif
++
+ BUILDLINK_API_DEPENDS.ghostscript-agpl+=	ghostscript-agpl>=9.24
+ .include "../../print/ghostscript-agpl/buildlink3.mk"
+ .include "../../mk/bsd.pkg.mk"
