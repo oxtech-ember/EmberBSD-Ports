@@ -17,7 +17,7 @@ exporter does not change the fingerprint.
   pkgsrc-export-stage.py fingerprint --sdk-source SDK --git GIT --patch PATCH
   pkgsrc-export-stage.py prepare ROOT --sdk-source SDK --git GIT --patch PATCH
   pkgsrc-export-stage.py retire CURRENT PREVIOUS
-  pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH
+  pkgsrc-export-stage.py prune ROOT --sdk-source SDK --git GIT --patch PATCH [--dry-run]
   pkgsrc-export-stage.py hold-fd FD
 
 prepare prints the stage directory ROOT/FINGERPRINT. It creates the stage in
@@ -38,7 +38,8 @@ It keeps a busy stage and accepts an already removed stage on retry.
 prune removes every stage except the current fingerprint, and partial exports
 of ended processes, but only a stage whose lock it can take exclusively at
 once; a stage in use stays. It prints the removed and busy stages and the
-bytes freed.
+bytes freed. With --dry-run, it reports current, eligible, and active stages
+with allocated-size estimates without creating lock files or removing data.
 """
 import argparse
 import fcntl
@@ -334,37 +335,71 @@ def _alive(pid):
     return True
 
 
-def prune(root_directory, git, patch, root=PORTS):
+def prune(root_directory, git, patch, root=PORTS, *, dry_run=False):
     """Keep only the current stage; skip any stage that a reader holds."""
     stages = Path(root_directory)
     if not stages.is_absolute() or not stages.is_dir():
         raise ValueError('pkgsrc export stage root must be an absolute directory')
     current = fingerprint(fingerprint_inputs(git, patch, root))
-    open_lock = _selector(root).open_stage_lock
+    current_path = stages / current
+    eligible, active = [], []
+    open_lock = None if dry_run else _selector(root).open_stage_lock
     removed, busy, freed = [], [], 0
     for entry in sorted(stages.iterdir()):
         name = entry.name
         if FINGERPRINT.fullmatch(name):
             if name == current:
                 continue
-            key, path = name, entry
+            key, path, reason = name, entry, 'non-current fingerprinted stage'
         elif name.startswith('.partial-') or name.startswith('.prune-'):
             key, _, pid = name.split('-', 1)[1].rpartition('-')
-            if not FINGERPRINT.fullmatch(key) or not pid.isdigit() or _alive(int(pid)):
+            if not FINGERPRINT.fullmatch(key) or not pid.isdigit():
                 continue
-            path = entry
+            if _alive(int(pid)):
+                if dry_run:
+                    active.append(dict(stage=name, reason=f'producer process {pid} is alive'))
+                continue
+            path, reason = entry, 'partial stage from an ended process'
         elif name.startswith('.lock-') and FINGERPRINT.fullmatch(name[6:]):
             key, path = name[6:], stages / name[6:]
             if key == current or os.path.lexists(path):
                 continue
+            reason = 'orphan lock file'
         else:
             continue
-        result = _remove_unheld(stages, key, path, open_lock)
-        if result is None:
-            busy.append(name)
-        else:
-            removed.append(name)
-            freed += result[1]
+        if not dry_run:
+            result = _remove_unheld(stages, key, path, open_lock)
+            if result is None:
+                busy.append(name)
+            else:
+                removed.append(name)
+                freed += result[1]
+            continue
+        lock_path = stages / f'.lock-{key}'
+        try:
+            descriptor = os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except FileNotFoundError:
+            descriptor = None
+            size = _size(path) if path.is_dir() and not path.is_symlink() else 0
+        if descriptor is not None:
+            try:
+                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    active.append(dict(stage=name, reason='lock path is not a regular file'))
+                    continue
+                try:
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    active.append(dict(stage=name, reason='a reader or writer holds the stage lock'))
+                    continue
+                size = _size(path) if path.is_dir() and not path.is_symlink() else 0
+            finally:
+                os.close(descriptor)
+        eligible.append(dict(stage=name, reason=reason, estimated_bytes=size))
+    if dry_run:
+        current_size = _size(current_path) if current_path.is_dir() and not current_path.is_symlink() else 0
+        return dict(dry_run=True, current=dict(stage=current, estimated_bytes=current_size),
+                    eligible=eligible, active=active,
+                    estimated_freed_bytes=sum(item['estimated_bytes'] for item in eligible))
     return {'current': current, 'removed': removed, 'busy': busy, 'freed_bytes': freed}
 
 
@@ -385,6 +420,9 @@ def main(argv=None):
     retire_command.add_argument('previous', help='absolute sibling stage to retire')
     for name in ('fingerprint', 'prepare', 'prune'):
         command = commands.add_parser(name)
+        if name == 'prune':
+            command.add_argument('--dry-run', action='store_true',
+                                 help='report removable and active stages without changing ROOT')
         if name in ('prepare', 'prune'):
             command.add_argument('root', help='absolute directory holding the stages')
         command.add_argument('--sdk-source', required=True, help='absolute SDK source')
@@ -403,7 +441,7 @@ def main(argv=None):
             inputs = fingerprint_inputs(args.git, args.patch)
             result = {'fingerprint': fingerprint(inputs), 'inputs': inputs}
         elif args.command == 'prune':
-            result = prune(args.root, args.git, args.patch)
+            result = prune(args.root, args.git, args.patch, dry_run=args.dry_run)
         else:
             directory, reused = prepare(args.root, args.git, args.patch, args.sdk_source)
             result = {'directory': str(directory), 'fingerprint': directory.name, 'reused': reused}

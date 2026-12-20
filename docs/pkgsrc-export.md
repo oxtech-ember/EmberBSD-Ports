@@ -57,11 +57,13 @@ Build objects, distfiles, package archives, package databases and installed
 prefixes live outside the export. A reader holds the stage's shared lock while
 using it. A writer can retire an old stage only after its consumers switch and
 the lock is free. Use `retire` for one old stage or `prune` to remove inactive
-stages. Both commands validate the stage receipt and report busy paths.
+stages. Both commands validate the stage receipt and report busy paths. `prune --dry-run` lists the current stage, estimated removable stages and active readers without creating lock files or changing the export root. Its size estimate is advisory; `prune` repeats the lock check before removal.
 
 ```sh
 python3 scripts/pkgsrc-export-stage.py retire CURRENT PREVIOUS
 python3 scripts/pkgsrc-export-stage.py prune ROOT \
+    --sdk-source SDK --git GIT --patch PATCH
+python3 scripts/pkgsrc-export-stage.py prune ROOT --dry-run \
     --sdk-source SDK --git GIT --patch PATCH
 ```
 

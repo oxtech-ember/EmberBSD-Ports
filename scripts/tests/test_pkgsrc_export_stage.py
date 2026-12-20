@@ -179,6 +179,37 @@ class ExportStageInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'new-source.c'):
             stage.fingerprint_inputs(git, str(tool), self.root)
 
+    def test_prune_dry_run_reports_candidates_and_busy_without_writing(self):
+        stages = (self.root.parent / 'stages').resolve()
+        stages.mkdir()
+        current = 'a' * 64
+        old = 'b' * 64
+        busy = 'c' * 64
+        (stages / current).mkdir()
+        (stages / current / 'data').write_bytes(b'current')
+        (stages / old).mkdir()
+        (stages / old / 'data').write_bytes(b'old-stage')
+        (stages / busy).mkdir()
+        (stages / busy / 'data').write_bytes(b'busy-stage')
+        lock = os.open(stages / f'.lock-{busy}', os.O_RDWR | os.O_CREAT, 0o600)
+        import fcntl
+        fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        before = sorted(path.name for path in stages.iterdir())
+        try:
+            with mock.patch.object(stage, 'fingerprint_inputs', return_value={}), \
+                 mock.patch.object(stage, 'fingerprint', return_value=current):
+                result = stage.prune(stages, '/git', '/patch', self.root, dry_run=True)
+            self.assertEqual(result['current']['stage'], current)
+            self.assertEqual([item['stage'] for item in result['eligible']], [old])
+            self.assertEqual(result['eligible'][0]['reason'], 'non-current fingerprinted stage')
+            self.assertEqual([item['stage'] for item in result['active']], [busy])
+            self.assertEqual(result['active'][0]['reason'], 'a reader or writer holds the stage lock')
+            self.assertEqual(result['eligible'][0]['estimated_bytes'], (stages / old / 'data').stat().st_blocks * 512)
+            self.assertEqual(sorted(path.name for path in stages.iterdir()), before)
+            self.assertTrue((stages / old / 'data').is_file())
+        finally:
+            os.close(lock)
+
 
 if __name__ == '__main__':
     unittest.main()
