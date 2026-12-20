@@ -36,7 +36,7 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 +# The tools run on the build host. mkromfs lists fonts with fontconfig, so the
 +# tools need the native fontconfig. They need no other target library.
 +TOOL_DEPENDS+=		fontconfig-[0-9]*:../../fonts/fontconfig
-+MAKE_FLAGS+=		AUXEXTRALIBS=${:U-lm -lz -lfontconfig:Q}
++MAKE_FLAGS+=		AUXEXTRALIBS=${:U-L${TOOLBASE}/lib -Wl,-R${TOOLBASE}/lib -lm -lz -lfontconfig:Q}
 +# Autoconf selects the target query by its host triplet.
 +TOOLS_ALIASES.pkg-config+=	${MACHINE_GNU_PLATFORM}-pkg-config
 +.endif
