@@ -1,0 +1,15 @@
+ffmpegthumbs uses FFmpeg 9, as the other KDE multimedia packages do.
+
+The FFmpeg 8 and FFmpeg 9 packages conflict. One sysroot cannot hold both.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/multimedia/ffmpegthumbs/Makefile
++++ b/multimedia/ffmpegthumbs/Makefile
+@@ -13,6 +13,6 @@
+ 
+ .include "../../audio/taglib/buildlink3.mk"
+ .include "../../devel/kf6-kio/buildlink3.mk"
+-.include "../../multimedia/ffmpeg8/buildlink3.mk"
++.include "../../multimedia/ffmpeg9/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../mk/bsd.pkg.mk"
