@@ -11,9 +11,42 @@ import shutil
 import sys
 from types import SimpleNamespace
 
+from emberbsd_sdk.errors import SDKError
+
 
 PROFILES = {'builtins': ['builtins'], 'bootstrap': ['builtins', 'libunwind-static'],
             'full': ['builtins', 'libunwind', 'libcxxabi', 'libcxx']}
+
+
+def header_trace_environment(environment, work, phase, *, resume):
+    """Create an isolated Clang header trace environment for a fresh phase."""
+    output = Path(work) / 'clang-headers.json'
+    trace = Path(work) / ('clang-headers-' + phase + '.trace')
+    if resume:
+        # A resumed build cannot claim a complete trace. Remove stale metadata
+        # from an interrupted fresh build so callers cannot mistake it for this run.
+        for path in (output, trace):
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                pass
+        return environment, None
+    if os.path.lexists(output) or os.path.lexists(trace):
+        raise SDKError('fresh LLVM runtime work already contains header trace output')
+    traced = dict(environment)
+    traced['CC_PRINT_HEADERS'] = '1'
+    traced['CC_PRINT_HEADERS_FILE'] = str(trace)
+    return traced, trace
+
+
+def save_header_trace(owner, trace, work, sysroot):
+    """Publish a complete, sorted sysroot header list after all checks pass."""
+    from emberbsd_sdk import llvm_stage_inputs
+    headers = llvm_stage_inputs.traced_headers(str(trace), str(sysroot))
+    if not headers:
+        return False
+    owner.jsonio.write_json(str(Path(work) / 'clang-headers.json'), headers)
+    return True
 
 
 def base_inputs(owner, root, os_source, git, full):
@@ -347,20 +380,29 @@ def build(owner, args):
     environment.update(HOME=str(work / 'home'), TMPDIR=str(work / 'tmp'),
                        CONFIG_SHELL=native.tool('sh'), SHELL=native.tool('sh'),
                        PYTHONDONTWRITEBYTECODE='1')
+    trace_environment, trace_path = header_trace_environment(
+        environment, work, args.phase, resume=resume) if args.phase in ('bootstrap', 'full') else (environment, None)
     phases = ['full'] if args.phase == 'full' else ['builtins'] + (['bootstrap'] if args.phase == 'bootstrap' else [])
-    for phase in phases:
-        build_dir = work / phase
-        command = cmake_arguments(source, build_dir, stage, base, native, compiler, definition, prepared['llvm_version'], phase)
-        if resume and (build_dir / 'CMakeCache.txt').exists():
-            check_cmake_cache(owner, build_dir, command)
-        execute(owner, command, work, environment, work / (phase + '.log'))
-        execute(owner, [native.tool('cmake'), '--build', str(build_dir), '--parallel', str(args.jobs)] +
-                (['--target', 'builtins'] if phase == 'builtins' else []),
-                work, environment, work / (phase + '.log'))
-        install = [native.tool('cmake'), '--build', str(build_dir), '--target', 'install-builtins'] if phase == 'builtins' else [native.tool('cmake'), '--install', str(build_dir)]
-        execute(owner, install, work,
-                dict(environment, DESTDIR=str(stage)), work / (phase + '.log'))
-    return finalize(owner, args, prepared, selected, environment)
+    try:
+        for phase in phases:
+            build_dir = work / phase
+            command = cmake_arguments(source, build_dir, stage, base, native, compiler, definition, prepared['llvm_version'], phase)
+            if resume and (build_dir / 'CMakeCache.txt').exists():
+                check_cmake_cache(owner, build_dir, command)
+            execute(owner, command, work, trace_environment, work / (phase + '.log'))
+            execute(owner, [native.tool('cmake'), '--build', str(build_dir), '--parallel', str(args.jobs)] +
+                    (['--target', 'builtins'] if phase == 'builtins' else []),
+                    work, trace_environment, work / (phase + '.log'))
+            install = [native.tool('cmake'), '--build', str(build_dir), '--target', 'install-builtins'] if phase == 'builtins' else [native.tool('cmake'), '--install', str(build_dir)]
+            execute(owner, install, work,
+                    dict(trace_environment, DESTDIR=str(stage)), work / (phase + '.log'))
+        result = finalize(owner, args, prepared, selected, trace_environment)
+        if trace_path is not None:
+            save_header_trace(owner, trace_path, work, base)
+        return result
+    finally:
+        if trace_path is not None:
+            trace_path.unlink(missing_ok=True)
 
 
 def finalize(owner, args, prepared, selected, environment):

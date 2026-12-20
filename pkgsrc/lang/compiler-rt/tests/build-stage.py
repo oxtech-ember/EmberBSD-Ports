@@ -67,6 +67,51 @@ class BuildStage(unittest.TestCase):
             work=self.work, stage=self.stage, native=self.native, environment={'PATH':'/native/bin'},
             compiler=self.compiler, recipe=self.recipe, context=self.context, bootstrap=None, bootstrap_root=None)
 
+    def test_header_trace_environment_is_scoped_and_phase_specific(self):
+        self.work.mkdir()
+        for phase in ('bootstrap', 'full'):
+            traced, path = producer.header_trace_environment({'PATH': '/native/bin'}, self.work, phase,
+                resume=False)
+            self.assertEqual(traced['CC_PRINT_HEADERS'], '1')
+            self.assertEqual(traced['CC_PRINT_HEADERS_FILE'], str(self.work / ('clang-headers-' + phase + '.trace')))
+            self.assertEqual(path, self.work / ('clang-headers-' + phase + '.trace'))
+            self.assertEqual({'PATH': '/native/bin'}, {'PATH': traced['PATH']})
+            self.assertFalse(path.exists())
+            path.write_text('stale')
+            with self.assertRaisesRegex(SDKError, 'already contains header trace output'):
+                producer.header_trace_environment({'PATH': '/native/bin'}, self.work, phase, resume=False)
+            path.unlink()
+
+    def test_resume_removes_incomplete_header_trace_without_enabling_it(self):
+        self.work.mkdir(exist_ok=True)
+        output = self.work / 'clang-headers.json'
+        trace = self.work / 'clang-headers-bootstrap.trace'
+        output.write_text('["usr/include/stale.h"]\n')
+        trace.write_text('/old/base/usr/include/stale.h\n')
+        environment, path = producer.header_trace_environment({'PATH': '/native/bin'}, self.work,
+            'bootstrap', resume=True)
+        self.assertEqual(environment, {'PATH': '/native/bin'})
+        self.assertIsNone(path)
+        self.assertFalse(output.exists())
+        self.assertFalse(trace.exists())
+
+    def test_header_trace_writes_only_a_complete_nonempty_sdk_result(self):
+        base = self.root / 'base'
+        header = base / 'usr/include/trace-fixture.h'
+        header.parent.mkdir(parents=True)
+        header.write_text('/* trace fixture */\n')
+        trace = self.work / 'clang-headers-full.trace'
+        self.work.mkdir()
+        trace.write_text(str(header) + '\n')
+        self.assertTrue(producer.save_header_trace(owner, trace, self.work, base))
+        self.assertEqual(json.loads((self.work / 'clang-headers.json').read_text()),
+            ['usr/include/trace-fixture.h'])
+
+        (self.work / 'clang-headers.json').unlink()
+        trace.write_text('')
+        self.assertFalse(producer.save_header_trace(owner, trace, self.work, base))
+        self.assertFalse((self.work / 'clang-headers.json').exists())
+
     def run_build(self, *, machine=183, changed_base=False, fail=False, extra=False, changed_compiler=False, empty_archive=False, changed_source=False, source_import=False):
         def runner(owner, command, work, environment, log):
             if source_import:
