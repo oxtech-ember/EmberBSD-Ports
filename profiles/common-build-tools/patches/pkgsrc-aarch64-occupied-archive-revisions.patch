@@ -72,7 +72,7 @@
  .include "../../mk/bsd.pkg.mk"
 --- a/print/ghostscript-agpl/Makefile
 +++ b/print/ghostscript-agpl/Makefile
-@@ -140,4 +140,9 @@
+@@ -145,4 +145,9 @@
  .include "../../print/ijs/buildlink3.mk"
  .include "../../print/libpaper/buildlink3.mk"
  .include "../../mk/jpeg.buildlink3.mk"

@@ -3,6 +3,8 @@ $NetBSD$
 Use the shared X11, Brotli and IJS providers. Select the build compiler,
 CUPS metadata and pkg-config for their respective cross-build roles.
 The configure fallback compares the complete FreeType version.
+Build tools link libm, zlib and the native fontconfig: target libraries need
+not exist on the build host.
 Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 
 --- a/print/ghostscript-agpl/Makefile
@@ -23,20 +25,25 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
  CONFIGURE_ARGS+=	--without-tesseract
  CONFIGURE_ENV+=		LPLIBDIR=${PREFIX}/lib
  CONFIGURE_ENV.HPUX+=	ac_cv_func_fopen64=no
-@@ -53,6 +55,12 @@
+@@ -53,6 +55,17 @@
  
  .include "../../mk/bsd.prefs.mk"
  .include "../../mk/compiler.mk"
 +
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 +CONFIGURE_ENV+=		CCAUX=${NATIVE_CC:Q}
++# Configure gives the build tools the target libraries when both triplets match.
++# The tools run on the build host. mkromfs lists fonts with fontconfig, so the
++# tools need the native fontconfig. They need no other target library.
++TOOL_DEPENDS+=		fontconfig-[0-9]*:../../fonts/fontconfig
++MAKE_FLAGS+=		AUXEXTRALIBS=${:U-lm -lz -lfontconfig:Q}
 +# Autoconf selects the target query by its host triplet.
 +TOOLS_ALIASES.pkg-config+=	${MACHINE_GNU_PLATFORM}-pkg-config
 +.endif
  
  .if defined(PAPERSIZE) && ${PAPERSIZE} == "A4"
  BUILD_DEFS+=		PAPERSIZE
-@@ -96,7 +104,9 @@
+@@ -96,7 +109,9 @@
  post-extract:
  	${MKDIR} ${WRKSRC}/bin
  	${MKDIR} ${WRKSRC}/obj
@@ -46,7 +53,7 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
  	${RM} -rf ${WRKSRC}/jbig2dec
  	${RM} -rf ${WRKSRC}/jpeg
  	${RM} -rf ${WRKSRC}/lcms2
-@@ -116,6 +126,8 @@
+@@ -116,6 +131,8 @@
  	${LN} -sf gsc ${DESTDIR}${PREFIX}/bin/gs
  	${RM} -f  ${DESTDIR}${PREFIX}/share/ghostscript/${PKGVERSION_NOREV}/Resource/Init/gs_ttf.ps.orig
  
@@ -55,7 +62,7 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
  .include "../../devel/libidn/buildlink3.mk"
  .include "../../devel/zlib/buildlink3.mk"
  .include "../../graphics/freetype2/buildlink3.mk"
-@@ -125,6 +137,7 @@
+@@ -125,6 +142,7 @@
  .include "../../graphics/openjpeg/buildlink3.mk"
  .include "../../graphics/png/buildlink3.mk"
  .include "../../graphics/tiff/buildlink3.mk"
