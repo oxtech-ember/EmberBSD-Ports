@@ -32,6 +32,9 @@ PKGCONFIG_OVERRIDE+=		output/meson-private/wayland-scanner.pc
 WAYLAND_DEVEL_REVISION=	4
 .if ${OPSYS} == "NetBSD"
 WAYLAND_RUNTIME_REVISION=	3	# Updated libffi shared-library requirement.
+.  if ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+WAYLAND_RUNTIME_REVISION=	6	# Native full package retains the license file.
+.  endif
 .endif
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
 # Reissue: the earlier amd64 names are in a released record.
@@ -70,7 +73,10 @@ PKG_FAIL_REASON+= "The separate wayland SDK requires a NetBSD cross build; nativ
 .endif
 .endif
 
-PLIST_VARS+=	runtime_split
+PLIST_VARS+=	runtime_split native_license
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PLIST.native_license=	yes
+.endif
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
 .if ${MACHINE_ARCH} != "aarch64" && ${MACHINE_ARCH} != "x86_64"
 PKG_FAIL_REASON+= "The wayland runtime/SDK split requires the common aarch64 or amd64 cross target"
@@ -131,6 +137,12 @@ CPPFLAGS+=	-I${BUILDLINK_PREFIX.libepoll-shim}/include/libepoll-shim
 .include "../../textproc/expat/buildlink3.mk"
 .include "../../textproc/libxml2/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
+
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+post-install:
+	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/wayland
+	${INSTALL_DATA} ${WRKSRC}/COPYING ${DESTDIR}${PREFIX}/share/licenses/wayland/COPYING
+.endif
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
 # Each ordinary recipe stages the complete, unchanged upstream installation.
