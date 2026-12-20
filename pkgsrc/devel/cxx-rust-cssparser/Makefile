@@ -2,10 +2,10 @@
 
 DISTNAME=	cxx-rust-cssparser-1.1.0
 .include "../../mk/bsd.prefs.mk"
-PKGREVISION=	4
+PKGREVISION=	5
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
     (!empty(EMBER_LLVM_CXX_STAGE:U) || !empty(EMBER_LLVM_CXX_SYSROOT:U))
-PKGREVISION=	5
+PKGREVISION=	6
 .endif
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=KDE/}
@@ -73,11 +73,11 @@ ember-css-build-bridge: ember-cargo-configure ember-css-check-cross
 .include "../../mk/pthread.buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	6	# Require the libc SONAME on AArch64.
+PKGREVISION=	7	# Require the libc SONAME on AArch64.
 .endif
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	5	# Record the base libc SONAME.
+PKGREVISION=	6	# Record the base libc SONAME.
 .endif
 
 .include "../../mk/bsd.pkg.mk"

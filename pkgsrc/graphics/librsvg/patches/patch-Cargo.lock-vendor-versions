@@ -1,0 +1,76 @@
+$NetBSD$
+
+Align the offline lockfile with the shared cssparser, nalgebra, simba and num-rational patches.
+Origin: EmberBSD (AI-assisted).
+
+--- Cargo.lock.orig
++++ Cargo.lock
+@@ -110,12 +110,9 @@
+ 
+ [[package]]
+ name = "approx"
+-version = "0.5.1"
++version = "0.7.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cab112f0a86d568ea0e627cc1d6be74a1e9cd55214684db5561995f6dad897c6"
+-dependencies = [
+- "num-traits",
+-]
++checksum = "b26ef1abb587d09002f7f3167b3fffc877cbcbb4639fb6c1a701579b4510757a"
+ 
+ [[package]]
+ name = "arbitrary"
+@@ -742,9 +739,9 @@
+ 
+ [[package]]
+ name = "dtoa-short"
+-version = "0.3.5"
++version = "0.4.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87"
++checksum = "8734e50d5a9ec306710fed0e239194674b4e3dd71bff6230fa9cb0d219103fe5"
+ dependencies = [
+  "dtoa",
+ ]
+@@ -1074,9 +1071,9 @@
+ 
+ [[package]]
+ name = "glam"
+-version = "0.33.12"
++version = "0.34.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4"
++checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
+ 
+ [[package]]
+ name = "glib"
+@@ -1751,7 +1748,7 @@
+  "glam 0.30.10",
+  "glam 0.31.1",
+  "glam 0.32.1",
+- "glam 0.33.12",
++ "glam 0.34.3",
+  "matrixmultiply",
+  "nalgebra-macros",
+  "num-complex",
+@@ -1795,9 +1792,9 @@
+ 
+ [[package]]
+ name = "num-bigint"
+-version = "0.4.8"
++version = "0.5.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
++checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
+ dependencies = [
+  "num-integer",
+  "num-traits",
+@@ -3267,7 +3264,7 @@
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn 2.0.119",
++ "syn 3.0.10",
+ ]
+ 
+ [[package]]
