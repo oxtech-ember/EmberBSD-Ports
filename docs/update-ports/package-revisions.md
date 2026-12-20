@@ -31,6 +31,23 @@ versions from literal recipe includes, compares dependency floors in pkgsrc
 version order and checks included `buildlink3.mk` ABI floors. It cannot infer
 versions generated only during a build. Review any such package explicitly.
 
+## Rebuild on an older base system
+
+All packages of one repository ABI must run on its oldest supported release.
+A package that was built on a newer system can need functions that the older
+base does not have. Build it again on the older base and raise its revision, so
+that clients do not reuse the old archive. The recipe does not change, so mark
+the revision line.
+
+```make
+PKGREVISION=	2 # base: EmberBSD 11.1
+```
+
+The check accepts this bump only when the marker is on the line that raises or
+adds the revision. The marker has this exact form: one `#`, `base: EmberBSD`
+and a release number. Scope the revision to the build and architecture that had
+the defect. Do not use the marker for other changes.
+
 Use `scripts/compare-built-providers.py` when provider ABI evidence is needed.
 For a failed build with unchanged package inputs, use the narrowest supported
 work-directory recovery instead of changing `PKGREVISION`.

@@ -150,6 +150,6 @@ PREFER.iconv=	pkgsrc
 # run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
 .if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
     ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	10
+PKGREVISION=	10 # base: EmberBSD 11.1
 .endif
 .include "../../mk/bsd.pkg.mk"

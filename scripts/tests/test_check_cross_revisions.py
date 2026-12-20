@@ -318,6 +318,49 @@ class CrossRevisionTest(unittest.TestCase):
         self.assertEqual(status, 1, out)
         self.assertIn('x11/other/Makefile', out)
 
+    def test_base_marker(self):
+        makefile = 'DISTNAME= libfoo-1.0\nPKGREVISION=\t1\n'
+        def since(new, initial=makefile):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / 'pkgsrc/devel/libfoo/Makefile'
+                path.parent.mkdir(parents=True)
+                path.write_text(initial)
+                git = ['git', '-C', tmp, '-c', 'user.name=t', '-c', 'user.email=t@t']
+                subprocess.run(git + ['init', '-q'], check=True)
+                subprocess.run(git + ['add', '-f', '--', 'pkgsrc'], check=True)
+                subprocess.run(git + ['commit', '-q', '-m', 'base'], check=True)
+                path.write_text(new)
+                os.utime(path, (1000000000, 1000000000))
+                result = subprocess.run([sys.executable, str(SCRIPT), str(path.parents[2]), '--base', 'HEAD'],
+                                        capture_output=True, text=True)
+                return result.returncode, result.stdout
+
+        head = 'DISTNAME= libfoo-1.0\n'
+        marked = head + 'PKGREVISION=\t2 # base: EmberBSD 11.1\n'
+        self.assertEqual(since(marked), (0, ''))
+        # A new revision line and a conditional one are accepted the same way.
+        self.assertEqual(since(marked, initial=head), (0, ''))
+        conditional = head + '.if ${MACHINE_ARCH} == "x86_64"\nPKGREVISION=\t2 # base: EmberBSD 11.1\n.endif\n'
+        self.assertEqual(since(conditional, initial=head), (0, ''))
+        for label, new in (
+                ('no marker', head + 'PKGREVISION=\t2\n'),
+                ('marker on another line', head + '# base: EmberBSD 11.1\nPKGREVISION=\t2\n'),
+                ('no release', head + 'PKGREVISION=\t2 # base: EmberBSD\n'),
+                ('other system', head + 'PKGREVISION=\t2 # base: NetBSD 11.1\n'),
+                ('other case', head + 'PKGREVISION=\t2 # Base: EmberBSD 11.1\n'),
+                ('extra words', head + 'PKGREVISION=\t2 # base: EmberBSD 11.1 rebuild\n'),
+                ('no space', head + 'PKGREVISION=\t2# base: EmberBSD 11.1\n'),
+                ('conditional assignment', head + 'PKGREVISION?=\t2 # base: EmberBSD 11.1\n'),
+                ('second unmarked bump', marked + '.if ${OPSYS} == "NetBSD"\nPKGREVISION=\t3\n.endif\n'),
+        ):
+            with self.subTest(label=label):
+                status, out = since(new)
+                self.assertEqual(status, 1, out)
+                self.assertIn('is a bookkeeping bump', out)
+        # A marker on an unchanged revision does not cover another bump.
+        status, out = since(head + 'PKGREVISION=\t1 # base: EmberBSD 11.1\nPKGREVISION=\t2\n')
+        self.assertEqual(status, 1, out)
+
     def test_ports_tree(self):
         tree = SCRIPTS.parent / 'pkgsrc'
         result = subprocess.run([sys.executable, str(SCRIPT), str(tree)],

@@ -34,6 +34,11 @@ buildlink3.mk that the package includes directly or through literal
 recipe includes. This covers a provider whose SONAME changed (see
 scripts/compare-built-providers.py). Comments, blank lines, *.md, README
 files and tests/ are not package changes.
+
+One bump needs no recipe change: a rebuild on an older base system. Its line
+must end with the exact marker "# base: EmberBSD N.N", for example
+    PKGREVISION=	2 # base: EmberBSD 11.1
+The marker covers only a revision that the same line raises or adds.
 """
 import argparse
 import functools
@@ -54,6 +59,7 @@ INC_RE = re.compile(r'^\.\s*include\s+"([^"$]+)"')
 COND_RE = re.compile(r'^\.\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$')
 PATTERN_RE = re.compile(r'^([A-Za-z0-9_.+-]+?)(>=|>|-)([0-9][^:{}<>\[\]*?]*?)(?:nb(\d+))?$')
 CROSS = 'USE_CROSS_COMPILE'
+BASE_MARK_RE = re.compile(r'PKGREVISION=[ \t]*[0-9]+[ \t]+# base: EmberBSD [0-9]+\.[0-9]+')
 
 
 @functools.lru_cache(maxsize=None)
@@ -352,6 +358,12 @@ def _statements(text):
     return [line for _, line in _logical(text) if line]
 
 
+def _base_marks(text):
+    """One flag for each statement: its line raises a revision for an older base."""
+    raw = text.split('\n')
+    return [BASE_MARK_RE.fullmatch(raw[number - 1]) is not None for number, line in _logical(text) if line]
+
+
 def _logical(text):
     lines, buf, start = [], '', 0
     for number, line in enumerate(text.split('\n'), 1):
@@ -557,15 +569,18 @@ def bookkeeping(tree, base):
         if _ignored(rel):
             continue
         old_lines, new_lines = _statements(old), _statements(new)
-        removed, added = [], []
+        new_marks = _base_marks(new)
+        removed, added, marks = [], [], []
         for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes():
             if tag != 'equal':
                 removed += old_lines[i1:i2]
                 added += new_lines[j1:j2]
+                marks += new_marks[j1:j2]
         old_rev = [m.group(1) for m in map(REV_RE.match, removed) if m]
-        new_rev = [m.group(1) for m in map(REV_RE.match, added) if m]
-        bumps = [value for i, value in enumerate(new_rev)
-                 if i >= len(old_rev) or not (value.isdigit() and old_rev[i].isdigit()) or int(value) > int(old_rev[i])]
+        new_rev = [(m.group(1), mark) for m, mark in zip(map(REV_RE.match, added), marks) if m]
+        bumps = [value for i, (value, mark) in enumerate(new_rev)
+                 if not mark and (i >= len(old_rev) or not (value.isdigit() and old_rev[i].isdigit()) or
+                                  int(value) > int(old_rev[i]))]
         if not bumps:
             continue
         directory = rel.rsplit('/', 1)[0]
