@@ -38,8 +38,9 @@ def main():
 
     # Stop at the configure command; the source content is not needed.
     llvm_host.log_run = record
-    llvm_host.extract_source = lambda *unused, **kwargs: None
+    llvm_host.extract_source = lambda archive, tree, components: tree.mkdir()
     with tempfile.TemporaryDirectory() as temp:
+        os.environ['EMBERBSD_CACHE_ROOT'] = temp
         os.environ['EMBER_HOST_SYSROOT'] = temp
         try:
             llvm_host.native('clang', [args.archive, prefix, temp + '/work',

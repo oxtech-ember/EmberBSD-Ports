@@ -22,6 +22,10 @@ export EMBER_HOST_SYSROOT=/absolute/MacOSX.sdk
     /absolute/new-clang-host-work "$EMBERBSD_HOST_PREFIX/bin/cmake" "$EMBERBSD_HOST_PREFIX/bin/ninja"
 ```
 
+The SDK extracts the selected components once per archive SHA256 and component list.
+Each new work directory reads the same prepared sources from the SDK cache.
+The LLVM and Clang commands keep separate component lists and build directories.
+
 The script verifies the source SHA256 and native LLVM version, and records
 inputs and output hashes. Reusing native LLVM avoids building another LLVM
 library stack. Disabling tests in this generator-only build does not change

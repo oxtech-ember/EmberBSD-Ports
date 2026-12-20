@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
 """Policy shared by the native LLVM/Clang generator commands."""
+import hashlib
 import os
 import platform
 from pathlib import Path
@@ -129,9 +130,18 @@ def native(kind, arguments):
     os.symlink(toolset.tool('sh'), work + '/tools/bin/sh')
     env['PATH'] = work + '/tools/bin' + os.pathsep + toolset.path
     env['CC_FOR_BUILD'] = toolset.tool('cc')
-    os.mkdir(work + '/source')
-    extract_source(archive, work + '/source', ['llvm', 'cmake', 'third-party', 'libc'] if kind == 'llvm' else ['clang', 'cmake'])
-    command = [cmake, '-S', work + '/source/' + SOURCE + '/' + kind, '-B', work + '/native', '-G', 'Ninja',
+    from emberbsd_sdk.profile_build import prepare_shared_source
+    components = ['llvm', 'cmake', 'third-party', 'libc'] if kind == 'llvm' else ['clang', 'cmake']
+    # Bump the format only if extraction changes the source contents.
+    identity = '\n'.join(['llvm-host-v1', SOURCE_SHA, *components])
+    key = hashlib.sha256(identity.encode()).hexdigest()
+
+    def extract(tree):
+        extract_source(archive, tree, components)
+        write_json(tree / 'llvm-source.json', dict(sha256=SOURCE_SHA, components=components))
+
+    tree = prepare_shared_source(prefix, 'EMBER_LLVM_HOST_SOURCE', key, extract)
+    command = [cmake, '-S', str(tree / SOURCE / kind), '-B', work + '/native', '-G', 'Ninja',
         '-DCMAKE_C_COMPILER=' + tools[3], '-DCMAKE_CXX_COMPILER=' + tools[4], '-DCMAKE_BUILD_TYPE=Release',
         '-DCMAKE_MAKE_PROGRAM=' + ninja, '-DPython3_EXECUTABLE=' + host_python]
     if sysroot:
