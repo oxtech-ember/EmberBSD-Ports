@@ -44,34 +44,45 @@ was synchronised; this is not a timing measurement.
 
 ## AArch64 Clang cross package
 
-Built on 27 October 2026 on macOS arm64 with the common cross profile, the
-native Clang/LLVM 23.1.4 Ports prefix and an SDK sysroot from EmberBSD
-`b36583d38bf`.
+Build `net/ptpd` against the base libraries of the target OS. On EmberBSD
+11.2, `ptpd-2.3.1nb3` needs `libpcap.so.13`, `libm.so.0` and `libc.so.12`.
+Check both the package `REQUIRES` entries and the ELF `DT_NEEDED` entries.
+The package has no runtime dependency on another port.
 
-| Result | Value |
-| --- | --- |
-| Package | `ptpd-2.3.1nb1.tgz`, 9 files, SHA256 `9117c799ca18fe92120c6141ffbeec6fcf98c0017ff24a379cee33c1104235d1` |
-| Program | `sbin/ptpd2`: AArch64 PIE, interpreter `/libexec/ld.elf_so`; needs `libpcap.so.10`, `libm.so.0` and `libc.so.12` |
-| Compiler diagnostics | 20 Clang warnings, none treated as errors |
+Use a clean dynamic AArch64 guest with a private Ethernet interface.
+Install the signed package with `pkg_add`. Run `pkg_admin check ptpd-2.3.1nb3`
+and `ldd /usr/pkg/sbin/ptpd2`. Confirm that the loader selects the base
+`libpcap.so.13`. The reduced static CIX P1 root has no dynamic loader.
 
-The package was not run on a target. The reduced CIX P1 root is static
-and has no dynamic loader or shared libraries.
+For the master check, assign an IPv4 address to the isolated interface.
+Save this configuration as `/tmp/test.conf`. Use the actual interface name.
 
-`ptpd-2.3.1nb2` was built on 3 November 2026 from an export of Ports
-`6f749a30` on the sysroot of OS `77cc52ebd1c5`:
+```ini
+ptpengine:interface=vioif0
+ptpengine:preset=masteronly
+ptpengine:log_announce_interval=0
+ptpengine:announce_receipt_timeout=3
+ptpengine:use_libpcap=Y
+clock:no_adjust=Y
+global:log_file=/tmp/ptpd.log
+```
 
-| Result | Value |
-| --- | --- |
-| Package | `ptpd-2.3.1nb2.tgz`, 9 files, SHA256 `87dbae5f552677a6b8468b46f89429ca0a03eca3f5ae1477cd2ab116a2006947` |
-| Program | `sbin/ptpd2` needs `libpcap.so.12`, `libm.so.0` and `libc.so.12`; run path `/usr/pkg/lib` |
-| Kernel NTP state | no write as `PTP_MASTER`, `PTP_PASSIVE` and `clock:no_adjust` `PTP_SLAVE` (`check-ntp-owner.sh`, below) |
-| Service | the rc.d script starts it, it detaches and writes its PID to `/var/run/ptpd2.lock`; `status` and `stop` work |
-| Removal | `pkg_delete` removes it and keeps `/usr/pkg/etc/ptpd2.conf` |
+Run `ptpd2 -k -c /tmp/test.conf`. Build the two probe programs described
+below. Put them beside the check script in `/tmp` and run the check.
 
-It was installed with `pkg_add` in two aarch64 guests booted from the
-sets of that OS. The package installs nothing into `/usr/pkg/etc`, so on a
-base with no other packages the directory is missing until the
-configuration is written.
+```sh
+sh /tmp/check-ntp-owner.sh /tmp/ntptrace.so /tmp/test.conf 28 /tmp/check PTP_MASTER
+```
+
+In the 11.2 guest, the daemon reached `PTP_MASTER` and made no
+clock or NTP writes.
+A copy with `ptpengine:domain=99999` failed validation. Remove the package
+with `pkg_delete`, check that the executable is absent, and reinstall it.
+This test covers startup and package handling. It does not measure clock
+accuracy or synchronization with a camera.
+
+The package installs no files in `/usr/pkg/etc`. Create the directory before
+writing the first service configuration on a clean base.
 
 ## Service
 
