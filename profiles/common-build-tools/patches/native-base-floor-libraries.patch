@@ -1,0 +1,57 @@
+Origin: EmberBSD, AI-assisted. Reissues the native amd64 MesaLib, polkit,
+libcups, and heimdal packages that must run on EmberBSD 11.1.
+Not submitted upstream.
+--- a/graphics/MesaLib/Makefile
++++ b/graphics/MesaLib/Makefile
+@@ -250,6 +250,12 @@
+ .include "../../devel/meson/build.mk"
+ .include "../../mk/pthread.buildlink3.mk"
+ .include "../../mk/atomic64.mk"
++# The earlier native amd64 package was built on EmberBSD trunk and does not
++# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
++.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+ 
+ .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${_TOOLS_USE_PKGSRC.flex:Uyes:tl} != "no"
+--- a/print/libcups/Makefile
++++ b/print/libcups/Makefile
+@@ -87,4 +87,10 @@
+ .include "../../mk/curses.buildlink3.mk"
+ .include "../../mk/jpeg.buildlink3.mk"
+ .include "../../mk/pthread.buildlink3.mk"
++# The earlier native amd64 package was built on EmberBSD trunk and does not
++# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
++.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/security/heimdal/Makefile
++++ b/security/heimdal/Makefile
+@@ -178,4 +178,10 @@
+ .include "../../mk/pthread.buildlink3.mk"
+ .include "../../mk/readline.buildlink3.mk"
+ .include "../../mk/termcap.buildlink3.mk"
++# The earlier native amd64 package was built on EmberBSD trunk and does not
++# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
++.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/security/polkit/Makefile
++++ b/security/polkit/Makefile
+@@ -110,4 +110,10 @@
+ PKGREVISION=	2
+ .endif
+ 
++# The earlier native amd64 package was built on EmberBSD trunk and does not
++# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
++.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
+ .include "../../mk/bsd.pkg.mk"
