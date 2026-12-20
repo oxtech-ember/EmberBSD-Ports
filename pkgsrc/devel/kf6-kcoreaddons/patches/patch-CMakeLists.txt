@@ -1,0 +1,18 @@
+$NetBSD$
+
+Record a boolean for the installed Inotify dependency.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -151,6 +151,11 @@
+     QT 6.11.0
+ )
+ 
++set(KCOREADDONS_NEEDS_INOTIFY FALSE)
++if(Inotify_FOUND AND Inotify_LIBRARIES)
++    set(KCOREADDONS_NEEDS_INOTIFY TRUE)
++endif()
++
+ add_subdirectory(src)
+ 
+ if (BUILD_PYTHON_BINDINGS)

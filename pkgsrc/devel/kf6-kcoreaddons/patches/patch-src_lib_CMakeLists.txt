@@ -1,0 +1,17 @@
+$NetBSD$
+
+Resolve the Inotify library in the consuming build for static linkage.
+
+--- src/lib/CMakeLists.txt.orig
++++ src/lib/CMakeLists.txt
+@@ -51,7 +51,9 @@
+ 
+ if (Inotify_FOUND)
+     target_include_directories(KF6CoreAddons PRIVATE ${Inotify_INCLUDE_DIRS})
+-    target_link_libraries(KF6CoreAddons PRIVATE ${Inotify_LIBRARIES})
++    if(KCOREADDONS_NEEDS_INOTIFY)
++        target_link_libraries(KF6CoreAddons PRIVATE Inotify::Inotify)
++    endif()
+ endif ()
+ 
+ if(NOT WIN32)
