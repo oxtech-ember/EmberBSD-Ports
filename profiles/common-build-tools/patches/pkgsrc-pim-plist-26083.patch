@@ -1,0 +1,160 @@
+--- a/devel/libkgapi/PLIST
++++ b/devel/libkgapi/PLIST
+@@ -366,28 +366,28 @@
+ lib/cmake/KPim6GAPI/KPim6GAPITargets.cmake
+ lib/libKPim6GAPIBlogger.so
+ lib/libKPim6GAPIBlogger.so.6
+-lib/libKPim6GAPIBlogger.so.6.8.0
++lib/libKPim6GAPIBlogger.so.6.8.3
+ lib/libKPim6GAPICalendar.so
+ lib/libKPim6GAPICalendar.so.6
+-lib/libKPim6GAPICalendar.so.6.8.0
++lib/libKPim6GAPICalendar.so.6.8.3
+ lib/libKPim6GAPICore.so
+ lib/libKPim6GAPICore.so.6
+-lib/libKPim6GAPICore.so.6.8.0
++lib/libKPim6GAPICore.so.6.8.3
+ lib/libKPim6GAPIDrive.so
+ lib/libKPim6GAPIDrive.so.6
+-lib/libKPim6GAPIDrive.so.6.8.0
++lib/libKPim6GAPIDrive.so.6.8.3
+ lib/libKPim6GAPILatitude.so
+ lib/libKPim6GAPILatitude.so.6
+-lib/libKPim6GAPILatitude.so.6.8.0
++lib/libKPim6GAPILatitude.so.6.8.3
+ lib/libKPim6GAPIMaps.so
+ lib/libKPim6GAPIMaps.so.6
+-lib/libKPim6GAPIMaps.so.6.8.0
++lib/libKPim6GAPIMaps.so.6.8.3
+ lib/libKPim6GAPIPeople.so
+ lib/libKPim6GAPIPeople.so.6
+-lib/libKPim6GAPIPeople.so.6.8.0
++lib/libKPim6GAPIPeople.so.6.8.3
+ lib/libKPim6GAPITasks.so
+ lib/libKPim6GAPITasks.so.6
+-lib/libKPim6GAPITasks.so.6.8.0
++lib/libKPim6GAPITasks.so.6.8.3
+ lib/sasl2/libkdexoauth2.so
+ lib/sasl2/libkdexoauth2.so.3
+ lib/sasl2/libkdexoauth2.so.3.0.0
+--- a/mail/kmailtransport/PLIST
++++ b/mail/kmailtransport/PLIST
+@@ -37,7 +37,7 @@
+ lib/cmake/KPim6MailTransport/KPim6MailTransportTargets.cmake
+ lib/libKPim6MailTransport.so
+ lib/libKPim6MailTransport.so.6
+-lib/libKPim6MailTransport.so.6.8.0
++lib/libKPim6MailTransport.so.6.8.3
+ qt6/plugins/pim6/mailtransport/mailtransport_smtpplugin.so
+ share/config.kcfg/mailtransport.kcfg
+ share/locale/ar/LC_MESSAGES/libmailtransport6.mo
+--- a/mail/kmbox/PLIST
++++ b/mail/kmbox/PLIST
+@@ -11,6 +11,6 @@
+ lib/cmake/KPim6Mbox/KPim6MboxTargets.cmake
+ lib/libKPim6Mbox.so
+ lib/libKPim6Mbox.so.6
+-lib/libKPim6Mbox.so.6.8.0
++lib/libKPim6Mbox.so.6.8.3
+ share/qlogging-categories6/kmbox.categories
+ share/qlogging-categories6/kmbox.renamecategories
+--- a/mail/ksmtp/PLIST
++++ b/mail/ksmtp/PLIST
+@@ -17,7 +17,7 @@
+ lib/cmake/KPim6SMTP/KPim6SMTPTargets.cmake
+ lib/libKPim6SMTP.so
+ lib/libKPim6SMTP.so.6
+-lib/libKPim6SMTP.so.6.8.0
++lib/libKPim6SMTP.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libksmtp6.mo
+ share/locale/ast/LC_MESSAGES/libksmtp6.mo
+ share/locale/bg/LC_MESSAGES/libksmtp6.mo
+--- a/mail/ktnef/PLIST
++++ b/mail/ktnef/PLIST
+@@ -23,7 +23,7 @@
+ lib/cmake/KPim6Tnef/KPim6TnefTargets.cmake
+ lib/libKPim6Tnef.so
+ lib/libKPim6Tnef.so.6
+-lib/libKPim6Tnef.so.6.8.0
++lib/libKPim6Tnef.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libktnef6.mo
+ share/locale/ast/LC_MESSAGES/libktnef6.mo
+ share/locale/be/LC_MESSAGES/libktnef6.mo
+--- a/mail/mailimporter/PLIST
++++ b/mail/mailimporter/PLIST
+@@ -71,10 +71,10 @@
+ lib/cmake/KPim6MailImporterAkonadi/KPim6MailImporterAkonadiTargets.cmake
+ lib/libKPim6MailImporter.so
+ lib/libKPim6MailImporter.so.6
+-lib/libKPim6MailImporter.so.6.8.0
++lib/libKPim6MailImporter.so.6.8.3
+ lib/libKPim6MailImporterAkonadi.so
+ lib/libKPim6MailImporterAkonadi.so.6
+-lib/libKPim6MailImporterAkonadi.so.6.8.0
++lib/libKPim6MailImporterAkonadi.so.6.8.3
+ share/locale/af/LC_MESSAGES/libmailimporter6.mo
+ share/locale/ar/LC_MESSAGES/libmailimporter6.mo
+ share/locale/ast/LC_MESSAGES/libmailimporter6.mo
+--- a/misc/kidentitymanagement/PLIST
++++ b/misc/kidentitymanagement/PLIST
+@@ -47,13 +47,13 @@
+ lib/cmake/KPim6IdentityManagementWidgets/KPim6IdentityManagementWidgetsTargets.cmake
+ lib/libKPim6IdentityManagementCore.so
+ lib/libKPim6IdentityManagementCore.so.6
+-lib/libKPim6IdentityManagementCore.so.6.8.0
++lib/libKPim6IdentityManagementCore.so.6.8.3
+ lib/libKPim6IdentityManagementQuick.so
+ lib/libKPim6IdentityManagementQuick.so.6
+-lib/libKPim6IdentityManagementQuick.so.6.8.0
++lib/libKPim6IdentityManagementQuick.so.6.8.3
+ lib/libKPim6IdentityManagementWidgets.so
+ lib/libKPim6IdentityManagementWidgets.so.6
+-lib/libKPim6IdentityManagementWidgets.so.6.8.0
++lib/libKPim6IdentityManagementWidgets.so.6.8.3
+ qt6/qml/org/kde/kidentitymanagement/BasicIdentityEditorCard.qml
+ qt6/qml/org/kde/kidentitymanagement/CryptographyEditorCard.qml
+ qt6/qml/org/kde/kidentitymanagement/IdentityConfigurationForm.qml
+--- a/misc/libgravatar/PLIST
++++ b/misc/libgravatar/PLIST
+@@ -18,7 +18,7 @@
+ lib/cmake/KPim6Gravatar/KPim6GravatarTargets.cmake
+ lib/libKPim6Gravatar.so
+ lib/libKPim6Gravatar.so.6
+-lib/libKPim6Gravatar.so.6.8.0
++lib/libKPim6Gravatar.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libgravatar6.mo
+ share/locale/ast/LC_MESSAGES/libgravatar6.mo
+ share/locale/bg/LC_MESSAGES/libgravatar6.mo
+--- a/security/libkleo/PLIST
++++ b/security/libkleo/PLIST
+@@ -171,7 +171,7 @@
+ lib/cmake/KPim6Libkleo/KPim6LibkleoTargets.cmake
+ lib/libKPim6Libkleo.so
+ lib/libKPim6Libkleo.so.6
+-lib/libKPim6Libkleo.so.6.8.0
++lib/libKPim6Libkleo.so.6.8.3
+ share/KPim6Libkleo/find-modules/FindLibAssuan.cmake
+ share/KPim6Libkleo/find-modules/FindLibGpgError.cmake
+ share/KPim6Libkleo/modules/KleoAddGpgCryptoTest.cmake
+--- a/textproc/kpimtextedit/PLIST
++++ b/textproc/kpimtextedit/PLIST
+@@ -31,7 +31,7 @@
+ lib/cmake/KPim6TextEdit/KPim6TextEditTargets.cmake
+ lib/libKPim6TextEdit.so
+ lib/libKPim6TextEdit.so.6
+-lib/libKPim6TextEdit.so.6.8.0
++lib/libKPim6TextEdit.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libkpimtextedit6.mo
+ share/locale/ast/LC_MESSAGES/libkpimtextedit6.mo
+ share/locale/az/LC_MESSAGES/libkpimtextedit6.mo
+--- a/time/kcalutils/PLIST
++++ b/time/kcalutils/PLIST
+@@ -19,7 +19,7 @@
+ lib/cmake/KPim6CalendarUtils/KPim6CalendarUtilsTargets.cmake
+ lib/libKPim6CalendarUtils.so
+ lib/libKPim6CalendarUtils.so.6
+-lib/libKPim6CalendarUtils.so.6.8.0
++lib/libKPim6CalendarUtils.so.6.8.3
+ qt6/plugins/kf6/ktexttemplate/kcalendar_grantlee_plugin.so
+ share/locale/ar/LC_MESSAGES/libkcalutils6.mo
+ share/locale/ast/LC_MESSAGES/libkcalutils6.mo
