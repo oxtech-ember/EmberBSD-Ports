@@ -3,3 +3,4 @@
 # Keep the reduced native host-tools package distinct from the full package.
 QTTOOLS_NATIVE_REVISION= 8
 QTTOOLS_HOST_TOOLS_REVISION= 10
+QTTOOLS_NETBSD_FULL_REVISION= 11

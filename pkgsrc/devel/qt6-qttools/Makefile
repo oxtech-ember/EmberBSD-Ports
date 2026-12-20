@@ -26,6 +26,9 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_WrapLibClang=ON
 PKGREVISION=	${QTTOOLS_HOST_TOOLS_REVISION}
 .elif ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 # Only the regular native package builds Assistant against shared litehtml.
+.  if ${OPSYS} == "NetBSD"
+PKGREVISION= ${QTTOOLS_NETBSD_FULL_REVISION}
+.  endif
 CMAKE_CONFIGURE_ARGS+= -DQLITEHTML_USE_SYSTEM_LITEHTML=ON
 .endif
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
