@@ -1,0 +1,105 @@
+--- a/mail/akonadi/PLIST
++++ b/mail/akonadi/PLIST
+@@ -328,22 +328,22 @@
+ lib/cmake/KPim6Akonadi/KPimAkonadiMacros.cmake
+ lib/libKPim6AkonadiAgentBase.so
+ lib/libKPim6AkonadiAgentBase.so.6
+-lib/libKPim6AkonadiAgentBase.so.6.8.0
++lib/libKPim6AkonadiAgentBase.so.6.8.3
+ lib/libKPim6AkonadiAgentWidgetBase.so
+ lib/libKPim6AkonadiAgentWidgetBase.so.6
+-lib/libKPim6AkonadiAgentWidgetBase.so.6.8.0
++lib/libKPim6AkonadiAgentWidgetBase.so.6.8.3
+ lib/libKPim6AkonadiCore.so
+ lib/libKPim6AkonadiCore.so.6
+-lib/libKPim6AkonadiCore.so.6.8.0
++lib/libKPim6AkonadiCore.so.6.8.3
+ lib/libKPim6AkonadiPrivate.so
+ lib/libKPim6AkonadiPrivate.so.6
+-lib/libKPim6AkonadiPrivate.so.6.8.0
++lib/libKPim6AkonadiPrivate.so.6.8.3
+ lib/libKPim6AkonadiWidgets.so
+ lib/libKPim6AkonadiWidgets.so.6
+-lib/libKPim6AkonadiWidgets.so.6.8.0
++lib/libKPim6AkonadiWidgets.so.6.8.3
+ lib/libKPim6AkonadiXml.so
+ lib/libKPim6AkonadiXml.so.6
+-lib/libKPim6AkonadiXml.so.6.8.0
++lib/libKPim6AkonadiXml.so.6.8.3
+ lib/systemd/user/akonadi_control.service
+ qt6/plugins/designer/akonadi6widgets.so
+ qt6/plugins/pim6/akonadi/akonadi_test_searchplugin.so
+--- a/databases/kldap/PLIST
++++ b/databases/kldap/PLIST
+@@ -61,10 +61,10 @@
+ lib/cmake/KPim6LdapWidgets/KPim6LdapWidgetsTargets.cmake
+ lib/libKPim6LdapCore.so
+ lib/libKPim6LdapCore.so.6
+-lib/libKPim6LdapCore.so.6.8.0
++lib/libKPim6LdapCore.so.6.8.3
+ lib/libKPim6LdapWidgets.so
+ lib/libKPim6LdapWidgets.so.6
+-lib/libKPim6LdapWidgets.so.6.8.0
++lib/libKPim6LdapWidgets.so.6.8.3
+ qt6/plugins/kf6/kio/ldap.so
+ share/doc/HTML/ca/kioworker6/ldap/index.cache.bz2
+ share/doc/HTML/ca/kioworker6/ldap/index.docbook
+--- a/misc/libkdepim/PLIST
++++ b/misc/libkdepim/PLIST
+@@ -26,7 +26,7 @@
+ lib/cmake/KPim6MailTransportDBusService/KPim6MailTransportDBusServiceConfig.cmake
+ lib/libKPim6Libkdepim.so
+ lib/libKPim6Libkdepim.so.6
+-lib/libKPim6Libkdepim.so.6.8.0
++lib/libKPim6Libkdepim.so.6.8.3
+ qt6/plugins/designer/kdepim6widgets.so
+ share/dbus-1/interfaces/org.kde.addressbook.service.xml
+ share/dbus-1/interfaces/org.kde.mailtransport.service.xml
+--- a/mail/kimap/PLIST
++++ b/mail/kimap/PLIST
+@@ -124,16 +124,13 @@
+ include/KPim6/KIMAP/kimap/subscribejob.h
+ include/KPim6/KIMAP/kimap/unsubscribejob.h
+ include/KPim6/KIMAP/kimap_version.h
+-include/KPim6/KIMAPTest/kimaptest/fakeserver.h
+-include/KPim6/KIMAPTest/kimaptest/mockjob.h
+ lib/cmake/KPim6IMAP/KPim6IMAPConfig.cmake
+ lib/cmake/KPim6IMAP/KPim6IMAPConfigVersion.cmake
+ lib/cmake/KPim6IMAP/KPim6IMAPTargets-noconfig.cmake
+ lib/cmake/KPim6IMAP/KPim6IMAPTargets.cmake
+ lib/libKPim6IMAP.so
+ lib/libKPim6IMAP.so.6
+-lib/libKPim6IMAP.so.6.8.0
+-lib/libkimaptest6.a
++lib/libKPim6IMAP.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libkimap6.mo
+ share/locale/ast/LC_MESSAGES/libkimap6.mo
+ share/locale/bs/LC_MESSAGES/libkimap6.mo
+--- a/mail/akonadi-mime/PLIST
++++ b/mail/akonadi-mime/PLIST
+@@ -1,5 +1,4 @@
+ @comment $NetBSD: PLIST,v 1.4 2026/09/06 11:02:54 markd Exp $
+-bin/akonadi_benchmarker
+ include/KPim6/AkonadiMime/Akonadi/AddressAttribute
+ include/KPim6/AkonadiMime/Akonadi/CommandBase
+ include/KPim6/AkonadiMime/Akonadi/DispatchModeAttribute
+@@ -56,7 +55,7 @@
+ lib/cmake/KPim6AkonadiMime/KPim6AkonadiMimeTargets.cmake
+ lib/libKPim6AkonadiMime.so
+ lib/libKPim6AkonadiMime.so.6
+-lib/libKPim6AkonadiMime.so.6.8.0
++lib/libKPim6AkonadiMime.so.6.8.3
+ qt6/plugins/akonadi_serializer_mail.so
+ qt6/qml/org/kde/akonadi/mime/akonadi_mime_quick_plugin.qmltypes
+ qt6/qml/org/kde/akonadi/mime/kde-qmlmodule.version
+--- a/misc/grantleetheme/PLIST
++++ b/misc/grantleetheme/PLIST
+@@ -25,7 +25,7 @@
+ lib/cmake/KPim6GrantleeTheme/KPim6GrantleeThemeTargets.cmake
+ lib/libKPim6GrantleeTheme.so
+ lib/libKPim6GrantleeTheme.so.6
+-lib/libKPim6GrantleeTheme.so.6.8.0
++lib/libKPim6GrantleeTheme.so.6.8.3
+ qt6/plugins/kf6/ktexttemplate/kde_grantlee_plugin.so
+ share/locale/ar/LC_MESSAGES/libgrantleetheme6.mo
+ share/locale/ast/LC_MESSAGES/libgrantleetheme6.mo

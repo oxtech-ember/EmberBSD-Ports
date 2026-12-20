@@ -1,0 +1,10 @@
+--- a/textproc/ktextaddons/PLIST
++++ b/textproc/ktextaddons/PLIST
+@@ -797,7 +797,6 @@
+ lib/libtextutils-cmark-rc-copy.so
+ lib/libtextutils-cmark-rc-copy.so.0
+ lib/libtextutils-cmark-rc-copy.so.0.31.0
+-qt6/plugins/autogeneratetext/toolplugins/textautogeneratetext_exampletoolplugin.so
+ qt6/plugins/designer/textcustomeditor.so
+ qt6/plugins/designer/texttranslatorwidgets6.so
+ qt6/plugins/kf6/speechtotext/speechtotext_google.so

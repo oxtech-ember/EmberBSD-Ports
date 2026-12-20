@@ -1,0 +1,16 @@
+--- a/devel/boost-libs/Makefile
++++ b/devel/boost-libs/Makefile
+@@ -54,6 +54,13 @@
+ # test.  So for now, we'll just omit it.
+ .if ${USE_CROSS_COMPILE:tl} == "no"
+ PLIST.stacktrace_addr2line=	yes
++.else
++# The run-test can pass in a cross build.  List the variant if it was built.
++GENERATE_PLIST+=	cd ${DESTDIR}${PREFIX}; \
++			for f in lib/libboost_stacktrace_addr2line* \
++			lib/cmake/boost_stacktrace_addr2line-${BOOST_VERSION}/*.cmake; do \
++			if [ -f "$$f" ]; then ${ECHO} "$$f"; fi; \
++			done;
+ .endif
+ 
+ # Add backtrace libs when they got built because of libbacktrace

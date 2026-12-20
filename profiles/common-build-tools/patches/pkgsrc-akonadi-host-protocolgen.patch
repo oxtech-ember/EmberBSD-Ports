@@ -1,0 +1,23 @@
+--- a/mail/akonadi/Makefile
++++ b/mail/akonadi/Makefile
+@@ -53,4 +53,20 @@
+ .include "../../x11/kf6-kxmlgui/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../mk/atomic64.mk"
++# The CMake rule runs "protocolgen" by name. A cross build makes that program
++# for the target, so build one for the host and put it in PATH.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++.include "../../x11/qt6-qtbase/host-tools.mk"
++PREPEND_PATH+=		${WRKDIR}/.hosttools
++pre-build: akonadi-host-protocolgen
++.PHONY: akonadi-host-protocolgen
++akonadi-host-protocolgen:
++	${MKDIR} ${WRKDIR}/.hosttools
++	cd ${WRKSRC}/src/private/protocolgen && ${TOOLBASE}/bin/clang++ -std=c++20 -O2 -fPIC \
++		-I${TOOLBASE}/qt6/include -I${TOOLBASE}/qt6/include/QtCore \
++		-L${TOOLBASE}/qt6/lib -Wl,-rpath,${TOOLBASE}/qt6/lib \
++		-o ${WRKDIR}/.hosttools/protocolgen *.cpp -lQt6Core
++.endif
++
+ .include "../../mk/bsd.pkg.mk"

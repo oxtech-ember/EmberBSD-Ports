@@ -1,0 +1,11 @@
+--- a/security/py-cryptography/PLIST
++++ b/security/py-cryptography/PLIST
+@@ -44,7 +44,7 @@
+ ${PYSITELIB}/cryptography/hazmat/bindings/__init__.py
+ ${PYSITELIB}/cryptography/hazmat/bindings/__init__.pyc
+ ${PYSITELIB}/cryptography/hazmat/bindings/__init__.pyo
+-${PYSITELIB}/cryptography/hazmat/bindings/_rust.abi3.so
++${PYSITELIB}/cryptography/hazmat/bindings/_rust.abi3t.so
+ ${PYSITELIB}/cryptography/hazmat/bindings/_rust/__init__.pyi
+ ${PYSITELIB}/cryptography/hazmat/bindings/_rust/_openssl.pyi
+ ${PYSITELIB}/cryptography/hazmat/bindings/_rust/asn1.pyi
