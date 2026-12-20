@@ -50,6 +50,8 @@ def extract_source(archive, destination, components=None):
 
 
 def native(kind, arguments):
+    from emberbsd_sdk import jobserver, workspace
+    from emberbsd_sdk.cpu_capacity import resolve_jobs
     from emberbsd_sdk.inventory import sha256_file
     from emberbsd_sdk.jsonio import write_json
     from emberbsd_sdk.errors import SDKError
@@ -77,9 +79,7 @@ def native(kind, arguments):
     else:
         archive, llvm, work, cmake, ninja = arguments
     checked_paths(arguments)
-    jobs = os.environ.get('JOBS', '3')
-    if not jobs.isdigit() or int(jobs) < 1:
-        raise SDKError('JOBS must be positive')
+    jobs = resolve_jobs(os.environ.get('JOBS'), option='JOBS')
     host_python = toolset.tool('python')
     for variable, role in (('HOST_CC', 'cc'), ('HOST_CXX', 'cxx'),
                            ('HOST_PYTHON', 'python')):
@@ -120,6 +120,13 @@ def native(kind, arguments):
     command = [cmake, '-S', work + '/source/' + SOURCE + '/' + kind, '-B', work + '/native', '-G', 'Ninja',
         '-DCMAKE_C_COMPILER=' + tools[3], '-DCMAKE_CXX_COMPILER=' + tools[4], '-DCMAKE_BUILD_TYPE=Release',
         '-DCMAKE_MAKE_PROGRAM=' + ninja, '-DPython3_EXECUTABLE=' + host_python]
+    if family == 'clang' and not any(key in os.environ for key in ('CC_PRINT_HEADERS', 'CC_PRINT_HEADERS_FILE')):
+        cache = workspace.compile_cache(toolset, work, 'llvm-host-' + toolset.compiler['triplet'] +
+                                        '-' + toolset.compiler['version'])
+        if cache:
+            launcher, settings = cache
+            env.update(settings)
+            command += ['-DCMAKE_' + lang + '_COMPILER_LAUNCHER=' + launcher for lang in ('C', 'CXX')]
     command += ['-DCMAKE_' + name + '=' + toolset.tool(role) for name, role in
                 (('ASM_COMPILER', 'as'), ('LINKER', 'ld'), ('AR', 'ar'),
                  ('RANLIB', 'ranlib'), ('NM', 'nm'), ('STRIP', 'strip'))]
@@ -138,8 +145,10 @@ def native(kind, arguments):
     else:
         command += ['-DLLVM_DIR=' + llvm + '/lib/cmake/llvm', '-DLLVM_CMAKE_DIR=' + llvm + '/lib/cmake/llvm', '-DLLVM_CONFIG=' + llvm + '/bin/llvm-config', '-DLLVM_TABLEGEN=' + llvm + '/bin/llvm-tblgen', '-DLLVM_INCLUDE_TESTS=OFF', '-DCLANG_INCLUDE_TESTS=OFF']
         outputs = ['clang-tblgen']
-    log_run(work + '/configure.log', command, env=env)
-    log_run(work + '/build.log', [ninja, '-C', work + '/native', '-j', jobs, *outputs], env=env)
+    with jobserver.host_budget(Path(work) / '.jobserver', jobs, os.environ.get('MAKEFLAGS')) as flags:
+        env['MAKEFLAGS'] = flags
+        log_run(work + '/configure.log', command, env=env)
+        log_run(work + '/build.log', [ninja, '-C', work + '/native', *outputs], env=env)
     result = {}
     for tool in outputs:
         path = work + '/native/bin/' + tool

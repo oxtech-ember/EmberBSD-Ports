@@ -28,10 +28,13 @@ def main():
     prefix = args.host_prefix
     os.environ['EMBERBSD_HOST_PREFIX'] = prefix
     commands = []
+    environments = []
 
     def record(path, argv, cwd=None, env=None):
         commands.append(argv)
-        raise Configured()
+        environments.append(env)
+        if len(commands) == 2:
+            raise Configured()
 
     # Stop at the configure command; the source content is not needed.
     llvm_host.log_run = record
@@ -42,6 +45,16 @@ def main():
                                        prefix + '/bin/cmake', prefix + '/bin/ninja'])
         except Configured:
             pass
+    if '-j' in commands[1] or '--jobserver-auth=fifo:' not in environments[1]['MAKEFLAGS']:
+        raise AssertionError('Ninja must use the SDK jobserver')
+    launcher = Path(prefix) / 'bin/ccache'
+    for language in ('C', 'CXX'):
+        flag = f'-DCMAKE_{language}_COMPILER_LAUNCHER='
+        expected = [flag + str(launcher)] if launcher.is_file() else []
+        if [a for a in commands[0] if a.startswith(flag)] != expected:
+            raise AssertionError('unexpected compiler launcher for ' + language)
+    if launcher.is_file() and not environments[1]['CCACHE_NAMESPACE'].startswith('llvm-host-'):
+        raise AssertionError('missing host LLVM compiler cache namespace')
     selected = [a for a in commands[0] if a.startswith('-DCMAKE_INSTALL_NAME_TOOL=')]
     if len(selected) != 1 or not os.access(selected[0].split('=', 1)[1], os.X_OK):
         print('FAIL: Darwin CMake configure has no CMAKE_INSTALL_NAME_TOOL')

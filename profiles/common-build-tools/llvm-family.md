@@ -212,7 +212,10 @@ Use the [common cross composition](cross/README.md) and the
 `EMBERBSD_LLVM_NATIVE_TOOLS` selects their absolute directory. The recipe
 checks each executable's exact version and keeps host generators separate
 from target LLVM headers and libraries. It includes upstream libc utilities
-needed by LLVM23; these are build sources, not a second installed libc.
+needed by LLVM23. The generator scripts use the SDK jobserver with Ninja
+1.13 or later. Set `JOBS` only to cap one build. When the selected prefix
+contains `devel/ccache`, CMake uses it for native Clang C and C++ objects.
+Compiler detection, assembly and linking still use the selected tools.
 
 The llvm-config CMake adaptation removes the build sysroot from reported target
 `-L` paths. It omits the two common build-only `rpath-link` arguments from
