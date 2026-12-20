@@ -8,7 +8,7 @@ native builds.
 
 --- a/graphics/sane-backends/Makefile
 +++ b/graphics/sane-backends/Makefile
-@@ -33,6 +33,13 @@
+@@ -33,6 +33,19 @@
  PLIST.pint=		yes
  .endif
  
@@ -17,6 +17,12 @@ native builds.
 +PLIST_VARS+=		html
 +.if ${USE_CROSS_COMPILE:tl} != "yes"
 +PLIST.html=		yes
++.else
++# Host and target triplets can match. Tell configure that it is a cross build.
++SUBST_CLASSES+=		cross-desc
++SUBST_STAGE.cross-desc=	pre-configure
++SUBST_FILES.cross-desc=	configure
++SUBST_SED.cross-desc=	-e 's/test x$$cross_compiling = xyes/test xyes = xyes/'
 +.endif
 +
  LIBS.SunOS+=	-lresolv -lnsl -lsocket
