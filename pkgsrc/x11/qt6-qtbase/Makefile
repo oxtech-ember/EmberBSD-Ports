@@ -175,7 +175,8 @@ BUILDLINK_TRANSFORM+=		rm:-lexecinfo
 .elif ${OPSYS} == "Linux"
 LDFLAGS+=			-ldl
 .elif ${OPSYS} == "NetBSD" || ${OPSYS} == "FreeBSD"
-.  if exists(/usr/lib/libexecinfo.so)
+# The target decides. TOOLS_CROSS_DESTDIR is empty for a native build.
+.  if exists(${TOOLS_CROSS_DESTDIR}/usr/lib/libexecinfo.so)
 LDFLAGS+=			-lexecinfo
 .  endif
 LDFLAGS.FreeBSD+=		-lutil
