@@ -2981,7 +2981,7 @@ fetch_reused_archive()
     fra_dir=$(mktemp -d "${package_file%/*}/.reuse.XXXXXXXX") || return 1
     fra_partial=$fra_dir/$name.tgz
     fra_value=$("$host_python" -B -E -S "$sdk_source/scripts/s3-release.py" \
-        --host-prefix "${host_python%/*/*}" --timeout 10 fetch-reuse --url "$release_url" \
+        --host-prefix "${host_python%/*/*}" --timeout 10 fetch-reuse ${CROSS_BULK_TARGET_CHANNEL:+--channel} ${CROSS_BULK_TARGET_CHANNEL:+"$CROSS_BULK_TARGET_CHANNEL"} --url "$release_url" \
         --trust-root "$sdk_source/trust/emberbsd-release-root.pem" --snapshot "$run/signed-release" \
         --reuse-key "$sac_key" --output "$fra_partial" 2>> "$log") || { rm -rf "$fra_dir"; return 1; }
     fra_record=$(printf '%s\n' "$fra_value" | "$host_python" -B -E -S -c 'import json, sys
@@ -3018,7 +3018,7 @@ signed_keys_available()
     fi
     if mkdir "$run/reuse-fetch" 2>/dev/null; then
         if ! "$host_python" -B -E -S "$sdk_source/scripts/s3-release.py" \
-            --host-prefix "${host_python%/*/*}" --timeout 10 fetch --list-reuse-keys \
+            --host-prefix "${host_python%/*/*}" --timeout 10 fetch ${CROSS_BULK_TARGET_CHANNEL:+--channel} ${CROSS_BULK_TARGET_CHANNEL:+"$CROSS_BULK_TARGET_CHANNEL"} --list-reuse-keys \
             --url "$release_url" --trust-root "$sdk_source/trust/emberbsd-release-root.pem" \
             --output "$run/signed-release" > "$run/reuse-fetch/keys" 2> "$state/logs/signed-release.log"; then
             # A missing or unauthenticated index cannot supply any packages.

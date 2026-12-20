@@ -405,6 +405,9 @@ cat > "$out/sdk/scripts/s3-release.py" <<SDK
 import json, shutil, sys
 args = sys.argv[1:]
 value = lambda name: args[args.index(name) + 1]
+import os
+expected = os.environ.get('CROSS_BULK_TARGET_CHANNEL')
+assert (value('--channel') if '--channel' in args else None) == expected
 if 'fetch' in args:
     import os; os.makedirs(value('--output') + '/repo')
     assert '--list-reuse-keys' in args
@@ -436,7 +439,7 @@ grep -qx "$app_key $app_sha" "$out/packages/reuse-by-name/app-1.0" || fail 'prod
 printf 'changed\n' > "$out/packages/All/app-1.0.tgz"
 : > "$out/targets"
 env BMAKE="$out/bmake" MAKECONF="$out/mk.conf" PKGSRCDIR="$out/tree" \
-    CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
+    CROSS_BULK_TARGET_CHANNEL=trunk CROSS_BULK_SHELL="$selected_shell" CROSS_BULK_CPUS=2 CROSS_BULK_JOBS=1 \
     "$selected_shell" "$ports/scripts/cross-bulk.sh" selected-build "$out/roots" "$out/state" \
     > "$out/repair.log" 2>&1 || fail "archive recovery failed: $(cat "$out/repair.log")"
 grep -qx 'cat/app signed-current' "$out/state/reuse" || fail 'did not replace a damaged local archive'
