@@ -1,0 +1,15 @@
+keditbookmarks installs no Norwegian Bokmal man page, so the PLIST drops it.
+
+The package step failed on the missing file.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/misc/keditbookmarks/PLIST
++++ b/misc/keditbookmarks/PLIST
+@@ -12,7 +12,6 @@
+ man/fr/man1/kbookmarkmerger.1
+ man/it/man1/kbookmarkmerger.1
+ man/man1/kbookmarkmerger.1
+-man/nb/man1/kbookmarkmerger.1
+ man/nl/man1/kbookmarkmerger.1
+ man/pl/man1/kbookmarkmerger.1
+ man/pt/man1/kbookmarkmerger.1
