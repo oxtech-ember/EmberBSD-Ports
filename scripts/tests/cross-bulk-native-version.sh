@@ -17,7 +17,10 @@ case "$out" in /*) ;; *) echo 'NEW_OUTPUT must be absolute' >&2; exit 2 ;; esac
 case "$out" in *[!A-Za-z0-9_./-]*) echo 'Use simple paths.' >&2; exit 2 ;; esac
 [ ! -e "$out" ] || exit 2
 ports=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
-for p in t/a s/sqlite3 c/clang m/m4 d/tclsh e/cmake; do mkdir -p "$out/tree/$p"; done
+for p in t/a s/sqlite3 c/clang m/m4 d/tclsh e/cmake pkgtools/pkg_install; do
+    mkdir -p "$out/tree/$p"
+    : > "$out/tree/$p/Makefile"
+done
 mkdir -p "$out/packages/All" "$out/work/sqlite3/native" "$out/native-db" "$out/vars" "$out/sdk/scripts"
 ln -s "${CROSS_BULK_TEST_SDK_SOURCE:?set selected SDK source}/src" "$out/sdk/src"
 ln -s "$CROSS_BULK_TEST_SDK_SOURCE/scripts/prefix-lock.py" "$out/sdk/scripts/prefix-lock.py"
@@ -74,6 +77,7 @@ while [ "\$#" -gt 0 ]; do
     case "\$1" in
         -C) dir=\$2; shift 2 ;;
         VARNAME=*) varname=\${1#VARNAME=}; shift ;;
+        -V) varnames="\$varnames \$2"; target=query; shift 2 ;;
         VARNAMES=*) varnames=\${1#VARNAMES=}; shift ;;
         NATIVE_PKG_ADD_CMD=*) pkg_add=\${1#NATIVE_PKG_ADD_CMD=}; shift ;;
         USE_CROSS_COMPILE=no) mode=native; shift ;;
@@ -89,12 +93,25 @@ value() {
         WRKOBJDIR) echo \$out/work ;;
         PKGFILE) echo \$out/packages/All/\$(cat \$out/vars/\$pkg.\$mode.PKGNAME).tgz ;;
         PKGVERSION_NOREV) sed -E 's/^.*-([0-9][^n]*)(nb[0-9]+)?$/\1/' \$out/vars/\$pkg.\$mode.PKGNAME ;;
+        .CURDIR) echo \$dir ;;
+        .MAKE.MAKEFILES) echo \$dir/Makefile ;;
+        _PKG_DBDIR) echo \$out/target-db ;;
+        _HOST_PKG_DBDIR) echo \$out/native-db ;;
         EMBERBSD_HOST_PYTHON) echo "${TEST_PYTHON:?}" ;;
         EMBERBSD_SDK_SOURCE) echo "\$out/sdk" ;;
         *) cat \$out/vars/\$pkg.\$mode.\$1 2> /dev/null || echo ;;
     esac
 }
 case "\$target" in
+    query)
+        for field in \$varnames; do
+            case "\$field" in
+                '\${USE_TOOLS}') echo ;;
+                '\${WRKDIR}') value WRKDIR ;;
+                '\${_COOKIE.tools}') echo "\$(value WRKDIR)/.tools_done" ;;
+                *) exit 2 ;;
+            esac
+        done ;;
     show-var)
         case "\$varname" in
             EMBERBSD_NATIVE_TOOLSET_VERIFIED) echo fake ;;
@@ -128,8 +145,9 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 bulk() {
     BMAKE=$ports/scripts/tests/lib/bmake-proxy.sh CROSS_BULK_TEST_REAL_BMAKE=$out/bmake \
         MAKECONF=$out/mk.conf PKGSRCDIR=$out/tree CROSS_BULK_CPUS=1 CROSS_BULK_JOBS=1 \
-        CROSS_BULK_VARS_CACHE=no CROSS_BULK_TEST_HOST_PYTHON="$TEST_PYTHON" CROSS_BULK_TEST_SDK_SOURCE="$out/sdk" sh "$ports/scripts/cross-bulk.sh" "$@"
+        CROSS_BULK_VARS_CACHE="$cache_queries" CROSS_BULK_TEST_HOST_PYTHON="$TEST_PYTHON" CROSS_BULK_TEST_SDK_SOURCE="$out/sdk" sh "$ports/scripts/cross-bulk.sh" "$@"
 }
+cache_queries=no
 echo t/a > "$out/list"
 bulk order "$out/list" "$out/state" > "$out/order.log" 2>&1 || fail "order: $(cat "$out/order.log")"
 grep -qx 'd/tclsh@native s/sqlite3@native' "$out/state/edges" ||
@@ -148,8 +166,14 @@ grep -q '^s/sqlite3@native ' "$out/state/done" || fail "s/sqlite3@native not don
 # root. Its installed newer clang must no longer elide clang's build tools.
 v a target TOOL_DEPENDS 'clang>=23.1.4nb9:../../c/clang tclsh>=1:../../d/tclsh'
 v tclsh native DEPENDS 'clang-23.1.4nb9:../../c/clang'
+cache_queries=yes
 bulk order "$out/list" "$out/state" > "$out/exact-order.log" 2>&1 || fail "$(cat "$out/exact-order.log")"
 grep -qx 'e/cmake@native c/clang@native' "$out/state/edges" || fail 'late exact constraint did not reopen clang'
+cp "$out/state/edges" "$out/expected-edges"
+bulk order "$out/list" "$out/state" > "$out/repeat-order.log" 2>&1 || fail "$(cat "$out/repeat-order.log")"
+grep -q 'Reused dependency graph' "$out/repeat-order.log" || fail 'reopened node disabled graph reuse'
+cmp "$out/expected-edges" "$out/state/edges" || fail 'reuse lost an edge after reopening clang'
+cache_queries=no
 # Protect a consumer outside the order, and reject an incompatible recipe
 # before invoking pkgsrc replace. Removing that conflict allows the downgrade.
 touch "$out/external-exact"

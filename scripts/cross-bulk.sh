@@ -132,7 +132,8 @@ unset CROSS_BULK_STAGE_LOCKS
 unset CROSS_BULK_RECEIPT_ROOT CROSS_BULK_RECEIPT_NAME CROSS_BULK_RECEIPT_ARCHIVE
 # CPU capacity and the worker limit control scheduling. Keep them out
 # of recipe queries and their environment identity.
-unset scheduler_cpus scheduler_jobs cpus
+unset scheduler_cpus scheduler_jobs cpus lock_inputs
+lock_inputs=
 cpus=
 scheduler_cpus=${CROSS_BULK_CPUS:-}
 scheduler_jobs=${CROSS_BULK_JOBS:-}
@@ -358,7 +359,7 @@ pkgdb_snapshot_one()
     [ -d "$db" ] || return 0
     [ -r "$db" ] && [ -x "$db" ] || return 1
     {
-        if [ "$role" = native ]; then
+        if [ "$role" = native ] && [ "${3:-}" != options ]; then
             awk '$1 ~ /@native$/ { sub(/-[^-]+$/, "", $2); print "native", $2 }' "$state/packages"
         fi
         for opt in "$cache/$role"/build-options.*; do
@@ -707,11 +708,38 @@ run_query_workers()
 
 # Freeze the signatures that the parsers actually used. Later partial queries
 # can update individual variable records without updating the completed graph.
-# Keep relative includes in their original directory, including symlink hops.
+# A direct category/package can share ../../mk with every other node.
+# Check the two traversed components on both sides of the cache. Never
+# normalize a path through a link, including a link added since the parse.
+direct_packages()
+{
+    while IFS= read -r pkg; do
+        case "$pkg" in */*/*|/*|*/|.|..|./*|../*|*/.|*/..|*[!a-zA-Z0-9._+/-]*) return 1 ;; */*) ;; *) return 1 ;; esac
+        [ -d "$PKGSRCDIR/$pkg" ] && [ ! -L "$PKGSRCDIR/$pkg" ] &&
+            [ ! -L "$PKGSRCDIR/${pkg%/*}" ] || return 1
+    done
+}
+
+# Preserve relative paths for every other include.
 graph_signatures()
 {
-    awk -v base="$PKGSRCDIR" -v nodes="$deps_count" '
-        NF != 2 || entries[$2]++ { exit 1 }
+    awk -v base="$PKGSRCDIR" -v nodes="$deps_count" -v direct="$direct" '
+        # A later constraint can reopen a satisfied native node. The cached
+        # query is identical only if it was not replaced after its first use.
+        NF != 3 && NF != 5 { exit 1 }
+        NF == 5 {
+            if ($4 !~ /^[0-9]+$/ || ($5 != "hit" && $5 != "parsed")) exit 1
+            if (!($2 in first) || $4 + 0 < first[$2]) first[$2] = $4 + 0
+            if ($5 == "parsed") {
+                if ($2 in parsed) exit 1
+                parsed[$2] = $4 + 0
+            }
+        }
+        $2 in entries {
+            if (NF != 5 || $3 != $1 "@native" || entries[$2] != $3) exit 1
+            next
+        }
+        { entries[$2] = $3 }
         {
             entry = $2
             if ((getline names < entry) != 1) exit 1
@@ -724,6 +752,8 @@ graph_signatures()
                 if (split(line, row) != 5 || required[row[5]] != NR) exit 1
                 delete required[row[5]]
                 path = row[5] ~ /^\// ? row[5] : base "/" $1 "/" row[5]
+                if (direct && substr(row[5], 1, 6) == "../../")
+                    path = base "/" substr(row[5], 7)
                 stamp = row[1] " " row[2] " " row[3] " " row[4]
                 if (path in seen) {
                     if (seen[path] != stamp) exit 1
@@ -736,8 +766,39 @@ graph_signatures()
             if (rc < 0) exit 1
             for (name in required) exit 1
         }
-        END { if (NR != nodes) exit 1 }
+        END {
+            if (NR != nodes) exit 1
+            for (entry in parsed) if (parsed[entry] != first[entry]) exit 1
+        }
     ' "$@"
+}
+
+save_query_inputs()
+{
+    query_output=$1
+    deps_count=$2
+    shift 2
+    awk '!seen[$1]++ {print $1}' "$@" > "$query_output/direct" || return 1
+    direct=1
+    if ! direct_packages < "$query_output/direct"; then
+        direct=0
+        : > "$query_output/direct" || return 1
+    fi
+    graph_signatures "$@" > "$query_output/signatures" &&
+        awk '{print $5}' "$query_output/signatures" | tr '\n' '\0' > "$query_output/paths"
+}
+
+compare_query_inputs()
+{
+    [ -f "$1/direct" ] && direct_packages < "$1/direct" || return 1
+    [ -s "$1/signatures" ] && [ -s "$1/paths" ] || return 1
+    # One bounded stat batch per group of distinct paths, with no node workers.
+    # Keep only the paths that differ. A removed input has no current stat.
+    file_sigs batch < "$1/paths" | awk '
+        FILENAME == ARGV[1] { old[$5] = $0; next }
+        { if (old[$5] != $0) print $5; delete old[$5] }
+        END { for (path in old) print path }
+    ' "$1/signatures" - > "$2" || return 1
 }
 
 restore_cached_graph()
@@ -747,14 +808,7 @@ restore_cached_graph()
     for file in edges order skipped packages native-requirements target-build-edges paths signatures; do
         [ -f "$graph/$file" ] || return 1
     done
-    [ -s "$graph/signatures" ] && [ -s "$graph/paths" ] || return 1
-    # One bounded stat batch per group of distinct paths, with no node workers.
-    # Keep only the paths that differ. A removed input has no current stat.
-    file_sigs batch < "$graph/paths" | awk '
-        FILENAME == ARGV[1] { old[$5] = $0; next }
-        { if (old[$5] != $0) print $5; delete old[$5] }
-        END { for (path in old) print path }
-    ' "$graph/signatures" - > "$state/graph-changed.paths" || return 1
+    compare_query_inputs "$graph" "$state/graph-changed.paths" || return 1
     graph_compared=yes
     [ ! -s "$state/graph-changed.paths" ] && [ "$providers_changed" = no ] || return 1
     rm -f "$state/graph-changed.paths"
@@ -795,8 +849,7 @@ save_cached_graph()
         rm -rf "$graph_tmp"
         return 1
     }
-    graph_signatures "$@" > "$graph_tmp/signatures" &&
-        awk '{print $5}' "$graph_tmp/signatures" | tr '\n' '\0' > "$graph_tmp/paths" || {
+    save_query_inputs "$graph_tmp" "$deps_count" "$@" || {
         rm -rf "$graph_tmp"
         return 1
     }
@@ -1236,6 +1289,12 @@ stage_lock_row()
             set +f ;;
         *) stage_path=$stage_node; vars_context=${build_vars_context:+$build_vars_context|target}; set -- ;;
     esac
+    if [ -n "$lock_inputs" ]; then
+        case "$stage_node" in
+            *@native) cachearg=$state/lock-options/native ;;
+            *) cachearg=$state/lock-options/target ;;
+        esac
+    fi
     package_vars "$stage_path" "$@" || return $?
     stage_work=$pv_work stage_root=$pv_root
     [ -n "$stage_root" ] || stage_root=$(dirname "$stage_work")
@@ -1252,6 +1311,15 @@ stage_lock_rows_indexed()
         stage_lock_row "$stage_node" || return $?
     done
 }
+
+# Only the metadata pass can share option lookups. Source builds must
+# observe the packages that the workers install after lock acquisition.
+lock_providers()
+(
+    cache=$state/lock-options
+    pkgdb_snapshot_one "$target_database" target options &&
+        pkgdb_snapshot_one "$native_database" native options
+)
 
 # Query stage metadata in a round-robin split within the SDK job budget.
 # Indexed rows restore the input order after workers finish at different times.
@@ -1278,6 +1346,30 @@ stage_collect_lock_rows()
         echo "CROSS_BULK_JOBS=$stage_limit exceeds resolved CPU capacity=$cpus" >&2
         return 1
     fi
+    lock_cache=$state/lock-plan
+    if [ "$mode" = build ] && [ -n "$build_vars_context" ] && [ "$stage_count" -gt 1 ]; then
+        # Reuse only planning data. The supervisor still acquires all locks.
+        printf '%s\n' "$build_vars_context" "$target_settings" "$native_packages" > "$run/lock-context" || return 1
+        if [ -s "$lock_cache/rows" ] &&
+            cmp -s "$run/lock-context" "$lock_cache/context" &&
+            awk -F '\t' '
+                FILENAME == ARGV[1] { if (NF) nodes[++n] = $0; next }
+                NF != 3 || $1 !~ /^\// || $2 !~ /^\// || $3 != nodes[++seen] { exit 1 }
+                END { if (n != seen) exit 1 }
+            ' "$1" "$lock_cache/rows" &&
+            cmp -s "$run/crossfed" "$lock_cache/crossfed" &&
+            lock_providers > "$run/lock-providers" &&
+            cmp -s "$run/lock-providers" "$lock_cache/providers" &&
+            compare_query_inputs "$lock_cache" "$run/changed-locks" &&
+            [ ! -s "$run/changed-locks" ]; then
+            echo 'Reused stage lock plan' >&2
+            cat "$lock_cache/rows"
+            return $?
+        fi
+        rm -rf "$state/lock-options" || return 1
+        mkdir "$run/lock-inputs" "$state/lock-options" || return 1
+        lock_inputs=$run/lock-inputs/serial
+    fi
     if [ "$stage_count" -le 1 ] || [ "$stage_limit" -eq 1 ]; then
         stage_lock_rows < "$1"
         return $?
@@ -1300,6 +1392,7 @@ stage_collect_lock_rows()
     state_lock_release_safe=no
     stage_pids=
     for stage_part in "$stage_dir"/*.nodes; do
+        [ -z "$lock_inputs" ] || lock_inputs=$run/lock-inputs/${stage_part##*/}
         stage_lock_rows_indexed < "$stage_part" > "$stage_part.rows" &
         stage_pids="$stage_pids $!"
     done
@@ -1338,6 +1431,53 @@ stage_collect_lock_rows()
     return "$stage_status"
 }
 
+# Two first readers can both publish the same generated option file.
+# Requery only rows that saw an older file. Accept the new evidence only
+# if the work directories still match. Never retry a changed recipe here.
+refresh_lock_options()
+{
+    set -- "$state"/lock-options/*/build-options.*
+    [ -f "$1" ] && file_sigs argv "$@" > "$run/option-stamps" || return 1
+    awk '
+        FILENAME == ARGV[1] { current[$5] = $0; next }
+        NF != 3 { exit 1 }
+        {
+            file = $2 ".sig"
+            while ((rc = getline line < file) > 0) {
+                if (split(line, stamp) != 5) exit 1
+                if (stamp[5] in current && current[stamp[5]] != line) {
+                    print $3
+                    break
+                }
+            }
+            close(file)
+            if (rc < 0) exit 1
+        }
+    ' "$run/option-stamps" "$run"/lock-inputs/* > "$run/lock-recheck" || return 1
+    [ -s "$run/lock-recheck" ] || return 1
+    lock_inputs=$run/rechecked-inputs
+    # A missing or different work directory invalidates the active plan,
+    # not just its cache. Propagate EX_DATAERR to the controller.
+    stage_lock_rows < "$run/lock-recheck" > "$run/confirmed-rows" || return 65
+    awk 'FILENAME == ARGV[1] { original[$0] = 1; next }
+         !($0 in original) { exit 1 }' "$stage_rows" "$run/confirmed-rows" || return 65
+    awk '{print $3}' "$lock_inputs" | cmp -s - "$run/lock-recheck"
+}
+
+save_lock_plan()
+{
+    lock_tmp=$run/lock-plan
+    mkdir "$lock_tmp" &&
+        cp "$stage_rows" "$lock_tmp/rows" &&
+        cp "$run/crossfed" "$lock_tmp/crossfed" &&
+        cp "$run/lock-context" "$lock_tmp/context" &&
+        lock_providers > "$lock_tmp/providers" &&
+        { save_query_inputs "$lock_tmp" "$stage_count" "$run"/lock-inputs/* ||
+            { refresh_lock_options &&
+                save_query_inputs "$lock_tmp" "$stage_count" "$run"/lock-inputs/*; }; } &&
+        rm -rf "$lock_cache" && mv "$lock_tmp" "$lock_cache"
+}
+
 stage_supervise()
 {
     stage_mode=$1
@@ -1350,6 +1490,21 @@ stage_supervise()
         rm -f "$stage_rows"
         [ "$stage_status" -eq 0 ] || return "$stage_status"
         return 143
+    fi
+    if [ -n "$lock_inputs" ]; then
+        lock_status=0
+        (save_lock_plan) || lock_status=$?
+        if [ "$lock_status" -ne 0 ]; then
+            rm -rf "$run/lock-plan"
+            if [ "$lock_status" -eq 65 ]; then
+                echo 'Stage work directories changed during the query. Retry the build.' >&2
+                rm -f "$stage_rows"
+                return 1
+            fi
+            echo 'Stage inputs were incomplete or changed. Will check the lock plan again.' >&2
+        fi
+        cachearg=
+        lock_inputs=
     fi
     stage_shell=$(command -v "$controller_shell") || return 1
     case "$stage_shell" in /*) ;; *) echo 'Cannot resolve the selected controller shell' >&2; return 1 ;; esac
@@ -2007,7 +2162,7 @@ makefile_watch_paths()
         function watch(p) { if (!seen[p]++) printf "%s ", p }
         NF {
             watch($0)
-            if ($0 ~ /\/build-options\/(native|target)\/build-options\.[^\/]+$/) next
+            if ($0 ~ /\/(build-options|lock-options)\/(native|target)\/build-options\.[^\/]+$/) next
             d = $0
             if (!sub("/[^/]*$", "", d)) d = "."
             watch(d == "" ? "/" : d)
@@ -2023,8 +2178,11 @@ makefile_sigs()
 
 graph_entry()
 {
-    [ "$mode" = deps ] || return 0
-    printf '%s\t%s\n' "$vdir" "$ventry" > "$state/$key.vars"
+    if [ "$mode" = deps ]; then
+        printf '%s\t%s\t%s\t%s\t%s\n' "$vdir" "$ventry" "$vdir$suffix" "${key#node-}" "$1" > "$state/$key.vars"
+    elif [ -n "$lock_inputs" ]; then
+        printf '%s\t%s\t%s\n' "$vdir" "$ventry" "$stage_node" >> "$lock_inputs"
+    fi
 }
 
 # The values of the variables $2 of package directory $1, one per line, as
@@ -2041,23 +2199,26 @@ pkg_vars()
         if [ -f "$ventry" ] && [ -f "$ventry.sig" ] &&
             read -r vschema vheader < "$ventry" && [ "$vschema" = watch-v2 ] && [ -n "$vheader" ] &&
             makefile_sigs "$vdir" "$vheader" | cmp -s - "$ventry.sig"; then
-            graph_entry
+            graph_entry hit
             sed 1d "$ventry"
             return 0
         fi
         : > "$ventry.start"
     fi
-    if [ "$mode" = deps ]; then
-        vout=$(mk -C "$PKGSRCDIR/$vdir" "$@" _MAKEVARS_MK=defined show-vars \
-            _EMBER_OPTION_INPUTS='${MAKEVARS:MPKG_BUILD_OPTIONS.*:S/^PKG_BUILD_OPTIONS.//:O:u}' \
-            VARNAMES="$vnames .MAKE.MAKEFILES _EMBER_OPTION_INPUTS .CURDIR" < /dev/null) || return 1
-    else
-        vout=$(bmk -C "$PKGSRCDIR/$vdir" "$@" show-vars \
-            VARNAMES="$vnames .MAKE.MAKEFILES .CURDIR" < /dev/null) || return 1
-    fi
     vn=$(set -f; set -- $vnames; echo $#)
-    vlines=$((vn + 2))
-    if [ "$mode" = deps ]; then vlines=$((vn + 3)); fi
+    if [ "$mode" = deps ] || [ -n "$lock_inputs" ]; then
+        vlines=$((vn + 3))
+        set -- "$@" '_EMBER_OPTION_INPUTS=${MAKEVARS:MPKG_BUILD_OPTIONS.*:S/^PKG_BUILD_OPTIONS.//:O:u}' \
+            VARNAMES="$vnames .MAKE.MAKEFILES _EMBER_OPTION_INPUTS .CURDIR"
+    else
+        vlines=$((vn + 2))
+        set -- "$@" VARNAMES="$vnames .MAKE.MAKEFILES .CURDIR"
+    fi
+    if [ "$mode" = deps ]; then
+        vout=$(mk -C "$PKGSRCDIR/$vdir" "$@" _MAKEVARS_MK=defined show-vars < /dev/null) || return 1
+    else
+        vout=$(bmk -C "$PKGSRCDIR/$vdir" "$@" show-vars < /dev/null) || return 1
+    fi
     if [ "$(printf '%s\n' "$vout" | wc -l | tr -d ' ')" != "$vlines" ]; then
         # Not one line per variable: use it as it is, keep nothing.
         printf '%s\n' "$vout"
@@ -2067,7 +2228,7 @@ pkg_vars()
     vfiles=$(printf '%s\n' "$vout" | sed -n "$((vn + 1))p")
     [ -n "$ventry" ] && [ -n "$vfiles" ] || return 0
     vfiles_sig=$vfiles
-    if [ "$mode" = deps ]; then
+    if [ "$mode" = deps ] || [ -n "$lock_inputs" ]; then
         # Include observed options even if this parse first generated them.
         voptions=$(printf '%s\n' "$vout" | sed -n "$((vn + 2))p")
         for vbase in $voptions; do
@@ -2080,13 +2241,13 @@ pkg_vars()
     (
         cd "$PKGSRCDIR/$vdir" || exit 1
         set -f
-        [ -z "$(find $vfiles_sig -prune ! -path "$cache/*" -newer "$ventry.start" 2> /dev/null)" ]
+        [ -z "$(find $vfiles_sig -prune ! -path "${cachearg:-$cache}/*" -newer "$ventry.start" 2> /dev/null)" ]
     ) || return 0
     vwatch=$(makefile_watch_paths "$vfiles_sig") && [ -n "$vwatch" ] &&
         makefile_sigs "$vdir" "$vwatch" > "$ventry.sig.tmp" &&
         { printf 'watch-v2 %s\n' "$vwatch"; printf '%s\n' "$vout" | sed -n "1,${vn}p"; } > "$ventry.tmp" &&
         mv "$ventry.sig.tmp" "$ventry.sig" && mv "$ventry.tmp" "$ventry" &&
-        graph_entry || :
+        graph_entry parsed || :
 }
 
 result()

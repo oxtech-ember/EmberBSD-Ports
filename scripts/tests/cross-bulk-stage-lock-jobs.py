@@ -152,6 +152,19 @@ class StageLockCollectionTests(unittest.TestCase):
                 'EMBERBSD_HOST_PYTHON': os.environ['TEST_HOST_PYTHON'],
                 'EMBERBSD_SDK_SOURCE': os.environ['TEST_SDK'],
             }
+            if os.getenv('TEST_REPLACE_OPTION') and role == 'target':
+                options = pathlib.Path(value('PBULK_CACHE_DIRECTORY='))
+                options.mkdir(parents=True, exist_ok=True)
+                provider = options / 'build-options.shared'
+                # Model a second query publishing the same options after
+                # the first reader recorded its makefile signatures.
+                if base == 'alpha' and provider.exists() and os.getenv('TEST_MOVE_WORK'):
+                    values['WRKDIR'] += '-moved'
+                if not provider.exists() or base == 'beta':
+                    tmp = provider.with_suffix('.tmp')
+                    tmp.write_text('PKG_BUILD_OPTIONS.shared=small\n')
+                    tmp.replace(provider)
+                values['_EMBER_OPTION_INPUTS'] = 'shared'
             output = [values.get(name, '') for name in names]
             with lock_path.open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
@@ -467,6 +480,58 @@ class StageLockCollectionTests(unittest.TestCase):
         self.assertIn('tools/echo:native:crossfed', finished)
         self.assertIn('text/beta:target:plain', finished)
         self.assertIn('text/alpha:target:plain', finished)
+
+    def test_reuse_lock_plan_checks_inputs_and_keeps_supervision(self):
+        def prepare():
+            result = self.run_build(extra_env={'CROSS_BULK_VARS_CACHE': 'yes',
+                                               'TEST_SLOW_QUERY_DELAY': '.01'})
+            self.assertEqual(result.returncode, 97, result.stdout)
+            return (self.root / 'locks.tsv').read_bytes(), result.stdout
+
+        rows, _ = prepare()
+        plan = self.state / 'lock-plan'
+        self.assertEqual((plan / 'rows').read_bytes(), rows)
+        (self.root / 'locks.tsv').unlink()
+        # The plan must work without re-reading a separate cache for each node.
+        shutil.rmtree(self.state / 'vars')
+        second, message = prepare()
+        self.assertEqual(rows, second)
+        self.assertIn('Reused stage lock plan', message)
+        self.assertEqual(len(json.loads(self.counter.read_text())['started']), len(self.nodes))
+        (plan / 'rows').write_bytes(rows.splitlines(keepends=True)[0])
+        restored, message = prepare()
+        self.assertNotIn('Reused stage lock plan', message)
+        self.assertEqual(rows, restored)
+        (self.pkgsrc / 'text/beta/Makefile').write_text('# changed input\n')
+        self.assertNotIn('Reused stage lock plan', prepare()[1])
+        (self.state / 'edges').write_text('')
+        self.assertNotIn('Reused stage lock plan', prepare()[1])
+        (self.state / 'order').write_text('text/beta\ntext/alpha\n')
+        changed, message = prepare()
+        self.assertNotIn('Reused stage lock plan', message)
+        self.assertEqual(len(changed.splitlines()), 2)
+
+    def test_retry_only_the_reader_of_a_replaced_option_file(self):
+        env = {'CROSS_BULK_VARS_CACHE': 'yes', 'CROSS_BULK_JOBS': '1',
+               'TEST_SLOW_QUERY_DELAY': '.01', 'TEST_REPLACE_OPTION': 'yes'}
+        first = self.run_build(extra_env=env)
+        self.assertEqual(first.returncode, 97, first.stdout)
+        queries = json.loads(self.counter.read_text())['started']
+        self.assertEqual(queries, ['tools/echo', 'text/alpha', 'text/beta', 'text/gamma', 'text/alpha'])
+        self.assertIn('Reused stage lock plan', self.run_build(extra_env=env).stdout)
+        provider = self.target_db / 'shared-1.0'
+        provider.mkdir(parents=True)
+        (provider / '+BUILD_INFO').write_text('PKG_OPTIONS=large\n')
+        self.assertNotIn('Reused stage lock plan', self.run_build(extra_env=env).stdout)
+
+    def test_changed_work_directory_never_reaches_the_supervisor(self):
+        result = self.run_build(extra_env={
+            'CROSS_BULK_VARS_CACHE': 'yes', 'CROSS_BULK_JOBS': '1',
+            'TEST_SLOW_QUERY_DELAY': '.01', 'TEST_REPLACE_OPTION': 'yes', 'TEST_MOVE_WORK': 'yes'})
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('Stage work directories changed', result.stdout)
+        self.assertFalse((self.root / 'locks.tsv').exists())
+        self.assertFalse((self.state / 'lock-plan').exists())
 
     def test_native_graph_does_not_lease_the_target_database(self):
         native = 'tools/echo@native'

@@ -20,7 +20,16 @@ match. It tracks installed versions only for native nodes in that graph, and
 `PKG_OPTIONS` only for providers read during dependency queries. Installing an
 unrelated package does not invalidate the graph. A changed provider option
 invalidates only the affected option input, so unchanged package queries can
-reuse their metadata.
+reuse their metadata. A new incoming requirement can reopen a native node.
+A repeated read of the same query does not invalidate the graph.
+
+Keep the same state directory for a restart. Ports can reuse the list of
+work directories if the ordered nodes, host and target settings, provider
+options and watched inputs still match. Lock planning shares option queries
+by role. The supervisor takes fresh locks every time. The package workers
+still check installed packages and archives before they skip a build.
+Keep logs outside directories that contain makefiles. New directory entries
+can change optional includes.
 
 Order writes native tools as graph nodes `PKGPATH@native`: `TOOL_DEPENDS` and
 `BOOTSTRAP_DEPENDS` of a target package, and every dependency of a native
