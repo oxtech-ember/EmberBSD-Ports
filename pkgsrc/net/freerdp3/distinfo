@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (freerdp-3.34.2.tar.gz) = f12d1f952dc4adfedccddef888a86b07617c0e7994f89f66429b2fb568590a5a
-SHA512 (freerdp-3.34.2.tar.gz) = 3380edb6e5c19e9971143b514a3b495691999d68085d24b01521df96d47439ed25fe27465f8ca7ff435bdf5795f02de5e52d1b671e90ee9341435f31ffa6864b
-Size (freerdp-3.34.2.tar.gz) = 12167597 bytes
+BLAKE2s (freerdp-3.35.0.tar.gz) = d029a662e980ea5743d0163adcb61790faf272572f28aa6ea2ddd49a70baf5ee
+SHA512 (freerdp-3.35.0.tar.gz) = 2c652de2923669e3ed965d9330fb98ef628df996c4986e1bd5810b691ccd316cd593eadb1a5603a1de995ecfb1c9436e4341faacaed36b7daf46606519488e22
+Size (freerdp-3.35.0.tar.gz) = 12449288 bytes
 SHA1 (patch-winpr_include_winpr_string.h) = 854ad6d34959e33436d1240835d0715455f172da
 SHA1 (patch-winpr_libwinpr_sspi_Kerberos_kerberos.c) = d5ae0c2b66dbd31a53d56c307e065c4023ac1211
 SHA1 (patch-winpr_libwinpr_sspi_Kerberos_krb5glue__heimdal.c) = a1c734c8e5168255af59b1c3d0128fd952954940

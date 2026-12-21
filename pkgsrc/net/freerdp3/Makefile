@@ -1,7 +1,7 @@
 # $NetBSD$
 
-DISTNAME=	freerdp-3.34.2
-PKGNAME=	freerdp3-3.34.2
+DISTNAME=	freerdp-3.35.0
+PKGNAME=	freerdp3-3.35.0
 CATEGORIES=	net
 MASTER_SITES=	https://pub.freerdp.com/releases/
 
