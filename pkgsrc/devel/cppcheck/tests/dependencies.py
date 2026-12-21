@@ -28,9 +28,9 @@ inputs = (
     ('devel/picojson', 'picojson-1.3.0.20210117-111c9be5188f7350c2eac9ddaedd8cca3d7bf394.tar.gz',
      'picojson-111c9be5188f7350c2eac9ddaedd8cca3d7bf394',
      '671f89832a17e9e71398f80c0a326afa2ebe81f4c26d5a9992e1fcd0888ae151'),
-    ('devel/cppcheck', 'cppcheck-2.22.0.tar.gz', 'cppcheck-2.22.0',
-     'd74945deb2d50393430e07596b766f8a779512c7f60dac2a30ea64e059ece57b'),
-    ('security/zoneminder', 'ZoneMinder-1.38.4.tar.gz', 'zoneminder-1.38.4', None),
+    ('devel/cppcheck', 'cppcheck-2.23.0.tar.gz', 'cppcheck-2.23.0',
+     'ea25fe22db2b8570f8a08b38ffd1d669ef08428a84e64a22089e5a9c5a1d17b6'),
+    ('security/zoneminder', 'ZoneMinder-1.38.6.tar.gz', 'zoneminder-1.38.6', None),
 )
 records, sources, before = [], {}, {}
 for package, filename, directory, sha256 in inputs:
@@ -92,7 +92,12 @@ def check_consumers():
         assert f'add_library({provider} ALIAS {provider}::{provider})' in top
         assert f'devel/{provider}/buildlink3.mk' in (ROOT / 'pkgsrc/devel/cppcheck/Makefile').read_text()
     preprocessor = (cpp / 'lib/preprocessor.cpp').read_text()
-    assert preprocessor.count('case simplecpp::Output::PORTABILITY_STRINGIFY:') == 2
+    case = 'case simplecpp::Output::PORTABILITY_STRINGIFY:'
+    for function in ('Preprocessor::reportOutput(', 'Preprocessor::reportSimplecppPortability(',
+                     'static std::string simplecppErrToId('):
+        body = preprocessor.split(function, 1)[1].split('\n}', 1)[0]
+        assert case in body, function
+    assert 'return "simplecppPortabilityStringify";' in body
     core = (cpp / 'lib/CMakeLists.txt').read_text()
     assert 'target_link_libraries(cppcheck-core PRIVATE tinyxml2 picojson ${PCRE_LIBRARY} PUBLIC simplecpp)' in core
     assert 'add_definitions(-D_GLIBCXX_DEBUG)' in (cpp / 'cmake/compilerDefinitions.cmake').read_text()
@@ -111,14 +116,12 @@ def check_consumers():
 
 
 check_consumers()
-# The complete existing ZoneMinder recipe is retained outside this dependency edge.
-for old in (ROOT / 'upstream/pkgsrc/security/zoneminder').rglob('*'):
-    if old.is_file() and old.name not in ('Makefile', 'distinfo'):
-        relative = old.relative_to(ROOT / 'upstream/pkgsrc/security/zoneminder')
-        expected = old.read_bytes()
-        if str(relative) == 'files/README-pkgsrc.md':
-            expected = expected.replace(b'\n \n', b'\n\n')
-        assert expected == (ROOT / 'pkgsrc/security/zoneminder' / relative).read_bytes(), relative
+# Test ownership of the shared header across independent application updates.
+for consumer in ('devel/cppcheck', 'security/zoneminder'):
+    plist = (ROOT / 'pkgsrc' / consumer / 'PLIST').read_text().splitlines()
+    assert not any(item.endswith('/picojson.h') for item in plist), consumer
+assert 'include/picojson.h' in (ROOT / 'pkgsrc/devel/picojson/PLIST').read_text().splitlines()
+
 simple_cmake = (simple / 'CMakeLists.txt').read_text()
 for text in ('add_library(simplecpp_lib simplecpp.cpp)', 'EXPORT_NAME simplecpp',
              'SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"', 'target_compile_features(simplecpp_lib PUBLIC cxx_std_11)',

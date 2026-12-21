@@ -33,7 +33,7 @@ for name, option in (('default', ''), ('qt6', 'qt6'), ('legacy-qt5', 'qt5')):
     lines = result.value.decode().splitlines()
     assert len(lines) == len(fields), (name, lines)
     values = dict(zip(fields, lines))
-    assert values['PKGNAME'] == 'cppcheck-2.22.0nb9', values
+    assert values['PKGNAME'] == 'cppcheck-2.23.0', values
     assert not values['PKG_FAIL_REASON'], values['PKG_FAIL_REASON']
     selected = values['PKG_OPTIONS'].split()
     assert ('qt6' in selected) == bool(option) and 'qt5' not in selected, values
@@ -64,7 +64,7 @@ provider_fields = ('PKGNAME', 'CMAKE_CONFIGURE_ARGS', 'BUILD_DEPENDS', 'DEPENDS'
                    'TEST_TARGET', 'PKG_FAIL_REASON', 'DISTFILES', 'WRKSRC')
 for package, expected in (('devel/simplecpp', 'simplecpp-1.10.2'),
                           ('devel/picojson', 'picojson-1.3.0.20210117'),
-                          ('security/zoneminder', 'zoneminder-1.38.4nb3')):
+                          ('security/zoneminder', 'zoneminder-1.38.6')):
     name = package.replace('/', '-')
     argv = [str(a.bmake), '-C', str(a.pkgsrc / package), 'MAKECONF=' + str(a.makeconf)]
     for field in provider_fields:
