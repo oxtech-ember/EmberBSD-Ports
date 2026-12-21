@@ -32,7 +32,7 @@ The renderer work directory must have completed the private host recipe.
 No target LLVM, Python, Mesa or language package is rebuilt here.
 
 QEMU's configure script creates its own Python environment. Expose the prepared
-common Meson 1.12.1 distribution to the selected Python, including distribution
+common Meson distribution to the selected Python, including distribution
 metadata, before invoking this recipe. A `meson.py` executable alone is
 insufficient for QEMU's package discovery. The helper refuses missing/older
 Meson, preventing automatic installation of QEMU's vendored Meson 1.5.0.

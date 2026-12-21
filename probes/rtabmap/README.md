@@ -1,6 +1,6 @@
 # RTAB-Map recorded-data mapping
 
-The shared, headless **RTAB-Map 0.24.2** profile uses Clang 23.1.4 with libc++ and the common
+The shared, headless **RTAB-Map 0.24.2** profile uses the common Clang compiler with libc++ and the common
 Eigen 5.0.1, Boost 1.93.0, OpenCV 5.0.0, PCL 1.15.1nb1, GTSAM 4.3.0,
 SQLite 3.54.1, PNG 1.6.59 and libjpeg-turbo 3.2.0nb2 providers.
 The [canonical package](../../pkgsrc/local-robotics/rtabmap) installs the core
@@ -58,7 +58,7 @@ sh probes/rtabmap/run-target.sh /absolute/packages /absolute/target-tests /absol
 ```
 
 The first two commands require native EmberBSD/NetBSD and the exact installed
-dependencies. They use `COMMON_PREFIX/bin/clang` and `clang++` 23.1.4 (or `CC`
+dependencies. They use `COMMON_PREFIX/bin/clang` and `clang++` (or `CC`
 and `CXX`) with libc++; the archives come from the Ports DISTDIR after
 `make fetch` in `local-robotics/rtabmap`. The target runner requires EmberBSD AArch64 and a disposable
 package database. It installs sixteen real packages, including the LLVM

@@ -54,8 +54,13 @@ done
 for tool in "$CMAKE" "$NINJA" "$TAR" "$PATCH" "$HOST_PYTHON" "$HOST_CC" "$HOST_CXX" "$prefix/bin/mksh"; do
     [ -x "$tool" ] || { echo "Missing SDK-prefix executable: $tool" >&2; exit 2; }
 done
-"$HOST_CC" --version | grep -F 'clang version 23.1.4' >/dev/null
-"$HOST_CXX" --version | grep -F 'clang version 23.1.4' >/dev/null
+llvm_version=$(sh "$cross_dir/../../../../profiles/common-build-tools/tool-version.sh" llvm)
+for compiler in "$HOST_CC" "$HOST_CXX"; do
+    case "$("$compiler" --version)" in
+        *"clang version $llvm_version"|*"clang version $llvm_version"[!0-9.]*) ;;
+        *) echo "Clang $llvm_version is required." >&2; exit 2 ;;
+    esac
+done
 [ "$("$scanner" --version 2>&1)" = 'wayland-scanner 1.26.0' ]
 
 # Match the producer's real native D-Bus inputs before invoking it.
@@ -112,7 +117,7 @@ for input in "$prefix/lib/libclang.so" "$prefix/lib/libclangHandleCXX.a" "$prefi
     [ -s "$input" ] || { echo "Missing SDK-prefix full-profile input: $input" >&2; exit 2; }
 done
 [ -x "$prefix/bin/llvm-config" ] || { echo "Missing SDK-prefix full-profile executable: $prefix/bin/llvm-config" >&2; exit 2; }
-[ "$("$prefix/bin/llvm-config" --version)" = 23.1.4 ] || { echo "Unexpected llvm-config version" >&2; exit 2; }
+[ "$("$prefix/bin/llvm-config" --version)" = "$llvm_version" ] || { echo "Unexpected llvm-config version" >&2; exit 2; }
 full_status=0
 (
     unset QT_HOST_TOOLS_PROFILE

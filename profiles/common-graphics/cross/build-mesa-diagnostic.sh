@@ -24,7 +24,8 @@ unset GCC_EXEC_PREFIX COMPILER_PATH LIBRARY_PATH CPATH C_INCLUDE_PATH CPLUS_INCL
 [ "$("$cc" -dumpmachine)" = aarch64--netbsd ]
 [ "$("$cc" -dumpfullversion)" = 16.2.0 ]
 [ "$("$python" --version)" = 'Python 3.14.8' ]
-[ "$("$python" "$meson/meson.py" --version)" = 1.12.1 ]
+meson_version=$(sh "$profile/../common-build-tools/tool-version.sh" meson)
+[ "$("$python" "$meson/meson.py" --version)" = "$meson_version" ]
 [ "$("$bison" --version | head -1)" = 'bison (GNU Bison) 3.8.2' ]
 "$python" -c 'import mako, packaging, yaml'
 for file in usr/include/stdlib.h usr/lib/crt0.o usr/lib/libm.so \

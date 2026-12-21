@@ -7,7 +7,7 @@ set `EMBERBSD_CROSS_COMPILER_FAMILY=gcc` in its common cross configuration.
 The graphics profile checks that the selected compiler family and tool root
 agree with that configuration; it never chooses a fallback after failure.
 Host tools retain their independently selected native family. Both routes use
-the common Python 3.15 and Meson 1.12.1 providers. This composition does not
+the common Python 3.15 and Meson providers. This composition does not
 include the native common-tools `mk.conf`, which rejects cross builds.
 
 `../tests/cross-compiler-family.py --help` describes the real pkgsrc profile

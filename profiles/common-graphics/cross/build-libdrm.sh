@@ -20,7 +20,8 @@ unset GCC_EXEC_PREFIX COMPILER_PATH LIBRARY_PATH CPATH C_INCLUDE_PATH CPLUS_INCL
 [ "$("$cc" -dumpmachine)" = aarch64--netbsd ]
 [ "$("$cc" -dumpfullversion)" = 16.2.0 ]
 [ "$("$python" --version)" = 'Python 3.14.8' ]
-[ "$("$python" "$meson/meson.py" --version)" = 1.12.1 ]
+meson_version=$(sh "$profile/../common-build-tools/tool-version.sh" meson)
+[ "$("$python" "$meson/meson.py" --version)" = "$meson_version" ]
 for file in usr/include/sys/atomic.h usr/lib/libpci.so usr/lib/crt0.o \
     usr/pkg/gcc16/lib/gcc/aarch64--netbsd/16.2.0/crtbegin.o; do
     [ -f "$sysroot/$file" ] || { echo "Missing sysroot input: $file" >&2; exit 1; }

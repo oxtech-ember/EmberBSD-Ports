@@ -17,7 +17,7 @@ does not claim a C++ runtime or target execution.
 /absolute/host-pkg-llvm/bin/python3.15 -B \
   pkgsrc/lang/llvm/files/build-builtins.py \
   --sdk-source /absolute/EmberBSD-SDK \
-  --archive /absolute/distfiles/llvm-project-23.1.4.src.tar.xz \
+  --archive /absolute/distfiles/llvm-project-23.1.8.src.tar.xz \
   --base /absolute/emberbsd-preliminary-base \
   --os /absolute/EmberBSD \
   --host-prefix /absolute/host-pkg-llvm \

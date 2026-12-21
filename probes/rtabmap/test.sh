@@ -23,6 +23,7 @@ if [ "${BUILD_AS_KIB+x}" = x ]; then
     [ "$(ulimit -S -v)" = "$build_as" ] || exit 2
 fi
 probe=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
+llvm_version=$(sh "$probe/../../profiles/common-build-tools/tool-version.sh" llvm)
 prefix=$work/install
 [ -d "$prefix" ] && [ -d "$work/logs" ] || exit 2
 [ ! -e "$work/test-build" ] && [ ! -L "$work/test-build" ] || {
@@ -33,7 +34,7 @@ CXX=$(cat "$work/logs/cxx.txt")
 common=$(cat "$work/logs/common-prefix.txt")
 [ -d "$common" ] || exit 2
 for compiler in "$CC" "$CXX"; do
-    [ -x "$compiler" ] && [ "$("$compiler" -dumpversion)" = 23.1.4 ] || exit 2
+    [ -x "$compiler" ] && [ "$("$compiler" -dumpversion)" = "$llvm_version" ] || exit 2
 done
 printf '%s\n' "$opencv_source" > "$work/logs/opencv-source.txt"
 run() {

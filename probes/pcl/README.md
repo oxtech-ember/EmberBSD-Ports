@@ -21,7 +21,7 @@ headers, libc and compiler runtime together. The acceptance package set is:
 | [eigen3 5.0.1](../../pkgsrc/math/eigen3) | Common Eigen headers and CMake interface |
 | boost-headers 1.93.0 (`devel/boost-headers`) | The common Boost headers |
 | boost-libs 1.93.0 (`devel/boost-libs`) | The common compiled Boost libraries, including Iostreams, Random and Serialization |
-| [compiler-rt 23.1.4](../../pkgsrc/lang/compiler-rt) | The only libatomic (`clang_rt.atomic`) |
+| [compiler-rt](../../pkgsrc/lang/compiler-rt) | The only libatomic (`clang_rt.atomic`) |
 | [lz4 1.11.1](../../pkgsrc/archivers/lz4) | Shared/static compression library and current CLI |
 | [flann-lib 1.9.2](../../pkgsrc/math/flann-lib) | Shared/static CPU C++ nearest-neighbor search |
 | [pcl 1.15.1nb1](../../pkgsrc/graphics/pcl) | Thirteen selected shared libraries and installed headers |

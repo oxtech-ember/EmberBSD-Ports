@@ -14,8 +14,9 @@ jobs=${CROSS_JOBS:-2}
 case "$jobs" in ''|0|*[!0-9]*) exit 2;; esac
 [ "$jobs" -gt 0 ] 2>/dev/null || exit 2
 ports=$(CDPATH= cd "$(dirname "$0")/../.." && pwd -P)
+llvm_version=$(sh "$ports/profiles/common-build-tools/tool-version.sh" llvm)
 recipe=$ports/pkgsrc/local-robotics/rtabmap
-[ "$("$tools/bin/aarch64--netbsd-clang++" -dumpversion)" = 23.1.4 ]
+[ "$("$tools/bin/aarch64--netbsd-clang++" -dumpversion)" = "$llvm_version" ]
 case "$("$tools/bin/aarch64--netbsd-clang++" -dumpmachine)" in aarch64-unknown-netbsd*|aarch64--netbsd*) ;; *) exit 2;; esac
 [ -x "$resource" ] || { echo 'Build the genuine native resource tool first.' >&2; exit 2; }
 printf '%s  %s\n' 9e81f80ccd7fc1b5dddbfbc754f9c1445707b6e4ed45136beea3d5e9cf4dd92a "$archive" | sha256sum -c -

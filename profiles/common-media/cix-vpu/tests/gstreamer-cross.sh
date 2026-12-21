@@ -13,7 +13,8 @@ done
 [ ! -e "$output" ] && [ ! -L "$output" ] || exit 2
 [ "$("$target_cc" -dumpfullversion)" = 16.2.0 ]
 [ "$("$target_cc" -dumpmachine)" = aarch64--netbsd ]
-[ "$(python3 "$meson/meson.py" --version)" = 1.12.1 ]
+meson_version=$(sh "$(dirname "$0")/../../../common-build-tools/tool-version.sh" meson)
+[ "$(python3 "$meson/meson.py" --version)" = "$meson_version" ]
 : "${CC_FOR_BUILD:?Select the native GCC16 compiler}"
 : "${CXX_FOR_BUILD:?Select the native GCC16 C++ compiler}"
 [ "$("$CC_FOR_BUILD" -dumpfullversion)" = 16.2.0 ]

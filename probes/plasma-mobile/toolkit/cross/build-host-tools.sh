@@ -77,8 +77,8 @@ fi
 : "${WAYLAND_SCANNER:?Set the matching native Wayland scanner}"
 qdoc_paths=
 if [ "$profile" = full ]; then
-    : "${HOST_LLVM_BUILD:?Set the completed native LLVM 23.1.4 build}"
-    : "${HOST_CLANG_BUILD:?Set the completed native Clang 23.1.4 build}"
+    : "${HOST_LLVM_BUILD:?Set the completed native LLVM build}"
+    : "${HOST_CLANG_BUILD:?Set the completed native Clang build}"
     qdoc_paths="$HOST_LLVM_BUILD $HOST_CLANG_BUILD"
 fi
 : "${HOST_DBUS_PREFIX:?Set the native D-Bus prefix with headers, library and DBus1 CMake exports}"
@@ -144,7 +144,8 @@ if ! (cd "$zstd_probe" && "$CMAKE" -E tar cf probe.tar.zst --zstd empty) > "$zst
 fi
 rm -rf "$zstd_probe"
 if [ "$profile" = full ]; then
-    [ "$("$HOST_LLVM_BUILD/bin/llvm-config" --version)" = 23.1.4 ]
+    llvm_version=$(sh "$toolkit/../../../profiles/common-build-tools/tool-version.sh" llvm)
+    [ "$("$HOST_LLVM_BUILD/bin/llvm-config" --version)" = "$llvm_version" ]
     case "$(uname -s)" in
     Darwin) host_clang_library=$HOST_CLANG_BUILD/lib/libclang.dylib ;;
     *) host_clang_library=$HOST_CLANG_BUILD/lib/libclang.so ;;

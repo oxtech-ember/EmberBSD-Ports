@@ -364,8 +364,16 @@ provides a pinned-manifest importer for OS-owned AArch64 `base` and `comp`
 releases. It verifies provenance and hashes before isolated extraction.
 The GCC16 compiler and target package remain separate inputs.
 
-This profile prepares one common Python 3.15.2, Meson 1.12.1 and matching
-LLVM/Clang/LLD 23.1.4 with upstream lit and [Perl 5.44](cross/perl.md) for the
+Standalone probes use [tool-version.sh](tool-version.sh) to read the release
+from the LLVM, Meson or Cppcheck recipe before pkgsrc is available.
+Use `sh profiles/common-build-tools/tool-version.sh llvm` from the Ports root.
+The script accepts only literal release numbers. Package builds use bmake.
+Set `BMAKE` and `MAKECONF` to the SDK paths. Run
+`sh profiles/common-build-tools/tests/tool-version.sh EXPORTED_PKGSRC`
+to compare the probe versions with the selected export.
+
+This profile prepares Python 3.15, Meson and matching LLVM, Clang and LLD
+with upstream lit and [Perl 5.44](cross/perl.md) for the
 GCC 16 / LLVM 23 / Mesa 26 dependency closure. The [Python package](python.md)
 cross-builds on macOS. The earlier Python 3.14.8 package passed installed AArch64
 VM consumers and 21 selected upstream suites. These results do not establish

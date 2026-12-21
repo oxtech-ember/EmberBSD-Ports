@@ -31,10 +31,12 @@ for tool in ninja tar patch sha256 sed bison flex curl pkg_info readelf ldd nm; 
 done
 [ "$("$CC" -dumpfullversion -dumpversion)" = 16.2.0 ] || { echo 'GCC 16.2.0 required.' >&2; exit 2; }
 [ "$("$CXX" -dumpfullversion -dumpversion)" = 16.2.0 ] || { echo 'G++ 16.2.0 required.' >&2; exit 2; }
-[ "$("$LLVM_CONFIG" --version)" = 23.1.2 ] || { echo 'Common LLVM 23.1.2 required; llvmpipe stays enabled.' >&2; exit 2; }
+llvm_version=$(sh "$recipe/../../profiles/common-build-tools/tool-version.sh" llvm)
+[ "$("$LLVM_CONFIG" --version)" = "$llvm_version" ] || { echo 'The common LLVM release required; llvmpipe stays enabled.' >&2; exit 2; }
 [ "$("$LLVM_CONFIG" --shared-mode)" = shared ] || { echo 'Shared LLVM required.' >&2; exit 2; }
 [ "$("$PYTHON" --version)" = 'Python 3.14.8' ] || { echo 'Common Python 3.14.8 required.' >&2; exit 2; }
-[ "$("$PYTHON" -m mesonbuild.mesonmain --version)" = 1.12.1 ] || { echo 'Meson 1.12.1 for the selected Python required.' >&2; exit 2; }
+meson_version=$(sh "$recipe/../../profiles/common-build-tools/tool-version.sh" meson)
+[ "$("$PYTHON" -m mesonbuild.mesonmain --version)" = "$meson_version" ] || { echo 'Common Meson for the selected Python required.' >&2; exit 2; }
 [ -f "$input/lib/pkgconfig/libinput.pc" ] || { echo 'Patched libinput.pc missing.' >&2; exit 2; }
 llvm_libdir=$("$LLVM_CONFIG" --libdir)
 llvm_libdir=$(CDPATH= cd -- "$llvm_libdir" && pwd -P)

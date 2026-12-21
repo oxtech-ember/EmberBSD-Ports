@@ -23,6 +23,7 @@ if [ "${BUILD_AS_KIB+x}" = x ]; then
 fi
 probe=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 ports=$(CDPATH= cd "$probe/../.." && pwd -P)
+llvm_version=$(sh "$ports/profiles/common-build-tools/tool-version.sh" llvm)
 recipe=$ports/pkgsrc/local-robotics/rtabmap
 mkdir "$work"
 mkdir "$work/source" "$work/archives" "$work/logs"
@@ -47,8 +48,8 @@ CC=${CC:-$common/bin/clang}
 CXX=${CXX:-$common/bin/clang++}
 for compiler in "$CC" "$CXX"; do
     case "$compiler" in /*) ;; *) echo 'Use absolute compiler paths.' >&2; exit 2;; esac
-    [ -x "$compiler" ] && [ "$("$compiler" -dumpversion)" = 23.1.4 ] || {
-        echo 'The common Clang 23.1.4 compiler is required.' >&2; exit 2;
+    [ -x "$compiler" ] && [ "$("$compiler" -dumpversion)" = "$llvm_version" ] || {
+        echo 'The common Clang compiler is required.' >&2; exit 2;
     }
     case "$("$compiler" -dumpmachine)" in aarch64*netbsd*) ;;
         *) echo 'Native AArch64 EmberBSD compiler required.' >&2; exit 2;; esac

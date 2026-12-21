@@ -54,7 +54,7 @@ tests are independent of the temporary Mesa diagnostic described below.
 
 Use the [GCC16 cross compiler](../../development-toolchain/cross/README.md),
 an AArch64 NetBSD 11 sysroot with its GCC16 CRT and base libpci, host Python
-3.15 and the fully prepared common Meson 1.12.1 source. The sysroot must
+3.15 and the fully prepared common Meson source. The sysroot must
 contain real target libraries, headers and preserved SONAME links. Do not
 substitute host libraries. The original libdrm URL and SHA256 are recorded
 in [sources.tsv](../sources.tsv).

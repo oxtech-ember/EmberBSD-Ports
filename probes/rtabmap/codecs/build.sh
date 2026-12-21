@@ -13,6 +13,7 @@ done
 [ ! -e "$out" ] && [ ! -L "$out" ] || { echo 'Work path already exists.' >&2; exit 2; }
 recipe=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 ports=$(CDPATH= cd "$recipe/../../.." && pwd -P)
+llvm_version=$(sh "$ports/profiles/common-build-tools/tool-version.sh" llvm)
 png_recipe=$ports/pkgsrc/graphics/png
 jobs=${CODECS_JOBS:-2}
 case "$jobs" in 1|2) ;; *) echo 'Use one or two jobs.' >&2; exit 2;; esac
@@ -41,8 +42,8 @@ else
     linkflags="-Wl,-rpath,$prefix/lib"
     host_args= png_extra=
 fi
-[ "$("$cc" -dumpversion)" = 23.1.4 ]
-[ "$("$cxx" -dumpversion)" = 23.1.4 ]
+[ "$("$cc" -dumpversion)" = "$llvm_version" ]
+[ "$("$cxx" -dumpversion)" = "$llvm_version" ]
 mkdir -p "$out/png/source" "$out/png/build" "$out/png/stage" "$out/jpeg/source" "$out/jpeg/stage" "$out/logs"
 df -B1 "$out" > "$out/logs/disk-start.txt"
 sha256sum "$recipe/build.sh" "$recipe/sources.tsv" "$png_recipe/Makefile" "$png_recipe/distinfo" "$jpeg_recipe/Makefile" "$jpeg_recipe/distinfo" > "$out/logs/inputs.sha256"

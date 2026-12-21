@@ -53,7 +53,7 @@ CC_FOR_BUILD=HOST_CC CXX_FOR_BUILD=HOST_CXX \
   PATCHED_GST_GOOD_SOURCE MESON_SOURCE CROSS_FILE TARGET_CC NEW_GST_RESULTS
 ```
 
-Use absolute paths. The GStreamer check uses the common Meson 1.12.1 source.
+Use absolute paths. The GStreamer check uses the common Meson source.
 Its cross file and pkg-config environment must select the installed common
 GStreamer 1.28.9 and GLib dependencies. It installs into a private staging tree.
 It preserves the upstream V4L2 implementation and all its codec modules.

@@ -28,6 +28,7 @@ PORTS_EVIDENCE_PATHS = (
     'pkgsrc/graphics/cairo/distinfo',
     'pkgsrc/graphics/cairo/options.mk',
     'pkgsrc/graphics/cairo/patches',
+    'profiles/common-build-tools/sources.tsv',
     'profiles/common-graphics/tests/cairo-lzo-bounds.c',
     'profiles/common-graphics/tests/cairo-lzo-bounds.py',
     'profiles/common-graphics/tests/cairo-lzo-corpus',
@@ -151,10 +152,19 @@ def main():
     args.baseline_source = work / 'cairo-before-lzo/cairo-1.18.6'
     args.lzo_clang_source = work / 'lzo-2.10'
     args.lzo_replay_source = work / ('lzo-' + lzo_tag + '-src/src')
-    args.meson_source = work / 'tool-src/meson-1.12.1'
+    sources = (ports / 'profiles/common-build-tools/sources.tsv').read_text(encoding='utf-8')
+    meson = [row.split('\t') for row in sources.splitlines() if row.startswith('meson-')]
+    if len(meson) != 1 or len(meson[0]) != 3:
+        parser.error('Expected one common Meson archive in the Ports snapshot')
+    archive, meson_hash, _ = meson[0]
+    if Path(archive).name != archive or not archive.endswith('.tar.gz'):
+        parser.error('Invalid Meson source archive name')
+    meson_name = archive.removesuffix('.tar.gz')
+    meson_origin = f'{meson_name} archive SHA256 {meson_hash}'
+    args.meson_source = work / 'tool-src' / meson_name
     args.cairo_archive = distfiles / 'cairo-1.18.6.tar.xz'
     args.lzo_archive = distfiles / 'lzo-2.10.tar.gz'
-    args.meson_archive = distfiles / 'meson-1.12.1.tar.gz'
+    args.meson_archive = distfiles / archive
     args.clang_build = work / 'meson-builds/clang2'
     args.replay_build = work / 'meson-builds' / replay_build
     args.memcheck_build = work / 'meson-builds' / (replay_build + '-memcheck')
@@ -217,14 +227,11 @@ def main():
     if digest(args.lzo_archive, 'sha512') != expected_hash(
             lzo_dist / 'distinfo', 'SHA512', 'lzo-2.10.tar.gz'):
         parser.error('LZO archive does not match Ports distinfo')
-    if digest(args.meson_archive, 'sha256') != (
-            'ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743'):
-        parser.error('Meson 1.12.1 archive SHA256 mismatch')
+    if digest(args.meson_archive, 'sha256') != meson_hash:
+        parser.error('Meson archive does not match the Ports snapshot')
     add_file('cairo-1.18.6-archive', 'Ports-main:' + ports_revision, args.cairo_archive)
     add_file('lzo-2.10-archive', 'Ports-main:' + ports_revision, args.lzo_archive)
-    add_file('meson-1.12.1-archive-sha256-ab0a6ca0',
-             'Meson 1.12.1 archive SHA256 ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743',
-             args.meson_archive)
+    add_file(f'{meson_name}-archive-sha256-{meson_hash[:8]}', meson_origin, args.meson_archive)
     add_tree('cairo-patched', 'Cairo 1.18.6 plus Ports main ' + ports_revision,
              args.cairo_source)
     add_tree('cairo-before-lzo', 'Cairo 1.18.6 before LZO patches plus Ports main ' + ports_revision,
@@ -242,8 +249,7 @@ def main():
             path = root / relative
             if path.is_file():
                 add_file(label + '-' + relative.replace('/', '-'), revision, path)
-    add_tree('meson-1.12.1-source', 'Meson 1.12.1 archive SHA256 ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743',
-             args.meson_source)
+    add_tree(meson_name + '-source', meson_origin, args.meson_source)
 
     add_tree('ports', 'Ports commit ' + ports_revision + ' (git archive)', ports)
     add_tree('sdk', 'SDK commit ' + sdk_revision + ' (git archive)', sdk_root)

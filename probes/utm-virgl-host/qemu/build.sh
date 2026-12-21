@@ -21,8 +21,10 @@ export CC PKG_CONFIG
 (cd "$host" && shasum -a 256 -c installed-sha256.txt) > "$work/renderer-install-check.log"
 shasum -a 256 -c "$host/binaries-sha256.txt" > "$work/renderer-binary-check.log"
 # QEMU otherwise installs its vendored Meson 1.5.0. Consume the prepared common
-# 1.12.1 distribution already exposed to this Python, instead of accepting that.
-"$PYTHON" -c 'import importlib.metadata as m; assert m.version("meson") == "1.12.1", "Expose the prepared common Meson 1.12.1 to PYTHON"'
+# distribution from the selected Python environment.
+meson_version=$(sh "$(dirname "$0")/../../../profiles/common-build-tools/tool-version.sh" meson)
+[ "$("$PYTHON" -c 'from importlib.metadata import version; print(version("meson"))')" = "$meson_version" ] ||
+    { echo "Expose the common Meson $meson_version to PYTHON" >&2; exit 2; }
 export PKG_CONFIG_PATH="$host/prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 mkdir "$work/build"
 (cd "$work/build" && "$work/src/configure" --target-list=aarch64-softmmu \

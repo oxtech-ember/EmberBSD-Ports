@@ -75,10 +75,8 @@ The canonical recipe is shared with the Plasma toolkit. Its cross build keeps
 GObject introspection, Vala bindings and the C API. D-Bus service runtime
 acceptance remains pending.
 
-[libgit2 1.9.7nb1 and git-base 2.55.0nb1](cross/libgit2.md) provide KiCad's
-Git library and command-line dependency in the same sysroot. Both GCC16
-packages pass pkgsrc checks, and a `git_libgit2_init()` consumer links;
-target runtime execution remains pending.
+[libgit2 and git-base](cross/libgit2.md) provide the Git library and command
+line tools for KiCad. Build KiCad and Kup against the same libgit2 ABI.
 
 [Maintained FreeImage 3.19.33 and LibRaw 0.22.3](cross/freeimage.md)
 provide common source recipes for OCCT image support. Source preparation,
@@ -136,9 +134,9 @@ The libdrm skip-list test keeps its upstream benchmark sizes and moves its key
 array to the heap to fit the standard process stack.
 Native builds and the explicit
 [macOS/Linux cross composition](cross/profile.md) consume the existing
-[common build tools](../common-build-tools/README.md): GCC16, Python3.15,
-Meson1.12.1 and shared LLVM23.1.4 remain one dependency graph with final
-`LOCALBASE=PREFIX=/usr/pkg`. Plasma Mobile uses this exact graphics layer.
+[common build tools](../common-build-tools/README.md). The selected compiler,
+Python, Meson and shared LLVM use one dependency graph. The target prefix is
+`LOCALBASE=PREFIX=/usr/pkg`. Plasma Mobile uses the same graphics layer.
 The default, development-toolchain and common-build-tools exports keep their
 original graphics recipes. The whole installed graphics stack and a Mobile
 demonstration still require acceptance; individual package results follow.
@@ -470,7 +468,7 @@ BMAKE=/absolute/bmake sh profiles/common-graphics/tests/profile.sh EXPORTED_PKGS
 BMAKE=/absolute/bmake sh profiles/common-graphics/tests/qtbase-egl.sh QTBASE_MAKEFILE NEW_WORK
 BMAKE=/absolute/bmake sh profiles/common-graphics/tests/selection.sh \
     EXPORTED_PLASMA_PKGSRC NEW_WORK
-TEST_PYTHON=/absolute/host-python3.15 TEST_MESON=/absolute/meson-1.12.1/meson.py \
+TEST_PYTHON=/absolute/host-python3.15 TEST_MESON=/absolute/meson-source/meson.py \
 BMAKE=/absolute/bmake ruby profiles/common-graphics/tests/configuration.rb \
     PATCHED_MESA NEW_WORK
 ```

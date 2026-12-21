@@ -52,7 +52,7 @@ Build these tools and dependencies through the common Ports recipes.
 The native LLVM and Clang libraries and the generators need a compatible host
 C++ runtime. GCC16 remains an explicit host compiler alternative.
 
-The current inputs are Mesa 26.3.2, LLVM/Clang 23.1.8, Translator 23.1.3,
+The current inputs are Mesa 26.3.2, LLVM/Clang 23.1.8, Translator 23.1.4,
 SPIRV-Tools 2026.4 and SPIRV-Headers 1.4.363.0. Use the common Ports patches
 in both modes. `--test` additionally requires GoogleTest 1.18.0 from the external
 provider. The producer checks selected package predicates, Python module origins
@@ -157,7 +157,7 @@ BMAKE=/absolute/native/bmake python3 ../tests/amd64-targets.py \
 python3 ../tests/amd64-targets.py --skip-bmake \
     --distfiles /absolute/verified/distfiles
 ruby ../tests/iris-clc-configure.rb /absolute/native/python3.15 \
-    /absolute/meson-1.12.1/meson.py /absolute/mesa-26.3.2
+    /absolute/meson-source/meson.py /absolute/mesa-26.3.2
 ```
 
 The profile fixture runs the production shell verifier and native-file target.

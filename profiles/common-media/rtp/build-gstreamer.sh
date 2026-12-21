@@ -130,7 +130,9 @@ prepare = lambda do |name, archive, recipe|
   [base, source, logs]
 end
 
-_, meson_source, = prepare.call('meson', 'meson-1.12.1.tar.gz', nil)
+meson_archives = pins.keys.grep(/\Ameson-[0-9.]+\.tar\.gz\z/)
+abort 'Expected one common Meson source' unless meson_archives.size == 1
+_, meson_source, = prepare.call('meson', meson_archives.first, nil)
 meson = ['python3', meson_source + '/meson.py']
 crossfile = nil
 if mode == 'cross'

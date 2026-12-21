@@ -20,9 +20,14 @@ case "$("$CC" -dumpfullversion)" in 16.*) ;; *) echo 'GCC16 is required.' >&2; e
 CLANG=${CLANG:-clang}
 export CLANG
 for tool in curl sha256sum tar patch make install valgrind cppcheck perl timeout; do command -v "$tool" >/dev/null; done
-[ "$(cppcheck --version)" = 'Cppcheck 2.22.0' ]
+cppcheck_version=$(sh "$ports/profiles/common-build-tools/tool-version.sh" cppcheck)
+[ "$(cppcheck --version)" = "Cppcheck $cppcheck_version" ]
 [ "$(valgrind --version)" = 'valgrind-3.27.1' ]
-case "$("$CLANG" --version)" in *'clang version 23.1.4'*) ;; *) echo 'Clang 23.1.4 is required.' >&2; exit 2 ;; esac
+llvm_version=$(sh "$ports/profiles/common-build-tools/tool-version.sh" llvm)
+case "$("$CLANG" --version)" in
+    *"clang version $llvm_version"|*"clang version $llvm_version"[!0-9.]*) ;;
+    *) echo "Clang $llvm_version is required." >&2; exit 2 ;;
+esac
 export LC_ALL=C
 mkdir -p "$work/downloads" "$work/tmp"
 export TMPDIR="$work/tmp"

@@ -40,8 +40,8 @@ included BSD-2-Clause license.
 
 ## Common toolchain and private build
 
-Use common GCC 16.2.0 C/C++ runtime, LLVM 23.1.2 shared library,
-Meson 1.12.1 and Python 3.14.8. Absolute `CC`, `CXX`, `LLVM_CONFIG`,
+Use common GCC 16.2.0 C/C++ runtime, the shared LLVM library,
+Meson from Ports and Python 3.14.8. Absolute `CC`, `CXX`, `LLVM_CONFIG`,
 `PYTHON` and `PKG_CONFIG` paths may select their common staging location.
 The helper verifies versions and records tool hashes and metadata. It refuses
 older installed LLVM instead of disabling llvmpipe. Python/Mako remain

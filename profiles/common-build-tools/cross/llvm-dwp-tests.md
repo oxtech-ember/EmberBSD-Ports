@@ -69,7 +69,7 @@ zero-fuzz application, rejection of repeated application and recipe ownership:
 
 ```sh
 sh profiles/common-build-tools/tests/llvm-dwp-source.sh \
-    /absolute/llvm-project-23.1.4.src.tar.xz /absolute/new-source-check
+    /absolute/distfiles/llvm-project-23.1.8.src.tar.xz /absolute/new-source-check
 ```
 
 The source gate also passes on 23.1.4. The runtime matrix below records the
