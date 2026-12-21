@@ -1,0 +1,8 @@
+ivpurt runs compiled neural networks on the Intel NPU 3720 (PCI 8086:ad1d
+and 8086:7d1d). The library libivpurt loads a network in the NPU ELF format,
+builds its command buffers and submits the jobs to /dev/ivpu0 through the
+ivpu(4) driver. ivpurun is a small tool that runs one network with the
+given input files.
+
+The package needs the ivpu kernel module and the ivpu-firmware package. It
+does not load the module and does not start the NPU.
