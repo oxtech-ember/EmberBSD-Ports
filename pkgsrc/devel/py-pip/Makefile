@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.93 2026/08/08 07:40:20 wiz Exp $
 
-DISTNAME=	pip-26.3
+DISTNAME=	pip-26.3.1
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	devel python
 MASTER_SITES=	${MASTER_SITE_PYPI:=p/pip/}
@@ -27,7 +27,6 @@ PLIST_VARS+=	windows-launchers
 .if ${OPSYS} == "Cygwin" || ${OPSYS} == "Windows"
 PLIST.windows-launchers= yes
 .else
-PKGREVISION=	1
 # distlib loads the PE launcher stubs only for Windows script generation.
 # Remove them before flit writes the wheel payload and RECORD.
 pre-build:
