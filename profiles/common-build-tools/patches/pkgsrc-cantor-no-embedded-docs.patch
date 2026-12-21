@@ -1,0 +1,22 @@
+--- a/math/cantor/Makefile
++++ b/math/cantor/Makefile
+@@ -6,6 +6,9 @@
+ HOMEPAGE=	https://kde.org/applications/education/cantor/
+ COMMENT=	KDE frontend to mathematical software
+ LICENSE=	gnu-gpl-v2 AND gnu-fdl-v1.2
++
++# The embedded documentation needs QtHelp, which the cross-built qt6-qttools does not install.
++CMAKE_CONFIGURE_ARGS+=	-DENABLE_EMBEDDED_DOCUMENTATION=OFF
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+--- a/math/cantor/PLIST
++++ b/math/cantor/PLIST
+@@ -56,7 +56,6 @@
+ qt6/plugins/cantor_plugins/backends/cantor_qalculatebackend.so
+ qt6/plugins/cantor_plugins/backends/cantor_sagebackend.so
+ qt6/plugins/cantor_plugins/backends/cantor_scilabbackend.so
+-qt6/plugins/cantor_plugins/panels/cantor_documentationpanelplugin.so
+ qt6/plugins/cantor_plugins/panels/cantor_filebrowserpanelplugin.so
+ qt6/plugins/cantor_plugins/panels/cantor_helppanelplugin.so
+ qt6/plugins/cantor_plugins/panels/cantor_tocpanelplugin.so

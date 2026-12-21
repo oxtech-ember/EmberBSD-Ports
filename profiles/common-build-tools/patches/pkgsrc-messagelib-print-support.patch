@@ -1,0 +1,16 @@
+--- a/net/messagelib/Makefile
++++ b/net/messagelib/Makefile
+@@ -6,6 +6,13 @@
+ HOMEPAGE=	https://kontact.kde.org/
+ COMMENT=	KDE PIM messaging library
+ LICENSE=	gnu-lgpl-v2.1 AND gnu-gpl-v2
++
++# Qt::WebEngineWidgets does not pass Qt::PrintSupport on, but the sources include QPrinter.
++SUBST_CLASSES+=		print
++SUBST_STAGE.print=	pre-configure
++SUBST_MESSAGE.print=	Linking Qt::PrintSupport privately into KPim6WebEngineViewer.
++SUBST_FILES.print=	webengineviewer/src/CMakeLists.txt
++SUBST_SED.print=	-e 's|^\([ ]*\)KF6::XmlGui$$|\1KF6::XmlGui Qt::PrintSupport|'
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 

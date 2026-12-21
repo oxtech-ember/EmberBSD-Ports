@@ -1,0 +1,37 @@
+$NetBSD$
+
+Link the CMake metatypes files of qt6-qt5compat and qt6-qtwebchannel into the
+buildlink tree. Their CMake targets name these files, and the build stops
+without them.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+devel_qt6-qt5compat.buildlink3.mk
+textproc_kf6-ktexttemplate.buildlink3.mk
+www_qt6-qtwebchannel.buildlink3.mk
+www_qt6-qtwebengine.buildlink3.mk
+--- a/devel/qt6-qt5compat/buildlink3.mk
++++ b/devel/qt6-qt5compat/buildlink3.mk
+@@ -9,6 +9,10 @@
+ BUILDLINK_ABI_DEPENDS.qt6-qt5compat+=	qt6-qt5compat>=6.12.1
+ BUILDLINK_PKGSRCDIR.qt6-qt5compat?=	../../devel/qt6-qt5compat
+ 
++# CMake's Qt6 targets of this module refer to its metatypes files.
++BUILDLINK_CONTENTS_FILTER.qt6-qt5compat= \
++	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/metatypes/)'
++
+ .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .endif	# QT6_QT5COMPAT_BUILDLINK3_MK
+--- a/www/qt6-qtwebchannel/buildlink3.mk
++++ b/www/qt6-qtwebchannel/buildlink3.mk
+@@ -9,6 +9,10 @@
+ BUILDLINK_ABI_DEPENDS.qt6-qtwebchannel+=	qt6-qtwebchannel>=6.12.1
+ BUILDLINK_PKGSRCDIR.qt6-qtwebchannel?=		../../www/qt6-qtwebchannel
+ 
++# CMake's Qt6 targets of this module refer to its metatypes files.
++BUILDLINK_CONTENTS_FILTER.qt6-qtwebchannel= \
++	${EGREP} '(include.*/|\.h$$|\.idl$$|\.pc$$|/lib[^/]*\.[^/]*$$|lib/cmake/|share/cmake/|^qt6/metatypes/)'
++
+ .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .endif	# QT6_QTWEBCHANNEL_BUILDLINK3_MK

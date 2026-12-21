@@ -1,0 +1,296 @@
+--- a/mail/akonadi-import-wizard/PLIST
++++ b/mail/akonadi-import-wizard/PLIST
+@@ -22,7 +22,7 @@
+ lib/cmake/KPim6ImportWizard/KPim6ImportWizardTargets.cmake
+ lib/libKPim6ImportWizard.so
+ lib/libKPim6ImportWizard.so.6
+-lib/libKPim6ImportWizard.so.6.8.0
++lib/libKPim6ImportWizard.so.6.8.3
+ qt6/plugins/pim6/importwizard/balsaimporterplugin.so
+ qt6/plugins/pim6/importwizard/clawsmailimporterplugin.so
+ qt6/plugins/pim6/importwizard/evolutionv3importerplugin.so
+--- a/mail/kmail/PLIST
++++ b/mail/kmail/PLIST
+@@ -9,9 +9,9 @@
+ bin/kmail-refresh-settings
+ bin/ktnef
+ lib/libkmailprivate.so.6
+-lib/libkmailprivate.so.6.8.0
++lib/libkmailprivate.so.6.8.3
+ lib/libmailfilteragentprivate.so.6
+-lib/libmailfilteragentprivate.so.6.8.0
++lib/libmailfilteragentprivate.so.6.8.3
+ qt6/plugins/kmailpart.so
+ qt6/plugins/pim6/akonadi/config/archivemailagentconfig.so
+ qt6/plugins/pim6/akonadi/config/followupreminderagentconfig.so
+--- a/mail/libksieve/PLIST
++++ b/mail/libksieve/PLIST
+@@ -84,16 +84,16 @@
+ lib/cmake/KPim6KSieveUi/KPim6KSieveUiTargets.cmake
+ lib/libKPim6KManageSieve.so
+ lib/libKPim6KManageSieve.so.6
+-lib/libKPim6KManageSieve.so.6.8.0
++lib/libKPim6KManageSieve.so.6.8.3
+ lib/libKPim6KSieve.so
+ lib/libKPim6KSieve.so.6
+-lib/libKPim6KSieve.so.6.8.0
++lib/libKPim6KSieve.so.6.8.3
+ lib/libKPim6KSieveCore.so
+ lib/libKPim6KSieveCore.so.6
+-lib/libKPim6KSieveCore.so.6.8.0
++lib/libKPim6KSieveCore.so.6.8.3
+ lib/libKPim6KSieveUi.so
+ lib/libKPim6KSieveUi.so.6
+-lib/libKPim6KSieveUi.so.6.8.0
++lib/libKPim6KSieveUi.so.6.8.3
+ share/knsrcfiles/ksieve_script.knsrc
+ share/locale/ar/LC_MESSAGES/libksieve6.mo
+ share/locale/ast/LC_MESSAGES/libksieve6.mo
+--- a/mail/mailcommon/PLIST
++++ b/mail/mailcommon/PLIST
+@@ -114,7 +114,7 @@
+ lib/cmake/KPim6MailCommon/KPim6MailCommonTargets.cmake
+ lib/libKPim6MailCommon.so
+ lib/libKPim6MailCommon.so.6
+-lib/libKPim6MailCommon.so.6.8.0
++lib/libKPim6MailCommon.so.6.8.3
+ qt6/plugins/designer/mailcommon6widgets.so
+ share/locale/ar/LC_MESSAGES/libmailcommon6.mo
+ share/locale/ast/LC_MESSAGES/libmailcommon6.mo
+--- a/mail/pim-sieve-editor/PLIST
++++ b/mail/pim-sieve-editor/PLIST
+@@ -1,7 +1,7 @@
+ @comment $NetBSD: PLIST,v 1.4 2026/09/06 11:02:56 markd Exp $
+ bin/sieveeditor
+ lib/libsieveeditor.so.6
+-lib/libsieveeditor.so.6.8.0
++lib/libsieveeditor.so.6.8.3
+ share/applications/org.kde.sieveeditor.desktop
+ share/config.kcfg/sieveeditorglobalconfig.kcfg
+ share/doc/HTML/ca/sieveeditor/first-start.png
+--- a/misc/akonadiconsole/PLIST
++++ b/misc/akonadiconsole/PLIST
+@@ -1,7 +1,7 @@
+ @comment $NetBSD: PLIST,v 1.4 2026/09/06 11:02:57 markd Exp $
+ bin/akonadiconsole
+ lib/libakonadiconsole.so.6
+-lib/libakonadiconsole.so.6.8.0
++lib/libakonadiconsole.so.6.8.3
+ share/applications/org.kde.akonadiconsole.desktop
+ share/icons/hicolor/128x128/apps/akonadiconsole.png
+ share/icons/hicolor/16x16/apps/akonadiconsole.png
+--- a/misc/eventviews/PLIST
++++ b/misc/eventviews/PLIST
+@@ -35,7 +35,7 @@
+ lib/cmake/KPim6EventViews/KPim6EventViewsTargets.cmake
+ lib/libKPim6EventViews.so
+ lib/libKPim6EventViews.so.6
+-lib/libKPim6EventViews.so.6.8.0
++lib/libKPim6EventViews.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libeventviews6.mo
+ share/locale/ast/LC_MESSAGES/libeventviews6.mo
+ share/locale/bg/LC_MESSAGES/libeventviews6.mo
+--- a/misc/incidenceeditor/PLIST
++++ b/misc/incidenceeditor/PLIST
+@@ -24,7 +24,7 @@
+ lib/cmake/KPim6IncidenceEditor/KPim6IncidenceEditorTargets.cmake
+ lib/libKPim6IncidenceEditor.so
+ lib/libKPim6IncidenceEditor.so.6
+-lib/libKPim6IncidenceEditor.so.6.8.0
++lib/libKPim6IncidenceEditor.so.6.8.3
+ share/locale/ar/LC_MESSAGES/libincidenceeditors6.mo
+ share/locale/ast/LC_MESSAGES/libincidenceeditors6.mo
+ share/locale/bg/LC_MESSAGES/libincidenceeditors6.mo
+--- a/misc/kdepim-runtime/PLIST
++++ b/misc/kdepim-runtime/PLIST
+@@ -20,19 +20,19 @@
+ bin/akonadi_vcarddir_resource
+ bin/gidmigrator
+ lib/libakonadi-filestore.so.6
+-lib/libakonadi-filestore.so.6.8.0
++lib/libakonadi-filestore.so.6.8.3
+ lib/libakonadi-singlefileresource-widget.so.6
+-lib/libakonadi-singlefileresource-widget.so.6.8.0
++lib/libakonadi-singlefileresource-widget.so.6.8.3
+ lib/libakonadi-singlefileresource.so.6
+-lib/libakonadi-singlefileresource.so.6.8.0
++lib/libakonadi-singlefileresource.so.6.8.3
+ lib/libfolderarchivesettings.so.6
+-lib/libfolderarchivesettings.so.6.8.0
++lib/libfolderarchivesettings.so.6.8.3
+ lib/libkmindexreader.so.6
+-lib/libkmindexreader.so.6.8.0
++lib/libkmindexreader.so.6.8.3
+ lib/libmaildir.so.6
+-lib/libmaildir.so.6.8.0
++lib/libmaildir.so.6.8.3
+ lib/libnewmailnotifier.so.6
+-lib/libnewmailnotifier.so.6.8.0
++lib/libnewmailnotifier.so.6.8.3
+ qt6/plugins/kf6/kio/akonadi.so
+ qt6/plugins/pim6/akonadi/config/birthdaysconfig.so
+ qt6/plugins/pim6/akonadi/config/contactsconfig.so
+@@ -1343,10 +1343,29 @@
+ share/locale/sv/LC_MESSAGES/gid-migrator.mo
+ share/locale/sv/LC_MESSAGES/kio_akonadi.mo
+ share/locale/sv/LC_MESSAGES/libfolderarchivesettings.mo
++share/locale/ta/LC_MESSAGES/akonadi-filestore.mo
++share/locale/ta/LC_MESSAGES/akonadi_birthdays_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_contacts_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_davgroupware_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_etesync_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_ews_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_google_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_ical_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_icaldir_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_imap_resource.mo
+ share/locale/ta/LC_MESSAGES/akonadi_maildir_resource.mo
+ share/locale/ta/LC_MESSAGES/akonadi_maildispatcher_agent.mo
++share/locale/ta/LC_MESSAGES/akonadi_mbox_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_migration_agent.mo
+ share/locale/ta/LC_MESSAGES/akonadi_mixedmaildir_resource.mo
+ share/locale/ta/LC_MESSAGES/akonadi_newmailnotifier_agent.mo
++share/locale/ta/LC_MESSAGES/akonadi_openxchange_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_pop3_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_singlefile_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_vcard_resource.mo
++share/locale/ta/LC_MESSAGES/akonadi_vcarddir_resource.mo
++share/locale/ta/LC_MESSAGES/gid-migrator.mo
++share/locale/ta/LC_MESSAGES/kio_akonadi.mo
+ share/locale/ta/LC_MESSAGES/libfolderarchivesettings.mo
+ share/locale/th/LC_MESSAGES/akonadi_birthdays_resource.mo
+ share/locale/th/LC_MESSAGES/akonadi_contacts_resource.mo
+--- a/misc/kontact/PLIST
++++ b/misc/kontact/PLIST
+@@ -1,7 +1,7 @@
+ @comment $NetBSD: PLIST,v 1.4 2026/09/06 11:03:01 markd Exp $
+ bin/kontact
+ lib/libkontactprivate.so.6
+-lib/libkontactprivate.so.6.8.0
++lib/libkontactprivate.so.6.8.3
+ qt6/plugins/pim6/kcms/kontact/kcm_kontact.so
+ share/applications/org.kde.kontact.desktop
+ share/config.kcfg/kontact.kcfg
+@@ -141,6 +141,10 @@
+ share/locale/sk/LC_MESSAGES/kontact.mo
+ share/locale/sl/LC_MESSAGES/kontact.mo
+ share/locale/sq/LC_MESSAGES/kontact.mo
++share/locale/sr/LC_MESSAGES/kontact.mo
++share/locale/sr@ijekavian/LC_MESSAGES/kontact.mo
++share/locale/sr@ijekavianlatin/LC_MESSAGES/kontact.mo
++share/locale/sr@latin/LC_MESSAGES/kontact.mo
+ share/locale/sv/LC_MESSAGES/kontact.mo
+ share/locale/ta/LC_MESSAGES/kontact.mo
+ share/locale/tg/LC_MESSAGES/kontact.mo
+--- a/misc/pim-data-exporter/PLIST
++++ b/misc/pim-data-exporter/PLIST
+@@ -2,7 +2,7 @@
+ bin/pimdataexporter
+ bin/pimdataexporterconsole
+ lib/libpimdataexporterprivate.so.6
+-lib/libpimdataexporterprivate.so.6.8.0
++lib/libpimdataexporterprivate.so.6.8.3
+ share/applications/org.kde.pimdataexporter.desktop
+ share/config.kcfg/pimdataexporterglobalconfig.kcfg
+ share/doc/HTML/ca/pimdataexporter/index.cache.bz2
+--- a/net/messagelib/PLIST
++++ b/net/messagelib/PLIST
+@@ -564,25 +564,25 @@
+ lib/cmake/KPim6WebEngineViewer/KPim6WebEngineViewerTargets.cmake
+ lib/libKPim6MessageComposer.so
+ lib/libKPim6MessageComposer.so.6
+-lib/libKPim6MessageComposer.so.6.8.0
++lib/libKPim6MessageComposer.so.6.8.3
+ lib/libKPim6MessageCore.so
+ lib/libKPim6MessageCore.so.6
+-lib/libKPim6MessageCore.so.6.8.0
++lib/libKPim6MessageCore.so.6.8.3
+ lib/libKPim6MessageList.so
+ lib/libKPim6MessageList.so.6
+-lib/libKPim6MessageList.so.6.8.0
++lib/libKPim6MessageList.so.6.8.3
+ lib/libKPim6MessageViewer.so
+ lib/libKPim6MessageViewer.so.6
+-lib/libKPim6MessageViewer.so.6.8.0
++lib/libKPim6MessageViewer.so.6.8.3
+ lib/libKPim6MimeTreeParser.so
+ lib/libKPim6MimeTreeParser.so.6
+-lib/libKPim6MimeTreeParser.so.6.8.0
++lib/libKPim6MimeTreeParser.so.6.8.3
+ lib/libKPim6TemplateParser.so
+ lib/libKPim6TemplateParser.so.6
+-lib/libKPim6TemplateParser.so.6.8.0
++lib/libKPim6TemplateParser.so.6.8.3
+ lib/libKPim6WebEngineViewer.so
+ lib/libKPim6WebEngineViewer.so.6
+-lib/libKPim6WebEngineViewer.so.6.8.0
++lib/libKPim6WebEngineViewer.so.6.8.3
+ qt6/plugins/pim6/messageviewer/headerstyle/messageviewer_defaultgrantleeheaderstyleplugin.so
+ qt6/plugins/pim6/messageviewer/kf6/ktexttemplate/messageviewer_ktexttemplate_extension.so
+ share/config.kcfg/customtemplates_kfg.kcfg
+--- a/time/akonadi-calendar/PLIST
++++ b/time/akonadi-calendar/PLIST
+@@ -69,7 +69,6 @@
+ share/dbus-1/services/org.kde.kalendarac.service
+ share/examples/kde-xdg/autostart/org.kde.kalendarac.desktop
+ share/knotifications6/kalendarac.notifyrc
+-share/knotifications6/notification_gui.notifyrc
+ share/locale/ar/LC_MESSAGES/kalendarac.mo
+ share/locale/ar/LC_MESSAGES/libakonadi-calendar6-serializer.mo
+ share/locale/ar/LC_MESSAGES/libakonadi-calendar6.mo
+--- a/time/calendarsupport/PLIST
++++ b/time/calendarsupport/PLIST
+@@ -49,7 +49,7 @@
+ lib/cmake/KPim6CalendarSupport/KPim6CalendarSupportTargets.cmake
+ lib/libKPim6CalendarSupport.so
+ lib/libKPim6CalendarSupport.so.6
+-lib/libKPim6CalendarSupport.so.6.8.0
++lib/libKPim6CalendarSupport.so.6.8.3
+ share/locale/af/LC_MESSAGES/calendarsupport6.mo
+ share/locale/ar/LC_MESSAGES/calendarsupport6.mo
+ share/locale/ast/LC_MESSAGES/calendarsupport6.mo
+--- a/time/kalarm/PLIST
++++ b/time/kalarm/PLIST
+@@ -3,9 +3,9 @@
+ bin/kalarmautostart
+ lib/kconf_update_bin/kalarm-3.10.0-run_mode
+ lib/libkalarmcalendar.so.6
+-lib/libkalarmcalendar.so.6.8.0
++lib/libkalarmcalendar.so.6.8.3
+ lib/libkalarmplugin.so.6
+-lib/libkalarmplugin.so.6.8.0
++lib/libkalarmplugin.so.6.8.3
+ libexec/kf6/kauth/kalarm_helper
+ qt6/plugins/pim6/kalarm/akonadiplugin.so
+ qt6/plugins/pim6/kalarm/audioplugin_vlc.so
+--- a/time/korganizer/PLIST
++++ b/time/korganizer/PLIST
+@@ -1,11 +1,11 @@
+ @comment $NetBSD: PLIST,v 1.6 2026/09/06 11:03:08 markd Exp $
+ bin/korganizer
+ lib/libkorganizer_core.so.6
+-lib/libkorganizer_core.so.6.8.0
++lib/libkorganizer_core.so.6.8.3
+ lib/libkorganizer_interfaces.so.6
+-lib/libkorganizer_interfaces.so.6.8.0
++lib/libkorganizer_interfaces.so.6.8.3
+ lib/libkorganizerprivate.so.6
+-lib/libkorganizerprivate.so.6.8.0
++lib/libkorganizerprivate.so.6.8.3
+ qt6/plugins/korganizerpart.so
+ qt6/plugins/pim6/kcms/korganizer/korganizer_configcolorsandfonts.so
+ qt6/plugins/pim6/kcms/korganizer/korganizer_configfreebusy.so
+--- a/www/akregator/PLIST
++++ b/www/akregator/PLIST
+@@ -2,9 +2,9 @@
+ bin/akregator
+ bin/akregatorstorageexporter
+ lib/libakregatorinterfaces.so.6
+-lib/libakregatorinterfaces.so.6.8.0
++lib/libakregatorinterfaces.so.6.8.3
+ lib/libakregatorprivate.so.6
+-lib/libakregatorprivate.so.6.8.0
++lib/libakregatorprivate.so.6.8.3
+ qt6/plugins/akregatorpart.so
+ qt6/plugins/pim6/kcms/akregator/akregator_config_advanced.so
+ qt6/plugins/pim6/kcms/akregator/akregator_config_appearance.so
