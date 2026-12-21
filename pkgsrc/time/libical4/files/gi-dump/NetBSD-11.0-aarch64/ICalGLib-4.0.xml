@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-aarch64
 recipe: time/libical4
-package: libical4-4.0.8
+package: libical4-4.0.9
 program: ICalGLib-4.0
 types-sha256: 384d1ef7fc35438a0ba5f37e002f1aff2bf5daea9f0db16ffa504f8a493e8059
 dump-sha256: b27f29ccac8ade7883805e8b0a65c5adb8266950a76d9d4ef27618079a0ab893
