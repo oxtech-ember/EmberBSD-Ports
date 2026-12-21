@@ -1,0 +1,92 @@
+$NetBSD$
+
+Use the common cpp-httplib header. Keep the server limits in the consumer.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- vendor/CMakeLists.txt.orig
++++ vendor/CMakeLists.txt
+@@ -7,5 +7,17 @@
+ 
+ # only used by common
+ if (LLAMA_BUILD_COMMON)
+-    add_subdirectory(cpp-httplib)
++    find_package(Threads REQUIRED)
++    find_path(HTTPLIB_INCLUDE_DIR httplib.h REQUIRED)
++    add_library(cpp-httplib INTERFACE)
++    add_library(vendor::cpp-httplib ALIAS cpp-httplib)
++    target_include_directories(cpp-httplib SYSTEM INTERFACE "${HTTPLIB_INCLUDE_DIR}")
++    target_link_libraries(cpp-httplib INTERFACE Threads::Threads)
++    target_compile_features(cpp-httplib INTERFACE cxx_std_17)
++    target_compile_definitions(cpp-httplib INTERFACE
++        CPPHTTPLIB_FORM_URL_ENCODED_PAYLOAD_MAX_LENGTH=1048576
++        CPPHTTPLIB_LISTEN_BACKLOG=512
++        CPPHTTPLIB_REQUEST_URI_MAX_LENGTH=32768
++        CPPHTTPLIB_TCP_NODELAY=1)
++    license_add_file("cpp-httplib" "${HTTPLIB_LICENSE}")
+ endif()
+--- common/http.h.orig
++++ common/http.h
+@@ -2,7 +2,7 @@
+ 
+ #include "log.h"
+ 
+-#include <cpp-httplib/httplib.h>
++#include <httplib.h>
+ 
+ #ifdef _WIN32
+ #include <winsock2.h>
+--- tools/server/server-models.cpp.orig
++++ tools/server/server-models.cpp
+@@ -12,7 +12,7 @@
+ #include "http.h"
+ #include "subproc.h"
+ 
+-#include <cpp-httplib/httplib.h> // TODO: remove this once we use HTTP client from download.h
++#include <httplib.h> // TODO: remove this once we use HTTP client from download.h
+ #include <optional>
+ 
+ #include <functional>
+--- tools/server/server-service.cpp.orig
++++ tools/server/server-service.cpp
+@@ -6,7 +6,7 @@
+ #include "common.h"
+ #include "log.h"
+ 
+-#include <cpp-httplib/httplib.h>
++#include <httplib.h>
+ 
+ #include <chrono>
+ #include <filesystem>
+--- tools/server/server-common.cpp.orig
++++ tools/server/server-common.cpp
+@@ -10,7 +10,7 @@
+ 
+ #include "server-common.h"
+ 
+-#include <cpp-httplib/httplib.h>
++#include <httplib.h>
+ 
+ #include <algorithm>
+ #include <cerrno>
+--- tools/server/server-http.cpp.orig
++++ tools/server/server-http.cpp
+@@ -4,7 +4,7 @@
+ #include "server-common.h"
+ #include "ui.h"
+ 
+-#include <cpp-httplib/httplib.h>
++#include <httplib.h>
+ 
+ #include <algorithm>
+ #include <cctype>
+--- tools/server/CMakeLists.txt.orig
++++ tools/server/CMakeLists.txt
+@@ -38,7 +38,7 @@
+ target_include_directories(${TARGET} PRIVATE ../mtmd)
+ target_include_directories(${TARGET} PRIVATE ${PROJECT_SOURCE_DIR})
+ target_link_libraries(${TARGET} PUBLIC llama-common mtmd ${CMAKE_THREAD_LIBS_INIT})
+-target_link_libraries(${TARGET} PRIVATE vendor::hash)
++target_link_libraries(${TARGET} PRIVATE vendor::hash cpp-httplib)
+ 
+ # llama-server-impl: server logic, reusable by app
+ 

@@ -11,11 +11,18 @@ COMMENT=	Local CPU language model inference and HTTP server
 LICENSE=	mit AND 2-clause-bsd AND unlicense
 
 AI_PROGRAMS=	llama-cli llama-completion llama-server llama-bench llama-quantize
-AI_NOTICES=	vendor/cpp-httplib/LICENSE
+AI_NOTICES=
+HTTP_LICENSE=	${BUILDLINK_DIR}/share/licenses/cpp-httplib/LICENSE
 BUILD_TARGET=	${AI_PROGRAMS}
 
 CMAKE_CONFIGURE_ARGS+=	-C ${.CURDIR}/package.cmake
 CMAKE_CONFIGURE_ARGS+=	-DLLAMA_BUILD_COMMIT=${GITHUB_TAG}
 
+CMAKE_CONFIGURE_ARGS+=	-DHTTPLIB_LICENSE:FILEPATH=${HTTP_LICENSE:Q}
+
+post-install:
+	${INSTALL_DATA} ${HTTP_LICENSE} ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/cpp-httplib-LICENSE
+
+.include "../../www/cpp-httplib/buildlink3.mk"
 .include "../cpu.mk"
 .include "../../mk/bsd.pkg.mk"

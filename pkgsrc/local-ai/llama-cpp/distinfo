@@ -5,3 +5,4 @@ SHA512 (llama.cpp-1.2.0.tar.gz) = 90e9f994d3f545b3958eb86dd1b90b99f24eb43465d8c1
 Size (llama.cpp-1.2.0.tar.gz) = 41286370 bytes
 
 SHA1 (patch-ggml_src_ggml-alloc.c) = 899eeb33286b67814250aef30864172482bde860
+SHA1 (patch-ports-httplib) = b39f916471c8e354e3d8c4ae3d02c89ea24b1733

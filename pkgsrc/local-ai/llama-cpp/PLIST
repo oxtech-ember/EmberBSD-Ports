@@ -7,4 +7,4 @@ bin/llama-server
 share/doc/llama-cpp/SOURCE
 share/licenses/llama-cpp/LICENSE
 share/licenses/llama-cpp/THIRD-PARTY-NOTICES
-share/licenses/llama-cpp/vendor_cpp-httplib_LICENSE
+share/licenses/llama-cpp/cpp-httplib-LICENSE

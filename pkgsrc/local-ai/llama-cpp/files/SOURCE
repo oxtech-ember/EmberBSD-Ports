@@ -3,7 +3,8 @@ Release: v1.2.0
 Revision: 7b923e60af99239b876f33c192b736623ab573cf
 Repository: https://github.com/ggml-org/llama.cpp
 Archive SHA256: 37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
-License: MIT; bundled notices are preserved with the package.
+License: MIT. See the installed license files.
+HTTP: www/cpp-httplib provides httplib.h and its license.
 Profile: CPU, armv8-a on AArch64, no GPU, no UI download, no OpenMP.
 Packaging: EmberBSD, AI-assisted. No upstream acceptance is claimed.
 Patch: check two GGML allocator metadata allocations before dereference.

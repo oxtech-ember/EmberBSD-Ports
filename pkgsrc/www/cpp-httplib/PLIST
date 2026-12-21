@@ -1,0 +1,4 @@
+@comment $NetBSD: PLIST,v 1.1 2024/05/19 15:45:48 wiz Exp $
+include/httplib.h
+share/licenses/cpp-httplib/LICENSE
+share/pkgconfig/cpp-httplib.pc
