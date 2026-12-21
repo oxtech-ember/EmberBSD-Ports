@@ -1,5 +1,5 @@
 # $NetBSD$
-DISTNAME= merve-1.2.3
+DISTNAME= merve-1.2.4
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=nodejs/}
 GITHUB_TAG= v${PKGVERSION_NOREV}
@@ -13,9 +13,6 @@ BUILDLINK_PASSTHRU_RPATHDIRS+= ${WRKDIR}/${DISTNAME}/cmake-pkgsrc-build/src
 TEST_TARGET= test
 .include "../../mk/bsd.prefs.mk"
 .include "../../mk/emberbsd-native-cxx-runtime.mk"
-.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
-PKGREVISION= 1 # Select the EmberBSD native C++ ABI.
-.endif
 
 .if ${OPSYS} == "Darwin"
 MERVE_LIB= libmerve.dylib
