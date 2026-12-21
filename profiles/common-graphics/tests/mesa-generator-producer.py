@@ -8,6 +8,7 @@ import configparser
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -43,6 +44,16 @@ class Native:
 class ProducerTests(unittest.TestCase):
     def setUp(self):
         self.native = Native()
+
+    def test_generators_accept_the_selected_llvm_release(self):
+        version_mk = (PORTS / 'pkgsrc/lang/llvm/version.mk').read_text()
+        version = re.search(r'^LLVM_VERSION=\s*([0-9.]+)$', version_mk, re.M).group(1)
+        series, patch = version.rsplit('.', 1)
+        recipe = (PORTS / 'pkgsrc/graphics/mesa-generators/Makefile').read_text()
+        for name in ('llvm', 'clang'):
+            pattern = f'{name}>={version}<{series}.{int(patch) + 1}'
+            self.assertIn(pattern, producer.DEPENDENCIES)
+            self.assertIn(f'BUILDLINK_API_DEPENDS.{name}+= {pattern}', recipe)
 
     def test_meson_dependency_has_the_native_lipo_selection(self):
         recipe = PORTS / 'pkgsrc/devel/meson'

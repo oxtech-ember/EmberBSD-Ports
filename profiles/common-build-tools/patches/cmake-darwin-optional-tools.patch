@@ -137,7 +137,7 @@
            // Either 'add_rpath' or 'delete_rpath' since we've removed empty
 --- Source/cmGeneratorTarget.cxx.orig
 +++ Source/cmGeneratorTarget.cxx
-@@ -5730,6 +5730,17 @@
+@@ -5942,6 +5942,17 @@
      }
    }
  
@@ -153,7 +153,7 @@
 +  }
 +
    return (this->IsDLLPlatform() &&
-           (this->GetType() == cmStateEnums::SHARED_LIBRARY ||
+           (this->GetType() == cm::TargetType::SHARED_LIBRARY ||
             this->IsExecutableWithExports()) &&
 --- Modules/CMakeASMCompiler.cmake.in.orig
 +++ Modules/CMakeASMCompiler.cmake.in

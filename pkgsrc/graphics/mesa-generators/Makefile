@@ -30,9 +30,9 @@ SUBST_CLASSES+= python
 SUBST_STAGE.python= pre-configure
 SUBST_FILES.python= meson.build
 SUBST_SED.python= -e 's|@PYTHONBIN@|${TOOL_PYTHONBIN}|g'
-BUILDLINK_API_DEPENDS.clang+= clang>=23.1.8<23.1.8
+BUILDLINK_API_DEPENDS.clang+= clang>=23.1.8<23.1.9
 .include "../../lang/clang/buildlink3.mk"
-BUILDLINK_API_DEPENDS.llvm+= llvm>=23.1.8<23.1.8
+BUILDLINK_API_DEPENDS.llvm+= llvm>=23.1.8<23.1.9
 .include "../../lang/llvm/buildlink3.mk"
 BUILDLINK_API_DEPENDS.spirv-headers+= spirv-headers>=1.4.363.0
 BUILDLINK_DEPMETHOD.spirv-headers= build
@@ -40,7 +40,7 @@ BUILDLINK_DEPMETHOD.spirv-headers= build
 BUILDLINK_API_DEPENDS.spirv-tools+= spirv-tools>=2026.4nb1
 BUILDLINK_DEPMETHOD.spirv-tools= build
 .include "../../parallel/spirv-tools/buildlink3.mk"
-BUILDLINK_API_DEPENDS.spirv-llvm-translator+= spirv-llvm-translator>=23.1.2<23.2
+BUILDLINK_API_DEPENDS.spirv-llvm-translator+= spirv-llvm-translator>=23.1.4<23.2
 .include "../../parallel/spirv-llvm-translator/buildlink3.mk"
 
 MESON_ARGS+= -Dcpp_rtti=true

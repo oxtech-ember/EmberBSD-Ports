@@ -28,4 +28,4 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
 +  execute_process(COMMAND /usr/bin/sw_vers -productVersion
      OUTPUT_VARIABLE _CMAKE_HOST_OSX_VERSION
      OUTPUT_STRIP_TRAILING_WHITESPACE
-     RESULT_VARIABLE _result)
+     RESULT_VARIABLE _sw_vers_result)
