@@ -663,3 +663,4 @@ audio/fluidsynth
 devel/p5-Data-Dump
 www/firefox
 www/firefox-l10n
+www/qt6-qtwebengine
