@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.40 2026/07/08 09:50:24 adam Exp $
 
-BLAKE2s (libjpeg-turbo-3.2.1.tar.gz) = 4bf517f3561845abf230e1f6bcc619e809ebd27ec2df6538ae277cee359fc5e4
-SHA512 (libjpeg-turbo-3.2.1.tar.gz) = 8a0be9e42f4dd0634d61ec76b959f8942c70237848bb2854baad8abd352483784b7c4f099823368fb3e40be5d9200fb4b2574aecdcebf225d74b09dc217948eb
-Size (libjpeg-turbo-3.2.1.tar.gz) = 2549854 bytes
+BLAKE2s (libjpeg-turbo-3.2.2.tar.gz) = 55586d64cd86e7a750289d90702bbf74dfb3844367cecf1a4c12c9645e46a925
+SHA512 (libjpeg-turbo-3.2.2.tar.gz) = 81eee19e9a4a6464750ed741be8fc5290582b52f51f67fa5bdf2b8b913e456218e62fcb661b3fed56c56a68a8aecc6bb936cdbd4c7ea2aa74607670f0b7d034d
+Size (libjpeg-turbo-3.2.2.tar.gz) = 2559172 bytes
 SHA1 (patch-CMakeLists.txt) = ed81aa8def09bd03ff0c0a31ef2d7cac0bf06c8f
 SHA1 (patch-simd_arm__aarch32_jsimdcpu.c) = 6251c6d9cc67980a754de2faaa4abb78eaaa9f1f
 SHA1 (patch-src_jpeglib.h) = 6be231604acd6a55f3a6d135cfaef20897e2926d

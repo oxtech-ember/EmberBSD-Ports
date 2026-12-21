@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.48 2026/08/17 15:27:47 ryoon Exp $
 
-DISTNAME=	libjpeg-turbo-3.2.1
-PKGREVISION=	1
+DISTNAME=	libjpeg-turbo-3.2.2
 CATEGORIES=	graphics
 MASTER_SITES=	-https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/${PKGVERSION_NOREV}/${DISTNAME}${EXTRACT_SUFX}
 
@@ -60,14 +59,6 @@ NASM_STATIC_ARCHIVES=	lib/libjpeg.a lib/libturbojpeg.a
 .include "../../devel/cmake/build.mk"
 .include "../../graphics/libspng/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
-PKGREVISION=	2	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.prefs.mk"
-.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
-PKGREVISION=	2	# Record the zlib package dependency.
-.endif
-
 .include "../../mk/bsd.pkg.mk"
