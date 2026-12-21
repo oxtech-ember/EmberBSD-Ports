@@ -1,0 +1,4 @@
+@comment $NetBSD$
+libdata/firmware/intel/vpu/vpu_37xx_v1.bin
+share/doc/ivpu-firmware/WHENCE
+share/licenses/ivpu-firmware/LICENSE.intel_vpu

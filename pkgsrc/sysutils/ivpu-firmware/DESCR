@@ -1,0 +1,5 @@
+This package provides the pinned firmware image for the Intel NPU 3720
+(PCI 8086:ad1d and 8086:7d1d, Meteor Lake and Arrow Lake) that the
+EmberBSD ivpu(4) driver loads: vpu_37xx_v1.bin from linux-firmware. It
+installs the original Intel license and the WHENCE provenance file with the
+image. It does not load the driver and does not start the NPU.
