@@ -45,8 +45,8 @@ CMAKE_CONFIGURE_ARGS+=	-DLLVM_EXTERNAL_LIT=${TOOLBASE}/bin/llvm-lit
 CMAKE_CONFIGURE_ARGS+=	-DPython3_EXECUTABLE=${TOOL_PYTHONBIN}
 TEST_TARGET=	check-llvm-spirv
 # Clang translates shader test inputs; the selected compiler builds package objects.
-TOOL_DEPENDS+=	clang>=23.1.4<23.2:../../lang/clang
-TOOL_DEPENDS+=	${PYPKGPREFIX}-llvm-lit>=23.1.4<23.2:../../devel/py-llvm-lit
+TOOL_DEPENDS+=	clang>=23.1.8<23.2:../../lang/clang
+TOOL_DEPENDS+=	${PYPKGPREFIX}-llvm-lit>=23.1.8<23.2:../../devel/py-llvm-lit
 .include "../../lang/python/tool.mk"
 .else
 CMAKE_CONFIGURE_ARGS+=	-DLLVM_SPIRV_INCLUDE_TESTS=OFF
@@ -58,7 +58,7 @@ pre-test:
 PKGCONFIG_OVERRIDE+=	LLVMSPIRVLib.pc.in
 
 .include "../../devel/cmake/build.mk"
-BUILDLINK_API_DEPENDS.llvm+= llvm>=23.1.4<23.2
+BUILDLINK_API_DEPENDS.llvm+= llvm>=23.1.8<23.2
 .include "../../lang/llvm/buildlink3.mk"
 BUILDLINK_API_DEPENDS.spirv-headers+= spirv-headers>=1.4.363.0nb2
 .include "../../parallel/spirv-headers/buildlink3.mk"
