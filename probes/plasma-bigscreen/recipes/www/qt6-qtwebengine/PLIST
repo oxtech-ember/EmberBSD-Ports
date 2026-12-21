@@ -333,15 +333,6 @@ qt6/lib/cmake/Qt6WebEngineCorePrivate/Qt6WebEngineCorePrivateTargets.cmake
 qt6/lib/cmake/Qt6WebEngineCorePrivate/Qt6WebEngineCorePrivateTargetsPrecheck.cmake
 qt6/lib/cmake/Qt6WebEngineCorePrivate/Qt6WebEngineCorePrivateVersionlessAliasTargets.cmake
 qt6/lib/cmake/Qt6WebEngineCorePrivate/Qt6WebEngineCorePrivateVersionlessTargets.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsAdditionalTargetInfo.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsConfig.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsConfigVersion.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsConfigVersionImpl.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsDependencies.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsTargets-release.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsTargets.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsTargetsPrecheck.cmake
-qt6/lib/cmake/Qt6WebEngineCoreTools/Qt6WebEngineCoreToolsVersionlessTargets.cmake
 qt6/lib/cmake/Qt6WebEngineQuick/Qt6WebEngineQuickAdditionalTargetInfo.cmake
 qt6/lib/cmake/Qt6WebEngineQuick/Qt6WebEngineQuickConfig.cmake
 qt6/lib/cmake/Qt6WebEngineQuick/Qt6WebEngineQuickConfigVersion.cmake
@@ -425,8 +416,6 @@ qt6/lib/pkgconfig/Qt6WebEngineQuick.pc
 qt6/lib/pkgconfig/Qt6WebEngineQuickDelegatesQml.pc
 qt6/lib/pkgconfig/Qt6WebEngineWidgets.pc
 qt6/libexec/QtWebEngineProcess
-qt6/libexec/qwebengine_convert_dict
-qt6/libexec/webenginedriver
 qt6/metatypes/qt6pdf_metatypes.json
 qt6/metatypes/qt6pdfquick_metatypes.json
 qt6/metatypes/qt6pdfwidgets_metatypes.json
@@ -490,7 +479,6 @@ qt6/resources/qtwebengine_devtools_resources.pak
 qt6/resources/qtwebengine_resources.pak
 qt6/resources/qtwebengine_resources_100p.pak
 qt6/resources/qtwebengine_resources_200p.pak
-qt6/resources/v8_context_snapshot.bin
 qt6/sbom/qtpdf-${QTMODULE_VERSION}.spdx
 qt6/sbom/qtwebengine-${QTMODULE_VERSION}.spdx
 qt6/translations/qtwebengine_locales/am.pak
@@ -546,3 +534,10 @@ qt6/translations/qtwebengine_locales/uk.pak
 qt6/translations/qtwebengine_locales/vi.pak
 qt6/translations/qtwebengine_locales/zh-CN.pak
 qt6/translations/qtwebengine_locales/zh-TW.pak
+qt6/include/QtWebEngineCore/qtwebenginecoreexports.h
+qt6/lib/cmake/Qt6/ConfigVersionOverrides/Pdf/Override_1000_qtproject.cmake
+qt6/lib/cmake/Qt6/ConfigVersionOverrides/PdfQuick/Override_1000_qtproject.cmake
+qt6/lib/cmake/Qt6/ConfigVersionOverrides/PdfWidgets/Override_1000_qtproject.cmake
+qt6/lib/cmake/Qt6/ConfigVersionOverrides/WebEngineCore/Override_1000_qtproject.cmake
+qt6/lib/cmake/Qt6/ConfigVersionOverrides/WebEngineQuick/Override_1000_qtproject.cmake
+qt6/lib/cmake/Qt6/ConfigVersionOverrides/WebEngineWidgets/Override_1000_qtproject.cmake

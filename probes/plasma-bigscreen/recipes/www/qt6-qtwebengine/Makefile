@@ -64,7 +64,7 @@ CMAKE_CONFIGURE_ARGS+=		-G Ninja
 CMAKE_CONFIGURE_ARGS+=		-DPython3_EXECUTABLE=${PYTHONBIN}
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_pdf_v8=ON
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_proprietary_codecs=ON
-CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_ffmpeg=ON
+CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_ffmpeg=OFF
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_icu=ON
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_lcms2=ON
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_libevent=ON
@@ -130,7 +130,8 @@ do-build:
 do-install:
 	cd ${WRKSRC} && ${SETENV} ${INSTALL_ENV} ninja -j ${_MAKE_JOBS_N:U1} ${INSTALL_TARGET}
 
-.include "../../archivers/minizip/buildlink3.mk"
+BUILDLINK_FNAME_TRANSFORM.minizip-ng+=	-e "s|/include/minizip-ng/|/include/minizip/|"
+.include "../../archivers/minizip-ng/buildlink3.mk"
 .if ${OPSYS} != "Darwin"
 .include "../../audio/alsa-lib/buildlink3.mk"
 .endif
@@ -156,7 +157,6 @@ do-install:
 PYTHON_FOR_BUILD_ONLY=  tool
 .include "../../lang/python/batteries-included.mk"
 .include "../../lang/python/tool.mk"
-.include "../../multimedia/ffmpeg9/buildlink3.mk"
 .include "../../multimedia/libvpx/buildlink3.mk"
 .include "../../multimedia/openh264/buildlink3.mk"
 .include "../../sysutils/pciutils/buildlink3.mk"

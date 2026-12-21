@@ -1,8 +1,9 @@
-$NetBSD: patch-src_3rdparty_chromium_third__party_ffmpeg_libavutil_cpu.c,v 1.1 2025/12/21 09:38:42 markd Exp $
+$NetBSD$
 
 * Part of patchset to build chromium on NetBSD
 * Based on OpenBSD's chromium patches, and
   pkgsrc's qt5-qtwebengine patches
+* NetBSD has no <sys/auxv.h>; the Linux ffmpeg config sets HAVE_GETAUXVAL.
 
 --- src/3rdparty/chromium/third_party/ffmpeg/libavutil/cpu.c.orig	2024-12-17 17:58:49.000000000 +0000
 +++ src/3rdparty/chromium/third_party/ffmpeg/libavutil/cpu.c
@@ -18,3 +19,12 @@ $NetBSD: patch-src_3rdparty_chromium_third__party_ffmpeg_libavutil_cpu.c,v 1.1 2
  #include <sys/types.h>
  #include <sys/sysctl.h>
  #endif
+@@ -49,7 +46,7 @@
+ #include <unistd.h>
+ #endif
+ 
+-#if HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO
++#if (HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO) && !defined(__NetBSD__)
+ #include <sys/auxv.h>
+ #endif
+ 
