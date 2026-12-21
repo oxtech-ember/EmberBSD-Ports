@@ -65,4 +65,9 @@ NASM_STATIC_ARCHIVES=	lib/libjpeg.a lib/libturbojpeg.a
 PKGREVISION=	2	# Record the base libc SONAME.
 .endif
 
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION=	2	# Record the zlib package dependency.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

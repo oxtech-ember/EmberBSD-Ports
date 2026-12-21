@@ -127,4 +127,9 @@ post-install:
 # Preserve pkgsrc's public-API compatibility result in that phase as well.
 MAKE_ENV+=	${CONFIGURE_ENV:Mgt_cv_*}
 .include "../../mk/dlopen.buildlink3.mk"
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION=	6	# Record the zlib package dependency.
+.endif
+
 .include "../../mk/bsd.pkg.mk"

@@ -31,6 +31,12 @@ post-install:
 #.include "../../devel/cmake/build.mk"
 
 # libtool can link tificc directly to libtiff's dependencies.
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+# libtiff pulls the package zlib into the link. Record that dependency.
+PREFER.zlib=	pkgsrc
+PKGREVISION=	1
+.endif
 .include "../../archivers/xz/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
 .include "../../graphics/jbigkit/buildlink3.mk"

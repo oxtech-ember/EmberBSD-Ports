@@ -11,6 +11,15 @@ BUILTIN_FIND_HEADERS.H_ZLIB=	zlib.h
 USE_BUILTIN.zlib=	no
 .endif
 
+# A native NetBSD build links libz from the package prefix when another
+# package installs zlib there, because the loader and the linker search
+# ${LOCALBASE}/lib first. Select the zlib package so that the dependency
+# is recorded. Target builds keep their selected provider.
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+USE_BUILTIN.zlib=	no
+.endif
+
 ###
 ### Determine if there is a built-in implementation of the package and
 ### set IS_BUILTIN.<pkg> appropriately ("yes" or "no").

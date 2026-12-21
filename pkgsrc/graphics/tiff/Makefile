@@ -61,4 +61,9 @@ PREFER.xz=	pkgsrc
 PKGREVISION=	4	# Record the selected base zlib in the package requirements.
 .endif
 
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION=	3	# Record the zlib package dependency.
+.endif
+
 .include "../../mk/bsd.pkg.mk"
