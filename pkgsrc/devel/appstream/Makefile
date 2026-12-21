@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.35 2026/09/02 19:01:21 wiz Exp $
 
-DISTNAME=	appstream-1.2.3
+DISTNAME=	appstream-1.2.4
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=ximion/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -64,6 +64,7 @@ PLIST.man=	yes
 .include "../../devel/gobject-introspection/buildlink3.mk"
 .include "../../devel/meson/build.mk"
 .include "../../textproc/libfyaml/buildlink3.mk"
+.include "../../textproc/libxml2/buildlink3.mk"
 .include "../../textproc/libxmlb/buildlink3.mk"
 .include "../../www/curl/buildlink3.mk"
 .include "options.mk"
@@ -80,8 +81,5 @@ post-install:
 .endif
 
 .include "../../mk/bsd.fast.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Reissue the occupied AArch64 name.
-.endif
 
 .include "../../mk/bsd.pkg.mk"
