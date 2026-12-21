@@ -1,0 +1,3 @@
+libverto gives libraries a common interface for asynchronous events.
+It uses the libevent library from Ports for timers, signals and I/O.
+Applications can share one event loop with MIT Kerberos.

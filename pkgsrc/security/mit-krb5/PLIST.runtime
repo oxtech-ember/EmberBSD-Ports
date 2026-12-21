@@ -51,9 +51,6 @@ lib/libkrb5.so.3.0.3
 lib/libkrb5support.so
 lib/libkrb5support.so.0
 lib/libkrb5support.so.0.0.1
-lib/libverto.so
-lib/libverto.so.0
-lib/libverto.so.0.0.0
 man/man1/k5srvutil.1
 man/man1/kadmin.1
 man/man1/kdestroy.1

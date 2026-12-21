@@ -1,0 +1,5 @@
+@comment $NetBSD$
+include/verto-module.h
+include/verto.h
+lib/libverto.la
+lib/pkgconfig/libverto.pc

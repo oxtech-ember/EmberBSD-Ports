@@ -6,6 +6,10 @@ See [sources.tsv](../sources.tsv) for its archive and SHA256.
 [Platform checks](mit-krb5-linux-aarch64.json) apply only to their recorded builds.
 Realm authentication and CUPS printing require separate checks.
 
+[libverto](../../../pkgsrc/devel/libverto/Makefile) owns the event interface, headers and library.
+It uses the shared libevent backend. Kerberos requires the installed libverto
+through pkg-config. Its packages must not install another copy.
+
 The recipe retains pkgsrc patches and enables the upstream thread-safe client
 library. The optional LDAP backend keeps its existing option and dependency.
 Set `KRB5_DEFAULT=mit-krb5` to select the provider. This does not configure a realm.

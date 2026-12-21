@@ -60,8 +60,6 @@ include/krb5/plugin.h
 include/krb5/preauth_plugin.h
 include/krb5/pwqual_plugin.h
 include/profile.h
-include/verto-module.h
-include/verto.h
 @pkgdir lib/krb5/plugins/authdata
 lib/krb5/plugins/kdb/db2.la
 ${PLIST.ldap}lib/krb5/plugins/kdb/kldap.la
@@ -84,7 +82,6 @@ ${PLIST.ldap}lib/libkdb_ldap.la
 lib/libkrad.la
 lib/libkrb5.la
 lib/libkrb5support.la
-lib/libverto.la
 lib/pkgconfig/gssrpc.pc
 lib/pkgconfig/kadm-client.pc
 lib/pkgconfig/kadm-server.pc

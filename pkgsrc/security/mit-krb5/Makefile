@@ -6,6 +6,7 @@ BRANCHNAME=	1.22
 KRB5_VERSION=	${BRANCHNAME}.5
 DISTNAME=	krb5-${KRB5_VERSION}
 PKGNAME=	mit-${DISTNAME}
+PKGREVISION=	1
 CATEGORIES=	security
 # It is not clear how stable this URL scheme is.
 MASTER_SITES=	https://web.mit.edu/kerberos/dist/krb5/${BRANCHNAME}/
@@ -50,7 +51,7 @@ FORCE_C_STD=		gnu99
 
 USE_LIBTOOL=		yes
 GNU_CONFIGURE=		yes
-USE_TOOLS+=		autoconf bison gmake gzip m4 msgfmt od perl
+USE_TOOLS+=		autoconf bison gmake gzip m4 msgfmt od perl pkg-config
 
 # The actual KDC databases are stored in ${MIT_KRB5_STATEDIR}/krb5kdc.
 MIT_KRB5_STATEDIR?=	${VARBASE}
@@ -74,7 +75,7 @@ CONFIGURE_ARGS+=	--disable-kdc-lookaside-cache
 CONFIGURE_ARGS+=	--enable-shared
 CONFIGURE_ARGS+=	--enable-dns-for-realm
 CONFIGURE_ARGS+=	--enable-pkgsrc-libtool
-CONFIGURE_ARGS+=	--without-system-verto
+CONFIGURE_ARGS+=	--with-system-verto
 CONFIGURE_ENV+=		BUILDLINK_PREFIX_OPENSSL=${BUILDLINK_PREFIX.openssl}
 CONFIGURE_ENV+=		DEFKTNAME=FILE:${PKG_SYSCONFDIR}/krb5.keytab
 .if ${USE_CROSS_COMPILE:Uno} == "yes"
@@ -115,8 +116,8 @@ PATCHDIR= ${EMBERBSD_MIT_KRB5_PKGDIR}/patches
 FILESDIR= ${EMBERBSD_MIT_KRB5_PKGDIR}/files
 RCD_SCRIPTS=
 OWN_DIRS_PERMS=
-DEPENDS+= mit-krb5>=${KRB5_VERSION}:../../security/mit-krb5
-CONFLICTS+= mit-krb5<${KRB5_VERSION}
+DEPENDS+= mit-krb5>=${KRB5_VERSION}nb${PKGREVISION}:../../security/mit-krb5
+CONFLICTS+= mit-krb5<${KRB5_VERSION}nb${PKGREVISION}
 .if ${USE_CROSS_COMPILE:Uno:tl} != "yes" || ${OPSYS} != "NetBSD"
 PKG_FAIL_REASON+= "The MIT Kerberos SDK requires a NetBSD cross build; native builds keep the full package"
 .endif
@@ -159,6 +160,7 @@ pre-configure:
 	cd ${WRKSRC} && autoconf -I ${WRKSRC} -f
 
 .include "../../databases/lmdb/buildlink3.mk"
+.include "../../devel/libverto/buildlink3.mk"
 .include "../../security/openssl/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
 
