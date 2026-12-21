@@ -48,6 +48,16 @@ class SystemAction(unittest.TestCase):
         self.assertIn("usesSystemUpdateService() && !isOnline()", notifier)
         self.assertIn('return m_systemNotifier->property("emberUpdateStatus")', notifier)
 
+    def test_discover_restart_event(self):
+        patches = ROOT / "patches"
+        notifier = (patches / "patch-notifier_DiscoverNotifier.cpp").read_text()
+        component = "discoverabstractnotifier"
+        config = (patches / f"patch-libdiscover_resources_{component}.notifyrc").read_text()
+        event = "UpdateRestart"
+        self.assertIn(f'+[Event/{event}]', config.splitlines())
+        self.assertIn(f'new KNotification(QStringLiteral("{event}"), KNotification::Persistent);', notifier)
+        self.assertIn(f'setComponentName(QStringLiteral("{component}"))', notifier)
+
     def test_update_entries_do_not_query_the_store(self):
         source = (BACKEND / "EmberBSDBackend.cpp").read_text()
         entry = source.split("ResultsStream *EmberBSDBackend::search(", 1)[1].split("ResultsStream *EmberBSDBackend::searchCatalog(", 1)[0]

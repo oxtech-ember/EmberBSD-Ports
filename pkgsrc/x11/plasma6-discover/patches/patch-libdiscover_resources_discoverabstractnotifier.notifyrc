@@ -1,0 +1,13 @@
+$NetBSD$
+
+Match the event ID in DiscoverNotifier::showRebootNotification().
+
+--- libdiscover/resources/discoverabstractnotifier.notifyrc.orig
++++ libdiscover/resources/discoverabstractnotifier.notifyrc
+@@ -654,5 +654,5 @@
+ Action=Popup
+ 
+-[Event/UpdateResart]
++[Event/UpdateRestart]
+ Name=Restart is Required
+ Name[ar]=إعادة التّشغيل مطلوبة

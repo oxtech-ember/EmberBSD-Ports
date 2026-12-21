@@ -9,6 +9,10 @@ LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v2.1 AND gnu-fdl-v1.2
 
 .include "../../meta-pkgs/kde/plasma6.mk"
 
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	1
+.endif
+
 USE_TOOLS+=	msgmerge pkg-config
 DEPENDS+=	polkit>=128:../../security/polkit
 

@@ -2,6 +2,8 @@ $NetBSD$
 
 Read local reboot state on startup and changes. Leave unattended updates to the OS service.
 
+Use the Discover event group and send the restart notification once.
+
 --- notifier/DiscoverNotifier.cpp.orig
 +++ notifier/DiscoverNotifier.cpp
 @@ -60,7 +60,6 @@
@@ -88,3 +90,21 @@ Read local reboot state on startup and changes. Leave unattended updates to the 
      switch (state()) {
      case SecurityUpdates:
          return i18n("Security updates available");
+@@ -394,12 +400,11 @@
+ 
+ void DiscoverNotifier::showRebootNotification()
+ {
+-    KNotification *notification = KNotification::event(QStringLiteral("UpdateRestart"),
+-                                                       i18n("Restart is required"),
+-                                                       i18n("The system needs to be restarted for the updates to take effect."),
+-                                                       QStringLiteral("system-software-update"),
+-                                                       KNotification::Persistent | KNotification::DefaultEvent,
+-                                                       QStringLiteral("discoverabstractnotifier"));
++    auto *notification = new KNotification(QStringLiteral("UpdateRestart"), KNotification::Persistent);
++    notification->setComponentName(QStringLiteral("discoverabstractnotifier"));
++    notification->setTitle(i18n("Restart is required"));
++    notification->setText(i18n("The system needs to be restarted for the updates to take effect."));
++    notification->setIconName(QStringLiteral("system-software-update"));
+ 
+     auto restartAction = notification->addAction(i18nc("@action:button", "Update and Restart"));
+     auto shutdownAction = notification->addAction(i18nc("@action:button", "Update and Shut Down"));
