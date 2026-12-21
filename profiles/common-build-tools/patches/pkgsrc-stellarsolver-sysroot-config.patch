@@ -1,0 +1,25 @@
+$NetBSD$
+
+Make the installed CMake config of StellarSolver work in a sysroot. The
+include directory and the libraries use paths relative to the config file
+instead of the build prefix. Include <cstdlib> for the C++ library.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/misc/stellarsolver/Makefile
++++ b/misc/stellarsolver/Makefile
+@@ -26,6 +26,15 @@
+ 
+ post-install:
+ 	${RM} ${DESTDIR}${PREFIX}/include/libstellarsolver/astrometry/*.orig
++	# Make the include directory and the libraries relative to the config file, so that it also works in a sysroot.
++	${SED} -e 's|"${PREFIX}/include/libstellarsolver"|"$${_IMPORT_PREFIX}/include/libstellarsolver"|' \
++		-e 's|${PREFIX}/lib/lib|$${_IMPORT_PREFIX}/lib/lib|g' \
++		${DESTDIR}${PREFIX}/lib/cmake/StellarSolver/StellarSolverConfig.cmake \
++		> ${WRKDIR}/StellarSolverConfig.cmake.new
++	${MV} ${WRKDIR}/StellarSolverConfig.cmake.new ${DESTDIR}${PREFIX}/lib/cmake/StellarSolver/StellarSolverConfig.cmake
++
++# The C++ library no longer includes <cstdlib> indirectly.
++CXXFLAGS+=	-include cstdlib
+ 
+ .include "../../devel/cmake/build.mk"
+ 
