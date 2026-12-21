@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Real ELF fixtures; rejected inputs never reach SSH.
-"""Check GI target queries with GCC16 ELF fixtures and a refusing transport."""
+"""Check GI target queries with target ELF fixtures and a refusing transport."""
 
 import argparse
 import json
@@ -15,8 +15,8 @@ import subprocess
 import sys
 import tarfile
 from types import SimpleNamespace
-# Build-host programs use the native GCC16 drivers; there is no /usr/bin/cc default.
-HOST_CC, HOST_CXX = (os.environ.get(n) or sys.exit(n + ' must name the native GCC16 driver') for n in ('HOST_CC', 'HOST_CXX'))
+# Build-host programs use the selected native SDK drivers.
+HOST_CC, HOST_CXX = (os.environ.get(n) or sys.exit(n + ' must name a native SDK driver') for n in ('HOST_CC', 'HOST_CXX'))
 
 sys.dont_write_bytecode = True
 
@@ -60,6 +60,7 @@ def arguments():
     recipe = (Path(__file__).resolve().parent.parent / '../../pkgsrc' / 'devel' /
               'gobject-introspection')
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compiler-family', choices=('clang', 'gcc'), default='clang')
     parser.add_argument('--target', choices=TARGETS, default='aarch64')
     parser.add_argument('--sdk-source', default=os.environ.get('EMBERBSD_SDK_SOURCE'))
     parser.add_argument('--helper', default=str(recipe / 'files' / 'target-query.py'))
@@ -82,8 +83,9 @@ def main():
     target = options.target
     processor, triplet, machine = TARGETS[target]
     tools = Path(sdk.canonical_existing(options.cross_tools))
-    cc = sdk.canonical_existing(str(tools / 'bin' / (triplet + '-gcc')))
-    readelf = sdk.canonical_existing(str(tools / 'bin' / (triplet + '-readelf')))
+    cc = sdk.canonical_existing(str(tools / 'bin' / (triplet + '-' + options.compiler_family)))
+    # Keep argv[0]. LLVM selects readelf output through the executable name.
+    readelf = str(tools / 'bin' / (triplet + '-readelf'))
     helper = sdk.canonical_existing(options.helper)
     cross_mk = sdk.canonical_existing(options.cross_mk)
     needed = sdk.canonical_existing(options.elf_needed)
@@ -132,9 +134,13 @@ def main():
         'path': python, 'sha256': sdk.sha256_file(python),
         'version': sys.version, 'sdk_source': sdk.root, 'sdk_api': 1,
     })
-    version = run('compiler-version', cc, '-dumpfullversion')
-    require(re.fullmatch(r'16(?:\.[0-9]+)*\s*', version) is not None,
-            'target fixtures require the common GCC16 cross compiler')
+    if options.compiler_family == 'gcc':
+        version = run('compiler-version', cc, '-dumpfullversion')
+        require(re.fullmatch(r'16(?:\.[0-9]+)*\s*', version) is not None,
+                'select the common GCC16 cross compiler')
+    else:
+        version = run('compiler-version', cc, '--version')
+        require('clang version' in version, 'select the SDK Clang cross compiler')
     (work / 'build/library.c').write_text(
         'int gi_probe_answer(void) { return 42; }\n', encoding='utf-8')
     (work / 'build/query.c').write_text(
@@ -594,7 +600,7 @@ def main():
         'uname() { case "$1" in -s) printf \'%s\\n\' "$GI_FIXTURE_OPSYS";; '
         '-p) printf \'%s\\n\' "$GI_FIXTURE_PROCESSOR";; *) return 2;; esac; }\n'
         'mktemp() { printf \'allocated\\n\' > ' + shlex.quote(str(identity_allocated)) +
-        '; printf \'/tmp/ember-gir.AbCd1234\\n\'; }\n'
+        '; printf \'/var/tmp/ember-gir.AbCd1234\\n\'; }\n'
     )
     for opsys, arch, accepted in (
             ('NetBSD', processor, True),
@@ -687,7 +693,7 @@ def main():
     # Execute the production reuse shell body. Map only target paths and sha256.
     reuse_body = next((work / 'cache').glob('*/reuse.sh')).read_text(encoding='utf-8')
     reuse_root = work / 'reuse-shell'
-    body = reuse_body.replace('/tmp/ember-gir.AbCd1234', str(reuse_root)).replace(
+    body = reuse_body.replace('/var/tmp/ember-gir.AbCd1234', str(reuse_root)).replace(
         '/usr/pkg/lib/libgi-probe.so.1', str(installed))
     sha_glue = ('sha256() { test "$1" = -q || return 2; shift; '
                 '/usr/bin/shasum -a 256 "$1" | cut -d \' \' -f 1; }\n')
@@ -964,14 +970,14 @@ if mode.startswith('data-'):
     mock = Path(os.environ['GI_TEST_DATA_MOCK'])
     if phase == 'allocate':
         mock.mkdir(mode=0o700)
-        print('/tmp/ember-gir.AbCd1234')
+        print('/var/tmp/ember-gir.AbCd1234')
     elif phase == 'transfer':
         Path(os.environ['GI_TEST_DATA_TAR']).write_bytes(script)
         with tarfile.open(fileobj=io.BytesIO(script), mode='r:gz') as archive:
             archive.extractall(mock, filter='data')
     elif phase == 'query':
         Path(os.environ['GI_TEST_DATA_SCRIPT']).write_bytes(script)
-        body = script.decode('utf-8').replace('/tmp/ember-gir.AbCd1234', str(mock))
+        body = script.decode('utf-8').replace('/var/tmp/ember-gir.AbCd1234', str(mock))
         glue = ("sha256() { test \"$1\" = -q || return 2; shift; "
                 "/usr/bin/shasum -a 256 \"$1\" | cut -d ' ' -f 1; }\n"
                 "timeout() {\n"
@@ -1013,7 +1019,7 @@ if mode.startswith('data-'):
         shutil.rmtree(mock)
     raise SystemExit(0)
 if phase == 'allocate':
-    print('/tmp/ember-gir.AbCd1234')
+    print('/var/tmp/ember-gir.AbCd1234')
 elif phase == 'reuse':
     if mode == 'reuse-unknown':
         print('unexpected.so')
@@ -1031,7 +1037,7 @@ elif phase == 'query':
                 raise SystemExit('production query has no unique invocation')
             invocation = shlex.split(invocations[0])
             expected = ['timeout', '-k', '5', '60',
-                        '/tmp/ember-gir.AbCd1234/' + os.environ['GI_TEST_EXECUTABLE']]
+                        '/var/tmp/ember-gir.AbCd1234/' + os.environ['GI_TEST_EXECUTABLE']]
             arguments = json.loads(os.environ['GI_TEST_ARGV'])
             if invocation != expected + arguments + ['>', 'stdout.log', '2>', 'stderr.log']:
                 raise SystemExit('production query lost literal execute arguments')

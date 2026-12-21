@@ -80,9 +80,11 @@ query configuration outside the Git tree, for example:
 ```
 
 The key set is checked by `target-query.py --check` (see
-[introspection.md](introspection.md)). Each query uses one remote
-`mktemp -d /tmp/ember-gir.XXXXXXXX` directory that it removes afterwards;
-nothing is installed on the target. Then build the consumer with its
+[introspection.md](introspection.md)). Each query uses a private target directory
+from `mktemp -d /var/tmp/ember-gir.XXXXXXXX` and removes it at exit.
+The target must allow execution there. Reserve space for the unpacked libraries
+of all concurrent queries. A small memory-backed `/tmp` can fill on one query.
+The query installs no packages on the target. Then build the consumer with its
 dependencies already in the sysroot:
 
 ```sh

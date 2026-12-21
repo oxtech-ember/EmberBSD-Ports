@@ -5,7 +5,9 @@ Select CPython 3.15 and SDK API 1 explicitly. The SDK must provide
 `PRODUCER_STREAM_API = 1`, `PRODUCER_INPUT_API = 1`, and
 `PRODUCER_INSPECTION_API = 1`. The test records the interpreter path,
 SHA256 and version. It uses only the Python standard library and the selected SDK.
-The cross-tools directory must provide the selected GCC16 compiler and readelf.
+Set `HOST_CC` and `HOST_CXX` to the native SDK drivers. Supply the target
+Clang and readelf in the cross-tools directory. Use `--compiler-family gcc`
+for an explicit GCC16 profile.
 The test creates real target ELF fixtures with `-nostdlib`. It checks provider
 and transport guards. Injected SSH outcomes do not qualify target execution.
 Use the real EmberBSD query guest for that separate acceptance boundary.

@@ -131,7 +131,7 @@ def main():
         raise ValueError('dump mode unexpectedly accepted literal args')
     run('cleanup', 0, *ssh, '''set -eu
  test ! -e /tmp/ember-query-injection
- for path in /tmp/ember-gir.*; do test ! -e "$path"; done
+ for path in /var/tmp/ember-gir.*; do test ! -e "$path"; done
 ''')
     capacity = run('capacity', 0, *ssh, 'df -ki /')
     data = next((line.split() for line in capacity.decode().splitlines() if line.startswith('/dev/ld4a')), [])

@@ -20,7 +20,7 @@ from sdk_source import install_signal_handlers, load_sdk
 import gi_dump
 
 TARGETS = {'aarch64': ('aarch64', 183), 'amd64': ('x86_64', 62)}
-REMOTE_DIRECTORY = re.compile(r'/tmp/ember-gir\.[A-Za-z0-9]{8}')
+REMOTE_DIRECTORY = re.compile(r'/var/tmp/ember-gir\.[A-Za-z0-9]{8}')
 XML_LIMIT = 16 * 1024 * 1024
 
 
@@ -445,7 +445,7 @@ def query(arguments):
         remote = None
         try:
             allocation = ('test "$(uname -s)" = NetBSD && test "$(uname -p)" = ' + processor
-                          + ' && umask 077 && mktemp -d /tmp/ember-gir.XXXXXXXX')
+                          + ' && umask 077 && mktemp -d /var/tmp/ember-gir.XXXXXXXX')
             remote = run('allocate', ssh + [allocation]).decode('utf-8', 'strict').strip()
             require(REMOTE_DIRECTORY.fullmatch(remote), 'invalid temporary directory')
             # Reuse only byte-identical installed sysroot providers. In-tree
