@@ -6,8 +6,7 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 
 --- a/x11/py-qt6/Makefile
 +++ b/x11/py-qt6/Makefile
-@@ -38,6 +38,11 @@
- SUBST_FILES.weakref=	qpy/QtCore/qpycore_pyqtslot.cpp
+@@ -39,4 +39,9 @@
  SUBST_SED.weakref=	-e 's|return PyWeakref_GetObject(mself_wr);|{ PyObject *o_ = PyObject_CallNoArgs(mself_wr); Py_XDECREF(o_); return o_ ? o_ : Py_None; }|'
  
 +# QtTest macros such as QTEST_ASSERT store __FILE__ of the Qt headers.  The module
