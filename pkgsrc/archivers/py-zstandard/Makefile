@@ -2,6 +2,7 @@
 
 DISTNAME=	zstandard-0.26.0
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
+PKGREVISION=	1
 CATEGORIES=	archivers python
 MASTER_SITES=	${MASTER_SITE_PYPI:=z/zstandard/}
 
@@ -16,18 +17,14 @@ TOOL_DEPENDS+=	${PYPKGPREFIX}-cffi>=2.1.0:../../devel/py-cffi
 DEPENDS+=	${PYPKGPREFIX}-cffi>=2.1.0:../../devel/py-cffi
 TEST_DEPENDS+=	${PYPKGPREFIX}-hypothesis-[0-9]*:../../devel/py-hypothesis
 
-.include "../../mk/bsd.prefs.mk"
-# qsort_r(3) was added in NetBSD 11.0
-.if ${OPSYS} == "NetBSD" && ${OPSYS_VERSION} < 110000
-CPPFLAGS+=	-DZDICT_QSORT=ZDICT_QSORT_C90
-.endif
+# setup.py selects the extension. make_cffi.py parses the target headers.
+SUBST_CLASSES+=		zstd
+SUBST_STAGE.zstd=	pre-configure
+SUBST_FILES.zstd=	setup.py
+SUBST_SED.zstd=		-e 's/^SYSTEM_ZSTD = False/SYSTEM_ZSTD = True/'
+MAKE_ENV+=		ZSTD_INCLUDE_DIR=${BUILDLINK_DIR}/include
 
-# as of 0.25.0
-# 28 errors
-
-# upstream prefers to use its bundled version of zstd
-# https://github.com/indygreg/python-zstandard/blob/0063333790a853360c816101511635865405834f/c-ext/backend_c.c#L137-L151
-#BUILDLINK_API_DEPENDS.zstd+=	zstd>=1.5.7
-#.include "../../archivers/zstd/buildlink3.mk"
+BUILDLINK_API_DEPENDS.zstd+=	zstd>=1.6.0
+.include "../../archivers/zstd/buildlink3.mk"
 .include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.pkg.mk"

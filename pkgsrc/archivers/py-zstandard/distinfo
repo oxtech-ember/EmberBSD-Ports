@@ -3,3 +3,4 @@ $NetBSD: distinfo,v 1.30 2025/09/21 16:31:15 wiz Exp $
 BLAKE2s (zstandard-0.26.0.tar.gz) = f2256d3af7c3b60bb72f511a6fd4c4a043c377644125274a5537d3a7fb734543
 SHA512 (zstandard-0.26.0.tar.gz) = 7035783c32c8314f357eb09a466f1a3c612107bbe50ca5efcb7f49d4f26b6573ff8639f12c47ede6671a254e4354fedcb53850fbf36b385b8aba2ec3f79f15b0
 Size (zstandard-0.26.0.tar.gz) = 730858 bytes
+SHA1 (patch-make_cffi.py) = 9ba9d78818608e13f248aaaca431edc990d76952
