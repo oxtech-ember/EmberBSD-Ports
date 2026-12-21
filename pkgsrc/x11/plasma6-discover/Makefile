@@ -49,6 +49,10 @@ post-install:
 	${RM} -f ${DESTDIR}${PREFIX}/share/applications/org.kde.discover.snap.desktop
 	${RM} -f ${DESTDIR}${PREFIX}/share/applications/org.kde.discover.appstreampreview.desktop
 
+# Qt links the target executable directly to OpenGL, Xlib and XCB.
+.include "../../graphics/MesaLib/buildlink3.mk"
+.include "../../x11/libX11/buildlink3.mk"
+.include "../../x11/libxcb/buildlink3.mk"
 .include "../../devel/appstream/buildlink3.mk"
 .include "../../devel/kf6-kcmutils/buildlink3.mk"
 .include "../../devel/kf6-kconfig/buildlink3.mk"
