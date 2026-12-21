@@ -28,7 +28,9 @@ xkb_symbols "qbook15" {
 };
 
 // MSI Vector 17 HX AI A2XW.  Fn+F8, Fn+F9 and Fn+F10 send no event to the
-// system, so F8, F9 and F10 come only with Control, Alt or Super.  Fn+F4
+// system, so F9 and F10 come only with Control, Alt or Super.  The keyboard
+// firmware handles Fn+F8 (keyboard backlight), so F8 without Fn is the
+// plain F8 key for programs.  Fn+F4
 // sends Control+Super+F24 (touchpad toggle) and Fn+F11 sends Super+P;
 // they keep these meanings.  Fn+F5, Fn+F6 and Fn+F7 need the vendor scan
 // codes of libopeninput.
@@ -41,7 +43,7 @@ xkb_symbols "msi_vector" {
     replace key <FK05> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86AudioMicMute, F5, XF86Switch_VT_5 ] };
     replace key <FK06> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86Bluetooth, F6, XF86Switch_VT_6 ] };
     replace key <FK07> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86Tools, F7, XF86Switch_VT_7 ] };
-    replace key <FK08> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86KbdLightOnOff, F8, XF86Switch_VT_8 ] };
+    replace key <FK08> { type[Group1] = "FNMEDIA", symbols[Group1] = [ F8, F8, XF86Switch_VT_8 ] };
     replace key <FK09> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86MonBrightnessDown, F9, XF86Switch_VT_9 ] };
     replace key <FK10> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86MonBrightnessUp, F10, XF86Switch_VT_10 ] };
     replace key <FK11> { type[Group1] = "FNMEDIA", symbols[Group1] = [ XF86Display, F11, XF86Switch_VT_11 ] };

@@ -32,7 +32,7 @@ static const struct check checks[] = {
 	{ "fnmedia:msi_vector", 63, NONE, "XF86AudioMicMute" },
 	{ "fnmedia:msi_vector", 64, NONE, "XF86Bluetooth" },
 	{ "fnmedia:msi_vector", 65, NONE, "XF86Tools" },
-	{ "fnmedia:msi_vector", 66, NONE, "XF86KbdLightOnOff" },
+	{ "fnmedia:msi_vector", 66, NONE, "F8" },		/* firmware handles Fn+F8 */
 	{ "fnmedia:msi_vector", 67, NONE, "XF86MonBrightnessDown" },
 	{ "fnmedia:msi_vector", 68, NONE, "XF86MonBrightnessUp" },
 	{ "fnmedia:msi_vector", 87, NONE, "XF86Display" },	/* F11 */

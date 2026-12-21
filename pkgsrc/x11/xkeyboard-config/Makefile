@@ -2,6 +2,7 @@
 
 DISTNAME=		xkeyboard-config-xkeyboard-config-2.49
 PKGNAME=		${DISTNAME:S/xkeyboard-config-x/x/}
+PKGREVISION=		1
 CATEGORIES=		x11
 MASTER_SITES=		https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-${PKGVERSION_NOREV}/
 
