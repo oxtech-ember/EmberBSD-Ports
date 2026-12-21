@@ -1,0 +1,19 @@
+$NetBSD$
+
+Do not store the build directory in QtTest.abi3.so. The QTEST_ASSERT macro
+of the Qt headers stores __FILE__. Map the header path to the installed path.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+--- a/x11/py-qt6/Makefile
++++ b/x11/py-qt6/Makefile
+@@ -38,6 +38,11 @@
+ SUBST_FILES.weakref=	qpy/QtCore/qpycore_pyqtslot.cpp
+ SUBST_SED.weakref=	-e 's|return PyWeakref_GetObject(mself_wr);|{ PyObject *o_ = PyObject_CallNoArgs(mself_wr); Py_XDECREF(o_); return o_ ? o_ : Py_None; }|'
+ 
++# QtTest macros such as QTEST_ASSERT store __FILE__ of the Qt headers.  The module
++# is built in a temporary directory three levels below the root, so the path of the
++# headers is relative to it.  Map that path to the installed one.
++CWRAPPERS_APPEND.cxx+=	-fmacro-prefix-map=../../..${WRKDIR}/.buildlink=${PREFIX}
++
+ pre-configure:
+ 	${LN} -sf ${QTDIR}/bin/qmake ${BUILDLINK_DIR}/bin/

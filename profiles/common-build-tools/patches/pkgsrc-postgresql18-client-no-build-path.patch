@@ -1,0 +1,38 @@
+$NetBSD$
+
+Do not store build directories in pg_config, libpgcommon and the installed
+pgxs Makefile.global. Drop the flags that name build directories from the
+values that pg_config reports. Name the target archiver in pgxs.
+Origin: EmberBSD (AI-assisted); upstream status: not submitted.
+
+databases_postgresql18-client.Makefile
+x11_py-qt6.Makefile
+x11_py-qt6.PLIST
+--- a/databases/postgresql18-client/Makefile
++++ b/databases/postgresql18-client/Makefile
+@@ -58,6 +58,14 @@
+ .include "../../devel/zlib/buildlink3.mk"
+ .include "../../security/openssl/buildlink3.mk"
+ 
++# pg_config reports the compiler flags of the build.  Drop the flags that name
++# build directories, so that libpgcommon and pg_config do not store them.
++SUBST_CLASSES+=		pgcfg
++SUBST_STAGE.pgcfg=	pre-configure
++SUBST_MESSAGE.pgcfg=	Removing build directories from the values that pg_config reports.
++SUBST_FILES.pgcfg=	src/common/Makefile
++SUBST_SED.pgcfg=	-e '/^override CPPFLAGS += -DVAL_/s|$$(\([A-Z_]*\))|$$(filter-out -I/build/% -L/build/% -ffile-prefix-map=/build/%,$$(\1))|'
++
+ SUBST_CLASSES+=		pgxs
+ SUBST_STAGE.pgxs=	post-build
+ SUBST_MESSAGE.pgxs=	Fixing workdir tools references in pgxs Makefile
+@@ -78,6 +86,10 @@
+ PGXS_CROSS_SED+=	-e 's,${TOOLBASE}/bin/bsdinstall,/usr/bin/install,'
+ .  endif
+ PGXS_CROSS_SED+=	-e 's,${TOOLBASE}/,${LOCALBASE}/,g'
++# The installed pgxs names no build directory and no build machine tool.
++PGXS_CROSS_SED+=	-e 's, -ffile-prefix-map=/build/[^ ]*,,g'
++PGXS_CROSS_SED+=	-e 's, -ffile-prefix-map==,,g'
++PGXS_CROSS_SED+=	-e 's,^AR = /build/.*,AR = ar,'
+ .endif
+ 
+ INSTALLATION_DIRS+=	lib/postgresql/pgxs
