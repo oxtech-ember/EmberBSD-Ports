@@ -1,4 +1,4 @@
-@comment Cppcheck 2.22.0 complete upstream data payload
+@comment Cppcheck 2.23.0 complete upstream data payload
 bin/cppcheck
 bin/cppcheck-htmlreport
 man/man1/cppcheck.1
@@ -71,8 +71,11 @@ share/cppcheck/cfg/zlib.cfg
 share/cppcheck/platforms/aix_ppc64.xml
 share/cppcheck/platforms/arm32-wchar_t2.xml
 share/cppcheck/platforms/arm32-wchar_t4.xml
+share/cppcheck/platforms/arm64-linux.xml
+share/cppcheck/platforms/arm64-macos.xml
 share/cppcheck/platforms/arm64-wchar_t2.xml
 share/cppcheck/platforms/arm64-wchar_t4.xml
+share/cppcheck/platforms/arm64-windows.xml
 share/cppcheck/platforms/avr8.xml
 share/cppcheck/platforms/cray_sv1.xml
 share/cppcheck/platforms/elbrus-e1cp.xml

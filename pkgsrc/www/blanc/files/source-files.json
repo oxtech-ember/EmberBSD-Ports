@@ -645,11 +645,11 @@
     "test/unit/document-policy.test.js",
     "test/unit/updater-policy.test.js"
   ],
-  "packageLockSha256": "4b12a4ffdac2e10eedf53e4fb61be4701898b9f16907a360e17f2f63b7d96e5d",
-  "packageVersion": "1.56.0",
+  "packageLockSha256": "9f1a4f91b2c4116201f2f58e325cae56ec7c0f9446a81629f8959ec5f5d35275",
+  "packageVersion": "1.56.1",
   "schemaVersion": 2,
-  "upstreamCommit": "c28ba86ee403cb34b6574712983ad55ecbec1063",
-  "upstreamCommitTimestamp": "2026-12-08T00:46:52Z",
+  "upstreamCommit": "0cdc2309e8dfb263d3796ba3e753d244a806af36",
+  "upstreamCommitTimestamp": "2026-12-18T03:35:10Z",
   "generatedFiles": [
     "test/unit/display-capture-netbsd.test.js",
     "test/unit/adblock-settings-reload.test.js"

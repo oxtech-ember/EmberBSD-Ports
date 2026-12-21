@@ -6,14 +6,14 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -108,11 +108,35 @@
+@@ -113,12 +113,36 @@
  ## Packaging and Installation. Does not apply to python wheel builds with scikit-build
  if(NOT SKBUILD)
      if(NOT MSVC)
 -        target_link_flags(ompl)
          set(PKG_NAME "ompl")
          set(PKG_DESC "The Open Motion Planning Library")
--        set(PKG_EXTERNAL_DEPS "Eigen3::Eigen ${ompl_PKG_DEPS}")
+-        set(PKG_EXTERNAL_DEPS "eigen3 ${ompl_PKG_DEPS}")
 -        set(PKG_OMPL_LIBS "-lompl ${ompl_LINK_FLAGS}")
 +        if(OMPL_BUILD_SHARED AND NOT OMPL_HAVE_FLANN AND
 +           NOT OMPL_HAVE_SPOT AND NOT OMPL_EXTENSION_TRIANGLE)
@@ -28,7 +28,7 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
 +            # Preserve upstream's behavior for optional/static configurations.
 +            # The EmberBSD headless profile does not accept these variants.
 +            target_link_flags(ompl)
-+            set(PKG_EXTERNAL_DEPS "Eigen3::Eigen ${ompl_PKG_DEPS}")
++            set(PKG_EXTERNAL_DEPS "eigen3 ${ompl_PKG_DEPS}")
 +            set(PKG_OMPL_LIBS "-lompl ${ompl_LINK_FLAGS}")
 +            set(PKG_INCLUDE_FLAGS "")
 +            if(Boost_INCLUDE_DIR)
@@ -42,6 +42,7 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
 +        else()
 +            set(PKG_INCLUDEDIR "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
 +        endif()
+         list(JOIN VAMP_SIMD_FLAGS " " PKG_SIMD_FLAGS)
          configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules/ompl.pc.in"
                         "${CMAKE_CURRENT_BINARY_DIR}/ompl.pc" @ONLY)
          install(FILES "${CMAKE_CURRENT_BINARY_DIR}/ompl.pc"
@@ -59,6 +60,6 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
  Version: @PROJECT_VERSION@
  Requires: @PKG_EXTERNAL_DEPS@
  Libs: -L${libdir} @PKG_OMPL_LIBS@
--Cflags: -std=c++17 -I${includedir} -I@Boost_INCLUDE_DIR@
+-Cflags: -std=c++17 @PKG_SIMD_FLAGS@ -I${includedir} -I@Boost_INCLUDE_DIR@
 +Libs.private: @PKG_PRIVATE_LIBS@
-+Cflags: -std=c++17 -I${includedir} @PKG_INCLUDE_FLAGS@
++Cflags: -std=c++17 @PKG_SIMD_FLAGS@ -I${includedir} @PKG_INCLUDE_FLAGS@

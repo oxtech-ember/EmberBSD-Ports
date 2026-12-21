@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (protobuf-37.0.tar.gz) = 48cf564da496dcc6ac331ef8880e245f19f19c920a8478acdf70d1ce492a283b
-SHA512 (protobuf-37.0.tar.gz) = c59d1ca75bb98f7e85082c542de41b9150b427ccb306e8320aa8824ee669d0fc70c5b87d7c953308f3df3fa93b089a425387aa0227ac6f116ca7d6701b1a48ab
-Size (protobuf-37.0.tar.gz) = 7686705 bytes
+BLAKE2s (protobuf-37.1.tar.gz) = e6a8819425a00d1480e56e24b0264a23cc900382cc8c33bac428f834fe54c180
+SHA512 (protobuf-37.1.tar.gz) = ffd8b3a14d5f387f134e66f08b233605a455292988e7dfaa215ed42b582c36b2b10f64d42ee8027d260b1997fce865bb38ad4f6a7a42e488185cb7a3ce2143fb
+Size (protobuf-37.1.tar.gz) = 7689136 bytes
 SHA1 (patch-absl-mutex-reference) = 3b69b9308730ba1fc6e9fed4f8a067a4e6149084
 SHA1 (patch-message-lite-string-resize) = 091c0645ff609be7b504ece52d72089de7c952d4
 SHA1 (patch-src_file__lists.cmake) = 3e80efefddba1a8c2dd1fc8dd87b3239dcb3b1ea

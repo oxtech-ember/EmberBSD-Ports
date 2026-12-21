@@ -3,7 +3,6 @@
 .include "../../lang/llvm/version.mk"
 
 PKGNAME=	compiler-rt-${LLVM_VERSION}
-PKGREVISION=	1
 # The common runtime patch set also changes libunwind CMake checks and
 # libc++ headers.
 EXTRACT_ELEMENTS+=	${DISTNAME}/libunwind

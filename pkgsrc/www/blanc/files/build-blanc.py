@@ -26,7 +26,7 @@ MAX_TOOL_OUTPUT = 8 * 1024 * 1024
 NPM_NAME = re.compile(r'^(?:@[a-z0-9._~-]+/)?[a-z0-9._~-]+$')
 VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+$')
 HOST_NODE_VERSION = '26.13.1'
-SOURCE_ARCHIVE_SHA256 = '897a40af00ace9a71ad8d1b7934c4a6cd27311e2c73cc5c818454521c922b747'
+SOURCE_ARCHIVE_SHA256 = '75a50d1afa05cba50f83a88fbae1fc2a96a447260d23684e6be9eacde1bc05e4'
 
 
 class BuildError(Exception):
@@ -344,7 +344,7 @@ def make_projected_sbom(source_manifest, lock, rows, app_asar, node_version,
                         electron_version, electron_pkgpath, electron_dependency,
                         asar_tool, node_sha256, python_version, python_sha256):
     runtime_path, dependency = validate_runtime_dependency(electron_version, electron_pkgpath, electron_dependency)
-    root_ref = 'pkg:generic/ember-browser@1.56.0'
+    root_ref = 'pkg:generic/ember-browser@1.56.1'
     electron_ref = f'pkgsrc:{runtime_path}@{electron_version}'
     refs = {row['name']: f"pkgsrc:{row['pkgpath']}@{row['version']}" for row in rows}
     components = [{'type': 'framework', 'bom-ref': electron_ref, 'name': 'Electron',
@@ -370,12 +370,12 @@ def make_projected_sbom(source_manifest, lock, rows, app_asar, node_version,
     root_names = ('@ghostery/adblocker-electron', '@mozilla/readability', 'dompurify', 'tldts-experimental')
     require(all(name in refs for name in root_names), 'missing projected SBOM root')
     dependencies.insert(0, {'ref': root_ref, 'dependsOn': [electron_ref] + [refs[name] for name in root_names]})
-    root = {'type': 'application', 'bom-ref': root_ref, 'name': 'Ember Browser', 'version': '1.56.0',
+    root = {'type': 'application', 'bom-ref': root_ref, 'name': 'Ember Browser', 'version': '1.56.1',
             'licenses': [{'license': {'id': 'MIT'}}],
             'hashes': [{'alg': 'SHA-256', 'content': hashlib.sha256(app_asar.read_bytes()).hexdigest()}],
-            'properties': [{'name': 'emberbsd:pkgsrcPackage', 'value': 'ember-browser-1.56.0'},
+            'properties': [{'name': 'emberbsd:pkgsrcPackage', 'value': 'ember-browser-1.56.1'},
                            {'name': 'emberbsd:upstreamName', 'value': 'Blanc'},
-                           {'name': 'emberbsd:upstreamVersion', 'value': '1.56.0'},
+                           {'name': 'emberbsd:upstreamVersion', 'value': '1.56.1'},
                            {'name': 'emberbsd:upstreamCommit', 'value': source_manifest['upstreamCommit']},
                            {'name': 'emberbsd:sourceArchiveSha256', 'value': source_manifest['sourceArchiveSha256']},
                            {'name': 'emberbsd:packageLockSha256', 'value': source_manifest['packageLockSha256']},
@@ -396,8 +396,8 @@ def check_source_files(jsonio, inventory, source_root, manifest_path, expected_s
     require(actual_sha == expected_sha, 'upstream source allowlist does not match the recipe checksum')
     source_manifest = read_object(jsonio, manifest_path, 'upstream source allowlist')
     require(source_manifest.get('schemaVersion') == 2 and
-            source_manifest.get('upstreamCommit') == 'c28ba86ee403cb34b6574712983ad55ecbec1063' and
-            source_manifest.get('packageVersion') == '1.56.0',
+            source_manifest.get('upstreamCommit') == '0cdc2309e8dfb263d3796ba3e753d244a806af36' and
+            source_manifest.get('packageVersion') == '1.56.1',
             'upstream source allowlist provenance mismatch')
     app_paths = source_manifest.get('applicationFiles')
     build_paths = source_manifest.get('buildInputs')
@@ -424,14 +424,14 @@ def extract_source_allowlist(jsonio, inventory, archive_path, destination, manif
     require(re.fullmatch(r'[0-9a-f]{64}', expected_archive_sha) is not None,
             'invalid pinned Blanc source archive checksum')
     require(digest_file(inventory, archive_path, 'sha256') == expected_archive_sha,
-            'Blanc source distfile checksum differs from the v1.56.0 release archive')
+            'Blanc source distfile checksum differs from the v1.56.1 release archive')
     manifest_sha = digest_file(inventory, manifest_path, 'sha256')
     require(manifest_sha == expected_manifest_sha,
             'upstream source allowlist does not match the recipe checksum')
     manifest = read_object(jsonio, manifest_path, 'upstream source allowlist')
     require(manifest.get('schemaVersion') == 2 and
-            manifest.get('upstreamCommit') == 'c28ba86ee403cb34b6574712983ad55ecbec1063' and
-            manifest.get('packageVersion') == '1.56.0',
+            manifest.get('upstreamCommit') == '0cdc2309e8dfb263d3796ba3e753d244a806af36' and
+            manifest.get('packageVersion') == '1.56.1',
             'upstream source allowlist provenance mismatch')
     app_paths = manifest.get('applicationFiles')
     build_paths = manifest.get('buildInputs')
@@ -452,7 +452,7 @@ def extract_source_allowlist(jsonio, inventory, archive_path, destination, manif
     require(not destination.exists(), f'refusing existing extracted source: {destination}')
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.mkdir(mode=0o755)
-    archive_prefix = 'blanc-1.56.0/'
+    archive_prefix = 'blanc-1.56.1/'
     found = set()
     try:
         with tarfile.open(archive_path, mode='r|gz') as archive:
@@ -603,7 +603,7 @@ def main():
     sdk_root, jsonio, inventory, stream, native_api = load_sdk(args.sdk_source)
     require(sys.version_info >= (3, 15), 'Blanc package tools require host Python 3.15 or newer')
     require(args.source_archive_sha256 == SOURCE_ARCHIVE_SHA256,
-            'Blanc source distfile checksum differs from the v1.56.0 release archive')
+            'Blanc source distfile checksum differs from the v1.56.1 release archive')
     source_list_path = Path(__file__).parent / 'source-files.json'
     if args.action == 'extract':
         require(args.archive and args.source_archive_sha256 and args.source_files_sha256,
@@ -741,7 +741,7 @@ def main():
                                args.electron_depends, asar_tool, node_sha,
                                platform.python_version(), python_sha)
     sbom_path.write_bytes(jsonio.json_bytes(bom))
-    print(f'Built Ember Browser from Blanc 1.56.0 ({len(contents)} ASAR files) and SBOM.')
+    print(f'Built Ember Browser from Blanc 1.56.1 ({len(contents)} ASAR files) and SBOM.')
     return 0
 
 

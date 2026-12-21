@@ -1,5 +1,6 @@
 # $NetBSD$
 DISTNAME= cld3-3.0.13
+PKGREVISION=	2
 CATEGORIES= textproc
 MASTER_SITES= ${MASTER_SITE_GITHUB:=google/}
 GITHUB_TAG= ${PKGVERSION_NOREV}
@@ -18,9 +19,5 @@ post-install:
 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/cld3/LICENSE
 .include "../../devel/protobuf/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
-.include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

@@ -1,15 +1,15 @@
 $NetBSD$
 
-Use the independent Ember Browser icon and retain upstream attribution.
+Use system packages for application updates on NetBSD.
 Origin: EmberBSD contributors (AI-assisted).
 
 --- src/main/updater-policy.js
 +++ src/main/updater-policy.js
-@@ -46,6 +46,7 @@
- function resolveUpdaterPolicy({
+@@ -56,6 +56,7 @@
    isPackaged, env = process.env, platform = process.platform, isFlatpak = insideFlatpak,
+   packageType = readPackageType(),
  } = {}) {
 +  if (platform === 'netbsd') return disabled('system packages own application updates');
    if (!isPackaged) return disabled('development builds do not self-update');
-   const channel = String(env.BLANC_UPDATE_CHANNEL || '').trim();
-   if (!channel) return production();
+   if (platform === 'linux' && (packageType === 'deb' || packageType === 'rpm')) {
+     return { ...disabled("updates for this copy come from Blanc's package repository"), mode: 'linux-package' };

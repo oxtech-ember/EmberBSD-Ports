@@ -1,30 +1,29 @@
-# Blanc v1.56.0 source package on the separately packaged Electron runtime.
-# Upstream release commit: c28ba86ee403cb34b6574712983ad55ecbec1063.
+# Blanc v1.56.1 source package on the separately packaged Electron runtime.
+# Upstream release commit: 0cdc2309e8dfb263d3796ba3e753d244a806af36.
 # Shared pkgsrc owners are www/blanc and devel/electron44.
 # This recipe and its local portability patches were prepared with AI assistance.
 # files/ember-browser.{png,svg}: the EmberBSD flame mascot from
 # oxtech-ember/EmberBSD ember/branding/emberbsd-logo.png (256x256).
 
-DISTNAME=	blanc-1.56.0
-PKGNAME=	ember-browser-1.56.0
-PKGREVISION=	1
+DISTNAME=	blanc-1.56.1
+PKGNAME=	ember-browser-1.56.1
 CATEGORIES=	www
-BLANC_SOURCE=	v1.56.0${EXTRACT_SUFX}
+BLANC_SOURCE=	v1.56.1${EXTRACT_SUFX}
 MASTER_SITES=	https://github.com/bnfy/blanc/archive/refs/tags/
 DISTFILES=	${BLANC_SOURCE}
 DIST_SUBDIR=	e12-electron
 EXTRACT_ONLY=	${BLANC_SOURCE}
-BLANC_ASAR_MIN_VERSION=	4.3.1
+BLANC_ASAR_MIN_VERSION=	4.3.4
 
 MAINTAINER=	oxtech-ember@users.noreply.github.com
 HOMEPAGE=	https://github.com/bnfy/blanc
 COMMENT=	Ember Browser, based on Blanc and system Electron
 TOOL_DEPENDS+=	node-ghostery-adblocker-electron>=2.20.3:../../devel/node-ghostery-adblocker-electron
-TOOL_DEPENDS+=	node-tldts-experimental>=7.6.3:../../devel/node-tldts-experimental
+TOOL_DEPENDS+=	node-tldts-experimental>=7.6.10:../../devel/node-tldts-experimental
 TOOL_DEPENDS+=	node-readability>=0.6.0:../../devel/node-readability
 TOOL_DEPENDS+=	node-dompurify>=3.5.1:../../devel/node-dompurify
 TOOL_DEPENDS+=	node-electron-asar>=${BLANC_ASAR_MIN_VERSION}:../../devel/node-electron-asar
-TOOL_DEPENDS+=	node-semver>=7.8.5:../../devel/node-semver
+TOOL_DEPENDS+=	node-semver>=7.8.6:../../devel/node-semver
 LICENSE=	mit AND apache-2.0 AND cc-by-sa-v3.0 AND ofl-v1.1 AND isc AND mpl-2.0
 
 # The unfiltered upstream archive includes reserved and third-party imagery.
@@ -35,8 +34,8 @@ BLANC_ELECTRON_RUNTIME_VERSION=	45.7.0
 BLANC_ELECTRON_MIN_PKG_VERSION=	45.7.0
 BLANC_ELECTRON_PKGDIR=	../../devel/electron44
 BLANC_ELECTRON_DEPENDS=	electron>=${BLANC_ELECTRON_MIN_PKG_VERSION}<46:${BLANC_ELECTRON_PKGDIR}
-BLANC_SOURCE_SHA256=	897a40af00ace9a71ad8d1b7934c4a6cd27311e2c73cc5c818454521c922b747
-BLANC_SOURCE_FILES_SHA256=	cd12006a9a605d01ba49321a82b6e248d91f2b7d22541271d80814ffa6e693ff
+BLANC_SOURCE_SHA256=	75a50d1afa05cba50f83a88fbae1fc2a96a447260d23684e6be9eacde1bc05e4
+BLANC_SOURCE_FILES_SHA256=	b6ee0e2dd3fb527b952fdb63945f4c6ead4f09dc4c9b404f5ba21427297307b0
 BUILD_HOST_PYTHON=	${EMBERBSD_CROSS_BUILD_PYTHON}
 DEPENDS+=	${BLANC_ELECTRON_DEPENDS}
 INSTALLATION_DIRS+=	bin lib/ember-browser share/applications share/doc/ember-browser share/icons/hicolor/scalable/apps

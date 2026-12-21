@@ -11,7 +11,7 @@ require 'timeout'
 abort 'Usage: protobuf-package-split.rb PKGSRC MAKECONF PRISTINE_PROTOBUF NEW_WORK' unless ARGV.size == 4
 source, makeconf, pristine = ARGV.first(3).map { |p| File.realpath(p) }
 work = File.expand_path(ARGV.last)
-version = '37.0'
+version = '37.1'
 soname_version = version + '.0'
 abort 'New absolute output directory required.' unless ARGV.last.start_with?('/') && !File.exist?(work)
 profile = File.expand_path('..', __dir__)

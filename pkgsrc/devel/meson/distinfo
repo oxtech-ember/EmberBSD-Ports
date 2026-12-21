@@ -1,15 +1,15 @@
 $NetBSD: distinfo,v 1.83 2026/08/14 13:56:40 adam Exp $
 
-BLAKE2s (meson-1.12.1.tar.gz) = 49df001ff2df0c43376b76dd72e5353e6a430d773c6650b6e675398fb853d5f7
-SHA512 (meson-1.12.1.tar.gz) = 64c75f9e4165e35059d560c8bb1e13f61893e391396974bf7b8b229491cd712f81e69d8ccabc55e2b49b1268d957ac8d365c258fce3e2c65c7634d140612da02
-Size (meson-1.12.1.tar.gz) = 2524665 bytes
-SHA1 (patch-mesonbuild_compilers_detect.py) = 1293a7e563d049395bb9d5128358bdb7b4509682
-SHA1 (patch-mesonbuild_compilers_mixins_gnu.py) = 34c2f6f215d5aed1d6c422187f733d0d488ebb4f
+BLAKE2s (meson-1.13.0.tar.gz) = 086c02f6a689748f5dfd5f70c5faf1359c9fe5c676e27273bd91247836efbcab
+SHA512 (meson-1.13.0.tar.gz) = 1c3fbe94277fff34b08df99f8a1dde208449a42e30c49eafb3d2314c883560eec94e0421fbce0d697230bf84f90e948f38c31f2c0712665a18556ed7b5ecded5
+Size (meson-1.13.0.tar.gz) = 2609310 bytes
+SHA1 (patch-mesonbuild_compilers_detect.py) = 9a8de4169f1f71354e12d6df6958d26553889a56
+SHA1 (patch-mesonbuild_compilers_mixins_gnu.py) = 7a1b5c12d2c640556670acd1550ba6eeceee558c
 SHA1 (patch-mesonbuild_dependencies_dev.py) = 1eb649831c5e9e8e13f468ba91d9e02acc890a57
 SHA1 (patch-mesonbuild_linkers_linkers.py) = 4d3b775d871882e0026e65a4bd82cfec64e468c4
 SHA1 (patch-mesonbuild_modules_pkgconfig.py) = df5c55ed97c78e397be07a234e99d2707ff10808
 SHA1 (patch-mesonbuild_compilers_mixins_clike.py) = cc46c682af90232cb545b11dc597e1c97ceb8282
-SHA1 (patch-mesonbuild_utils_universal.py) = 877f5c738cfaffcbf2c095e32ea78045fdadadc9
+SHA1 (patch-mesonbuild_utils_universal.py) = 9401e998ca85be988f245f3134f1424dfb72f878
 SHA1 (patch-mesonbuild_modules___init__.py) = e7cfff95d32aa5b3d523339fead9fded4902cf8b
 SHA1 (patch-mesonbuild_modules_gnome.py) = ecf904ffa23d5fd948e4e396e84c3c3717e34dd1
 SHA1 (patch-mesonbuild_dependencies_pkgconfig.py) = 0c7e7a3d61afc83959db4e497b681c6bee58c627

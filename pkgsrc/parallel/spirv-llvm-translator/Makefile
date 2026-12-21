@@ -3,16 +3,16 @@
 
 # Note that parallel/spirv-headers must be kept in sync with what this
 # package expects.
-DISTNAME=	SPIRV-LLVM-Translator-23.1.3
+DISTNAME=	SPIRV-LLVM-Translator-23.1.4
 PKGNAME=	${DISTNAME:tl}
 
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
 PKGREVISION= 1
-DEPENDS+= libcxx>=23.1.7:../../lang/libcxx
-DEPENDS+= llvm>=23.1.7nb1:../../lang/llvm
-BUILD_DEPENDS+= clang>=23.1.7nb1<23.2:../../lang/clang
+DEPENDS+= libcxx>=23.1.8:../../lang/libcxx
+DEPENDS+= llvm>=23.1.8nb1:../../lang/llvm
+BUILD_DEPENDS+= clang>=23.1.8nb1<23.2:../../lang/clang
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
 CATEGORIES=	parallel

@@ -1,8 +1,8 @@
 Project: llama.cpp
-Release: v1.1.0
-Revision: 171527522610996f5f0acf12334e185156ca8f44
+Release: v1.2.0
+Revision: 7b923e60af99239b876f33c192b736623ab573cf
 Repository: https://github.com/ggml-org/llama.cpp
-Archive SHA256: 00fe7d900aac2906edb7fee0a11c7255709f72c022ac1ba54a58984562eaf60c
+Archive SHA256: 37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
 License: MIT; bundled notices are preserved with the package.
 Profile: CPU, armv8-a on AArch64, no GPU, no UI download, no OpenMP.
 Packaging: EmberBSD, AI-assisted. No upstream acceptance is claimed.

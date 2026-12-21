@@ -1,6 +1,6 @@
-# Shared Cppcheck 2.22.0
+# Shared Cppcheck 2.23.0
 
-This recipe follows the [official stable release](https://github.com/cppcheck-opensource/cppcheck/releases/tag/2.22.0).
+This recipe follows the [official stable release](https://github.com/cppcheck-opensource/cppcheck/releases/tag/2.23.0).
 The upstream repository moved to `cppcheck-opensource/cppcheck`.
 One recipe supplies CLI analysis, rules, HTML reports, manual pages and tests.
 The optional `qt6` GUI uses common Qt 6 providers. The legacy `qt5`

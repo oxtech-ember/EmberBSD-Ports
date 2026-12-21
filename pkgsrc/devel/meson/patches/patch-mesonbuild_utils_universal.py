@@ -4,8 +4,8 @@ Use the selected native lipo for Darwin architecture checks.
 
 --- mesonbuild/utils/universal.py.orig
 +++ mesonbuild/utils/universal.py
-@@ -811,13 +811,13 @@
-     return platform.system().lower() == 'os/2'
+@@ -804,13 +804,13 @@
+     return platform.system().lower() == 'os400'
  
  @lru_cache(maxsize=None)
 -def darwin_get_object_archs(objpath: str) -> 'ImmutableListProtocol[str]':

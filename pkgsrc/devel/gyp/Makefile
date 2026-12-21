@@ -1,7 +1,6 @@
 # Origin: EmberBSD (AI-assisted); upstream gyp-next, BSD-3-Clause.
-DISTNAME=	gyp-next-0.22.4
-PKGNAME=	${PYPKGPREFIX}-gyp-0.22.4
-PKGREVISION=	3
+DISTNAME=	gyp-next-0.23.0
+PKGNAME=	${PYPKGPREFIX}-gyp-0.23.0
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=nodejs/}
 GITHUB_PROJECT=	gyp-next
@@ -30,11 +29,11 @@ do-install:
 	${TOOL_PYTHONBIN:Q} -B -I -S ${FILESDIR:Q}/portable-scripts.py ${DESTDIR:Q}${PREFIX:Q}/share/gyp ${PYTHONBIN:T:Q} ${DESTDIR:Q}${PREFIX:Q}/${PYSITELIB:Q}/gyp
 	${PRINTF} '%s\n' '#!/bin/sh' 'exec "${PYTHONBIN}" -B "${PREFIX}/share/gyp/gyp_main.py" "$$@"' > ${DESTDIR:Q}${PREFIX:Q}/bin/gyp
 	${CHMOD} ${BINMODE} ${DESTDIR:Q}${PREFIX:Q}/bin/gyp
-	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/${PYSITELIB}/gyp_next-0.22.4.dist-info
-	${PRINTF} 'Metadata-Version: 2.3\nName: gyp-next\nVersion: 0.22.4\n' > ${DESTDIR}${PREFIX}/${PYSITELIB}/gyp_next-0.22.4.dist-info/METADATA
+	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/${PYSITELIB}/gyp_next-0.23.0.dist-info
+	${PRINTF} 'Metadata-Version: 2.3\nName: gyp-next\nVersion: 0.23.0\n' > ${DESTDIR}${PREFIX}/${PYSITELIB}/gyp_next-0.23.0.dist-info/METADATA
 	${TOOL_PYTHONBIN:Q} -B -I -S ${FILESDIR:Q}/stamp-source.py --sdk-source ${EMBERBSD_SDK_SOURCE:Q} --source ${DESTDIR:Q}${PREFIX:Q}/share/gyp --pkgsrc-root ${_PKGSRCDIR:Q}
 
-GENERATE_PLIST+= ${ECHO} bin/gyp; ${ECHO} ${PYSITELIB}/gyp_next-0.22.4.dist-info/METADATA;
+GENERATE_PLIST+= ${ECHO} bin/gyp; ${ECHO} ${PYSITELIB}/gyp_next-0.23.0.dist-info/METADATA;
 GENERATE_PLIST+= cd ${DESTDIR}${PREFIX}; ${FIND} ${PYSITELIB}/gyp share/gyp \( -type f -o -type l \) -print | ${SORT};
 .include "../../lang/python/application.mk"
 .include "../../lang/python/tool.mk"

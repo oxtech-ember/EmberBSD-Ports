@@ -1,6 +1,6 @@
 # Origin: EmberBSD contributors (AI-assisted); shared upstream JavaScript module.
-DISTNAME= tldts-core-7.6.3
-PKGNAME= node-tldts-core-7.6.3
+DISTNAME= tldts-core-7.6.10
+PKGNAME= node-tldts-core-7.6.10
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/tldts-core/-/
 EXTRACT_SUFX= .tgz

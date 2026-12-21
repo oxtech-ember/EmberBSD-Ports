@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (libphonenumber-9.0.44.tar.gz) = 8c106e47235bf8eb418024a7acc152c7f306133df0fd27779644324e35285b06
-SHA512 (libphonenumber-9.0.44.tar.gz) = dd7b527cb4cb5ecbb6c9d373ebab6c969a6aab1ee2a47f4bcfec5054a0b2a1df3a904a7f4c8ebdb940441be2e465ad39f6344ea2efb2d35bdcc7b53960fc4294
-Size (libphonenumber-9.0.44.tar.gz) = 13040166 bytes
+BLAKE2s (libphonenumber-9.0.46.tar.gz) = 442a5f766cd35d9c634f0cfeee1e47345c1bb4f15aa77922bf9401a9dfc5dd2d
+SHA512 (libphonenumber-9.0.46.tar.gz) = 375fb605f7d76b0e798aa28951ebe1d85033c5abf286be20d800849a14e977e42bbe266d4546a63a643f4cd3bbfcf1e29173ad62165522ffcff88c696d20a544
+Size (libphonenumber-9.0.46.tar.gz) = 13049326 bytes

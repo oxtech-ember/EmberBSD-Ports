@@ -1,9 +1,9 @@
 $NetBSD$
 
-BLAKE2s (e12-electron/v1.56.0.tar.gz) = e0e3dc7c7a8ec1307942ec5e1362eae787c1661d65bcb019bebd655846f32cad
-SHA512 (e12-electron/v1.56.0.tar.gz) = 9686ddb54e78224c252bcb9ce763b9ba09c1ad5e2f771b7ec0a17be07cb76194c2ee425e4e71589ea375203a67ac8b73a338fa710b0b789de26dc8b3d8343286
-Size (e12-electron/v1.56.0.tar.gz) = 905880064 bytes
-SHA1 (patch-package.json) = 454a982165fdc90c489c34c82d49fb29b89090b3
+BLAKE2s (e12-electron/v1.56.1.tar.gz) = 73e36cf39d1954cf870433b3381595610075c72aa4c40baed773e08ccf6dfab2
+SHA512 (e12-electron/v1.56.1.tar.gz) = a67cf1c51b3c6518ff07cf4ea46cba3e13bfd23c3617c94f9a6766dbd3976bbccc07ce6116e1031511e040a41f065517fc7bbc521f1eaca3064edc4bd291c18c
+Size (e12-electron/v1.56.1.tar.gz) = 933597043 bytes
+SHA1 (patch-package.json) = 241c03af3a8e3fb8c99a6d513702aec6f6d3b813
 SHA1 (patch-src_main_about-panel.js) = c09614d15d8f02e7e60d97ed604e9cbfc6f99a01
 SHA1 (patch-src_main_app-icon-assets.js) = 99302a570f0a2e7159cdc592de305a9c48a56056
 SHA1 (patch-src_main_app-icon.js) = 468eb412ba5678fea8cbeb83bf049b1676cf6ef5
@@ -19,7 +19,7 @@ SHA1 (patch-src_main_main.js) = 4d81589e920e76372d4535e7d06fdf5da5f47113
 SHA1 (patch-src_main_settings.js) = 89a2586fb7f59c0717e06a2257263d230b5a15e5
 SHA1 (patch-src_main_shield-model.js) = 160909b4bc222f0b7ceea4a48ff52b04fe3cc7eb
 SHA1 (patch-src_main_ublock-brand-resource.js) = 5bfde28e55df5f4beba8db4cc773d56dfbe4d1bf
-SHA1 (patch-src_main_updater-policy.js) = 716f1fe4251225fac221b3aa60ab747e75dbaddf
+SHA1 (patch-src_main_updater-policy.js) = 7c04104ab7d572385ef6da12b244dac509f75ccf
 SHA1 (patch-src_renderer_overlay.html) = c2b397a3b69e3d8fef64721104633adbaedb0df5
 SHA1 (patch-src_renderer_overlay.js) = 4a740dd04356c9ff4a07d4697eae06a6f9076a67
 SHA1 (patch-src_renderer_pages_bookmarks.html) = 3b3b6f36f14ad98066efe99b674f48b7ab17aaef

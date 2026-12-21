@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.17 2023/10/02 11:19:26 rhialto Exp $
 #
 
-DISTNAME=	acpica-unix-20260930
+DISTNAME=	acpica-unix-20261217
 PKGNAME=	${DISTNAME:S/-unix-/-utils-/}
 CATEGORIES=	sysutils devel
 MASTER_SITES=	https://github.com/open-acpica/acpica/releases/download/${PKGVERSION_NOREV}/
@@ -70,6 +70,6 @@ do-test:
 # ACPICA Tests rely on non-zero exit
 ## ASL tests
 	cd ${WRKSRC}/tests && ./aslts.sh -u
-# The 20260930 test archive no longer includes aapits.
+# The 20261217 test archive no longer includes aapits.
 
 .include "../../mk/bsd.pkg.mk"

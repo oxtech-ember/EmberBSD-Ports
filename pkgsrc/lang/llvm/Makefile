@@ -107,7 +107,7 @@ PKGREVISION= 2
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
 PKGREVISION= 3
-DEPENDS+= libcxx>=23.1.7:../../lang/libcxx
+DEPENDS+= libcxx>=23.1.8:../../lang/libcxx
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
 

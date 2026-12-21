@@ -1,19 +1,18 @@
 $NetBSD: distinfo,v 1.49 2026/08/14 07:22:25 adam Exp $
 
-BLAKE2s (libgit2-1.9.8.tar.gz) = 41fee095a16bc40700294d069d94f843a81576c7d968dfd8ea6000cea514b917
-SHA512 (libgit2-1.9.8.tar.gz) = 126f117ba5d360654cb8128e8c56ef3c2157b1731d7ca5f5ff077dbb0543446741fb8879c8c3c65a71f6669d6ea8b845de3c9d8c446681d0adf054bf3502b9a6
-Size (libgit2-1.9.8.tar.gz) = 7806923 bytes
+BLAKE2s (libgit2-2.0.0.tar.gz) = 33fe970e9327eae891b8e0ce47b59bb9b1f3d0a45df2f5d16de41bdabfc522bb
+SHA512 (libgit2-2.0.0.tar.gz) = 950697871777ad138f2c039d7b1f033cd7e5ed3a976c23afab314df04241887f49f052764f1445606b5584a9e5b3edc95360af151a6f162a300c45920ff8fdc7
+Size (libgit2-2.0.0.tar.gz) = 12159459 bytes
 SHA1 (patch-cmake_Findfutimens.cmake) = e10f4cffed72f523832c12275a571db8cdc74e22
-SHA1 (patch-cmake_SelectHashes.cmake) = f82c520f012752d8363769cc5289c33d75416928
-SHA1 (patch-cmake_SelectXdiff.cmake) = 9841eb4a29a383ff371d71f236704ba3040adfda
+SHA1 (patch-cmake_SelectHashes.cmake) = 9995c54e2aba2d3bf02c1962d54476870efa1939
+SHA1 (patch-cmake_SelectXdiff.cmake) = 801ebd8fdf0700903470a97c1066dce4ba7685b5
 SHA1 (patch-deps_xdiff_CMakeLists.txt) = e58a4f4ed519f1fcace8e7ca8fb7c00debc92609
 SHA1 (patch-deps_xdiff_git-xdiff.h) = dd291504828676ac5f0cc0d31fc09386b05fd2a7
 SHA1 (patch-src_libgit2_checkout.c) = a38e035d9f70fa7d2fcbeefa6f86be175858f225
 SHA1 (patch-src_libgit2_diff_xdiff.c) = 95127278c95b1c1e8305f70206a2dc1bf40aca16
 SHA1 (patch-src_libgit2_diff_xdiff.h) = 64e06d4b7966869589b1ac6cd22b32837036ebc8
-SHA1 (patch-src_util_CMakeLists.txt) = 383616c3657c573663e8c7ccc274fddb0f15de21
+SHA1 (patch-src_util_CMakeLists.txt) = c1307884d311c59de1a949957b61047d03bcc7f1
 SHA1 (patch-src_util_futils.c) = 53aaf9a0df3e35f061bdfb98acda2d04a44b5439
 SHA1 (patch-src_util_futils.h) = 34ed4a88eee2bf7038e663e7cfdaaa56c8fbc714
 SHA1 (patch-src_util_hash_collisiondetect.h) = b8f8cb025fd4bc2ebef55718c1214391bbeeacac
-SHA1 (patch-tests_clar_clar_sandbox.h) = 0fca8f261a7bde7e98c1f27cc4e966bc97ded743
 SHA1 (patch-tests_util_futils.c) = 0bb2127fd8110374337cced89e5dd8af254f36fa

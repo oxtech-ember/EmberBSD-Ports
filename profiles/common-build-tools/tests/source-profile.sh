@@ -43,7 +43,7 @@ while IFS="$(printf '\t')" read -r archive sha url; do
     [ "$(shasum -a 256 "$distfiles/$archive" | awk '{print $1}')" = "$sha" ]
 done < "$profile/sources.tsv"
 recipe=$root/pkgsrc/devel/meson
-archive=meson-1.12.1.tar.gz
+archive=meson-1.13.0.tar.gz
 awk '/^SHA1 \(patch-/ { gsub(/[()]/, "", $2); print $2 }' "$recipe/distinfo" > "$work/required-patches"
 while read -r required; do [ -f "$recipe/patches/$required" ]; done < "$work/required-patches"
 (cd "$distfiles" && awk -f "$verifier" -- "$recipe/distinfo" "$archive")

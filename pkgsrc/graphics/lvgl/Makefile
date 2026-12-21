@@ -1,9 +1,9 @@
 # $NetBSD$
 # Origin: EmberBSD (AI-assisted); common C software renderer.
-DISTNAME= lvgl-v9.6.0-lite
-PKGNAME= lvgl-9.6.0
+DISTNAME= lvgl-v9.6.1-lite
+PKGNAME= lvgl-9.6.1
 CATEGORIES= graphics
-MASTER_SITES= https://github.com/lvgl/lvgl/releases/download/v9.6.0/
+MASTER_SITES= https://github.com/lvgl/lvgl/releases/download/v9.6.1/
 EXTRACT_SUFX= .zip
 EXTRACT_USING= bsdtar
 MAINTAINER= pkgsrc-users@NetBSD.org

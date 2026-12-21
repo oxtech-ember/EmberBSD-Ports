@@ -10,11 +10,11 @@ work=$(CDPATH= cd -- "$2" && pwd)
 case "$work:$distfiles" in *[!a-zA-Z0-9_./:-]*) echo 'Use safe absolute paths.' >&2; exit 2 ;; esac
 profile=$root/profiles/common-build-tools
 recipe_dir() { echo "$root/pkgsrc/$1"; }
-archive=llvm-project-23.1.7.src.tar.xz
-source=llvm-project-23.1.7.src
+archive=llvm-project-23.1.8.src.tar.xz
+source=llvm-project-23.1.8.src
 verifier=$root/upstream/pkgsrc/mk/checksum/checksum.awk
 [ "$(shasum -a 256 "$distfiles/$archive" | awk '{print $1}')" = \
-    dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c ]
+    3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433 ]
 # Use the selected SDK checksum producer. Do not replace it with host OpenSSL.
 : "${DIGEST:?Set the selected SDK digest executable}"
 case "$DIGEST" in /*) ;; *) echo 'DIGEST must be absolute.' >&2; exit 2 ;; esac

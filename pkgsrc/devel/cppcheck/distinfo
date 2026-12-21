@@ -1,20 +1,16 @@
 $NetBSD$
 
-BLAKE2s (cppcheck-2.22.0.tar.gz) = 425f4a1a66ccab91dae8ba5538a31937cc1e71e71a90ce7b32be4aec5122b9f3
-SHA512 (cppcheck-2.22.0.tar.gz) = aad4ed7f14b24d60896fe39f39a3b0bce1046a704ee27c914971792393e1bb128c13a1537632d6ae2eadd50fdcbd9396c59bbf5c98209400ae9d2f7d130224f9
-Size (cppcheck-2.22.0.tar.gz) = 4213443 bytes
+BLAKE2s (cppcheck-2.23.0.tar.gz) = d88db3e4f3682e4e6630699096b76ccb17b09ffe86ee9901aac0a3f8cf11f00c
+SHA512 (cppcheck-2.23.0.tar.gz) = a0db49c791e0bdd219013c40287088a36ef0d3fdb55ebdbb5e2e4095e87e01a47fc800874e0f7b7e1a169f61fbc1cc01a27a42ddcde91a210df1fe72640d0b27
+Size (cppcheck-2.23.0.tar.gz) = 6906320 bytes
 SHA1 (patch-CMakeLists.txt) = 949793d7eec16fe069504e244cc58431b528cf60
-SHA1 (patch-Makefile) = 1a4f45bd53fe965e91ae5a1490fb1a1e02339ba5
 SHA1 (patch-cfg_std.cfg) = b4738b459222dcd90d9e055db299adcc3b4b6b65
 SHA1 (patch-cmake_compileroptions.cmake) = 27695b31a2a989734eb29c47f5c4b8fcbba005ac
-SHA1 (patch-cmake_findDependencies.cmake) = 5223f584fc2998175b375aeda43de666c293d9f3
+SHA1 (patch-cmake_findDependencies.cmake) = 2d845ee2f5f61873c6aaa1733289d07f8a01cfc0
 SHA1 (patch-lib_CMakeLists.txt) = 34d56affce552324b18dd459e0cf5397b3560a18
-SHA1 (patch-lib_clangimport.cpp) = a7059ba1c0bf089c77db768d83380c3622337b84
-SHA1 (patch-lib_preprocessor.cpp) = d6af72fb29d87a04725e31ae37881604de5922b7
-SHA1 (patch-lib_regex.cpp) = ec534769da874f3619520d02f38a7b7e6a678058
-SHA1 (patch-lib_tokenlist.cpp) = c4cbfd164043498ca9b594fe08a9b1709196dbd2
+SHA1 (patch-lib_clangimport.cpp) = 743401364d8fad5cb09adb9a6a7973fbae1580b3
+SHA1 (patch-lib_regex.cpp) = 04fb50ecd1836c9a10ae255969ab704159ac96a1
 SHA1 (patch-man_CMakeLists.txt) = 2ca43101dcfa663c0985aae595041129b81e44e1
 SHA1 (patch-test_testclangimport.cpp) = fe63c3288d1ee19f3a6e61b21eb0731b87052052
-SHA1 (patch-test_testregex.cpp) = 839f8bd9d1c79f697a3fb61c685146d2c371631d
-SHA1 (patch-tools_dmake_dmake.cpp) = 3d4445a16442edbcb14b12f33c2b23934ddbb888
+SHA1 (patch-test_testregex.cpp) = a43ecb550baf7fb24d24d56132598112d8b6e7d4
 SHA1 (patch-z-lib_clangimport.cpp) = 623bbdeac9961f31b5dfc47c97b2a34d4615d2b9

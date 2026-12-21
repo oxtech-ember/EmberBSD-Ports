@@ -10,7 +10,7 @@
 
 # Origin: EmberBSD (AI-assisted); current common provider with reviewed fixes.
 EMBERBSD_PROTOBUF_PKGDIR:= ${.PARSEDIR:tA}
-PROTOBUF_VERSION=	37.0
+PROTOBUF_VERSION=	37.1
 DISTNAME=	protobuf-${PROTOBUF_VERSION}
 WRKSRC=		${WRKDIR}/${DISTNAME}
 CATEGORIES=	devel

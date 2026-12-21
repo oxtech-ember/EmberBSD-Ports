@@ -13,7 +13,7 @@ unset PYTHONHOME PYTHONPATH CC CXX CFLAGS CXXFLAGS LDFLAGS
 work=$1
 mkdir -p "$work/source"
 cd "$work"
-pkg_info -e meson-1.12.1
+pkg_info -e meson-1.13.0
 pkg_info -e ninja-build-1.13.2
 pkg_info -e binutils-2.47nb2
 pkg_admin check meson ninja-build binutils > package-integrity.txt
@@ -44,7 +44,7 @@ cat > source/meson.options <<'EOF'
 option('answer', type: 'integer', value: 42)
 EOF
 cat > source/meson.build <<'EOF'
-project('ember-installed-tools', 'c', 'cpp', version: '1.0', meson_version: '>=1.12.1',
+project('ember-installed-tools', 'c', 'cpp', version: '1.0', meson_version: '>=1.13.0',
   default_options: ['c_std=c11', 'cpp_std=c++20', 'warning_level=3', 'werror=true'])
 config = configuration_data()
 config.set('ANSWER', get_option('answer'))

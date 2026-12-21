@@ -3,16 +3,15 @@
 
 --- a/devel/cmake/Makefile
 +++ b/devel/cmake/Makefile
-@@ -2,7 +2,7 @@
+@@ -2,7 +2,5 @@
  
  .include "Makefile.common"
- 
+-
 -PKGREVISION=	12
-+PKGREVISION=	13
  
  COMMENT=	Cross platform make
  
-@@ -69,7 +69,14 @@
+@@ -69,7 +67,14 @@
  SUBST_STAGE.shell=	pre-configure
  SUBST_MESSAGE.shell=	Set custom SHELL in generated Makefiles.
  SUBST_FILES.shell+=	Source/cmLocalUnixMakefileGenerator3.cxx

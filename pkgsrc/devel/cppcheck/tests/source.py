@@ -22,14 +22,14 @@ a = cli.parse_args(arguments)
 p = ROOT / 'pkgsrc/devel/cppcheck'
 a.work.mkdir()
 data = a.archive.read_bytes()
-assert hashlib.sha256(data).hexdigest() == 'd74945deb2d50393430e07596b766f8a779512c7f60dac2a30ea64e059ece57b', 'changed upstream archive'
+assert hashlib.sha256(data).hexdigest() == 'ea25fe22db2b8570f8a08b38ffd1d669ef08428a84e64a22089e5a9c5a1d17b6', 'changed upstream archive'
 info = (p / 'distinfo').read_text()
 for label, value in [('BLAKE2s', hashlib.blake2s(data).hexdigest()), ('SHA512', hashlib.sha512(data).hexdigest())]:
     assert label + ' (' + a.archive.name + ') = ' + value in info, label
 assert 'Size (' + a.archive.name + ') = ' + str(len(data)) + ' bytes' in info
 with tarfile.open(a.archive) as archive:
     archive.extractall(a.work / 'source', filter='data')
-s = a.work / 'source/cppcheck-2.22.0'
+s = a.work / 'source/cppcheck-2.23.0'
 original_compileroptions = (s / 'cmake/compileroptions.cmake').read_bytes()
 token = (s / 'lib/token.cpp').read_bytes()
 for patch in sorted((p / 'patches').glob('patch-*')):
@@ -52,7 +52,7 @@ abi_test = capture_streamed([
 (a.work / 'compileroptions-abi.stdout').write_bytes(abi_test.value)
 (a.work / 'compileroptions-abi.stderr').write_bytes(abi_test.stderr)
 recipe, options = (p / 'Makefile').read_text(), (p / 'options.mk').read_text()
-assert re.search(r'^DISTNAME=\s*cppcheck-2\.22\.0$', recipe, re.M)
+assert re.search(r'^DISTNAME=\s*cppcheck-2\.23\.0$', recipe, re.M)
 for flag in ('BUILD_CLI:BOOL=ON', 'BUILD_TESTING:BOOL=ON', 'HAVE_RULES:BOOL=ON', 'USE_BUNDLED_TINYXML2:BOOL=OFF', 'BUILD_MANPAGE:BOOL=ON', 'DISABLE_DMAKE:BOOL=ON', 'CMAKE_MACOSX_BUNDLE:BOOL=OFF'):
     assert '-D' + flag in recipe, flag
 for field in ('devel/pcre2/buildlink3.mk', 'devel/simplecpp/buildlink3.mk', 'devel/picojson/buildlink3.mk', 'textproc/tinyxml2/buildlink3.mk', 'devel/boost-headers/buildlink3.mk', 'Python_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}', 'PKG_CONFIG_EXECUTABLE:FILEPATH=${TOOLS_CMD.pkg-config}', 'LIBXML2_XMLLINT_EXECUTABLE:FILEPATH=${TOOLBASE}/bin/xmllint', 'XSLTPROC:FILEPATH=${TOOLBASE}/bin/xsltproc', 'DB2MAN:FILEPATH=${TOOLBASE}/share/xsl/docbook/manpages/docbook.xsl'):
@@ -75,8 +75,8 @@ finder = (s / 'cmake/findDependencies.cmake').read_text()
 for field in ('IMPORTED_TARGET libpcre2-8>=10.47', 'PkgConfig::PCRE2', 'find_package(boost_headers CONFIG REQUIRED)', 'Boost::headers', 'boost_headers_FOUND'):
     assert field in finder, field
 assert 'find_package(Boost' not in finder
-assert 'PCRE2_CONFIG ?= pcre2-config' in (s / 'Makefile').read_text()
-assert 'PCRE2_CONFIG ?= pcre2-config' in (s / 'tools/dmake/dmake.cpp').read_text()
+assert 'PCRE_CONFIG = $(shell which pcre2-config)' in (s / 'Makefile').read_text()
+assert 'PCRE_CONFIG = $(shell which pcre2-config)' in (s / 'tools/dmake/dmake.cpp').read_text()
 assert 'EXCLUDE_FROM_ALL' in (s / 'tools/dmake/CMakeLists.txt').read_text()
 assert 'WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}' in (s / 'tools/dmake/CMakeLists.txt').read_text()
 unit = (s / 'test/testregex.cpp').read_text()
@@ -92,7 +92,7 @@ expected.update('${PLIST.qt6}' + f for f in ('share/applications/cppcheck-gui.de
 actual = {line for line in (p / 'PLIST').read_text().splitlines() if line and not line.startswith('@')}
 assert actual == expected, (sorted(expected-actual), sorted(actual-expected))
 assert 'devel/cppcheck' in (ROOT / 'pkgsrc/replaces').read_text().splitlines()
-(a.work / 'result.json').write_text(json.dumps({'version':'2.22.0','install_paths':len(actual),'source_patches':len(list((p/'patches').glob('patch-*'))),'runtime_cases_prepared':7,'scope':'source/metadata only; compilation, analyzer execution, static and memory checks pending'}, indent=2)+'\n')
+(a.work / 'result.json').write_text(json.dumps({'version':'2.23.0','install_paths':len(actual),'source_patches':len(list((p/'patches').glob('patch-*'))),'runtime_cases_prepared':7,'scope':'source/metadata only; compilation, analyzer execution, static and memory checks pending'}, indent=2)+'\n')
 print('PASS: current common recipe, checksums, zero-fuzz source replay and complete install roster')
 print('PASS: rules/PCRE2/shared XML/GUI/report/man/test metadata; AST format API retained')
 print('PREPARED: seven regex runtime cases; none compiled or executed')

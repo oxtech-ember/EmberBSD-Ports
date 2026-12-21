@@ -1,6 +1,6 @@
 # $NetBSD$
 
-DISTNAME=	nanoflann-2.0.2
+DISTNAME=	nanoflann-2.1.1
 CATEGORIES=	math
 MASTER_SITES=	${MASTER_SITE_GITHUB:=jlblancoc/}
 GITHUB_TAG=	${PKGVERSION_NOREV}

@@ -4,32 +4,32 @@ $NetBSD: patch-third__party_perfetto_include_perfetto_base_time.h,v 1.31 2026/10
 * Based on OpenBSD's chromium patches, and
   pkgsrc's qt5-qtwebengine patches
 
---- include/perfetto/base/time.h.orig	2026-10-19 20:07:21.000000000 +0000
+--- include/perfetto/base/time.h.orig
 +++ include/perfetto/base/time.h
-@@ -281,6 +281,7 @@ inline TimeNanos GetTimeInternalNs(clock
- // Return ns from boot. Conversely to GetWallTimeNs, this clock counts also time
- // during suspend (when supported).
- inline TimeNanos GetBootTimeNs() {
-+#ifdef CLOCK_BOOTTIME
+@@ -288,7 +288,7 @@
+   // Skip the probe below as Linux has CLOCK_BOOTTIME since 2.6.39.
+   // See https://github.com/torvalds/linux/commit/7fdd7f89006d.
+   return GetTimeInternalNs(CLOCK_BOOTTIME);
+-#else
++#elif defined(CLOCK_BOOTTIME)
    // Determine if CLOCK_BOOTTIME is available on the first call.
    static const clockid_t kBootTimeClockSource = [] {
      struct timespec ts = {};
-@@ -288,6 +289,9 @@ inline TimeNanos GetBootTimeNs() {
+@@ -296,6 +296,8 @@
      return res == 0 ? CLOCK_BOOTTIME : kWallTimeClockSource;
    }();
    return GetTimeInternalNs(kBootTimeClockSource);
 +#else
 +  return GetTimeInternalNs(kWallTimeClockSource);
-+#endif
+ #endif
  }
  
- inline TimeNanos GetWallTimeNs() {
-@@ -295,7 +299,7 @@ inline TimeNanos GetWallTimeNs() {
+@@ -304,7 +306,7 @@
  }
  
  inline TimeNanos GetWallTimeRawNs() {
 -#if (PERFETTO_BUILDFLAG(PERFETTO_OS_FREEBSD))
-+#if PERFETTO_BUILDFLAG(PERFETTO_OS_BSD)
++#if (PERFETTO_BUILDFLAG(PERFETTO_OS_BSD))
    // Note: CLOCK_MONOTONIC_RAW is a Linux extension.
    // FreeBSD doesn't implement it and its CLOCK_MONOTONIC_FAST
    // doesnt implement the same semantics as CLOCK_MONOTONIC_RAW.

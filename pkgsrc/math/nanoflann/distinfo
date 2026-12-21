@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (nanoflann-2.0.2.tar.gz) = c6fd23db9d1f62d5ca1155c54e9df9f53af581cac9c18892d4105e91409d2ee2
-SHA512 (nanoflann-2.0.2.tar.gz) = 05e83b00b472283f02118d61e897a2c0e36249ff5ad43cbe040b4ff3430d16f36b152a1a04ea5bc2391f6277141579a7e25248fb5a9efd5426b3c7264b6ccb83
-Size (nanoflann-2.0.2.tar.gz) = 605357 bytes
+BLAKE2s (nanoflann-2.1.1.tar.gz) = 050d40e15c26f763ba2dfa62a10731ad6e73cdfd1a47a920a755faa05f45b3bd
+SHA512 (nanoflann-2.1.1.tar.gz) = 86b46fb8de98583061ec08fac763344ebea8fbd858be6b95c2820172ecc5d0672cc52552a8c8122f3e148db735eb0501f7690e6fa590b87ff362c0c2c7eb8ef6
+Size (nanoflann-2.1.1.tar.gz) = 617120 bytes

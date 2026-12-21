@@ -1,7 +1,7 @@
 $NetBSD: distinfo,v 1.35 2021/10/26 10:14:38 nia Exp $
 
-BLAKE2s (flex-2.7.12.tar.gz) = c5dc2b2ede4b72afaa36e59327e80888bbc4400e60414b975c8854eb612d2c32
-SHA512 (flex-2.7.12.tar.gz) = 72def03b92177d115c39fe04f47137ea6ad160f8c253c33abd51b1e9f28194e82c79e3195fbcdc0fed27ebd5fbefecdad5125bbdfac043e642be10aaa1e06f94
-Size (flex-2.7.12.tar.gz) = 1902732 bytes
+BLAKE2s (flex-2.7.24.tar.gz) = 983764c7de00b130836fd6cf013fc172251e9f8226424ee48471f66f25e907f8
+SHA512 (flex-2.7.24.tar.gz) = 6a567857ce75c09232afc89e35d41c3b21fb2b0c88612cc7b6907a604820c24776ecbf1ab4381128ed46f4d640f1ef1a2209fbe362b204ddf6b3a512008ed5e6
+Size (flex-2.7.24.tar.gz) = 1940709 bytes
 SHA1 (patch-src_main.c) = 74557743bf6e6bb494813c20ba61d9bf094f8a62
 SHA1 (patch-src_nfa.c) = 32b8eb9a9d548b4ef08d4ad02d073684c08518c2

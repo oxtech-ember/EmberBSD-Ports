@@ -8,9 +8,9 @@ PKGNAME=	clang-${LLVM_VERSION}
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes" && \
     ${EMBERBSD_NATIVE_CXX_ABI_NAMESPACE:U} == "__ember1"
 PKGREVISION= 1
-DEPENDS+= libcxx>=23.1.7:../../lang/libcxx
-DEPENDS+= llvm>=23.1.7nb1:../../lang/llvm
-DEPENDS+= lld>=23.1.7nb1:../../devel/lld
+DEPENDS+= libcxx>=23.1.8:../../lang/libcxx
+DEPENDS+= llvm>=23.1.8nb1:../../lang/llvm
+DEPENDS+= lld>=23.1.8nb1:../../devel/lld
 BUILD_DEFS+= EMBERBSD_NATIVE_CXX_ABI_NAMESPACE
 .endif
 

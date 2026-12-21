@@ -99,7 +99,7 @@ lib/cmake/libgit2/libgit2Targets-debug.cmake
 lib/cmake/libgit2/libgit2Targets.cmake
 lib/libgit2.so
 lib/libgit2.so.${PKGVERSION}
-lib/libgit2.so.1.9
+lib/libgit2.so.2.0
 lib/pkgconfig/libgit2.pc
 share/licenses/libgit2/COPYING.EDL-1.0
 share/licenses/libgit2/COPYING.LGPL-2.1

@@ -1,6 +1,6 @@
 # $NetBSD$
 # Origin: EmberBSD contributors (AI-assisted).
-DISTNAME=	nanodbc-3.0.8
+DISTNAME=	nanodbc-3.0.9
 CATEGORIES=	databases
 MASTER_SITES=	${MASTER_SITE_GITHUB:=nanodbc/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -30,8 +30,5 @@ post-install:
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	3	# Link to Boost 1.93.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

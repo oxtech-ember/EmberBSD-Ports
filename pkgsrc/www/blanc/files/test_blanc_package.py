@@ -53,7 +53,7 @@ class BlancPackageTests(unittest.TestCase):
                           source_files_sha256='fixture', source=str(self.source),
                           archive=None, distdir=str(self.distdir), work=str(work),
                           node=BUILD_OPTIONS.node, host_prefix=BUILD_OPTIONS.host_prefix,
-                          asar_min_version='4.3.1', projection='/tmp/projection.py', electron_version='45.7.0',
+                          asar_min_version='4.3.4', projection='/tmp/projection.py', electron_version='45.7.0',
                           electron_package_path='../../devel/electron44',
                           electron_depends='electron>=45.7.0<46:../../devel/electron44')
             names = ('parse_args', 'load_sdk', 'select_host_tools', 'resolve_asar_provider',
@@ -215,8 +215,8 @@ class BlancPackageTests(unittest.TestCase):
             destination = root / 'source'
             manifest = {
                 'schemaVersion': 2,
-                'upstreamCommit': 'c28ba86ee403cb34b6574712983ad55ecbec1063',
-                'packageVersion': '1.56.0',
+                'upstreamCommit': '0cdc2309e8dfb263d3796ba3e753d244a806af36',
+                'packageVersion': '1.56.1',
                 'applicationFiles': ['src/main.js'],
                 'buildInputs': [],
                 'generatedFiles': ['test/downstream.test.js'],
@@ -224,14 +224,14 @@ class BlancPackageTests(unittest.TestCase):
             manifest_bytes = json.dumps(manifest, indent=2).encode() + b'\n'
             manifest_path.write_bytes(manifest_bytes)
             with tarfile.open(archive_path, 'w:gz') as archive:
-                root_entry = tarfile.TarInfo('blanc-1.56.0/')
+                root_entry = tarfile.TarInfo('blanc-1.56.1/')
                 root_entry.type = tarfile.DIRTYPE
                 root_entry.mode = 0o755
                 archive.addfile(root_entry)
                 for name, content in (
-                    ('blanc-1.56.0/src/main.js', b'allowed'),
-                    ('blanc-1.56.0/.env.1password', b'test sentinel only'),
-                    ('blanc-1.56.0/untracked.js', b'not allowed'),
+                    ('blanc-1.56.1/src/main.js', b'allowed'),
+                    ('blanc-1.56.1/.env.1password', b'test sentinel only'),
+                    ('blanc-1.56.1/untracked.js', b'not allowed'),
                 ):
                     entry = tarfile.TarInfo(name)
                     entry.size = len(content)
@@ -298,7 +298,7 @@ class BlancPackageTests(unittest.TestCase):
             source = {'upstreamCommit': 'fixture', 'upstreamCommitTimestamp': '2026-11-03T02:10:29Z',
                       'sourceArchiveSha256': 'a' * 64, 'packageLockSha256': 'b' * 64,
                       'allowlistSha256': 'c' * 64}
-            asar = {'name': '@electron/asar', 'version': '4.3.1'}
+            asar = {'name': '@electron/asar', 'version': '4.3.4'}
             bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.7.0',
                       '../../devel/electron44', 'electron>=45.7.0<46:../../devel/electron44',
                       asar, 'd' * 64, '3.15.0', 'e' * 64)
@@ -306,7 +306,7 @@ class BlancPackageTests(unittest.TestCase):
             self.assertNotIn(str(work), serialized)
             self.assertNotIn(BUILD_OPTIONS.host_prefix, serialized)
             self.assertIn('emberbsd:distinfoSha256', serialized)
-            self.assertIn('ember-browser-1.56.0', serialized)
+            self.assertIn('ember-browser-1.56.1', serialized)
             self.assertIn('pkgsrc:devel/electron44@45.7.0', serialized)
             current_bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.7.1',
                       '../../devel/electron44', 'electron>=45.7.0<46:../../devel/electron44',
@@ -318,7 +318,7 @@ class BlancPackageTests(unittest.TestCase):
             root = Path(temporary) / 'prefix'
             outside = Path(temporary) / 'outside'
 
-            def add_provider(prefix, version='4.3.1'):
+            def add_provider(prefix, version='4.3.4'):
                 package = prefix / 'lib/node_modules/@electron/asar'
                 (package / 'lib').mkdir(parents=True)
                 (package / 'package.json').write_text(json.dumps({
@@ -328,10 +328,10 @@ class BlancPackageTests(unittest.TestCase):
 
             root.mkdir()
             with self.assertRaisesRegex(builder.BuildError, 'missing or outside'):
-                builder.resolve_asar_provider(SimpleNamespace(bundle_root=str(root)), self.jsonio, '4.3.1')
+                builder.resolve_asar_provider(SimpleNamespace(bundle_root=str(root)), self.jsonio, '4.3.4')
             add_provider(root, '4.3.0')
             with self.assertRaisesRegex(builder.BuildError, 'older than required'):
-                builder.resolve_asar_provider(SimpleNamespace(bundle_root=str(root)), self.jsonio, '4.3.1')
+                builder.resolve_asar_provider(SimpleNamespace(bundle_root=str(root)), self.jsonio, '4.3.4')
             shutil.rmtree(root / 'lib/node_modules/@electron/asar')
             outside.mkdir()
             add_provider(outside)
@@ -339,11 +339,11 @@ class BlancPackageTests(unittest.TestCase):
             (root / 'lib/node_modules/@electron/asar').symlink_to(
                 outside / 'lib/node_modules/@electron/asar', target_is_directory=True)
             with self.assertRaisesRegex(builder.BuildError, 'missing or outside'):
-                builder.resolve_asar_provider(SimpleNamespace(bundle_root=str(root)), self.jsonio, '4.3.1')
+                builder.resolve_asar_provider(SimpleNamespace(bundle_root=str(root)), self.jsonio, '4.3.4')
 
 
     def test_selected_prefix_asar_pack_list_roundtrip(self):
-        provider = builder.resolve_asar_provider(self.native, self.jsonio, '4.3.1')
+        provider = builder.resolve_asar_provider(self.native, self.jsonio, '4.3.4')
         self.assertEqual(provider['name'], '@electron/asar')
         self.assertGreaterEqual(tuple(map(int, provider['version'].split('.'))), (4, 3, 1))
         with tempfile.TemporaryDirectory(prefix='blanc-asar-roundtrip-') as temporary:

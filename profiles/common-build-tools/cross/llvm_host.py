@@ -11,8 +11,8 @@ import tarfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / '../../pkgsrc/lang/llvm/files'))
 from sdk_source import load_sdk
 
-SOURCE = 'llvm-project-23.1.7.src'
-SOURCE_SHA = 'dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c'
+SOURCE = 'llvm-project-23.1.8.src'
+SOURCE_SHA = '3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433'
 
 
 def checked_paths(values):
@@ -117,7 +117,7 @@ def native(kind, arguments):
     env['PATH'] = toolset.path
     env['SHELL'] = toolset.tool('sh')
     env['PKG_CONFIG'] = toolset.tool('pkg-config')
-    if llvm and (not Path(llvm, 'lib/cmake/llvm/LLVMConfig.cmake').is_file() or query([llvm + '/bin/llvm-config', '--version'], env=env) != '23.1.7'):
+    if llvm and (not Path(llvm, 'lib/cmake/llvm/LLVMConfig.cmake').is_file() or query([llvm + '/bin/llvm-config', '--version'], env=env) != '23.1.8'):
         raise SDKError('Matching native LLVM build required')
     from emberbsd_sdk.build_profile import host_sysroot_flags
     sysroot = os.environ.get('EMBER_HOST_SYSROOT')
@@ -180,7 +180,7 @@ def native(kind, arguments):
     for tool in outputs:
         path = work + '/native/bin/' + tool
         version = query([path, '--version'], env=env)
-        if '23.1.7' not in version:
+        if '23.1.8' not in version:
             raise SDKError('Unexpected native generator version: ' + tool)
         result[tool] = dict(path=path, version=version)
     write_json(work + '/outputs.json', result)

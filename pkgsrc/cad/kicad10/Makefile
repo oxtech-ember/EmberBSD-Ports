@@ -2,7 +2,7 @@
 
 V=		10.0.8
 DISTNAME=	kicad-${V}
-PKGREVISION=	4
+PKGREVISION=	9
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITLAB:=kicad/code/}
 GITLAB_PROJECT=	kicad
@@ -144,12 +144,5 @@ BUILDLINK_API_DEPENDS.wxGTK32+=	wxGTK32>=3.2.12nb20
 .include "../../x11/wxGTK32/buildlink3.mk"
 # needs 64-bit CAS for std::atomic<size_t>
 .include "../../mk/atomic64.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-PKGREVISION=	8	# Link to Poppler 26.12 and Boost 1.93.
-.  else
-PKGREVISION=	6
-.  endif
-.endif
 
 .include "../../mk/bsd.pkg.mk"

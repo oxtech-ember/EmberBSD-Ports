@@ -1,7 +1,7 @@
 $NetBSD$
 
-BLAKE2s (simdjson-5.4.1.tar.gz) = 5c45e77812aaf9d6e0fb4bd42d4107e3449798b0f6f20222cb5345af312d5cfb
-SHA512 (simdjson-5.4.1.tar.gz) = af4355835d20475d82a44cbb011e16f2925676096129caab69a31e3d1f5ba8ff2bb80d6128a5b26490cc3b63665e0311a59d7c89cbb0139f62817ef8d6e9f0a2
-Size (simdjson-5.4.1.tar.gz) = 9467865 bytes
+BLAKE2s (simdjson-5.5.0.tar.gz) = a5b661c3dad7eee68701cac44069ea6e7efe5513c15825eb190582f9a54b1daf
+SHA512 (simdjson-5.5.0.tar.gz) = ce801a71163bd9cb5a9317bf1464592142dd210410af197138f40813f3772cebc51aa1694f905c87ff27c7bb4b47486859bbb206f8501bef46fbcf71f08e3615
+Size (simdjson-5.5.0.tar.gz) = 9693780 bytes
 SHA1 (patch-include_simdjson_portability.h) = 51808a592669bdec6319c6cb27670c5029133534
 SHA1 (patch-singleheader_simdjson.h) = 1b055dff5c3a827362461b58df8b17423baf52eb

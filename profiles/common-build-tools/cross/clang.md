@@ -1,6 +1,6 @@
 # Cross-building the current Clang package
 
-The Clang 23.1.7 recipe uses target LLVM headers, libraries and CMake exports
+The Clang 23.1.8 recipe uses target LLVM headers, libraries and CMake exports
 from the common EmberBSD sysroot. Only generators and build interpreters run
 on the development host. This path supports the complete QtTools dependency;
 it does not replace QDoc or remove Qt Designer from the package.
@@ -18,7 +18,7 @@ export EMBERBSD_HOST_PREFIX=/absolute/native-llvm
 export EMBER_HOST_SYSROOT=/absolute/MacOSX.sdk
 "$EMBERBSD_HOST_PREFIX/bin/python3.15" -BS profiles/common-build-tools/cross/build-clang-native.py \
     --sdk-source "$EMBERBSD_SDK_SOURCE" \
-    /absolute/llvm-project-23.1.7.src.tar.xz "$EMBERBSD_HOST_PREFIX" \
+    /absolute/llvm-project-23.1.8.src.tar.xz "$EMBERBSD_HOST_PREFIX" \
     /absolute/new-clang-host-work "$EMBERBSD_HOST_PREFIX/bin/cmake" "$EMBERBSD_HOST_PREFIX/bin/ninja"
 ```
 

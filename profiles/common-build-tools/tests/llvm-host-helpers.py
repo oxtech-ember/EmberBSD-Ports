@@ -56,11 +56,12 @@ import os,shutil
 (out/'cmake-env.json').write_text(__import__('json').dumps(
     {'sh': shutil.which('sh'), 'CC_FOR_BUILD': os.environ.get('CC_FOR_BUILD')}))
 ''')
-ninja = executable(work / 'ninja', f'''import pathlib,sys
+ninja = executable(work / 'ninja', f'''import os,pathlib,sys
 if '--version' in sys.argv: print('ninja fixture'); sys.exit(0)
 root=pathlib.Path(sys.argv[sys.argv.index('-C')+1]); (root/'bin').mkdir()
-for name in sys.argv[sys.argv.index('-j')+2:]:
-    p=root/'bin'/name; p.write_text('#!{sys.executable}\\nprint("LLVM version 23.1.7")\\n'); p.chmod(0o755)
+assert '-j' not in sys.argv and '--jobserver-auth=fifo:' in os.environ['MAKEFLAGS']
+for name in sys.argv[sys.argv.index('-C')+2:]:
+    p=root/'bin'/name; p.write_text('#!{sys.executable}\\nprint("LLVM version 23.1.8")\\n'); p.chmod(0o755)
 (root/'lib/cmake/llvm').mkdir(parents=True)
 (root/'lib/cmake/llvm/LLVMConfig.cmake').write_text('fixture')
 ''')
@@ -73,13 +74,13 @@ os.environ['HOST_CC'] = native_tools['cc']
 os.environ['HOST_CXX'] = native_tools['cxx']
 # This is an API double, not a descriptor, producer receipt or tool admission.
 native_selection = types.SimpleNamespace(
+    bundle_root=str(work), compiler={'triplet': 'aarch64-apple-darwin', 'version': '23.1.8'},
     tool=lambda role: native_tools[role], command=lambda role: [native_tools[role]], path=str(work),
     abi_flags={key: () for key in ('cppflags', 'cflags', 'cxxflags', 'ldflags')},
     as_dict=lambda: {'format': 'emberbsd-native-toolset-selection', 'version': 1,
                      'api': 1, 'tools': dict(native_tools)})
-native_api = types.ModuleType('emberbsd_sdk.native_toolset')
+from emberbsd_sdk import native_toolset as native_api
 native_api.load_host_prefix = lambda *args, **kwargs: native_selection
-sys.modules['emberbsd_sdk.native_toolset'] = native_api
 os.environ['EMBERBSD_HOST_PREFIX'] = str(work)
 os.environ['JOBS'] = '1'
 refused(llvm_host.native, 'llvm', [str(archive), str(work / 'wrong-pin'), cmake, ninja])
@@ -88,7 +89,9 @@ assert not (work / 'wrong-pin').exists()
 llvm_host.SOURCE_SHA = hashlib.sha256(archive.read_bytes()).hexdigest()
 llvm_host.native('llvm', [str(archive), str(work / 'llvm'), cmake, ninja])
 flags = json.loads((work / 'llvm/native/cmake-argv.json').read_text())
-guess = work / 'llvm/source' / llvm_host.SOURCE / 'llvm/cmake/config.guess'
+source = Path(flags[flags.index('-S') + 1])
+assert source.parent.name == llvm_host.SOURCE
+guess = source / 'cmake/config.guess'
 assert os.access(guess, os.X_OK), 'CMake cannot run the extracted config.guess'
 # GetHostTriple runs "sh config.guess" through PATH; the SDK PATH has no sh.
 seen = json.loads((work / 'llvm/native/cmake-env.json').read_text())
@@ -99,7 +102,7 @@ assert '-DPython3_EXECUTABLE=' + sys.executable in flags
 assert set(json.loads((work / 'llvm/outputs.json').read_text())) == {'llvm-tblgen', 'llvm-min-tblgen', 'llvm-config'}
 assert not (work / 'llvm/inputs.json').exists(), 'Native tools must not require a provenance report'
 # The real config has a bare version output, unlike the other generator tools.
-executable(work / 'llvm/native/bin/llvm-config', "print('23.1.7')\n")
+executable(work / 'llvm/native/bin/llvm-config', "print('23.1.8')\n")
 native_tools['llvm-config'] = str(work / 'llvm/native/bin/llvm-config')
 native_tools['llvm-tblgen'] = str(work / 'llvm/native/bin/llvm-tblgen')
 llvm_host.native('clang', [str(archive), str(work / 'llvm/native'), str(work / 'clang'), cmake, ninja])

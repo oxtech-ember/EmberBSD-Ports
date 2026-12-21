@@ -12,7 +12,7 @@ tree, makeconf, distfiles, protoc = ARGV.take(4).map { |path| File.realpath(path
 work = File.expand_path(ARGV[4])
 abort 'Use absolute portable paths.' unless [tree, makeconf, distfiles, protoc, work].all? { |p| p.match?(%r{\A/[A-Za-z0-9_./-]+\z}) }
 abort 'Output exists.' if File.exist?(work) || File.symlink?(work)
-version = '37.0'
+version = '37.1'
 distname = "protobuf-#{version}"
 owner = tree + '/devel/protobuf'
 archive = distfiles + "/#{distname}.tar.gz"

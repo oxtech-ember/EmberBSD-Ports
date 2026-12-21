@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (node-tldts-experimental/tldts-experimental-7.6.3.tgz) = 05097803b4c181aef42154f9cb03a6696ddb57e7dcf49a2cfba87fa2abcee590
-SHA512 (node-tldts-experimental/tldts-experimental-7.6.3.tgz) = 742ba741c773ea12df89c8befec4e4af23e625c64812508c01f5cc1444d5e7135581cf53a29681f9905588726669381606b09959e7b399f7d6d2587824067e73
-Size (node-tldts-experimental/tldts-experimental-7.6.3.tgz) = 730487 bytes
+BLAKE2s (node-tldts-experimental/tldts-experimental-7.6.10.tgz) = 3d0c3eb0ff4a712c2a97bfea7ed8b9a9c92e8f20202b1024de25618c19791770
+SHA512 (node-tldts-experimental/tldts-experimental-7.6.10.tgz) = f476b666d5ef3e145f662f165d7ff6a022dc54413b3fc81746ee376f82cf3865589a7a17f46abf46489960b551cf280d6a8d1a63e731df354436c6aef4b15a97
+Size (node-tldts-experimental/tldts-experimental-7.6.10.tgz) = 735162 bytes

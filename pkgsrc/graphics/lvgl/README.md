@@ -1,6 +1,6 @@
 # LVGL C software package
 
-This package builds upstream LVGL 9.6.0 as a static C library with the
+This package builds upstream LVGL 9.6.1 as a static C library with the
 software renderer and RGB565 as its default format. Applications select
 `LV_DISPLAY_RENDER_MODE_PARTIAL`, provide the draw buffers and flush callback,
 and attach their own display and input drivers. The package does not access a

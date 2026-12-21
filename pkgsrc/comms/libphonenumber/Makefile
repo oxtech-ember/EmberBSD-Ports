@@ -1,6 +1,6 @@
 # $NetBSD$
 
-DISTNAME=	libphonenumber-9.0.44
+DISTNAME=	libphonenumber-9.0.46
 CATEGORIES=	comms
 MASTER_SITES=	${MASTER_SITE_GITHUB:=google/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -35,8 +35,5 @@ CMAKE_CONFIGURE_ARGS+=	-DPROTOC_BIN:FILEPATH=${PROTOC_FOR_BUILD:Q}
 .include "../../devel/abseil/buildlink3.mk"
 .include "../../devel/protobuf/buildlink3.mk"
 .include "../../textproc/icu/buildlink3.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Link to libprotobuf.so.37.0.0.
-.endif
 
 .include "../../mk/bsd.pkg.mk"

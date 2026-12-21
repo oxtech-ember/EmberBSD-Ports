@@ -13,7 +13,7 @@ import sys
 import tempfile
 from llvm_config_validation import target_ldflags, validate_llvm_config
 
-VERSION = '23.1.7'
+VERSION = '23.1.8'
 
 
 def require(condition, message):

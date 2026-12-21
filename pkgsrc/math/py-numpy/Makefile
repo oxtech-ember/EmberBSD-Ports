@@ -1,9 +1,8 @@
 # $NetBSD: Makefile,v 1.158 2026/09/08 05:08:26 adam Exp $
 # Origin: pkgsrc math/py-numpy; EmberBSD (AI-assisted) adds the blas option.
 
-DISTNAME=	numpy-2.5.3
+DISTNAME=	numpy-2.5.5
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
-PKGREVISION=	1
 CATEGORIES=	math python
 MASTER_SITES=	${MASTER_SITE_PYPI:=n/numpy/}
 

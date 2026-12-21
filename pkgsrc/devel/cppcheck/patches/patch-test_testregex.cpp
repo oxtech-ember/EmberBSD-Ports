@@ -24,15 +24,13 @@ Origin: EmberBSD contributors (AI-assisted), not submitted upstream.
 +        TEST_CASE(utfEmptyMatch);
 +        TEST_CASE(matchError);
 +        TEST_CASE(callbackException);
+         TEST_CASE(emptymatch);
+         TEST_CASE(emptymatchLookahead);
      }
- 
- #define assertRegex(...) assertRegex_(__FILE__, __LINE__, __VA_ARGS__)
-@@ -193,7 +201,59 @@
+@@ -195,6 +203,59 @@
          ASSERT_EQUALS(3, e);
      }
  
--    // TODO: how to provoke a match() error?
-+
 +    void emptyMatch() const {
 +        const auto r = assertRegex("a*");
 +        std::string spans;
@@ -85,6 +83,7 @@ Origin: EmberBSD contributors (AI-assisted), not submitted upstream.
 +        ASSERT_EQUALS("", r->match("a", [&](int, int) { ++called; }));
 +        ASSERT_EQUALS(1, called);
 +    }
- 
- #undef assertRegex
- };
++
+     void emptymatch() const {
+         // must not loop forever on a pattern that can match an empty string
+         const auto r = assertRegex("b*");

@@ -12,7 +12,7 @@ rust-bin/rust-1.100.1-x86_64-apple-darwin.tar.gz	ff43997697fd874b04bdf0fc07eeaeb
 rust-bin/rust-1.100.1-x86_64-unknown-linux-gnu.tar.gz	0b9af2dbe8d25733adcaac2da452fbe3e43cf4300255102d20d4d1c2e386935d	https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-unknown-linux-gnu.tar.gz
 rust-bin/rust-1.100.1-x86_64-unknown-linux-musl.tar.gz	6eaa7d05e600627ee1e8aadb219cd5ce05340a20ad2b94ebf0b2a8f6a92e6090	https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-unknown-linux-musl.tar.gz
 Python-3.15.3.tar.xz	56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8	https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz
-meson-1.12.1.tar.gz	ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743	https://github.com/mesonbuild/meson/releases/download/1.12.1/meson-1.12.1.tar.gz
+meson-1.13.0.tar.gz	9c689a80a73bd51d98868f463f3554a64e4def838a609c2bfd223f048b0c2d02	https://github.com/mesonbuild/meson/releases/download/1.13.0/meson-1.13.0.tar.gz
 ninja-build/ninja-1.13.2.tar.gz	974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17	https://github.com/ninja-build/ninja/archive/v1.13.2.tar.gz
 llvm-project-23.1.2.src.tar.xz	c98bbef08a2b4c2613cd50e9aa9ae7b69b1fe6c16b2c40373bc0ab6116fdf78a	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.2/llvm-project-23.1.2.src.tar.xz
 pkgconf-3.0.7.tar.xz	028889796fd6d556e019d35b8e8d68d321cbb5cf9827d3ea7653625629641345	https://distfiles.dereferenced.org/pkgconf/pkgconf-3.0.7.tar.xz
@@ -32,7 +32,7 @@ perl-5.44.0.tar.gz	3b855066b92491cb40e86affb1ca57d1a388aa43e51b91c7806a32c2f65f9
 LLVM-23.1.3-macOS-ARM64.tar.xz	3dcfd88aec10be204a24037bcb0dc0ad777882e9dbe8ac60e2639060d8a794b1	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.3/LLVM-23.1.3-macOS-ARM64.tar.xz
 llvm-project-23.1.3.src.tar.xz	c44186a7762ed28954be72e5ff6df9808e0779d4f1bf014ecc4e7e211d31ee34	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.3/llvm-project-23.1.3.src.tar.xz
 groff-1.24.2.tar.gz	f9c1efd5bebbe37fc6e1063db7473ce8df1e3e0be4ff0f43ce04fce57e9c5dd9	https://ftp.gnu.org/gnu/groff/groff-1.24.2.tar.gz
-protobuf-37.0.tar.gz	d754516f16e6b7ebe8a7bb7584e58660732cfff9e26a06d559153d72ed52467d	https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protobuf-37.0.tar.gz
+protobuf-37.1.tar.gz	860ce50b453364b758cec7edd13d9adbb999e00eca5a535bc5bbe5c0d2e7cb61	https://github.com/protocolbuffers/protobuf/releases/download/v37.1/protobuf-37.1.tar.gz
 abseil-20260817.0-20260817.0.tar.gz	f7e05179df39c45434cad433f5783840bb3788ef322976f9138bc6b72b3a107d	https://github.com/abseil/abseil-cpp/archive/refs/tags/20260817.0.tar.gz
 tcl9.1.0-src.tar.gz	536c45543f64d6eb11832d97ba3494aacff046fbc5040273bd55258d0e448ff1	https://downloads.sourceforge.net/project/tcl/Tcl/9.1.0/tcl9.1.0-src.tar.gz
 mDNSResponder-2881.120.11.tar.gz	f665cf02b5c930f9b70fb39b7567f03dd821997594c56ce399098eaa0372fb15	https://github.com/apple-oss-distributions/mDNSResponder/archive/refs/tags/mDNSResponder-2881.120.11.tar.gz
@@ -48,7 +48,7 @@ sqlite-autoconf-3550000.tar.gz	1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6
 sqlite-src-3550000.zip	253298b330bb5c78035db3334610b7aad3f03f92f6079a667ab22d58e3c91a8f	https://www.sqlite.org/2026/sqlite-src-3550000.zip
 sqlite-doc-3550000.zip	f45c334b2aa3757769420d6a0144cdcacb84a3d30afcfb11b11ff44c6a87b858	https://www.sqlite.org/2026/sqlite-doc-3550000.zip
 pci.ids-623ee2b88f3009fa970de859611a504b021effaf.tar.gz	fea4ba433e7f1ddee2099479b23352a7e4f3e1a14aa7a3c7fd3b35ea0622d11d	https://github.com/pciutils/pciids/archive/623ee2b88f3009fa970de859611a504b021effaf.tar.gz
-llvm-project-23.1.7.src.tar.xz	dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz
+llvm-project-23.1.8.src.tar.xz	3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/llvm-project-23.1.8.src.tar.xz
 LLVM-23.1.4-macOS-ARM64.tar.xz	5d3179db39adeca5b17a34d82708fe976bc60e055b05fe557878fb3fb64d39ef	https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.4/LLVM-23.1.4-macOS-ARM64.tar.xz
 bmake-20240909.tar.gz	d4e019e26c64cc8ffcf1cae9bb04fbb13da8fa6f41fb30fd26e221f655d4e84d	https://distfiles.macports.org/bmake/bmake-20240909.tar.gz
 bmake-20260912.tar.gz	b6bd32964cbe451be2838822c9d200b7c7e76a2a5947c03feb71dc6bd72988bd	https://www.crufty.net/ftp/pub/sjg/bmake-20260912.tar.gz

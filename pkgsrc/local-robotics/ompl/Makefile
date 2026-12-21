@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted), based on the upstream OMPL release.
-DISTNAME=	ompl-2.0.2
-PKGREVISION=	1
+DISTNAME=	ompl-2.0.3
 CATEGORIES=	math
 MASTER_SITES=	${MASTER_SITE_GITHUB:=ompl/}
 GITHUB_PROJECT=	ompl

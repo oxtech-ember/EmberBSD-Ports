@@ -54,7 +54,7 @@ compiler_identity = prepare['compiler_identity']
 
 def evaluate(work, query, digest='a', cache=None):
     binding = json.loads((work/'tools/commands/commands.json').read_bytes())
-    compiler = dict(triplet='aarch64--netbsd', version='23.1.7', binaries={'cc': {'sha256': digest * 64}})
+    compiler = dict(triplet='aarch64--netbsd', version='23.1.8', binaries={'cc': {'sha256': digest * 64}})
     key = compiler_identity(compiler, binding, {str(work / 'sysroot'): '@SYSROOT@'})
     settings = f'EMBERBSD_CACHE_ROOT={cache}\n' if cache else ''
 

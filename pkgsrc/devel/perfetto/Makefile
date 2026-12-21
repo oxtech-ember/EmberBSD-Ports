@@ -1,5 +1,5 @@
 # Origin: EmberBSD (AI-assisted); shared Perfetto source owner.
-DISTNAME= perfetto-59.1
+DISTNAME= perfetto-60.0
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=google/}
 GITHUB_PROJECT= perfetto

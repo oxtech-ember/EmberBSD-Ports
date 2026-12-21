@@ -163,7 +163,7 @@ values = json.loads((root / 'metadata.json').read_text())[package]
 values = dict(values)
 if settings.get('USE_CROSS_COMPILE') == 'yes':
     version_file = root / 'clang-version'
-    version = version_file.read_text().strip() if version_file.exists() else '23.1.7'
+    version = version_file.read_text().strip() if version_file.exists() else '23.1.8'
     # clang.mk reports a probe only when it actually runs the selected driver.
     values['CCPATH'] = os.environ.get('_EMBER_GRAPH_CLANG_DRIVER', '')
     values['CLANG_VERSION'] = os.environ.get('_EMBER_GRAPH_CLANG_VERSION', version)
@@ -335,7 +335,7 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         self.assertGreaterEqual(len(target), 2)
         self.assertEqual(target[0]['clang_driver'], str(driver))
         self.assertIsNone(target[0]['clang_version'])
-        self.assertTrue(any(call['clang_version'] == '23.1.7' for call in target[1:]))
+        self.assertTrue(any(call['clang_version'] == '23.1.8' for call in target[1:]))
         self.assertTrue(all(call['clang_driver'] is None for call in native))
         self.assertTrue(all(call['clang_version'] is None for call in native))
         self.assertTrue(all(call['verified_env'] is None for call in native))

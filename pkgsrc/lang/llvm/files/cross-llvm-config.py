@@ -12,7 +12,7 @@ import subprocess
 import sys
 from llvm_config_validation import validate_llvm_config
 
-VERSION = '23.1.7'
+VERSION = '23.1.8'
 
 
 def fail(message):

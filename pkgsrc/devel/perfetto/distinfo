@@ -1,11 +1,11 @@
 $NetBSD$
 
-BLAKE2s (perfetto-59.1.tar.gz) = cf0c5a536d6d8a2cf671f839da2ddb5e53d068a2a7a2175b10cc5b3c1c1106b7
-SHA512 (perfetto-59.1.tar.gz) = 9223d446fddf83ebf0bf2a9553a77493939dca651ea70d58cebe2b9b57026e24ac9e2d5af0b12689dfeaf6bd01e3f6e411305b3b2158d043e2377bdbaf3b5b42
-Size (perfetto-59.1.tar.gz) = 64238964 bytes
+BLAKE2s (perfetto-60.0.tar.gz) = 87d799c45ea7e6a19b75df06ea7855c39ad4638374453a6d3ef04bce660ab7a1
+SHA512 (perfetto-60.0.tar.gz) = 05492f64215ff6696a5b23c9145a1a3c7b0bb94d119a567c23a6fa4f56935a8172851b4202ba3c3fe966018a82c2a50d3b50751dcaaf103b1ea3113a56c86021
+Size (perfetto-60.0.tar.gz) = 67222622 bytes
 SHA1 (patch-bsd-include_perfetto_base_build__config.h) = eb3c8b868dbf0502e871e68f9f37d723886cf195
 SHA1 (patch-bsd-include_perfetto_base_thread__utils.h) = eb83ab04bbcd54cfac124868b14c219b7f2492f0
-SHA1 (patch-bsd-include_perfetto_base_time.h) = 29a06262ab232691a9d52df15f8d5bf8ba93d25d
+SHA1 (patch-bsd-include_perfetto_base_time.h) = 44c3c52e2f61c549ed386562391d07e1064be70c
 SHA1 (patch-bsd-include_perfetto_ext_base_event__fd.h) = 66b1fe8d08a36a7aae4f29e286144473df3312c7
 SHA1 (patch-bsd-include_perfetto_ext_base_thread__utils.h) = 8ee44d9b433cd92777b1ea453283970fd1ff5014
 SHA1 (patch-bsd-include_perfetto_tracing_internal_track__event__legacy.h) = b14b4ad2fd204f9c56c5939a14f8c0286eca37c6
@@ -29,5 +29,5 @@ SHA1 (patch-bsd-platform-defaults) = f066071f3e9721c76e14b33f2a6205bad816a276
 SHA1 (patch-bsd-memfd-guard) = ad6d845cfe29a8d884aef479f1fe6c5e215fa86e
 SHA1 (patch-perfetto-gcc16-warning-cleanups) = c6874d0c2d0bb6823aaa2773a3de4c980177c9e7
 SHA1 (patch-perfetto-typed-proto-gcc16-dependent-false) = e1e35c80719ce569ec64c413a569146d407bf0b7
-SHA1 (patch-bsd-src_base_utils.cc) = dd7af078b395e91d480a04e5682388731e2d3cfc
+SHA1 (patch-bsd-src_base_utils.cc) = dc46212edaa2addbe23e8a7a8f6a94a6d3e3e861
 SHA1 (patch-gn-scoped-host-runtime) = 1d691eb18fd35d5eb120df954e57d7bfe5139311
