@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (urwid-5.2.1.tar.gz) = bfc93d60fe3d7edfccc183889b338ebfba2e1f41d0b58e9ca4f0fe73a8e9dc27
-SHA512 (urwid-5.2.1.tar.gz) = 0311f32342ab62b77111a7e1e92ae945ac4e5de2d00aea914250dcbfb4c5d5ee7d42914c8a8ded3f0d5ae22331e75e1e70c43218e4eacdfe8516dcf61d6c71f0
-Size (urwid-5.2.1.tar.gz) = 705271 bytes
+BLAKE2s (urwid-5.4.0.tar.gz) = f5cd88d690583f957e4d54ee2a595d248f444921295a14baf17d3d5ce7128e10
+SHA512 (urwid-5.4.0.tar.gz) = cf55ca71dc6e11958520c9f89fcf988b39e70524a228db28cb5d934b5c02b9de671ab7b9003ab0d62ec6df8594a4eb73ac5f36f0ce81c6e47659a53915dd4f99
+Size (urwid-5.4.0.tar.gz) = 957834 bytes

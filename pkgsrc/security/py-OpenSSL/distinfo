@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.44 2026/08/02 07:33:54 adam Exp $
+
+BLAKE2s (pyopenssl-26.5.1.tar.gz) = 8bd35a2d5452110eefdb2f93d9e5b86138c5f15bfdcd93b724c328d772ed7680
+SHA512 (pyopenssl-26.5.1.tar.gz) = 63171f8c485cf1df51522a3ba19e6ffc36c640c113fff260afe49eeb53a2a61357daef0b25795c7bc4aa9744409345ef99a8d7cd4248404c20f8c3b9b9e657eb
+Size (pyopenssl-26.5.1.tar.gz) = 184229 bytes
