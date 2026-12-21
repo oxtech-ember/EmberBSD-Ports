@@ -21,6 +21,13 @@ PHP_VERSIONS_ACCEPTED=	86
 CGIDIR=			${PREFIX}/libexec/cgi-bin
 
 CONFIGURE_ENV+=		lt_cv_path_SED=${SED:Q}
+.if ${OPSYS} == "NetBSD"
+# The installed tools use POSIX substitutions. Use sed from the target base.
+SUBST_CLASSES+=		php-sed
+SUBST_STAGE.php-sed=	pre-configure
+SUBST_FILES.php-sed=	scripts/php-config.in scripts/phpize.in
+SUBST_SED.php-sed=	-e 's|^SED="@SED@"$$|SED="/usr/bin/sed"|'
+.endif
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # The opcache JIT runs minilua, built with BUILD_CC, on the build machine.
 # configure's default "gcc" is the target compiler wrapper in a cross build.
@@ -60,7 +67,6 @@ PHP_PKGSRC_README=	../../lang/php/files/README.pkgsrc
 
 # Make sure modules can link correctly
 .if ${OPSYS} == "Darwin"
-PKGREVISION=		1
 CPPFLAGS+=		-DPHP_DARWIN_PACKAGE_LAYOUT
 INSTALL_UNSTRIPPED=	yes
 .endif
@@ -87,7 +93,4 @@ post-install:
 		${DESTDIR}${PREFIX}/${PHP_SHAREDIR}
 
 .include "../../lang/php/phpversion.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1	# Reissue the withdrawn AArch64 package.
-.endif
 .include "../../mk/bsd.pkg.mk"

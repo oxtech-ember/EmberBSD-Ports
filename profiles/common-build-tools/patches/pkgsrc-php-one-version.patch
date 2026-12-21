@@ -83,7 +83,7 @@ Select PHP 8.6 for the interpreter, extensions and external consumers.
 -PHP83_VERSION=	8.3.37
 -PHP84_VERSION=	8.4.28
 -PHP85_VERSION=	8.5.13
-+PHP86_VERSION=	8.6.0
++PHP86_VERSION=	8.6.1
  
  _VARGROUPS+=	php
  _USER_VARS.php=	PHP_VERSION_DEFAULT

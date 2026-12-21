@@ -45,6 +45,11 @@ CONFIGURE_ARGS+=	--without-iconv
 CONFIGURE_ARGS+=	--without-pear
 CONFIGURE_ARGS+=	--without-sqlite3
 CONFIGURE_ARGS+=	--with-external-pcre
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+# The configure fallback assumes JIT on x86_64. The NetBSD PCRE2 package
+# has no JIT stack, so that assumption prevents PHP from starting.
+CONFIGURE_ARGS+=	--without-pcre-jit
+.endif
 CONFIGURE_ARGS+=	--disable-intl
 CONFIGURE_ARGS+=	--disable-posix
 CONFIGURE_ARGS+=	--disable-pdo
