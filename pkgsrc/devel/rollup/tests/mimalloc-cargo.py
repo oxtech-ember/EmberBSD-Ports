@@ -43,18 +43,18 @@ def main():
     for name in ('cargo', 'rustc', 'clang', 'clang++', 'llvm-ar', 'ld64.lld', 'mksh', 'python3.15'):
         path = prefix / 'bin' / name
         assert path.resolve().is_relative_to(prefix) and os.access(path, os.X_OK), path
-    for crate, version in (('mimalloc-safe', '0.1.67'), ('libmimalloc-sys2', '0.1.63')):
+    for crate, version in (('mimalloc-safe', '0.2.1'), ('libmimalloc-sys2', '0.2.1')):
         manifest = tomllib.loads((args.vendor / (crate + '-' + version) / 'Cargo.toml').read_text())
         assert manifest['package']['name'] == crate and manifest['package']['version'] == version
     header = (args.mimalloc_libdir.parent / 'include/mimalloc.h').read_text()
     version = re.search(r'^#define\s+MI_MALLOC_VERSION\s+(\d+)\b', header, re.MULTILINE)
     assert version, 'selected mimalloc.h must define MI_MALLOC_VERSION'
-    build_script = args.vendor / 'libmimalloc-sys2-0.1.63/build.rs'
+    build_script = args.vendor / 'libmimalloc-sys2-0.2.1/build.rs'
     before = hashlib.sha256(build_script.read_bytes()).hexdigest()
     args.work.mkdir(parents=True, exist_ok=False)
     overrides = args.work / 'mimalloc-links.toml'
     target = subprocess.check_output([str(prefix / 'bin/rustc'), '-vV'], text=True).split('host: ', 1)[1].splitlines()[0]
-    prepare.prepare(args.rollup_source, '4.65.1', target, 'darwin-arm64', args.mimalloc_libdir, overrides, 'mimalloc-embed')
+    prepare.prepare(args.rollup_source, '5.2.0', target, 'darwin-arm64', args.mimalloc_libdir, overrides, 'mimalloc-embed')
     flags = ['-isysroot', str(args.sdk_root), '-mmacosx-version-min=' + args.deployment_target,
              '--start-no-unused-arguments', '--ld-path=' + str(prefix / 'bin/ld64.lld'), '--end-no-unused-arguments']
     env = dict(os.environ, PATH=str(args.utility_path), SDKROOT=str(args.sdk_root),
@@ -72,7 +72,7 @@ name="shared-mimalloc-consumer"
 version="0.1.0"
 edition="2021"
 [dependencies]
-mimalloc-safe={version="=0.1.67",default-features=false,features=["v3"]}
+mimalloc-safe={version="=0.2.1",default-features=false,features=["v3"]}
 ''')
         (directory / 'src/main.rs').write_text('''use mimalloc_safe::MiMalloc;
 #[global_allocator] static ALLOCATOR: MiMalloc = MiMalloc;

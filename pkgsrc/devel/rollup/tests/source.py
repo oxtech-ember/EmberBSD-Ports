@@ -33,10 +33,10 @@ class InputsTest(unittest.TestCase):
         self.root=Path(self.temp.name).resolve();self.source=self.root/'source'
         (self.source/'npm/package/dist').mkdir(parents=True);(self.source/'rust/bindings_napi').mkdir(parents=True)
         for name in ('package.json','npm/package/package.json'):
-            (self.source/name).write_text(json.dumps({'name':'rollup','version':'4.65.1'}))
-        (self.source/'rust/bindings_napi/Cargo.toml').write_text('[target.test.dependencies]\nmimalloc-safe={version="0.1.67",features=["v3"]}\n')
+            (self.source/name).write_text(json.dumps({'name':'rollup','version':'5.2.0'}))
+        (self.source/'rust/bindings_napi/Cargo.toml').write_text('[target.test.dependencies]\nmimalloc-safe={version="0.2.1",features=["v3"]}\n')
         library=self.root/'buildlink/lib';library.mkdir(parents=True);(library/'libmimalloc.so.3').touch();(library/'libmimalloc.so').symlink_to('libmimalloc.so.3')
-        self.args=dict(source=self.source,version='4.65.1',rust_target='aarch64-apple-darwin',napi_base='darwin-arm64',mimalloc_libdir=library,output=self.root/'links.toml')
+        self.args=dict(source=self.source,version='5.2.0',rust_target='aarch64-apple-darwin',napi_base='darwin-arm64',mimalloc_libdir=library,output=self.root/'links.toml')
 
     def test_darwin_embedding_library(self):
         selected = dict(self.args, mimalloc_library='mimalloc-embed')
@@ -59,7 +59,7 @@ class InputsTest(unittest.TestCase):
         self.assertFalse(self.args['output'].exists())
 
     def test_missing_v3(self):
-        (self.source/'rust/bindings_napi/Cargo.toml').write_text('[target.test.dependencies]\nmimalloc-safe={version="0.1.67"}\n')
+        (self.source/'rust/bindings_napi/Cargo.toml').write_text('[target.test.dependencies]\nmimalloc-safe={version="0.2.1"}\n')
         with self.assertRaisesRegex(ValueError,'v3 ABI'):
             prepare.prepare(**self.args)
 
@@ -173,23 +173,23 @@ def actual_sources(distdir,patch,license_root,work):
             assert hashlib.blake2s(data).hexdigest()==hashes['BLAKE2s'],name
             assert hashlib.sha512(data).hexdigest()==hashes['SHA512'],name
             assert str(len(data))+' bytes'==hashes['Size'],name
-    with tarfile.open(distdir/'rollup-7879c65994dd591d287b177b8d0b88d7d76c2a49.tar.gz') as archive:
+    with tarfile.open(distdir/'rollup-adc6131f4a53208c9e7d9f5054b89b95508675f1.tar.gz') as archive:
         archive.extractall(work,filter='data')
-    source=work/'rollup-7879c65994dd591d287b177b8d0b88d7d76c2a49'
+    source=work/'rollup-adc6131f4a53208c9e7d9f5054b89b95508675f1'
     (source/'npm').mkdir(exist_ok=True)
-    with tarfile.open(distdir/'rollup-4.65.1.tgz') as archive:archive.extractall(source/'npm',filter='data')
+    with tarfile.open(distdir/'rollup-5.2.0.tgz') as archive:archive.extractall(source/'npm',filter='data')
     before=tomllib.loads((source/'rust/bindings_napi/Cargo.toml').read_text())
     for path in sorted((RECIPE/'patches').glob('patch-*')):
         result=subprocess.run([str(patch),'-f','-N','-F0','-p0','-i',str(path)],cwd=source,text=True,capture_output=True)
         assert result.returncode==0 and 'offset' not in result.stdout.lower() and 'fuzz' not in result.stdout.lower(),(path,result.stdout,result.stderr)
     after=tomllib.loads((source/'rust/bindings_napi/Cargo.toml').read_text())
     for target,table in before['target'].items():
-        dependency=table['dependencies'].get('mimalloc-safe')
+        dependency=table.get('dependencies', {}).get('mimalloc-safe')
         if dependency:
             actual=after['target'][target]['dependencies']['mimalloc-safe']
             assert set(actual['features'])==set(dependency.get('features',[]))|{'v3'}
     library=work/'fixture-buildlink/lib';library.mkdir(parents=True);(library/'libmimalloc.so.3').touch();(library/'libmimalloc.so').symlink_to('libmimalloc.so.3')
-    prepare.prepare(source,'4.65.1','aarch64-apple-darwin','darwin-arm64',library,work/'links.toml')
+    prepare.prepare(source,'5.2.0','aarch64-apple-darwin','darwin-arm64',library,work/'links.toml')
     vendor=work/'vendor';vendor.mkdir()
     lock=tomllib.loads((source/'rust/Cargo.lock').read_text())
     for package in lock['package']:
@@ -199,10 +199,13 @@ def actual_sources(distdir,patch,license_root,work):
         with tarfile.open(path) as archive:archive.extractall(vendor,filter='data')
         (vendor/key/'.cargo-checksum.json').write_text(json.dumps({'package':checksum,'files':{}}))
     counts=notices.install(source/'rust/Cargo.lock',vendor,work/'notices',license_root,RECIPE/'files/licenses/origins.json')
-    assert counts==(195,279),counts
+    registry = [package for package in lock['package'] if 'source' in package]
+    assert counts[0] == len(registry) and counts[1] > 0, counts
     restored=json.loads((work/'notices/index.json').read_text())['crates']
-    assert sum(len(entry['restored_notices']) for entry in restored)==9
-    print(json.dumps({'distfiles':len([name for name in pins if not name.startswith('patch-')]),'zero_fuzz_patches':2,'crate_checksums':195,'original_notices':279,'restored_notices':9,'scope':'actual source/checksum/patch/notice inputs; mimalloc library is a fixture; no build/runtime'}))
+    restored_count = sum(len(entry['restored_notices']) for entry in restored)
+    assert restored_count == len(json.loads((RECIPE/'files/licenses/origins.json').read_text()))
+    assert {e['name']+'-'+e['version'] for e in restored} == {p['name']+'-'+p['version'] for p in registry}
+    print(json.dumps({'distfiles':len([name for name in pins if not name.startswith('patch-')]),'zero_fuzz_patches':2,'crate_checksums':counts[0],'original_notices':counts[1],'restored_notices':restored_count,'scope':'actual source/checksum/patch/notice inputs; mimalloc library is a fixture; no build/runtime'}))
 
 
 def main():

@@ -122,7 +122,7 @@ TOOL_DEPENDS+= node-semver>=7.8.5:../../devel/node-semver
 TOOL_DEPENDS+= typescript>=7.0.2:../../lang/typescript
 TOOL_DEPENDS+= node-primer-octicons>=19.42.0:../../devel/node-primer-octicons
 TOOL_DEPENDS+= node-postcss-minify>=1.2.0:../../devel/node-postcss-minify
-TOOL_DEPENDS+= rollup>=4.65.1:../../devel/rollup
+TOOL_DEPENDS+= rollup>=5.2.0:../../devel/rollup
 TOOL_DEPENDS+= esbuild>=0.28.2:../../www/esbuild
 TOOL_DEPENDS+= node-lit>=3.3.3:../../devel/node-lit
 TOOL_DEPENDS+= node-types-dom-speech-recognition>=0.0.12:../../devel/node-types-dom-speech-recognition

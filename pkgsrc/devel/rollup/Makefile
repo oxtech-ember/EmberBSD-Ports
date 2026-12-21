@@ -1,16 +1,9 @@
 # $NetBSD$
 
-DISTNAME=	rollup-4.65.1
+DISTNAME=	rollup-5.2.0
 .include "../../mk/bsd.prefs.mk"
-PKGREVISION=	6
-.if ${OPSYS} == "Darwin"
-PKGREVISION=	8
-.elif ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
-    (!empty(EMBER_LLVM_CXX_STAGE:U) || !empty(EMBER_LLVM_CXX_SYSROOT:U))
-PKGREVISION=	7
-.endif
 CATEGORIES=	devel
-ROLLUP_REVISION=	7879c65994dd591d287b177b8d0b88d7d76c2a49
+ROLLUP_REVISION=	adc6131f4a53208c9e7d9f5054b89b95508675f1
 DISTFILES=	rollup-${ROLLUP_REVISION}.tar.gz ${DISTNAME}.tgz
 SITES.rollup-${ROLLUP_REVISION}.tar.gz=	-https://github.com/rollup/rollup/archive/${ROLLUP_REVISION}.tar.gz
 SITES.${DISTNAME}.tgz=	https://registry.npmjs.org/rollup/-/
@@ -24,7 +17,6 @@ COMMENT=	JavaScript module bundler with source-built native parser
 LICENSE=	mit AND apache-2.0 AND boost-license AND unicode-v3 AND zlib AND \
 		modified-bsd AND isc AND 0-clause-bsd
 
-DEPENDS+=	node-types-estree>=1.0.9:../../devel/node-types-estree
 DEPENDS+=	nodejs>=26.12.1<27:../../lang/nodejs
 
 USE_LANGUAGES=	c c++

@@ -2,6 +2,7 @@
 bin/rollup
 lib/node_modules/rollup/LICENSE.md
 lib/node_modules/rollup/README.md
+lib/node_modules/rollup/dist/ast-types.d.ts
 lib/node_modules/rollup/dist/bin/rollup
 lib/node_modules/rollup/dist/es/getLogFilter.js
 lib/node_modules/rollup/dist/es/package.json
@@ -19,12 +20,11 @@ lib/node_modules/rollup/dist/parseAst.d.ts
 lib/node_modules/rollup/dist/parseAst.js
 lib/node_modules/rollup/dist/rollup.d.ts
 lib/node_modules/rollup/dist/rollup.js
-lib/node_modules/rollup/dist/shared/fsevents-importer.js
 lib/node_modules/rollup/dist/shared/index.js
-lib/node_modules/rollup/dist/shared/loadConfigFile.js
 lib/node_modules/rollup/dist/shared/node-entry.js
 lib/node_modules/rollup/dist/shared/parseAst.js
 lib/node_modules/rollup/dist/shared/rollup.js
+lib/node_modules/rollup/dist/shared/setEnvironment.js
 lib/node_modules/rollup/dist/shared/watch-cli.js
 lib/node_modules/rollup/dist/shared/watch.js
 lib/node_modules/rollup/package.json

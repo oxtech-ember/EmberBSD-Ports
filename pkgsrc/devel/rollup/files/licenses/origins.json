@@ -1,33 +1,33 @@
 [
   {
-    "crate": "napi-3.15.0",
+    "crate": "napi-3.17.0",
     "file": "napi-rs.LICENSE",
     "repository": "napi-rs/napi-rs",
-    "commit": "d9cb526c15e63ba30e06b4d169068c9854180595",
+    "commit": "3aec61ffbbb72d9da45dbd2a7b84dfb8aef3836b",
     "source_path": "LICENSE",
     "git_blob": "7fe7e35eff46457f65a4e30a717fada632de9e03"
   },
   {
-    "crate": "napi-derive-3.6.13",
+    "crate": "napi-derive-3.8.0",
     "file": "napi-rs.LICENSE",
     "repository": "napi-rs/napi-rs",
-    "commit": "d9cb526c15e63ba30e06b4d169068c9854180595",
+    "commit": "3aec61ffbbb72d9da45dbd2a7b84dfb8aef3836b",
     "source_path": "LICENSE",
     "git_blob": "7fe7e35eff46457f65a4e30a717fada632de9e03"
   },
   {
-    "crate": "napi-build-2.6.0",
+    "crate": "napi-build-2.7.0",
     "file": "napi-rs.LICENSE",
     "repository": "napi-rs/napi-rs",
-    "commit": "a94cef33f62e74682963dd085e283f52dcec2600",
+    "commit": "7c3a64925749715400e29d51c36395a9d4ed3783",
     "source_path": "LICENSE",
     "git_blob": "7fe7e35eff46457f65a4e30a717fada632de9e03"
   },
   {
-    "crate": "napi-derive-backend-6.1.6",
+    "crate": "napi-derive-backend-9.0.0",
     "file": "napi-rs.LICENSE",
     "repository": "napi-rs/napi-rs",
-    "commit": "d9cb526c15e63ba30e06b4d169068c9854180595",
+    "commit": "3aec61ffbbb72d9da45dbd2a7b84dfb8aef3836b",
     "source_path": "LICENSE",
     "git_blob": "7fe7e35eff46457f65a4e30a717fada632de9e03"
   },
@@ -64,10 +64,10 @@
     "git_blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835"
   },
   {
-    "crate": "par-core-2.0.0",
+    "crate": "par-core-2.1.0",
     "file": "ddbase.LICENSE",
     "repository": "dudykr/ddbase",
-    "commit": "d46ef439d30d2b64eb87d4e197929548b51b21be",
+    "commit": "d38f3237feeefca6033666858bc0b5737faab378",
     "source_path": "LICENSE",
     "git_blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835"
   }

@@ -21,7 +21,7 @@ async function main() {
     const installedBinding = path.join(moduleRoot, 'dist', `rollup.${base}.node`);
     fs.copyFileSync(binding, installedBinding);
     const rollup = require(moduleRoot);
-    assert.equal(rollup.VERSION, '4.65.1');
+    assert.equal(rollup.VERSION, '5.2.0');
     const native = require(path.join(moduleRoot, 'dist/native.js'));
     const input = 'export const value = 21 * 2;';
     const parsed = native.parse(input, false, false);
