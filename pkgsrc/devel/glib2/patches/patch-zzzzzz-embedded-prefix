@@ -77,6 +77,36 @@
 +  '-DGOBJECT_INTROSPECTION_DATADIR="@0@"'.format(glib_datadir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
    '-DGOBJECT_INTROSPECTION_RELATIVE_LIBDIR="@0@"'.format(get_option('libdir')),
    warning_sign_conversion_args,
+--- glib/libcharset/meson.build.orig
++++ glib/libcharset/meson.build
+@@ -9,5 +9,5 @@
+   pic : true,
+   c_args : [
+-    '-DGLIB_CHARSETALIAS_DIR="@0@"'.format(glib_charsetaliasdir),
++    '-DGLIB_CHARSETALIAS_DIR="@0@"'.format(glib_charsetaliasdir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
+     extra_charset_args,
+   ],
+--- glib/libcharset/localcharset.c.orig
++++ glib/libcharset/localcharset.c
+@@ -24,4 +24,7 @@
+ /* Specification.  */
+ #include "localcharset.h"
++#ifdef __APPLE__
++#include "glib/glib-locale-private.h"
++#endif
+ 
+ #include <stddef.h>
+@@ -118,5 +121,10 @@
+       char *file_name;
+ 
++#ifdef __APPLE__
++      g_autofree gchar *alias_dir = _glib_relocate_glib_path (GLIB_CHARSETALIAS_DIR);
++      dir = alias_dir;
++#else
+       dir = relocate (GLIB_CHARSETALIAS_DIR);
++#endif
+ 
+       /* Concatenate dir and base into freshly allocated file_name.  */
 --- girepository/gitypelib.c.orig
 +++ girepository/gitypelib.c
 @@ -29,4 +29,7 @@
