@@ -876,6 +876,31 @@ static int psram_memory_test(volatile u32 *mem)
 	return 0;
 }
 
+/*------------------------------------------------------------------------
+ * Data cache autoload
+ *
+ * After a miss in the section, the L1 data cache also reads the lines that
+ * follow. This makes sequential access to the PSRAM faster. OpenSBI keeps the
+ * state when it stops the cache for a flash operation. Do not use autoload in
+ * the instruction caches: it makes page faults and short programs slower.
+ *------------------------------------------------------------------------
+ */
+#define DR_REG_CACHE_BASE                 0x2C000000U
+#define CACHE_L1_DCACHE_AUTOLOAD_CTRL_REG (DR_REG_CACHE_BASE + 0x138)
+#define CACHE_AUTOLOAD_ENA                BIT(0)   /* ascending, on a miss */
+#define CACHE_AUTOLOAD_SCT0_ENA           BIT(8)
+#define CACHE_L1_DCACHE_AUTOLOAD_SCT0_ADDR_REG (DR_REG_CACHE_BASE + 0x13C)
+#define CACHE_L1_DCACHE_AUTOLOAD_SCT0_SIZE_REG (DR_REG_CACHE_BASE + 0x140)
+
+static void psram_autoload_enable(u32 psram_size_bytes)
+{
+	writel(0, (void *)CACHE_L1_DCACHE_AUTOLOAD_CTRL_REG);
+	writel(PSRAM_VADDR_START, (void *)CACHE_L1_DCACHE_AUTOLOAD_SCT0_ADDR_REG);
+	writel(psram_size_bytes, (void *)CACHE_L1_DCACHE_AUTOLOAD_SCT0_SIZE_REG);
+	writel(CACHE_AUTOLOAD_ENA | CACHE_AUTOLOAD_SCT0_ENA,
+	       (void *)CACHE_L1_DCACHE_AUTOLOAD_CTRL_REG);
+}
+
 int psram_init(void)
 {
 	bool fast;
@@ -923,6 +948,7 @@ int psram_init(void)
 		if (psram_memory_test((volatile u32 *)PSRAM_VADDR_START))
 			return -1;
 	}
+	psram_autoload_enable(s_psram_size);
 	return 0;
 }
 

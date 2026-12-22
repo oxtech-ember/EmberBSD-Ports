@@ -263,6 +263,11 @@ of 256 KiB fails, SPL uses 125 MHz, which needs no tuning. The MPLL stays at
 500 MHz, because the Ethernet reference clock also uses it. The boot log shows
 the phase and the good delays, one bit for each point.
 
+SPL then enables the autoload of the L1 data cache for the PSRAM. After a miss
+the cache also reads the lines that follow. On ESP-Mosaico a copy of 450 KiB went
+from 46 to 66 MB/s and a read from 116 to 149 MB/s. The instruction caches do not
+use autoload: with it, a page fault for a zeroed page took twice the time.
+
 The NOR profile starts the system without a delay. U-Boot clears the receive
 buffer when it starts and looks for a key a few milliseconds later. Thus only a
 program that sends keys without pauses from the reset gets the U-Boot prompt;

@@ -13,7 +13,7 @@ init = psram[psram.index('int psram_init(void)'):]
 order = ['psram_pin_init()', 'psram_set_phase(0)',
          'psram_set_delay(PSRAM_DELAY_NONE)', 'psram_mode_reg_init()', 'psram_tune()', 'psram_axi_config()',
          'psram_mmu_map(', 'psram_memory_test(', 'flush_dcache_range(',
-         'psram_set_safe_speed();\n		if']
+         'psram_set_safe_speed();\n		if', 'psram_autoload_enable(']
 assert [init.index(x) for x in order] == sorted(init.index(x) for x in order)
 psram = psram[psram.index('/* The shared SPL clock setup'):
               psram.index('int psram_init(void)')]
@@ -33,7 +33,8 @@ typedef uint32_t u32;
 #define PINS 0x20584000U
 #define MSPI0 0x20502000U
 #define MSPI1 0x20503000U
-static u32 pins[32], mspi0[1024], mspi1[64], other;
+#define CACHE 0x2C000000U
+static u32 pins[32], mspi0[1024], mspi1[64], cache[0x154 / 4], other;
 static u8 memory[1024];
 static u32 good_phases, good_delays, checks, transfers;
 static int flaky_delay = -1;
@@ -49,6 +50,8 @@ reg(uintptr_t a)
 		return &mspi0[(a - MSPI0) / 4];
 	if (a >= MSPI1 && a < MSPI1 + sizeof(mspi1))
 		return &mspi1[(a - MSPI1) / 4];
+	if (a >= CACHE && a < CACHE + sizeof(cache))
+		return &cache[(a - CACHE) / 4];
 	return &other;
 }
 
@@ -215,6 +218,11 @@ main(void)
 		assert(run(0xf, 0x7fffffff) != 0);
 	stall_after = 0;
 	assert(psram_memory_test(ram) == 0);
+	/* Autoload has the size of the memory, only for data and on a miss. */
+	psram_autoload_enable(16U << 20);
+	assert(cache[0x13c / 4] == 0x50000000 && cache[0x140 / 4] == 16U << 20);
+	assert(cache[0x138 / 4] == 0x101);
+	assert(cache[0xe8 / 4] == 0 && cache[0xfc / 4] == 0);
 	puts("S31 PSRAM timing tuning and fallback passed");
 	return 0;
 }
