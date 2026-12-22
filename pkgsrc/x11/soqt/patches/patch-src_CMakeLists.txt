@@ -1,16 +1,19 @@
 $NetBSD$
 
-Use the X11 include directories for the build only. The installed target
-must not expose the temporary buildlink prefix to its consumers.
+Keep private X11 and OpenGL paths out of the exported shared target.
+Consumers get the public Coin and Qt interfaces through imported targets.
 
 --- src/CMakeLists.txt.orig
 +++ src/CMakeLists.txt
-@@ -157,7 +157,7 @@
-     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
-     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+@@ -159,3 +159,3 @@
    PUBLIC
 -    ${SOQT_X11_INCLUDE_DIRECTORIES}
 +    "$<BUILD_INTERFACE:${SOQT_X11_INCLUDE_DIRECTORIES}>"
  )
- if(NOT SO${GUI}_BUILD_MAC_FRAMEWORK)
-   target_include_directories(${PROJECT_NAME} INTERFACE $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+@@ -165,3 +165,5 @@
+ 
+-target_link_libraries(${PROJECT_NAME} PUBLIC Coin::Coin ${SOQT_QT_TARGETS} ${OPENGL_LIBRARIES} ${SOQT_X11_LIBRARIES})
++target_link_libraries(${PROJECT_NAME}
++  PUBLIC Coin::Coin ${SOQT_QT_TARGETS}
++  PRIVATE ${OPENGL_LIBRARIES} ${SOQT_X11_LIBRARIES})
+ 

@@ -2,6 +2,7 @@
 
 DISTNAME=	soqt-1.6.4-src
 PKGNAME=	soqt-1.6.4
+PKGREVISION=	1
 CATEGORIES=	x11
 MASTER_SITES=	https://github.com/coin3d/soqt/releases/download/v1.6.4/
 
