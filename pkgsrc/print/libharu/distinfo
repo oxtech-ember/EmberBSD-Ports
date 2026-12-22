@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libharu/libharu-2.4.6.tar.gz) = 40aedd14cc9de40141f85cb071f1ad9bd8579b7454679e059114056aafeba39d
+SHA512 (libharu/libharu-2.4.6.tar.gz) = c16b1770cd06ffb3d02649de2f4a9e84ca2c42d82183194e01802bf8c6745609a176185d00e37bb06cae9b3245c154cf7e267e47bd71b3b9aa572c28214fec69
+Size (libharu/libharu-2.4.6.tar.gz) = 1420425 bytes
