@@ -5,7 +5,7 @@
 _EMBERBSD_KAPPS_2612_RECIPES= archivers/ark devel/kcachegrind devel/kio-extras editors/kate \
     graphics/kdegraphics-mobipocket graphics/libkexiv2 multimedia/dragon \
     net/kdeconnect-kde sysutils/baloo-widgets sysutils/dolphin x11/konsole \
-    graphics/kcolorchooser math/kcalc time/ktimer
+    games/blinken graphics/kcolorchooser math/kcalc time/ktimer
 .if !empty(_EMBERBSD_KAPPS_2612_RECIPES:M${PKGPATH})
 KAPPSVER?= 26.12.0
 .else
