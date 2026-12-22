@@ -38,6 +38,12 @@ REPLACE_BASH+=		build/make/gen_asm_deps.sh
 REPLACE_PERL=		build/make/ads2gas.pl
 
 .if ${OPSYS} == "Darwin"
+# Keep the install destination out of vpx_codec_build_config().
+SUBST_CLASSES+=		vpx-prefix
+SUBST_STAGE.vpx-prefix=	post-configure
+SUBST_FILES.vpx-prefix=	vpx_config.c
+SUBST_SED.vpx-prefix=	-e 's|--prefix=[^ "]* *||'
+
 BUILDLINK_TRANSFORM+=	rm:-Wl,-Bsymbolic
 .  if ${MACHINE_ARCH} == "i386"
 .    if !empty(OS_VERSION:M1[0-9].*)
