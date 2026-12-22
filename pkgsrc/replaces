@@ -120,6 +120,7 @@ graphics/opencolorio
 graphics/png
 graphics/shaderc
 math/eigen3
+math/cgal
 math/py-numpy
 multimedia/dav1d
 multimedia/mlt
