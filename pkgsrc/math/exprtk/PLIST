@@ -1,0 +1,4 @@
+@comment $NetBSD$
+include/exprtk/exprtk.hpp
+lib/cmake/ExprTk/ExprTkConfig.cmake
+lib/cmake/ExprTk/ExprTkConfigVersion.cmake

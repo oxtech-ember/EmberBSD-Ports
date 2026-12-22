@@ -1,0 +1,3 @@
+ExprTk is a header-only C++ mathematical expression parsing and evaluation
+library. This package installs its public header and the ExprTk::ExprTk
+CMake interface target used by VTK.
