@@ -1,0 +1,24 @@
+$NetBSD$
+
+Origin: EmberBSD contributors (AI-assisted).
+Find native dependencies relative to the installed generator on Darwin.
+
+--- src/libical-glib/CMakeLists.txt.orig
++++ src/libical-glib/CMakeLists.txt
+@@ -52,6 +52,16 @@
+     ${GOBJECT_LDFLAGS}
+     LibXml2::LibXml2
+ )
++
++if(APPLE)
++  file(RELATIVE_PATH generator_libdir
++    "${CMAKE_INSTALL_FULL_LIBEXECDIR}/libical"
++    "${CMAKE_INSTALL_FULL_LIBDIR}"
++  )
++  set_property(TARGET ical-glib-src-generator PROPERTY
++    INSTALL_RPATH "@loader_path/${generator_libdir}"
++  )
++endif()
+ 
+ install(
+   TARGETS

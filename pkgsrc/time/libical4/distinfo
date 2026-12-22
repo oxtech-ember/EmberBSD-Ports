@@ -5,3 +5,4 @@ SHA512 (libical-4.0.9.tar.gz) = 0687241524693455e8e3bc98ca382b2149c484723c17236e
 Size (libical-4.0.9.tar.gz) = 1970008 bytes
 SHA1 (patch-src_libical_icaltimezone.c) = 4b110c2307e5bb144efeecc9db9dc37af80a977f
 SHA1 (patch-cmake_modules_GObjectIntrospectionMacros.cmake) = 3dad08bf90b4cac86c354ac3348d8ce5644ce5a9
+SHA1 (patch-src_libical-glib_CMakeLists.txt) = f65c68a828cac739a3e324fabafd5d3fd60b2622

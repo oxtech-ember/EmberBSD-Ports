@@ -32,11 +32,10 @@ PKGCONFIG_OVERRIDE+=	src/libical-glib/libical-glib.pc.in
 
 .include "../../mk/bsd.prefs.mk"
 
-# Native GLib and libxml2 use @rpath install names on Darwin. The CMake
-# generator is executed from the build tree and also installed for cross use.
+# Use the build prefix only in the build tree. Installed libraries are peers.
 .if ${OPSYS} == "Darwin"
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_RPATH=${LOCALBASE}/lib
-CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH=${LOCALBASE}/lib
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH=@loader_path
 .endif
 
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
