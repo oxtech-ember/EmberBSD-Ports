@@ -876,18 +876,6 @@
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"
---- a/x11/libspnav/Makefile
-+++ b/x11/libspnav/Makefile
-@@ -31,4 +31,9 @@
- 	    ${DESTDIR}${PREFIX}/share/licenses/libspnav/LICENSE
- 
- .include "../../x11/libX11/buildlink3.mk"
-+.include "../../mk/bsd.prefs.mk"
-+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-+PKGREVISION=	1	# Require the libc SONAME on AArch64.
-+.endif
-+
- .include "../../mk/bsd.pkg.mk"
 --- a/x11/libXrender/Makefile
 +++ b/x11/libXrender/Makefile
 @@ -26,4 +26,10 @@

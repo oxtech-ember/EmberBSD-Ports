@@ -14,7 +14,7 @@ LICENSE=	modified-bsd
 USE_LANGUAGES=	c
 USE_TOOLS+=	gmake
 HAS_CONFIGURE=	yes
-CONFIGURE_ARGS+=	--prefix=${PREFIX} --enable-x11
+CONFIGURE_ARGS+=	--prefix=${PREFIX} --enable-x11 --disable-debug
 CONFIGURE_ENV+=	CFLAGS=${CFLAGS:Q} LDFLAGS=${LDFLAGS:Q}
 
 # The custom upstream build must use the target OS, compiler and pkgsrc paths.
@@ -31,4 +31,13 @@ post-install:
 	    ${DESTDIR}${PREFIX}/share/licenses/libspnav/LICENSE
 
 .include "../../x11/libX11/buildlink3.mk"
+.include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+.  if ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	2
+.  elif ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	1
+.  endif
+.endif
+
 .include "../../mk/bsd.pkg.mk"
