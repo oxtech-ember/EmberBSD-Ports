@@ -1,0 +1,2 @@
+Verdict computes quality functions for two and three-dimensional mesh regions.
+VTK uses its Verdict::verdict target in FiltersVerdict.
