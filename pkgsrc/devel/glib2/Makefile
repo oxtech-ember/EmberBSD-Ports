@@ -61,6 +61,17 @@ MESON_CROSS.NetBSD.have_c99_snprintf=	true
 MESON_CROSS.NetBSD.have_c99_vsnprintf=	true
 MESON_CROSS.NetBSD.have_strlcpy=	true
 MESON_CROSS.NetBSD.have_unix98_printf=	true
+.if ${OPSYS} == "NetBSD" && !empty(OS_VERSION:M11.*)
+# The netbsd-11 ABI includes systems without the C23 sized free functions.
+# Keep GLib's free() implementation even when the sysroot exports both.
+MESON_CROSS_OPSYS_VARS+=		has_function_free_sized has_function_free_aligned_sized
+MESON_CROSS.NetBSD.has_function_free_sized=		false
+MESON_CROSS.NetBSD.has_function_free_aligned_sized=	false
+.if ${MACHINE_ARCH} == "x86_64"
+# Only the amd64 package used the new libc symbols.
+PKGREVISION=	1
+.endif
+.endif
 MESON_CROSS.hppa.growing_stack=		true
 .endif
 
