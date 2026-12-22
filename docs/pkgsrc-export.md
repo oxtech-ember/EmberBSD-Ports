@@ -86,6 +86,7 @@ after it acquires the stage lock. The reader checks the receipt and the
 upstream revision. It can skip the content inventory when the recorded
 files, directories, link targets and patch tool have the same metadata.
 This check includes file identity, mode, size, modification and change times.
+Use a local file system that records changes to file and directory metadata.
 The optional `.verified-<fingerprint>` file sits beside the stage.
 A missing or stale file triggers a full check. Retirement removes the file.
 
