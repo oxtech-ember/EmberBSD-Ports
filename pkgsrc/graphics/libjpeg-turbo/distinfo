@@ -5,6 +5,7 @@ SHA512 (libjpeg-turbo-3.2.2.tar.gz) = 81eee19e9a4a6464750ed741be8fc5290582b52f51
 Size (libjpeg-turbo-3.2.2.tar.gz) = 2559172 bytes
 SHA1 (patch-CMakeLists.txt) = ed81aa8def09bd03ff0c0a31ef2d7cac0bf06c8f
 SHA1 (patch-simd_arm__aarch32_jsimdcpu.c) = 6251c6d9cc67980a754de2faaa4abb78eaaa9f1f
+SHA1 (patch-src_bmpsizetest.c) = d4b21491f2a5b937fb9f3f90417e50825d42348f
 SHA1 (patch-src_jpeglib.h) = 6be231604acd6a55f3a6d135cfaef20897e2926d
 SHA1 (patch-simd_arm__aarch32_jsimdcpu_len.c) = 17afb3acf610913daad16bb46e6109a5f7107a4e
 SHA1 (patch-z-cmake-spng-reexport) = 84a088309c354b9729a1eaaaad1f680ab1470d80
