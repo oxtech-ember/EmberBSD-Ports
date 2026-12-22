@@ -2,7 +2,7 @@ $NetBSD$
 
 --- a/lib/zlib/Makefile
 +++ b/lib/zlib/Makefile
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  # SPDX-License-Identifier: GPL-2.0+
 -#
 -# (C) Copyright 2000-2006
@@ -10,7 +10,8 @@ $NetBSD$
 -
 -obj-y += zlib.o
 +# Build common patched zlib without colliding with U-Boot's CRC32 symbol.
-+ccflags-y += -DZ_SOLO -Dcrc32=uboot_zlib_crc32
++# The target triple may be NetBSD, but U-Boot has no NetBSD headers.
++ccflags-y += -DZ_SOLO -Dcrc32=uboot_zlib_crc32 -U__NetBSD__
 +obj-y += adler32.o crc32.o inffast.o inflate.o inftrees.o zutil.o uboot-zalloc.o
 +obj-$(CONFIG_GZIP_COMPRESSED) += deflate.o trees.o
 +obj-$(CONFIG_ZLIB_UNCOMPRESS) += uncompr.o

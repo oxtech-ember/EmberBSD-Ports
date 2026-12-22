@@ -271,6 +271,7 @@ and `HOST_PREFIX` set to those directories:
 for check in test-sha256.py test-spl-strings.py test-fit-flow.py \
     test-fit-read.py test-fit-hash.py test-psram-layout.py test-reserve.py test-s31-mpll.py test-s31-uart-idle.py \
     test-mips-endian.py test-prof-align.py test-env-awk.py test-lto-tools.py \
+    test-shared-headers.py \
     test-spl-nor-bounds.py test-s31-nor-map.py test-s31-nor-capacity.py \
     test-s31-nor-order.py \
     test-s31-mosaico-splash.py test-s31-boot-display.py \
@@ -294,6 +295,11 @@ does not measure baud accuracy or physical transfer reliability.
 the LTO block of the U-Boot Makefile. GNU make 4.4 exports variables to
 `$(shell)` commands, so a deferred `AR` or `NM` starts the compiler again for
 each of them. The count must not grow with the number of shell commands.
+
+`test-shared-headers.py` compiles the shared zlib decoder and the zlib adapter for
+`riscv32--netbsd` without system headers. The shared zlib selects NetBSD headers
+when `__NetBSD__` is set, but U-Boot does not supply them. The check also makes
+sure that `libfdt.h` finds `libfdt_env.h` and `fdt.h` in its own directory.
 
 `test-env-awk.py` also needs native `nawk`. The FIT tests construct small
 synthetic host fixtures; they do not create a board firmware image. The FIT

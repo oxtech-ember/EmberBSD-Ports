@@ -22,7 +22,7 @@ LICENSE= gnu-gpl-v2 AND modified-bsd AND 2-clause-bsd AND zlib AND mit AND \
  apache-2.0
 
 USE_LANGUAGES= # none
-USE_TOOLS+= find
+USE_TOOLS+= find sed
 NO_CONFIGURE= yes
 NO_BUILD= yes
 TOOL_DEPENDS+= dtc-libfdt-source-${DTC_VERSION}:../../sysutils/dtc-libfdt-source
@@ -45,6 +45,9 @@ post-patch:
 .for file in ${LIBFDT_SOURCE_FILES}
 	${CP} ${LIBFDT_SOURCE_DIR}/${file} ${WRKSRC}/scripts/dtc/libfdt/${file}
 .endfor
+	# U-Boot includes libfdt.h by path, as scripts/dtc/update-dtc-source.sh expects.
+	${SED} -e 's,<libfdt_env\.h>,"libfdt_env.h",' -e 's,<fdt\.h>,"fdt.h",' \
+		${LIBFDT_SOURCE_DIR}/libfdt.h > ${WRKSRC}/scripts/dtc/libfdt/libfdt.h
 	${CP} ${ZLIB_SOURCE_DIR}/*.[ch] ${WRKSRC}/lib/zlib/
 	${CP} ${ZLIB_SOURCE_DIR}/LICENSE ${WRKSRC}/lib/zlib/LICENSE.upstream
 	${RM} -f ${WRKSRC}/lib/zlib/zlib.c

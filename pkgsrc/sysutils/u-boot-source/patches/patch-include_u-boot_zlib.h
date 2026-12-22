@@ -2,7 +2,7 @@ $NetBSD$
 
 --- a/include/u-boot/zlib.h
 +++ b/include/u-boot/zlib.h
-@@ -1,757 +1,21 @@
+@@ -1,757 +1,25 @@
 -/*
 - * This file is derived from zlib.h and zconf.h from the zlib-1.2.3
 - * distribution by Jean-loup Gailly and Mark Adler, with some additions
@@ -118,7 +118,11 @@ $NetBSD$
 -#  define voidpf                z_voidpf
 -#  define voidp                 z_voidp
 +#define crc32 uboot_zlib_crc32
++/* The target triple may be NetBSD, but U-Boot has no NetBSD headers. */
++#pragma push_macro("__NetBSD__")
++#undef __NetBSD__
 +#include "../../lib/zlib/zlib.h"
++#pragma pop_macro("__NetBSD__")
 +#undef crc32
 +#ifdef UBOOT_ZLIB_DEFINED_SOLO
 +#undef Z_SOLO
