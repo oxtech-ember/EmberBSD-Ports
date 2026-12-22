@@ -6,6 +6,7 @@ from contextlib import contextmanager, ExitStack
 import fcntl
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -42,6 +43,18 @@ def linux_memory(proc=Path('/proc'), root=Path('/sys/fs/cgroup')):
         directory = directory.parent
 
 
+def netbsd_memory(report):
+    # SC_AVPHYS_PAGES counts free pages only. The file cache also returns
+    # memory under pressure, and it holds most of RAM during a long build.
+    values = {}
+    for line in report.splitlines():
+        number, _, name = line.strip().partition(' ')
+        if number.isdigit():
+            values[name] = int(number)
+    return ((values['pages free'] + values['cached file pages']) *
+            values['bytes per page'])
+
+
 def darwin_pages():
     # HOST_VM_INFO returns free, active and inactive counts in that order.
     import ctypes as c
@@ -59,10 +72,15 @@ def available_memory():
     try:
         if sys.platform.startswith('linux'):
             return min(physical, linux_memory())
+        if sys.platform.startswith('netbsd'):
+            report = subprocess.run(['/usr/bin/vmstat', '-s'], check=True,
+                                    capture_output=True, text=True).stdout
+            return min(physical, netbsd_memory(report))
         pages = darwin_pages() if sys.platform == 'darwin' else os.sysconf('SC_AVPHYS_PAGES')
         if pages >= 0:
             return min(physical, pages * size)
-    except (OSError, ValueError, AttributeError, StopIteration):
+    except (OSError, ValueError, AttributeError, StopIteration, KeyError,
+            subprocess.CalledProcessError):
         pass
     return physical // 2
 

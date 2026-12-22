@@ -34,6 +34,11 @@ class MemoryJobs(unittest.TestCase):
             with memory.compile_slots(root, 8) as jobs:
                 self.assertEqual(jobs, 4)
 
+    def test_netbsd_counts_the_file_cache(self):
+        report = ('     4096 bytes per page\n   250000 pages free\n'
+                  '   366000 pages inactive\n  4750000 cached file pages\n')
+        self.assertEqual(memory.netbsd_memory(report), 5000000 * 4096)
+
     def test_linux_available_and_ancestor_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc = Path(tmp) / 'proc'
