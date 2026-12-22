@@ -1,0 +1,27 @@
+$NetBSD$
+
+Use the separately packaged cpp-base64 shared library for DRY builds.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -47,7 +47,7 @@
+ option(USE_INCLUDED_ZLIB "Use included zlib" ON)
+ option(USE_INCLUDED_LIBZIP "Use included libzip" ON)
+ option(USE_INCLUDED_SSL "Use included libressl" ON)
+-option(USE_INCLUDED_CPPBASE64 "Use included cpp-base64 sources" ON)
++option(USE_INCLUDED_CPPBASE64 "Use included cpp-base64 sources" OFF)
+ option(USE_INCLUDED_FASTFLOAT "Use included fast_float headers" ON)
+ option(BUILD_FOR_CODECOVERAGE "Build for code coverage analysis" OFF)
+ option(STRIP_BINARIES "Strip binaries (on non-apple)" ON)
+@@ -315,9 +315,9 @@
+   target_compile_definitions(${PROJECT_NAME} PRIVATE LIB3MF_USE_INCLUDED_CPPBASE64=1)
+ else()
+   find_path(CPPBASE64_INCLUDE_DIR NAMES base64.h PATH_SUFFIXES cpp-base64 REQUIRED)
+-  find_file(CPPBASE64_SOURCE_FILE NAMES base64.cpp PATH_SUFFIXES cpp-base64 REQUIRED)
++  find_library(CPPBASE64_LIBRARY NAMES cppbase64 REQUIRED)
+   target_include_directories(${PROJECT_NAME} PRIVATE ${CPPBASE64_INCLUDE_DIR})
+-  target_sources(${PROJECT_NAME} PRIVATE ${CPPBASE64_SOURCE_FILE})
++  target_link_libraries(${PROJECT_NAME} PRIVATE ${CPPBASE64_LIBRARY})
+ endif()
+
+ if (USE_INCLUDED_FASTFLOAT)

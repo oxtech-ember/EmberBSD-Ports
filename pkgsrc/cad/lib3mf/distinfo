@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (lib3mf-2.5.0.tar.gz) = 35b3e741180d4cc1893616701b3c1b8b35e3f1b50aa174a80ef76fbff7e6cf55
+SHA512 (lib3mf-2.5.0.tar.gz) = acfd0e4862248c475c674f7ee7855f809965a854e62ea0cd847008be7a9ca3c5a03ac87cac889f036555229762405094ca9811817dd45dbdaae941b5b41ae356
+Size (lib3mf-2.5.0.tar.gz) = 39105759 bytes
+SHA1 (patch-CMakeLists.txt) = 629d48ab31ead0dad9dee65b18a2ce9ce1289a27
+SHA1 (patch-Source_Common_Platform_NMR__Time.cpp) = 0ac8d91dd9c68aca0913a47336d0d17c7a976716

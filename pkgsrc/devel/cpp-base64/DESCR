@@ -1,0 +1,1 @@
+cpp-base64 provides René Nyffenegger's C++ Base64 encoder and decoder source files. It installs the upstream header, implementation source, and license so consumers can compile the implementation into their library.

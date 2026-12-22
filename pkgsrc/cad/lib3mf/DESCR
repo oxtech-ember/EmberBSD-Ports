@@ -1,0 +1,2 @@
+lib3mf implements the 3D Manufacturing Format standard. It reads and writes
+3MF models and provides the C++ API used by OpenSCAD's 3MF export support.

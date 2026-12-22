@@ -1,0 +1,7 @@
+@comment $NetBSD$
+include/cpp-base64/base64.h
+lib/libcppbase64.la
+lib/libcppbase64.so
+lib/libcppbase64.so.0
+lib/libcppbase64.so.0.0.0
+share/licenses/cpp-base64/LICENSE
