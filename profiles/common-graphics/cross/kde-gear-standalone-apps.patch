@@ -85,3 +85,159 @@
  .include "../../sysutils/desktop-file-utils/desktopdb.mk"
  .include "../../sysutils/kf6-kdbusaddons/buildlink3.mk"
  .include "../../x11/kf6-kxmlgui/buildlink3.mk"
+--- a/graphics/kruler/distinfo
++++ b/graphics/kruler/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.21 2026/09/06 11:02:53 markd Exp $
+ 
+-BLAKE2s (kruler-26.08.3.tar.xz) = 7f8938fd73e1f0d43b486bb0705b116ea6b8f14cddff72bf8d5d6264df6eeef7
+-SHA512 (kruler-26.08.3.tar.xz) = 136431df2c5d1e27b148982de6c5be31d4e800c19d203433db5d0f6560ceb43f83f15775bc93c9e12d2090d84325e5f2446da7c192dc447c365f880d21fdd95a
+-Size (kruler-26.08.3.tar.xz) = 286648 bytes
++BLAKE2s (kruler-26.12.0.tar.xz) = 3e4e248f73c55d207cf6c17ce4fc43a4a30a4dc8cc455d7f736c99218bd0de2f
++SHA512 (kruler-26.12.0.tar.xz) = 34d2e28965f4ec4b85429982cc37b8e82ea0683e71dc4eb44d307b727e6d70ccb942a9d54bb5b9274477dfc9c78b702f70151039eb8be092743bea7b741450b6
++Size (kruler-26.12.0.tar.xz) = 288308 bytes
+--- a/graphics/kruler/PLIST
++++ b/graphics/kruler/PLIST
+@@ -1,6 +1,9 @@
+ @comment $NetBSD: PLIST,v 1.7 2025/12/21 12:29:21 markd Exp $
+ bin/kruler
+ share/applications/org.kde.kruler.desktop
++share/config.kcfg/kruler.kcfg
++share/doc/HTML/ar/kruler/index.cache.bz2
++share/doc/HTML/ar/kruler/index.docbook
+ share/doc/HTML/ca/kruler/index.cache.bz2
+ share/doc/HTML/ca/kruler/index.docbook
+ share/doc/HTML/ca/kruler/kruler-settings.png
+--- a/graphics/kruler/Makefile
++++ b/graphics/kruler/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
+@@ -19,5 +19,6 @@
+ .include "../../misc/kf6-kstatusnotifieritem/buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
+ .include "../../x11/kf6-kxmlgui/buildlink3.mk"
++.include "../../x11/libxcb/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../mk/bsd.pkg.mk"
+--- a/misc/kteatime/distinfo
++++ b/misc/kteatime/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.15 2026/09/06 11:03:01 markd Exp $
+ 
+-BLAKE2s (kteatime-26.08.3.tar.xz) = 776211457a50dff0143f155f2aad51422e20d95e39d1a6f3a8e23eff890085ee
+-SHA512 (kteatime-26.08.3.tar.xz) = a4d62a59f587dc028b88d237d355e8487cf91d32efa8e731e5b8293fe9954fffc431e25cd9a599fd0c4439a7f3fabc4a97c3aa521b9c38abe6a51765248aefba
+-Size (kteatime-26.08.3.tar.xz) = 311904 bytes
++BLAKE2s (kteatime-26.12.0.tar.xz) = 0d05e9d787f4c85ce856fc801398e0784d4f2b2b3fa1ccbf1faa02c64f7067a1
++SHA512 (kteatime-26.12.0.tar.xz) = 87702c7127a0a82aaf49a2f9427e3451a78a1de4cfd252376d655ca49e19fc8d91dd26c5147d7c5b124974bbe086fad5de2b9261b19f20bc7a2317ffbb1a9cdc
++Size (kteatime-26.12.0.tar.xz) = 313656 bytes
+--- a/misc/kteatime/PLIST
++++ b/misc/kteatime/PLIST
+@@ -1,6 +1,9 @@
+ @comment $NetBSD: PLIST,v 1.7 2025/12/21 14:23:52 markd Exp $
+ bin/kteatime
+ share/applications/org.kde.kteatime.desktop
++share/config.kcfg/kteatimesettings.kcfg
++share/doc/HTML/ar/kteatime/index.cache.bz2
++share/doc/HTML/ar/kteatime/index.docbook
+ share/doc/HTML/ca/kteatime/index.cache.bz2
+ share/doc/HTML/ca/kteatime/index.docbook
+ share/doc/HTML/de/kteatime/config.png
+--- a/misc/kteatime/Makefile
++++ b/misc/kteatime/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/sysutils/filelight/distinfo
++++ b/sysutils/filelight/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.23 2026/09/06 11:03:06 markd Exp $
+ 
+-BLAKE2s (filelight-26.08.3.tar.xz) = 5c221ca23dabda981a5b44b470a831180ca23c35f303278d38ac40ffadd12aa2
+-SHA512 (filelight-26.08.3.tar.xz) = f1e0f35ba2fe5cac9e5182cc830bd1db119e82a59bdf16b86ee5d6a79622bba535fa3e6e688e86c457b27601ee3b9e8e7269153af0d43b8a6dae39744309a98b
+-Size (filelight-26.08.3.tar.xz) = 694556 bytes
++BLAKE2s (filelight-26.12.0.tar.xz) = 65ea46ae8d8377abfec2e52b3514b2b8c60901a326f96bb14437de7be9361c63
++SHA512 (filelight-26.12.0.tar.xz) = 3c2a8ad1fae48543fb23fb69f2b887c50829874515d586324f9c98f3c9fb9b1c577f32df58cabb26b717a434051535a6c518fd345d73af32d6ca75bf616313be
++Size (filelight-26.12.0.tar.xz) = 697844 bytes
+--- a/sysutils/filelight/PLIST
++++ b/sysutils/filelight/PLIST
+@@ -1,6 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.12 2026/09/06 11:03:06 markd Exp $
+ bin/filelight
+ share/applications/org.kde.filelight.desktop
++share/doc/HTML/ar/filelight/index.cache.bz2
++share/doc/HTML/ar/filelight/index.docbook
+ share/doc/HTML/ca/filelight/index.cache.bz2
+ share/doc/HTML/ca/filelight/index.docbook
+ share/doc/HTML/de/filelight/config_appear.png
+--- a/sysutils/filelight/Makefile
++++ b/sysutils/filelight/Makefile
+@@ -9,14 +9,20 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ DEPENDS+=	kf6-qqc2-desktop-style>=6.18.0:../../x11/kf6-qqc2-desktop-style
+ 
+ USE_TOOLS+=	msgmerge
+ 
+-.include "../../devel/kf6-kdeclarative/buildlink3.mk"
+-.include "../../devel/kf6-kparts/buildlink3.mk"
++.include "../../devel/kf6-kcolorscheme/buildlink3.mk"
++.include "../../devel/kf6-kconfig/buildlink3.mk"
++.include "../../devel/kf6-kcoreaddons/buildlink3.mk"
++.include "../../devel/kf6-kcrash/buildlink3.mk"
++.include "../../devel/kf6-ki18n/buildlink3.mk"
++.include "../../devel/kf6-kio/buildlink3.mk"
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
++.include "../../lang/qt6-qtdeclarative/buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
++.include "../../x11/kf6-kirigami/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/ksystemlog/distinfo
++++ b/sysutils/ksystemlog/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.15 2026/09/06 11:03:07 markd Exp $
+ 
+-BLAKE2s (ksystemlog-26.08.3.tar.xz) = 22d6dc43f0bf7e89c08e691e495c4596bcfe8759d09a1d17567f9ee0a5a8cd7e
+-SHA512 (ksystemlog-26.08.3.tar.xz) = 8d7b8658b0a6949b59690762da4a2810ffe08691b3a186f18f162dd7f681f720a63294834e372b67efcea9ebe07f3230a5a7f77657e703d47c03f21b14673229
+-Size (ksystemlog-26.08.3.tar.xz) = 1887708 bytes
++BLAKE2s (ksystemlog-26.12.0.tar.xz) = 369331dc0a702d799b25bfa720e9df066314e84e9bb8226e051591cd0248bb3e
++SHA512 (ksystemlog-26.12.0.tar.xz) = b0beddfce170dee90331d89c37db8eac8ed71a8a7707184a5342605bad7c04258ac753696c83326ba95c10fd0d50696fe2e1b516b3cc13711f04a697178e5d16
++Size (ksystemlog-26.12.0.tar.xz) = 1890896 bytes
+--- a/sysutils/ksystemlog/Makefile
++++ b/sysutils/ksystemlog/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
+--- a/sysutils/ksystemlog/PLIST
++++ b/sysutils/ksystemlog/PLIST
+@@ -1,6 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.6 2025/12/21 19:44:21 markd Exp $
+ bin/ksystemlog
+ share/applications/org.kde.ksystemlog.desktop
++share/doc/HTML/ar/ksystemlog/index.cache.bz2
++share/doc/HTML/ar/ksystemlog/index.docbook
+ share/doc/HTML/ca/ksystemlog/index.cache.bz2
+ share/doc/HTML/ca/ksystemlog/index.docbook
+ share/doc/HTML/de/ksystemlog/filter-process.png
