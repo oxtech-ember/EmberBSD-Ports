@@ -17,7 +17,7 @@ BUILDLINK_FILES.openimageio+=		bin/igrep
 BUILDLINK_FILES.openimageio+=		bin/iinfo
 BUILDLINK_FILES.openimageio+=		bin/maketx
 BUILDLINK_FILES.openimageio+=		bin/oiiotool
-BUILDLINK_FILES.openimageio+=		bin/iv
+BUILDLINK_FILES.openimageio+=		bin/testtex
 
 .include "../../devel/robin-map/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
