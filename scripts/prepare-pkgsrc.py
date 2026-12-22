@@ -76,8 +76,10 @@ def export_metadata_paths(root):
 
 def resolve_source(root, path, label, *, relative_links=False):
     """Resolve every link component without traversing excluded metadata."""
-    root = Path(root).resolve(strict=True)
-    path = Path(path)
+    return _resolve_source(Path(root).resolve(strict=True), Path(path), label, relative_links)
+
+
+def _resolve_source(root, path, label, relative_links):
     outside = f'Link leaves the repository: {path}' if relative_links else \
         f'{label} resolves outside the Ports source: {path}'
     require(path.is_relative_to(root), outside)
@@ -112,10 +114,13 @@ def resolve_source(root, path, label, *, relative_links=False):
 
 def source_path(root, relative, label):
     """Resolve one source selector and keep symlink targets inside Ports."""
-    base = Path(root).resolve(strict=True)
+    return _source_path(Path(root).resolve(strict=True), relative, label)
+
+
+def _source_path(base, relative, label):
     path = joined(base, relative)
     require(not export_metadata(relative), f'{label} selects local metadata: {relative}')
-    resolve_source(base, path, label)
+    _resolve_source(base, path, label, False)
     return path
 
 
@@ -229,7 +234,7 @@ def check_recipe(source, label, root):
 def configuration_records(root):
     """Parse declared export inputs without walking or validating recipes."""
     root = Path(root).resolve(strict=True)
-    source_path(root, 'pkgsrc/export.conf', 'export configuration')
+    _source_path(root, 'pkgsrc/export.conf', 'export configuration')
     config = root / 'pkgsrc/export.conf'
     require(config.is_file(), 'Missing pkgsrc/export.conf.')
     records = []
@@ -242,7 +247,7 @@ def configuration_records(root):
             continue
         require(len(fields) <= 4, f'pkgsrc/export.conf: too many fields for {method}.')
         first, second, third = (fields[1:] + ['', '', ''])[:3]
-        source = source_path(root, first, 'export source')
+        source = _source_path(root, first, 'export source')
         manifest = None
         if method == 'recipe':
             require(second and not third, 'pkgsrc/export.conf: use recipe SOURCE PKGPATH.')
@@ -251,7 +256,7 @@ def configuration_records(root):
             require(not second, 'pkgsrc/export.conf: use patch FILE.')
         elif method == 'git-apply':
             require(second and not third, 'pkgsrc/export.conf: use git-apply FILE MANIFEST.')
-            manifest = source_path(root, second, 'patch manifest')
+            manifest = _source_path(root, second, 'patch manifest')
         elif method == 'recipe-patch':
             require(third, 'pkgsrc/export.conf: use recipe-patch FILE PKGPATH NAME.')
             second = package_path(second, 'PKGPATH')

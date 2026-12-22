@@ -101,6 +101,63 @@ class SharedExportTest(unittest.TestCase):
     def select(self, directory):
         return identity.shared_export(directory, self.root, sys.executable, SDK, str(self.tool))
 
+    def keyed_export(self):
+        directory = Path(self.temp.name) / ('a' * 64)
+        identity.create_shared_export(directory, self.root, sys.executable, SDK, str(self.tool))
+        self.assertEqual(self.select(directory), directory / 'pkgsrc')
+        return directory
+
+    def test_unchanged_export_skips_inventory_but_detects_replaced_inputs(self):
+        directory = self.keyed_export()
+        self.pins['ports'] = b'b' * 40
+        with patch.object(identity, 'export_inputs', side_effect=AssertionError):
+            self.assertEqual(self.select(directory), directory / 'pkgsrc')
+            with self.assertRaisesRegex(ValueError, 'SDK source'):
+                identity.verify_shared_export(directory, self.root, sys.executable, 'relative', str(self.tool))
+        recipe = self.root / 'pkgsrc/cat/pkg/Makefile'
+        previous = recipe.stat()
+        replacement = self.root / 'replacement'
+        replacement.write_bytes(recipe.read_bytes().replace(b'example', b'changed'))
+        os.utime(replacement, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+        replacement.replace(recipe)
+        with self.assertRaisesRegex(ValueError, 'different inputs'):
+            self.select(directory)
+
+    def test_verification_hint_is_optional_and_bound_to_the_receipt(self):
+        directory = self.keyed_export()
+        hint = directory.parent / ('.verified-' + directory.name)
+        hint.write_bytes(b'broken')
+        with patch.object(identity, 'export_inputs', wraps=identity.export_inputs) as inspect:
+            self.assertEqual(self.select(directory), directory / 'pkgsrc')
+            inspect.assert_called_once()
+        path = directory / identity.SHARED_EXPORT_RECEIPT
+        receipt = json.loads(path.read_text())
+        receipt['identity']['patch']['sha256'] = '0' * 64
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, 'different inputs'):
+            self.select(directory)
+
+    def test_verified_export_detects_new_paths_and_patch_changes(self):
+        directory = self.keyed_export()
+        added = self.root / 'pkgsrc/cat/pkg/extra'
+        added.write_text('added')
+        with self.assertRaisesRegex(ValueError, 'different inputs'):
+            self.select(directory)
+        added.unlink()
+        self.select(directory)
+        self.tool.write_text('#!/bin/sh\n# new patch\n')
+        with self.assertRaisesRegex(ValueError, 'different inputs'):
+            self.select(directory)
+
+    def test_verified_export_tracks_link_targets_outside_the_inventory(self):
+        target = self.root / 'external'
+        target.write_text('original')
+        (self.root / 'pkgsrc/cat/pkg/link').symlink_to('../../../external')
+        directory = self.keyed_export()
+        target.write_text('modified')
+        with self.assertRaisesRegex(ValueError, 'different inputs'):
+            self.select(directory)
+
     def test_consumer_patch_is_distinct_from_export_producer(self):
         from types import SimpleNamespace
         from emberbsd_sdk import sourceprep

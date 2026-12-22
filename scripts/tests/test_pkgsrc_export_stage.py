@@ -87,6 +87,30 @@ class ExportStageInputTests(unittest.TestCase):
         with self.assertRaisesRegex(exporter.ExportError, 'Undeclared patch'):
             exporter.configuration(self.root)
 
+    def test_prepare_selects_once_and_checks_the_worktree_after_locking(self):
+        inputs = {'objects': {'pkgsrc': 'tree'}}
+        directory = self.root / stage.fingerprint(inputs)
+        directory.mkdir()
+        args = self.root, '/git', '/patch', '/sdk', self.root
+        with (mock.patch.object(stage, '_executable', side_effect=lambda path, label: path),
+              mock.patch.object(stage, 'fingerprint_inputs', return_value=inputs) as select,
+              mock.patch.object(stage, '_selector') as selector,
+              mock.patch.object(stage, '_git') as git):
+            owner = selector.return_value
+            owner.open_stage_lock.side_effect = lambda *args: os.open(os.devnull, os.O_RDONLY)
+            git.side_effect = [b'head', b'', b'head']
+            self.assertEqual(stage.prepare(*args), (directory, True))
+            select.assert_called_once()
+            self.assertIn('status', git.call_args_list[1].args)
+            owner.verify_shared_export.assert_called_once()
+            git.side_effect = [b'head', b'', b'new']
+            with self.assertRaisesRegex(ValueError, 'HEAD changed'):
+                stage.prepare(*args)
+            git.side_effect = [b'head', b'?? pkgsrc/added\0']
+            with self.assertRaisesRegex(ValueError, 'uncommitted'):
+                stage.prepare(*args)
+            owner.verify_shared_export.assert_called_once()
+
     def test_reused_stage_must_match_the_selected_head_and_inputs(self):
         head = 'a' * 40
         other = 'b' * 40

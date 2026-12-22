@@ -81,6 +81,14 @@ Use the shared stage for local changes. Commit the changed export inputs
 locally to test them before you push. The stage checks only the paths used
 by the exporter. Unrelated edits leave the fingerprint unchanged.
 
+On reuse, the controller selects the key once. It checks the worktree
+after it acquires the stage lock. The reader checks the receipt and the
+upstream revision. It can skip the content inventory when the recorded
+files, directories, link targets and patch tool have the same metadata.
+This check includes file identity, mode, size, modification and change times.
+The optional `.verified-<fingerprint>` file sits beside the stage.
+A missing or stale file triggers a full check. Retirement removes the file.
+
 After committing changed recipe inputs, prepare the next fingerprint in the
 same shared root. Switch every consumer to the new stage. Keep compatible
 cross-bulk state, object roots and package outputs so the controller can reuse

@@ -13,8 +13,10 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 
@@ -455,9 +457,7 @@ def identity(ports_root, package, git, sdk_source):
             'upstream': payload['upstream']}
 
 
-def export_inputs(ports_root, git, sdk_source, package=None):
-    """Return the package-independent inputs of the canonical export."""
-    root = Path(ports_root).resolve(strict=True)
+def _export_sdk(root, git, sdk_source):
     if not os.path.isabs(str(git)) or not os.path.isfile(git) or not os.access(git, os.X_OK):
         raise ValueError('git must be an absolute executable')
     loader_path = root / 'pkgsrc/lang/llvm/files/sdk_source.py'
@@ -469,6 +469,13 @@ def export_inputs(ports_root, git, sdk_source, package=None):
 
     if sourceprep.PREPARED_TREE_API != 1:
         raise ValueError('SDK prepared-tree API 1 is required')
+    return inventory, process
+
+
+def export_inputs(ports_root, git, sdk_source, package=None):
+    """Return the package-independent inputs of the canonical export."""
+    root = Path(ports_root).resolve(strict=True)
+    inventory, process = _export_sdk(root, git, sdk_source)
     path = root / 'scripts/prepare-pkgsrc.py'
     spec = importlib.util.spec_from_file_location('emberbsd_pkgsrc_export', path)
     exporter = importlib.util.module_from_spec(spec)
@@ -721,10 +728,83 @@ def read_shared_export(directory):
     return receipt
 
 
+def _verification_stamp(root, receipt, patch):
+    """Bind a successful check to the exact files in the canonical snapshot.
+
+    Look up recorded names directly. Directory timestamps cover additions and
+    removals. A link and its destination can change independently, including
+    destinations outside the recipe. Never follow a name from a damaged
+    receipt in preference to the full source check.
+    """
+    inputs = receipt['inputs']
+    digest = hashlib.sha256()
+    digest.update(os.fsencode(root))
+    digest.update(json.dumps(receipt['identity'], sort_keys=True).encode('ascii'))
+
+    def record(info):
+        digest.update(str((info.st_dev, info.st_ino, info.st_mode, info.st_size,
+                           info.st_mtime_ns, info.st_ctime_ns)).encode('ascii'))
+
+    def observe(relative):
+        if relative.startswith('/') or '..' in relative.split('/'):
+            raise ValueError('invalid shared export input path')
+        path = os.path.join(root, relative)
+        info = os.lstat(path)
+        record(info)
+        if stat.S_ISLNK(info.st_mode):
+            record(os.stat(path))
+
+    record(os.stat(patch))
+    for path in inputs['files']:
+        observe(path)
+    for directory, entries in inputs['trees'].items():
+        # Nested recipe inventories duplicate entries in the pkgsrc snapshot.
+        if directory.startswith('pkgsrc/'):
+            continue
+        observe(directory)
+        for name in entries:
+            observe(directory + '/' + name)
+    return digest.hexdigest()
+
+
+def _remember_verification(cache, stamp):
+    """Concurrent readers can publish the same optional hint under a shared lock."""
+    try:
+        descriptor, name = tempfile.mkstemp(dir=cache.parent)
+        try:
+            with os.fdopen(descriptor, 'wb') as stream:
+                stream.write(stamp.encode('ascii'))
+            os.replace(name, cache)
+        finally:
+            Path(name).unlink(missing_ok=True)
+    except OSError:
+        pass  # Read-only stores still support full verification.
+
+
 def verify_shared_export(directory, ports_root, git, sdk_source, patch):
-    """Check a shared export against the current inputs without holding it."""
+    """Check a shared export against the current inputs under the caller's lock."""
+    directory = Path(directory)
     receipt = read_shared_export(directory)
-    if not equivalent_export_inputs(receipt['identity'],
-                                    export_identity(ports_root, git, sdk_source, patch)):
+    identity = receipt['identity']
+    root = Path(ports_root).resolve(strict=True)
+    cache = directory.parent / ('.verified-' + directory.name)
+    stamp = None
+    if (re.fullmatch('[0-9a-f]{64}', directory.name) and
+            identity['patch']['path'] == str(patch) and os.access(patch, os.X_OK) and
+            os.path.isabs(git) and os.access(git, os.X_OK) and
+            identity['upstream'] == pkgsrc_revision(root, git)):
+        _export_sdk(root, git, sdk_source)
+        try:
+            stamp = _verification_stamp(root, receipt, patch)
+            if (not cache.is_symlink() and cache.is_file() and cache.stat().st_size == 64 and
+                    cache.read_bytes() == stamp.encode('ascii')):
+                return directory / 'pkgsrc'
+        except (OSError, TypeError, ValueError, KeyError):
+            pass  # A missing input needs the normal diagnostic from the exporter.
+    if not equivalent_export_inputs(identity, export_identity(root, git, sdk_source, patch)):
         raise ValueError('shared pkgsrc export was made from different inputs')
-    return Path(directory) / 'pkgsrc'
+    if stamp is not None:
+        if stamp != _verification_stamp(root, receipt, patch):
+            raise ValueError('pkgsrc export inputs changed during verification')
+        _remember_verification(cache, stamp)
+    return directory / 'pkgsrc'

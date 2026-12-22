@@ -100,8 +100,17 @@ def input_paths(root):
             raise ValueError(f'export input inside the upstream checkout: {relative}')
         result.add(relative)
     # A path inside another listed directory is covered by that tree's id.
-    return sorted(path for path in result
-                  if not any(path.startswith(other + '/') for other in result))
+    # Test only actual ancestors. Comparing every recipe with every other
+    # input made discovery quadratic in the number of overlay entries.
+    def covered(path):
+        parent = path.rpartition('/')[0]
+        while parent:
+            if parent in result:
+                return True
+            parent = parent.rpartition('/')[0]
+        return False
+
+    return sorted(path for path in result if not covered(path))
 
 
 def _object_ids(git, root, paths):
@@ -129,20 +138,27 @@ def _object_ids(git, root, paths):
     return objects
 
 
-def fingerprint_inputs(git, patch, root=PORTS):
-    root = Path(root).resolve(strict=True)
-    git, patch = _executable(git, 'git'), _executable(patch, 'patch')
-    paths = input_paths(root)
+def _require_clean(git, root, paths):
     # Ignored recipe inputs count too. Only the exporter's excluded local
     # metadata may be untracked without changing the resulting payload.
     changed = _git(git, root, 'status', '--porcelain=v1', '-z', '--untracked-files=all',
                    '--ignored=matching', '--', *paths)
+    if not changed:
+        return
     exporter = _exporter(root)
     entries = [entry for entry in changed.decode('utf-8', 'surrogateescape').split('\0')
                if entry and not (entry[:2] in ('??', '!!') and exporter.export_metadata(entry[3:]))]
     if entries:
         names = sorted({entry[3:] for entry in entries if len(entry) > 3})
         raise ValueError('uncommitted pkgsrc export inputs have no Git fingerprint: ' + ', '.join(names[:5]))
+
+
+def fingerprint_inputs(git, patch, root=PORTS, *, check_clean=True):
+    root = Path(root).resolve(strict=True)
+    git, patch = _executable(git, 'git'), _executable(patch, 'patch')
+    paths = input_paths(root)
+    if check_clean:
+        _require_clean(git, root, paths)
     pin = _git(git, root, '-c', 'core.fsmonitor=false', 'ls-files', '--stage', '--', 'upstream/pkgsrc').split()
     if len(pin) != 4 or pin[0] != b'160000' or pin[2] != b'0':
         raise ValueError('expected one pinned pkgsrc gitlink')
@@ -192,16 +208,32 @@ def prepare(root_directory, git, patch, sdk_source, root=PORTS):
     if not stages.is_absolute():
         raise ValueError('pkgsrc export stage root must be absolute')
     stages.mkdir(parents=True, exist_ok=True)
-    inputs = fingerprint_inputs(git, patch, root)
+    root = Path(root).resolve(strict=True)
+    git, patch = _executable(git, 'git'), _executable(patch, 'patch')
+    head = _git(git, root, 'rev-parse', 'HEAD')
+    inputs = fingerprint_inputs(git, patch, root, check_clean=False)
     key = fingerprint(inputs)
     final = stages / key
-    open_lock = _selector(root).open_stage_lock
+    selector = _selector(root)
+    open_lock = selector.open_stage_lock
+
+    def check_selection():
+        # Check the worktree once, after any wait for a concurrent producer.
+        # A new HEAD can change the set of paths in export.conf itself.
+        _require_clean(git, root, inputs['objects'])
+        if _git(git, root, 'rev-parse', 'HEAD') != head:
+            raise ValueError('Ports HEAD changed during export selection')
+
+    def reuse():
+        check_selection()
+        selector.verify_shared_export(final, root, git, sdk_source, patch)
+        return final, True
+
     if os.path.lexists(final):
         lock = open_lock(final, fcntl.LOCK_SH)
         try:
             if os.path.lexists(final):
-                verify(final, git, patch, sdk_source, root)
-                return final, True
+                return reuse()
         finally:
             os.close(lock)
     # One exporter per fingerprint: a concurrent run waits here and then
@@ -209,8 +241,8 @@ def prepare(root_directory, git, patch, sdk_source, root=PORTS):
     lock = open_lock(final, fcntl.LOCK_EX, os.O_RDWR, 0o600)
     try:
         if os.path.lexists(final):
-            verify(final, git, patch, sdk_source, root)
-            return final, True
+            return reuse()
+        check_selection()
         return _create(stages, final, key, inputs, git, patch, sdk_source, root)
     finally:
         os.close(lock)
@@ -232,7 +264,7 @@ def _create(stages, final, key, inputs, git, patch, sdk_source, root):
     finally:
         if os.path.lexists(partial):
             shutil.rmtree(partial)
-    verify(final, git, patch, sdk_source, root)
+    _selector(root).verify_shared_export(final, root, git, sdk_source, patch)
     return final, False
 
 
@@ -297,6 +329,7 @@ def _remove_unheld(stages, key, path, open_lock, *, retiring=None):
             os.rename(path, doomed)
             shutil.rmtree(doomed)
         if not os.path.lexists(stages / key):
+            (stages / f'.verified-{key}').unlink(missing_ok=True)
             os.unlink(lock_path)
         return size is not None, size or 0
     finally:
