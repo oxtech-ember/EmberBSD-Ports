@@ -113,11 +113,23 @@ MESON_CROSS.x86_64.longdouble_format=	'INTEL_EXTENDED_16_BYTES_LE'
 # LAPACK directories that pkg-config gave in the sysroot. Name the target
 # Python and the target prefix, which the installed numpy runs with.
 SUBST_CLASSES+=		crossconfig
-SUBST_STAGE.crossconfig=	post-install
 SUBST_MESSAGE.crossconfig=	Naming target paths in numpy/__config__.py.
 SUBST_FILES.crossconfig=	${DESTDIR}${PREFIX}/${PYSITELIB}/numpy/__config__.py
 SUBST_SED.crossconfig=		-e 's,${TOOL_PYTHONBIN},${PYTHONBIN},g'
 SUBST_SED.crossconfig+=		-e 's,${_CROSS_DESTDIR}/,/,g'
+# Meson also records the build-only path maps in each compiler argument list.
+# Drop those flags, including a trailing or single map, and retain other flags.
+SUBST_SED.crossconfig+=		-e 's|-f[[:alpha:]]*-prefix-map=[^,"]*, ||g'
+SUBST_SED.crossconfig+=		-e 's|, -f[[:alpha:]]*-prefix-map=[^,"]*"|"|g'
+SUBST_SED.crossconfig+=		-e 's|"-f[[:alpha:]]*-prefix-map=[^,"]*"|""|g'
+
+# The wheel installer has already compiled both copies of the original file.
+# Refresh only this module and record its path on the target.
+post-install: numpy-cross-config
+.PHONY: numpy-cross-config
+numpy-cross-config: subst-crossconfig
+	${RUN} ${TOOL_PYTHONBIN} -m compileall -q -f -o 0 -o 1 \
+	    -s ${DESTDIR:Q} -p / ${SUBST_FILES.crossconfig:Q}
 .endif
 
 # as of 2.5.1

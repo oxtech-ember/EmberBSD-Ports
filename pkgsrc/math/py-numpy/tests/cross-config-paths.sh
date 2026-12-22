@@ -30,10 +30,20 @@ esac
 [ "$buildpy" != "$targetpy" ] || { echo "$0: build and target Python are the same" >&2; exit 2; }
 cfg=$(v DESTDIR)$prefix/$(v PYSITELIB)/numpy/__config__.py
 mkdir -p "$(v WRKSRC)" "$(dirname "$cfg")"
-# The lines of the __config__.py that numpy 2.5.3 installs in a cross build.
+# Exercise the generated Python, compiler, and library metadata.
 cat > "$cfg" <<CFG
 CONFIG = _cleanup(
     {
+        "Compilers": {
+            "c": {
+                "args": r"-O2, -ffile-prefix-map=$tmp/obj=., -ffile-prefix-map=$sysroot=, -DNDEBUG",
+                "linker args": r"-Wl,-zrelro, -ffile-prefix-map=$toolbase=$toolbase",
+            },
+            "c++": {
+                "args": r"-fdebug-prefix-map=$tmp/obj=.",
+                "linker args": r"-fmacro-prefix-map=$sysroot=, -Wl,-znow",
+            },
+        },
         "Build Dependencies": {
             "blas": {
                 "include directory": r"$sysroot$prefix/include/netlib",
@@ -48,12 +58,29 @@ CONFIG = _cleanup(
     }
 )
 CFG
-if ! bm subst-crossconfig >"$tmp/log" 2>&1; then
-	echo "FAIL: the recipe has no cross substitution for numpy/__config__.py"
+# Reproduce both stale files from the wheel installer.
+"$buildpy" -m compileall -q -o 0 -o 1 "$cfg"
+if ! bm numpy-cross-config >"$tmp/log" 2>&1; then
+	echo "FAIL: the recipe could not update numpy/__config__.py"
 	exit 1
 fi
+# Compare the installed bytecode with a clean compilation for the target.
+"$buildpy" - "$cfg" "$prefix/$(v PYSITELIB)/numpy/__config__.py" <<'PYTEST'
+from importlib.util import cache_from_source
+import marshal
+from pathlib import Path
+import sys
+
+source, target = sys.argv[1:]
+for level in (0, 1):
+    cache = Path(cache_from_source(source, optimization=level or ""))
+    code = marshal.loads(cache.read_bytes()[16:])
+    expected = compile(Path(source).read_bytes(), target, "exec", optimize=level)
+    if code.co_filename != target or code != expected:
+        raise SystemExit(f"FAIL: stale or non-target bytecode in {cache.name}")
+PYTEST
 fail=0
-for ref in "$toolbase" "$sysroot"; do
+for ref in "$toolbase" "$sysroot" "$tmp/obj" "-prefix-map="; do
 	if grep -F -- "$ref" "$cfg" >/dev/null; then
 		echo "FAIL: __config__.py still names $ref:"
 		grep -F -- "$ref" "$cfg" | sed 's/^/  /'
@@ -64,5 +91,9 @@ grep -F "\"path\": r\"$targetpy\"," "$cfg" >/dev/null ||
 	{ echo "FAIL: __config__.py does not name the target Python $targetpy"; fail=1; }
 grep -F "\"include directory\": r\"$prefix/include/netlib\"," "$cfg" >/dev/null ||
 	{ echo "FAIL: __config__.py lost the target BLAS include directory"; fail=1; }
+for args in '-O2, -DNDEBUG' '-Wl,-zrelro' '-Wl,-znow' ''; do
+	grep -F "r\"$args\"," "$cfg" >/dev/null ||
+		{ echo "FAIL: incorrect compiler flags after substitution: $args"; fail=1; }
+done
 [ "$fail" = 0 ] || exit 1
 echo "PASS: cross numpy/__config__.py names $targetpy and $prefix"
