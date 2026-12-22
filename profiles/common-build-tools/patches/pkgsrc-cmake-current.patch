@@ -569,15 +569,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Apple-NAG-Fortran.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Apple-NVIDIA-CUDA.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Apple-PGI-C.cmake
-@@ -3446,6 +3556,7 @@
- share/cmake-${CMAKE_API}/Modules/Platform/Darwin.cmake
- share/cmake-${CMAKE_API}/Modules/Platform/DragonFly-Initialize.cmake
- share/cmake-${CMAKE_API}/Modules/Platform/DragonFly.cmake
-+share/cmake-${CMAKE_API}/Modules/Platform/EmberBSD-DarwinTools.cmake
- share/cmake-${CMAKE_API}/Modules/Platform/Emscripten-Clang-C.cmake
- share/cmake-${CMAKE_API}/Modules/Platform/Emscripten-Clang-CXX.cmake
- share/cmake-${CMAKE_API}/Modules/Platform/Emscripten-Clang.cmake
-@@ -3677,6 +3788,15 @@
+@@ -3677,6 +3787,15 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Linker/NetBSD-GNU-CXX.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linker/NetBSD-GNU-Fortran.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linker/NetBSD-GNU.cmake
@@ -593,7 +585,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Linker/OpenBSD-ASM.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linker/OpenBSD-C.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linker/OpenBSD-CXX.cmake
-@@ -3784,6 +3904,8 @@
+@@ -3784,6 +3903,8 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Linux-Clang-C.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linux-Clang-CUDA.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linux-Clang-CXX.cmake
@@ -602,7 +594,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Linux-Determine-CXX.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linux-Fujitsu-C.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Linux-Fujitsu-CXX.cmake
-@@ -3923,6 +4045,7 @@
+@@ -3923,6 +4044,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/UnixWare.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/WASI-Initialize.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/WASI.cmake
@@ -610,7 +602,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Apple-Swift.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Borland-C.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Borland-CXX.cmake
-@@ -3933,7 +4056,12 @@
+@@ -3933,7 +4055,12 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Clang-HIP.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Clang-OBJC.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Clang-OBJCXX.cmake
@@ -623,7 +615,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Determine-CXX.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Embarcadero-C.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-Embarcadero-CXX.cmake
-@@ -3963,6 +4091,7 @@
+@@ -3963,6 +4090,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-IntelLLVM-C.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-IntelLLVM-CXX.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-IntelLLVM-Fortran.cmake
@@ -631,7 +623,7 @@
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-IntelLLVM.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-LLVMFlang-Fortran.cmake
  share/cmake-${CMAKE_API}/Modules/Platform/Windows-MSVC-C.cmake
-@@ -4134,6 +4263,9 @@
+@@ -4134,6 +4262,9 @@
  share/cmake-${CMAKE_API}/Templates/MSBuild/nasm.props.in
  share/cmake-${CMAKE_API}/Templates/MSBuild/nasm.targets
  share/cmake-${CMAKE_API}/Templates/MSBuild/nasm.xml
@@ -641,7 +633,7 @@
  share/cmake-${CMAKE_API}/Templates/TestDriver.cxx.in
  share/cmake-${CMAKE_API}/Templates/Windows/ApplicationIcon.png
  share/cmake-${CMAKE_API}/Templates/Windows/Logo.png
-@@ -4144,6 +4276,7 @@
+@@ -4144,6 +4275,7 @@
  share/cmake-${CMAKE_API}/Templates/Windows/Windows_TemporaryKey.pfx
  share/doc/cmake-${CMAKE_API}/CONTRIBUTORS.rst
  share/doc/cmake-${CMAKE_API}/LICENSE.rst
