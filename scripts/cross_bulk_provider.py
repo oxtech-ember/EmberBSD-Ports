@@ -411,7 +411,7 @@ def save_fingerprint(memo, signature, fingerprint):
     write_local_record(memo, f'{fingerprint} {check}\n')
 
 
-def installed_interface(db, name, cache=None, *, role):
+def installed_interface(db, name, cache=None, *, role, retry=True):
     """The interface of the package NAME installed in the database DB.
 
     The installed files are under the parent of DB, the prefix that the
@@ -454,7 +454,11 @@ def installed_interface(db, name, cache=None, *, role):
             return [base, fingerprint]
     interface = package_interface(name, contents, build, open_file, read_link, scripts, role=role)
     if stamps != installed_stamps(prefix, contents):
-        raise ValueError('provider changed during input inspection')
+        # Parallel builds can update file stamps while we read a large tool.
+        # Start from the database again. Never cache the interrupted read.
+        if retry:
+            return installed_interface(db, name, cache, role=role, retry=False)
+        raise ValueError(name + ': provider changed during input inspection')
     if memo is not None:
         cache.mkdir(parents=True, exist_ok=True)
         save_fingerprint(memo, signature, interface[1])

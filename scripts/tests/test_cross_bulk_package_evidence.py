@@ -301,6 +301,20 @@ with tempfile.TemporaryDirectory() as folder:
         return provider_key(resolved.read_text(), prefix / 'no-target-db', db, cache=cache)
     with patch('cross_bulk_provider.package_records', side_effect=AssertionError('read a warm payload')):
         assert cached_tool() == initial
+    # A parallel installation can change a file stamp during a cold read.
+    # Discard the incomplete observation and require one stable pair.
+    slot.unlink()
+    with patch('cross_bulk_provider.installed_stamps', side_effect=[[1], [2], [2], [2]]) as stamps:
+        assert cached_tool() == initial and stamps.call_count == 4
+    slot.unlink()
+    with patch('cross_bulk_provider.installed_stamps', side_effect=[[1], [2], [3], [4]]):
+        try:
+            cached_tool()
+        except ValueError as error:
+            assert 'provider changed' in str(error)
+        else:
+            raise AssertionError('accepted an unstable provider')
+    assert not slot.exists()
     slot.write_bytes(b'truncated')
     assert cached_tool() == initial
     assert slot.read_bytes() != b'truncated'

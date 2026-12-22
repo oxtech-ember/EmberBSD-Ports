@@ -2,6 +2,10 @@
 
 ## Reuse key
 
+If a provider file changes during inspection, Ports discards that read and
+checks the provider again from the package database. A second change prevents
+reuse. A stable cache hit does not read the payload again.
+
 Local archives and the signed catalog use the same key. Ports checks local storage first.
 On a miss, Ports asks the SDK to authenticate the signed snapshot and fetch the matching archive.
 The final report shows why each source build missed the local and S3 caches.
