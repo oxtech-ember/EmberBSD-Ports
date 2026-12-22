@@ -37,6 +37,11 @@ CHECK_PORTABILITY_SKIP=	win/configure
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # The embedded script archive and host helper must use native tools.
 TOOL_DEPENDS+=		tcl>=${TCL_VERSION}:../../lang/tcl
+.  if ${OPSYS} == "NetBSD"
+# Autoconf can select -std=gnu23. The shared NetBSD 11 ABI predates
+# the C23 strtoll entry point in the 11.2 headers.
+CONFIGURE_ENV+=		ac_cv_prog_cc_c23=no
+.  endif
 CONFIGURE_ENV+=		CC_FOR_BUILD=${NATIVE_CC:Q}
 CONFIGURE_ENV+=		ac_cv_path_tclsh=${TOOLBASE}/bin/tclsh
 CONFIGURE_ENV+=		EMBERBSD_TCL_SYSTEM_NAME=${OPSYS:Q}
@@ -75,7 +80,9 @@ post-install:
 .if ${OPSYS} == "NetBSD" && (!empty(PKGSRC_COMPILER:Mclang) || \
     (${MACHINE_ARCH} == "aarch64" && !empty(PKG_OPTIONS:Mbidi)))
 .  if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	2	# Reissue the occupied AArch64 name.
+PKGREVISION=	3
+.  elif ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	2
 .  else
 PKGREVISION=	1
 .  endif
