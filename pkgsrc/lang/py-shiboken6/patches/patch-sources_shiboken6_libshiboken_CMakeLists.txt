@@ -1,0 +1,15 @@
+$NetBSD$
+
+Skip the second library and CMake exports for pip wheels in system packages.
+
+--- sources/shiboken6/libshiboken/CMakeLists.txt.orig
++++ sources/shiboken6/libshiboken/CMakeLists.txt
+@@ -257,7 +257,7 @@
+         DESTINATION ${LIB_INSTALL_DIR}/cmake/Shiboken6)
+
+ # wheel specific installation
+-if(NOT is_pyside6_superproject_build)
++if(NOT is_pyside6_superproject_build AND NOT QFP_SKIP_WHEEL_INSTALL)
+
+     set_target_properties(libshiboken PROPERTIES
+         VERSION ${libshiboken_SOVERSION})

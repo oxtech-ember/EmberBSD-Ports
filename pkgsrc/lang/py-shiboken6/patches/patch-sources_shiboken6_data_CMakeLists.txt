@@ -1,0 +1,15 @@
+$NetBSD$
+
+Skip the second library and CMake exports for pip wheels in system packages.
+
+--- sources/shiboken6/data/CMakeLists.txt.orig
++++ sources/shiboken6/data/CMakeLists.txt
+@@ -72,7 +72,7 @@
+     FILE_TYPE "TEXT"
+     INSTALL_PATH "${LIB_INSTALL_DIR}/cmake/Shiboken6"
+ )
+-if(NOT is_pyside6_superproject_build)
++if(NOT is_pyside6_superproject_build AND NOT QFP_SKIP_WHEEL_INSTALL)
+     qfp_sbom_add_files(Shiboken6PackageConfigFiles
+         FILES ${shiboken6_export_files}
+         FILE_TYPE "TEXT"

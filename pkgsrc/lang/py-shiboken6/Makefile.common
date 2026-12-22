@@ -1,0 +1,33 @@
+# $NetBSD$
+# Use one source archive for the generator, runtime, and Qt bindings.
+
+PYSIDE_VERSION=		6.12.1
+DISTNAME=		pyside-setup-everywhere-src-${PYSIDE_VERSION}
+EXTRACT_SUFX=		.tar.xz
+MASTER_SITES=		https://qt.mirror.constant.com/official_releases/QtForPython/pyside6/PySide6-${PYSIDE_VERSION}-src/ \
+			https://ftp.fau.de/qtproject/official_releases/QtForPython/pyside6/PySide6-${PYSIDE_VERSION}-src/
+
+MAINTAINER=		pkgsrc-users@NetBSD.org
+HOMEPAGE=		https://wiki.qt.io/Qt_for_Python
+LICENSE=		gnu-lgpl-v3 OR gnu-gpl-v3
+
+USE_LANGUAGES=		c c++
+USE_CXX_FEATURES=	c++17
+USE_TOOLS+=		pkg-config
+PYTHON_VERSIONS_ACCEPTED=	315
+
+.include "../../mk/bsd.prefs.mk"
+.include "../../lang/python/pyversion.mk"
+PLIST_SUBST+=		PYSITELIB=${PYSITELIB}
+
+CMAKE_CONFIGURE_ARGS+=	-DPython_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
+CMAKE_CONFIGURE_ARGS+=	-DQFP_PYTHON_HOST_PATH:FILEPATH=${TOOL_PYTHONBIN}
+CMAKE_CONFIGURE_ARGS+=	-DUSE_PYTHON_VERSION=${PYVERSSUFFIX}
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTS=OFF
+
+.if !empty(EMBERBSD_SDK_SOURCE)
+.include "../../mk/configure/ember-cmake-generator.mk"
+.endif
+
+DISTINFO_FILE=		${.CURDIR}/../../lang/py-shiboken6/distinfo
+PATCHDIR=		${.CURDIR}/../../lang/py-shiboken6/patches

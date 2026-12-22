@@ -1,0 +1,12 @@
+$NetBSD$
+
+BLAKE2s (pyside-setup-everywhere-src-6.12.1.tar.xz) = 912a7621c9cd38dbfb11c0da3cb4f3e84fe1ddbdfa9b15b0cbe136c51465523c
+SHA512 (pyside-setup-everywhere-src-6.12.1.tar.xz) = 028c76017e1fcb34959259867005fc6e266a1d8c2b7c0337058a62c9e36da1a235c3aca604dceedf12b0e7f198f02b737abc4031f26139d7c963d0d1f6dc9383
+Size (pyside-setup-everywhere-src-6.12.1.tar.xz) = 18260624 bytes
+SHA1 (patch-sources_shiboken6__generator_ApiExtractor_clangparser_compilersupport.cpp) = 571eb3ef3eeaf3e01c78ce19b92c2659e73dee96
+SHA1 (patch-sources_shiboken6_cmake_ShibokenHelpers.cmake) = 7d773b3741c4ed4d9f2516508fbe9071b09c96c1
+SHA1 (patch-sources_shiboken6_data_CMakeLists.txt) = 872e4b7bda6ec5dd53c7ae04a4796a496a5c2a14
+SHA1 (patch-sources_shiboken6_data_shiboken6.pc.in) = 50c6c87af17bcc388f72f1c9c1c19e4b4cf2bf8b
+SHA1 (patch-sources_shiboken6_libshiboken_CMakeLists.txt) = d2c19c34d106bf1a7ba54d5357ebef30537cffa2
+SHA1 (patch-sources_shiboken6_libshiboken_helper.cpp) = 8489115f03597f73d260b94923f32bef79beddac
+SHA1 (patch-sources_shiboken6_libshiboken_sbkcontainer.h) = 82ec4ddbb8e086a76a42e5d52067c25c659e073e

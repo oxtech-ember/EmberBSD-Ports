@@ -1,0 +1,3 @@
+Shiboken6 provides the Python runtime support library and module used by
+bindings generated with Qt for Python. This package is built for the target
+Python and links to the target Qt 6 Core library.

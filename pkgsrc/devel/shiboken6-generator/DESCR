@@ -1,0 +1,3 @@
+Shiboken6 Generator parses C++ APIs and generates Python bindings with Qt
+for Python. This package contains the native build-host generator and its
+Python support files. Target packages use it to generate target bindings.
