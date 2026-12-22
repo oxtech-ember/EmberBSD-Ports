@@ -34,6 +34,13 @@ CHECK_PORTABILITY_SKIP+=	Makefile
 PKGCONFIG_OVERRIDE=	src/build-scripts/OpenImageIO.pc.in
 
 .include "../../mk/bsd.prefs.mk"
+
+# Upstream defaults to SSE4.2. The amd64 ABI guarantees only SSE2.
+.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=		1
+CMAKE_CONFIGURE_ARGS+=	-DUSE_SIMD:STRING=sse2
+.endif
+
 .if !empty(EMBERBSD_SDK_SOURCE)
 .include "../../mk/configure/ember-cmake-generator.mk"
 .endif
