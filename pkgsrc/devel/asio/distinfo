@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (asio-1.40.0.tar.gz) = 25cea2b72efc7aba6fc7c12b8fd79ebb54784edc6c45d41416b27d1a224ff042
+SHA512 (asio-1.40.0.tar.gz) = dcfe82565f01e8f1c188f19b34beac3a85c60f197aaa225d6eabe6e4698d91756e03fc85eb2965ac2eee8d5144ca9d411d958d878da9623317743256b7e7409e
+Size (asio-1.40.0.tar.gz) = 3143589 bytes

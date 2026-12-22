@@ -4,6 +4,7 @@ devel/gdb
 net/wpa_supplicant
 devel/gyp
 devel/flatbuffers
+devel/asio
 devel/automake
 devel/patch
 devel/pystring
