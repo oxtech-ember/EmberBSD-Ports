@@ -58,6 +58,10 @@ def main():
                 # This query evaluates package metadata on Darwin; ldd is not
                 # executed, but the NetBSD tool profile requires an existing path.
                 matrix.append('LDD=' + str(args.shell))
+            dependencies = value(*matrix, '-V', '${DEPENDS}').split()
+            needs_zlib = any(dep.endswith(':../../devel/zlib') for dep in dependencies)
+            if needs_zlib != (arch == 'x86_64'):
+                failures.append(f'{platform}: incorrect native zlib dependency')
             selected = value(*matrix,
                              '-V', '${PKGVERSION_NOREV}', '-V', '${RUST_ARCH}',
                              '-V', '${DIST_SUBDIR}', '-V', '${DISTFILES}').splitlines()
@@ -158,12 +162,15 @@ def main():
                 'rust-docs/share/doc/rust/html/index.html': 'html docs\n',
                 'rust-docs-json-preview/share/doc/rust/json/index.json': '{}\n',
             }
+            # The upstream tarball has a top-level distribution directory.
+            # Some tar implementations strip a leading "./" before matching.
+            distribution = 'rust-' + version + '-x86_64-unknown-netbsd'
             for relative, contents in fixture_files.items():
-                path = archive_root / relative
+                path = archive_root / distribution / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(contents)
             subprocess.run([str(args.tar), '-czf', str(archive), '-C',
-                            str(archive_root), '.'], check=True)
+                            str(archive_root), distribution], check=True)
             for mode in ('default', 'doc'):
                 options = [] if mode == 'default' else ['PKG_OPTIONS.rust-bin=doc']
                 flags = value(*options, '-V', '${EXTRACT_OPTS}').split()
@@ -178,6 +185,7 @@ def main():
                 else:
                     command.extend(elements)
                 subprocess.run(command, check=True)
+                destination = destination / distribution
                 required = [destination / 'rustc/bin/rustc']
                 if mode == 'doc':
                     required.extend((destination / 'rust-docs/share/doc/rust/html/index.html',

@@ -58,6 +58,13 @@ INSTALLATION_DIRS=	bin ${PKGMANDIR} share/doc/cargo/bash_completion.d
 .include "../../mk/bsd.prefs.mk"
 .include "options.mk"
 
+# The native package records libz.so.1 under LOCALBASE. The base copy
+# cannot satisfy that path on a clean installation.
+.if ${MACHINE_PLATFORM:MNetBSD-*-x86_64} && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
+PKGREVISION=	1
+DEPENDS+=	zlib-[0-9]*:../../devel/zlib
+.endif
+
 # Do not extract the large documentation components when the doc option is
 # disabled. Keep the normal complete extraction when the option is enabled.
 .if empty(PKG_OPTIONS:Mdoc)
@@ -272,7 +279,7 @@ FORCE_RPATH=		--force-rpath
 .  endif
 
 # The upstream LLVM tools need the GNU C++ runtime of a NetBSD base system. The
-# EmberBSD trunk base has libc++ and no GCC_3.4 in libgcc_s, so take both
+# EmberBSD base has libc++ and no GCC_3.4 in libgcc_s, so take both
 # libraries from a package.
 .  if (${MACHINE_PLATFORM:MNetBSD-*-x86_64} || ${MACHINE_PLATFORM:MNetBSD-*-aarch64}) && \
       !exists(${_CROSS_DESTDIR}/usr/lib/libstdc++.so.9)
