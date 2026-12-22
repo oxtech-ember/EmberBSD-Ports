@@ -43,15 +43,6 @@
 +BLAKE2s (kapptemplate-26.08.3.tar.xz) = 5b0b0854246e66b3af27935ec21abbdd0c71a6c6b301a12cb135b60bb199c396
 +SHA512 (kapptemplate-26.08.3.tar.xz) = c90cc185866418c4c87a2f89709aab202eb4e1a6e2ee50cdeea335cba74217694455894386f9d7c88bc6cea84272d23964dbcb53ce2584ae04c43f0e5a245fd5
 +Size (kapptemplate-26.08.3.tar.xz) = 482188 bytes
---- a/devel/kcachegrind/distinfo
-+++ b/devel/kcachegrind/distinfo
-@@ -3,3 +3,3 @@
--BLAKE2s (kcachegrind-26.08.0.tar.xz) = 362454de7d1913d878fdacdf4a8445c074a6ce005a02715279037507a9390fa2
--SHA512 (kcachegrind-26.08.0.tar.xz) = c0d86678852ec2897e8196b5679a6a059a35dc0119859ba416644aee76df175ac393f15922a9d01d7d9f687f65629203a503c7d9461daed772bd1b1742b36f38
--Size (kcachegrind-26.08.0.tar.xz) = 1004608 bytes
-+BLAKE2s (kcachegrind-26.08.3.tar.xz) = 123bfde3cbcc5d80868196fc3f3668885ce5067bf7ced1379f150872336b5873
-+SHA512 (kcachegrind-26.08.3.tar.xz) = 21859de15a72e428138024ccfbe79efd5d81710647383e1218696e6c4f236192a981e59d4cd0bd1b9c7433d669dcb3ddb40010531b2040190d7c5e8567a50bed
-+Size (kcachegrind-26.08.3.tar.xz) = 1021796 bytes
 --- a/devel/kde-dev-scripts/distinfo
 +++ b/devel/kde-dev-scripts/distinfo
 @@ -3,3 +3,3 @@

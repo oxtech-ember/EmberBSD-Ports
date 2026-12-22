@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (kcachegrind-26.12.0.tar.xz) = c5b2be73b6c7fd8cbffa47fd93040c9751d471e925aca17d2e8607549b8d16f0
+SHA512 (kcachegrind-26.12.0.tar.xz) = 8f984bc2244da91ff452d128cc3276120459354ec066f9f3137197ea75cc9040b8de85b1eb6e0ab06063f9979721bd5c477ec4cad4ad1d4cb79a36eee9f72d3f
+Size (kcachegrind-26.12.0.tar.xz) = 1039800 bytes
+SHA1 (patch-converters_pprof2calltree) = bb2b47c82da3d74df633342cc6cd1fae8844018e

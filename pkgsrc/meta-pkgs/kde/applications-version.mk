@@ -2,7 +2,7 @@
 .include "../../mk/bsd.prefs.mk"
 
 # Recipes qualified together in the EmberBSD desktop profile.
-_EMBERBSD_KAPPS_2612_RECIPES= archivers/ark devel/kio-extras editors/kate \
+_EMBERBSD_KAPPS_2612_RECIPES= archivers/ark devel/kcachegrind devel/kio-extras editors/kate \
     graphics/kdegraphics-mobipocket graphics/libkexiv2 multimedia/dragon \
     net/kdeconnect-kde sysutils/baloo-widgets sysutils/dolphin x11/konsole
 .if !empty(_EMBERBSD_KAPPS_2612_RECIPES:M${PKGPATH})

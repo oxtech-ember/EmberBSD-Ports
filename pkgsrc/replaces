@@ -202,6 +202,7 @@ devel/kf6-kservice
 devel/kf6-ktexteditor
 devel/kf6-purpose
 devel/kf6-threadweaver
+devel/kcachegrind
 devel/kio-extras
 devel/libinotify
 devel/plasma-wayland-protocols

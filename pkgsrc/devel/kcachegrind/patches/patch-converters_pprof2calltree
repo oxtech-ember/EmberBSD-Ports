@@ -1,0 +1,269 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted).
+Use PHP CLI getopt and valid array keys. Emit Callgrind costs and calls.
+
+--- converters/pprof2calltree.orig
++++ converters/pprof2calltree
+@@ -1,4 +1,5 @@
+ #!/usr/bin/env php
++<?php
+ # Redistribution and use in source and binary forms, with or without
+ # modification, are permitted provided that the following conditions are met:
+ #
+@@ -44,55 +45,48 @@
+ #    through this script as follows:
+ #    > pprof2calltree -f pprof.12345.1 
+ #    This creates a new file cachegrind.out.12345.1
+-# 4) View your trace with pprof2calltree cachegrind.out.12345.1
++# 4) View your trace with kcachegrind cachegrind.out.12345.1
+ 
+-<?php
+ 
+-require "Console/Getopt.php";
+-
+-$con = new Console_Getopt;
+-$args = $con->readPHPArgv();
+-array_shift($args);
+-$shortoptions = 'f:';
+-$retval = $con->getopt( $args, $shortoptions);
+-if(is_object($retval)) {
+-	usage();
+-}
+-foreach ($retval[0] as $kv_array) {
+-    $opt[$kv_array[0]] = $kv_array[1];
+-}
+-if(!$opt['f']) {
+-	usage();
+-}
+-if(!file_exists($opt['f'])) {
+-	print "Trace file ${opt['f']} does not exist\n";
+-	exit;
+-}
+-$IN = fopen($opt['f'], "r");
+-if(!$IN) {
+-	print "Trace file ${opt['f']} could not be opened\n";
+-	exit;
++function fail($message)
++{
++    fwrite(STDERR, "$message\n");
++    exit(1);
+ }
+ 
+-$path_parts = pathinfo($opt['f']);
+-$outfile = "cachegrind.out.".$path_parts['basename'];
+-$OUT = fopen($outfile, "w");
+-if(!$OUT) {
+-	print "Destination file $outfile could not be opened.\n";
+-	exit;
++$usage = "Usage: pprof2calltree -f <tracefile>\n";
++$opt = getopt("f:h", ["help"], $end);
++if (isset($opt['help']) || isset($opt['h'])) {
++    echo $usage;
++    exit(0);
+ }
+-
++if ($end !== $argc || !is_string($opt['f'] ?? null) || $opt['f'] === '') {
++    fail(trim($usage));
++}
++$file = $opt['f'];
++if (!is_file($file) || !is_readable($file)) {
++    fail("Cannot read trace file $file");
++}
++$IN = fopen($file, "r");
++if (!$IN) {
++    fail("Cannot open trace file $file");
++}
++$outfile = "cachegrind.out." . basename($file);
++$total_cost = 0;
+ while(($line = fgets($IN)) !== false) {
+ 	$line = rtrim($line);
+ 	if($line == "END_HEADER") {
+ 		break;
+ 	}
+ }
++if ($line !== 'END_HEADER') {
++    fail("Missing APD header");
++}
+ $tree = array();
+ $callstack = array();
+ while(($line = fgets($IN)) !== false) {
+ 	$line = rtrim($line);
+-	$args = explode(" ", $line);
++	$args = preg_split('/\\s+/', $line);
+ 	if($args[0] == '!') {
+ 		$file_lookup[$args[1]] = $args[2];
+ 	}
+@@ -101,45 +95,40 @@
+ 		$function_type[$args[1]] = ($args[3] == 2)?"USER":"INTERNAL";
+ 	}
+ 	else if($args[0] == '+') {
+-		$val = array(function_id => $args[1], 
+-		             file_id => $args[2],
+-					 line => $args[3], 
+-					 cost => 0);
++		$val = [
++            'function_id' => $args[1], 'file_id' => $args[2],
++            'line' => $args[3], 'cost' => 0, 'cost_per_line' => [],
++        ];
+ 		array_push($callstack, $val);
+ 	}
+ 	else if($args[0] == '-') {
+-		// retrieve $called to discard
+-		$called = array_pop($callstack);
+-		// retrieve $caller for reference
+-		$caller = array_pop($callstack);
+-		$called_id = $called['function_id'];
+-		
+-		// Set meta data if not already set'
+-		if(!array_key_exists($called_id, $tree)) {
+-			$tree[$called_id] = $called;
+-			// initialize these to 0
+-			$tree[$called_id]['cost_per_line'] = array();
+-		}
+-		if($caller !== null) {
+-			$caller['child_calls']++;
+-			$caller_id = $caller['function_id'];
+-			if(!array_key_exists($caller_id, $tree)) {
+-				$tree[$caller_id] = $caller;
+-			}
+-			$caller['cost'] += $called['cost'];
+-			$tree[$caller_id]['called_funcs'][$tree[$caller_id]['call_counter']++][$called_id][$called['file_id']][$called['line']] += $called['cost'];
+-			array_push($callstack, $caller);
+-		}
+-		if(is_array($called['cost_per_line'])) {
+-			foreach($called[cost_per_line] as $file => $lines) {
+-				foreach($lines as $line => $cost) {
+-					$tree[$called_id]['cost_per_line'][$file][$line] += $cost;
+-				}
+-			}
+-		}
+-	}
++        if (!$callstack) {
++            fail("Unexpected APD return");
++        }
++        $called = array_pop($callstack);
++        $id = $called['function_id'];
++        $tree[$id] ??= ['file' => $called['file_id'], 'lines' => [], 'calls' => []];
++        foreach ($called['cost_per_line'] as $file => $lines) {
++            foreach ($lines as $line => $cost) {
++                $tree[$id]['lines'][$file][$line] =
++                    ($tree[$id]['lines'][$file][$line] ?? 0) + $cost;
++            }
++        }
++        if ($callstack) {
++            $parent = array_key_last($callstack);
++            $caller = $callstack[$parent]['function_id'];
++            $callstack[$parent]['cost'] += $called['cost'];
++            $tree[$caller] ??= ['file' => $callstack[$parent]['file_id'],
++                                 'lines' => [], 'calls' => []];
++            $tree[$caller]['calls'][] = [$id, $called['file_id'],
++                                          $called['line'], $called['cost']];
++        }
++    }
+ 	else if($args[0] == '@') {
+-		$called = array_pop($callstack);
++        if (!$callstack || !in_array(count($args), [4, 6], true)) {
++            fail("Invalid APD timing record");
++        }
++        $called = array_pop($callstack);
+ 		switch(count($args)) {
+ 			// support new and old-style pprof data
+ 			case 6:
+@@ -154,65 +143,43 @@
+ 				break;
+ 				
+ 		}
+-		$called['cost_per_line'][$file][$line] += $real_tm;
++        if (!is_numeric($real_tm)) {
++            fail("Invalid APD time");
++        }
++        $called['cost_per_line'][$file][$line] =
++            ($called['cost_per_line'][$file][$line] ?? 0) + $real_tm;
+ 		$called['cost'] += $real_tm;
+ 		$total_cost += $real_tm;
+ 		array_push($callstack, $called);
+ 	}
+ }
+ 
+-ob_start();
+-print "events: Tick\n";
+-print "summary: $total_cost\n";
+-printf("cmd: %s\n", $file_lookup[1]);
+-print "\n";
++fclose($IN);
++if (!$tree || $callstack || !isset($file_lookup[1])) {
++    fail("Incomplete APD trace");
++}
+ 
+-foreach($tree as $caller => $data) {
+-	$filename = $file_lookup[$data['file_id']]?$file_lookup[$data['file_id']]:"???";
+-	printf("ob=%s\n", $function_type[$caller]);
+-	printf("fl=%s\n", $filename);
+-	printf("fn=%s\n", $function_lookup[$caller]);
+-	if(is_array($data['cost_per_line'])) {
+-		foreach($data['cost_per_line'] as $file => $lines) {
+-			foreach($lines as $line => $cost) {
+-				print "$line $cost\n";
+-			}
+-		}
+-	}
+-	else if ($data['cost']) {
+-		printf("COST %s %s\n", $items['line'], $items['cost']);
+-	}
+-	else {
+-		print_r($items);
+-	}
+-	if(is_array($data['called_funcs'])) {
+-		foreach($data['called_funcs'] as $counter => $items) {
+-			foreach($items as $called_id => $costs) {
+-				if(is_array($costs)) {
+-					printf("cfn=%s\n", $function_lookup[$called_id]);
+-					foreach($costs as $file => $lines) {
+-						printf("cfi=%s\ncalls=1\n", $file_lookup[$file]);
+-						foreach($lines as $line => $cost) {
+-							print "$line $cost\n";
+-						}
+-					}
+-				}
+-			}
+-		}
+-	}
+-	print "\n";
++$buffer = "events: Tick\nsummary: $total_cost\ncmd: {$file_lookup[1]}\n\n";
++foreach ($tree as $caller => $data) {
++    $filename = $file_lookup[$data['file']] ?? '???';
++    $name = $function_lookup[$caller] ?? '???';
++    $type = $function_type[$caller] ?? '???';
++    $buffer .= "ob=$type\nfl=$filename\nfn=$name\n";
++    foreach ($data['lines'] as $file => $lines) {
++        $buffer .= "fi=" . ($file_lookup[$file] ?? $filename) . "\n";
++        foreach ($lines as $line => $cost) {
++            $buffer .= "$line $cost\n";
++        }
++    }
++    foreach ($data['calls'] as [$id, $file, $line, $cost]) {
++        $callee = $function_lookup[$id] ?? '???';
++        $dest = $file_lookup[$file] ?? '???';
++        $buffer .= "cfl=$dest\ncfn=$callee\ncalls=1 0\n$line $cost\n";
++    }
++    $buffer .= "\n";
+ }
+-print "\ntotals=$total_cost\n";
+-$buffer = ob_get_clean();
+-print "Writing kcachegrind compatible output to $outfile\n";
+-fwrite($OUT, $buffer);
+-
+-function usage()
+-{
+-	print <<<EOD
+-pprof2calltree -f <tracefile>
+-
+-EOD;
+-	exit(1);
++$buffer .= "totals: $total_cost\n";
++if (file_put_contents($outfile, $buffer) !== strlen($buffer)) {
++    fail("Cannot write $outfile");
+ }
+-?>
++echo "Wrote $outfile\n";
