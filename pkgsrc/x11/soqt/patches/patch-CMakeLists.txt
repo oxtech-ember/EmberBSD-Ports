@@ -1,0 +1,15 @@
+$NetBSD$
+
+Require Qt 6 when the package selects it. Do not fall back to Qt 4.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -135,7 +135,7 @@
+ set(SO${GUI}_PKG_DEPS "Coin")
+ 
+ if(SO${GUI}_USE_QT6)
+-  find_package(Qt6 COMPONENTS Core Gui OpenGL Widgets QUIET)
++  find_package(Qt6 COMPONENTS Core Gui OpenGL Widgets REQUIRED)
+ endif()
+ 
+ if(NOT Qt6_FOUND AND SO${GUI}_USE_QT5)

@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the X11 include directories for the build only. The installed target
+must not expose the temporary buildlink prefix to its consumers.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -157,7 +157,7 @@
+     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+   PUBLIC
+-    ${SOQT_X11_INCLUDE_DIRECTORIES}
++    "$<BUILD_INTERFACE:${SOQT_X11_INCLUDE_DIRECTORIES}>"
+ )
+ if(NOT SO${GUI}_BUILD_MAC_FRAMEWORK)
+   target_include_directories(${PROJECT_NAME} INTERFACE $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)

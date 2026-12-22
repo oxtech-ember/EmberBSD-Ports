@@ -1,0 +1,2 @@
+SoQt integrates the Coin scene graph library with Qt. It provides
+viewer widgets, event handling and an OpenGL rendering area.
