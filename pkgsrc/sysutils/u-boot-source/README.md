@@ -270,7 +270,7 @@ and `HOST_PREFIX` set to those directories:
 ```sh
 for check in test-sha256.py test-spl-strings.py test-fit-flow.py \
     test-fit-read.py test-fit-hash.py test-psram-layout.py test-reserve.py test-s31-mpll.py test-s31-uart-idle.py \
-    test-mips-endian.py test-prof-align.py test-env-awk.py \
+    test-mips-endian.py test-prof-align.py test-env-awk.py test-lto-tools.py \
     test-spl-nor-bounds.py test-s31-nor-map.py test-s31-nor-capacity.py \
     test-s31-nor-order.py \
     test-s31-mosaico-splash.py test-s31-boot-display.py \
@@ -289,6 +289,11 @@ against simulated MMIO. It checks that an empty FIFO with a busy transmitter
 delays FIFO reset until the transmitter becomes idle. The previous init code
 fails this case; the corrected code passes with ASan and UBSan. The fixture
 does not measure baud accuracy or physical transfer reliability.
+
+`test-lto-tools.py` counts compiler starts while the native GNU make evaluates
+the LTO block of the U-Boot Makefile. GNU make 4.4 exports variables to
+`$(shell)` commands, so a deferred `AR` or `NM` starts the compiler again for
+each of them. The count must not grow with the number of shell commands.
 
 `test-env-awk.py` also needs native `nawk`. The FIT tests construct small
 synthetic host fixtures; they do not create a board firmware image. The FIT

@@ -11,6 +11,17 @@ $NetBSD$
  CLANG_FLAGS	+= --prefix=$(GCC_TOOLCHAIN_DIR)$(notdir $(CROSS_COMPILE:%-=%))-
  GCC_TOOLCHAIN	:= $(realpath $(GCC_TOOLCHAIN_DIR)/..)
  endif
+@@ -960,8 +960,8 @@
+ 		LTO_CFLAGS		+= -DLTO_ENABLE -flto
+ 		LTO_FINAL_LDFLAGS	+= -flto
+ 
+-		AR			= $(shell $(CC) -print-prog-name=llvm-ar)
+-		NM			= $(shell $(CC) -print-prog-name=llvm-nm)
++		AR			:= $(shell $(CC) -print-prog-name=llvm-ar)
++		NM			:= $(shell $(CC) -print-prog-name=llvm-nm)
+ 	else
+ 		NPROC			:= $(shell nproc 2>/dev/null || echo 1)
+ 		LTO_CFLAGS		+= -DLTO_ENABLE -flto=$(NPROC)
 @@ -1682,2 +1682,2 @@
  quiet_cmd_binman = BINMAN  $@
 -cmd_binman = $(srctree)/tools/binman/binman $(if $(BINMAN_DEBUG),-D) \

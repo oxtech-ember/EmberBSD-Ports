@@ -3,7 +3,7 @@ $NetBSD$
 BLAKE2s (u-boot/u-boot-2026.10.tar.gz) = 3bbc1120a0f348cdcf290262daa85817ff631eaea70a06f30d0da6b06d21f107
 SHA512 (u-boot/u-boot-2026.10.tar.gz) = e38fee5568f14332c37a7ca03d3e69367bcc342ec09421a2b6d971a98d62b7ec522602ecd5df4c9ffb5d900672861259a6c6902294d7fd89f45afc268dc68e10
 Size (u-boot/u-boot-2026.10.tar.gz) = 46699547 bytes
-SHA1 (patch-Makefile) = 315bb55293a5489b6abc50e0d636f77bcb8c63ed
+SHA1 (patch-Makefile) = f6857023142038419caaba06d7e28c4b19a6f7db
 SHA1 (patch-arch_riscv_Kconfig) = 299e6c5323d14047e8b9a73283b58f17f7c7a77f
 SHA1 (patch-arch_riscv_dts_Makefile) = ff485db20afd0717e172336ac19ba50899b0f495
 SHA1 (patch-arch_riscv_lib_bootm.c) = 604d8d7076c7fbe5cfd055999b5766b7714036b0
