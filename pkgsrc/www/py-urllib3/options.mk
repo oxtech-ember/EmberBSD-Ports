@@ -12,5 +12,10 @@ DEPENDS+=	${PYPKGPREFIX}-brotlicffi>=0.8.0:../../archivers/py-brotlicffi
 .endif
 
 .if !empty(PKG_OPTIONS:Mzstd)
-DEPENDS+=	${PYPKGPREFIX}-zstandard>=0.18.0:../../archivers/py-zstandard
+# urllib3 uses compression.zstd from Python 3.14 onwards.
+PKGREVISION=	1
+.include "../../lang/python/pyversion.mk"
+.  if ${PYTHON_VERSION} < 314
+DEPENDS+=	${PYPKGPREFIX}-backports.zstd>=1.0.0:../../archivers/py-backports.zstd
+.  endif
 .endif
