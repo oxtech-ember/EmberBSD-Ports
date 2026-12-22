@@ -1,0 +1,19 @@
+--- a/math/lapack/Makefile.common
++++ b/math/lapack/Makefile.common
+@@ -44,4 +44,16 @@
+ .endif
+
++# Flang embeds the absolute input file name in Fortran I/O calls.
++# Mark the two XERBLA handlers before CMake creates their ILP64 copies.
++.if !empty(EMBERBSD_SDK_SOURCE) && !empty(LAPACK_COMPONENT:Ncblas*:Nlapacke*)
++post-patch:
++.for src in BLAS/SRC/xerbla.f SRC/xerbla.f
++	${RUN}cd ${WRKSRC:Q} && \
++	    { ${PRINTF} '%s\n' '#line 1 "/usr/src/${DISTNAME}/${src}"'; \
++	      ${CAT} ${src:Q}; } > ${src:Q}.new && \
++	    ${MV} ${src:Q}.new ${src:Q}
++.endfor
++.endif
++
+ # Note: We patch the build to install both static and
+ # shared libraries.
