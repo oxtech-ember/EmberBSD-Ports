@@ -160,6 +160,10 @@ pre-configure:
 	cd ${WRKSRC} && autoconf -I ${WRKSRC} -f
 
 .include "../../databases/lmdb/buildlink3.mk"
+# Darwin links kadmind and krb5kdc directly to libverto's event backend.
+.if ${OPSYS} == "Darwin"
+.include "../../devel/libevent/buildlink3.mk"
+.endif
 .include "../../devel/libverto/buildlink3.mk"
 .include "../../security/openssl/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
