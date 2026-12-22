@@ -43,6 +43,13 @@ PKG_FAIL_REASON+=	"EMBERBSD_FLANG is Flang ${_EMBER_FLANG_VERSION}, not LLVM ${L
 
 .endif # Build and mixed goals retain the Flang checks.
 
+.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64" && \
+    ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${EMBERBSD_CROSS_COMPILER_FAMILY:U} == "clang"
+# Flang's float128.h disables __float128 in C++ with libc++. Give the C
+# adapters the same feature set so they only call available reductions.
+CFLAGS+=	-U__FLOAT128__ -U__SIZEOF_FLOAT128__
+.endif
+
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 CMAKE_CONFIGURE_ARGS+=	-DLLVM_ENABLE_RUNTIMES=flang-rt
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_Fortran_COMPILER=${EMBERBSD_FLANG}
