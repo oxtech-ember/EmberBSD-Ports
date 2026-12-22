@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (orocos-kdl/orocos_kinematics_dynamics-1.5.4.tar.gz) = 6d8cf04ebadd5eed6b7931382a2b856f355d8a21c55a67e6c6da073d631e93d5
+SHA512 (orocos-kdl/orocos_kinematics_dynamics-1.5.4.tar.gz) = 3718a5abc691bdf784515bc79afac6b53b7d2f0a00f297169efd25d316d9add66cbf2662964fa626d833fac09d42b36497f71acf251e15eb8efaeab5c1edaab2
+Size (orocos-kdl/orocos_kinematics_dynamics-1.5.4.tar.gz) = 267595 bytes
+SHA1 (patch-orocos_kdl.pc.in) = aa6696e2d1631cf940092916c05920ff7c8eae58

@@ -1,0 +1,9 @@
+$NetBSD$
+
+Use a relocatable Eigen include path in the installed pkg-config metadata.
+
+--- orocos_kdl.pc.in.orig
++++ orocos_kdl.pc.in
+@@ -10,1 +10,1 @@
+-Cflags: -I${includedir} @KDL_CFLAGS@
++Cflags: -I${includedir} -I${includedir}/eigen3

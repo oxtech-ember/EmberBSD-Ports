@@ -1,0 +1,2 @@
+Orocos KDL is a C++ library for kinematics and dynamics calculations. It
+provides data structures and solvers for rigid body chains and trees.
