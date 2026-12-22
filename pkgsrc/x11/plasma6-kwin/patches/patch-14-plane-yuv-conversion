@@ -1,0 +1,75 @@
+$NetBSD$
+
+Let the DRM plane convert YUV.
+A plane without a color pipeline has COLOR_ENCODING and COLOR_RANGE.
+
+--- src/backends/drm/drm_egl_layer.cpp.orig
++++ src/backends/drm/drm_egl_layer.cpp
+@@ -86,6 +86,14 @@ bool EglGbmLayer::preparePresentationTest()
+ static const auto s_allowHardwareRotation = environmentVariableBoolValue("KWIN_ENABLE_HW_ROTATION");
+ static const bool s_directScanoutDisabled = environmentVariableBoolValue("KWIN_DRM_NO_DIRECT_SCANOUT").value_or(false);
+ 
++bool EglGbmLayer::convertsYuv(const ColorDescription &color) const
++{
++    // The kernel ignores COLOR_ENCODING and COLOR_RANGE with a color pipeline.
++    return m_plane && !m_plane->colorPipeline.isValid()
++        && color.yuvCoefficients() != YUVMatrixCoefficients::Identity
++        && m_plane->colorEncoding.isValid() && m_plane->colorRange.isValid();
++}
++
+ bool EglGbmLayer::earlyScanoutChecks()
+ {
+     if (s_directScanoutDisabled) {
+--- src/backends/drm/drm_egl_layer.h.orig
++++ src/backends/drm/drm_egl_layer.h
+@@ -36,6 +36,7 @@ public:
+ 
+ private:
+     bool earlyScanoutChecks() override;
++    bool convertsYuv(const ColorDescription &color) const override;
+     bool importScanoutBuffer(GraphicsBuffer *buffer, FileDescriptor &&syncFd, const std::shared_ptr<OutputFrame> &frame) override;
+     SurfaceItem *presentedDirectScanoutItem() const override;
+ 
+--- src/compositor.cpp.orig
++++ src/compositor.cpp
+@@ -524,7 +524,11 @@ static bool prepareDirectScanout(RenderView *view, LogicalOutput *logicalOutput,
+     layer->setSourceRect(candidate->bufferSourceBox());
+     layer->setBufferTransform(candidate->bufferTransform());
+     layer->setOffloadTransform(candidate->bufferTransform().combine(backendOutput->transform().inverted()));
+-    layer->setColor(candidate->colorDescription(), candidate->renderingIntent(), ColorPipeline::create(candidate->colorDescription(), backendOutput->layerBlendingColor(), candidate->renderingIntent(), bufferType));
++    // The plane does this conversion itself, so the color pipeline must not contain it.
++    const auto pipelineInput = layer->convertsYuv(*candidate->colorDescription())
++        ? candidate->colorDescription()->withYuvCoefficients(YUVMatrixCoefficients::Identity, EncodingRange::Full)
++        : candidate->colorDescription();
++    layer->setColor(candidate->colorDescription(), candidate->renderingIntent(), ColorPipeline::create(pipelineInput, backendOutput->layerBlendingColor(), candidate->renderingIntent(), bufferType));
+     if (!layer->earlyScanoutChecks()) {
+         return false;
+     }
+--- src/core/outputlayer.cpp.orig
++++ src/core/outputlayer.cpp
+@@ -113,6 +113,11 @@ bool OutputLayer::earlyScanoutChecks()
+     return false;
+ }
+ 
++bool OutputLayer::convertsYuv(const ColorDescription &color) const
++{
++    return false;
++}
++
+ bool OutputLayer::importScanoutBuffer(GraphicsBuffer *buffer, FileDescriptor &&syncFd, const std::shared_ptr<OutputFrame> &frame)
+ {
+     return false;
+--- src/core/outputlayer.h.orig
++++ src/core/outputlayer.h
+@@ -104,6 +104,11 @@ public:
+      * This can include checking things like color operations or offload transforms
+      */
+     virtual bool earlyScanoutChecks();
++    /**
++     * Returns true if the layer converts this YUV encoding to RGB
++     * without a color pipeline
++     */
++    virtual bool convertsYuv(const ColorDescription &color) const;
+     /**
+      * Attempts to import the buffer for direct scanout
+      */

@@ -1,0 +1,42 @@
+$NetBSD$
+
+Predict the time of direct scanout from direct scanout frames only.
+A slow desktop frame kept the output late for 20 seconds.
+
+--- src/compositor.cpp.orig
++++ src/compositor.cpp
+@@ -21,6 +21,7 @@
+ #include "core/renderbackend.h"
+ #include "core/renderdevice.h"
+ #include "core/renderloop.h"
++#include "core/renderloop_p.h"
+ #include "cursor.h"
+ #include "cursorsource.h"
+ #include "dbusinterface.h"
+@@ -1024,6 +1025,16 @@
+         renderLoop->newFramePrepared();
+     }
+ 
++    // After a run of direct scanout, the slow composited frames do not predict the next ones.
++    auto *const loop = RenderLoopPrivate::get(renderLoop);
++    const bool scanout = std::ranges::none_of(layers, [primaryView](const LayerData &layer) {
++        return layer.view == primaryView;
++    });
++    loop->scanoutFrames = scanout ? loop->scanoutFrames + 1 : 0;
++    if (loop->scanoutFrames == 30) {
++        loop->renderJournal = RenderJournal();
++    }
++
+     // NOTE that this does not count the time spent in BackendOutput::present,
+     // but the drm backend, where that's necessary, tracks that time itself
+     totalTimeQuery->end();
+--- src/core/renderloop_p.h.orig
++++ src/core/renderloop_p.h
+@@ -56,6 +56,7 @@
+ 
+     PresentationMode presentationMode = PresentationMode::VSync;
+     int maxPendingFrameCount = 1;
++    uint32_t scanoutFrames = 0;
+ 
+     QBasicTimer delayedVrrTimer;
+ };
