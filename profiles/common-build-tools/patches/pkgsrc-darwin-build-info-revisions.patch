@@ -1,0 +1,342 @@
+# Origin: EmberBSD contributors (AI-assisted).
+# Use fresh names for Darwin arm64 packages with public BUILD_HOST metadata.
+
+--- a/archivers/brotli/Makefile
++++ b/archivers/brotli/Makefile
+@@ -26,3 +26,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/archivers/bzip2/Makefile
++++ b/archivers/bzip2/Makefile
+@@ -65,3 +65,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/archivers/pax/Makefile
++++ b/archivers/pax/Makefile
+@@ -43,3 +43,7 @@
+ SUBST_SED.symlink=	-e 's,ln -f ,ln -sf ,g'
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/audio/libopus/Makefile
++++ b/audio/libopus/Makefile
+@@ -31,3 +31,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/abseil/Makefile
++++ b/devel/abseil/Makefile
+@@ -46,3 +46,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	5
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/byacc/Makefile
++++ b/devel/byacc/Makefile
+@@ -21,3 +21,8 @@
+ TEST_TARGET=	check
+ 
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	4
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/cppgir/Makefile
++++ b/devel/cppgir/Makefile
+@@ -28,3 +28,7 @@
+ 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/cppgir/LICENSE
+ .include "../../devel/cmake/build.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	3
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/fp16/Makefile
++++ b/devel/fp16/Makefile
+@@ -24,3 +24,7 @@
+ PKGREVISION= 1	# Reissue: the earlier amd64 name is in a released record.
+ .endif
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/gn/Makefile
++++ b/devel/gn/Makefile
+@@ -95,3 +95,7 @@
+ 
+ .include "../../lang/python/tool.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/googletest/Makefile
++++ b/devel/googletest/Makefile
+@@ -29,3 +29,8 @@
+ PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
+ .endif
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/microsoft-gsl/Makefile
++++ b/devel/microsoft-gsl/Makefile
+@@ -18,3 +18,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/microsoft-gsl/LICENSE
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/range-v3/Makefile
++++ b/devel/range-v3/Makefile
+@@ -29,3 +29,8 @@
+ 
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/re2c/Makefile
++++ b/devel/re2c/Makefile
+@@ -34,3 +34,7 @@
+ .include "../../devel/cmake/build.mk"
+ .include "../../lang/python/tool.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/temporal-capi/Makefile
++++ b/devel/temporal-capi/Makefile
+@@ -82,3 +82,7 @@
+ EMBER_CARGO_PATCH_SET= yes
+ .include "../../lang/rust/emberbsd-cargo.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/tl-expected/Makefile
++++ b/devel/tl-expected/Makefile
+@@ -25,3 +25,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/COPYING ${DESTDIR}${PREFIX}/share/licenses/tl-expected/COPYING
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/uvwasi/Makefile
++++ b/devel/uvwasi/Makefile
+@@ -29,3 +29,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/giflib/Makefile
++++ b/graphics/giflib/Makefile
+@@ -21,3 +21,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/libhighway/Makefile
++++ b/graphics/libhighway/Makefile
+@@ -48,3 +48,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/math/dragonbox/Makefile
++++ b/math/dragonbox/Makefile
+@@ -19,3 +19,8 @@
+ 
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/multimedia/libvpx/Makefile
++++ b/multimedia/libvpx/Makefile
+@@ -134,3 +134,7 @@
+ PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
+ .endif
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/libcares/Makefile
++++ b/net/libcares/Makefile
+@@ -24,3 +24,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/pkgtools/libnbcompat/Makefile
++++ b/pkgtools/libnbcompat/Makefile
+@@ -37,3 +37,7 @@
+ 	@${CP} -R ${FILESDIR} ${WRKSRC}
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	3
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/emberbsd-paxctl/Makefile
++++ b/sysutils/emberbsd-paxctl/Makefile
+@@ -55,3 +55,7 @@
+ 
+ .include "../../pkgtools/libnbcompat/buildlink3.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/textproc/icu/Makefile
++++ b/textproc/icu/Makefile
+@@ -376,4 +376,8 @@
+ 
+ .include "../../mk/atomic64.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+ 
+--- a/textproc/libyaml/Makefile
++++ b/textproc/libyaml/Makefile
+@@ -21,3 +21,8 @@
+ #.include "../../devel/cmake/build.mk"
+ 
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/www/nghttp3/Makefile
++++ b/www/nghttp3/Makefile
+@@ -16,3 +16,8 @@
+ 
+ .include "../../devel/cmake/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libICE/Makefile
++++ b/x11/libICE/Makefile
+@@ -36,3 +36,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libSM/Makefile
++++ b/x11/libSM/Makefile
+@@ -40,3 +40,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libX11/Makefile
++++ b/x11/libX11/Makefile
+@@ -69,3 +69,7 @@
+ PKGREVISION=	2 # base: EmberBSD 11.1
+ .endif
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libXau/Makefile
++++ b/x11/libXau/Makefile
+@@ -32,3 +32,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libXdmcp/Makefile
++++ b/x11/libXdmcp/Makefile
+@@ -32,3 +32,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	2
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libXt/Makefile
++++ b/x11/libXt/Makefile
+@@ -65,3 +65,7 @@
+ PKGREVISION=	3 # base: EmberBSD 11.1
+ .endif
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	3
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/libxcb/Makefile
++++ b/x11/libxcb/Makefile
+@@ -111,3 +111,7 @@
+ .endif
+ 
++.if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
++PKGREVISION=	1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
