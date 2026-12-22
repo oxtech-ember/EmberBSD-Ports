@@ -1,0 +1,39 @@
+$NetBSD$
+
+Use the loader-independent OpenCSG feature checks.
+Origin: EmberBSD (AI-assisted).
+
+--- src/channelManager.cpp.orig
++++ src/channelManager.cpp
+@@ -262,5 +262,5 @@
+         if ((mOccupiedChannels & Alpha) == 0) {
+             channel = Alpha;
+-        }  else if (OPENCSG_HAS_EXT(ARB_texture_env_dot3) || GLAD_GL_VERSION_1_3) {
++        }  else if (OPENCSG_HAS_EXT(ARB_texture_env_dot3) || OPENCSG_HAS_EXT(VERSION_1_3)) {
+             if ((mOccupiedChannels & Red) == 0)   {
+                 channel = Red;
+@@ -461,5 +461,5 @@
+         } else {
+             // replicate color into alpha
+-            if (OPENCSG_HAS_EXT(ARB_texture_env_dot3) || GLAD_GL_VERSION_1_3) {
++            if (OPENCSG_HAS_EXT(ARB_texture_env_dot3) || OPENCSG_HAS_EXT(VERSION_1_3)) {
+                 switch (channel) {
+                 case Red: 
+--- src/renderGoldfeather.cpp.orig
++++ src/renderGoldfeather.cpp
+@@ -611,5 +611,5 @@
+     static ChannelManagerForBatches* getChannelManager() {
+
+-        if (GLAD_GL_VERSION_2_0)
++        if (OPENCSG_HAS_EXT(VERSION_2_0))
+         {
+             bool useGLSL = getVertexShader() != 0;
+--- src/renderSCS.cpp.orig
++++ src/renderSCS.cpp
+@@ -396,5 +396,5 @@
+         ChannelManagerForBatches* getChannelManager() {
+
+-            if (GLAD_GL_VERSION_2_0)
++            if (OPENCSG_HAS_EXT(VERSION_2_0))
+             {
+                 bool useGLSL = getVertexShader() != 0;

@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (OpenCSG-1.8.2.tar.gz) = 16f18940a74cca4db9fecdb30c73e0a3eb56d5752102014d064370a8aac7e823
+SHA512 (OpenCSG-1.8.2.tar.gz) = e7aa07f2144cde3613304d1f26e426c9fea710a8790e79d2fb81309dfdc27d39ed3be2b9397cedfca462a23a75a7313ad977d41154d645b9637bb10c57c0a97e
+Size (OpenCSG-1.8.2.tar.gz) = 306362 bytes
+SHA1 (patch-src_CMakeLists.txt) = f7109ac252415a198f94eb3d1996ae8cea8235e6
+SHA1 (patch-src_openglExt.h) = a111acdef34c6a6672f13aaf2ba935eba80684fc
+SHA1 (patch-src_version-checks) = 8524b972795606dc69e3203e2ed34f6d1c782a53

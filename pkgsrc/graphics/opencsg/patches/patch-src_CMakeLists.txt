@@ -1,0 +1,23 @@
+$NetBSD$
+
+Use the shared GLEW loader and initialize it with a current GL context.
+Origin: EmberBSD (AI-assisted).
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -6,7 +6,4 @@
+     frameBufferObject.cpp frameBufferObject.h
+     frameBufferObjectExt.cpp frameBufferObjectExt.h
+-    glad/include/KHR/khrplatform.h
+-    glad/include/glad/gl.h
+-    glad/src/gl.cpp
+     occlusionQuery.cpp occlusionQuery.h
+     offscreenBuffer.h
+@@ -35,4 +32,7 @@
+
+ find_package(OpenGL REQUIRED)
++find_package(GLEW REQUIRED)
++target_compile_definitions(opencsg PRIVATE OPENCSG_USE_GLEW)
++target_link_libraries(opencsg PRIVATE GLEW::GLEW OpenGL::GL)
+
+ install(TARGETS opencsg

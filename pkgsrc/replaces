@@ -112,6 +112,7 @@ graphics/lerc
 graphics/libliftoff
 graphics/libraw
 graphics/librsvg
+graphics/opencsg
 graphics/opencv
 graphics/openexr
 graphics/openimageio
