@@ -15,14 +15,15 @@ BUILD_TARGET= simdutf sutf fastbase64
 TEST_TARGET= test
 .include "../../mk/bsd.prefs.mk"
 .include "../../mk/emberbsd-native-cxx-runtime.mk"
+SIMDUTF_ABI= 40
 .if ${OPSYS} == "Darwin"
 SIMDUTF_LIB= libsimdutf.dylib
-SIMDUTF_SOVERSION= libsimdutf.39.dylib
-SIMDUTF_VERSIONED= libsimdutf.39.0.0.dylib
+SIMDUTF_SOVERSION= libsimdutf.${SIMDUTF_ABI}.dylib
+SIMDUTF_VERSIONED= libsimdutf.${SIMDUTF_ABI}.0.0.dylib
 .else
 SIMDUTF_LIB= libsimdutf.so
-SIMDUTF_SOVERSION= libsimdutf.so.39
-SIMDUTF_VERSIONED= libsimdutf.so.39.0.0
+SIMDUTF_SOVERSION= libsimdutf.so.${SIMDUTF_ABI}
+SIMDUTF_VERSIONED= libsimdutf.so.${SIMDUTF_ABI}.0.0
 .endif
 PLIST_SUBST+= SIMDUTF_LIB=${SIMDUTF_LIB} SIMDUTF_SOVERSION=${SIMDUTF_SOVERSION} SIMDUTF_VERSIONED=${SIMDUTF_VERSIONED}
 GENERATE_PLIST+= cd ${DESTDIR}${PREFIX}; ${FIND} lib/cmake/simdutf -name "simdutfTargets-*.cmake" -type f -print | ${SORT};
