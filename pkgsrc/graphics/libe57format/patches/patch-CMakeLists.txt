@@ -1,0 +1,21 @@
+$NetBSD$
+
+Use the packaged CRCpp header and keep the bundled copy out of the build.
+Preserve the compile definitions from the bundled CRCpp subdirectory.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -125,1 +125,2 @@
+-    find_path(crcpp_INCLUDE_PATH CRC.h ${CMAKE_INCLUDE_PATH})
++    find_path(crcpp_INCLUDE_PATH CRC.h
++        HINTS ${CRCPP_INCLUDE_DIR} ${CMAKE_INCLUDE_PATH})
+@@ -153,3 +154,6 @@
+-if (NOT E57_USE_EXTERNAL_CRCPP)
+-    add_subdirectory(extern/CRCpp)
+-endif ()
++if (E57_USE_EXTERNAL_CRCPP)
++    target_include_directories(E57Format PRIVATE "${crcpp_INCLUDE_PATH}")
++    target_compile_definitions(E57Format PRIVATE CRCPP_USE_CPP11 CRCPP_BRANCHLESS)
++else ()
++    add_subdirectory(extern/CRCpp)
++endif ()

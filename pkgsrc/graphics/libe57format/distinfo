@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (libE57Format/libE57Format-3.5.0.tar.gz) = 4c22dbf2e4ab0538ce4941ec11e45151df3cf92ba70b41037e39663a111620a9
+SHA512 (libE57Format/libE57Format-3.5.0.tar.gz) = 68d0849ca422d6def27cc40e98e30e81e3e6460330f81fbedc69013042261f5787bde95ce845f1f9b0fc560253358fe1e826adf998356980a8e6bbbec5e61929
+Size (libE57Format/libE57Format-3.5.0.tar.gz) = 224163 bytes
+SHA1 (patch-CMakeLists.txt) = b1ff2dcfcb0fbe9fb9d4106db2e664cb61fe6308

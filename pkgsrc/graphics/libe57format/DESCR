@@ -1,0 +1,2 @@
+libE57Format reads and writes E57 files. The ASTM E57 format stores 3D imaging
+data, including point clouds, attributes, and images.
