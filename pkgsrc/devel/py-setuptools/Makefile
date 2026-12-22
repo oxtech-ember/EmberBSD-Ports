@@ -60,7 +60,9 @@ PLIST.windows-launchers= yes
 .include "../../lang/python/batteries-included.mk"
 .include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	4	# Reissue: the earlier amd64 name is in a released record.
+# Both repositories have an immutable archive under the earlier name.
+.if (${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64") || \
+    (${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64")
+PKGREVISION=	4
 .endif
 .include "../../mk/bsd.pkg.mk"
