@@ -1,0 +1,16 @@
+@comment $NetBSD: PLIST,v 1.2 2023/11/07 17:56:55 nros Exp $
+bin/ptxinfo
+include/PtexExports.h
+include/PtexHalf.h
+include/PtexInt.h
+include/PtexPlatform.h
+include/PtexUtils.h
+include/PtexVersion.h
+include/Ptexture.h
+lib/libPtex.so
+lib/libPtex.so.2.5
+lib/cmake/Ptex/ptex-config-version.cmake
+lib/cmake/Ptex/ptex-config.cmake
+lib/cmake/Ptex/ptex-exports-release.cmake
+lib/cmake/Ptex/ptex-exports.cmake
+share/pkgconfig/ptex.pc
