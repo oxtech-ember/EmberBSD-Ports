@@ -1,0 +1,3 @@
+Kitware token is a small C++ library for interned strings and type-name tokens.
+It provides a shared library and a relocatable CMake package for consumers such
+as VTK.

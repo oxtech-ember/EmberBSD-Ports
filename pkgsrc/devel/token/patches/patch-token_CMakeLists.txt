@@ -1,0 +1,36 @@
+$NetBSD$
+
+Install the standalone public headers and version the shared library.
+
+--- token/CMakeLists.txt.orig
++++ token/CMakeLists.txt
+@@ -19,10 +19,18 @@
+ configure_file(
+   "${CMAKE_CURRENT_SOURCE_DIR}/CxxABIConfigure.h.in"
+   "${CMAKE_CURRENT_BINARY_DIR}/CxxABIConfigure.h")
++install(
++  FILES "${CMAKE_CURRENT_BINARY_DIR}/CxxABIConfigure.h"
++  DESTINATION "include/token/${token_VERSION}/token"
++)
+ list(APPEND headers "${CMAKE_CURRENT_BINARY_DIR}/CxxABIConfigure.h")
+
+ foreach (class ${classes})
+   list(APPEND headers "${class}.h")
++  get_filename_component(headerDir "${class}" DIRECTORY)
++  if (headerDir STREQUAL ".")
++    set(headerDir "")
++  endif ()
+   install(
+     FILES "${class}.h"
+     DESTINATION "include/token/${token_VERSION}/token/${headerDir}"
+@@ -39,6 +47,10 @@
+ # instances, causing odd behavior and crashes when strings interned
+ # by one library are not available to others.
+ add_library(token SHARED ${sources} ${headers})
++set_target_properties(token PROPERTIES
++  VERSION "${token_VERSION}"
++  SOVERSION "${token_VERSION_MAJOR}"
++)
+ target_link_libraries(token
+   PUBLIC
+     nlohmann_json

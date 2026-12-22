@@ -1,0 +1,24 @@
+@comment $NetBSD$
+bin/tokenize
+include/token/24.09.0/token/Compiler.h
+include/token/24.09.0/token/Hash.h
+include/token/24.09.0/token/Singletons.h
+include/token/24.09.0/token/Token.h
+include/token/24.09.0/token/Type.h
+include/token/24.09.0/token/TypeContainer.h
+include/token/24.09.0/token/Manager.h
+include/token/24.09.0/token/json/jsonToken.h
+include/token/24.09.0/token/json/jsonManager.h
+include/token/24.09.0/token/CxxABIConfigure.h
+include/token/24.09.0/token/Options.h
+include/token/24.09.0/token/Exports.h
+lib/cmake/token-24.09.0/tokenConfig.cmake
+lib/cmake/token-24.09.0/tokenConfigVersion.cmake
+lib/cmake/token-24.09.0/tokenMacros.cmake
+lib/cmake/token-24.09.0/token-prefix.cmake
+lib/cmake/token-24.09.0/tokenTargets.cmake
+lib/cmake/token-24.09.0/tokenTargets-release.cmake
+lib/libtoken.so
+lib/libtoken.so.24
+lib/libtoken.so.24.09.0
+share/licenses/token/license.md

@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (token-24.09.tar.gz) = ac5eee7ac98008f3bd882996b7da5b61ffd345e8f6031c5f25787184965a0c26
+SHA512 (token-24.09.tar.gz) = 471390cd4451be6aaf5a5bf547b851e80a8d9781aae7f891edb8f3ab7070fd9fe34fca9093783523d72a5f777faa24239903ee0d5013f4de2d4d5dc848bda800
+Size (token-24.09.tar.gz) = 27580 bytes
+SHA1 (patch-token_CMakeLists.txt) = fdcbf7c29997ad9dcfab172e0b4dccd84c775dcd
+SHA1 (patch-token_Singletons.cxx) = 9db90431377f3db0bd54a77da29139976263036a
+SHA1 (patch-token_Singletons.h) = 03246e4b77208c4f5f62ba461f0a8bd456763244
+SHA1 (patch-token_Token.h) = beb6fceaab2d2940a8cd7e77730e2136abe54f1c
