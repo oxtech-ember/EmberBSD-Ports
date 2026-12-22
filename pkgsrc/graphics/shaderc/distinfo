@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (shaderc-2026.5.tar.gz) = 56a16d16ee4fa53c3cb9ca8e3f9e2aa97d9c09451b36b886b2d4c03bff09866a
+SHA512 (shaderc-2026.5.tar.gz) = e6b25ec313ab05a349a6f300d1b49300f791d046eba80ec5b94898f3a99d7426d6e239769bf91e00af9f40e93bef7c5654d1014799c2bffc03de099f24a00da2
+Size (shaderc-2026.5.tar.gz) = 240755 bytes
+SHA1 (patch-CMakeLists.txt) = 4a09242dfcd8f154900dce480a8671be9187662f
+SHA1 (patch-glslc_CMakeLists.txt) = da46fc8282fa25b9a0c2f88bcdbf90ae20ca19cc
+SHA1 (patch-libshaderc__util_CMakeLists.txt) = 1e84d1223f8473dd0ad93adc7727b808291065fd
+SHA1 (patch-libshaderc__util_src_compiler.cc) = 9f57ec0923d0e9d8cf94474ee86a84de67ac6acb

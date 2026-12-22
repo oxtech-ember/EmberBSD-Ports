@@ -117,6 +117,7 @@ graphics/openimageio
 graphics/openjpeg
 graphics/opencolorio
 graphics/png
+graphics/shaderc
 math/eigen3
 math/py-numpy
 multimedia/dav1d
