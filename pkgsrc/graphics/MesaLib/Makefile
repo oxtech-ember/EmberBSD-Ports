@@ -6,7 +6,7 @@ PKGREVISION=	2
 CATEGORIES=	graphics
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://www.mesa3d.org/
-COMMENT=	OpenGL and Vulkan with RadeonSI, V3D, PowerVR, VirGL, Zink and software rendering
+COMMENT=	OpenGL and Vulkan with RadeonSI, NVK, V3D, PowerVR, VirGL, Zink and software rendering
 LICENSE=	mit
 CONFLICTS+=	libglapi-[0-9]* libglvnd-[0-9]*
 ONLY_FOR_PLATFORM=	NetBSD-11.*-aarch64 NetBSD-11.*-x86_64
@@ -37,7 +37,7 @@ SUBST_CLASSES+=	python
 SUBST_STAGE.python=	pre-configure
 SUBST_FILES.python=	meson.build
 SUBST_SED.python=	-e 's|@PYTHONBIN@|${TOOL_PYTHONBIN}|g'
-PLIST_VARS+= intel v3d powervr radeonsi radv full_drivers vaapi
+PLIST_VARS+= intel v3d powervr radeonsi radv nvk full_drivers vaapi
 .if !empty(PKG_OPTIONS:Msoftpipe-only)
 # X11 software renderer retains common GL, EGL, GLES and GBM interfaces.
 MESON_ARGS+= -Dgallium-drivers=softpipe
@@ -64,8 +64,15 @@ PLIST.full_drivers= yes
 DEPENDS+= vulkan-loader>=1.4.357.0:../../graphics/vulkan-loader
 .if ${MACHINE_ARCH} == "x86_64"
 MESON_ARGS+=	-Dgallium-drivers=iris,radeonsi,virgl,softpipe,llvmpipe,zink
-# RADV ICD for amdgpu (Dawn/WebGPU and Zink on Nick).
-MESON_ARGS+=	-Dvulkan-drivers=amd -Dvulkan-manifest-per-architecture=false
+# RADV ICD for amdgpu (Dawn/WebGPU and Zink on Nick).  A native build adds
+# NVK for nouveau (see nvk.mk).
+MESON_ARGS+=	-Dvulkan-manifest-per-architecture=false
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+MESON_ARGS+=	-Dvulkan-drivers=amd
+.  else
+MESON_ARGS+=	-Dvulkan-drivers=amd,nouveau
+.include "nvk.mk"
+.  endif
 PLIST.intel=	yes
 PLIST.radeonsi=	yes
 PLIST.radv=	yes
