@@ -3,13 +3,12 @@
 .include "../../devel/glib2/Makefile.common"
 
 PKGNAME=	glib2-introspection-${DISTNAME:S/^glib-//}
-PKGREVISION=	1
 CATEGORIES=	devel gnome
 
 COMMENT=	Introspection data for glib2
 
 TOOL_DEPENDS+=	${PYPKGPREFIX}-packaging-[0-9]*:../../devel/py-packaging
-DEPENDS+=	glib2>=2.90.1:../../devel/glib2
+DEPENDS+=	glib2>=${PKGVERSION_NOREV}:../../devel/glib2
 
 CONFLICTS+=	gobject-introspection<1.86.0nb2
 
@@ -23,7 +22,6 @@ MESON_ARGS+=	-Druntime_dir=${VARBASE}/run
 
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
-PKGREVISION=	2
 TOOL_DEPENDS+=	gobject-introspection>=1.86.0nb12:../../devel/gobject-introspection
 MAKE_ENV+=	GI_SCANNER_DARWIN_LIBDIR=${PREFIX:Q}/lib
 .endif
@@ -123,7 +121,4 @@ BUILDLINK_API_DEPENDS.gobject-introspection+=	gobject-introspection>=1.86.0nb5
 .include "../../lang/python/application.mk"
 .include "../../lang/python/batteries-included.mk"
 .include "../../lang/python/tool.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	2	# Reissue: the earlier amd64 name is in a released record.
-.endif
 .include "../../mk/bsd.pkg.mk"

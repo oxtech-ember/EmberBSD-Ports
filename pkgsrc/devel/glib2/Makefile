@@ -1,6 +1,5 @@
 # $NetBSD: Makefile,v 1.316 2026/09/02 19:01:25 wiz Exp $
 
-PKGREVISION=	6
 .include "Makefile.common"
 
 # Match upstream Meson's current and interface_age formula. Stable even-minor
@@ -51,7 +50,6 @@ LDFLAGS.FreeBSD+=	-liconv
 .if ${OPSYS} == "NetBSD"
 # GIO searches the package prefix for libz.
 PREFER.zlib=	pkgsrc
-PKGREVISION=	9
 .endif
 .if ${USE_CROSS_COMPILE:U:tl} == yes
 MESON_CROSS_ARCH_VARS+=			growing_stack
@@ -146,10 +144,4 @@ PREFER.iconv=	pkgsrc
 .include "../../lang/python/application.mk"
 .include "../../lang/python/batteries-included.mk"
 .include "../../lang/python/tool.mk"
-# The earlier native amd64 package was built on EmberBSD trunk and does not
-# run on EmberBSD 11.1. This revision marks the build on the 11.1 base.
-.if ${USE_CROSS_COMPILE:Uno:tl} != "yes" && ${OPSYS} == "NetBSD" && \
-    ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	10 # base: EmberBSD 11.1
-.endif
 .include "../../mk/bsd.pkg.mk"
