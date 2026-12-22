@@ -238,7 +238,8 @@ enabled in this S31 profile. The profile uses ESP ROM image offset `0x2000`
 and a 16 MiB NOR range. A producer must validate the complete ROM image,
 FIT bounds and hashes, the memory map, a 4 MiB root image, and the selected
 kernel FIT. Autostart is enabled only when the verified firmware FDT records
-root and kernel at the profile addresses. The console can interrupt boot.
+root and kernel at the profile addresses. The console can stop the boot,
+as described below.
 Neither configuration supports encrypted flash; hashes provide integrity,
 not authentication. Preparing source or an image does not itself establish
 successful persistent boot.
@@ -261,6 +262,12 @@ delays. If that range has fewer than five points, or if a write and read test
 of 256 KiB fails, SPL uses 125 MHz, which needs no tuning. The MPLL stays at
 500 MHz, because the Ethernet reference clock also uses it. The boot log shows
 the phase and the good delays, one bit for each point.
+
+The NOR profile starts the system without a delay. U-Boot clears the receive
+buffer when it starts and looks for a key a few milliseconds later. Thus only a
+program that sends keys without pauses from the reset gets the U-Boot prompt;
+on ESP-Mosaico one key each 4 ms was enough and one each 60 ms was not. For
+work at the prompt, build the profile with `CONFIG_BOOTDELAY=3`.
 
 When building a configured U-Boot output tree with the selected native
 prefix, append `PYTHON3="$HOST_PREFIX/bin/python3.15"` and
