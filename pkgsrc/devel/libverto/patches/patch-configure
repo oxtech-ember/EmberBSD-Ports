@@ -1,0 +1,118 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted). Use POSIX string tests for backend selection.
+
+--- configure.orig
++++ configure
+@@ -12966,13 +12966,13 @@
+ # Ensure that if a builtin is chosen only one is built
+ BUILTIN_MODULE=
+-if test x$WITH_GLIB == xbuiltin; then
++if test x$WITH_GLIB = xbuiltin; then
+   BUILTIN_MODULE=glib
+   WITH_LIBEV=no
+   WITH_LIBEVENT=no
+-elif test x$WITH_LIBEV == xbuiltin; then
++elif test x$WITH_LIBEV = xbuiltin; then
+   BUILTIN_MODULE=libev
+   WITH_LIBGLIB=no
+   WITH_LIBEVENT=no
+-elif test x$WITH_LIBEVENT == xbuiltin; then
++elif test x$WITH_LIBEVENT = xbuiltin; then
+   BUILTIN_MODULE=libevent
+   WITH_LIBGLIB=no
+@@ -12989,21 +12989,21 @@
+ 
+ # Ensure that there is only one default (convert duplicate default to yes)
+-if test x$WITH_GLIB == xdefault; then
++if test x$WITH_GLIB = xdefault; then
+   $as_echo "#define DEFUALT_MODULE glib" >>confdefs.h
+ 
+-  test x$WITH_LIBEV    == xdefault && WITH_LIBEV=yes
+-  test x$WITH_LIBEVENT == xdefault && WITH_LIBEVENT=yes
+-fi
+-if test x$WITH_LIBEV == xdefault; then
++  test x$WITH_LIBEV    = xdefault && WITH_LIBEV=yes
++  test x$WITH_LIBEVENT = xdefault && WITH_LIBEVENT=yes
++fi
++if test x$WITH_LIBEV = xdefault; then
+   $as_echo "#define DEFUALT_MODULE libev" >>confdefs.h
+ 
+-  test x$WITH_LIBGLIB  == xdefault && WITH_GLIB=yes
+-  test x$WITH_LIBEVENT == xdefault && WITH_LIBEVENT=yes
+-fi
+-if test x$WITH_LIBEVENT == xdefault; then
++  test x$WITH_LIBGLIB  = xdefault && WITH_GLIB=yes
++  test x$WITH_LIBEVENT = xdefault && WITH_LIBEVENT=yes
++fi
++if test x$WITH_LIBEVENT = xdefault; then
+   $as_echo "#define DEFUALT_MODULE libevent" >>confdefs.h
+ 
+-  test x$WITH_GLIB     == xdefault && WITH_GLIB=yes
+-  test x$WITH_LIBEV    == xdefault && WITH_LIBEV=yes
++  test x$WITH_GLIB     = xdefault && WITH_GLIB=yes
++  test x$WITH_LIBEV    = xdefault && WITH_LIBEV=yes
+ fi
+ 
+@@ -13084,5 +13084,5 @@
+ 	BUILD_GLIB=$WITH_GLIB
+ fi
+-  if test x$BUILD_GLIB == xauto; then
++  if test x$BUILD_GLIB = xauto; then
+     BUILD_GLIB=yes
+   fi
+@@ -13141,5 +13141,5 @@
+ 
+ 
+-  if test x$BUILD_LIBEV == xauto; then
++  if test x$BUILD_LIBEV = xauto; then
+     BUILD_LIBEV=yes
+   fi
+@@ -13218,10 +13218,10 @@
+ 	BUILD_LIBEVENT=$WITH_LIBEVENT
+ fi
+-  if test x$BUILD_LIBEVENT == xauto; then
++  if test x$BUILD_LIBEVENT = xauto; then
+     BUILD_LIBEVENT=yes
+   fi
+ fi
+ 
+- if test x$BUILTIN_MODULE == x && test x$BUILD_GLIB     != xno; then
++ if test x$BUILTIN_MODULE = x && test x$BUILD_GLIB     != xno; then
+   MODULE_GLIB_TRUE=
+   MODULE_GLIB_FALSE='#'
+@@ -13231,5 +13231,5 @@
+ fi
+ 
+- if test x$BUILTIN_MODULE == x && test x$BUILD_LIBEV    != xno; then
++ if test x$BUILTIN_MODULE = x && test x$BUILD_LIBEV    != xno; then
+   MODULE_LIBEV_TRUE=
+   MODULE_LIBEV_FALSE='#'
+@@ -13239,5 +13239,5 @@
+ fi
+ 
+- if test x$BUILTIN_MODULE == x && test x$BUILD_LIBEVENT != xno; then
++ if test x$BUILTIN_MODULE = x && test x$BUILD_LIBEVENT != xno; then
+   MODULE_LIBEVENT_TRUE=
+   MODULE_LIBEVENT_FALSE='#'
+@@ -13247,5 +13247,5 @@
+ fi
+ 
+- if test x$BUILTIN_MODULE == xglib; then
++ if test x$BUILTIN_MODULE = xglib; then
+   BUILTIN_GLIB_TRUE=
+   BUILTIN_GLIB_FALSE='#'
+@@ -13255,5 +13255,5 @@
+ fi
+ 
+- if test x$BUILTIN_MODULE == xlibev; then
++ if test x$BUILTIN_MODULE = xlibev; then
+   BUILTIN_LIBEV_TRUE=
+   BUILTIN_LIBEV_FALSE='#'
+@@ -13263,5 +13263,5 @@
+ fi
+ 
+- if test x$BUILTIN_MODULE == xlibevent; then
++ if test x$BUILTIN_MODULE = xlibevent; then
+   BUILTIN_LIBEVENT_TRUE=
+   BUILTIN_LIBEVENT_FALSE='#'

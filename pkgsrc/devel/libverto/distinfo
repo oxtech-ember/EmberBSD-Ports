@@ -3,3 +3,4 @@ $NetBSD$
 BLAKE2s (libverto-0.3.2.tar.gz) = 578436d2c6a5cf22bc2a256fcf25c9b1d9d1d4948b733136b99f86cb68dba5d4
 SHA512 (libverto-0.3.2.tar.gz) = 342f20f83b8f674230fefba013505e1339dab0022e5e232c39d6763e4307088fa290b5a8e83f588e97142f5c4d190b1430288750e45f37a5fe4174d84ef85fc1
 Size (libverto-0.3.2.tar.gz) = 383181 bytes
+SHA1 (patch-configure) = 3db9bbd667b44be632985fe47e9e2bee76796dde
