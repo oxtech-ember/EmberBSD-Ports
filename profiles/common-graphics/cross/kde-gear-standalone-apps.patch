@@ -321,3 +321,160 @@
  share/doc/HTML/ca/keditbookmarks/index.cache.bz2
  share/doc/HTML/ca/keditbookmarks/index.docbook
  share/doc/HTML/de/keditbookmarks/index.cache.bz2
+--- a/misc/klettres/distinfo
++++ b/misc/klettres/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.20 2026/09/06 11:03:00 markd Exp $
+ 
+-BLAKE2s (klettres-26.08.3.tar.xz) = 77788d026242e26cee1e3c1688248a666a3ce92352cc7b76346e0124b474dfdb
+-SHA512 (klettres-26.08.3.tar.xz) = d4866a3cd73fc48c1f3de0244cfb832c0898d111a61426989a4b69298660714bbec2f4cc63d98910e9629bff996e47836d8214096bef00638fd047c371eb4995
+-Size (klettres-26.08.3.tar.xz) = 47190556 bytes
++BLAKE2s (klettres-26.12.0.tar.xz) = f17496a6e61d2d74d8e42b49deb275ce5499bf6ebf1cf79d80cad49acc5d8ec5
++SHA512 (klettres-26.12.0.tar.xz) = fdcbff08622e11230141bafc2b28987f4c0dd58a967fdc6d8d60b39cc365fea19b0a25395a6a730917b817ab6a6d5365e3f5ac33cca2d39dfa8f2a080016c5fb
++Size (klettres-26.12.0.tar.xz) = 47200412 bytes
+--- a/misc/klettres/Makefile
++++ b/misc/klettres/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+@@ -17,6 +17,14 @@
+ .include "../../net/kf6-knewstuff/buildlink3.mk"
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
+ .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
++.if ${PKG_BUILD_OPTIONS.qt6-qtmultimedia:Mgstreamer}
++# The Qt GStreamer backend uses autoaudiosink and PulseAudio.
++DEPENDS+=	gst-plugins1-good-[0-9]*:../../multimedia/gst-plugins1-good
++DEPENDS+=	gst-plugins1-pulse-[0-9]*:../../audio/gst-plugins1-pulse
++# The installed lessons use Ogg Vorbis.
++DEPENDS+=	gst-plugins1-ogg-[0-9]*:../../multimedia/gst-plugins1-ogg
++DEPENDS+=	gst-plugins1-vorbis-[0-9]*:../../audio/gst-plugins1-vorbis
++.endif
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
+ .include "../../x11/kf6-kxmlgui/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+--- a/misc/klettres/PLIST
++++ b/misc/klettres/PLIST
+@@ -2,6 +2,8 @@
+ bin/klettres
+ share/applications/org.kde.klettres.desktop
+ share/config.kcfg/klettres.kcfg
++share/doc/HTML/ar/klettres/index.cache.bz2
++share/doc/HTML/ar/klettres/index.docbook
+ share/doc/HTML/ca/klettres/index.cache.bz2
+ share/doc/HTML/ca/klettres/index.docbook
+ share/doc/HTML/ca/klettres/klettres-newstuff.png
+--- a/misc/ktouch/distinfo
++++ b/misc/ktouch/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.20 2026/09/06 11:03:01 markd Exp $
+ 
+-BLAKE2s (ktouch-26.08.3.tar.xz) = e805b5e78d2c28b2b155de72ed7568f12a2e64eba8ad7fea014452c1957eee50
+-SHA512 (ktouch-26.08.3.tar.xz) = 754f5167255923054590b8ef05d492fd8213b41c34b173c242d6ec4063d801442cbf3de002f8274895d9a61989af4a96c9318fb26824cec2cb9981ff0365bf97
+-Size (ktouch-26.08.3.tar.xz) = 4785880 bytes
++BLAKE2s (ktouch-26.12.0.tar.xz) = 7cb6ea7d38e695ea82820e5db4fb2ebe9bd13ba5499ac5302ace1c636fcd2671
++SHA512 (ktouch-26.12.0.tar.xz) = 152337f38f75693e4b7a8fe26083c30e5153456396ea6c5e63124e00b0f60318cba448d7955d038a6f36a81581f7da1a0428afa3b8259f3df9a7bd04ec6d7a37
++Size (ktouch-26.12.0.tar.xz) = 4796988 bytes
+--- a/misc/ktouch/Makefile
++++ b/misc/ktouch/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ DEPENDS+=	kqtquickcharts-[0-9]*:../../graphics/kqtquickcharts
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+--- a/misc/ktouch/PLIST
++++ b/misc/ktouch/PLIST
+@@ -1,5 +1,6 @@
+ @comment $NetBSD: PLIST,v 1.8 2023/08/03 04:25:08 markd Exp $
+ bin/ktouch
++man/ar/man1/ktouch.1
+ man/ca/man1/ktouch.1
+ man/de/man1/ktouch.1
+ man/es/man1/ktouch.1
+@@ -17,6 +18,8 @@
+ man/uk/man1/ktouch.1
+ share/applications/org.kde.ktouch.desktop
+ share/config.kcfg/ktouch.kcfg
++share/doc/HTML/ar/ktouch/index.cache.bz2
++share/doc/HTML/ar/ktouch/index.docbook
+ share/doc/HTML/ca/ktouch/index.cache.bz2
+ share/doc/HTML/ca/ktouch/index.docbook
+ share/doc/HTML/de/ktouch/index.cache.bz2
+--- a/multimedia/kmix/distinfo
++++ b/multimedia/kmix/distinfo
+@@ -1,6 +1,6 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:03:04 markd Exp $
+ 
+-BLAKE2s (kmix-26.08.3.tar.xz) = a609b46d507c45f88dc5cbbafc3a81ed2c5cfd563b452b4800e408c507d157a5
+-SHA512 (kmix-26.08.3.tar.xz) = 38da92509ee94e86bd10cbafa2d2b49367ffe62e1f5f085231a7c382cc2e5e63393fef8549e7589f4f6ca71cc70e2672cea9509d93d1a9a9436b17ed12365abe
+-Size (kmix-26.08.3.tar.xz) = 1174240 bytes
++BLAKE2s (kmix-26.12.0.tar.xz) = 642433b0ede2bdbf9cf66aaa76ed339a3a497f9c885371a25b3678b5b08f3aa6
++SHA512 (kmix-26.12.0.tar.xz) = 12d766d87675fc241c8879346377f5c0a20fd624a40362c5bbe6890370bb09b5b5bd179f9f532196d7ed5ad7d73eba6e904055ee02121e1a0d3496d9a34ce26c
++Size (kmix-26.12.0.tar.xz) = 1175040 bytes
+ SHA1 (patch-CMakeLists.txt) = 02be65691ecf924eee10cc1182ab930f000df470
+--- a/multimedia/kmix/Makefile
++++ b/multimedia/kmix/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
+--- a/multimedia/kmix/PLIST
++++ b/multimedia/kmix/PLIST
+@@ -9,6 +9,8 @@
+ share/dbus-1/interfaces/org.kde.kmix.control.xml
+ share/dbus-1/interfaces/org.kde.kmix.mixer.xml
+ share/dbus-1/interfaces/org.kde.kmix.mixset.xml
++share/doc/HTML/ar/kmix/index.cache.bz2
++share/doc/HTML/ar/kmix/index.docbook
+ share/doc/HTML/ca/kmix/index.cache.bz2
+ share/doc/HTML/ca/kmix/index.docbook
+ share/doc/HTML/cs/kmix/index.cache.bz2
+--- a/sysutils/kdf/distinfo
++++ b/sysutils/kdf/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.27 2026/09/06 11:03:07 markd Exp $
+ 
+-BLAKE2s (kdf-26.08.3.tar.xz) = 101b69399dee2bb1dea485a541e1d44e3aca11f774f4d34f9936bc2b5accd395
+-SHA512 (kdf-26.08.3.tar.xz) = 71aa1cb296b5fed3738b8abe240014de53609f8a8668869fdfee66873441bb0769c5b3ff3812504c53433b938287399730c7d34ab346b2cc2d7dd69245fd41bc
+-Size (kdf-26.08.3.tar.xz) = 482820 bytes
++BLAKE2s (kdf-26.12.0.tar.xz) = 1d9f5e85b4f7ec7713114303bdcdbc9e6ab957f0406e1835b7a1a4f17cc5f66a
++SHA512 (kdf-26.12.0.tar.xz) = 2932a77815291179ac7f37043189251bde8a8c69c7a7c6242f8047aaf9dc169f8d2c8912d98630d43d71ad6e874ec2c0861f62f1e76d396ca6a94a74793bfcbd
++Size (kdf-26.12.0.tar.xz) = 486668 bytes
+--- a/sysutils/kdf/Makefile
++++ b/sysutils/kdf/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/sysutils/kdf/PLIST
++++ b/sysutils/kdf/PLIST
+@@ -7,6 +7,10 @@
+ share/applications/kcm_kdf.desktop
+ share/applications/org.kde.kdf.desktop
+ share/applications/org.kde.kwikdisk.desktop
++share/doc/HTML/ar/kcontrol/blockdevices/index.cache.bz2
++share/doc/HTML/ar/kcontrol/blockdevices/index.docbook
++share/doc/HTML/ar/kdf/index.cache.bz2
++share/doc/HTML/ar/kdf/index.docbook
+ share/doc/HTML/ca/kcontrol/blockdevices/index.cache.bz2
+ share/doc/HTML/ca/kcontrol/blockdevices/index.docbook
+ share/doc/HTML/ca/kdf/index.cache.bz2
