@@ -1,0 +1,2 @@
+scnlib is a modern C++ scanf library. VTK uses its public CMake target
+scn::scn in CommonCore.
