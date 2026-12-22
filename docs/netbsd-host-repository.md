@@ -12,6 +12,7 @@ repository. Host tools use a separate repository in the same signed channel.
 | `host` | `{"os": "NetBSD", "arch": "amd64", "abi": LABEL, "runtime": "libc++"}` |
 | `target` | `null` |
 | `exact_prefix` | The `LOCALBASE` of the native prefix, for example `/usr/pkg`. |
+| `abi_roots` | Local [NetBSD reference trees](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/binary-catalog.md#check-the-netbsd-11-package-abi) for the host CPU. |
 | Roots | `PKGPATH@native`. |
 
 `LABEL` follows the
@@ -92,6 +93,10 @@ from the build, `"sets": []`, the selected `roots` and `"packages": {}`:
     "host": {"os": "NetBSD", "arch": "amd64", "abi": "netbsd-11", "runtime": "libc++"},
     "target": null,
     "exact_prefix": "/usr/pkg",
+    "abi_roots": {
+      "11.1": "/work/reference/amd64/11.1",
+      "11.2": "/work/reference/amd64/11.2"
+    },
     "graph": "/work/host-graph.json",
     "sets": [],
     "roots": ["devel/cmake@native"],
