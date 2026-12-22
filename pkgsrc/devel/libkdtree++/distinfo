@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libkdtree-0.7.5.tar.gz) = b85ade21e968de3fe54df21715e6eb413cdc6522a290b6e5c18aef0aef62de92
+SHA512 (libkdtree-0.7.5.tar.gz) = b962ba53e91d3acf7e5b8cfcff457475810e3e9e4ed651e813ee781b335e84dca7c3b5a094de6cd268c224bf2b257559909f6e0cddfce6f8f3767ab31d4ba1b7
+Size (libkdtree-0.7.5.tar.gz) = 131986 bytes

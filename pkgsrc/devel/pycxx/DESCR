@@ -1,0 +1,7 @@
+PyCXX is a set of C++ classes for Python extension modules. This package
+installs its headers and Python 3 support sources. It provides the source
+directory and include flags that FreeCAD's PyCXX finder reads from pkg-config.
+
+Upstream 7.2.0 release notes list Python 3.13 and 3.14 support. They do not
+claim Python 3.15 support. Consumers using Python 3.15 need a compatibility
+check before treating this version as supported.

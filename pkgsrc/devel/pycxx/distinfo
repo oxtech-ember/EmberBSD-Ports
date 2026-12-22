@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (pycxx/pycxx-7.2.0.tar.gz) = f092ad5959ab4e85f8082519cb2b016c07dc7a3e05cd7a3ea334a3906f35867d
+SHA512 (pycxx/pycxx-7.2.0.tar.gz) = 3d57db83cfbc30cc0b6fb487106bf56e3803e8316bbec2684088ac4efd2be77159ee0ddea804e8a8622ab5c14cec71af81c72f27013b9b0f9d98c1d35f4008fb
+Size (pycxx/pycxx-7.2.0.tar.gz) = 155485 bytes

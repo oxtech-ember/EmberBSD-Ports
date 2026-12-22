@@ -1,0 +1,4 @@
+OndselSolver provides assembly constraints and multibody dynamics for FreeCAD.
+This package pins the solver gitlink commit recorded by FreeCAD 26.3. It
+installs the public headers and shared library, and provides the CMake package
+contract FreeCAD 26.3 uses through find_package(OndselSolver).

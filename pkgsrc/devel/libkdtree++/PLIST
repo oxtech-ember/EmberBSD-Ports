@@ -1,0 +1,8 @@
+@comment $NetBSD$
+include/kdtree++/allocator.hpp
+include/kdtree++/function.hpp
+include/kdtree++/iterator.hpp
+include/kdtree++/kdtree.hpp
+include/kdtree++/node.hpp
+include/kdtree++/region.hpp
+share/licenses/libkdtree++/COPYING
