@@ -1,0 +1,2 @@
+Pivy exposes the Coin 3D scene graph and SoQt viewers to Python.
+Applications can create, inspect and change Open Inventor scenes.
