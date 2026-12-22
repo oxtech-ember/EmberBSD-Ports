@@ -241,3 +241,83 @@
  share/doc/HTML/ca/ksystemlog/index.cache.bz2
  share/doc/HTML/ca/ksystemlog/index.docbook
  share/doc/HTML/de/ksystemlog/filter-process.png
+--- a/devel/kapptemplate/distinfo
++++ b/devel/kapptemplate/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.15 2026/09/06 11:02:43 markd Exp $
+ 
+-BLAKE2s (kapptemplate-26.08.3.tar.xz) = 5b0b0854246e66b3af27935ec21abbdd0c71a6c6b301a12cb135b60bb199c396
+-SHA512 (kapptemplate-26.08.3.tar.xz) = c90cc185866418c4c87a2f89709aab202eb4e1a6e2ee50cdeea335cba74217694455894386f9d7c88bc6cea84272d23964dbcb53ce2584ae04c43f0e5a245fd5
+-Size (kapptemplate-26.08.3.tar.xz) = 482188 bytes
++BLAKE2s (kapptemplate-26.12.0.tar.xz) = 1bca104795568d754e371ea5c2cf9f51b470652a5515813523cef7ec86d3c9cb
++SHA512 (kapptemplate-26.12.0.tar.xz) = 6d73bc9ae59ee147285462a19ffa07df787d3480da9880c5055e11efb1f91426060a233f2a5d516b288ae36fd91f34ed628c2210f631825f3154554f9afa6289
++Size (kapptemplate-26.12.0.tar.xz) = 483644 bytes
+--- a/devel/kapptemplate/Makefile
++++ b/devel/kapptemplate/Makefile
+@@ -9,9 +9,12 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+-USE_TOOLS+=	gmake msgmerge
++USE_TOOLS+=	bzip2 gmake msgmerge
++# Select the ECM GNU tar path. CMake tar adds AppleDouble files on Darwin.
++TOOL_DEPENDS+=	gtar-base>=1.28:../../archivers/gtar-base
++CMAKE_CONFIGURE_ARGS+=	-D_tar_executable:FILEPATH=${TOOLBASE}/bin/gtar
+ 
+ .include "../../devel/kf6-kio/buildlink3.mk"
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
+--- a/devel/kapptemplate/PLIST
++++ b/devel/kapptemplate/PLIST
+@@ -2,6 +2,8 @@
+ bin/kapptemplate
+ share/applications/org.kde.kapptemplate.desktop
+ share/config.kcfg/kapptemplate.kcfg
++share/doc/HTML/ar/kapptemplate/index.cache.bz2
++share/doc/HTML/ar/kapptemplate/index.docbook
+ share/doc/HTML/ca/kapptemplate/index.cache.bz2
+ share/doc/HTML/ca/kapptemplate/index.docbook
+ share/doc/HTML/de/kapptemplate/index.cache.bz2
+--- a/misc/keditbookmarks/distinfo
++++ b/misc/keditbookmarks/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.4 2026/09/06 11:02:59 markd Exp $
+ 
+-BLAKE2s (keditbookmarks-26.08.3.tar.xz) = 581adb5f773d3d43f843f3e6d181cd7602c3d290371290c8cebecdea4be2f4ab
+-SHA512 (keditbookmarks-26.08.3.tar.xz) = a89e977cdb6c5ed919aaf47b51faf01760adc16be35b60d720de048183ab26c0d70cdd64562bc612fa0df849cc12b86da97ca8349dca23bffce673667d885f8d
+-Size (keditbookmarks-26.08.3.tar.xz) = 262468 bytes
++BLAKE2s (keditbookmarks-26.12.0.tar.xz) = 65b9918e4dfc8737921bba807328d62b5348cd7595668fc387baeb3a663ef6fa
++SHA512 (keditbookmarks-26.12.0.tar.xz) = 07fd045c040108bf4f1c59cd8aa3b5be01eaa08cb0c3fb91ddd1a9587eeac32508aec036f9abfab94d6d5b7259eafc260fa21cfb89199cbfe3fa35e1d776af2b
++Size (keditbookmarks-26.12.0.tar.xz) = 264548 bytes
+--- a/misc/keditbookmarks/Makefile
++++ b/misc/keditbookmarks/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/misc/keditbookmarks/PLIST
++++ b/misc/keditbookmarks/PLIST
+@@ -3,6 +3,7 @@
+ bin/keditbookmarks
+ lib/libkbookmarkmodel_private.so.5.97.0
+ lib/libkbookmarkmodel_private.so.6
++man/ar/man1/kbookmarkmerger.1
+ man/ca/man1/kbookmarkmerger.1
+ man/da/man1/kbookmarkmerger.1
+ man/de/man1/kbookmarkmerger.1
+@@ -26,6 +27,8 @@
+ man/zh_CN/man1/kbookmarkmerger.1
+ share/applications/org.kde.keditbookmarks.desktop
+ share/config.kcfg/keditbookmarks.kcfg
++share/doc/HTML/ar/keditbookmarks/index.cache.bz2
++share/doc/HTML/ar/keditbookmarks/index.docbook
+ share/doc/HTML/ca/keditbookmarks/index.cache.bz2
+ share/doc/HTML/ca/keditbookmarks/index.docbook
+ share/doc/HTML/de/keditbookmarks/index.cache.bz2
