@@ -1,0 +1,2 @@
+Coin implements the Open Inventor API for C++ applications. It manages
+scene graphs, rendering, input events and file formats for 3D scenes.

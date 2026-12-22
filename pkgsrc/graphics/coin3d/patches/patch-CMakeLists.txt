@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the OpenGL library name for the run-time lookup. The discovered
+file already has a suffix. Its directory belongs to the build tree.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -219,7 +219,7 @@
+   find_package(OpenGL REQUIRED)
+   if(OPENGL_FOUND)
+     set(HAVE_OPENGL 1)
+-    set(OPENGL_SYSTEM_LIBRARY_NAME "${OPENGL_gl_LIBRARY}${CMAKE_SHARED_LIBRARY_SUFFIX}")
++    get_filename_component(OPENGL_SYSTEM_LIBRARY_NAME "${OPENGL_gl_LIBRARY}" NAME)
+     if(COIN_BUILD_EGL)
+       if (OpenGL_EGL_FOUND)
+         set(HAVE_EGL 1)

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (coin-4.0.10-src.tar.gz) = 9f380ecccb72b22591c8e09f6a11375e26aab9b935d0854e41ed753aab71a435
+SHA512 (coin-4.0.10-src.tar.gz) = cdd0da0f34fa599f791d504bd740f3ced09ecdb26b5ddf8bc3708b697cddbcfab73b00c2ce7722c083cfbb30716d93621d85000aa298c3aafe6eb136f80f2fef
+Size (coin-4.0.10-src.tar.gz) = 11855404 bytes
+SHA1 (patch-CMakeLists.txt) = 3349c4e09dbf627ea8be50843bf7c6f1cc8a4e47
