@@ -6,6 +6,7 @@ devel/gyp
 devel/flatbuffers
 devel/automake
 devel/patch
+devel/pystring
 
 misc/pciids
 archivers/libmspack

@@ -1,0 +1,10 @@
+@comment $NetBSD$
+include/pystring/pystring.h
+include/pystring/pystring_impl.h
+lib/cmake/pystring/pystringConfig.cmake
+lib/cmake/pystring/pystringConfigVersion.cmake
+lib/cmake/pystring/pystringTargets-noconfig.cmake
+lib/cmake/pystring/pystringTargets.cmake
+lib/libpystring.so
+lib/libpystring.so.1
+lib/libpystring.so.${PKGVERSION}
