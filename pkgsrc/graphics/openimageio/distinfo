@@ -1,0 +1,7 @@
+# $NetBSD$
+
+BLAKE2s (OpenImageIO-3.2.3.0.tar.gz) = 482e021fef69bc93d54cf80bcb2b9d54bcb08910d11f4ff390b5ba3032310838
+SHA512 (OpenImageIO-3.2.3.0.tar.gz) = bf1c039fee99c24116c6f9385f3210c16a08d6dd2388674e399d49e8d2f22f3fef1f0aeb3d9eb2a03d5376848b592ebaed2041226a362c5239796d3a54715fbb
+Size (OpenImageIO-3.2.3.0.tar.gz) = 58606131 bytes
+SHA1 (patch-src_cmake_Config.cmake.in) = a16984bbe3582b299db068209b99ef6c6a5619c1
+SHA1 (patch-src_cmake_compiler.cmake) = d261b70e5ff0984b386087be54aff55e2b36c274

@@ -113,6 +113,7 @@ graphics/libraw
 graphics/librsvg
 graphics/opencv
 graphics/openexr
+graphics/openimageio
 graphics/openjpeg
 graphics/opencolorio
 graphics/png

@@ -1,0 +1,14 @@
+$NetBSD$
+
+Find Imath in the consumer prefix. The buildlink directory is temporary.
+
+--- src/cmake/Config.cmake.in.orig
++++ src/cmake/Config.cmake.in
+@@ -9,6 +9,5 @@
+ # add here all the find_dependency() whenever switching to config based dependencies
+ if (NOT @OPENIMAGEIO_CONFIG_DO_NOT_FIND_IMATH@ AND NOT OPENIMAGEIO_CONFIG_DO_NOT_FIND_IMATH)
+-    find_dependency(Imath @Imath_VERSION@
+-                    HINTS @Imath_DIR@)
++    find_dependency(Imath @Imath_VERSION@)
+ endif ()
+ 
