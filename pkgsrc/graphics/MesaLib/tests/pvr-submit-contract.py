@@ -93,7 +93,6 @@ struct vk_queue_submit { int wait_count; void *waits; unsigned command_buffer_co
 struct pvr_suspended_data { void *rts; };
 #define container_of(ptr, type, member) ((type *)((char *)(ptr) - offsetof(type, member)))
 static VkResult vk_queue_set_lost(struct vk_queue *queue, const char *message) { (void)queue; (void)message; lost++; return VK_ERROR_DEVICE_LOST; }
-static VkResult pvr_clear_last_submits_syncs(struct pvr_queue *q) { (void)q; return mode == 5 ? VK_ERROR_DEVICE_LOST : VK_SUCCESS; }
 static VkResult pvr_process_queue_waits(struct pvr_queue *q, void *w, int n) { (void)q; (void)w; (void)n; return VK_SUCCESS; }
 static VkResult pvr_process_cmd_buffer(struct pvr_device *d, struct pvr_queue *q, struct pvr_cmd_buffer *c, struct pvr_suspended_data *s) { struct drm_pvr_ioctl_submit_jobs_args args = { 0 }; (void)d; (void)q; (void)c; (void)s; if (mode == 3) { executed++; return VK_ERROR_OUT_OF_DEVICE_MEMORY; } return pvr_drm_submit_jobs(1, &args, "compute"); }
 static VkResult pvr_process_queue_signals(struct pvr_queue *q, void *signals, int n) { (void)q; (void)signals; (void)n; tail++; return VK_SUCCESS; }
@@ -116,9 +115,6 @@ int main(void) {
   calls = executed = waits = job1 = tail = lost = 0; mode = 4;
   result = pvr_driver_queue_submit(&queue.vk, &submit);
   if (result != VK_ERROR_DEVICE_LOST || calls != 1 || tail != 0 || lost != 1) return 5;
-  calls = executed = waits = job1 = tail = lost = 0; mode = 5;
-  result = pvr_driver_queue_submit(&queue.vk, &submit);
-  if (result != VK_ERROR_DEVICE_LOST || calls != 0 || tail != 0 || lost != 1) return 8;
 #else
   if (result != VK_SUCCESS || calls != 2 || executed != 2 || waits != 2 || job1 != 1 || tail != 1 || lost != 0) return 1;
   calls = executed = waits = job1 = tail = lost = 0; mode = 1;

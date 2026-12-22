@@ -1,7 +1,7 @@
 # Shared source identity and complete Ports patch set for Mesa and its
 # build-host generator package.
 MESA_SOURCE_VERSION= 26.3.2
-MESA_PORT_REVISION= 0
+MESA_PORT_REVISION= 1
 .if ${MESA_PORT_REVISION} == 0
 MESA_GENERATORS_VERSION= ${MESA_SOURCE_VERSION}
 .else
