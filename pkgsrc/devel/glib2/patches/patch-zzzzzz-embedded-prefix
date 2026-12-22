@@ -1,0 +1,142 @@
+# Use the archive prefix for embedded defaults on Darwin. Keep install paths physical.
+# Origin: EmberBSD (AI-assisted).
+
+--- meson.options.orig
++++ meson.options
+@@ -1,2 +1,5 @@
++option('embedded_prefix', type : 'string', value : '',
++       description : 'Logical prefix for defaults resolved from the loaded library')
++
+ option('runtime_libdir',
+        type : 'string',
+--- meson.build.orig
++++ meson.build
+@@ -114,4 +114,8 @@
+ 
+ glib_prefix = get_option('prefix')
++glib_embedded_prefix = get_option('embedded_prefix')
++if glib_embedded_prefix == ''
++  glib_embedded_prefix = glib_prefix
++endif
+ glib_bindir = join_paths(glib_prefix, get_option('bindir'))
+ glib_libdir = join_paths(glib_prefix, get_option('libdir'))
+@@ -2366,8 +2370,8 @@
+ glib_conf.set('HAVE_GETTEXT', 1)
+ 
+-glib_conf.set_quoted('GLIB_LOCALE_DIR', glib_localedir)
+-
+-glib_conf.set_quoted('GLIB_LOCALSTATEDIR', glib_localstatedir)
+-glib_conf.set_quoted('GLIB_RUNSTATEDIR', glib_runstatedir)
++glib_conf.set_quoted('GLIB_LOCALE_DIR', glib_localedir.replace(glib_prefix + '/', glib_embedded_prefix + '/'))
++
++glib_conf.set_quoted('GLIB_LOCALSTATEDIR', glib_localstatedir.replace(glib_prefix + '/', glib_embedded_prefix + '/'))
++glib_conf.set_quoted('GLIB_RUNSTATEDIR', glib_runstatedir.replace(glib_prefix + '/', glib_embedded_prefix + '/'))
+ 
+ # libmount is only used by gio, but we need to fetch the libs to generate the
+--- glib/meson.build.orig
++++ glib/meson.build
+@@ -436,6 +436,6 @@
+   locale_dl_dep = libdl_dep
+   locale_reloc_conf.set('GLIB_HAVE_LOCALE_DLADDR', 1)
+-  locale_reloc_conf.set_quoted('GLIB_CONFIGURED_PREFIX', glib_prefix)
+-  locale_reloc_conf.set_quoted('GLIB_CONFIGURED_LIBDIR', glib_libdir)
++  locale_reloc_conf.set_quoted('GLIB_CONFIGURED_PREFIX', glib_embedded_prefix)
++  locale_reloc_conf.set_quoted('GLIB_CONFIGURED_LIBDIR', glib_libdir.replace(glib_prefix + '/', glib_embedded_prefix + '/'))
+ endif
+ configure_file(output : 'glib-locale-relocation.h', configuration : locale_reloc_conf)
+@@ -602,5 +602,5 @@
+ # XXX: We add a leading './' because glib_libdir is an absolute path and we
+ # need it to be a relative path so that join_paths appends it to the end.
+-gdb_install_dir = join_paths(glib_datadir, 'gdb', 'auto-load', './' + glib_libdir)
++gdb_install_dir = join_paths(glib_datadir, 'gdb', 'auto-load', './' + glib_libdir.replace(glib_prefix + '/', glib_embedded_prefix + '/'))
+ 
+ configure_file(
+--- gio/meson.build.orig
++++ gio/meson.build
+@@ -1,7 +1,7 @@
+ gio_c_args = [
+   '-DG_LOG_DOMAIN="GLib-GIO"',
+-  '-DGIO_LAUNCH_DESKTOP="@0@"'.format(glib_prefix / multiarch_libexecdir / 'gio-launch-desktop'),
+-  '-DGIO_MODULE_DIR="@0@"'.format(glib_giomodulesdir),
+-  '-DLOCALSTATEDIR="@0@"'.format(glib_localstatedir),
++  '-DGIO_LAUNCH_DESKTOP="@0@"'.format(glib_embedded_prefix / multiarch_libexecdir / 'gio-launch-desktop'),
++  '-DGIO_MODULE_DIR="@0@"'.format(glib_giomodulesdir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
++  '-DLOCALSTATEDIR="@0@"'.format(glib_localstatedir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
+ ]
+ 
+--- girepository/meson.build.orig
++++ girepository/meson.build
+@@ -86,7 +86,7 @@
+   '-DG_LOG_DOMAIN="GLib-GIRepository"',
+   '-DGIR_SUFFIX="@0@"'.format(gir_suffix),
+-  '-DGIR_DIR="@0@"'.format(glib_girdir),
+-  '-DGOBJECT_INTROSPECTION_LIBDIR="@0@"'.format(glib_libdir),
+-  '-DGOBJECT_INTROSPECTION_DATADIR="@0@"'.format(glib_datadir),
++  '-DGIR_DIR="@0@"'.format(glib_girdir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
++  '-DGOBJECT_INTROSPECTION_LIBDIR="@0@"'.format(glib_libdir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
++  '-DGOBJECT_INTROSPECTION_DATADIR="@0@"'.format(glib_datadir.replace(glib_prefix + '/', glib_embedded_prefix + '/')),
+   '-DGOBJECT_INTROSPECTION_RELATIVE_LIBDIR="@0@"'.format(get_option('libdir')),
+   warning_sign_conversion_args,
+--- girepository/gitypelib.c.orig
++++ girepository/gitypelib.c
+@@ -29,4 +29,7 @@
+ 
+ #include <glib.h>
++#ifdef __APPLE__
++#include "glib/glib-locale-private.h"
++#endif
+ 
+ #include "gitypelib-internal.h"
+@@ -2258,5 +2261,10 @@
+         }
+       /* try pkgsrc lib dir */
++#ifdef __APPLE__
++      g_autofree gchar *libdir = _glib_relocate_glib_path (GOBJECT_INTROSPECTION_LIBDIR);
++      char *pkglibpath = g_build_filename (libdir, shlib, NULL);
++#else
+       char *pkglibpath = g_build_filename ("@PREFIX@/lib", shlib, NULL);
++#endif
+       m = g_module_open (pkglibpath, G_MODULE_BIND_LAZY);
+       g_free (pkglibpath);
+--- gio/gdbusaddress.c.orig
++++ gio/gdbusaddress.c
+@@ -29,4 +29,7 @@
+ 
+ #include "gioerror.h"
++#ifdef __APPLE__
++#include "glib/glib-locale-private.h"
++#endif
+ #include "gdbusutils.h"
+ #include "gdbusaddress.h"
+@@ -1340,5 +1343,11 @@
+            * or, on systems where /run is the same as /var/run, runstatedir:
+            * https://gitlab.freedesktop.org/dbus/dbus/-/merge_requests/209 */
++#ifdef __APPLE__
++          g_autofree gchar *socket_path = _glib_relocate_glib_path (GLIB_RUNSTATEDIR "/dbus/system_bus_socket");
++          g_autofree gchar *escaped = g_dbus_address_escape_value (socket_path);
++          ret = g_strconcat ("unix:path=", escaped, NULL);
++#else
+           ret = g_strdup ("unix:path=" GLIB_RUNSTATEDIR "/dbus/system_bus_socket");
++#endif
+         }
+       break;
+--- gio/gdbusprivate.c.orig
++++ gio/gdbusprivate.c
+@@ -41,4 +41,7 @@
+ #include "glib-private.h"
+ #include "glib/gstdio.h"
++#ifdef __APPLE__
++#include "glib/glib-locale-private.h"
++#endif
+ #include "gmemoryinputstream.h"
+ #include "gsocket.h"
+@@ -2524,5 +2527,9 @@
+   /* Copy what dbus.git does: allow the /var/lib path to be configurable at
+    * build time, but hard-code the system-wide machine ID path in /etc. */
++#ifdef __APPLE__
++  g_autofree gchar *var_lib_path = _glib_relocate_glib_path (LOCALSTATEDIR "/lib/dbus/machine-id");
++#else
+   const gchar *var_lib_path = LOCALSTATEDIR "/lib/dbus/machine-id";
++#endif
+   const gchar *etc_path = "/etc/machine-id";
+ 

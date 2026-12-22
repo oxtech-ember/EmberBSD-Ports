@@ -93,13 +93,25 @@ SUBST_STAGE.python=	pre-configure
 SUBST_FILES.python=	glib/gtester-report.in
 SUBST_SED.python=	-e 's,@PYTHON@,${PYTHONBIN},'
 
+# Keep Darwin defaults independent of the producer's installation directory.
+# The loaded library maps the logical archive paths to the active SDK.
+.if ${OPSYS} == "Darwin"
+GLIB_EMBEDDED_PREFIX=	/usr/pkg
+GLIB_EMBEDDED_CONFIG=	${GLIB_EMBEDDED_PREFIX}/etc
+MESON_ARGS+=		-Dembedded_prefix=${GLIB_EMBEDDED_PREFIX}
+.else
+GLIB_EMBEDDED_PREFIX=	${PREFIX}
+GLIB_EMBEDDED_CONFIG=	${PKG_SYSCONFDIR}
+.endif
+PLIST_SUBST+=		GLIB_GDB_ROOT=${GLIB_EMBEDDED_PREFIX}
+
 SUBST_CLASSES+=		xdg
 SUBST_MESSAGE.xdg=	Adjust XDG_DATA_DIRS so schemas and pixbuf loaders are found
 SUBST_STAGE.xdg=	pre-configure
 SUBST_FILES.xdg=	glib/gcharset.c glib/gutils.c gio/xdgmime/xdgmime.c
-SUBST_SED.xdg=		-e 's,/usr/local/share/:/usr/share/,${PREFIX}/share,'
-SUBST_SED.xdg+=		-e 's,/etc/xdg,${PKG_SYSCONFDIR}/xdg,'
-SUBST_SED.xdg+=		-e 's,/usr/share/locale,${PREFIX}/${PKGLOCALEDIR}/locale,'
+SUBST_SED.xdg=		-e 's,/usr/local/share/:/usr/share/,${GLIB_EMBEDDED_PREFIX}/share,'
+SUBST_SED.xdg+=		-e 's,/etc/xdg,${GLIB_EMBEDDED_CONFIG}/xdg,'
+SUBST_SED.xdg+=		-e 's,/usr/share/locale,${GLIB_EMBEDDED_PREFIX}/${PKGLOCALEDIR}/locale,'
 
 SUBST_CLASSES+=		libdirs
 SUBST_STAGE.libdirs=	pre-configure

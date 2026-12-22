@@ -354,8 +354,8 @@ ${PLIST.nococoa}libexec/gio-launch-desktop
 share/aclocal/glib-2.0.m4
 share/aclocal/glib-gettext.m4
 share/aclocal/gsettings.m4
-share/gdb/auto-load${LOCALBASE}/lib/libglib-2.0.so.${GLIB_LIBVERSION}-gdb.py
-share/gdb/auto-load${LOCALBASE}/lib/libgobject-2.0.so.${GLIB_LIBVERSION}-gdb.py
+share/gdb/auto-load${GLIB_GDB_ROOT}/lib/libglib-2.0.so.${GLIB_LIBVERSION}-gdb.py
+share/gdb/auto-load${GLIB_GDB_ROOT}/lib/libgobject-2.0.so.${GLIB_LIBVERSION}-gdb.py
 share/gettext/its/gschema.its
 share/gettext/its/gschema.loc
 share/glib-2.0/dtds/gresource.dtd
