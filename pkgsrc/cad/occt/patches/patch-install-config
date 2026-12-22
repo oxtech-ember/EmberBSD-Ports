@@ -1,0 +1,62 @@
+# Origin: EmberBSD (AI-assisted). Not submitted upstream.
+# Configure build paths in a private file. Downstream CMake clients must
+# receive only the relocatable install paths, even in inactive branches.
+# The OCCT LGPL-2.1 license and special exception apply to the moved code.
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1459,4 +1459,6 @@
+ # Keep the build-tree configuration separate from the relocatable installed package.
+ set (OCCT_CONFIG_INSTALL_TREE FALSE)
++configure_file("${OCCT_ROOT_DIR}/adm/templates/OpenCASCADEBuildPaths.cmake.in"
++  "OpenCASCADEBuildPaths.cmake" @ONLY)
+ configure_file("${OCCT_ROOT_DIR}/adm/templates/OpenCASCADEConfig.cmake.in" "OpenCASCADEConfig.cmake" @ONLY)
+ 
+--- a/adm/templates/OpenCASCADEConfig.cmake.in
++++ b/adm/templates/OpenCASCADEConfig.cmake.in
+@@ -21,23 +21,5 @@
+   set (OpenCASCADE_RESOURCE_DIR "@PACKAGE_INSTALL_DIR_RESOURCE@")
+ else()
+-  set (OpenCASCADE_INSTALL_PREFIX "@CMAKE_BINARY_DIR@")
+-  set (OpenCASCADE_SCRIPT_DIR "@CMAKE_BINARY_DIR@")
+-  set (OpenCASCADE_INCLUDE_DIR "@OCCT_BINARY_DIR@/@INSTALL_DIR_INCLUDE@")
+-  set (OpenCASCADE_RESOURCE_DIR "@OCCT_ROOT_DIR@/resources")
+-  string (TOUPPER "${CMAKE_BUILD_TYPE}" _occt_build_config)
+-  if (@SINGLE_GENERATOR@)
+-    set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@")
+-    set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY@")
+-  elseif (_occt_build_config STREQUAL "DEBUG")
+-    set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG@")
+-    set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG@")
+-  elseif (_occt_build_config STREQUAL "RELWITHDEBINFO")
+-    set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO@")
+-    set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO@")
+-  else()
+-    # Multi-config consumers select configuration-specific paths from imported targets.
+-    set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE@")
+-    set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE@")
+-  endif()
++  include ("${CMAKE_CURRENT_LIST_DIR}/OpenCASCADEBuildPaths.cmake")
+ endif()
+ 
+--- /dev/null
++++ b/adm/templates/OpenCASCADEBuildPaths.cmake.in
+@@ -0,0 +1,19 @@
++set (OpenCASCADE_INSTALL_PREFIX "@CMAKE_BINARY_DIR@")
++set (OpenCASCADE_SCRIPT_DIR "@CMAKE_BINARY_DIR@")
++set (OpenCASCADE_INCLUDE_DIR "@OCCT_BINARY_DIR@/@INSTALL_DIR_INCLUDE@")
++set (OpenCASCADE_RESOURCE_DIR "@OCCT_ROOT_DIR@/resources")
++string (TOUPPER "${CMAKE_BUILD_TYPE}" _occt_build_config)
++if (@SINGLE_GENERATOR@)
++  set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@")
++  set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY@")
++elseif (_occt_build_config STREQUAL "DEBUG")
++  set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG@")
++  set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG@")
++elseif (_occt_build_config STREQUAL "RELWITHDEBINFO")
++  set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO@")
++  set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO@")
++else()
++  # Multi-config consumers select configuration-specific paths from imported targets.
++  set (OpenCASCADE_BINARY_DIR  "@CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE@")
++  set (OpenCASCADE_LIBRARY_DIR "@CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE@")
++endif()
