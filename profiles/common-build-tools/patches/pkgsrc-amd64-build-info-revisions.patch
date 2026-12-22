@@ -36,3 +36,331 @@
 +PKGREVISION=	1
 +.endif
  .include "../../mk/bsd.pkg.mk"
+--- a/devel/input-headers/Makefile
++++ b/devel/input-headers/Makefile
+@@ -25,3 +25,8 @@
+ 		${FIND} . -type f -name "*.h" -print | pax -rw -pmp ${DESTDIR}${PREFIX}/include/linux
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/py-cffi/Makefile
++++ b/devel/py-cffi/Makefile
+@@ -25,3 +25,8 @@
+ .include "../../devel/libffi/buildlink3.mk"
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/py-requests/Makefile
++++ b/devel/py-requests/Makefile
+@@ -32,3 +32,8 @@
+ .include "../../lang/python/application.mk"
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/py-requests-file/Makefile
++++ b/devel/py-requests-file/Makefile
+@@ -18,3 +18,8 @@
+
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/py-typing-extensions/Makefile
++++ b/devel/py-typing-extensions/Makefile
+@@ -19,3 +19,8 @@
+
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/uthash/Makefile
++++ b/devel/uthash/Makefile
+@@ -22,3 +22,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/src/*.h ${DESTDIR}${PREFIX}/include
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/xorg-util-macros/Makefile
++++ b/devel/xorg-util-macros/Makefile
+@@ -15,3 +15,8 @@
+ PKGCONFIG_OVERRIDE+=	xorg-macros.pc.in
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/fonts/dejavu-ttf/Makefile
++++ b/fonts/dejavu-ttf/Makefile
+@@ -51,6 +51,7 @@
+
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+-PKGREVISION=	1	# Withdrawn AArch64 package name.
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
++PKGREVISION=	1
+ .endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/fonts/encodings/Makefile
++++ b/fonts/encodings/Makefile
+@@ -21,3 +21,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/COPYING ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/COPYING
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/fonts/noto-cjk-fonts/Makefile
++++ b/fonts/noto-cjk-fonts/Makefile
+@@ -31,3 +31,8 @@
+
+ .include "../../mk/fonts.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/egl-headers/Makefile
++++ b/graphics/egl-headers/Makefile
+@@ -31,3 +31,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/api/KHR/khrplatform.h ${DESTDIR}${PREFIX}/include/KHR/khrplatform.h
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/hicolor-icon-theme/Makefile
++++ b/graphics/hicolor-icon-theme/Makefile
+@@ -666,3 +666,8 @@
+
+ .include "../../devel/meson/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/libimagequant/Makefile
++++ b/graphics/libimagequant/Makefile
+@@ -36,4 +36,6 @@
+ .if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+ PKGREVISION=	3	# Use relative source locations.
++.elif ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2
+ .endif
+
+--- a/graphics/py-Pillow/Makefile
++++ b/graphics/py-Pillow/Makefile
+@@ -54,3 +54,7 @@
+ .include "../../lang/python/wheel.mk"
+ .include "../../mk/jpeg.buildlink3.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/py-cairo/Makefile
++++ b/graphics/py-cairo/Makefile
+@@ -14,3 +14,8 @@
+ .include "../../graphics/py-cairo-shared/buildlink3.mk"
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/py-cairo-shared/Makefile
++++ b/graphics/py-cairo-shared/Makefile
+@@ -17,3 +17,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/py3cairo.pc ${DESTDIR}${PREFIX}/lib/pkgconfig
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/graphics/raqm/Makefile
++++ b/graphics/raqm/Makefile
+@@ -25,5 +25,6 @@
+ .include "../../fonts/harfbuzz/buildlink3.mk"
+ .include "../../graphics/freetype2/buildlink3.mk"
+-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
++.if ${OPSYS} == "NetBSD" && (${MACHINE_ARCH} == "aarch64" || \
++    (${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${MACHINE_ARCH} == "x86_64"))
+ PKGREVISION=	2
+ .endif
+--- a/graphics/xapp-symbolic-icons/Makefile
++++ b/graphics/xapp-symbolic-icons/Makefile
+@@ -17,3 +17,8 @@
+ .include "../../lang/python/application.mk"
+ .include "../../devel/meson/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/py-Socks/Makefile
++++ b/net/py-Socks/Makefile
+@@ -22,3 +22,8 @@
+
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	3
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/py-tldextract/Makefile
++++ b/net/py-tldextract/Makefile
+@@ -27,3 +27,8 @@
+
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/wireguard-go/Makefile
++++ b/net/wireguard-go/Makefile
+@@ -32,6 +32,7 @@
+ .include "../../lang/go/go-module.mk"
+ .include "../../mk/bsd.prefs.mk"
+-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
+-PKGREVISION=	21	# Reissue the withdrawn AArch64 package.
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    (${MACHINE_ARCH} == "aarch64" || ${MACHINE_ARCH} == "x86_64")
++PKGREVISION=	21
+ .endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/py-setproctitle/Makefile
++++ b/sysutils/py-setproctitle/Makefile
+@@ -17,3 +17,8 @@
+
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/rtl-bt-firmware/Makefile
++++ b/sysutils/rtl-bt-firmware/Makefile
+@@ -44,3 +44,8 @@
+ 	    ${DESTDIR}${PREFIX}/share/licenses/rtl-bt-firmware/
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/rtw88-firmware/Makefile
++++ b/sysutils/rtw88-firmware/Makefile
+@@ -41,3 +41,8 @@
+ 	    ${DESTDIR}${PREFIX}/share/licenses/rtw88-firmware/
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/textproc/hunspell-en_US/Makefile
++++ b/textproc/hunspell-en_US/Makefile
+@@ -29,3 +29,8 @@
+ 		${DESTDIR}${PREFIX}/share/doc/hunspell-en_US
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/textproc/iso-codes/Makefile
++++ b/textproc/iso-codes/Makefile
+@@ -23,3 +23,8 @@
+ .include "../../lang/python/application.mk"
+ .include "../../devel/meson/build.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/www/py-beautifulsoup4/Makefile
++++ b/www/py-beautifulsoup4/Makefile
+@@ -24,3 +24,8 @@
+
+ .include "../../lang/python/wheel.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64" && ${PYPKGPREFIX} == "py315"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/xcb-proto/Makefile
++++ b/x11/xcb-proto/Makefile
+@@ -28,3 +28,8 @@
+ BUILDLINK_DEPMETHOD.libxml2?=	build
+ .include "../../textproc/libxml2/buildlink3.mk"
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	7
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/xorgproto/Makefile
++++ b/x11/xorgproto/Makefile
+@@ -53,3 +53,8 @@
+ PKGCONFIG_OVERRIDE+=	xproxymngproto.pc.in
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	1
++.endif
+ .include "../../mk/bsd.pkg.mk"
+--- a/x11/xtrans/Makefile
++++ b/x11/xtrans/Makefile
+@@ -20,3 +20,8 @@
+ 	${INSTALL_DATA} ${WRKSRC}/COPYING ${DESTDIR}${PREFIX}/share/licenses/xtrans/COPYING
+
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && \
++    ${MACHINE_ARCH} == "x86_64"
++PKGREVISION=	2
++.endif
+ .include "../../mk/bsd.pkg.mk"
