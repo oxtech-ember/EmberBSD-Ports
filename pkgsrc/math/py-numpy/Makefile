@@ -72,6 +72,13 @@ WHEEL_ARGS+=		-Csetup-args=-Dallow-noblas=true
 .endif
 WHEEL_ARGS+=		-Ccompile-args=-j${MAKE_JOBS:U1}
 
+# NumPy maps "min" and even "SSE2" to X86_V2. Keep the amd64 ABI
+# for the base code and let the dispatcher select faster kernels.
+.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=		1
+WHEEL_ARGS+=		-Csetup-args=-Dcpu-baseline=none
+.endif
+
 # disable AVX 512 on old NetBSD; support on NetBSD < 11 was incomplete, see PR 58539
 .if ${OPSYS} == "NetBSD" && ${OPSYS_VERSION} < 110000
 WHEEL_ARGS+=		-Csetup-args=-Dcpu-dispatch="max -avx512f -avx512cd -avx512_knl -avx512_knm -avx512_skx -avx512_clx -avx512_cnl -avx512_icl -avx512_spr"
