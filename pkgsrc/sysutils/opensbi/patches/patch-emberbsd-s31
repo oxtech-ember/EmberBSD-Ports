@@ -1706,7 +1706,7 @@ index 1df0280..e501c12 100644
 
 --- /dev/null
 +++ b/platform/generic/espressif/esp32s31/flash.c
-@@ -0,0 +1,608 @@
+@@ -0,0 +1,639 @@
 +/*
 + * SPDX-License-Identifier: BSD-2-Clause
 + *
@@ -1716,6 +1716,7 @@ index 1df0280..e501c12 100644
 + */
 +
 +#include <sbi/riscv_asm.h>
++#include <sbi/riscv_io.h>
 +#include <sbi/riscv_encoding.h>
 +#include <sbi/riscv_locks.h>
 +#include <sbi/sbi_domain.h>
@@ -1744,6 +1745,14 @@ index 1df0280..e501c12 100644
 +#define S31_FLASH_INFO_ERASESIZE	1
 +#define S31_FLASH_INFO_PAGESIZE	2
 +#define S31_FLASH_INFO_WRITESIZE	3
++#define S31_FLASH_INFO_WINDOW	4
++
++/* Flash C-MMU, as the SPL programs it: one entry for each 64 KiB page. */
++#define S31_FLASH_SPI0_BASE	0x20500000U
++#define S31_FLASH_MMU_CONTENT	(S31_FLASH_SPI0_BASE + 0x37cU)
++#define S31_FLASH_MMU_INDEX	(S31_FLASH_SPI0_BASE + 0x380U)
++#define S31_FLASH_MMU_VALID	(1U << 12)
++#define S31_FLASH_MMU_PAGE	0x10000U
 +
 +#define S31_FLASH_BOUNCE_SIZE	4096
 +#define S31_FLASH_WRITE_ALIGN	4
@@ -2166,6 +2175,23 @@ index 1df0280..e501c12 100644
 +	return 0;
 +}
 +
++/* Report whether the loader mapped the whole NOR one to one for cached reads. */
++static bool
++s31_flash_window_mapped(u32 capacity)
++{
++	bool mapped = capacity != 0 && capacity <= FLASH_SIZE;
++	u32 page;
++
++	spin_lock(&s31_flash_lock);
++	for (page = 0; mapped && page < capacity / S31_FLASH_MMU_PAGE; page++) {
++		writel(page, (void *)S31_FLASH_MMU_INDEX);
++		mapped = readl((void *)S31_FLASH_MMU_CONTENT) ==
++		    (S31_FLASH_MMU_VALID | page);
++	}
++	spin_unlock(&s31_flash_lock);
++	return mapped;
++}
++
 +static int
 +s31_flash_get_info(u32 selector, struct sbi_ecall_return *out)
 +{
@@ -2185,6 +2211,11 @@ index 1df0280..e501c12 100644
 +		break;
 +	case S31_FLASH_INFO_WRITESIZE:
 +		out->value = S31_FLASH_WRITE_ALIGN;
++		break;
++	case S31_FLASH_INFO_WINDOW:
++		if (!s31_flash_window_mapped(chip->chip_size))
++			return SBI_ERR_NOT_SUPPORTED;
++		out->value = FLASH_START;
 +		break;
 +	default:
 +		return SBI_ERR_INVALID_PARAM;

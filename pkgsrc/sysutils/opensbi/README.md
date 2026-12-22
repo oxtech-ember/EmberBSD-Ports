@@ -49,5 +49,6 @@ host and checks the target reset call address in emitted RV32 code. `CC` and
 alignment, capacity, maximum-transfer, ROM/cache error propagation, and stale
 hart-callback cleanup across a newer request from production helpers. ROM calls
 and multi-hart cache rendezvous still require target hardware validation; this
-regression does not write NOR.
+regression does not write NOR. It also checks that the vendor flash extension
+reports the cached NOR window only when the loader mapped each NOR page.
 These tests do not execute firmware on the target.

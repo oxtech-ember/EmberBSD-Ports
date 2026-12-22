@@ -4,7 +4,7 @@
 .include "../../sysutils/dtc/Makefile.common"
 
 PKGNAME?=		opensbi-${OPENSBI_BOARD}-${OPENSBI_VERSION:S/-/./}
-PKGREVISION=		4
+PKGREVISION=		5
 DISTNAME?=		opensbi-${OPENSBI_VERSION}
 DISTINFO_FILE?=		${.CURDIR}/../../sysutils/opensbi/distinfo
 CATEGORIES=		sysutils

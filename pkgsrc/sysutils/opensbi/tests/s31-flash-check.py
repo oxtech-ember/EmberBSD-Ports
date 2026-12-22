@@ -163,6 +163,53 @@ with tempfile.TemporaryDirectory(prefix="opensbi-s31-flash-") as tmp:
 
 print("S31 flash range validation passed")
 
+# The window query must reject any page that the loader did not map one to one.
+defines = "".join(line + "\n" for line in flash_text.splitlines()
+                  if line.startswith("#define S31_FLASH_MMU_") or
+                  line.startswith("#define S31_FLASH_SPI0_BASE"))
+window = r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+typedef uint32_t u32;
+#define FLASH_SIZE 0x04000000U
+""" + defines + r"""
+static int s31_flash_lock, held;
+static u32 entries[1024], selected;
+static void spin_lock(int *l) { (void)l; assert(!held); held = 1; }
+static void spin_unlock(int *l) { (void)l; assert(held); held = 0; }
+static void writel(u32 v, void *a) {
+	assert(held && (uintptr_t)a == S31_FLASH_MMU_INDEX && v < 1024); selected = v;
+}
+static u32 readl(void *a) {
+	assert(held && (uintptr_t)a == S31_FLASH_MMU_CONTENT); return entries[selected];
+}
+""" + extract(flash_text, "static bool\ns31_flash_window_mapped(") + r"""
+int main(void)
+{
+	const u32 capacity = 16 * 1024 * 1024;
+	assert(!s31_flash_window_mapped(capacity));
+	for (u32 i = 0; i < 256; i++) entries[i] = (1U << 12) | i;
+	assert(s31_flash_window_mapped(capacity) && !held);
+	assert(!s31_flash_window_mapped(2 * capacity));
+	assert(!s31_flash_window_mapped(0));
+	assert(!s31_flash_window_mapped(2 * FLASH_SIZE));
+	entries[255] = 255;
+	assert(!s31_flash_window_mapped(capacity));
+	entries[255] = (1U << 12) | 254;
+	assert(!s31_flash_window_mapped(capacity) && !held);
+	return 0;
+}
+"""
+with tempfile.TemporaryDirectory(prefix="opensbi-s31-window-") as tmp:
+	path = pathlib.Path(tmp) / "check.c"
+	binary = pathlib.Path(tmp) / "check"
+	path.write_text(window)
+	subprocess.run([os.environ["CC"], "-std=c11", "-Wall", "-Wextra", "-Werror",
+	                "-Wno-int-to-pointer-cast", str(path), "-o", str(binary)], check=True)
+	subprocess.run([str(binary)], check=True)
+print("S31 flash window check passed")
+
 # Exercise cache synchronization and the operation ordering from flash.c.
 cache_sync = extract(flash_text, "static int\ns31_flash_sync_buffer(")
 cache_disable = extract(flash_text, "static int\ns31_flash_cache_disable(")
