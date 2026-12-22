@@ -18,6 +18,7 @@ REQUIRED = ('mkfontscale-1.2.4', 'fontconfig-2.18.4', 'xcb-util-0.4.1', 'xkeyboa
             'xtrans-1.6.0', 'hunspell-en-us-2026', 'docbook-xml-4',
             'esdl-license', 'gnu-agpl-v3', 'rtlwifi-firmware-license',
             'iwlwifi-firmware-license', 'i915-firmware-license', 'ivpu-firmware-license', 'intel-bt-firmware-license',
+            'nvidia-firmware-license',
             'apple-public-source-license', 'uboot-BSD-2-Clause-Patent',
             'uboot-BSD-3-Clause-Clear', 'uboot-LZMA-SDK-9.22', 'uboot-Intel',
             'uboot-eCos-2.0', 'uboot-bzip2-1.0.6',

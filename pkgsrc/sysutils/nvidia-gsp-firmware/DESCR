@@ -1,0 +1,6 @@
+This package provides the NVIDIA GSP firmware images, version 570.144, that
+the nouveau driver of EmberBSD (module nouveau618) asks for on GeForce
+RTX 50 series GPUs (GB202 to GB207): the FMC, the boot loader and the GSP-RM
+image, unchanged from linux-firmware. It installs the original NVIDIA
+license and the WHENCE provenance file with the images. It does not load
+the driver.

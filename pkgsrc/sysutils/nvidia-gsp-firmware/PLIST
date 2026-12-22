@@ -1,0 +1,10 @@
+@comment $NetBSD$
+libdata/firmware/nouveaukms/nvidia/gb202/gsp/bootloader-570.144.bin
+libdata/firmware/nouveaukms/nvidia/gb202/gsp/fmc-570.144.bin
+libdata/firmware/nouveaukms/nvidia/gb202/gsp/gsp-570.144.bin
+libdata/firmware/nouveaukms/nvidia/gb203
+libdata/firmware/nouveaukms/nvidia/gb205
+libdata/firmware/nouveaukms/nvidia/gb206
+libdata/firmware/nouveaukms/nvidia/gb207
+share/doc/nvidia-gsp-firmware/WHENCE
+share/licenses/nvidia-gsp-firmware/LICENCE.nvidia
