@@ -1,0 +1,23 @@
+@comment $NetBSD$
+bin/appendzip
+bin/dosdatetime
+bin/zcrc32
+bin/zipdir
+bin/zipios
+include/zipios/collectioncollection.hpp
+include/zipios/directorycollection.hpp
+include/zipios/directoryentry.hpp
+include/zipios/dosdatetime.hpp
+include/zipios/filecollection.hpp
+include/zipios/fileentry.hpp
+include/zipios/filepath.hpp
+include/zipios/streamentry.hpp
+include/zipios/virtualseeker.hpp
+include/zipios/zipfile.hpp
+include/zipios/zipios-config.hpp
+include/zipios/zipiosexceptions.hpp
+lib/libzipios.so
+lib/libzipios.so.2
+lib/libzipios.so.2.3
+share/cmake/ZipIos/ZipIosConfig.cmake
+share/licenses/zipios/COPYING

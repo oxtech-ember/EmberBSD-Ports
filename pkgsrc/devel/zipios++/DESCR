@@ -1,0 +1,5 @@
+Zipios is a C++ library for reading and writing ZIP archives. This package
+installs upstream 2.3.4 headers, shared library, and tools. Its generated
+configuration header is `include/zipios/zipios-config.hpp`, which is the
+header path used by FreeCAD 26.3's external ZIPIOS finder. Upstream requires
+zlib and licenses the source under LGPL-2.1-or-later.

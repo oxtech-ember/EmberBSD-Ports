@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (zipios/Zipios-2.3.4.tar.gz) = 1e39504e6a8384f45fa41da30f789771559f85f96e03c14bcb8aea0d8bfc5fd6
+SHA512 (zipios/Zipios-2.3.4.tar.gz) = 1587ef5832f76a741e163faefe15fd1a92ac077309fc48e8ab8973baf9a4198d2e76cac0d853e9fd37adb888c58f2359798ea40fc5960ebd90f63a8e6172c55e
+Size (zipios/Zipios-2.3.4.tar.gz) = 347009 bytes
