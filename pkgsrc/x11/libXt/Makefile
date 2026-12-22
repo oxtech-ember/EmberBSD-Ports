@@ -24,6 +24,19 @@ CONFIGURE_ARGS.NetBSD+=	--disable-malloc0returnsnull
 
 .include "../../mk/bsd.prefs.mk"
 
+X11_RELOC_CONFIG=	config.h
+.include "../../x11/libX11/relocate.mk"
+.if defined(X11_ARCHIVE_PREFIX)
+# Change the compiled search path only. Install files in the actual prefix.
+SUBST_CLASSES+=			xt-defaults
+SUBST_STAGE.xt-defaults=	post-configure
+SUBST_FILES.xt-defaults=	src/Makefile
+SUBST_SED.xt-defaults=		-e '/^XFILESEARCHPATHDEFAULT[[:space:]]*=/s|$$(sysconfdir)|${X11_ARCHIVE_PREFIX}/etc|g'
+SUBST_SED.xt-defaults+=		-e '/^XFILESEARCHPATHDEFAULT[[:space:]]*=/s|$$(datadir)|${X11_ARCHIVE_PREFIX}/share|g'
+SUBST_SED.xt-defaults+=		-e '/^XFILESEARCHPATHDEFAULT[[:space:]]*=/s|$$(libdir)|${X11_ARCHIVE_PREFIX}/lib|g'
+SUBST_SED.xt-defaults+=		-e '/^ERRORDB_DEFINES[[:space:]]*=/s|$$(ERRORDBDIR)|${X11_ARCHIVE_PREFIX}/share/X11|g'
+.endif
+
 .if ${USE_CROSS_COMPILE:U:tl} == yes
 # The common cross profile supplies the native compiler command. makestrs
 # only uses libc headers; target PREFIX headers do not belong in this build.

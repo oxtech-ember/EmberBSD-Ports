@@ -35,6 +35,16 @@ CONFIGURE_ENV+=		ac_cv_path_RAWCPP="${TOOLBASE}/bin/tradcpp -Uunix"
 
 .include "../../mk/bsd.prefs.mk"
 
+X11_RELOC_CONFIG=	src/config.h
+.include "relocate.mk"
+.if defined(X11_ARCHIVE_PREFIX)
+# Keep X11dir for installation. Only the Xcms fallback goes into the library.
+SUBST_CLASSES+=			xcms-defaults
+SUBST_STAGE.xcms-defaults=	post-configure
+SUBST_FILES.xcms-defaults=	src/xcms/Makefile
+SUBST_SED.xcms-defaults=	-e '/-DXCMSDIR=/s|$$(X11dir)|${X11_ARCHIVE_PREFIX}/share/X11|g'
+.endif
+
 .if ${USE_CROSS_COMPILE:U:tl} == yes
 CONFIGURE_ENV+=		CC_FOR_BUILD=${NATIVE_CC:Q}
 CONFIGURE_ARGS.NetBSD+=	--disable-malloc0returnsnull
