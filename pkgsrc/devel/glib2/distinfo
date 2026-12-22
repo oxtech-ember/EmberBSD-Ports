@@ -38,4 +38,4 @@ SHA1 (patch-zz-relocatable-locale) = 657256289bccc8a0558252230cd961ae0e57bad6
 SHA1 (patch-zzz-relocatable-owned-paths) = cd3091e704521d67716a119ceabb326e7fdeffe1
 SHA1 (patch-zzzz-mime-dirs) = 941396e7cd590532ab99848228baba50626969f4
 SHA1 (patch-zzzzz-gir-default-paths) = 38b9ea1a7f8842fd0ead986af510637779a4fba0
-SHA1 (patch-zzzzzz-embedded-prefix) = 47062fa3053992c2e17c818a94d057943f2fbc87
+SHA1 (patch-zzzzzz-embedded-prefix) = 5e7c4d449832e610fa395157cb289512224c0002

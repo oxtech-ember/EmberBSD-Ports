@@ -79,7 +79,11 @@
    warning_sign_conversion_args,
 --- glib/libcharset/meson.build.orig
 +++ glib/libcharset/meson.build
-@@ -9,5 +9,5 @@
+@@ -6,8 +6,8 @@
+ 
+ charset_lib = static_library('charset', 'localcharset.c',
+-  include_directories : configinc,
++  include_directories : [configinc, glibinc],
    pic : true,
    c_args : [
 -    '-DGLIB_CHARSETALIAS_DIR="@0@"'.format(glib_charsetaliasdir),

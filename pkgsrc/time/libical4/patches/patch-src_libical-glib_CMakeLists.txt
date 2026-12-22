@@ -5,7 +5,7 @@ Find native dependencies relative to the installed generator on Darwin.
 
 --- src/libical-glib/CMakeLists.txt.orig
 +++ src/libical-glib/CMakeLists.txt
-@@ -52,6 +52,16 @@
+@@ -52,6 +52,18 @@
      ${GOBJECT_LDFLAGS}
      LibXml2::LibXml2
  )
@@ -15,7 +15,9 @@ Find native dependencies relative to the installed generator on Darwin.
 +    "${CMAKE_INSTALL_FULL_LIBEXECDIR}/libical"
 +    "${CMAKE_INSTALL_FULL_LIBDIR}"
 +  )
-+  set_property(TARGET ical-glib-src-generator PROPERTY
++  set_target_properties(ical-glib-src-generator PROPERTIES
++    BUILD_WITH_INSTALL_RPATH FALSE
++    BUILD_RPATH "${CMAKE_INSTALL_FULL_LIBDIR}"
 +    INSTALL_RPATH "@loader_path/${generator_libdir}"
 +  )
 +endif()
