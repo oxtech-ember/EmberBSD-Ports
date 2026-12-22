@@ -63,6 +63,11 @@ CMAKE_CONFIGURE_ARGS+= -DFEATURE_vulkan:BOOL=ON -DFEATURE_vkkhrdisplay:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+= -DFEATURE_xcb:BOOL=OFF -DFEATURE_xlib:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+= -DFEATURE_wayland:BOOL=OFF -DFEATURE_qtwaylandscanner:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+= -DFEATURE_egl:BOOL=OFF -DFEATURE_eglfs:BOOL=OFF -DFEATURE_eglfs_egldevice:BOOL=OFF
+.endif
+
+# Every NetBSD target build lets bsdfb create offscreen Vulkan instances.
+# The plugin code also requires QT_CONFIG(vulkan).
+.if ${OPSYS} == "NetBSD" && ${USE_CROSS_COMPILE:Uno:tl} == "yes" && empty(PKG_OPTIONS:Msoftware-rendering)
 CMAKE_CONFIGURE_ARGS+= -DEMBERBSD_BSDFB_VULKAN_OFFSCREEN:BOOL=ON
 .endif
 

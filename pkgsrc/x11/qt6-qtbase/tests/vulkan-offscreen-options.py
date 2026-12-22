@@ -52,14 +52,16 @@ with tempfile.TemporaryDirectory(prefix='qt-vulkan-offscreen-', dir=args.work_pa
         if bool(data['PKG_FAIL_REASON']) == valid:
             raise SystemExit('Invalid option acceptance: ' + platform + '/' + options)
         offscreen = 'vulkan-offscreen' in options
+        factory = '-DEMBERBSD_BSDFB_VULKAN_OFFSCREEN:BOOL=ON' in data['CMAKE_CONFIGURE_ARGS'].split()
+        if valid and factory != (platform == 'NetBSD' and options != 'software-rendering'):
+            raise SystemExit('Unexpected bsdfb Vulkan factory selection: ' + options)
         if valid and ((data['PLIST.vkkhrdisplay'] == 'yes') != (platform == 'NetBSD' and options == '')):
             raise SystemExit('Unexpected Vulkan display plugin selection: ' + options)
         if offscreen and valid:
             flags = set(data['CMAKE_CONFIGURE_ARGS'].split())
             needed = {'-DFEATURE_vulkan:BOOL=ON', '-DFEATURE_xcb:BOOL=OFF',
                       '-DFEATURE_xlib:BOOL=OFF', '-DFEATURE_wayland:BOOL=OFF',
-                      '-DFEATURE_egl:BOOL=OFF', '-DFEATURE_eglfs:BOOL=OFF', '-DFEATURE_vkkhrdisplay:BOOL=OFF',
-                      '-DEMBERBSD_BSDFB_VULKAN_OFFSCREEN:BOOL=ON'}
+                      '-DFEATURE_egl:BOOL=OFF', '-DFEATURE_eglfs:BOOL=OFF', '-DFEATURE_vkkhrdisplay:BOOL=OFF'}
             if not needed <= flags or data['PLIST.opengl'] or data['PLIST.vulkan'] != 'yes':
                 raise SystemExit('Incomplete offscreen Vulkan selection: ' + repr(data))
     for options, has_glu, has_xcb in (

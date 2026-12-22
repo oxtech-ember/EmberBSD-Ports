@@ -1,7 +1,10 @@
 # Qt Vulkan offscreen rendering with bsdfb
 
-The `vulkan-offscreen` QtBase option selects the NetBSD cross profile for a
-bsdfb raster window and Vulkan offscreen rendering. It retains QtGui and
+Every NetBSD cross build of QtBase with Vulkan lets bsdfb create offscreen
+Vulkan instances. The published runtime package includes this factory.
+
+The `vulkan-offscreen` QtBase option selects a smaller NetBSD cross profile for
+a bsdfb raster window and Vulkan offscreen rendering. It retains QtGui and
 Vulkan, while disabling OpenGL, EGL, EGLFS, XCB, Wayland and VK_KHR_display.
 Select it in the target pkgsrc configuration, separately from native tools:
 
@@ -19,8 +22,7 @@ copy the resulting pixels into the raster window.
 The ordinary upstream Vulkan loader and a compatible ICD must be supplied by
 the target stack. This source selection does not establish a working driver,
 Vulkan device, acceleration, or tablet display. Validate those separately on
-the intended target. The normal QtBase configuration of other profiles is
-unchanged.
+the intended target.
 
 ## Rendering and presentation are separate
 
