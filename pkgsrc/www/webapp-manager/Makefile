@@ -1,11 +1,11 @@
-# Web App Manager 1.4.9, upstream commit 6cf104c638b3bbbf28275d003a9a0a74e4bab624.
+# Web App Manager 1.4.10, upstream commit 7af47ddf77f966a2118e8540e255c0788cfed270.
 # Local portability and Ember Browser integration prepared with AI assistance.
-DISTNAME= webapp-manager-1.4.9
+DISTNAME= webapp-manager-1.4.10
 CATEGORIES= www
 MASTER_SITES= https://github.com/linuxmint/webapp-manager/archive/
-DISTFILES= 6cf104c638b3bbbf28275d003a9a0a74e4bab624.tar.gz
+DISTFILES= 7af47ddf77f966a2118e8540e255c0788cfed270.tar.gz
 DIST_SUBDIR= webapp-manager
-WRKSRC= ${WRKDIR}/webapp-manager-6cf104c638b3bbbf28275d003a9a0a74e4bab624
+WRKSRC= ${WRKDIR}/webapp-manager-7af47ddf77f966a2118e8540e255c0788cfed270
 
 MAINTAINER= oxtech-ember@users.noreply.github.com
 HOMEPAGE= https://github.com/linuxmint/webapp-manager

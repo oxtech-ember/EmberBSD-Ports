@@ -1,7 +1,7 @@
 $NetBSD$
 
-BLAKE2s (webapp-manager/6cf104c638b3bbbf28275d003a9a0a74e4bab624.tar.gz) = 403797194e7322b56f7ecc85080db1ea3933c24737f2f40ef382d610f3bcbcbb
-SHA512 (webapp-manager/6cf104c638b3bbbf28275d003a9a0a74e4bab624.tar.gz) = 3bb06e98155f769f65ddceb7b318ba7de2eca8426fb67caa6548aa5439802d54b28ad913b825f0e499f8469e355014a667a8b3d2a7c1f255b510d38eaf684433
-Size (webapp-manager/6cf104c638b3bbbf28275d003a9a0a74e4bab624.tar.gz) = 112589 bytes
+BLAKE2s (webapp-manager/7af47ddf77f966a2118e8540e255c0788cfed270.tar.gz) = 18ce5cbf5a4505d35b513d233d4e333a6d4642482210b1c7b8ca4f9498a64d3c
+SHA512 (webapp-manager/7af47ddf77f966a2118e8540e255c0788cfed270.tar.gz) = 679a50bd204034ae358130caf88417e5ddebad409ec57ce281c453f5b6c8c738624a48d0fe24847567cebadc709f0b720800a40c97128ef6537b0c25185d8a41
+Size (webapp-manager/7af47ddf77f966a2118e8540e255c0788cfed270.tar.gz) = 112606 bytes
 SHA1 (patch-usr_lib_webapp-manager_common.py) = 726747280cab662711960bb35262689d431963bc
 SHA1 (patch-usr_lib_webapp-manager_webapp-manager.py) = c77b876718e4af63d58d2f3a8d34852b5da7a517
