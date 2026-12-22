@@ -1,5 +1,7 @@
 $NetBSD$
 
-BLAKE2s (pygobject-3.58.1.tar.gz) = 15bbfdec02d2c8de8099584b6f1c4c2a9dabac988b474c0c57e8e2ed9eb0680b
-SHA512 (pygobject-3.58.1.tar.gz) = d1e0f6fd446443042aeee655661112ba3ba1812b9343e0510022a9ffbfc47f84d8b55c766d247fe905e5a1e59c0efbe282e6d1283aa4ea6fec0fa36d449a43c1
-Size (pygobject-3.58.1.tar.gz) = 1408671 bytes
+BLAKE2s (pygobject-3.58.2.tar.gz) = 5802a74c90086e63f2791e740d79b3655dd36afd95769749e3f7fff8cc05913e
+SHA512 (pygobject-3.58.2.tar.gz) = 7aa8bfbe5a0e05fbb5ae42220a168d963dd936643a36af306c6d99091b35ee33e646c47bab7da0677b02a29e34c91860ab8d95a765a43663bdc56188d0f0fed0
+Size (pygobject-3.58.2.tar.gz) = 1409828 bytes
+SHA1 (patch-gi_overrides_GLib.py) = 18a4e650f5a818f0e8f46fa46c5bb09b00bb54d7
+SHA1 (patch-gi_pygi-invoke.c) = 85958c04157777584469c44760ca062d0ce1c4e0
