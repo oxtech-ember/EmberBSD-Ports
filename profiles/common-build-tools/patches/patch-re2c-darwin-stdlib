@@ -1,0 +1,40 @@
+Use the installed executable to locate the Darwin standard library.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- src/parse/input.cc.orig
++++ src/parse/input.cc
+@@ -4,4 +4,9 @@
+ #include <algorithm>
+ #include <limits>
++#ifdef __APPLE__
++#include <limits.h>
++#include <mach-o/dyld.h>
++#include <stdlib.h>
++#endif
+ 
+ #include "src/msg/msg.h"
+@@ -47,5 +52,24 @@
+         // if user-defined include paths failed, try stdlib path
+         if (!file) {
++#ifdef __APPLE__
++            // Resolve the installed tool even when the caller uses a symlink.
++            char resolved[PATH_MAX];
++            uint32_t size = sizeof(resolved);
++            std::vector<char> executable(size);
++            if (_NSGetExecutablePath(executable.data(), &size) != 0) {
++                executable.resize(size);
++                if (_NSGetExecutablePath(executable.data(), &size) != 0) {
++                    RET_FAIL(error("cannot locate the executable"));
++                }
++            }
++            if (!realpath(executable.data(), resolved)) {
++                RET_FAIL(error("cannot resolve the executable path"));
++            }
++            path = resolved;
++            get_dir(path);
++            path += "../share/re2c/stdlib/" + name;
++#else
+             path = RE2C_STDLIB_DIR + name;
++#endif
+             file = fopen(path.c_str(), "rb");
+         }
