@@ -1,0 +1,3 @@
+Netgen is an automatic three-dimensional tetrahedral mesh generator.
+This package builds the reusable nglib and ngcore libraries with OpenCASCADE
+geometry support and without the GUI or Python interface.

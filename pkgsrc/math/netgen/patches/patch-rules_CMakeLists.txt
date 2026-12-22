@@ -1,0 +1,39 @@
+$NetBSD$
+
+Build makerls with the native SDK compiler. The target cannot run on the host.
+
+--- rules/CMakeLists.txt.orig
++++ rules/CMakeLists.txt
+@@ -1,12 +1,21 @@
+ # this file is included from the parent directory (otherwise generated source files are not recognized properly by cmake)
+
+ # generate .cpp files containing the string of the .rls meshing rule files
+-if(EMSCRIPTEN)
++set(rules_dependency makerls)
++if(NETGEN_BUILD_CXX)
++  set(rules_command "${CMAKE_CURRENT_BINARY_DIR}/makerls-host")
++  set(rules_dependency "${rules_command}")
++  add_custom_command(OUTPUT "${rules_command}"
++    COMMAND "${NETGEN_BUILD_CXX}" "${CMAKE_CURRENT_SOURCE_DIR}/rules/makerlsfile.cpp"
++            -o "${rules_command}"
++    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/rules/makerlsfile.cpp"
++    VERBATIM)
++elseif(EMSCRIPTEN)
+   add_custom_command(OUTPUT makerls
+     COMMAND g++ ${CMAKE_CURRENT_SOURCE_DIR}/rules/makerlsfile.cpp -o ${CMAKE_CURRENT_BINARY_DIR}/makerls
+     )
+   set(rules_command ${CMAKE_BINARY_DIR}/makerls)
+-else(EMSCRIPTEN)
++else()
+   add_executable(makerls rules/makerlsfile.cpp)
+   if(USE_CCACHE)
+     set_target_properties(makerls PROPERTIES RULE_LAUNCH_COMPILE "")
+@@ -33,7 +42,7 @@
+
+     add_custom_command(OUTPUT ${rule_cpp}
+       COMMAND ${rules_command} ${rule_file} ${rule_cpp} ${rule}
+-      DEPENDS makerls ${rule_file}
++      DEPENDS ${rules_dependency} ${rule_file}
+     )
+ endforeach()
+
