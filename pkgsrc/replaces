@@ -114,6 +114,7 @@ graphics/librsvg
 graphics/opencv
 graphics/openexr
 graphics/openjpeg
+graphics/opencolorio
 graphics/png
 math/eigen3
 math/py-numpy

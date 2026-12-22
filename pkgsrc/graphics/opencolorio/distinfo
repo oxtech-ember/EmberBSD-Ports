@@ -1,0 +1,10 @@
+# $NetBSD$
+
+BLAKE2s (OpenColorIO-2.6.0.tar.gz) = f3f3774176da90b91e45741f1bf933c769c7cf09cadc133b0f102a986fb13028
+SHA512 (OpenColorIO-2.6.0.tar.gz) = 5173105d40ea14107551b4f2894f54ce83a07369514369bac20298e65b5a930a6d40b3147e6e47c941d3c7cb48e7d33d964a62452b408b5a08a8ab8a71b20d54
+Size (OpenColorIO-2.6.0.tar.gz) = 14204409 bytes
+SHA1 (patch-share_cmake_modules_Findyaml-cpp.cmake) = 678bcf94b1443abc1fb6dda961a7def5aecfd6b9
+SHA1 (patch-share_cmake_utils_CheckSupportGL.cmake) = f259440166689f7fd8970a61456f111981083733
+SHA1 (patch-src_OpenColorIO_CMakeLists.txt) = 1d54608673f2cd04fd7382f7f513e4abb41ab65b
+SHA1 (patch-src_apputils_argparse.cpp) = 2c0948e891ad340a36f728070ac57b55691cece0
+SHA1 (patch-src_utils_NumberUtils.h) = 35cd321b9759144a16e8a376f83a119a6f7e4719
