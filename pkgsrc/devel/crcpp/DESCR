@@ -1,0 +1,2 @@
+CRCpp is a portable header-only C++ library for calculating cyclic redundancy
+checks. It supports common CRC definitions and custom CRC parameters.

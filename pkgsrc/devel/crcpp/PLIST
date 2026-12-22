@@ -1,0 +1,7 @@
+@comment $NetBSD$
+include/CRC.h
+share/cmake/crcpp/CRCppConfig.cmake
+share/cmake/crcpp/CRCppConfigVersion.cmake
+share/cmake/crcpp/CRCppTargets.cmake
+share/cps/CRCpp.cps
+share/pkgconfig/CRCpp.pc
