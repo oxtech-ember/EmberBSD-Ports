@@ -25,7 +25,12 @@ BUILTIN_FIND_FILES.F_EDITLINE_LIBRARY= /usr/lib${LIBABISUFFIX}/libedit.so /usr/l
 #   FN_MATCH_HIDDEN_FILES for the base sh(1). SONAME and exported symbols are
 #   equal; histedit.h only gains a definition. Remove when no package build
 #   uses a base from before 11.2, on the target or on the build host.
+#
+# 7f0ef62d: e4c97aba0 corrected only the line counts in patch-configure.ac.
+# Both patches produce identical configure.ac. AArch64 base headers, SONAME
+# and exported symbols match. Remove when all build bases use the fix.
 _EDITLINE_COMPATIBLE_MARKERS= \
+	7f0ef62d42ce252b5f6f40175e09ab16fc8683e90a3d93df7a800f162f95ad1c \
 	bb67689c5cd3714ce1e01581fe4485aa3904892831f246558cf96e6df8f6d457
 
 # The generic readline detector can set IS_BUILTIN.editline before this file.

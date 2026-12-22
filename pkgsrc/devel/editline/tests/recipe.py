@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory(prefix='editline-recipe-', dir=a.work_parent) a
                    'MACHINE_ARCH=aarch64', 'MACHINE_GNU_ARCH=aarch64',
                    'MACHINE_GNU_PLATFORM=aarch64--netbsd',
                    'TOOLS_CROSS_DESTDIR=' + str(sysroot),
+                   'PKGSRC_COMPILER=clang',
                    'EMBERBSD_PORTS=' + ('yes' if policy else 'no')]
         done = subprocess.run(command, cwd=tree / 'devel/editline', env=environment,
                               text=True, capture_output=True, timeout=60)
