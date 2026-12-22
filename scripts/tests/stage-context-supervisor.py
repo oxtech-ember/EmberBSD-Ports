@@ -17,10 +17,10 @@ p.add_argument('--python',required=True,type=Path);p.add_argument('--shell',requ
 a=p.parse_args();helper=Path(__file__).resolve().parents[1]/'stage-context-supervisor.py'
 with tempfile.TemporaryDirectory(prefix='pkgsrc-supervisor-test-') as tmp:
  root=Path(tmp); obj=root/'obj';obj.mkdir();work=obj/'category/pkg/work';state1=root/'state1';state2=root/'state2';state1.mkdir();state2.mkdir()
- (state1/'locks.tsv').write_text(f'{obj}\t{work}\tcategory/pkg\n')
+ (state1/'locks.tsv').write_text(f'{obj}\t{work}\tcategory/pkg\t{obj}/All/pkg.tgz\n')
  # A different WRKOBJDIR that still contains the same stage must not select
  # a different lock file.
- (state2/'locks.tsv').write_text(f"{obj/'category'}\t{work}\tcategory/pkg\n")
+ (state2/'locks.tsv').write_text(f"{obj/'category'}\t{work}\tcategory/pkg\t{obj}/All/pkg.tgz\n")
  ready=root/'ready';done=root/'done';worker=root/'worker.py'
  worker.write_text('import pathlib,sys,time\np=pathlib.Path(sys.argv[1]);p.write_text("ready")\ntime.sleep(2)\npathlib.Path(sys.argv[2]).write_text("done")\n')
  command=[str(a.python),'-B',str(helper),'--sdk-source',str(a.sdk_source),'--locks',str(state1/'locks.tsv'),'--',str(a.python),'-B',str(worker),str(ready),str(done)]

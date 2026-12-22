@@ -42,7 +42,7 @@ def prepare(args):
     packages = pairs(args.packages)
     installed = set(lines(args.installed))
     with Path(args.locks).open('rb') as handle:
-        workdirs = {node: work for _, work, node in lock_rows(handle.read(MAX_BYTES + 1))}
+        workdirs = {node: work for _, work, node, _ in lock_rows(handle.read(MAX_BYTES + 1))}
 
     candidates = []
     for node, name in selected.items():
@@ -82,7 +82,7 @@ def project(args):
     if not roots or not roots <= nodes:
         raise ValueError("saved root list names a node outside the order")
 
-    locked_workdirs = set(lines(args.manifest))
+    locked_workdirs = {row.partition("\t")[0] for row in lines(args.manifest)}
     candidates = set()
     for row in lines(args.candidates):
         fields = row.split("\t")

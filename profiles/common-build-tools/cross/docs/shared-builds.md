@@ -33,21 +33,18 @@ package roots. It reads `WRKOBJDIR` from the existing stage plan. Target
 nodes use `PACKAGES`. Native nodes use the separate native package directory.
 An empty `WRKOBJDIR` selects the parent of the recipe's work directory.
 
-The supervisor resolves symbolic links and holds the locks until all workers
-exit. A second build with a different `STATE` that needs either root waits
-before writing packages. A signal cancels the wait before the build starts.
-Keep the lock files in place. The SDK reuses them on the next run.
-
-Workers in the same build run in parallel. Builds that share an output root
-run in sequence. Separate output roots can run at the same time. Output locks
-do not remove the package database reader lock: an active reader still blocks
-a writer to that package database. Use local storage with advisory file locks.
+Use a separate `STATE` for each request. Two `build` commands can reuse a
+shared library and build their independent target archives at the same time.
+`selected-build` also installs its leaves and keeps exclusive access.
+Use local storage with advisory locks. Leave the lock files in place.
 See [concurrent builds](../../../../docs/concurrent-builds.md) for lock order
 and the shared CPU budget. Check contention with the selected SDK tools.
 
 ```sh
 "$HOST_PYTHON" -IBS scripts/tests/cross-bulk-shared-output-lock.py \
     --bmake "$BMAKE" --host-python "$HOST_PYTHON" --sdk-source "$SDK"
+"$HOST_PYTHON" -IBS scripts/tests/cross-bulk-read-phase.py \
+    --python "$HOST_PYTHON" --shell "$CROSS_BULK_SHELL" --sdk-source "$SDK"
 ```
 
 ## ccache

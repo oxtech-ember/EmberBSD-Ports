@@ -4,6 +4,7 @@
 """Hold SDK locks over an owned pkgsrc stage process session."""
 import argparse
 from contextlib import ExitStack
+from functools import partial
 import os
 from pathlib import Path
 import signal
@@ -27,14 +28,15 @@ def drain_or_hold(group, ownership_error, *, delay=.25):
             time.sleep(delay)
 
 
-def enter_contexts_when_available(stack, lock_sets, interrupted, sdk_error, lock_type, *, delay=.1):
+def enter_contexts_when_available(stack, lock_sets, interrupted, sdk_error, lock_type, *, delay=.1, acquired=None):
     """Acquire a lock set atomically, retrying contention without a lock convoy."""
     reported = None
     while not interrupted:
         attempt = ExitStack()
         try:
-            for paths, root in lock_sets:
-                attempt.enter_context(lock_type(paths, root))
+            held = [attempt.enter_context(lock_type(paths, root)) for paths, root in lock_sets]
+            if acquired is not None:
+                acquired.extend(held)
             stack.enter_context(attempt.pop_all())
             return True
         except BaseException as exc:
@@ -48,6 +50,31 @@ def enter_contexts_when_available(stack, lock_sets, interrupted, sdk_error, lock
                 reported = reason
             time.sleep(delay)
     return False
+
+
+def release_completed(stack, outputs, locks, nodes, signal_file, databases):
+    """Keep live objects and archives locked while other requests enter."""
+    from emberbsd_sdk import paths, prefix_lock
+    from cross_bulk_locks import MAX_BYTES
+    handle, before = paths.open_regular(signal_file)
+    with handle:
+        if before.st_size > MAX_BYTES:
+            raise ValueError('oversized final archive stage list')
+        data = handle.read(before.st_size + 1)
+    paths.verify_stable(signal_file, before)
+    leaves = set(data.decode('utf-8').splitlines())
+    if not data.endswith(b'\n') or not leaves <= nodes.keys() or any(
+            not node or node.endswith('@native') for node in leaves):
+        raise ValueError('invalid final archive stage list')
+    active = {path for node in leaves for path in nodes[node]}
+    try:
+        stack.enter_context(prefix_lock.stable_reading(databases))
+    except BlockingIOError:
+        return False
+    for lock in locks:
+        lock.retain(active.intersection(lock.paths))
+    outputs.close()
+    return True
 
 
 def main():
@@ -104,7 +131,7 @@ def main():
     package_roots = set()
     if a.bulk and (not a.packages or not a.native_packages):
         p.error('--bulk requires both package output roots')
-    for raw, value, node in spec:
+    for raw, value, node, archive in spec:
         if raw not in declared_roots:
             declared_roots[raw] = paths.canonical_new(raw)
         declared_root = declared_roots[raw]
@@ -114,10 +141,11 @@ def main():
         work = paths.canonical_new(value)
         if not Path(work).is_relative_to(Path(declared_root)) or work == declared_root:
             raise ValueError('stage path is outside its lock root')
-        stages.append((declared_root, value, work))
+        stages.append((declared_root, value, work, node, archive))
 
     outputs = set(declared_roots.values()) if a.bulk else set()
-    outputs.update(paths.canonical_new(path) for path in package_roots)
+    stores = {path: paths.canonical_new(path) for path in package_roots}
+    outputs.update(stores.values())
     interrupted = []
     def on_signal(number, _frame):
         interrupted.append(number)
@@ -131,13 +159,17 @@ def main():
             Path(root).mkdir(parents=True, exist_ok=True)
             paths.real_directory(root)
             output_locks.append(([root], root))
+        exclusive = stack.enter_context(ExitStack())
         if not enter_contexts_when_available(
-                stack, output_locks, interrupted, SDKError, process.ContextLocks):
+                exclusive, output_locks, interrupted, SDKError, process.ContextLocks):
             return 128 + interrupted[0]
         # Only the output owner can create per-package directories.
         groups = {}
         work_roots = {}
-        for declared_root, value, work in stages:
+        nodes = {}
+        archives = {}
+        archive_dirs = {}
+        for declared_root, value, work, node, archive in stages:
             parent = Path(work).parent
             parent.mkdir(parents=True, exist_ok=True)
             root = paths.canonical_existing(str(parent))
@@ -151,9 +183,32 @@ def main():
             if previous_root != root:
                 raise ValueError('same stage has different lock roots')
             groups.setdefault(root, set()).add(work)
+            nodes.setdefault(node, set()).add(work)
+            if a.bulk and archive != '-':
+                directory, filename = os.path.split(archive)
+                if directory not in archive_dirs:
+                    archive_dirs[directory] = paths.canonical_new(directory)
+                parent = archive_dirs[directory]
+                package_root = stores[a.native_packages if node.endswith('@native') else a.packages]
+                if parent == os.path.join(package_root, 'All') and filename not in ('', '.', '..'):
+                    archives[node] = (package_root, os.path.join(parent, filename))
+        complete = a.bulk and len(archives) == len(spec)
+        # A plan with no exact archive names must also wait for earlier
+        # read phases. A shared gate lets two complete plans overlap.
+        if a.bulk:
+            gates = [([os.path.join(root, '.archive-access')], root)
+                     for root in sorted(set(stores.values()))]
+            if not enter_contexts_when_available(
+                    stack, gates, interrupted, SDKError, partial(process.ContextLocks, shared=complete)):
+                return 128 + interrupted[0]
+        if complete:
+            for node, (root, archive) in archives.items():
+                groups.setdefault(root, set()).add(archive)
+                nodes[node].add(archive)
+        held = []
         stage_locks = [(sorted(groups[root]), root) for root in sorted(groups)]
         if not enter_contexts_when_available(
-                stack, stage_locks, interrupted, SDKError, process.ContextLocks):
+                stack, stage_locks, interrupted, SDKError, process.ContextLocks, acquired=held):
             return 128 + interrupted[0]
         if interrupted:
             return 128 + interrupted[0]
@@ -167,10 +222,15 @@ def main():
                 a.manifest.with_suffix('.fifo'), a.host_jobs, env.get('MAKEFLAGS')))
             env['CROSS_BULK_HOST_FIFO'] = str(fifo)
             env['CROSS_BULK_CPUS'] = str(a.host_jobs)
+        share = complete and a.prefix_database and a.command[2:3] == ['build']
+        leaves = Path(str(a.manifest) + '.leaves') if share else None
+        if leaves and os.path.lexists(leaves):
+            raise ValueError('stale final archive stage list')
         if a.bulk:
             if a.manifest is None:
                 raise ValueError('supervised cross-bulk requires a stage manifest')
-            values = [work for _, work, _ in spec]
+            values = [work + '\t' + archive for _, work, _, archive in spec]
+            env['CROSS_BULK_VERIFY_ARCHIVE'] = 'yes' if complete else 'no'
             fd = os.open(a.manifest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
             with os.fdopen(fd, 'w') as manifest:
                 manifest.write(''.join(value + '\n' for value in values))
@@ -189,6 +249,8 @@ def main():
         group.start()
         try:
             while group.poll() is None and not interrupted:
+                if share and leaves.exists():
+                    share = not release_completed(stack, exclusive, held, nodes, leaves, a.prefix_database)
                 time.sleep(.05)
             result = group.poll()
             # A dead stage shell can leave bmake/compiler descendants writing.
@@ -199,6 +261,8 @@ def main():
             drain_or_hold(group, ProcessOwnershipError)
             if a.bulk:
                 a.manifest.unlink()
+                if leaves:
+                    leaves.unlink(missing_ok=True)
         if interrupted:
             return 128 + interrupted[0]
         return 128 - result if result is not None and result < 0 else result if result is not None else 1

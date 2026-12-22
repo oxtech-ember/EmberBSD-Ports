@@ -3,13 +3,13 @@
 `stage-context-supervisor.py` owns the output and stage locks for one
 cross-bulk request. The request lists its target and native stages, shared
 object roots, and package output roots. The supervisor acquires output roots
-in sorted order before stage locks. The worker inherits those lock descriptors
-for its complete process session. The SDK keeps lock files open across the
-producer lifetime.
+in sorted order before stage locks. The supervisor keeps each active
+producer locked until the owned process session drains.
 
 The controller writes one tab-separated row per stage with its object root,
-work directory and package node. The supervisor and the binary graph read
-the same rows. The stage entry registers prefix readers before it starts
+work directory, package node and absolute archive path. A dash marks an unknown archive.
+The supervisor and binary graph read the same rows. Workers check the work
+directory and the planned archive before they start a producer. The stage entry registers prefix readers before it starts
 the selected shell. The reader descriptors stay open across `exec`.
 
 When another request owns a required root or stage, the supervisor retries
@@ -24,15 +24,23 @@ receipts while it holds the stage locks. This lets the worker reuse completed
 work from the previous request. The lock alone never establishes that an
 artifact is current.
 
-## Current concurrency boundary
+## Share output directories
 
-The output-root locks remain exclusive. They protect shared object trees,
-package archive directories, and package databases used by the selected build.
-The supervisor registers prefix readers only after acquiring these locks. A
-second request therefore waits before registering as a reader. The first
-request can finish its package database mutations and release its readers
-before the next request starts. This avoids prefix-lock error 75 and avoids a
-reader/writer deadlock.
+Give each request a separate `STATE`. Use the same `WRKOBJDIR` and `PACKAGES`
+for compatible builds. The supervisor first locks these roots and registers prefix readers.
+This lets a request finish its installs before another request enters.
+
+For `build`, the scheduler can share the roots when all remaining tasks only create target archives.
+At a worker boundary it sends the remaining package names to the supervisor.
+The supervisor pins the package databases for reading, keeps the work and archive locks
+for those tasks and releases the other locks. A second request can now verify a shared library
+and build an independent consumer. A writer waits for the read phase to end.
+The supervisor keeps the locks if a writer already owns a database and retries while the build runs.
+
+`selected-build` installs its leaves and keeps exclusive access.
+Paired stages, binary graph projections and plans with unknown archive locations also keep exclusive access.
+A request for the same work directory or archive waits until its producer stops.
+A signal stops the owned session before the supervisor releases its locks.
 
 The scheduler runs independent packages in parallel inside each request.
 Ports workers, application builds and profiles use the same SDK host FIFO.
@@ -42,8 +50,8 @@ can borrow more as other clients finish.
 
 For maximum parallelism, give one request all the required package roots.
 The scheduler can then build a shared library once and start each consumer
-when its dependencies are ready. Use separate output roots and independent
-package databases for simultaneous requests that must install packages.
+when its dependencies are ready. Separate output roots and independent
+package databases also permit simultaneous installs.
 
 ## Measure scheduler tail latency
 

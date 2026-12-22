@@ -67,7 +67,7 @@ shared_pair_reset_stage x11/qt6-qtbase-devel
  # entering, even though the producer is free. After release both are held.
  pwork=obj/'producer';pwork.mkdir();cwork=work
  specfile=base/'locks.tsv'
- specfile.write_text(f'{obj}\t{pwork}\tcat/producer\n{obj}\t{cwork}\tcat/consumer\n')
+ specfile.write_text(f'{obj}\t{pwork}\tcat/producer\t{base}/All/producer.tgz\n{obj}\t{cwork}\tcat/consumer\t{base}/All/consumer.tgz\n')
  started=base/'started'
  supervisor=[str(a.python),'-B',str(root/'stage-context-supervisor.py'),'--sdk-source',str(a.sdk_source),'--locks',str(specfile),'--',str(a.shell),'-c',': > "$1"','worker',str(started)]
  with process.ContextLocks([paths.canonical_new(str(cwork))],paths.canonical_existing(str(obj))):

@@ -13,10 +13,12 @@ def lock_rows(data):
     rows = []
     for line in data.decode('utf-8').split('\n')[:-1]:
         fields = line.split('\t')
-        if len(fields) != 3 or not all(fields):
-            raise ValueError('expected a stage root, work directory and package node')
-        root, work, node = fields
+        if len(fields) != 4 or not all(fields):
+            raise ValueError('expected a stage root, work directory, package node and archive')
+        root, work, node, archive = fields
         if not root.startswith('/') or not work.startswith('/'):
             raise ValueError('stage paths must be absolute')
-        rows.append((root, work, node))
+        if archive != '-' and not archive.startswith('/'):
+            raise ValueError('stage archive must be absolute or -')
+        rows.append((root, work, node, archive))
     return rows

@@ -471,9 +471,9 @@ class StageLockCollectionTests(unittest.TestCase):
         self.assertEqual(counters['maximum'], 2, counters)
         self.assertEqual(len(counters['finished']), len(self.nodes), counters)
         locks = [line.split('\t') for line in (self.root / 'locks.tsv').read_text().splitlines()]
-        self.assertEqual([Path(work).name for _, work, _ in locks],
+        self.assertEqual([Path(work).name for _, work, _, _ in locks],
                          ['native', 'target', 'target', 'target'])
-        self.assertEqual([work for _, work, _ in locks], [
+        self.assertEqual([work for _, work, _, _ in locks], [
             str(self.work / 'tools_echo' / 'native'), str(self.work / 'text_alpha' / 'target'),
             str(self.work / 'text_beta' / 'target'), str(self.work / 'text_gamma' / 'target')])
         finished = counters['finished']
@@ -567,7 +567,7 @@ class StageLockCollectionTests(unittest.TestCase):
         self.assertEqual(len(slow), 2, counters)
         self.assertLess(max(row['start'] for row in slow), min(row['end'] for row in slow), counters)
         locks = [line.split('\t') for line in (self.root / 'locks.tsv').read_text().splitlines()]
-        self.assertEqual([Path(work).name for _, work, _ in locks],
+        self.assertEqual([Path(work).name for _, work, _, _ in locks],
                          ['native', 'target', 'target', 'target'])
 
 

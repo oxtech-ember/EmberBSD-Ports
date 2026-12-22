@@ -28,7 +28,7 @@ if [ ! -f '$out/drop-dep-lock' ]; then
 fi
 for node in app dep probe tool@native toold@native; do
     name=\$(printf '%s' "\$node" | cut -d@ -f1)
-    printf '%s\\t%s\\t%s\\n' '$out/work/cat' "$out/work/cat/\$name" "cat/\$node"
+    printf '%s\\t%s\\t%s\\t-\\n' '$out/work/cat' "$out/work/cat/\$name" "cat/\$node"
 done > "\$locks"
 . '$ports/scripts/tests/lib/worker-pool.sh'
 test_worker_pool "\$state" "\$CROSS_BULK_CPUS"

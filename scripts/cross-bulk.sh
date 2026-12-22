@@ -1300,7 +1300,8 @@ stage_lock_row()
     stage_work=$pv_work stage_root=$pv_root
     [ -n "$stage_root" ] || stage_root=$(dirname "$stage_work")
     case "$stage_root:$stage_work" in /*:/*) ;; *) echo "Invalid stage metadata for $stage_node" >&2; return 1 ;; esac
-    printf '%s\t%s\t%s\n' "$stage_root" "$stage_work" "$stage_node"
+    case "$pv_file" in /*) ;; *) pv_file=- ;; esac
+    printf '%s\t%s\t%s\t%s\n' "$stage_root" "$stage_work" "$stage_node" "$pv_file"
 }
 
 stage_lock_rows_indexed()
@@ -1355,7 +1356,7 @@ stage_collect_lock_rows()
             cmp -s "$run/lock-context" "$lock_cache/context" &&
             awk -F '\t' '
                 FILENAME == ARGV[1] { if (NF) nodes[++n] = $0; next }
-                NF != 3 || $1 !~ /^\// || $2 !~ /^\// || $3 != nodes[++seen] { exit 1 }
+                NF != 4 || $1 !~ /^\// || $2 !~ /^\// || $3 != nodes[++seen] || ($4 != "-" && $4 !~ /^\//) { exit 1 }
                 END { if (n != seen) exit 1 }
             ' "$1" "$lock_cache/rows" &&
             cmp -s "$run/crossfed" "$lock_cache/crossfed" &&
@@ -1414,11 +1415,11 @@ stage_collect_lock_rows()
     state_lock_release_safe=$stage_prior_safe
     if [ "$stage_status" -eq 0 ]; then
         awk -F '\t' -v count="$stage_count" '
-            NF != 4 || $1 !~ /^[0-9]+$/ || $1 < 1 || $1 > count || ($1 in rows) {
+            NF != 5 || $1 !~ /^[0-9]+$/ || $1 < 1 || $1 > count || ($1 in rows) {
                 invalid = 1
                 next
             }
-            { rows[$1] = $2 "\t" $3 "\t" $4; seen++ }
+            { rows[$1] = $2 "\t" $3 "\t" $4 "\t" $5; seen++ }
             END {
                 if (invalid || seen != count) exit 1
                 for (i = 1; i <= count; i++) {
@@ -1514,6 +1515,7 @@ stage_supervise()
     stage_target_db=
     if [ "$stage_reads_target" = yes ]; then
         stage_target_db=$(k_database "${target_pkg_info:-}")
+        [ -n "$stage_target_db" ] || stage_target_db=${target_database:-}
     fi
     set --
     for stage_db in "$(k_database "$native_pkg_info")" "$stage_target_db"; do
@@ -1654,6 +1656,10 @@ if [ "${1:-}" = --check-depending ]; then
         [ "$arg" = -D ] || set -- "$@" "$arg"
     done
 fi
+if [ "${CROSS_BULK_ARCHIVES_ONLY:-}" = yes ]; then
+    echo 'Cannot install a package during the final archive phase' >&2
+    exit 1
+fi
 db=default
 prev=
 for arg do
@@ -1749,7 +1755,7 @@ retire()
     case "$1" in /?*) ;; *) return 1 ;; esac
     [ -d "$1" ] && [ ! -L "$1" ] || return 0
     [ "$(dev_of "$(dirname "$1")")" = "$trash_dev" ] || return 1
-    mv "$1" "$trash/$stamp.$2" 2> /dev/null && [ ! -e "$1" ]
+    mv "$1" "$trash/$stamp.$$.$2" 2> /dev/null && [ ! -e "$1" ]
 }
 
 # The build-input digest (scripts/cross-bulk-inputs.py) of package $1 with
@@ -2282,8 +2288,10 @@ stage_verify_locked()
 {
     [ "$stage_supervised" = yes ] && [ -n "${CROSS_BULK_STAGE_MANIFEST:-}" ] &&
         [ -f "$CROSS_BULK_STAGE_MANIFEST" ] || return 1
-    while IFS= read -r stage_locked_work; do
-        [ "$stage_locked_work" = "$1" ] && return 0
+    while IFS="	" read -r stage_locked_work stage_locked_archive; do
+        [ "$stage_locked_work" = "$1" ] || continue
+        if [ "$#" -eq 1 ] || [ "${CROSS_BULK_VERIFY_ARCHIVE:-}" != yes ] ||
+            [ "$stage_locked_archive" = "$2" ]; then return 0; fi
     done < "$CROSS_BULK_STAGE_MANIFEST"
     return 1
 }
@@ -2425,7 +2433,7 @@ build_native()
     export CROSS_BULK_PKG_ADD_JOB="$key"
     name=$pv_name wrkdir=$pv_work skip=$pv_skip base=$pv_base version=$pv_version
     native_file=$pv_file
-    stage_verify_locked "$wrkdir" || { result "$key" "failed $nnode stage-lock-mismatch"; return 0; }
+    stage_verify_locked "$wrkdir" "$pv_file" || { result "$key" "failed $nnode stage-lock-mismatch"; return 0; }
     log=$state/logs/$key.log
     if [ -n "$skip" ]; then
         result "$key" "skipped $nnode $skip"
@@ -3292,7 +3300,7 @@ ready_binary()
     awk -v p="$rb_path" '$1 == p {found=1} END {exit !found}' "$binary_selection_file" || return 1
     vars_context=${build_vars_context:+$build_vars_context|target}
     package_vars "$rb_path" || return 1
-    [ -z "$pv_skip" ] && stage_verify_locked "$pv_work" || return 1
+    [ -z "$pv_skip" ] && stage_verify_locked "$pv_work" "$pv_file" || return 1
     selected_binary_installed "$rb_path" "$pv_name"
 )
 
@@ -3361,7 +3369,7 @@ build_one()
         { result "$key" "failed $path vars"; return 0; }
     export CROSS_BULK_PKG_ADD_JOB="$key"
     name=$pv_name wrkdir=$pv_work skip=$pv_skip base=$pv_base version=$pv_version
-    stage_verify_locked "$wrkdir" || { result "$key" "failed $path stage-lock-mismatch"; return 0; }
+    stage_verify_locked "$wrkdir" "$pv_file" || { result "$key" "failed $path stage-lock-mismatch"; return 0; }
     package_file=$pv_file
     reuse_store=${package_file%/*/*}/reuse-keys
     if [ -n "$skip" ]; then
@@ -3954,12 +3962,22 @@ worker_clock()
 # "B PATH DEP" for packages with a failed, blocked or skipped dependency.
 ready()
 {
-    awk -v max="$1" -v dispatch="$dispatch" '
+    awk -v max="$1" -v dispatch="$dispatch" -v leaves="${leaf_plan:-}" '
         FILENAME == ARGV[4] { crossfed[$1] = 1; next }
         FILENAME == ARGV[1] { st[$1] = $2; next }
         FILENAME == ARGV[2] { if ($1 != $2) deps[$2] = deps[$2] " " $1; next }
         { order[++n] = $1; listed[$1] = $2; if ($3 == "prior") prior[$1] = " prior" }
         END {
+            if (leaves != "") {
+                for (i = 1; i <= n; i++) {
+                    p = order[i]
+                    if ((p in st) && st[p] == "done") continue
+                    if (listed[p] != "yes" || p ~ /@native$/ ||
+                        ((p in st) && st[p] != "retry")) { leaves = ""; break }
+                    pending[++count] = p
+                }
+                if (leaves != "") for (i = 1; i <= count; i++) print pending[i] > leaves
+            }
             for (i = 1; i <= n; i++) {
                 p = order[i]
                 if (dispatch == "native" && (p !~ /@native$/ || (p in crossfed))) continue
@@ -4117,6 +4135,19 @@ build()
     stats_dir=${EMBERBSD_CACHE_ROOT:-${host_python%/*/*}/var/cache}/ccache
     installed_count=0 local_count=0 signed_count=0 built_count=0
     dispatch_order > "$run/dispatch-order" || return 1
+    # Only ordinary target leaves can finish without installing a package.
+    # Paired stages can still restore their producer during the last build.
+    share_leaves=no
+    unset CROSS_BULK_ARCHIVES_ONLY
+    if [ "$bulk_command" = build ] && [ "${CROSS_BULK_VERIFY_ARCHIVE:-}" = yes ] &&
+        [ -z "$binary_selection_file" ] && [ "${target_database#/}" != "$target_database" ]; then
+        share_leaves=yes
+        for pair in "$run"/shared-*/enabled; do
+            if [ -f "$pair" ] && IFS= read -r enabled < "$pair" && [ "$enabled" = yes ]; then
+                share_leaves=no
+            fi
+        done
+    fi
     stop=0
     stop_status=143
     trap 'stop=1' TERM INT HUP
@@ -4233,7 +4264,14 @@ build()
             }
         elif [ "$changed" = 1 ] && [ "$available" -gt 0 ] && [ "$dispatch" != none ]; then
             changed=0
-            ready "$available" > "$run/ready"
+            leaf_plan=
+            if [ "$share_leaves" = yes ] && [ "$running" = 0 ]; then leaf_plan=$run/leaves; fi
+            ready "$available" > "$run/ready" || return 1
+            if [ -n "$leaf_plan" ] && [ -s "$leaf_plan" ]; then
+                mv "$leaf_plan" "$CROSS_BULK_STAGE_MANIFEST.leaves" || return 1
+                share_leaves=no
+                export CROSS_BULK_ARCHIVES_ONLY=yes
+            fi
             if [ -n "$binary_selection_file" ]; then
                 # Recompute the ready frontier after satisfying verified nodes,
                 # before starting the remaining source builds.
