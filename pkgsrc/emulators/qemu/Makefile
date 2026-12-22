@@ -16,6 +16,18 @@ HAS_CONFIGURE=		yes
 
 .include "../../mk/bsd.prefs.mk"
 
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# The Hexagon instruction parser runs on the build machine and uses GLib.
+TOOL_DEPENDS+=	glib2-[0-9]*:../../devel/glib2
+TOOLS_CREATE+=	qemu-pkg-config-for-build
+TOOLS_SCRIPT.qemu-pkg-config-for-build= \
+	exec ${SETENV} PKG_CONFIG_PATH= PKG_CONFIG_SYSROOT_DIR= \
+	PKG_CONFIG_LIBDIR=${TOOLBASE:Q}/lib/pkgconfig:${TOOLBASE:Q}/share/pkgconfig \
+	${TOOLBASE:Q}/bin/pkg-config "$$@"
+ALL_ENV+=	PKG_CONFIG_FOR_BUILD=${TOOLS_DIR:Q}/bin/qemu-pkg-config-for-build
+ALL_ENV+=	PKG_CONFIG_PATH_FOR_BUILD=
+.endif
+
 # When upgrading Qemu, you need to determine if this PALcode binary for
 # the Alpha emulator needs to be re-built.  If it does not, then you do
 # not need to bump the version of this PALcode binary blob (which is
@@ -23,7 +35,12 @@ HAS_CONFIGURE=		yes
 PALCODE_CLIPPER=	palcode-clipper-qemu-5.2.0nb8
 
 DISTFILES=		${DEFAULT_DISTFILES}
-DISTFILES+=		${PALCODE_CLIPPER}
+OVMF_VARS_DISTFILE=	edk2-i386-vars.fd.bz2
+OVMF_VARS_COMMIT=	d82d183997549b1c62836a19621dad1cb48fbaf5
+
+DISTFILES+=		${PALCODE_CLIPPER} ${OVMF_VARS_DISTFILE}
+EXTRACT_ONLY=		${DEFAULT_DISTFILES} ${PALCODE_CLIPPER}
+SITES.${OVMF_VARS_DISTFILE}= https://raw.githubusercontent.com/qemu/qemu/${OVMF_VARS_COMMIT}/pc-bios/
 SITES.${PALCODE_CLIPPER}= http://ftp.NetBSD.org/pub/NetBSD/arch/alpha/qemu/
 
 CONFIGURE_ARGS+=	--enable-curses
@@ -183,6 +200,7 @@ PYTHON_FOR_BUILD_ONLY=	tool
 
 post-extract:
 	cp ${WRKDIR}/${PALCODE_CLIPPER} ${WRKSRC}/pc-bios/palcode-clipper
+	${CP} ${_DISTDIR}/${OVMF_VARS_DISTFILE} ${WRKSRC}/pc-bios/edk2-x86_64-vars.fd.bz2
 
 .include "../../devel/meson/darwin-tools.mk"
 .include "../../mk/configure/ember-ninja-worker.mk"

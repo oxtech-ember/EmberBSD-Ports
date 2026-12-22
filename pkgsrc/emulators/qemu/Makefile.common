@@ -2,7 +2,7 @@
 # used by emulators/qemu/Makefile
 # used by sysutils/qemu-guest-agent/Makefile
 
-QEMU_VERSION?=	11.1.4
+QEMU_VERSION?=	11.2.0
 
 DISTNAME=	qemu-${QEMU_VERSION}
 MASTER_SITES=	https://download.qemu.org/
@@ -13,33 +13,41 @@ HOMEPAGE=	https://www.qemu.org/
 LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v2.1 AND mit AND modified-bsd
 
 # From pythondeps.toml
-TOOL_DEPENDS+=	meson>=1.5.0:../../devel/meson
+TOOL_DEPENDS+=	meson>=1.6.0:../../devel/meson
 TOOL_DEPENDS+=	ninja-build-[0-9]*:../../devel/ninja-build
 # From python/scripts/mkvenv.py
 TOOL_DEPENDS+=	${PYPKGPREFIX}-distlib-[0-9]*:../../devel/py-distlib
 TOOL_DEPENDS+=	${PYPKGPREFIX}-pycotap>=1.1.0:../../devel/py-pycotap
 # mkvenv.py checks these modules with the build Python during configure. The
 # target packages below do not serve a build host.
-TOOL_DEPENDS+=	${PYPKGPREFIX}-pip>=20.3.4:../../devel/py-pip
+TOOL_DEPENDS+=	${PYPKGPREFIX}-pip>=23.2.1:../../devel/py-pip
 TOOL_DEPENDS+=	${PYPKGPREFIX}-qemu.qmp>=0.0.5:../../emulators/py-qemu.qmp
-TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=44.1.1:../../devel/py-setuptools
-TOOL_DEPENDS+=	${PYPKGPREFIX}-wheel>=0.34.2:../../devel/py-wheel
-DEPENDS+=	${PYPKGPREFIX}-pip>=20.3.4:../../devel/py-pip
+TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=63.1.0:../../devel/py-setuptools
+TOOL_DEPENDS+=	${PYPKGPREFIX}-wheel>=0.41.2:../../devel/py-wheel
+DEPENDS+=	${PYPKGPREFIX}-pip>=23.2.1:../../devel/py-pip
 DEPENDS+=	${PYPKGPREFIX}-qemu.qmp>=0.0.5:../../emulators/py-qemu.qmp
-DEPENDS+=	${PYPKGPREFIX}-setuptools>=44.1.1:../../devel/py-setuptools
-DEPENDS+=	${PYPKGPREFIX}-wheel>=0.34.2:../../devel/py-wheel
+DEPENDS+=	${PYPKGPREFIX}-setuptools>=63.1.0:../../devel/py-setuptools
+DEPENDS+=	${PYPKGPREFIX}-wheel>=0.41.2:../../devel/py-wheel
 
 DISTINFO_FILE=	${.CURDIR}/../../emulators/qemu/distinfo
 PATCHDIR=	${.CURDIR}/../../emulators/qemu/patches
 
-PYTHON_VERSIONS_INCOMPATIBLE=	310 311 # py-sphinx
+PYTHON_VERSIONS_INCOMPATIBLE=	310 311 # QEMU configure requires Python 3.12 or newer
 
 CHECK_PORTABILITY_SKIP+=	scripts/gitlab-map-update
 
 CONFIGURE_ARGS+=	--prefix=${PREFIX}
 CONFIGURE_ARGS+=	--interp-prefix=${PREFIX}/share/qemu
 CONFIGURE_ARGS+=	--sysconfdir=${PKG_SYSCONFDIR}
-CONFIGURE_ARGS+=	--python=${PYTHONBIN}
+CONFIGURE_ARGS+=	--python=${TOOL_PYTHONBIN}
 CONFIGURE_ARGS+=	--mandir=${PREFIX}/${PKGMANDIR}
 CONFIGURE_ENV+=		mansuffix=/${PKGMANDIR}
 ALL_ENV+=		MESON_RSP_THRESHOLD=262144
+
+.include "../../mk/bsd.prefs.mk"
+
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# QEMU generates the Meson files for the build and target machines.
+CONFIGURE_ARGS+=	--cross-prefix=${MACHINE_GNU_PLATFORM}-
+CONFIGURE_ARGS+=	--host-cc=${HOST_CC:Q}
+.endif

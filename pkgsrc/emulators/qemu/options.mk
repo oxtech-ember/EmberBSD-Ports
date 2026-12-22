@@ -52,9 +52,8 @@ CONFIGURE_ARGS+=	--enable-debug
 .if !empty(PKG_OPTIONS:Mdoc)
 PLIST.doc=		yes
 CONFIGURE_ARGS+=	--enable-docs
-PYTHON_VERSIONS_INCOMPATIBLE=	310 311 # py-sphinx
-TOOL_DEPENDS+=		${PYPKGPREFIX}-sphinx>=3.4.3:../../textproc/py-sphinx
-TOOL_DEPENDS+=		${PYPKGPREFIX}-sphinx-rtd-theme>=0.5:../../textproc/py-sphinx-rtd-theme
+TOOL_DEPENDS+=		${PYPKGPREFIX}-sphinx>=7.2.6:../../textproc/py-sphinx
+TOOL_DEPENDS+=		${PYPKGPREFIX}-sphinx-rtd-theme>=1.2.2:../../textproc/py-sphinx-rtd-theme
 .else
 CONFIGURE_ARGS+=	--disable-docs
 .endif

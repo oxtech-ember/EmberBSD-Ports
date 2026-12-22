@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the x86-64 OVMF variable store.
+https://lore-kernel.gnuweeb.org/qemu-devel/20261215091828.216006-2-kraxel@redhat.com/
+
+--- pc-bios/descriptors/60-edk2-x86_64.json.orig
++++ pc-bios/descriptors/60-edk2-x86_64.json
+@@ -10,7 +10,7 @@
+             "format": "raw"
+         },
+         "nvram-template": {
+-            "filename": "@DATADIR@/edk2-i386-vars.fd",
++            "filename": "@DATADIR@/edk2-x86_64-vars.fd",
+             "format": "raw"
+         }
+     },
