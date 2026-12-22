@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(ember_occt_core_contract LANGUAGES CXX)
-find_package(OpenCASCADE 8.0.1 REQUIRED)
+find_package(OpenCASCADE 8.0.2 REQUIRED)
 add_executable(occt-core core.cxx)
 add_executable(occt-stacktrace stacktrace.cxx)
 foreach(probe occt-core occt-stacktrace)

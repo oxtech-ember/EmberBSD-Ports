@@ -12,7 +12,7 @@ The source volume must be 6 within `1e-12`. The readback volume must equal the
 independently supplied expected value within `1e-8`. The volume computation
 uses closed geometry and does not use triangulation.
 
-Configure with an installed OCCT 8.0.1 prefix and the SDK toolchain for the target.
+Configure with the installed OCCT prefix and the SDK toolchain for the target.
 
 ```sh
 cmake -S probes/kicad/occt/tests -B /absolute/new-step-consumer \

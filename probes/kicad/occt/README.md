@@ -1,8 +1,6 @@
 # Open CASCADE 8 for KiCad
 
-This probe prepares OCCT 8.0.1 for EmberBSD AArch64 and the common GCC16 toolchain.
-OCCT 8.0.1 is the current stable upstream release, checked on 2026-10-18.
-The official release date is 2026-07-30.
+This probe prepares the OCCT sources for the shared EmberBSD package.
 `source.json` records the upstream archive, commit, SHA256, and patch hashes.
 Source preparation and focused contracts do not establish a complete target package.
 
@@ -42,7 +40,7 @@ Use a verified download of the URL recorded in `source.json`:
 
 ```sh
 python3.15 probes/kicad/occt/prepare.py --sdk-source /absolute/EmberBSD-SDK \
-    /absolute/OCCT-V8.0.1.tar.gz /absolute/new-source
+    /absolute/OCCT-8.0.2.tar.gz /absolute/new-source
 
 sh probes/kicad/occt/build.sh cross-full /absolute/new-source \
     /absolute/new-build /absolute/new-stage /usr/pkg /absolute/aarch64-gcc16.cmake

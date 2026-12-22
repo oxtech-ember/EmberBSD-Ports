@@ -62,7 +62,7 @@ devel/libverto	libverto-0.3.2.tar.gz	8d1756fd704f147549f606cd987050fb94b0b1ff621
 security/mit-krb5	krb5-1.22.5.tar.gz	b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d	https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.5.tar.gz
 net/nng	nng-2.1.0.tar.gz	e2fdcdf126b530e331b4727812b710629cdb5d90d230ce8f080e2eb520299d8d	https://github.com/nanomsg/nng/archive/refs/tags/v2.1.0.tar.gz
 net/nng	nng-docs-8935ae95671151abc53e4ae81e330789b639781c.tar.gz	00c458bb3e184de5b5c88a8391af08eeb4e2a5d9eb48f145cd8c139a0de67e1b	https://codeload.github.com/nanomsg/nng/tar.gz/8935ae95671151abc53e4ae81e330789b639781c
-cad/occt	OCCT-8.0.1.tar.gz	6297cc55a1720523a437c54d07dc16b9da8c5f5ab5800da3c6ebded568d53c18	https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V8.0.1.tar.gz
+cad/occt	OCCT-8.0.2.tar.gz	4b3ecaa559cd4f772a8a763668ca692bf79a36b05c41e8871139eb8d4625de9c	https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V8_0_2.tar.gz
 cad/kicad-footprints	kicad-footprints-10.0.8.tar.bz2	148d0a7913d2eff970a7879d6b4cd8ef08fc10f57f233f7652f5be7f9dcee460	https://gitlab.com/kicad/libraries/kicad-footprints/-/archive/10.0.8/kicad-footprints-10.0.8.tar.bz2
 cad/kicad-packages3d	kicad-packages3D-10.0.8.tar.bz2	c44650f5c6582fcfbc8463be848158a599ee58ae7a45df20533255d81e2ba1bd	https://gitlab.com/kicad/libraries/kicad-packages3D/-/archive/10.0.8/kicad-packages3D-10.0.8.tar.bz2
 cad/kicad-symbols	kicad-symbols-10.0.8.tar.bz2	88c04057ac0de2ee3c26bb7976f5bf4a4536c3ec360368fbe4138f5080007256	https://gitlab.com/kicad/libraries/kicad-symbols/-/archive/10.0.8/kicad-symbols-10.0.8.tar.bz2

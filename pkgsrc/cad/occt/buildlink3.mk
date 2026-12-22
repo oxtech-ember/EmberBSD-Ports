@@ -2,8 +2,8 @@
 BUILDLINK_TREE+=	occt
 .if !defined(OCCT_BUILDLINK3_MK)
 OCCT_BUILDLINK3_MK:=
-BUILDLINK_API_DEPENDS.occt+=	occt>=8.0.1
-BUILDLINK_ABI_DEPENDS.occt?=	occt>=8.0.1
+BUILDLINK_API_DEPENDS.occt+=	occt>=8.0.2
+BUILDLINK_ABI_DEPENDS.occt?=	occt>=8.0.2
 BUILDLINK_PKGSRCDIR.occt?=	../../cad/occt
 BUILDLINK_INCDIRS.occt+=		include/opencascade
 # AI-assisted cross fix: CMake must read the staged target header on the host.

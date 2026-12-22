@@ -1,14 +1,14 @@
 # $NetBSD$
 # Origin: EmberBSD (AI-assisted), based on pkgsrc cad/occt.
 
-VERSION=	8.0.1
+VERSION=	8.0.2
 DISTNAME=	OCCT-${VERSION}
 PKGNAME=	occt-${VERSION}
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITHUB:=Open-Cascade-SAS/}
 GITHUB_PROJECT=	OCCT
-GITHUB_TAG=	V${VERSION}
-WRKSRC=		${WRKDIR}/OCCT-${VERSION}
+GITHUB_TAG=	V${VERSION:S/./_/g}
+WRKSRC=		${WRKDIR}/OCCT-${GITHUB_TAG:S/^V//}
 PATCH_STRIP=	-p1
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
@@ -26,13 +26,6 @@ REPLACE_BASH+=	adm/templates/custom.install.sh.in
 REPLACE_BASH+=	adm/templates/env.install.sh.in
 
 .include "../../mk/bsd.prefs.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-PKGREVISION=	2
-.  else
-PKGREVISION=	1
-.  endif
-.endif
 .include "options.mk"
 CMAKE_CONFIGURE_ARGS+=	-DINSTALL_DIR=${PREFIX}
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_LIBRARY_TYPE=Shared

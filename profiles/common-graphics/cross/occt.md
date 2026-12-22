@@ -1,7 +1,7 @@
-# Common OCCT 8.0.1 provider
+# Common OCCT 8.0.2 provider
 
-The canonical `cad/occt` package uses official OCCT 8.0.1. Its API and ABI
-buildlink floors are 8.0.1. KiCad uses this provider in the normal prefix.
+The canonical `cad/occt` package uses official OCCT 8.0.2. Its API and ABI
+buildlink floors are 8.0.2. KiCad uses this provider in the normal prefix.
 The source archive, upstream revision, licenses and authoritative source
 patches are recorded in [the source probe](../../../probes/kicad/occt/README.md).
 The exporter checks the archive pin and every recipe patch before materializing
