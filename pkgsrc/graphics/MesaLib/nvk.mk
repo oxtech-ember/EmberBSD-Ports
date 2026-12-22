@@ -6,8 +6,22 @@
 # A cross build needs a Rust cross file and the target headers for bindgen;
 # nobody has checked that yet, so only a native build includes this file.
 
-PKGREVISION=	3
+# The package revision is in the final native amd64 block of the Makefile:
+# profiles/common-build-tools/patches/native-base-floor-libraries.patch.
 PLIST.nvk=	yes
+
+# Build the package on the oldest supported base.  The pthread.h of a newer
+# base renames pthread_condattr_*, and then no GL library loads on EmberBSD 11.1.
+#
+# The channel builds the native amd64 package like its cross-built ones: with
+# pkgsrc expat and the C++ runtime of the pkgsrc LLVM packages.
+USE_BUILTIN.expat=	no
+LDFLAGS+=	-L${PREFIX}/llvm/lib ${COMPILER_RPATH_FLAG}${PREFIX}/llvm/lib
+BUILDLINK_PASSTHRU_DIRS+=	${PREFIX}/llvm/lib
+BUILDLINK_PASSTHRU_RPATHDIRS+=	${PREFIX}/llvm/lib
+DEPENDS+=	libcxx>=23.1.8:../../lang/libcxx
+DEPENDS+=	libcxxabi>=23.1.8:../../lang/libcxxabi
+DEPENDS+=	libunwind>=23.1.8:../../lang/libunwind
 
 TOOL_DEPENDS+=	rust-bin>=1.100.1:../../lang/rust-bin
 TOOL_DEPENDS+=	rust-bindgen>=0.73.2:../../devel/rust-bindgen
