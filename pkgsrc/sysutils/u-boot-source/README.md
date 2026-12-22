@@ -254,6 +254,14 @@ other IDs fail initialization. Geometry is 64 KiB block, 4 KiB sector, and
 setup. This path reads identification only; it does not write NOR and does
 not establish hardware acceptance.
 
+SPL runs the PSRAM at 250 MHz after timing tuning. The method follows ESP-IDF:
+SPL writes test data at 20 MHz and then looks for the DQS phase and the delay
+lines that read it correctly. It uses the middle of the longest range of good
+delays. If that range has fewer than five points, or if a write and read test
+of 256 KiB fails, SPL uses 125 MHz, which needs no tuning. The MPLL stays at
+500 MHz, because the Ethernet reference clock also uses it. The boot log shows
+the phase and the good delays, one bit for each point.
+
 When building a configured U-Boot output tree with the selected native
 prefix, append `PYTHON3="$HOST_PREFIX/bin/python3.15"` and
 `DTC="$HOST_PREFIX/bin/dtc"` to the normal `gmake` invocation. Pass them as
@@ -270,6 +278,7 @@ and `HOST_PREFIX` set to those directories:
 ```sh
 for check in test-sha256.py test-spl-strings.py test-fit-flow.py \
     test-fit-read.py test-fit-hash.py test-psram-layout.py test-reserve.py test-s31-mpll.py test-s31-uart-idle.py \
+    test-s31-psram-tune.py \
     test-mips-endian.py test-prof-align.py test-env-awk.py test-lto-tools.py \
     test-shared-headers.py \
     test-spl-nor-bounds.py test-s31-nor-map.py test-s31-nor-capacity.py \
@@ -284,6 +293,11 @@ done
 The S31 MPLL test uses a simulated MMIO bus to check both analog controller
 selections, register ordering and timeout propagation; it does not establish
 real analog clock or hardware behavior.
+
+`test-s31-psram-tune.py` runs the PSRAM tuning against a simulated memory that
+returns correct data only for selected phases and delays. It checks the selected
+settings, the change to 125 MHz and controllers that stop responding. It does
+not establish the timing margin of a board.
 
 `test-s31-uart-idle.py` executes the production UART init and pending helper
 against simulated MMIO. It checks that an empty FIFO with a busy transmitter

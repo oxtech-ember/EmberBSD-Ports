@@ -92,14 +92,19 @@ static void psram_mspi_clock_init(void)
 /*------------------------------------------------------------------------
  * MSPI pin drive + DQS enable
  *
- * All 11 PSRAM pins (D, Q, WP, HOLD, DQ4-7, DQS_0, CK, CS) share the
- * same DRV field at bits [14:12]; DQS_0 also has XPD at bit [0].
+ * The PSRAM data, CK and CS pins have the same layout, with the drive field
+ * at bits [14:12]. DQS_0 is different: the drive field is at bits [17:15],
+ * the pull-up is bit [13], and bit [0] enables the pin.
  *------------------------------------------------------------------------
  */
 #define DR_REG_IOMUX_MSPI_PIN_BASE        0x20584000U
 #define IOMUX_MSPI_PIN_DRV_S              12
 #define IOMUX_MSPI_PIN_DRV_M              (0x7U << IOMUX_MSPI_PIN_DRV_S)
 #define IOMUX_MSPI_PIN_PSRAM_DQS_0_XPD    BIT(0)
+#define IOMUX_MSPI_PIN_PSRAM_DQS_0_WPU    BIT(13)
+#define IOMUX_MSPI_PIN_PSRAM_DQS_0_DRV_S  15
+#define IOMUX_MSPI_PIN_PSRAM_DQS_0_DRV_M  (0x7U << IOMUX_MSPI_PIN_PSRAM_DQS_0_DRV_S)
+#define IOMUX_PSRAM_DQS_REG               (DR_REG_IOMUX_MSPI_PIN_BASE + 0x3C)
 #define PSRAM_PIN_DRIVE_STRENGTH          2
 
 static const u32 psram_pin_drv_regs[] = {
@@ -111,7 +116,6 @@ static const u32 psram_pin_drv_regs[] = {
 	DR_REG_IOMUX_MSPI_PIN_BASE + 0x30,  /* PSRAM_DQ5 */
 	DR_REG_IOMUX_MSPI_PIN_BASE + 0x34,  /* PSRAM_DQ6 */
 	DR_REG_IOMUX_MSPI_PIN_BASE + 0x38,  /* PSRAM_DQ7 */
-	DR_REG_IOMUX_MSPI_PIN_BASE + 0x3C,  /* PSRAM_DQS_0 */
 	DR_REG_IOMUX_MSPI_PIN_BASE + 0x40,  /* PSRAM_CK */
 	DR_REG_IOMUX_MSPI_PIN_BASE + 0x44,  /* PSRAM_CS */
 };
@@ -125,8 +129,12 @@ static void psram_pin_init(void)
 		clrsetbits_le32((void *)psram_pin_drv_regs[i],
 				IOMUX_MSPI_PIN_DRV_M, drv);
 
-	setbits_le32((void *)(DR_REG_IOMUX_MSPI_PIN_BASE + 0x3C),
-		     IOMUX_MSPI_PIN_PSRAM_DQS_0_XPD);
+	clrsetbits_le32((void *)IOMUX_PSRAM_DQS_REG,
+			IOMUX_MSPI_PIN_PSRAM_DQS_0_DRV_M |
+			IOMUX_MSPI_PIN_PSRAM_DQS_0_WPU,
+			((u32)PSRAM_PIN_DRIVE_STRENGTH <<
+			 IOMUX_MSPI_PIN_PSRAM_DQS_0_DRV_S) |
+			IOMUX_MSPI_PIN_PSRAM_DQS_0_XPD);
 }
 
 /*------------------------------------------------------------------------
@@ -173,18 +181,33 @@ static void psram_pin_init(void)
 #define AP_OCT_PSRAM_CS_HOLD_TIME         4
 #define AP_OCT_PSRAM_CS_HOLD_DELAY        3
 
-/* PSRAM speed at init: MPLL (500 MHz) / divisor. Set to 125 MHz so
- * MPLL can run at 500 MHz — required for the EMAC's 125 MHz RGMII
- * reference (CNNT_HP_EMAC_REF_CTRL.DIV = 3 -> MPLL/4 = 125 MHz).
+/* PSRAM bus clock: MPLL (500 MHz) / divisor. The MPLL must stay at 500 MHz
+ * for the EMAC's 125 MHz RGMII reference (CNNT_HP_EMAC_REF_CTRL.DIV = 3 ->
+ * MPLL/4 = 125 MHz). The latencies below are those of ESP-IDF for 250 MHz,
+ * thus they are also correct at the lower speeds.
  */
-#define PSRAM_SPEED_MHZ                   125
-#define PSRAM_BUS_FREQ_DIV                (PSRAM_MPLL_FREQ_MHZ / PSRAM_SPEED_MHZ)
+#define PSRAM_FAST_DIV                    2        /* 250 MHz, needs tuning */
+#define PSRAM_SAFE_DIV                    4        /* 125 MHz, no tuning */
+#define PSRAM_SLOW_DIV                    25       /* 20 MHz, to write test data */
+
+/* Bus clock (clk_ll_set_bus_clock equivalent). freqdiv encoding:
+ *   N = divisor - 1, L = N, H = divisor / 2 - 1. Both MSPI_ID_2
+ *   (SMEM/AXI-cached path) and MSPI_ID_3 (MEM/command-mode path
+ *   that the SPI transactions use) need their own clock.
+ */
+static void psram_set_bus_clock(u32 freqdiv)
+{
+	u32 freqbits = ((freqdiv - 1) << SPI_MEM_S_SCLKCNT_N_S) |
+		       ((freqdiv / 2 - 1) << SPI_MEM_S_SCLKCNT_H_S) |
+		       ((freqdiv - 1) << SPI_MEM_S_SCLKCNT_L_S);
+
+	writel(freqbits, (void *)SPI1_MEM_S_CLOCK_REG);
+	writel(freqbits, (void *)SPI_MEM_S_SRAM_CLK_REG);
+}
 
 static void psram_ctrlr_init(void)
 {
 	u32 ac;
-	u32 freqdiv = PSRAM_BUS_FREQ_DIV;
-	u32 freqbits;
 
 	/* CS timing — written together with split-trans enable. */
 	ac = SPI_SMEM_S_CS_SETUP | SPI_SMEM_S_CS_HOLD |
@@ -198,16 +221,7 @@ static void psram_ctrlr_init(void)
 	clrsetbits_le32((void *)SPI_SMEM_S_ECC_CTRL_REG, SPI_SMEM_S_PAGE_SIZE_M,
 			3U << SPI_SMEM_S_PAGE_SIZE_S);
 
-	/* Bus clock (clk_ll_set_bus_clock equivalent). freqdiv encoding:
-	 *   N = divisor - 1, L = N, H = floor(N/2). Both MSPI_ID_2
-	 *   (SMEM/AXI-cached path) and MSPI_ID_3 (MEM/command-mode path
-	 *   that the ROM SPI helpers drive) need their own clock.
-	 */
-	freqbits = ((freqdiv - 1) << SPI_MEM_S_SCLKCNT_N_S) |
-		   ((freqdiv / 2 - 1) << SPI_MEM_S_SCLKCNT_H_S) |
-		   ((freqdiv - 1) << SPI_MEM_S_SCLKCNT_L_S);
-	writel(freqbits, (void *)SPI_MEM_S_SRAM_CLK_REG);
-	writel(freqbits, (void *)SPI1_MEM_S_CLOCK_REG);
+	psram_set_bus_clock(PSRAM_SAFE_DIV);
 
 	/* DLL enable for timing calibration — both SMEM (PSRAM AXI) and
 	 * MEM (ROM-helper command) paths.
@@ -289,6 +303,7 @@ static void psram_ctrlr_init(void)
 
 /* DDR_REG bits. */
 #define S1_FMEM_DDR_EN                    BIT(0)
+#define S1_FMEM_VAR_DUMMY                 BIT(1)
 #define S1_FMEM_DDR_CMD_DIS               BIT(4)
 
 #define AP_OCT_PSRAM_REG_READ             0x4040
@@ -358,12 +373,15 @@ static void spi1_set_op_mode_opi_dtr(void)
 	setbits_le32((void *)SPI1_MEM_S_DDR_REG, S1_FMEM_DDR_EN);
 }
 
-static int psram_xact(u16 cmd, u32 addr, u32 *tx, u32 tx_bits,
+/* The data registers hold at most 64 bytes. */
+#define PSRAM_XACT_MAX_BYTES              64
+
+static int psram_xact(u16 cmd, u32 addr, const u32 *tx, u32 tx_bits,
 		       u32 *rx, u32 rx_bits, u32 dummy)
 {
 	const u32 cmd_bit_len = 16;
 	const u32 addr_bit_len = 32;
-	u32 user;
+	u32 user, i;
 	bool ready;
 
 	/* Wait for prior transaction (if any). OPI-DTR mode is set once
@@ -402,8 +420,8 @@ static int psram_xact(u16 cmd, u32 addr, u32 *tx, u32 tx_bits,
 		user |= S1_USR_MOSI;
 		writel((tx_bits - 1) & S1_USR_MOSI_DBITLEN_M,
 		       (void *)SPI1_MEM_S_MOSI_DLEN_REG);
-		if (tx)
-			writel(*tx, (void *)SPI1_MEM_S_W0_REG);
+		for (i = 0; tx && i < DIV_ROUND_UP(tx_bits, 32); i++)
+			writel(tx[i], (void *)(SPI1_MEM_S_W0_REG + i * 4));
 	} else {
 		writel(0, (void *)SPI1_MEM_S_MOSI_DLEN_REG);
 	}
@@ -432,8 +450,8 @@ static int psram_xact(u16 cmd, u32 addr, u32 *tx, u32 tx_bits,
 	}
 	clrbits_le32((void *)SPI1_MEM_S_MISC_REG, S1_CS0_DIS);
 
-	if (rx_bits && rx)
-		*rx = readl((void *)SPI1_MEM_S_W0_REG);
+	for (i = 0; rx && i < DIV_ROUND_UP(rx_bits, 32); i++)
+		rx[i] = readl((void *)(SPI1_MEM_S_W0_REG + i * 4));
 	return 0;
 }
 
@@ -639,6 +657,159 @@ static void psram_axi_config(void)
 }
 
 /*------------------------------------------------------------------------
+ * Timing tuning for 250 MHz
+ *
+ * Follows ESP-IDF v6.1 mspi_timing_tuning.c and mspi_timing_by_dqs.c for the
+ * ESP32-S31: write test data at a low speed, then find the first DQS phase
+ * and the middle of the longest range of delay lines that read it correctly.
+ * Unlike ESP-IDF, a narrow range or a failed memory test selects 125 MHz.
+ *------------------------------------------------------------------------
+ */
+#define IOMUX_PSRAM_DQS_PHASE_S           1
+#define IOMUX_PSRAM_DQS_PHASE_M           (0x3U << IOMUX_PSRAM_DQS_PHASE_S)
+#define IOMUX_PSRAM_DQS_DELAY_90_S        7
+#define IOMUX_PSRAM_DQS_DELAY_270_S       18
+#define IOMUX_PSRAM_DQS_DELAY_M           ((0xFU << IOMUX_PSRAM_DQS_DELAY_90_S) | \
+					   (0xFU << IOMUX_PSRAM_DQS_DELAY_270_S))
+#define IOMUX_PSRAM_PIN_DLC_S             4
+#define IOMUX_PSRAM_PIN_DLC_M             (0xFU << IOMUX_PSRAM_PIN_DLC_S)
+
+#define PSRAM_TUNE_ADDR                   0x80
+#define PSRAM_TUNE_WORDS                  32
+#define PSRAM_TUNE_READS                  32
+#define PSRAM_PHASES                      4
+/* Points 0 to 14 delay DQS by 15 to 1; points 16 to 30 delay the data. */
+#define PSRAM_DELAYS                      31
+#define PSRAM_DELAY_NONE                  15
+/* Smallest usable range: two good points on each side of the middle. */
+#define PSRAM_MIN_DELAYS                  5
+
+static const u32 psram_tune_data[PSRAM_TUNE_WORDS] = {
+	0x7f786655, 0xa5ff005a, 0x3f3c33aa, 0xa5ff5a00,
+	0x1f1e9955, 0xa5005aff, 0x0f0fccaa, 0xa55a00ff,
+	0x07876655, 0xffa55a00, 0x03c333aa, 0xff00a55a,
+	0x01e19955, 0xff005aa5, 0x00f0ccaa, 0xff5a00a5,
+	0x80786655, 0x00a5ff5a, 0xc03c33aa, 0x00a55aff,
+	0xe01e9355, 0x00ff5aa5, 0xf00fccaa, 0x005affa5,
+	0xf8876655, 0x5aa5ff00, 0xfcc333aa, 0x5affa500,
+	0xfee19955, 0x5a00a5ff, 0x11f0ccaa, 0x5a00ffa5,
+};
+
+static void psram_set_phase(u32 phase)
+{
+	clrsetbits_le32((void *)IOMUX_PSRAM_DQS_REG, IOMUX_PSRAM_DQS_PHASE_M,
+			phase << IOMUX_PSRAM_DQS_PHASE_S);
+}
+
+static void psram_set_delay(u32 point)
+{
+	u32 dqs = point < PSRAM_DELAY_NONE ? PSRAM_DELAY_NONE - point : 0;
+	u32 data = point > PSRAM_DELAY_NONE ? point - PSRAM_DELAY_NONE : 0;
+	int i;
+
+	clrsetbits_le32((void *)IOMUX_PSRAM_DQS_REG, IOMUX_PSRAM_DQS_DELAY_M,
+			(dqs << IOMUX_PSRAM_DQS_DELAY_90_S) |
+			(dqs << IOMUX_PSRAM_DQS_DELAY_270_S));
+	for (i = 0; i < (int)ARRAY_SIZE(psram_pin_drv_regs); i++)
+		clrsetbits_le32((void *)psram_pin_drv_regs[i],
+				IOMUX_PSRAM_PIN_DLC_M,
+				data << IOMUX_PSRAM_PIN_DLC_S);
+}
+
+/* Return 1 if the test data reads correctly, 0 if not, -1 on a timeout. */
+static int psram_tune_check(void)
+{
+	const u32 words = PSRAM_XACT_MAX_BYTES / 4;
+	u32 data[PSRAM_XACT_MAX_BYTES / 4];
+	u32 i, j;
+
+	for (i = 0; i < PSRAM_TUNE_WORDS; i += words) {
+		if (psram_xact(AP_OCT_PSRAM_SYNC_READ, PSRAM_TUNE_ADDR + i * 4,
+			       NULL, 0, data, PSRAM_XACT_MAX_BYTES * 8,
+			       AP_OCT_PSRAM_RD_DUMMY_BITLEN))
+			return -1;
+		for (j = 0; j < words; j++)
+			if (data[j] != psram_tune_data[i + j])
+				return 0;
+	}
+	return 1;
+}
+
+/* Find the longest range of good points; return its length and last point. */
+static u32 psram_longest_range(u32 good, u32 points, u32 *last)
+{
+	u32 i, length = 0, best = 0;
+
+	*last = 0;
+	for (i = 0; i < points; i++) {
+		length = (good & BIT(i)) ? length + 1 : 0;
+		if (length > best) {
+			best = length;
+			*last = i;
+		}
+	}
+	return best;
+}
+
+/* Return 0 with the 250 MHz settings in place, or -1 if none is safe. */
+static int psram_tune(void)
+{
+	const u32 words = PSRAM_XACT_MAX_BYTES / 4;
+	u32 good, i, n, last, length, phase;
+	int ok;
+
+	/* The controller waits a fixed time during the tuning. */
+	clrbits_le32((void *)SPI1_MEM_S_DDR_REG, S1_FMEM_VAR_DUMMY);
+	psram_set_bus_clock(PSRAM_SLOW_DIV);
+	for (i = 0; i < PSRAM_TUNE_WORDS; i += words)
+		if (psram_xact(AP_OCT_PSRAM_SYNC_WRITE, PSRAM_TUNE_ADDR + i * 4,
+			       &psram_tune_data[i], PSRAM_XACT_MAX_BYTES * 8,
+			       NULL, 0, AP_OCT_PSRAM_WR_DUMMY_BITLEN))
+			return -1;
+	if (psram_tune_check() != 1) {
+		puts("spl: PSRAM test data write failed\n");
+		return -1;
+	}
+
+	psram_set_bus_clock(PSRAM_FAST_DIV);
+	for (good = 0, i = 0; i < PSRAM_PHASES; i++) {
+		psram_set_phase(i);
+		ok = psram_tune_check();
+		if (ok < 0)
+			return -1;
+		if (ok)
+			good |= BIT(i);
+	}
+	length = psram_longest_range(good, PSRAM_PHASES, &last);
+	phase = length ? last - length + 1 : 0;
+	psram_set_phase(phase);
+
+	for (good = 0, i = 0; i < PSRAM_DELAYS; i++) {
+		psram_set_delay(i);
+		for (ok = 1, n = 0; ok == 1 && n < PSRAM_TUNE_READS; n++)
+			ok = psram_tune_check();
+		if (ok < 0)
+			return -1;
+		if (ok)
+			good |= BIT(i);
+	}
+	length = psram_longest_range(good, PSRAM_DELAYS, &last);
+	printf("spl: PSRAM 250 MHz phase %u, delays %08x\n", phase, good);
+	if (length < PSRAM_MIN_DELAYS)
+		return -1;
+	psram_set_delay(last - length / 2);
+	return psram_tune_check() == 1 ? 0 : -1;
+}
+
+static void psram_set_safe_speed(void)
+{
+	psram_set_bus_clock(PSRAM_SAFE_DIV);
+	psram_set_phase(0);
+	psram_set_delay(PSRAM_DELAY_NONE);
+	puts("spl: PSRAM uses 125 MHz\n");
+}
+
+/*------------------------------------------------------------------------
  * PSRAM MMU map
  *
  * Uses the same SPIMEM2 MMU as OpenSBI's flash MMU but with MMU ID 1
@@ -683,8 +854,32 @@ static void psram_mmu_map(u32 psram_size_bytes)
 				page_count * S31_MMU_PAGE_SIZE);
 }
 
+/*
+ * Write and read more data than the cache holds, so that the test also uses
+ * the write timing of the memory controller. The memory is still empty.
+ */
+#define PSRAM_TEST_WORDS                  (256U * 1024 / 4)
+
+static int psram_memory_test(volatile u32 *mem)
+{
+	u32 pass, i;
+
+	for (pass = 0; pass < 2; pass++) {
+		const u32 invert = pass ? ~0U : 0;
+
+		for (i = 0; i < PSRAM_TEST_WORDS; i++)
+			mem[i] = (i * 0x9e3779b1U) ^ invert;
+		for (i = 0; i < PSRAM_TEST_WORDS; i++)
+			if (mem[i] != ((i * 0x9e3779b1U) ^ invert))
+				return -1;
+	}
+	return 0;
+}
+
 int psram_init(void)
 {
+	bool fast;
+
 	puts("spl: PSRAM LDO begin\n");
 	psram_ldo_init();
 	puts("spl: MPLL init begin\n");
@@ -697,19 +892,37 @@ int psram_init(void)
 	psram_mspi_clock_init();
 	puts("spl: PSRAM pins begin\n");
 	psram_pin_init();
+	/* A warm reset can keep the settings of an earlier tuning. */
+	psram_set_phase(0);
+	psram_set_delay(PSRAM_DELAY_NONE);
 	puts("spl: PSRAM controller begin\n");
 	psram_ctrlr_init();
 	puts("spl: PSRAM mode registers begin\n");
 	if (psram_mode_reg_init())
 		return -1;
-	puts("spl: PSRAM AXI begin\n");
-	psram_axi_config();
 	if (!s_psram_size)
 		return -1;
+	puts("spl: PSRAM tuning begin\n");
+	fast = psram_tune() == 0;
+	if (!fast)
+		psram_set_safe_speed();
+	puts("spl: PSRAM AXI begin\n");
+	psram_axi_config();
 	printf("ESP32-S31 PSRAM density: %u MiB\n", s_psram_size / (1024U * 1024U));
 	puts("spl: PSRAM MMU begin\n");
 	psram_mmu_map(s_psram_size);
 	puts("spl: PSRAM MMU done\n");
+	if (psram_memory_test((volatile u32 *)PSRAM_VADDR_START)) {
+		puts("spl: PSRAM test failed\n");
+		if (!fast)
+			return -1;
+		/* Do not change the clock while the cache writes back. */
+		flush_dcache_range(PSRAM_VADDR_START, PSRAM_VADDR_START +
+				   PSRAM_TEST_WORDS * 4);
+		psram_set_safe_speed();
+		if (psram_memory_test((volatile u32 *)PSRAM_VADDR_START))
+			return -1;
+	}
 	return 0;
 }
 
