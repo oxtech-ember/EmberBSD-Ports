@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-x86_64
 recipe: chat/telegram-desktop
-package: telegram-desktop-7.3.5
+package: telegram-desktop-7.5.4
 program: XdpSettings-1.0
 types-sha256: 27f48ee244304761ea609bc3f423dda9f15689362f2de8400c6e08ff241ceb5a
 dump-sha256: a0a7f1465f6517f08a7e291da3d9ab932589a9b6415d5379b541b212cf2ebae7

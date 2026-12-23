@@ -1,7 +1,7 @@
 <!-- EmberBSD GI dump 2
 platform: NetBSD-11.0-x86_64
 recipe: chat/telegram-desktop
-package: telegram-desktop-7.3.5
+package: telegram-desktop-7.5.4
 program: MutterIdleMonitor-1.0
 types-sha256: c42b65fc2b946b303ab05969754aec71d21b1e32456d5df6e8f4aedd95860b2c
 dump-sha256: 97c5b819a9a088c74c0db3c5f6220749638f41dbff367a3ef4c0c974b3ab774b
