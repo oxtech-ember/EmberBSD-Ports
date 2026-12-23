@@ -13,5 +13,7 @@ SHA1 (patch-12-netbsd-dmabuf-sync-wait) = 01f6e5f2f58e753d5607b8dca234f19ed12c50
 SHA1 (patch-13-xwayland-listen-backlog) = 54e6f084bd7c88839b91198d02503411b468df25
 SHA1 (patch-14-plane-yuv-conversion) = 4bc8c72fe26e04228b9a6924555325a78a050de0
 SHA1 (patch-15-scanout-render-time) = 7f954f4e535100a5f419cd3b225096115607f2c9
+SHA1 (patch-16-render-time-outliers) = 2daf24cc9cb9c060a83d0458f202237ebbaecc16
+SHA1 (patch-17-fence-render-time) = dee36ca212209eaddd09b71c74bc4ea34e62ff4a
 SHA1 (patch-tests_CMakeLists.txt) = 3cbca3c41fa11d98e8349182621d7e6895b0443d
 SHA1 (patch-KWinConfig.cmake.in) = d2964814d094ac1673400a7d63dea0923d19acae

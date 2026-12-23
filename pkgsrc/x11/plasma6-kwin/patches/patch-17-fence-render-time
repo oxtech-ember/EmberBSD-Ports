@@ -1,0 +1,68 @@
+$NetBSD$
+
+Measure the GPU time of a composited frame with its fence when the driver has
+no timer queries (PowerVR and V3D). KWin counted only the CPU time, started
+each frame too late and showed the desktop at half of the refresh rate.
+
+--- src/backends/drm/drm_egl_layer_surface.cpp.orig
++++ src/backends/drm/drm_egl_layer_surface.cpp
+@@ -27,6 +27,7 @@
+ #include "qpainter/qpainterswapchain.h"
+ #include "utils/envvar.h"
+ 
++#include <QSocketNotifier>
+ #include <drm_fourcc.h>
+ #include <errno.h>
+ #include <gbm.h>
+@@ -43,6 +44,41 @@ static const bool bufferAgeEnabled = environmentVariableBoolValue("KWIN_USE_BUFF
+ static const bool s_forceMGPUSync = environmentVariableBoolValue("KWIN_DRM_FORCE_GL_FINISH_MGPU_COPY").value_or(false);
+ static const bool s_forcePresentSync = environmentVariableBoolValue("KWIN_DRM_FORCE_GL_FINISH_PRESENT").value_or(false);
+ 
++/**
++ * The render time of a frame for a driver without timer queries. The frame ends
++ * when the event loop sees that its fence has signaled.
++ */
++class FenceRenderTimeQuery : public RenderTimeQuery
++{
++public:
++    explicit FenceRenderTimeQuery(FileDescriptor &&fence)
++        : m_fence(std::move(fence))
++        , m_notifier(m_fence.get(), QSocketNotifier::Read)
++        , m_start(std::chrono::steady_clock::now())
++        , m_end(m_start)
++    {
++        QObject::connect(&m_notifier, &QSocketNotifier::activated, &m_notifier, [this]() {
++            m_notifier.setEnabled(false);
++            m_end = std::chrono::steady_clock::now();
++        });
++    }
++
++    std::optional<RenderTimeSpan> query() override
++    {
++        // without a wakeup the time is unknown, and only the CPU time counts
++        return RenderTimeSpan{
++            .start = m_start,
++            .end = m_end,
++        };
++    }
++
++private:
++    const FileDescriptor m_fence;
++    QSocketNotifier m_notifier;
++    const std::chrono::steady_clock::time_point m_start;
++    std::chrono::steady_clock::time_point m_end;
++};
++
+ static gbm_format_name_desc formatName(uint32_t format)
+ {
+     gbm_format_name_desc ret;
+@@ -274,6 +310,9 @@ bool EglGbmLayerSurface::endRendering(const Region &damagedDeviceRegion, OutputF
+         // and NVidia doesn't support implicit sync
+         glFinish();
+     }
++    if (frame && !m_surface->context->supportsTimerQueries() && sourceFence.isValid()) {
++        frame->addRenderTimeQuery(std::make_unique<FenceRenderTimeQuery>(sourceFence.fileDescriptor().duplicate()));
++    }
+     m_surface->gbmSwapchain->release(m_surface->currentSlot, sourceFence.fileDescriptor().duplicate());
+     const auto buffer = importBuffer(m_surface.get(), m_surface->currentSlot.get(), sourceFence.takeFileDescriptor(), frame, damagedDeviceRegion);
+     if (buffer) {

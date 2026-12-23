@@ -1,0 +1,30 @@
+$NetBSD$
+
+Forget a slow frame sooner. One frame of 250 ms halved the frame rate of
+the desktop for 20 seconds. The scheduler never plans more than two refresh
+cycles, so a longer time carries no information.
+
+--- src/core/renderjournal.cpp.orig
++++ src/core/renderjournal.cpp
+@@ -29,7 +29,7 @@
+     const auto timeDifference = m_lastAdd ? presentationTimestamp - *m_lastAdd : 10s;
+     m_lastAdd = presentationTimestamp;
+ 
+-    static constexpr std::chrono::nanoseconds varianceTimeConstant = 6s;
++    static constexpr std::chrono::nanoseconds varianceTimeConstant = 2s;
+     const double varianceRatio = std::clamp(timeDifference.count() / double(varianceTimeConstant.count()), 0.001, 0.1);
+     const auto renderTimeDiff = std::max(renderTime - m_result, 0ns);
+     m_variance = std::max(mix(renderTimeDiff, m_variance, varianceRatio), renderTimeDiff);
+--- src/core/renderloop.cpp.orig
++++ src/core/renderloop.cpp
+@@ -185,7 +185,9 @@
+         // timings are pretty unpredictable in the sub-millisecond range; this minimum
+         // ensures that when CPU or GPU power states change, we don't drop any frames
+         const std::chrono::nanoseconds minimumTime = std::chrono::milliseconds(2);
+-        renderJournal.add(std::max(minimumTime, renderTime->end - renderTime->start), timestamp);
++        // scheduleRepaint() plans for two refresh cycles at most
++        const std::chrono::nanoseconds maximumTime(2 * (1'000'000'000'000ull / refreshRate));
++        renderJournal.add(std::clamp<std::chrono::nanoseconds>(renderTime->end - renderTime->start, minimumTime, maximumTime), timestamp);
+     }
+     const auto now = std::chrono::steady_clock::now().time_since_epoch();
+     if (compositeTimer.isActive() && now > lastPresentNotBefore) {
