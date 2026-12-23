@@ -5,3 +5,4 @@ SHA512 (kio-6.33.0.tar.xz) = b74cfbe5de5db832079c0822f538ec0b0d7f93058859ce30b71
 Size (kio-6.33.0.tar.xz) = 3732956 bytes
 SHA1 (patch-autotests_kcoredirlister__benchmark.cpp) = b0d8c7543c15682f4f1699e9db2cba560a7ab5c2
 SHA1 (patch-src_core_kmountpoint.cpp) = 463809efb317c5eb721209504521a0c0013b0442
+SHA1 (patch-src_core_slavebase.cpp) = 7bdfcecc8cf0a2d37cfaac411aa9c79f285530b1
