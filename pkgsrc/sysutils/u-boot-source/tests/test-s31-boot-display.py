@@ -36,20 +36,82 @@ program = r'''#include <assert.h>
 
 struct global_data test_gd;
 struct global_data *gd = &test_gd;
-const struct mosaico_splash_io mosaico_panel_io = {0};
+static uint32_t mock_time(void *);
+static void mock_delay(void *, uint32_t);
+const struct mosaico_splash_io mosaico_panel_io = {
+	.time_ms = mock_time,
+	.delay_us = mock_delay,
+};
 
 static uint8_t framebuffer[PIXELS];
 static unsigned int pair_calls, run_calls, fail_pair;
 static int panel_error;
 
+/* The time of the mock in milliseconds, and the end of each wait. */
+static unsigned int now, system_time, wakes, reset_begins, reset_time, wake_time;
+static bool reset_done;
+
+static uint32_t
+mock_time(void *cookie)
+{
+	(void)cookie;
+	return now;
+}
+
+static void
+mock_delay(void *cookie, uint32_t usec)
+{
+	(void)cookie;
+	assert(usec % 1000 == 0);
+	now += usec / 1000;
+}
+
+uint32_t
+mosaico_system_time_ms(void)
+{
+	return system_time;
+}
+
+void
+mosaico_panel_reset_begin(const struct mosaico_splash_io *io)
+{
+	(void)io;
+	reset_begins++;
+	reset_time = now;
+}
+
+void
+mosaico_panel_reset_end(const struct mosaico_splash_io *io)
+{
+	(void)io;
+	assert(now - reset_time >= MOSAICO_PANEL_RESET_MS);
+	reset_time = now;
+}
+
+bool
+mosaico_panel_reset_ended(const struct mosaico_splash_io *io)
+{
+	(void)io;
+	return reset_done;
+}
+
 int
-mosaico_splash_run(const struct mosaico_splash_io *io, uint16_t color)
+mosaico_panel_wake(const struct mosaico_splash_io *io)
+{
+	(void)io;
+	assert(now - reset_time >= MOSAICO_PANEL_READY_MS);
+	wakes++;
+	wake_time = now;
+	return panel_error ? -1 : 0;
+}
+
+int
+mosaico_panel_start(const struct mosaico_splash_io *io, uint16_t color)
 {
 	(void)io;
 	(void)color;
+	assert(now - wake_time >= MOSAICO_PANEL_WAKE_MS);
 	run_calls++;
-	if (panel_error)
-		return -1;
 	memset(framebuffer, 0, sizeof(framebuffer));
 	return 0;
 }
@@ -134,14 +196,19 @@ assert_frame(const uint8_t *expected)
 	assert(memcmp(framebuffer, expected, PIXELS) == 0);
 }
 
+/* SPL ended the reset "elapsed" ms ago, or did not do it. */
 static void
-check_initial_frame(uint8_t *expected)
+init_display(bool from_spl, unsigned int elapsed)
 {
-	memset(expected, 0, PIXELS);
-	expected_logo(expected);
-	expected_text(expected, "EmberBSD", 296U, 0xffffU);
-	expected_text(expected, "U-Boot", 356U, 0xfd8aU);
-	assert_frame(expected);
+	display_state = DISPLAY_OFF;
+	pair_calls = run_calls = wakes = reset_begins = 0;
+	now = 1000;
+	reset_done = from_spl;
+	system_time = elapsed;
+	reset_time = now - elapsed;
+	mosaico_boot_display_init();
+	assert(wakes == 1 && run_calls == 0 && pair_calls == 0);
+	assert(reset_begins == (from_spl ? 0U : 1U));
 }
 
 int
@@ -152,65 +219,61 @@ main(int argc, char **argv)
 	FILE *preview;
 
 	assert(argc == 2);
-	pair_calls = run_calls = 0;
-	panel_error = 0;
-	fail_pair = 0;
+
+	/* The complete reset, a part of the wait, and no wait. */
+	init_display(false, 0);
+	assert(now == 1160);
+	init_display(true, 100);
+	assert(now == 1050);
+	init_display(true, 151);
+	assert(now == 1000);
+
+	/* The other boot stages do not touch the panel or wait for it. */
 	test_gd.flags = 0;
-	mosaico_boot_display_init();
-	assert(run_calls == 1 && pair_calls == 140U);
-	check_initial_frame(expected);
-
-	/* Before relocation, ordinary positive boot stages do not touch the LCD. */
-	before = pair_calls;
-	show_boot_progress(BOOTSTAGE_ID_BOOTM_START);
-	assert(pair_calls == before);
-	assert_frame(expected);
-
-	/* Positive non-display stages are filtered; visible messages replace the
-	 * complete U-Boot line and keep the logo intact. */
+	show_boot_progress(BOOTSTAGE_ID_RUN_OS);
 	test_gd.flags = GD_FLG_RELOC;
 	show_boot_progress(99);
-	assert(pair_calls == before && memcmp(framebuffer, expected, PIXELS) == 0);
 	show_boot_progress(BOOTSTAGE_ID_BOOTM_START);
-	expected_text(expected, "Checking kernel image", 356U, 0xfd8aU);
-	assert(pair_calls == before + 16U);
-	assert_frame(expected);
-	before = pair_calls;
 	show_boot_progress(BOOTSTAGE_ID_KERNEL_LOADED);
-	expected_text(expected, "Kernel loaded", 356U, 0xfd8aU);
-	assert(pair_calls == before + 16U);
-	assert_frame(expected);
-	before = pair_calls;
+	assert(run_calls == 0 && pair_calls == 0 && now == 1000);
+
+	/* The first message also draws the logo, after the wait of the panel. */
 	show_boot_progress(BOOTSTAGE_ID_RUN_OS);
+	assert(run_calls == 1 && pair_calls == 140U && now == 1061);
+	memset(expected, 0, PIXELS);
+	expected_logo(expected);
+	expected_text(expected, "EmberBSD", 296U, 0xffffU);
 	expected_text(expected, "Starting kernel", 356U, 0xfd8aU);
-	assert(pair_calls == before + 16U);
 	assert_frame(expected);
 	before = pair_calls;
 	show_boot_progress(-1);
 	expected_text(expected, "Boot error - see UART", 356U, 0xf986U);
-	assert(pair_calls == before + 16U);
+	assert(run_calls == 1 && pair_calls == before + 16U);
+	assert_frame(expected);
+
+	/* An error before the kernel starts also shows the logo.  No wait. */
+	init_display(true, 200);
+	now += 500;
+	show_boot_progress(-1);
+	assert(run_calls == 1 && now == 1500);
 	assert_frame(expected);
 
 	/* Panel or transfer failure disables display output without stopping boot. */
 	panel_error = 1;
-	pair_calls = run_calls = 0;
-	mosaico_boot_display_init();
-	assert(run_calls == 1 && pair_calls == 0);
+	init_display(true, 200);
 	show_boot_progress(BOOTSTAGE_ID_RUN_OS);
-	assert(pair_calls == 0);
+	assert(run_calls == 0 && pair_calls == 0);
 	panel_error = 0;
 	fail_pair = 1;
-	pair_calls = run_calls = 0;
-	mosaico_boot_display_init();
-	assert(run_calls == 1 && pair_calls == 1);
+	init_display(true, 200);
 	show_boot_progress(BOOTSTAGE_ID_RUN_OS);
-	assert(pair_calls == 1);
+	assert(run_calls == 1 && pair_calls == 1);
+	show_boot_progress(-1);
+	assert(run_calls == 1 && pair_calls == 1);
 
 	/* Re-render a real stage and export exactly the bytes sent to the mock. */
 	fail_pair = 0;
-	pair_calls = run_calls = 0;
-	mosaico_boot_display_init();
-	test_gd.flags = GD_FLG_RELOC;
+	init_display(true, 200);
 	show_boot_progress(BOOTSTAGE_ID_RUN_OS);
 	expected_text(expected, "Starting kernel", 356U, 0xfd8aU);
 	assert_frame(expected);

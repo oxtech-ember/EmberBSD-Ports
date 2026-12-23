@@ -11,6 +11,7 @@ source = r'''
 #include <stdint.h>
 #include <stdio.h>
 typedef uint32_t u32;
+#define debug(...) ((void)0)
 static int enabled, count, disabled, restored, regcalls, flashcalls;
 static u32 flashctrl;
 static u32 entries[1024];

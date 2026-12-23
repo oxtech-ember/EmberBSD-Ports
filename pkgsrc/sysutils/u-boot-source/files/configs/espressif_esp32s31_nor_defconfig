@@ -23,6 +23,8 @@ CONFIG_CMODEL_MEDANY=y
 CONFIG_RISCV_SMODE=y
 # CONFIG_RISCV_ISA_F is not set
 CONFIG_FIT=y
+# The console is slow, and each line costs 5 ms.
+# CONFIG_FIT_PRINT is not set
 CONFIG_SPL_LOAD_FIT=y
 CONFIG_SPL_OPENSBI=y
 # CONFIG_BOOTSTD is not set

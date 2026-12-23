@@ -15,7 +15,9 @@ DECLARE_GLOBAL_DATA_PTR;
 #define FONT_SCALE 2
 #define LOGO_SCALE 3
 
-static bool display_active;
+/* Wait for the panel only when there is something to show. */
+static enum { DISPLAY_OFF, DISPLAY_WAKING, DISPLAY_ACTIVE } display_state;
+static uint32_t display_wake_ms;
 
 static int
 draw_logo(void)
@@ -74,12 +76,49 @@ draw_text(const char *text, unsigned int top, uint16_t fg)
 	return 0;
 }
 
+/*
+ * SPL ends the reset of the panel when it starts the system timer, so the time
+ * of the timer is also the time after the reset.
+ */
 void
 mosaico_boot_display_init(void)
 {
-	display_active = mosaico_splash_run(&mosaico_panel_io, 0) == 0 &&
-	    draw_logo() == 0 && draw_text("EmberBSD", 296, 0xffff) == 0 &&
-	    draw_text("U-Boot", 356, 0xfd8a) == 0;
+	const struct mosaico_splash_io *io = &mosaico_panel_io;
+	uint32_t elapsed = 0;
+
+	if (mosaico_panel_reset_ended(io)) {
+		elapsed = mosaico_system_time_ms();
+	} else {
+		mosaico_panel_reset_begin(io);
+		io->delay_us(io->cookie, MOSAICO_PANEL_RESET_MS * 1000);
+		mosaico_panel_reset_end(io);
+	}
+	if (elapsed < MOSAICO_PANEL_READY_MS)
+		io->delay_us(io->cookie,
+		    (MOSAICO_PANEL_READY_MS - elapsed) * 1000);
+	if (mosaico_panel_wake(io) == 0) {
+		display_wake_ms = io->time_ms(io->cookie);
+		display_state = DISPLAY_WAKING;
+	}
+}
+
+static bool
+display_start(void)
+{
+	const struct mosaico_splash_io *io = &mosaico_panel_io;
+	uint32_t elapsed;
+
+	if (display_state != DISPLAY_WAKING)
+		return display_state == DISPLAY_ACTIVE;
+	elapsed = io->time_ms(io->cookie) - display_wake_ms;
+	/* The clock has whole milliseconds, so add one. */
+	if (elapsed <= MOSAICO_PANEL_WAKE_MS)
+		io->delay_us(io->cookie,
+		    (MOSAICO_PANEL_WAKE_MS + 1 - elapsed) * 1000);
+	display_state = mosaico_panel_start(io, 0) == 0 &&
+	    draw_logo() == 0 && draw_text("EmberBSD", 296, 0xffff) == 0 ?
+	    DISPLAY_ACTIVE : DISPLAY_OFF;
+	return display_state == DISPLAY_ACTIVE;
 }
 
 void
@@ -87,15 +126,9 @@ show_boot_progress(int stage)
 {
 	const char *text;
 
-	if (!(gd->flags & GD_FLG_RELOC) || !display_active)
+	if (!(gd->flags & GD_FLG_RELOC) || display_state == DISPLAY_OFF)
 		return;
 	switch (stage) {
-	case BOOTSTAGE_ID_BOOTM_START:
-		text = "Checking kernel image";
-		break;
-	case BOOTSTAGE_ID_KERNEL_LOADED:
-		text = "Kernel loaded";
-		break;
 	case BOOTSTAGE_ID_RUN_OS:
 		text = "Starting kernel";
 		break;
@@ -104,6 +137,7 @@ show_boot_progress(int stage)
 			return;
 		text = "Boot error - see UART";
 	}
-	if (draw_text(text, 356, stage < 0 ? 0xf986 : 0xfd8a))
-		display_active = false;
+	if (display_start() &&
+	    draw_text(text, 356, stage < 0 ? 0xf986 : 0xfd8a))
+		display_state = DISPLAY_OFF;
 }

@@ -6,6 +6,7 @@
  * chip constants.
  */
 
+#include <log.h>
 #include <stdio.h>
 #include <linux/kconfig.h>
 #include <asm/io.h>
@@ -51,26 +52,26 @@ static void reg_write_field(u32 reg, u32 mask, u32 val)
 
 void cache_disable_all(void)
 {
-	puts("spl: cache disable I0\n");
+	debug("spl: cache disable I0\n");
 	Cache_Disable_L1_CORE0_ICache();
-	puts("spl: cache disable I1\n");
+	debug("spl: cache disable I1\n");
 	Cache_Disable_L1_CORE1_ICache();
-	puts("spl: cache disable D\n");
+	debug("spl: cache disable D\n");
 	Cache_Disable_L1_DCache();
-	puts("spl: cache invalidate\n");
+	debug("spl: cache invalidate\n");
 	Cache_Invalidate_All(CACHE_MAP_L1_ALL);
-	puts("spl: cache disabled\n");
+	debug("spl: cache disabled\n");
 }
 
 void cache_enable_all(void)
 {
-	puts("spl: cache enable D\n");
+	debug("spl: cache enable D\n");
 	Cache_Enable_L1_DCache(0);
-	puts("spl: cache enable I0\n");
+	debug("spl: cache enable I0\n");
 	Cache_Enable_L1_CORE0_ICache(0);
-	puts("spl: cache enable I1\n");
+	debug("spl: cache enable I1\n");
 	Cache_Enable_L1_CORE1_ICache(0);
-	puts("spl: cache enabled\n");
+	debug("spl: cache enabled\n");
 }
 
 void mmu_write_flash_entry(u32 entry_id, u32 content)
@@ -89,7 +90,7 @@ void s31_spl_cache_mmu_init(void)
 			SPI_MMU_PAGE_SIZE_FLASH_64K);
 	reg_write_field(SPI_MEM_S_MMU_POWER_CTRL_REG, SPI_MMU_PAGE_SIZE_M,
 			SPI_MMU_PAGE_SIZE_PSRAM_64K);
-	puts("spl: cache invalidate flash mappings\n");
+	debug("spl: cache invalidate flash mappings\n");
 	for (i = 0; i < S31_MMU_ENTRY_NUM; i++) {
 		u32 entry = SOC_MMU_FLASH_INVALID;
 

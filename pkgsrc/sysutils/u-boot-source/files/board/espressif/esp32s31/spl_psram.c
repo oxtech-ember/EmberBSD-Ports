@@ -9,6 +9,7 @@
  */
 
 #include <cpu_func.h>
+#include <log.h>
 #include <stdio.h>
 #include <asm/io.h>
 #include <linux/bitops.h>
@@ -471,14 +472,14 @@ static int psram_mode_reg_init(void)
 	/* Read MR0 from addr 0 (the read returns MR0 + MR1; we only use
 	 * MR0 here).
 	 */
-	puts("spl: PSRAM SPI transaction 1\n");
+	debug("spl: PSRAM SPI transaction 1\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_READ, 0, NULL, 0, &rx_buf, 16,
 		   AP_OCT_PSRAM_RD_REG_DUMMY_BITLEN))
 		return -1;
 	mr0.val = rx_buf & 0xFF;
 
 	/* Read MR4 (addr 4 brings back MR4 + MR8). */
-	puts("spl: PSRAM SPI transaction 2\n");
+	debug("spl: PSRAM SPI transaction 2\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_READ, 4, NULL, 0, &rx_buf, 16,
 		   AP_OCT_PSRAM_RD_REG_DUMMY_BITLEN))
 		return -1;
@@ -489,19 +490,19 @@ static int psram_mode_reg_init(void)
 	mr0.read_latency = AP_OCT_PSRAM_RD_LATENCY;
 	mr0.drive_str = 0;
 	tx_buf = mr0.val;
-	puts("spl: PSRAM SPI transaction 3\n");
+	debug("spl: PSRAM SPI transaction 3\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_WRITE, 0, &tx_buf, 16, NULL, 0, 0))
 		return -1;
 
 	/* Update MR4 wr_latency, then write back. */
 	mr4.wr_latency = AP_OCT_PSRAM_WR_LATENCY;
 	tx_buf = mr4.val;
-	puts("spl: PSRAM SPI transaction 4\n");
+	debug("spl: PSRAM SPI transaction 4\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_WRITE, 4, &tx_buf, 16, NULL, 0, 0))
 		return -1;
 
 	/* Read MR8 (8 bits at addr 8). */
-	puts("spl: PSRAM SPI transaction 5\n");
+	debug("spl: PSRAM SPI transaction 5\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_READ, 8, NULL, 0, &rx_buf, 8,
 		   AP_OCT_PSRAM_RD_REG_DUMMY_BITLEN))
 		return -1;
@@ -513,12 +514,12 @@ static int psram_mode_reg_init(void)
 	mr8.rbx = 1;
 	mr8.x16 = 0;
 	tx_buf = mr8.val;
-	puts("spl: PSRAM SPI transaction 6\n");
+	debug("spl: PSRAM SPI transaction 6\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_WRITE, 8, &tx_buf, 16, NULL, 0, 0))
 		return -1;
 
 	/* Read MR2 for density (addr 2 brings MR2 + MR3). */
-	puts("spl: PSRAM SPI transaction 7\n");
+	debug("spl: PSRAM SPI transaction 7\n");
 	if (psram_xact(AP_OCT_PSRAM_REG_READ, 2, NULL, 0, &rx_buf, 16,
 		   AP_OCT_PSRAM_RD_REG_DUMMY_BITLEN))
 		return -1;
@@ -905,38 +906,38 @@ int psram_init(void)
 {
 	bool fast;
 
-	puts("spl: PSRAM LDO begin\n");
+	debug("spl: PSRAM LDO begin\n");
 	psram_ldo_init();
-	puts("spl: MPLL init begin\n");
+	debug("spl: MPLL init begin\n");
 	if (s31_spl_mpll_enable()) {
 		puts("spl: MPLL init failed\n");
 		return -1;
 	}
-	puts("spl: MPLL init done\n");
-	puts("spl: PSRAM clock begin\n");
+	debug("spl: MPLL init done\n");
+	debug("spl: PSRAM clock begin\n");
 	psram_mspi_clock_init();
-	puts("spl: PSRAM pins begin\n");
+	debug("spl: PSRAM pins begin\n");
 	psram_pin_init();
 	/* A warm reset can keep the settings of an earlier tuning. */
 	psram_set_phase(0);
 	psram_set_delay(PSRAM_DELAY_NONE);
-	puts("spl: PSRAM controller begin\n");
+	debug("spl: PSRAM controller begin\n");
 	psram_ctrlr_init();
-	puts("spl: PSRAM mode registers begin\n");
+	debug("spl: PSRAM mode registers begin\n");
 	if (psram_mode_reg_init())
 		return -1;
 	if (!s_psram_size)
 		return -1;
-	puts("spl: PSRAM tuning begin\n");
+	debug("spl: PSRAM tuning begin\n");
 	fast = psram_tune() == 0;
 	if (!fast)
 		psram_set_safe_speed();
-	puts("spl: PSRAM AXI begin\n");
+	debug("spl: PSRAM AXI begin\n");
 	psram_axi_config();
 	printf("ESP32-S31 PSRAM density: %u MiB\n", s_psram_size / (1024U * 1024U));
-	puts("spl: PSRAM MMU begin\n");
+	debug("spl: PSRAM MMU begin\n");
 	psram_mmu_map(s_psram_size);
-	puts("spl: PSRAM MMU done\n");
+	debug("spl: PSRAM MMU done\n");
 	if (psram_memory_test((volatile u32 *)PSRAM_VADDR_START)) {
 		puts("spl: PSRAM test failed\n");
 		if (!fast)

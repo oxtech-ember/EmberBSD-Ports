@@ -26,6 +26,7 @@ source = r'''#include <assert.h>
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+#define debug(...) ((void)0)
 #define BIT(n) (1U << (n))
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define DIV_ROUND_UP(a, b) (((a) + (b) - 1) / (b))

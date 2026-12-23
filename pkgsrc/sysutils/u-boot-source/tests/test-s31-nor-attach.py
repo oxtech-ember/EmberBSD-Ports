@@ -13,6 +13,7 @@ source = r'''
 #include <stdio.h>
 #include <stdlib.h>
 typedef uint32_t u32;
+#define debug(...) ((void)0)
 #define IS_ENABLED(x) (x)
 static int stage, count, fast;
 static void esp_rom_spiflash_attach(u32 config, bool legacy) {

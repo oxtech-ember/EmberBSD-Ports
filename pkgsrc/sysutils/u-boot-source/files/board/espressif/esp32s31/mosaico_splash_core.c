@@ -18,9 +18,11 @@
 
 #define GPIO_OUT_W1TS           (GPIO_BASE + 0x08U)
 #define GPIO_OUT_W1TC           (GPIO_BASE + 0x0cU)
+#define GPIO_OUT1               (GPIO_BASE + 0x10U)
 #define GPIO_OUT1_W1TS          (GPIO_BASE + 0x14U)
 #define GPIO_OUT1_W1TC          (GPIO_BASE + 0x18U)
 #define GPIO_ENABLE_W1TS        (GPIO_BASE + 0x38U)
+#define GPIO_ENABLE1            (GPIO_BASE + 0x40U)
 #define GPIO_ENABLE1_W1TS       (GPIO_BASE + 0x44U)
 #define GPIO_MATRIX_OUT_BASE    (GPIO_BASE + 0xaf4U)
 #define GPIO_MATRIX_OUT_GPIO    256U
@@ -142,8 +144,14 @@ route_spi_output(const struct mosaico_splash_io *io, unsigned int gpio,
 static int
 wait_for_spi(const struct mosaico_splash_io *io)
 {
-	uint32_t start = io->time_ms(io->cookie);
+	unsigned int poll;
+	uint32_t start;
 
+	/* The time needs a call of the firmware.  A transfer is shorter. */
+	for (poll = 0; poll < 100; poll++)
+		if ((read_reg(io, SPI_CMD) & (SPI_USR | SPI_UPDATE)) == 0)
+			return 0;
+	start = io->time_ms(io->cookie);
 	while ((read_reg(io, SPI_CMD) & (SPI_USR | SPI_UPDATE)) != 0) {
 		if ((uint32_t)(io->time_ms(io->cookie) - start) >=
 		    SPI_TX_TIMEOUT_MS)
@@ -302,28 +310,46 @@ spi_init(const struct mosaico_splash_io *io)
 	write_reg(io, SPI_INT_ENA, 0);
 }
 
+/* Wait MOSAICO_PANEL_RESET_MS after this. */
+void
+mosaico_panel_reset_begin(const struct mosaico_splash_io *io)
+{
+	/* Claw powers the panel by pulling active-low GPIO60 down. */
+	gpio_output(io, LCD_POWER_GPIO, false);
+	gpio_output(io, LCD_RESET_GPIO, false);
+}
+
+/* Wait MOSAICO_PANEL_READY_MS after this. */
+void
+mosaico_panel_reset_end(const struct mosaico_splash_io *io)
+{
+	gpio_level(io, LCD_RESET_GPIO, true);
+}
+
+bool
+mosaico_panel_reset_ended(const struct mosaico_splash_io *io)
+{
+	const uint32_t bit = BIT(LCD_RESET_GPIO - 32U);
+
+	return (read_reg(io, GPIO_ENABLE1) & bit) != 0 &&
+	    (read_reg(io, GPIO_OUT1) & bit) != 0;
+}
+
+/* Wait MOSAICO_PANEL_WAKE_MS after this. */
 int
-mosaico_splash_run(const struct mosaico_splash_io *io, uint16_t rgb565)
+mosaico_panel_wake(const struct mosaico_splash_io *io)
+{
+	spi_init(io);
+	return lcd_command(io, 0x11, NULL, 0);
+}
+
+/* Configure the panel, fill it with a color, and switch it on. */
+int
+mosaico_panel_start(const struct mosaico_splash_io *io, uint16_t rgb565)
 {
 	unsigned int i;
 	int error;
 
-	if (io == NULL || io->read32 == NULL || io->write32 == NULL ||
-	    io->time_ms == NULL || io->delay_us == NULL)
-		return -1;
-
-	/* Claw powers the panel by pulling active-low GPIO60 down. */
-	gpio_output(io, LCD_POWER_GPIO, false);
-	gpio_output(io, LCD_RESET_GPIO, false);
-	io->delay_us(io->cookie, 10000);
-	gpio_level(io, LCD_RESET_GPIO, true);
-	io->delay_us(io->cookie, 150000);
-	spi_init(io);
-
-	error = lcd_command(io, 0x11, NULL, 0);
-	if (error != 0)
-		return error;
-	io->delay_us(io->cookie, 60000);
 	for (i = 0; i < sizeof(lcd_init) / sizeof(lcd_init[0]); i++) {
 		error = lcd_command(io, lcd_init[i].command,
 		    &lcd_init[i].value, 1);
@@ -334,4 +360,24 @@ mosaico_splash_run(const struct mosaico_splash_io *io, uint16_t rgb565)
 	    lcd_write_solid(io, rgb565) != 0)
 		return -1;
 	return lcd_command(io, 0x29, NULL, 0);
+}
+
+int
+mosaico_splash_run(const struct mosaico_splash_io *io, uint16_t rgb565)
+{
+	int error;
+
+	if (io == NULL || io->read32 == NULL || io->write32 == NULL ||
+	    io->time_ms == NULL || io->delay_us == NULL)
+		return -1;
+
+	mosaico_panel_reset_begin(io);
+	io->delay_us(io->cookie, MOSAICO_PANEL_RESET_MS * 1000U);
+	mosaico_panel_reset_end(io);
+	io->delay_us(io->cookie, MOSAICO_PANEL_READY_MS * 1000U);
+	error = mosaico_panel_wake(io);
+	if (error != 0)
+		return error;
+	io->delay_us(io->cookie, MOSAICO_PANEL_WAKE_MS * 1000U);
+	return mosaico_panel_start(io, rgb565);
 }

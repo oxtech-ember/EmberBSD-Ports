@@ -26,11 +26,23 @@ struct mosaico_splash_io {
 	void (*delay_us)(void *cookie, uint32_t usec);
 };
 
+#define MOSAICO_PANEL_RESET_MS	10U
+#define MOSAICO_PANEL_READY_MS	150U
+#define MOSAICO_PANEL_WAKE_MS	60U
+
+/* The steps of mosaico_splash_run(), to do other work in the waits. */
+void mosaico_panel_reset_begin(const struct mosaico_splash_io *io);
+void mosaico_panel_reset_end(const struct mosaico_splash_io *io);
+bool mosaico_panel_reset_ended(const struct mosaico_splash_io *io);
+int mosaico_panel_wake(const struct mosaico_splash_io *io);
+int mosaico_panel_start(const struct mosaico_splash_io *io, uint16_t rgb565);
+
 int mosaico_splash_run(const struct mosaico_splash_io *io, uint16_t rgb565);
 int mosaico_splash_write_pair(const struct mosaico_splash_io *, unsigned int x,
     unsigned int y, unsigned int width, const uint8_t *pixels);
 
 extern const struct mosaico_splash_io mosaico_panel_io;
+uint32_t mosaico_system_time_ms(void);
 void mosaico_boot_display_init(void);
 
 #endif

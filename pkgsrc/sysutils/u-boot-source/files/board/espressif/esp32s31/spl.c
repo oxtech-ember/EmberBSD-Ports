@@ -9,6 +9,7 @@
 
 #include <spl.h>
 #include <hang.h>
+#include <log.h>
 #include <stdio.h>
 #include <string.h>
 #include <u-boot/crc.h>
@@ -24,6 +25,9 @@
 #include "spl_psram.h"
 #include "spl_poll.h"
 #include "psram-layout.h"
+#if IS_ENABLED(CONFIG_ESP32S31_MOSAICO_BOOT_DISPLAY)
+#include "mosaico_splash_core.h"
+#endif
 
 #if IS_ENABLED(CONFIG_ESP32S31_NOR_MAP)
 /* SPI1 flash registers from the ESP32-S31 spi1_mem_c_reg.h contract. */
@@ -315,15 +319,36 @@ void harts_early_init(void)
 	writel(0, tg0 + S31_TIMG0_WDT_WPROTECT);
 }
 
+#if IS_ENABLED(CONFIG_ESP32S31_MOSAICO_BOOT_DISPLAY)
+static uint32_t s31_panel_read32(void *cookie, uintptr_t address)
+{
+	return readl((const void *)address);
+}
+
+static void s31_panel_write32(void *cookie, uintptr_t address, uint32_t value)
+{
+	writel(value, (void *)address);
+}
+
+/* Only for the reset pins.  The panel needs 150 ms before U-Boot uses it. */
+static const struct mosaico_splash_io s31_panel_io = {
+	.read32 = s31_panel_read32,
+	.write32 = s31_panel_write32,
+};
+#endif
+
 void spl_board_init(void)
 {
 	puts("ESP32-S31 SPL active\n");
+#if IS_ENABLED(CONFIG_ESP32S31_MOSAICO_BOOT_DISPLAY)
+	mosaico_panel_reset_begin(&s31_panel_io);
+#endif
 
 #if IS_ENABLED(CONFIG_ESP32S31_NOR_MAP)
 	/* ROM slow-read setup with the strapped flash pads. */
-	puts("spl: ROM flash attach begin\n");
+	debug("spl: ROM flash attach begin\n");
 	esp_rom_spiflash_attach(0, false);
-	puts("spl: ROM flash attach done\n");
+	debug("spl: ROM flash attach done\n");
 	if (s31_nor_init_geometry()) {
 		puts("spl: NOR geometry setup failed\n");
 		hang();
@@ -331,13 +356,13 @@ void spl_board_init(void)
 #endif
 
 	/* RAM-only trial: initialise PSRAM before receiving a FIT over UART. */
-	puts("spl: cache/mmu begin\n");
+	debug("spl: cache/mmu begin\n");
 	s31_spl_cache_mmu_init();
-	puts("spl: cache/mmu done\n");
-	puts("spl: PSRAM PMA begin\n");
+	debug("spl: cache/mmu done\n");
+	debug("spl: PSRAM PMA begin\n");
 	s31_spl_pma_psram_rwx();
-	puts("spl: PSRAM PMA done\n");
-	puts("spl: PSRAM init begin\n");
+	debug("spl: PSRAM PMA done\n");
+	debug("spl: PSRAM init begin\n");
 	if (psram_init()) {
 		puts("spl: psram_init failed\n");
 		hang();
@@ -351,6 +376,13 @@ void spl_board_init(void)
 	 */
 	s31_spl_cpu_switch_to_cpll();
 	s31_spl_systimer_clk_init();
+#if IS_ENABLED(CONFIG_ESP32S31_MOSAICO_BOOT_DISPLAY)
+	/*
+	 * The PSRAM setup and its memory test take more than
+	 * MOSAICO_PANEL_RESET_MS.  Add a delay if they become shorter.
+	 */
+	mosaico_panel_reset_end(&s31_panel_io);
+#endif
 #if IS_ENABLED(CONFIG_ESP32S31_NOR_MAP)
 	s31_nor_speed_up();
 #endif

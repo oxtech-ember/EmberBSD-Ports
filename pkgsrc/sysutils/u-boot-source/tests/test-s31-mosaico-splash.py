@@ -163,6 +163,19 @@ int main(void) {{
     assert(getreg(&m, GPIO_BASE + 0x38U) & (1U << 9));
     assert(getreg(&m, CLK_BASE + 0x6cU) & (1U << 23));
 
+    /* SPL starts the reset and ends it, and U-Boot proper sees that. */
+    memset(&m, 0, sizeof(m));
+    assert(!mosaico_panel_reset_ended(&io));
+    setreg(&m, GPIO_BASE + 0x40U, 1U << 12);
+    assert(!mosaico_panel_reset_ended(&io));
+    setreg(&m, GPIO_BASE + 0x10U, 1U << 12);
+    assert(mosaico_panel_reset_ended(&io));
+    mosaico_panel_reset_begin(&io);
+    assert(getreg(&m, GPIO_BASE + 0x18U) == (1U << 12));
+    mosaico_panel_reset_end(&io);
+    assert(getreg(&m, GPIO_BASE + 0x14U) == (1U << 12));
+    assert(m.ntx == 0 && m.ndelays == 0);
+
     memset(&m, 0, sizeof(m)); m.pair_mode = 1; m.pair_left = 64;
     {{
         uint8_t pair[16U * 4U];

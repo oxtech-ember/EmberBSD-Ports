@@ -50,12 +50,14 @@ config ESP32S31_MOSAICO_SPLASH
 	  pre-kernel LCD diagnostic. It is never run automatically.
 
 config ESP32S31_MOSAICO_BOOT_DISPLAY
-	bool "Show the EmberBSD logo and boot stages on the Mosaico display"
+	bool "Show the EmberBSD logo and boot status on the Mosaico display"
 	depends on BOARD_LATE_INIT
 	select ESP32S31_MOSAICO_PANEL
 	select SHOW_BOOT_PROGRESS
 	help
-	  Enable on Mosaico boards with the 480x480 CO5300. The display starts
-	  in U-Boot proper and follows bootm events. UART remains available.
+	  Enable on Mosaico boards with the 480x480 CO5300. SPL drives
+	  the power and reset pins of the panel. U-Boot proper shows the logo
+	  when it starts the kernel or stops with an error. UART remains
+	  available.
 
 endif

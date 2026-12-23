@@ -8,11 +8,10 @@ $NetBSD$
  /*
   * FIPS-180-2 compliant SHA-256 implementation
   *
-@@ -12,6 +12,14 @@
- #include <u-boot/sha256.h>
+@@ -13,6 +13,14 @@
  
  #include <linux/compiler_attributes.h>
-+
+ 
 +#ifdef USE_HOSTCC
 +#define SHA256_COMPACT 0
 +#elif CONFIG_IS_ENABLED(SHA256_SMALL)
@@ -20,14 +19,14 @@ $NetBSD$
 +#else
 +#define SHA256_COMPACT 0
 +#endif
- 
++
  const uint8_t sha256_der_prefix[SHA256_DER_LEN] = {
  	0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86,
-@@ -53,6 +61,127 @@
- 	ctx->state[6] = 0x1F83D9AB;
+ 	0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05,
+@@ -54,6 +62,127 @@
  	ctx->state[7] = 0x5BE0CD19;
  }
-+
+ 
 +/* Compact-round design follows the BSD sha2 implementation. */
 +/*
 + * sha2.c
@@ -148,9 +147,10 @@ $NetBSD$
 +	SHA256_K60, SHA256_K61, SHA256_K62, SHA256_K63,
 +};
 +#endif
- 
++
  static void sha256_process_one(sha256_context *ctx, const uint8_t data[64])
  {
+ 	uint32_t temp1, temp2;
 @@ -110,70 +239,86 @@
  	G = ctx->state[6];
  	H = ctx->state[7];
@@ -302,3 +302,27 @@ $NetBSD$
  
  	ctx->state[0] += A;
  	ctx->state[1] += B;
+@@ -185,8 +330,8 @@
+ 	ctx->state[7] += H;
+ }
+ 
+-__weak void sha256_process(sha256_context *ctx, const unsigned char *data,
+-			   unsigned int blocks)
++void sha256_process_generic(sha256_context *ctx, const unsigned char *data,
++			    unsigned int blocks)
+ {
+ 	if (!blocks)
+ 		return;
+@@ -197,6 +342,12 @@
+ 	}
+ }
+ 
++__weak void sha256_process(sha256_context *ctx, const unsigned char *data,
++			   unsigned int blocks)
++{
++	sha256_process_generic(ctx, data, blocks);
++}
++
+ void sha256_update(sha256_context *ctx, const uint8_t *input, uint32_t length)
+ {
+ 	uint32_t left, fill;

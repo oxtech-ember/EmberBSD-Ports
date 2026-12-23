@@ -4,6 +4,7 @@
  */
 
 #include <command.h>
+#include <linux/bitops.h>
 #include <linux/errno.h>
 #include <linux/delay.h>
 #include <asm/io.h>
@@ -39,6 +40,28 @@ mosaico_delay_us(void *cookie, uint32_t usec)
 {
 	(void)cookie;
 	udelay(usec);
+}
+
+#define S31_SYSTIMER		0x20399000UL
+#define S31_SYSTIMER_UNIT0_OP	(S31_SYSTIMER + 0x04)
+#define S31_SYSTIMER_UPDATE	BIT(30)
+#define S31_SYSTIMER_VALID	BIT(29)
+#define S31_SYSTIMER_UNIT0_LOW	(S31_SYSTIMER + 0x44)
+#define S31_SYSTIMER_MHZ	16
+
+/* Milliseconds after the start of the system timer in SPL, 0 if unknown. */
+uint32_t
+mosaico_system_time_ms(void)
+{
+	unsigned int poll;
+
+	writel(S31_SYSTIMER_UPDATE, (void *)S31_SYSTIMER_UNIT0_OP);
+	for (poll = 0; poll < 1000; poll++)
+		if (readl((const void *)S31_SYSTIMER_UNIT0_OP) &
+		    S31_SYSTIMER_VALID)
+			return readl((const void *)S31_SYSTIMER_UNIT0_LOW) /
+			    (S31_SYSTIMER_MHZ * 1000);
+	return 0;
 }
 
 const struct mosaico_splash_io mosaico_panel_io = {

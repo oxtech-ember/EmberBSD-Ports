@@ -181,17 +181,17 @@ path, including `readlink`, `sed` and `cp` under their GNU names.
 "$HOST_PREFIX/bin/gmake" -C "$SOURCE" O="$OBJDIR" olddefconfig
 ```
 
-U-Boot proper powers the CO5300 panel and draws the EmberBSD logo.
-Its bootstage callbacks update the status when kernel image processing starts,
-when the kernel has loaded and when U-Boot hands over control. A bootstage
-error displays a message directing the operator to the UART console.
+The panel needs 220 ms of waits after its reset. SPL starts the reset and
+U-Boot proper continues it, so these waits overlap the load of the images.
+When U-Boot hands over control, it draws the EmberBSD logo and the status.
+A bootstage error draws the logo and a message directing the operator to the
+UART console. A normal boot shows nothing before the handover.
 The renderer uses pairs of scanlines and the U-Boot 8×16 font.
 The profile selects U-Boot's compact SHA-256 implementation to keep the
 loader and its BSS below the firmware device tree at `0x50430000`.
 The palette and bitmap come from the [EmberBSD boot artwork](https://github.com/oxtech-ember/EmberBSD/blob/782e89a1839e6f22d3312c31e4b1dec0c9f233c2/ember/boot/emberbsd-boot-logo.png).
 
-SPL and OpenSBI precede the first display update. UART carries the detailed
-boot output throughout. Display initialization or transfer failure leaves
+UART carries the detailed boot output throughout. Display initialization or transfer failure leaves
 the boot sequence running. The kernel reinitializes the panel on attach.
 
 ### Opt-in Mosaico LCD command
@@ -314,6 +314,7 @@ for check in test-sha256.py test-spl-strings.py test-fit-flow.py \
     test-spl-nor-bounds.py test-s31-nor-map.py test-s31-nor-capacity.py \
     test-s31-nor-order.py \
     test-s31-mosaico-splash.py test-s31-boot-display.py \
+    test-s31-sha256.py \
     test-s31-nor-bootcmd.py test-s31-nor-attach.py; do
     "$HOST_PREFIX/bin/python3.15" "tests/$check" \
         --source "$SOURCE" --host-prefix "$HOST_PREFIX" || exit 1
@@ -323,6 +324,10 @@ done
 The S31 MPLL test uses a simulated MMIO bus to check both analog controller
 selections, register ordering and timeout propagation; it does not establish
 real analog clock or hardware behavior.
+
+`test-s31-sha256.py` compares the hash accelerator code with the software hash
+on a model of the engine. It also covers an engine that gives a wrong result or
+does not finish.
 
 `test-s31-nor-speed.py` runs the change of the NOR read mode against a simulated
 flash with wrong and unstable data, a locked status register and another

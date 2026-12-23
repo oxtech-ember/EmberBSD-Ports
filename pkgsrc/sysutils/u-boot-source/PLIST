@@ -8011,6 +8011,7 @@ share/u-boot-source/board/espressif/esp32s31/mosaico_splash_core.h
 share/u-boot-source/board/espressif/esp32s31/nor-firmware.its
 share/u-boot-source/board/espressif/esp32s31/nor-flash-root-firmware.its
 share/u-boot-source/board/espressif/esp32s31/psram-layout.h
+share/u-boot-source/board/espressif/esp32s31/sha256.c
 share/u-boot-source/board/espressif/esp32s31/spl.c
 share/u-boot-source/board/espressif/esp32s31/spl_cache.c
 share/u-boot-source/board/espressif/esp32s31/spl_cache_mmu.c
