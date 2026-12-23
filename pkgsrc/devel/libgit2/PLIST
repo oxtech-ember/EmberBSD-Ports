@@ -95,7 +95,7 @@ include/git2/version.h
 include/git2/worktree.h
 lib/cmake/libgit2/libgit2Config.cmake
 lib/cmake/libgit2/libgit2ConfigVersion.cmake
-lib/cmake/libgit2/libgit2Targets-debug.cmake
+lib/cmake/libgit2/libgit2Targets-relwithdebinfo.cmake
 lib/cmake/libgit2/libgit2Targets.cmake
 lib/libgit2.so
 lib/libgit2.so.${PKGVERSION}

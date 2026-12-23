@@ -29,12 +29,6 @@ INSTALLATION_DIRS+=	share/licenses/${PKGBASE}
 PKGCONFIG_OVERRIDE+=		${CMAKE_BUILD_DIR}/libgit2.pc
 PKGCONFIG_OVERRIDE_STAGE=	pre-install
 
-SUBST_CLASSES+=		unbl3
-SUBST_STAGE.unbl3=	post-build
-SUBST_FILES.unbl3=	${CMAKE_BUILD_DIR}/src/libgit2/CMakeFiles/Export/*/*.cmake
-SUBST_SED.unbl3=	-e 's,${BUILDLINK_DIR},${PREFIX},g'
-SUBST_MESSAGE.unbl3=	Fix paths to buildlink directories in installed files.
-
 post-install:
 	${INSTALL_DATA} ${WRKSRC}/COPYING ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/COPYING.libgit2
 	${INSTALL_DATA} ${TOOLBASE}/share/git-xdiff-source/COPYING.LGPL-2.1 ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/COPYING.LGPL-2.1
@@ -44,6 +38,20 @@ post-install:
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # Target test programs cannot run on the build host.
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTS=OFF
+.  if ${OPSYS} == "NetBSD"
+# The host krb5-config can report MIT when the target uses Heimdal.
+.    include "../../mk/krb5.buildlink3.mk"
+CMAKE_CONFIGURE_ARGS+=	-DKRB5_CONFIG:FILEPATH=OFF
+CMAKE_CONFIGURE_ARGS+=	-DUSE_AUTH_NEGOTIATE=gssapi
+.    if ${KRB5_TYPE} == "heimdal"
+CMAKE_CONFIGURE_ARGS+=	-DGSSAPI_FLAVOR_HEIMDAL:BOOL=ON
+.      if ${USE_BUILTIN.heimdal:Uyes:tl} == "no"
+CMAKE_CONFIGURE_ARGS+=	-DGSSAPI_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${BUILDLINK_INCDIRS.heimdal:[1]}
+.      endif
+.    elif ${KRB5_TYPE} == "mit-krb5"
+CMAKE_CONFIGURE_ARGS+=	-DGSSAPI_FLAVOR_MIT:BOOL=ON
+.    endif
+.  endif
 .else
 # In some environments, two tests might fail with permission problems
 # https://github.com/libgit2/libgit2/issues/6647
