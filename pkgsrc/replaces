@@ -126,6 +126,7 @@ math/py-numpy
 multimedia/dav1d
 multimedia/mlt
 net/nng
+net/websocketpp
 security/libsecret
 security/mit-krb5
 sysutils/dbus
