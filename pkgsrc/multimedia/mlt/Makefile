@@ -1,6 +1,7 @@
 # $NetBSD: Makefile,v 1.163 2026/09/08 21:16:33 markd Exp $
 
 DISTNAME=	mlt-7.42.0
+PKGREVISION=	1
 CATEGORIES=	multimedia
 MASTER_SITES=	${MASTER_SITE_GITHUB:=mltframework/}
 GITHUB_PROJECT=	mlt
@@ -55,7 +56,7 @@ PKGCONFIG_OVERRIDE+=	src/mlt++/mlt++.pc.in
 .include "../../graphics/gdk-pixbuf2/buildlink3.mk"
 .include "../../graphics/libexif/buildlink3.mk"
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
-.include "../../multimedia/ffmpeg8/buildlink3.mk"
+.include "../../multimedia/ffmpeg9/buildlink3.mk"
 .include "../../multimedia/frei0r/buildlink3.mk"
 .include "../../multimedia/libdv/buildlink3.mk"
 .include "../../textproc/libxml2/buildlink3.mk"

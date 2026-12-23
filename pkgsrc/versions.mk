@@ -12,6 +12,8 @@
 # onto the kept version to bring it back.
 # KiCad 10 replaces the unversioned upstream KiCad 8 recipe.
 EMBERBSD_VERSION_FAMILIES+=	cad/kicad=cad/kicad10
+# FFmpeg 9 is the one FFmpeg branch of the media stack.
+EMBERBSD_VERSION_FAMILIES+=	multimedia/ffmpeg8=multimedia/ffmpeg9
 # Keep the stable nginx release and its unversioned package path.
 EMBERBSD_VERSION_FAMILIES+=	www/nginx-devel=www/nginx
 # Use the current browser for the browser and compiler test sets.

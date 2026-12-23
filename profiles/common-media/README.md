@@ -56,7 +56,8 @@ encoding, decoding, filters, network protocols, static development libraries,
 shared libraries, command-line tools and the default external codec options.
 It does not substitute the deliberately limited [media probe](../../probes/media/README.md).
 The versioned pkgsrc paths (`ffmpeg9`, `lib/ffmpeg9`, `include/ffmpeg9`) identify
-this one selected provider. Older FFmpeg packages conflict at installation;
+this one selected provider. The export has no FFmpeg 8 recipe: its consumers
+build with FFmpeg 9. Older FFmpeg packages conflict at installation;
 old recipes are rejected by the common profile. Rebuild every installed media
 consumer before retiring the recovery stack; never alias old SONAMEs.
 

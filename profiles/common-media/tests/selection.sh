@@ -91,6 +91,5 @@ grep "requires the FFmpeg ${ffmpeg%nb*} recipe" "$work/override-DISTNAME-ffmpeg-
 grep 'unprepared FFmpeg provider' "$work/override-BUILDLINK_PKGSRCDIR.ffmpeg9-..-..-multimedia-ffmpeg8.log"
 grep 'overridden FFmpeg requirements' "$work/override-BUILDLINK_API_DEPENDS.ffmpeg9-ffmpeg9>-9.0.0.log"
 grep 'Select FFmpeg features through package options' "$work/override-CONFIGURE_ARGS---disable-everything.log"
-run multimedia/ffmpeg8 show-var VARNAME=PKG_FAIL_REASON > "$work/old-provider.log"
-grep 'requires FFmpeg 9; migrate this consumer' "$work/old-provider.log"
+[ ! -d "$tree/multimedia/ffmpeg8" ]
 echo 'PASS: full recipe selection, both consumers, default codecs and provider/configuration failures; native package checks remain required'

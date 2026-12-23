@@ -14,9 +14,9 @@ PKG_SUGGESTED_OPTIONS+=	gtk
 
 .if !empty(PKG_OPTIONS:Mffmpeg)
 CMAKE_CONFIGURE_ARGS+=	-DWITH_FFMPEG=ON
-CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_INCLUDE_DIR=${PREFIX}/include/ffmpeg8
-CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_LIB_DIR=${PREFIX}/lib/ffmpeg8
-.include "../../multimedia/ffmpeg8/buildlink3.mk"
+CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_INCLUDE_DIR=${PREFIX}/include/ffmpeg9
+CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_LIB_DIR=${PREFIX}/lib/ffmpeg9
+.include "../../multimedia/ffmpeg9/buildlink3.mk"
 .else
 CMAKE_CONFIGURE_ARGS+=	-DWITH_FFMPEG=OFF
 .endif

@@ -2157,21 +2157,6 @@ py-Willow takes cv2 from opencv-contrib, the one cv2, which has CascadeClassifie
  PLIST.tls=		yes
 --- a/security/zoneminder/Makefile
 +++ b/security/zoneminder/Makefile
-@@ -149,11 +149,10 @@
- PTHREAD_AUTO_VARS=	yes
- .include "../../mk/pthread.buildlink3.mk"
- 
--# \todo Move to higher ffmpeg.
--.include "../../multimedia/ffmpeg8/buildlink3.mk"
-+.include "../../multimedia/ffmpeg9/buildlink3.mk"
- .for lib in AVFORMAT AVCODEC AVDEVICE AVUTIL SWSCALE SWRESAMPLE
--CMAKE_CONFIGURE_ARGS+=	-D${lib}_INCLUDE_DIR=${BUILDLINK_PREFIX.ffmpeg8}/include/ffmpeg8
--CMAKE_CONFIGURE_ARGS+=	-D${lib}_LIBRARIES=${BUILDLINK_PREFIX.ffmpeg8}/lib/ffmpeg8/lib${lib:tl}.${SHLIB_EXT}
-+CMAKE_CONFIGURE_ARGS+=	-D${lib}_INCLUDE_DIR=${BUILDLINK_PREFIX.ffmpeg9}/include/ffmpeg9
-+CMAKE_CONFIGURE_ARGS+=	-D${lib}_LIBRARIES=${BUILDLINK_PREFIX.ffmpeg9}/lib/ffmpeg9/lib${lib:tl}.${SHLIB_EXT}
- .endfor
- 
- # \todo Recheck if this is needed.
 @@ -262,7 +261,7 @@
  # 2024-01: 1.36 works with mariadb 11.2 on GNU/Linux
  # 2026-07: 1.38 works with mariadb 10.6 on NetBSD
