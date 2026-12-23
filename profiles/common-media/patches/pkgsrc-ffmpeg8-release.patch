@@ -1,6 +1,7 @@
 Origin: EmberBSD, AI-assisted. Update the FFmpeg 8 maintenance branch.
 Use the signed upstream 8.1.4 archive and pkgsrc distinfo and PLIST 1.7.
 Use the selected nm to detect the target symbol prefix.
+Use the FFmpeg 9 public configuration filter for installed banners.
 Keep the FFmpeg 9 libraries and the Plasma media provider unchanged.
 Source: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
 
@@ -35,7 +36,7 @@ Source: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
  CONFIGURE_ARGS+=	--disable-stripping
 --- a/multimedia/ffmpeg8/distinfo
 +++ b/multimedia/ffmpeg8/distinfo
-@@ -1,8 +1,8 @@
+@@ -1,10 +1,10 @@
  $NetBSD: distinfo,v 1.5 2026/06/22 05:33:16 adam Exp $
  
 -BLAKE2s (ffmpeg-8.1.2.tar.xz) = cf13ca8f9a2b4a3e99b002a12cf0d05996daa18eb69fb76b347bc239636a566b
@@ -45,8 +46,11 @@ Source: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
 +SHA512 (ffmpeg-8.1.4.tar.xz) = d022bc5c703219fa686f9b9a1cba8679dedf4a17fb6cbe585405a036375531fbf98b94ed6695c7876979b06c4f50c86ac45e5df98eadc6d2d4303483e3c1f3bb
 +Size (ffmpeg-8.1.4.tar.xz) = 11782376 bytes
  SHA1 (patch-Makefile) = 2d27f218ee49179fdea14bb5c86c506dfb64dbd6
- SHA1 (patch-configure) = 007a0cfaebb39b9d729c3c888b11e82e33cdb9aa
+-SHA1 (patch-configure) = 007a0cfaebb39b9d729c3c888b11e82e33cdb9aa
++SHA1 (patch-configure) = 738ed2f1d8ecee327abf9d80037a27537affe1b0
  SHA1 (patch-doc_Makefile) = 66e884b555dfe6a4023142b46dbc567d102a0336
+ SHA1 (patch-doc_general__contents.texi) = 13704795d2688dc0377a512dc6e65025ad674724
+ SHA1 (patch-doc_indevs.texi) = 8cd421a67f34ebbe6099102bf1de7c6cdb13dcb7
 --- a/multimedia/ffmpeg8/PLIST
 +++ b/multimedia/ffmpeg8/PLIST
 @@ -148,31 +148,31 @@
@@ -88,3 +92,103 @@ Source: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
  lib/ffmpeg8/pkgconfig/libavcodec.pc
  lib/ffmpeg8/pkgconfig/libavdevice.pc
  lib/ffmpeg8/pkgconfig/libavfilter.pc
+--- a/multimedia/ffmpeg8/patches/patch-configure
++++ b/multimedia/ffmpeg8/patches/patch-configure
+@@ -8,9 +8,11 @@
+ 
+ Do not use 'rsync'.
+ 
+---- configure.orig	2025-08-22 09:24:23.000000000 +0000
++Keep build tool paths out of the installed configuration string.
++
++--- configure.orig
+ +++ configure
+-@@ -2322,6 +2322,7 @@ HEADERS_LIST="
++@@ -2441,6 +2441,7 @@
+      sys_resource_h
+      sys_select_h
+      sys_soundcard_h
+@@ -18,7 +20,7 @@
+      sys_time_h
+      sys_un_h
+      sys_videoio_h
+-@@ -2472,7 +2473,6 @@ TOOLCHAIN_FEATURES="
++@@ -2595,7 +2596,6 @@
+      inline_asm_labels
+      inline_asm_nonlocal_labels
+      pragma_deprecated
+@@ -26,7 +28,7 @@
+      symver_asm_label
+      symver_gnu_asm
+      vfp_args
+-@@ -3825,6 +3825,8 @@ libdc1394_indev_deps="libdc1394"
++@@ -3996,6 +3996,8 @@
+  openal_indev_deps="openal"
+  oss_indev_deps_any="sys_soundcard_h"
+  oss_outdev_deps_any="sys_soundcard_h"
+@@ -35,7 +37,24 @@
+  pulse_indev_deps="libpulse"
+  pulse_outdev_deps="libpulse"
+  sndio_indev_deps="sndio"
+-@@ -5871,6 +5873,7 @@ case $target_os in
++@@ -4490,7 +4492,16 @@
++         die "Out of tree builds are impossible with config.h in source dir."
++ fi
++ 
+++public_configuration=
++ for v in "$@"; do
+++    # Record feature and target choices in the installed libraries.
+++    # Keep tool paths and compiler arguments in the local build files.
+++    case "$v" in
+++        *[!A-Za-z0-9_.,+=-]*) ;;
+++        --enable-*|--disable-*|--arch=*|--cpu=*|--target-os=*|--toolchain=*|--progs-suffix=*)
+++            public_configuration="${public_configuration:+$public_configuration }$v"
+++            ;;
+++    esac
++     r=${v#*=}
++     l=${v%"$r"}
++     r=$(sh_quote "$r")
++@@ -6069,6 +6080,7 @@
+      netbsd)
+          disable symver
+          enable section_data_rel_ro
+@@ -43,7 +62,7 @@
+          oss_indev_extralibs="-lossaudio"
+          oss_outdev_extralibs="-lossaudio"
+          enabled gcc || check_ldflags -Wl,-zmuldefs
+-@@ -5897,7 +5900,7 @@ case $target_os in
++@@ -6095,7 +6107,7 @@
+          ;;
+      darwin)
+          enabled ppc && add_asflags -force_cpusubtype_ALL
+@@ -52,7 +71,7 @@
+          SHFLAGS='-dynamiclib -Wl,-single_module -Wl,-install_name,$(INSTALL_NAME_DIR)/$(SLIBNAME_WITH_MAJOR),-current_version,$(LIBVERSION),-compatibility_version,$(LIBMAJOR)'
+          enabled x86_32 && append SHFLAGS -Wl,-read_only_relocs,suppress
+          strip="${strip} -x"
+-@@ -6777,6 +6780,7 @@ check_headers malloc.h
++@@ -6990,6 +7002,7 @@
+  check_headers mftransform.h
+  check_headers net/udplite.h
+  check_headers poll.h
+@@ -60,7 +79,7 @@
+  check_headers pthread_np.h
+  check_headers sys/param.h
+  check_headers sys/resource.h
+-@@ -7345,7 +7349,6 @@ enabled makeinfo \
++@@ -7576,7 +7589,6 @@
+  disabled makeinfo_html && texi2html --help 2> /dev/null | grep -q 'init-file' && enable texi2html || disable texi2html
+  perl -v            > /dev/null 2>&1 && enable perl      || disable perl
+  pod2man --help     > /dev/null 2>&1 && enable pod2man   || disable pod2man
+@@ -68,3 +87,12 @@
+  xmllint --version  > /dev/null 2>&1 && enable xmllint   || disable xmllint
+  
+  check_headers linux/fb.h
++@@ -8695,7 +8707,7 @@
++ /* Automatically generated by configure - do not modify! */
++ #ifndef FFMPEG_CONFIG_H
++ #define FFMPEG_CONFIG_H
++-#define FFMPEG_CONFIGURATION "$(c_escape $FFMPEG_CONFIGURATION)"
+++#define FFMPEG_CONFIGURATION "$(c_escape "$public_configuration")"
++ #define FFMPEG_LICENSE "$(c_escape $license)"
++ #define CONFIG_THIS_YEAR 2026
++ #define FFMPEG_DATADIR "$(eval c_escape $datadir)"
