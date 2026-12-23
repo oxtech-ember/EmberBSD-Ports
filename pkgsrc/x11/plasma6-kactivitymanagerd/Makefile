@@ -2,6 +2,7 @@
 # Origin: pkgsrc, adapted by EmberBSD (AI-assisted).
 
 DISTNAME=	kactivitymanagerd-${PLASMAVER}
+PKGREVISION=	1
 CATEGORIES=	x11
 
 HOMEPAGE=	https://www.kde.org/workspaces/plasmadesktop/
@@ -11,6 +12,13 @@ LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v3
 .include "../../meta-pkgs/kde/plasma6.mk"
 
 USE_TOOLS+=	msgmerge pkg-config
+
+.include "../../mk/bsd.prefs.mk"
+
+# Boost.Range assertions use the header name in the service and its plugins.
+CXXFLAGS+=	-fmacro-prefix-map=.buildlink=${PREFIX}
+CXXFLAGS+=	-fmacro-prefix-map=../../.buildlink=${PREFIX}
+CXXFLAGS+=	-fmacro-prefix-map=${BUILDLINK_DIR}=${PREFIX}
 
 # generation of virtualdesktopswitch.moc fails when ${PREFIX}/include in the moc include path
 SUBST_CLASSES+=		fix-moc
