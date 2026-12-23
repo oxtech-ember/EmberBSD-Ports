@@ -4061,7 +4061,6 @@ build()
     fi
     # Controller-side queries are serial. Package workers get the share.
     make_jobs=1
-    worker_make_jobs=$(((cpus + workers - 1) / workers))
     case "$(cd "$run" && pwd -P)" in
         *[[:space:]]*) echo "The jobserver FIFO path must not contain whitespace: $run" >&2; return 2 ;;
     esac
@@ -4124,8 +4123,20 @@ build()
         deleter $$ < /dev/null > /dev/null 2>&1 &
         deleter_pid=$!
     fi
-    worker_source="SDK CPU budget"
-    [ -z "$scheduler_jobs" ] || worker_source=CROSS_BULK_JOBS
+    worker_source=CROSS_BULK_JOBS
+    if [ -z "$scheduler_jobs" ]; then
+        # Bound the automatic pool by the order. Tools outside the jobserver
+        # must not lose CPU shares to workers that cannot receive a package.
+        worker_source="SDK CPU budget and order size"
+        order_slots=0
+        while IFS= read -r order_node || [ -n "$order_node" ]; do
+            [ -n "$order_node" ] || continue
+            order_slots=$((order_slots + 1))
+            [ "$order_slots" -lt "$workers" ] || break
+        done < "$state/order"
+        [ "$order_slots" -eq 0 ] || workers=$order_slots
+    fi
+    worker_make_jobs=$(((cpus + workers - 1) / workers))
     echo "One jobserver shares $cpus CPUs; MAKE_JOBS=$worker_make_jobs for tools outside it"
     echo "Building with $workers packages at once ($worker_source, selected SDK CPU capacity=$cpus)"
     jobserver=${CROSS_BULK_HOST_FIFO:?the SDK supervisor must supply a CPU pool}

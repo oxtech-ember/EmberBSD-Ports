@@ -722,6 +722,10 @@ run_budget_case 1 '' 1 1 1
 run_budget_case '' '' 5 5 1
 [ "$(cat "$out/selected-python-calls")" = "-B -E -S $out/sdk/scripts/resolve-jobs.py" ] ||
     fail 'odd default capacity did not use selected SDK resolver'
+# An automatic pool needs no more workers than the selected order.
+# Keep explicit worker counts as a way to reserve CPU capacity.
+run_budget_case 10 '' 10 1 10 1
+run_budget_case 10 '' 10 2 5 2
 run_budget_case 6 3 10 3 2
 run_budget_case 6 2 10 2 3
 run_budget_case 10 5 10 5 2 1

@@ -1,8 +1,9 @@
 # Package scheduling and recovery
 
 The build resolves its logical-CPU capacity through the selected SDK;
-`CROSS_BULK_CPUS=N` passes an explicit capacity to that resolver. It runs
-`CROSS_BULK_JOBS` packages at once, by default the selected CPU capacity.
+`CROSS_BULK_CPUS=N` passes an explicit capacity to that resolver. The automatic worker limit is
+the smaller of the selected CPU capacity and the package count in `STATE/order`.
+Set `CROSS_BULK_JOBS` to select an explicit limit.
 A package starts when every target dependency in `STATE/edges` is done; a
 failed, blocked or skipped dependency blocks it; the deepest dependency
 chains start first. All running packages share one GNU make jobserver FIFO
@@ -10,7 +11,7 @@ with one token per CPU: GNU make, Cargo and Ninja take tokens while they have
 work, so the packages still compiling use the CPUs that others leave idle.
 BSD make, Boost.Build (B2), an explicit `-j`, `MAKE_JOBS.<PKGPATH>` and `MAKE_JOBS_SAFE=no`
 take their tokens when they start. Tools outside the jobserver get
-`MAKE_JOBS`, the CPU capacity divided by `CROSS_BULK_JOBS`. Every link holds
+`MAKE_JOBS`, the CPU capacity divided by the worker limit, rounded up. Every link holds
 a host link slot (SDK `docs/link-launcher.md`). Explicit `CROSS_BULK_JOBS`
 cannot exceed capacity. Cargo 1.100.1 uses the shared FIFO jobserver; Ports
 verified its parallel work and token return with an offline build.
