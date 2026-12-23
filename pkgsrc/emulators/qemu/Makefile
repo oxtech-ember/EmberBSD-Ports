@@ -1,5 +1,6 @@
 # $NetBSD: Makefile,v 1.414 2026/09/17 19:56:16 tnn Exp $
 
+PKGREVISION=	1
 .include "../../emulators/qemu/Makefile.common"
 
 CATEGORIES=	emulators
