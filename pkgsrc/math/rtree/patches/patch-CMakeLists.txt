@@ -6,7 +6,7 @@ Export the KiCad-maintained RTree API as a header-only package.
 @@ -1,7 +1,37 @@
 -add_library( rtree INTERFACE )
 +cmake_minimum_required(VERSION 3.14)
-+project(rtree VERSION 10.0.8 LANGUAGES CXX)
++project(rtree VERSION ${RTREE_VERSION} LANGUAGES CXX)
  
 -target_include_directories( rtree INTERFACE ${CMAKE_CURRENT_SOURCE_DIR} )
 +include(GNUInstallDirs)

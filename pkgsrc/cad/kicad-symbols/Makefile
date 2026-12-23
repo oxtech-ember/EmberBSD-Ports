@@ -1,6 +1,7 @@
 # $NetBSD: Makefile,v 1.16 2024/11/23 10:11:58 mef Exp $
 
-DISTNAME=	kicad-symbols-10.0.8
+.include "../../cad/kicad10/version.mk"
+DISTNAME=	kicad-symbols-${KICAD_VERSION}
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITLAB:=kicad/libraries/}
 GITLAB_RELEASE=	${PKGVERSION_NOREV}

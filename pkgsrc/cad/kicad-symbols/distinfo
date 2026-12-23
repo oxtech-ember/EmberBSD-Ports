@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (kicad-symbols-10.0.8.tar.bz2) = ee0ea41b5dd60d8c3f7dc5d2ffeb7a7940ead23ecfe8154c345ed06bacbd10ad
-SHA512 (kicad-symbols-10.0.8.tar.bz2) = 57c41f0326208877576f835a3382530ede028746f4d5b3f5047d5abfc8733c84d3ac776ff0f0fe6ce3edd9667654ad807f5bde5af0928482ed2a3dba65f5b515
-Size (kicad-symbols-10.0.8.tar.bz2) = 4379547 bytes
+BLAKE2s (kicad-symbols-10.0.9.tar.bz2) = 0895e953b78727aeb49dcc885b6e44666af1155af2e49b394a4af694e7d7582f
+SHA512 (kicad-symbols-10.0.9.tar.bz2) = 1556ce22a7e9310d20992605f212d56ef4c54c5579f400daa51c4559cda40090df08c318d4832f8c9c8081c1ed8a23667997662c36ae514c4e9a627b1603eb88
+Size (kicad-symbols-10.0.9.tar.bz2) = 4377595 bytes

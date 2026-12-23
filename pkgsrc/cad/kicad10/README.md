@@ -1,7 +1,7 @@
 # KiCad in Ports
 
-`cad/kicad10` selects KiCad 10.0.8, released on
-[2026-10-30](https://www.kicad.org/blog/2026/10/KiCad-10.0.8-Release/),
+`cad/kicad10` selects KiCad 10.0.9, released on
+[2026-12-12](https://www.kicad.org/blog/2026/12/KiCad-10.0.9-Release/),
 with matching symbols, footprints, templates and 3D models. The normal SDK
 package client resolves this root, reuses compatible binary packages and builds
 missing dependencies through the common Ports graph:

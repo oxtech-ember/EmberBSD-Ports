@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (kicad-footprints-10.0.8.tar.bz2) = 9b3562ba612b955e5b8d215919684c9f6aafa713dc11ca89741360f85c096076
-SHA512 (kicad-footprints-10.0.8.tar.bz2) = 9e090cafbdc64f29e5e9ce65392dd61b5524488994d4eb3dd8dff70f6fdd7a0a5806b63fa59d149836f0a678f290fbf02598195071fc93f96f51a307d25199d8
-Size (kicad-footprints-10.0.8.tar.bz2) = 7792085 bytes
+BLAKE2s (kicad-footprints-10.0.9.tar.bz2) = e7776a20b42b397ba4a450396c2f87a6925018a86d5871885f1ab0eca744b3bf
+SHA512 (kicad-footprints-10.0.9.tar.bz2) = cdec473570d47e6b58d49dcb26ae10b9622f2e20cfaef89f77ff76e916f7745d9b0bbc2e04ecff63a6fab953d8a6ec16e97af108568d012786d8a231be8b17d4
+Size (kicad-footprints-10.0.9.tar.bz2) = 7798694 bytes

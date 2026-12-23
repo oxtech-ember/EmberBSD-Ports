@@ -1,6 +1,7 @@
 # $NetBSD: Makefile,v 1.18 2024/11/20 01:22:44 mef Exp $
 
-DISTNAME=	kicad-packages3D-10.0.8
+.include "../../cad/kicad10/version.mk"
+DISTNAME=	kicad-packages3D-${KICAD_VERSION}
 PKGNAME=	${DISTNAME:tl}
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITLAB:=kicad/libraries/}

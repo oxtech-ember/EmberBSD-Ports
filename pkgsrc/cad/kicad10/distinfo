@@ -1,8 +1,8 @@
 $NetBSD: distinfo,v 1.30 2025/12/22 15:33:09 adam Exp $
 
-BLAKE2s (kicad-10.0.8.tar.bz2) = f420a162064118383bb092072db2d46276c5c7158cc03bca45671baa26f86497
-SHA512 (kicad-10.0.8.tar.bz2) = a01eeb8c1de9d63d6a231faacf5a924c72852fd95215a9bfc7eed3877455a53c703084a9707f3e362b0e1808519cff60382159c0bea2a64f920d4c029ee2b86c
-Size (kicad-10.0.8.tar.bz2) = 234885503 bytes
+BLAKE2s (kicad-10.0.9.tar.bz2) = cfdb94f9912f1bfe69b8888d646bbd7cf13626a554dd5ccee334e4d4d7433820
+SHA512 (kicad-10.0.9.tar.bz2) = 5d3bb191b93643f32a3a7c27973e2ca9d212cde29c5cd6932ccf9680052b28f77f252d07e0fa06c5377ea988be395b844f71f16d2d3b2120ef083212f7fbf0e1
+Size (kicad-10.0.9.tar.bz2) = 235262401 bytes
 SHA1 (patch-3d-viewer_3d_cache_sg_CMakeLists.txt) = c6e55d62646e890ba02b2a56dc3481f75ffba8a0
 SHA1 (patch-cmake_config.h.cmake) = 325b9c81e90477152b778e04c4fabe41548aa51d
 SHA1 (patch-common_import__gfx_dxf__import__plugin.cpp) = 9ba67a398f9d9c0bd487b0cc5a8954be9cf8e274

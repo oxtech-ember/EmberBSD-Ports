@@ -1,7 +1,7 @@
 # Shared Ports library consumer
 
 This focused CMake consumer imports the installed package interfaces used by
-KiCad 10.0.8, compiles against their actual headers, and links the shared
+KiCad 10.0.9, compiles against their actual headers, and links the shared
 libraries. It covers argparse, dynamic_bitset, Clipper2's Z-enabled API,
 FastFloat, fmt, nlohmann/json, NanoSVG, nanodbc, tl::expected, and pybind11's embedding interface. Required package
 discovery fails without a provider; the KiCad patch does not fall back to

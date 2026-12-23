@@ -1,7 +1,7 @@
 # RTree provider provenance
 
 This package exports the generic `rtree::rtree` header-only target and
-`<geometry/rtree.h>` include from KiCad 10.0.8's `thirdparty/rtree` subtree.
+`<geometry/rtree.h>` include from KiCad 10.0.9's `thirdparty/rtree` subtree.
 The exact source archive is pinned in `distinfo`, and extraction is restricted
 to that subtree.
 

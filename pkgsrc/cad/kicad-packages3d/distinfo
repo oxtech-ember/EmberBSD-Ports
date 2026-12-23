@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (kicad-packages3D-10.0.8.tar.bz2) = 68ed5a4a94e138fc221b3051c9ccf70147fb320b2d2bbccc72c7d3c1d5b2ea63
-SHA512 (kicad-packages3D-10.0.8.tar.bz2) = d0a670347bc870bb1cf9c842231b2cec62be17a0f6ba49cb43c460ee84927b3e8d476989c4dc7c22374e51fc5580ba331fd2efe62d7bbf1ff6209cd34413bdbf
-Size (kicad-packages3D-10.0.8.tar.bz2) = 521786541 bytes
+BLAKE2s (kicad-packages3D-10.0.9.tar.bz2) = 9f4a3b3f018991ec2bceb4c9abd04025273de062641b9a816b43d31f2092e53a
+SHA512 (kicad-packages3D-10.0.9.tar.bz2) = ac7ed7a073bc27786a6027b36ce5a6c51e73f32dc9d3cb3a5ff1ec97ca70f768041d2494c210cfb90e14975758ecb72cdf3f34a6fad9e47827f3abe90aa3c990
+Size (kicad-packages3D-10.0.9.tar.bz2) = 521881630 bytes

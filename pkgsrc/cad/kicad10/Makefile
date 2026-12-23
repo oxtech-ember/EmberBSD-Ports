@@ -1,12 +1,11 @@
 # $NetBSD: Makefile,v 1.124 2026/09/02 19:01:04 wiz Exp $
 
-V=		10.0.8
-DISTNAME=	kicad-${V}
-PKGREVISION=	9
+.include "version.mk"
+DISTNAME=	kicad-${KICAD_VERSION}
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITLAB:=kicad/code/}
 GITLAB_PROJECT=	kicad
-GITLAB_RELEASE=	${V}
+GITLAB_RELEASE=	${KICAD_VERSION}
 EXTRACT_SUFX=	.tar.bz2
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
@@ -20,10 +19,10 @@ DEPENDS+=	git-base-[0-9]*:../../devel/git-base
 # A minimal target needs a font format supported by Pango, including Cyrillic.
 DEPENDS+=	dejavu-ttf-[0-9]*:../../fonts/dejavu-ttf
 # Ship the default tables, matching libraries, templates, and 3D models.
-DEPENDS+=	kicad-symbols-${V}{,nb*}:../../cad/kicad-symbols
-DEPENDS+=	kicad-footprints-${V}{,nb*}:../../cad/kicad-footprints
-DEPENDS+=	kicad-templates-${V}{,nb*}:../../cad/kicad-templates
-DEPENDS+=	kicad-packages3d-${V}{,nb*}:../../cad/kicad-packages3d
+DEPENDS+=	kicad-symbols-${KICAD_VERSION}{,nb*}:../../cad/kicad-symbols
+DEPENDS+=	kicad-footprints-${KICAD_VERSION}{,nb*}:../../cad/kicad-footprints
+DEPENDS+=	kicad-templates-${KICAD_VERSION}{,nb*}:../../cad/kicad-templates
+DEPENDS+=	kicad-packages3d-${KICAD_VERSION}{,nb*}:../../cad/kicad-packages3d
 
 USE_CXX_FEATURES=	charconv filesystem c++17
 USE_PKGLOCALEDIR=	yes

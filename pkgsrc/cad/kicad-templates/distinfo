@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (kicad-templates-10.0.8.tar.bz2) = 35d34ddea5cf5b71df37d7ba54939a0cd247c1824a5d2f399b62fe60000ee33f
-SHA512 (kicad-templates-10.0.8.tar.bz2) = c0265630a513b11cf425aa32de227f6429c0476c60b765063d2ff863588bc8a8d27efe16e44fc0e81638e7e7b5e5558d4e7dc82629c2492a03a46d49d29ce718
-Size (kicad-templates-10.0.8.tar.bz2) = 2882663 bytes
+BLAKE2s (kicad-templates-10.0.9.tar.bz2) = 71be00d5cd85ac0ecb54cc7e6188ba9c61050b5b6958dbbd74f1f9a2164b95f6
+SHA512 (kicad-templates-10.0.9.tar.bz2) = f84ae380a316fbdd0ce96a9f0926bdf5475490882769d5d01af163d91506a31513e922fa21a810f412ee2460ecb8522472345dd2cae606ee6b9d94e8e8187a97
+Size (kicad-templates-10.0.9.tar.bz2) = 2882318 bytes
