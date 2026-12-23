@@ -205,8 +205,7 @@ PREFER.gettext=	pkgsrc
 .include "../../devel/gettext-lib/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
 .include "../../devel/gobject-introspection/buildlink3.mk"
-# WebKit's lock-free atomics are inline; cross.mk checks that before configure.
-# WebKit retains its actual ATOMICS_ARE_BUILTIN/REQUIRE_LIBATOMIC link tests.
+# Check WebKit's atomic operations with the target compiler before CMake.
 .include "../../www/webkit-gtk41/cross.mk"
 .include "../../devel/pango/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
