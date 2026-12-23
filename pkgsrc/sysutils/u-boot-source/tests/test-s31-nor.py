@@ -134,9 +134,9 @@ class NorInputs(unittest.TestCase):
             struct.pack_into('<8I', data, 84, 1, 0x200, 0x80200000, 0x80200000, 0x200, 0x200, 5, 4)
             return data
         extent = lambda data, fast=True: m.elf_extent(data, 0x80200000, 0x80800000, fast)
-        self.assertEqual(extent(kernel(0x2f070000)), 0x80200300)
+        self.assertEqual(extent(kernel(0x2f030000)), 0x80200300)
         self.assertEqual(extent(kernel(0x2f07aeb0)), 0x80200300)
-        for data in (kernel(0x2f07aeb1), kernel(0x2f06ffff), kernel(0x2f070000, 0x101)):
+        for data in (kernel(0x2f07aeb1), kernel(0x2f02ffff), kernel(0x2f070000, 0x101)):
             with self.assertRaises(ValueError): extent(data)
         with self.assertRaises(ValueError): extent(kernel(0x2f070000), False)
 

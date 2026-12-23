@@ -52,9 +52,9 @@ def validate_rom(data):
 
 
 def in_fast_text(va, filesz, memsz):
-    # The kernel copies this code to the internal RAM between the pool of the
-    # radio and the data of the mask ROM.
-    return filesz == memsz and 0x2f070000 <= va <= va + memsz <= 0x2f07afb0
+    # The kernel copies this code to the internal RAM between OpenSBI and the
+    # data of the mask ROM.
+    return filesz == memsz and 0x2f030000 <= va <= va + memsz <= 0x2f07afb0
 
 
 def elf_extent(data, low=0x50400000, high=0x50430000, fast_text=False):
