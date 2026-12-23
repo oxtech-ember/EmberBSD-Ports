@@ -278,6 +278,28 @@ do not repeat work on a failed GPU. The fix splits aligned odd one-row
 transfers into normal GPU TQ commands. It does not change byte-sized or
 unaligned transfers, or qualify every FAST_2D operation.
 
+`pvr-image-buffer-copy.c` checks an image to buffer copy. The arguments are
+the width, height and row length in pixels, then the buffer offset and the
+bytes per pixel (1 or 4). Build it with the selected target Clang and Vulkan
+loader. Run these cases on the target:
+
+```sh
+./pvr-image-buffer-copy 300 41 300
+./pvr-image-buffer-copy 301 41 302
+./pvr-image-buffer-copy 17 17 17
+./pvr-image-buffer-copy 301 41 301
+./pvr-image-buffer-copy 527 160 527
+./pvr-image-buffer-copy 17 1 17
+./pvr-image-buffer-copy 17 5 19 0 1
+./pvr-image-buffer-copy 64 64 64 1 1
+```
+
+Each case checks every byte of the buffer, including the guard bytes. The
+first two cases also pass without the fix. A copy with an odd row length, or
+to an address that is not 4 byte aligned, selects FAST_2D. That resets the
+SIPFv1 transfer context. The fix copies such a region row by row, so each row
+is one transfer job.
+
 `pvr-depth.c` checks D24S8 background clears and depth writes with `LESS`.
 Four scissors select z values `0`, `.25`, `.75`, and `1`. A later, farther
 cyan triangle must fail after each accepted depth write. The oracle checks
