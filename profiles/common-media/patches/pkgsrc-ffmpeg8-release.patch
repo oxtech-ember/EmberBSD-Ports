@@ -1,0 +1,90 @@
+Origin: EmberBSD, AI-assisted. Update the FFmpeg 8 maintenance branch.
+Use the signed upstream 8.1.4 archive and pkgsrc distinfo and PLIST 1.7.
+Use the selected nm to detect the target symbol prefix.
+Keep the FFmpeg 9 libraries and the Plasma media provider unchanged.
+Source: https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+
+--- a/multimedia/ffmpeg8/Makefile
++++ b/multimedia/ffmpeg8/Makefile
+@@ -1,7 +1,6 @@
+ # $NetBSD: Makefile,v 1.15 2026/09/02 19:03:39 wiz Exp $
+ 
+ PKGNAME=	${DISTNAME:S/ffmpeg/ffmpeg8/}
+-PKGREVISION=	3
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+ HOMEPAGE=	https://ffmpeg.org/
+ COMMENT=	Decoding, encoding and streaming software (v8.x)
+--- a/multimedia/ffmpeg8/Makefile.common
++++ b/multimedia/ffmpeg8/Makefile.common
+@@ -2,7 +2,7 @@
+ # used by multimedia/ffmpeg8/Makefile
+ # used by multimedia/ffplay8/Makefile
+ 
+-DISTNAME=	ffmpeg-8.1.2
++DISTNAME=	ffmpeg-8.1.4
+ CATEGORIES=	multimedia
+ MASTER_SITES=	https://www.ffmpeg.org/releases/
+ EXTRACT_SUFX=	.tar.xz
+@@ -17,6 +17,7 @@
+ USE_TOOLS+=		gmake pod2man perl pkg-config
+ HAS_CONFIGURE=		yes
+ CONFIGURE_ARGS+=	--cc=${CC:Q}
++CONFIGURE_ARGS+=	--nm=${NM:Q}\ -g
+ CONFIGURE_ARGS+=	--disable-debug
+ CONFIGURE_ARGS+=	--disable-optimizations
+ CONFIGURE_ARGS+=	--disable-stripping
+--- a/multimedia/ffmpeg8/distinfo
++++ b/multimedia/ffmpeg8/distinfo
+@@ -1,8 +1,8 @@
+ $NetBSD: distinfo,v 1.5 2026/06/22 05:33:16 adam Exp $
+ 
+-BLAKE2s (ffmpeg-8.1.2.tar.xz) = cf13ca8f9a2b4a3e99b002a12cf0d05996daa18eb69fb76b347bc239636a566b
+-SHA512 (ffmpeg-8.1.2.tar.xz) = b3adc16fe426217bb607da01c4137cee0a9788fc08e077874336db185d2b7287746a7dc94cf0181ea92cd8afcdb06094ee9456e2986112354f84538cb9a5ed0b
+-Size (ffmpeg-8.1.2.tar.xz) = 11710924 bytes
++BLAKE2s (ffmpeg-8.1.4.tar.xz) = 2ec59d9687117ef67a1865868c086aad984305d9d177463e7d74e55cc55086b8
++SHA512 (ffmpeg-8.1.4.tar.xz) = d022bc5c703219fa686f9b9a1cba8679dedf4a17fb6cbe585405a036375531fbf98b94ed6695c7876979b06c4f50c86ac45e5df98eadc6d2d4303483e3c1f3bb
++Size (ffmpeg-8.1.4.tar.xz) = 11782376 bytes
+ SHA1 (patch-Makefile) = 2d27f218ee49179fdea14bb5c86c506dfb64dbd6
+ SHA1 (patch-configure) = 007a0cfaebb39b9d729c3c888b11e82e33cdb9aa
+ SHA1 (patch-doc_Makefile) = 66e884b555dfe6a4023142b46dbc567d102a0336
+--- a/multimedia/ffmpeg8/PLIST
++++ b/multimedia/ffmpeg8/PLIST
+@@ -148,31 +148,31 @@
+ lib/ffmpeg8/libavcodec.a
+ lib/ffmpeg8/libavcodec.so
+ lib/ffmpeg8/libavcodec.so.62
+-lib/ffmpeg8/libavcodec.so.62.28.102
++lib/ffmpeg8/libavcodec.so.62.28.104
+ lib/ffmpeg8/libavdevice.a
+ lib/ffmpeg8/libavdevice.so
+ lib/ffmpeg8/libavdevice.so.62
+-lib/ffmpeg8/libavdevice.so.62.3.102
++lib/ffmpeg8/libavdevice.so.62.3.104
+ lib/ffmpeg8/libavfilter.a
+ lib/ffmpeg8/libavfilter.so
+ lib/ffmpeg8/libavfilter.so.11
+-lib/ffmpeg8/libavfilter.so.11.14.102
++lib/ffmpeg8/libavfilter.so.11.14.104
+ lib/ffmpeg8/libavformat.a
+ lib/ffmpeg8/libavformat.so
+ lib/ffmpeg8/libavformat.so.62
+-lib/ffmpeg8/libavformat.so.62.12.102
++lib/ffmpeg8/libavformat.so.62.12.104
+ lib/ffmpeg8/libavutil.a
+ lib/ffmpeg8/libavutil.so
+ lib/ffmpeg8/libavutil.so.60
+-lib/ffmpeg8/libavutil.so.60.26.102
++lib/ffmpeg8/libavutil.so.60.26.104
+ lib/ffmpeg8/libswresample.a
+ lib/ffmpeg8/libswresample.so
+ lib/ffmpeg8/libswresample.so.6
+-lib/ffmpeg8/libswresample.so.6.3.102
++lib/ffmpeg8/libswresample.so.6.3.104
+ lib/ffmpeg8/libswscale.a
+ lib/ffmpeg8/libswscale.so
+ lib/ffmpeg8/libswscale.so.9
+-lib/ffmpeg8/libswscale.so.9.5.102
++lib/ffmpeg8/libswscale.so.9.5.104
+ lib/ffmpeg8/pkgconfig/libavcodec.pc
+ lib/ffmpeg8/pkgconfig/libavdevice.pc
+ lib/ffmpeg8/pkgconfig/libavfilter.pc
