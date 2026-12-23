@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Package the canonical ordinary-user service.
 DISTNAME=	ember-plasma-session-1.0
-PKGREVISION=	3
+PKGREVISION=	4
 CATEGORIES=	sysutils
 MASTER_SITES=
 DISTFILES=
@@ -19,6 +19,10 @@ ONLY_FOR_PLATFORM=	NetBSD-*-*
 DEPENDS+=	plasma6-plasma-desktop>=6.8.2:../../x11/plasma6-plasma-desktop
 DEPENDS+=	plasma6-plasma-workspace>=6.8.2nb3:../../x11/plasma6-plasma-workspace
 DEPENDS+=	plasma6-kwin>=6.8.2nb2:../../x11/plasma6-kwin
+# Display settings and the Meta+P screen layout chooser.
+DEPENDS+=	plasma6-kscreen>=6.8.4:../../x11/plasma6-kscreen
+# The EmberBSD wallpaper on each screen.
+DEPENDS+=	emberbsd-plasma-defaults>=1.0:../../graphics/emberbsd-plasma-defaults
 DEPENDS+=	qt6-qtbase>=6.12.1nb3:../../x11/qt6-qtbase
 DEPENDS+=	perl>=5.44.0:../../lang/perl5
 DEPENDS+=	dbus>=1.16.2:../../sysutils/dbus

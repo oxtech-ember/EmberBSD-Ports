@@ -42,6 +42,11 @@ ember_plasma_user=desktopuser
 The package installs `/usr/pkg/etc/xdg/kwinrc`. It turns off the blur, which is too
 slow for a small GPU, and lets KWin start Fcitx. The user settings have priority.
 
+The session depends on `plasma6-kscreen` for the display settings and the Meta+P
+chooser. It also depends on `emberbsd-plasma-defaults`, which selects the
+EmberBSD wallpaper for each screen. You can install that package without the
+session.
+
 The default is `ember_plasma=NO`. The package creates no account and changes
 no device permissions. Automatic login is intentional for the selected
 account. [The service contract](../../../probes/plasma-mobile/toolkit/service/README.md) describes startup,
