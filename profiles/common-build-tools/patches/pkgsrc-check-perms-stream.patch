@@ -1,0 +1,43 @@
+# Origin: EmberBSD (AI-assisted). Stream paths to the permission checker.
+# Not submitted upstream.
+
+--- a/mk/check/check-perms.mk
++++ b/mk/check/check-perms.mk
+@@ -56,8 +56,21 @@
+ .endif
+ 
+ _CHECK_PERMS_CMD=	${TOOLBASE}/bin/checkperms
++# Shell patterns require case. Without exclusions, pass the sorted paths
++# directly to awk. Some build shells run a separate printf for each path.
++.if !empty(CHECK_PERMS_SKIP)
++_CHECK_PERMS_FILTER= | sed -e 's,\\,\\\\,g'						\
++	| while read file; do						\
++		case "$$file" in					\
++		${CHECK_PERMS_SKIP:@p@${PREFIX}/${p}|${p}) continue ;;@}\
++		*) ;;							\
++		esac;							\
++		printf "%s\\n" "$$file";			\
++	  done
++.endif
+ _CHECK_PERMS_GETDIRS_AWK=						\
+ 	/.*/ {								\
++		$$0 = ENVIRON["_PKG_PERMS_ROOT"] $$0;			\
+ 		print $$0;						\
+ 		dir = $$0;						\
+ 		while (sub("/[^/]*$$", "", dir) && dir != "") {		\
+@@ -79,13 +92,6 @@
+ 	};								\
+ 	${PKG_FILELIST_CMD}						\
+ 	| sort								\
+-	| sed -e 's,\\,\\\\,g'						\
+-	| while read file; do						\
+-		case "$$file" in					\
+-		${CHECK_PERMS_SKIP:@p@${PREFIX}/${p}|${p}) continue ;;@}\
+-		*) ;;							\
+-		esac;							\
+-		printf "%s\\n" "${DESTDIR}$$file";			\
+-	  done								\
+-	| ${AWK} ${_CHECK_PERMS_GETDIRS_AWK:Q}				\
++	${_CHECK_PERMS_FILTER}						\
++	| _PKG_PERMS_ROOT=${DESTDIR:Q} ${AWK} ${_CHECK_PERMS_GETDIRS_AWK:Q} \
+ 	| ${_CHECK_PERMS_CMD} ${_CHECK_PERMS_FLAGS}
