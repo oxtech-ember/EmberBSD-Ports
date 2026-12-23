@@ -25,7 +25,10 @@ CMAKE_CONFIGURE_ARGS+=	-DVUL_ENABLE_INSTALL=ON
 
 INSTALLATION_DIRS+=	share/licenses/vulkan-utility-libraries
 
+# The manifest checker uses the build host's Python and jsonschema.
+# Install the schema with the libraries, without the build tool.
 post-install:
+	${RM} ${DESTDIR}${PREFIX}/share/vulkan/validate_json_schema.py
 	${INSTALL_DATA} ${WRKSRC}/LICENSE.md \
 	    ${DESTDIR}${PREFIX}/share/licenses/vulkan-utility-libraries/LICENSE.md
 	${INSTALL_DATA} ${WRKSRC}/LICENSES/Apache-2.0.txt \
