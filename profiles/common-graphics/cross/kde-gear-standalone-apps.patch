@@ -478,3 +478,269 @@
  share/doc/HTML/ca/kcontrol/blockdevices/index.cache.bz2
  share/doc/HTML/ca/kcontrol/blockdevices/index.docbook
  share/doc/HTML/ca/kdf/index.cache.bz2
+--- a/games/kanagram/distinfo
++++ b/games/kanagram/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.20 2026/09/06 11:02:46 markd Exp $
+ 
+-BLAKE2s (kanagram-26.08.3.tar.xz) = bb341daf9911ebe524642732517b408713def41e0aafd7c97a060a052844f72a
+-SHA512 (kanagram-26.08.3.tar.xz) = 45e6d3cb5df6c484dade7992de60e4379df509bc63023d514950e7a780c54ec1a71d6ee7cb9eb055d661ed7d6f3ca9e4feb33f510fa5aaf77b26d902d60d8ab9
+-Size (kanagram-26.08.3.tar.xz) = 7784756 bytes
++BLAKE2s (kanagram-26.12.0.tar.xz) = 81b5a87ee4bb72ee3264763cf5d87f655cbe6ba0615d26b20b50bfc65e1a8ea7
++SHA512 (kanagram-26.12.0.tar.xz) = ce2c6a2dddc475441b73ceee0640c8a27040ad7842d55d7cd5d72b8137af9e521978bdb545158214d8cedccf297698833cf65f6b648f655a9b60d683da5f0b74
++Size (kanagram-26.12.0.tar.xz) = 7265040 bytes
+--- a/games/kanagram/Makefile
++++ b/games/kanagram/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/kanagram/PLIST
++++ b/games/kanagram/PLIST
+@@ -2,6 +2,8 @@
+ bin/kanagram
+ share/applications/org.kde.kanagram.desktop
+ share/config.kcfg/kanagram.kcfg
++share/doc/HTML/ar/kanagram/index.cache.bz2
++share/doc/HTML/ar/kanagram/index.docbook
+ share/doc/HTML/ca/kanagram/general-settings.png
+ share/doc/HTML/ca/kanagram/helpstates.png
+ share/doc/HTML/ca/kanagram/index.cache.bz2
+@@ -121,11 +123,8 @@
+ share/kanagram/ui/images/chalkboard.png
+ share/kanagram/ui/images/header.png
+ share/kanagram/ui/main.qml
+-share/kanagram/ui/sounds/chalk.ogg
+ share/kanagram/ui/sounds/chalk.wav
+-share/kanagram/ui/sounds/right.ogg
+ share/kanagram/ui/sounds/right.wav
+-share/kanagram/ui/sounds/wrong.ogg
+ share/kanagram/ui/sounds/wrong.wav
+ share/knsrcfiles/kanagram.knsrc
+ share/locale/ar/LC_MESSAGES/kanagram.mo
+--- a/games/khangman/distinfo
++++ b/games/khangman/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.20 2026/09/06 11:02:48 markd Exp $
+ 
+-BLAKE2s (khangman-26.08.3.tar.xz) = 104d4ba7307ea63b6b4103909132dbacaff9753fda0ce9bd07e260927536e78b
+-SHA512 (khangman-26.08.3.tar.xz) = 4c5afbc9f0c2cf1943ad54dd9f79125916876c95662b86cfc679b2554ea92ec082894b8356affeece2a91ccd2cdcbb3cd4c1b9f32c8958f0b8f9cd09105071b1
+-Size (khangman-26.08.3.tar.xz) = 7027312 bytes
++BLAKE2s (khangman-26.12.0.tar.xz) = b1554a46a7e79872ab98aaf8d630c04b6a6aa4d31daaa242031193b23518d84e
++SHA512 (khangman-26.12.0.tar.xz) = 5d1413a3318de7abaa0780e32c0ed5d493d16f0099ac3cacb48dc639171002a9051afa111d8de1e0748555ee0041675e48af95decdf172c13ad63452526bb3f5
++Size (khangman-26.12.0.tar.xz) = 7038636 bytes
+--- a/games/khangman/Makefile
++++ b/games/khangman/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/khangman/PLIST
++++ b/games/khangman/PLIST
+@@ -1,5 +1,6 @@
+ @comment $NetBSD: PLIST,v 1.11 2026/09/06 11:02:48 markd Exp $
+ bin/khangman
++man/ar/man6/khangman.6
+ man/ca/man6/khangman.6
+ man/de/man6/khangman.6
+ man/es/man6/khangman.6
+@@ -16,6 +17,8 @@
+ man/uk/man6/khangman.6
+ share/applications/org.kde.khangman.desktop
+ share/config.kcfg/khangman.kcfg
++share/doc/HTML/ar/khangman/index.cache.bz2
++share/doc/HTML/ar/khangman/index.docbook
+ share/doc/HTML/ca/khangman/index.cache.bz2
+ share/doc/HTML/ca/khangman/index.docbook
+ share/doc/HTML/de/khangman/getnewstuff.png
+@@ -126,6 +129,7 @@
+ share/khangman/eo.txt
+ share/khangman/es.txt
+ share/khangman/et.txt
++share/khangman/eu.txt
+ share/khangman/fi.txt
+ share/khangman/fonts/Domestic_Manners.ttf
+ share/khangman/fonts/Dustismo_Roman.ttf
+--- a/games/kfourinline/distinfo
++++ b/games/kfourinline/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:47 markd Exp $
+ 
+-BLAKE2s (kfourinline-26.08.3.tar.xz) = ea80e652e054758c977c5880c6b87eaf4637c8aae7a021190c885e7508893d85
+-SHA512 (kfourinline-26.08.3.tar.xz) = f43cad61308b80d4052245135c671eb6fc8092c2d2fad63d4f251b6f5a6aa12debe5ba87b1dcdb5f8eab884e712619f9c43d685f4c52af5549798f45b5848fef
+-Size (kfourinline-26.08.3.tar.xz) = 750288 bytes
++BLAKE2s (kfourinline-26.12.0.tar.xz) = 7068abb794d7c11376ada0ba97e35f643f3bfee316e5e7de49b04c98bc94c335
++SHA512 (kfourinline-26.12.0.tar.xz) = 64c5f21723b8f45657b93a53b55f2093f2a15bf5612793857eabed0ee6c4b731efd76f41f1237d623567edeed981aca1b5d50d5eb82536093c02fa25f2168eef
++Size (kfourinline-26.12.0.tar.xz) = 752896 bytes
+--- a/games/kfourinline/Makefile
++++ b/games/kfourinline/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/kfourinline/PLIST
++++ b/games/kfourinline/PLIST
+@@ -3,6 +3,8 @@
+ bin/kfourinlineproc
+ share/applications/org.kde.kfourinline.desktop
+ share/config.kcfg/kwin4.kcfg
++share/doc/HTML/ar/kfourinline/index.cache.bz2
++share/doc/HTML/ar/kfourinline/index.docbook
+ share/doc/HTML/ca/kfourinline/gameboard.png
+ share/doc/HTML/ca/kfourinline/index.cache.bz2
+ share/doc/HTML/ca/kfourinline/index.docbook
+--- a/games/knetwalk/distinfo
++++ b/games/knetwalk/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:49 markd Exp $
+ 
+-BLAKE2s (knetwalk-26.08.3.tar.xz) = 6be1c3429d94dfbe4ec991b649281940d98f093296e6bb932293ec7651ac49f1
+-SHA512 (knetwalk-26.08.3.tar.xz) = eb490fdda0189a6bc13081ef39654d47cd3fbc7e622d64e32509a7e04bdc57ad37a37544964647938e8673af45cdbc2d630e1c9239c4501447faab8fe72728ab
+-Size (knetwalk-26.08.3.tar.xz) = 1014788 bytes
++BLAKE2s (knetwalk-26.12.0.tar.xz) = b6f6b388aa6173a564bd24bc3cd4a2ff551257e350c4d0dff44ec23e3a7290ed
++SHA512 (knetwalk-26.12.0.tar.xz) = ae7bb36f82c576968af9327177bd27eb8465ccc4dcca662c20cc2872414ecf6bfb802609e1d8071d400da097d7719c55b09be7374c764352e2abba7a986ead54
++Size (knetwalk-26.12.0.tar.xz) = 1017364 bytes
+--- a/games/knetwalk/Makefile
++++ b/games/knetwalk/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/knetwalk/PLIST
++++ b/games/knetwalk/PLIST
+@@ -1,6 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.10 2026/09/06 11:02:49 markd Exp $
+ bin/knetwalk
+ share/applications/org.kde.knetwalk.desktop
++share/doc/HTML/ar/knetwalk/index.cache.bz2
++share/doc/HTML/ar/knetwalk/index.docbook
+ share/doc/HTML/ca/knetwalk/index.cache.bz2
+ share/doc/HTML/ca/knetwalk/index.docbook
+ share/doc/HTML/cs/knetwalk/index.cache.bz2
+--- a/games/kollision/distinfo
++++ b/games/kollision/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:49 markd Exp $
+ 
+-BLAKE2s (kollision-26.08.3.tar.xz) = bbe667a8823de6850db245c7ae049f7b151e23e1bce911631a2b4080b096c4a5
+-SHA512 (kollision-26.08.3.tar.xz) = 659a0c22514053c0d2c241be6980ec66d8374d311b53cf0a47e5715f06bc4093a065e296ae1827ba5108c75ae784d90d7b4680b7ed91017a9217e7b636fc4591
+-Size (kollision-26.08.3.tar.xz) = 315484 bytes
++BLAKE2s (kollision-26.12.0.tar.xz) = a2c77df11946e5e7d903bffa016efa6c8a6c8a41fbb2b93c2e05ef76cec10da2
++SHA512 (kollision-26.12.0.tar.xz) = 59fde09591bce13228b6c6a5dbc73c0a28aa1e9b5d5ee92799d4b6d3b7836d2f7b8c0ce4ebf48d7b8dc43b053f62f8d67287e9c1fb60963c6251f1c7cb2f951c
++Size (kollision-26.12.0.tar.xz) = 317292 bytes
+--- a/games/kollision/Makefile
++++ b/games/kollision/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/kollision/PLIST
++++ b/games/kollision/PLIST
+@@ -1,6 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.8 2026/09/06 11:02:49 markd Exp $
+ bin/kollision
+ share/applications/org.kde.kollision.desktop
++share/doc/HTML/ar/kollision/index.cache.bz2
++share/doc/HTML/ar/kollision/index.docbook
+ share/doc/HTML/ca/kollision/gameboard.png
+ share/doc/HTML/ca/kollision/index.cache.bz2
+ share/doc/HTML/ca/kollision/index.docbook
+--- a/games/kpat/distinfo
++++ b/games/kpat/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:50 markd Exp $
+ 
+-BLAKE2s (kpat-26.08.3.tar.xz) = efb41dfbaf6444a80f059b13b3a8635b1103a47233c0eb4c70c22d5dcfd82467
+-SHA512 (kpat-26.08.3.tar.xz) = c27cf4f864d72cd3f446cc29e5bb19516b4043729fbafd7451a1088c7e4472f9fe4cf998a51f4845768b9f5c00c44b18ae68fa50f0cb6b89e0b11fd326c8671e
+-Size (kpat-26.08.3.tar.xz) = 3750944 bytes
++BLAKE2s (kpat-26.12.0.tar.xz) = 22452702e9ac181f4e93875edde51232904fa2fa915e0fcbf8a54766d61f32ec
++SHA512 (kpat-26.12.0.tar.xz) = be3c526d477b532ea2ad2e2edc9e5d8595242c894cd778152bdbe518029c64e9aab28b86df2c26b8772a5ff10cb064c1534a835120e536629f28780dd853afe6
++Size (kpat-26.12.0.tar.xz) = 3822492 bytes
+--- a/games/kpat/Makefile
++++ b/games/kpat/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
+--- a/games/kpat/PLIST
++++ b/games/kpat/PLIST
+@@ -1,6 +1,7 @@
+ @comment $NetBSD: PLIST,v 1.8 2026/09/06 11:02:50 markd Exp $
+ bin/kpat
+ lib/libkcardgame.so
++man/ar/man6/kpat.6
+ man/ca/man6/kpat.6
+ man/de/man6/kpat.6
+ man/es/man6/kpat.6
+@@ -17,6 +18,8 @@
+ man/uk/man6/kpat.6
+ share/applications/org.kde.kpat.desktop
+ share/config.kcfg/kpat.kcfg
++share/doc/HTML/ar/kpat/index.cache.bz2
++share/doc/HTML/ar/kpat/index.docbook
+ share/doc/HTML/ca/kpat/index.cache.bz2
+ share/doc/HTML/ca/kpat/index.docbook
+ share/doc/HTML/cs/kpat/index.cache.bz2
+--- a/games/ksnakeduel/distinfo
++++ b/games/ksnakeduel/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:50 markd Exp $
+ 
+-BLAKE2s (ksnakeduel-26.08.3.tar.xz) = 545b5a572b6cfb9b5850225a6c9c592aac27ad09ed4af5e8333771ec8af14d41
+-SHA512 (ksnakeduel-26.08.3.tar.xz) = fbb1db1f165e70d7857b09371ff17acabe662b5282043d70a0603acbf097ca24891840094efe81467ce93a37bd576f502de039c6a91c1870cc0e6eae21b0229b
+-Size (ksnakeduel-26.08.3.tar.xz) = 582716 bytes
++BLAKE2s (ksnakeduel-26.12.0.tar.xz) = 8739d416955fdceb0c282828ae7bd04c379ace6ba396b6cc907e5157a67ec208
++SHA512 (ksnakeduel-26.12.0.tar.xz) = d9a7e07aebfa3fa1732b84a5bc759cb5c3090555edd9c7c6beef0b68ab36353121bae27e94e09b74f95551630dedf0b8bf043c8a02c6e4b415eecdbb373f0e7f
++Size (ksnakeduel-26.12.0.tar.xz) = 585348 bytes
+--- a/games/ksnakeduel/Makefile
++++ b/games/ksnakeduel/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/ksnakeduel/PLIST
++++ b/games/ksnakeduel/PLIST
+@@ -2,6 +2,8 @@
+ bin/ksnakeduel
+ share/applications/org.kde.ksnakeduel.desktop
+ share/config.kcfg/ksnakeduel.kcfg
++share/doc/HTML/ar/ksnakeduel/index.cache.bz2
++share/doc/HTML/ar/ksnakeduel/index.docbook
+ share/doc/HTML/ca/ksnakeduel/index.cache.bz2
+ share/doc/HTML/ca/ksnakeduel/index.docbook
+ share/doc/HTML/ca/ksnakeduel/settings-general.png
