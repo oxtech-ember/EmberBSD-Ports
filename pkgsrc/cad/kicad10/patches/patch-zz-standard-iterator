@@ -326,14 +326,14 @@ Current libc++ no longer supplies them through unrelated container headers.
  #include <fmt.h>
 --- pcbnew/drc/drc_creepage_utils.cpp.orig
 +++ pcbnew/drc/drc_creepage_utils.cpp
-@@ -21,6 +21,7 @@
+@@ -20,6 +20,7 @@
+     * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
      */
- 
- #include "drc/drc_creepage_utils.h"
+
 +#include <iterator>
- 
- #include <geometry/intersection.h>
- #include <geometry/shape_simple.h>
+ #include <optional>
+
+ #include "drc/drc_creepage_utils.h"
 --- pcbnew/drc/drc_test_provider_creepage.cpp.orig
 +++ pcbnew/drc/drc_test_provider_creepage.cpp
 @@ -21,6 +21,7 @@

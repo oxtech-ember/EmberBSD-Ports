@@ -6,22 +6,22 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 
 --- libs/kiplatform/port/wxgtk/ui.cpp.orig
 +++ libs/kiplatform/port/wxgtk/ui.cpp
-@@ -32,11 +32,11 @@
+@@ -36,11 +36,11 @@
  #include <gdk/gdk.h>
- 
+
  #ifdef GDK_WINDOWING_X11
 -#include <gdk/gdkx.h>
 +#include <gdk/x11/gdkx.h>
  #endif
- 
+
  #ifdef GDK_WINDOWING_WAYLAND
 -#include <gdk/gdkwayland.h>
 +#include <gdk/wayland/gdkwayland.h>
  #endif
- 
+
  #ifdef KICAD_WAYLAND
-@@ -68,57 +68,9 @@
- 
+@@ -72,57 +72,9 @@
+
  void KIPLATFORM::UI::GetInfoBarColours( wxColour& aFgColour, wxColour& aBgColour )
  {
 -    // The GTK3.24 way of getting the colours is to use the style context
@@ -76,13 +76,46 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
      aBgColour = wxSystemSettings::GetColour( wxSYS_COLOUR_INFOBK );
      aFgColour = wxSystemSettings::GetColour( wxSYS_COLOUR_INFOTEXT );
 -#endif
- 
+
  }
- 
-@@ -199,42 +151,11 @@
+
+@@ -300,6 +252,13 @@
  }
- 
- 
+
+
++static GdkSurface* native_surface( GtkWidget* aWidget )
++{
++    GtkNative* native = aWidget ? gtk_widget_get_native( aWidget ) : nullptr;
++    return native ? gtk_native_get_surface( native ) : nullptr;
++}
++
++
+ bool KIPLATFORM::UI::ActivateWithoutPresenting( wxWindow* aWindow )
+ {
+     wxWindow* tlw = wxGetTopLevelParent( aWindow );
+@@ -307,11 +266,13 @@
+     if( !tlw || !presentCanUnmap( tlw ) )
+         return false;
+
+-    // Ask even when active since a request for another window may still be pending
+-    // Pass the input timestamp as gtk_window_present() does so the compositor can grant it
+-    if( GdkWindow* gdkWindow = gtk_widget_get_window( static_cast<GtkWidget*>( tlw->GetHandle() ) ) )
+-        gdk_window_focus( gdkWindow, gtk_get_current_event_time() );
+-
++    // Keep the surface mapped while the compositor processes the focus request.
++    GdkSurface* surface = native_surface( static_cast<GtkWidget*>( tlw->GetHandle() ) );
++
++    if( !surface || !GDK_IS_TOPLEVEL( surface ) )
++        return false;
++
++    gdk_toplevel_focus( GDK_TOPLEVEL( surface ), GDK_CURRENT_TIME );
+     return true;
+ }
+
+@@ -387,42 +348,11 @@
+ }
+
+
 -/**
 - * The following two functions are based on the "hack" contained in the attached patch at
 - * https://gitlab.gnome.org/GNOME/gtk/-/issues/1910 which is supposed to speed up creation of
@@ -123,30 +156,30 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +    // GtkMenu/ATK hierarchy targeted by the GTK3 performance workaround.
 +    (void) aChoice;
  }
- 
- 
-@@ -250,7 +171,10 @@
+
+
+@@ -438,7 +368,10 @@
      GtkCellRenderer* cell = (GtkCellRenderer*) cells->data;
- 
+
      if( !cell )
 +    {
 +        g_list_free( cells );
          return;
 +    }
- 
+
      g_object_set( G_OBJECT( cell ), "ellipsize", PANGO_ELLIPSIZE_END, nullptr );
- 
-@@ -265,7 +189,7 @@
- 
+
+@@ -453,7 +386,7 @@
+
      GtkWidget* widget = static_cast<GtkWidget*>( aWindow->GetHandle() );
- 
+
 -    if( widget && gtk_check_version( 3, 10, 0 ) == nullptr )
 +    if( widget )
          val = gtk_widget_get_scale_factor( widget );
- 
+
      return val;
-@@ -295,11 +219,8 @@
- 
+@@ -483,11 +416,8 @@
+
  bool KIPLATFORM::UI::AllowIconsInMenus()
  {
 -    gboolean allowed = 1;
@@ -157,19 +190,12 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +    // GTK4 removed gtk-menu-images; the menu model supplies its icons.
 +    return true;
  }
- 
- 
-@@ -315,9 +236,41 @@
+
+
+@@ -503,9 +433,34 @@
  }
- 
- 
-+static GdkSurface* native_surface( GtkWidget* aWidget )
-+{
-+    GtkNative* native = aWidget ? gtk_widget_get_native( aWidget ) : nullptr;
-+    return native ? gtk_native_get_surface( native ) : nullptr;
-+}
-+
-+
+
+
 +static bool widget_to_surface( GtkWidget* aWidget, double& aX, double& aY )
 +{
 +    GtkNative* native = aWidget ? gtk_widget_get_native( aWidget ) : nullptr;
@@ -195,22 +221,22 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +
 +
  #if defined( GDK_WINDOWING_WAYLAND ) && defined( KICAD_WAYLAND )
- 
+
 -static bool wayland_warp_pointer( GtkWidget* aWidget, GdkDisplay* aDisplay, GdkWindow* aWindow,
 +static bool wayland_warp_pointer( GtkWidget* aWidget, GdkDisplay* aDisplay,
 +                                  GdkSurface* aWindow,
                                    GdkDevice* aPtrDev, int aX, int aY );
- 
+
  // GDK doesn't know if we've moved the cursor using Wayland pointer constraints.
-@@ -362,13 +315,17 @@
- 
+@@ -550,13 +505,17 @@
+
          GdkDisplay* disp = gtk_widget_get_display( widget );
          GdkSeat*    seat = gdk_display_get_default_seat( disp );
 -        GdkDevice*  ptrdev = gdk_seat_get_pointer( seat );
 +        GdkDevice*  ptrdev = seat ? gdk_seat_get_pointer( seat ) : nullptr;
 +        if( !ptrdev )
 +            return false;
- 
+
  #if defined( GDK_WINDOWING_WAYLAND ) && defined( KICAD_WAYLAND )
          if( GDK_IS_WAYLAND_DISPLAY( disp ) )
          {
@@ -219,10 +245,10 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +            GdkSurface* win = native_surface( widget );
 +            if( !win )
 +                return false;
- 
+
              if( wayland_warp_pointer( widget, disp, win, ptrdev, aX, aY ) )
              {
-@@ -389,16 +346,19 @@
+@@ -577,16 +536,19 @@
  #ifdef GDK_WINDOWING_X11
          if( GDK_IS_X11_DISPLAY( disp ) )
          {
@@ -235,20 +261,20 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +                return false;
 +            GdkCursor* blank_cursor = gdk_cursor_new_from_name( "none", nullptr );
 +            GdkCursor* cur_cursor = gdk_surface_get_cursor( win );
- 
+
              if( cur_cursor )
                  g_object_ref( cur_cursor );
- 
+
 -            gdk_window_set_cursor( win, blank_cursor );
 +            gdk_surface_set_cursor( win, blank_cursor );
              aWindow->WarpPointer( aX, aY );
 -            gdk_window_set_cursor( win, cur_cursor );
 +            gdk_surface_set_cursor( win, cur_cursor );
- 
+
              if( cur_cursor )
                  g_object_unref( cur_cursor );
-@@ -447,10 +407,10 @@
- 
+@@ -635,10 +597,10 @@
+
  void KIPLATFORM::UI::AllowNetworkFileSystems( wxDialog* aDialog )
  {
 -    GtkWidget* widget = static_cast<GtkWidget*>( aDialog->GetHandle() );
@@ -260,10 +286,10 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +    // mount); this does not make arbitrary non-file URIs usable as filenames.
 +    (void) aDialog;
  }
- 
- 
-@@ -599,11 +559,15 @@
- 
+
+
+@@ -787,11 +749,15 @@
+
              GdkDisplay* disp = gtk_widget_get_display( widget );
              GdkSeat*    seat = gdk_display_get_default_seat( disp );
 -            GdkDevice*  ptrdev = gdk_seat_get_pointer( seat );
@@ -274,17 +300,17 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +            GdkSurface* window = native_surface( widget );
 +            if( !window )
 +                return;
- 
+
              wl_display* wldisp = gdk_wayland_display_get_wl_display( disp );
 -            wl_surface* wlsurf = gdk_wayland_window_get_wl_surface( window );
 +            wl_surface* wlsurf = gdk_wayland_surface_get_wl_surface( window );
              wl_pointer* wlptr = gdk_wayland_device_get_wl_pointer( ptrdev );
- 
+
              s_wl_confined_pointer = zwp_pointer_constraints_v1_confine_pointer(
-@@ -616,11 +580,15 @@
+@@ -807,11 +773,15 @@
  }
- 
- 
+
+
 -static bool wayland_warp_pointer( GtkWidget* aWidget, GdkDisplay* aDisplay, GdkWindow* aWindow,
 +static bool wayland_warp_pointer( GtkWidget* aWidget, GdkDisplay* aDisplay,
 +                                  GdkSurface* aWindow,
@@ -297,30 +323,30 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 -    wl_surface* wlsurf = gdk_wayland_window_get_wl_surface( aWindow );
 +    wl_surface* wlsurf = gdk_wayland_surface_get_wl_surface( aWindow );
      wl_pointer* wlptr = gdk_wayland_device_get_wl_pointer( aPtrDev );
- 
+
      if( s_after_paint_handler_id )
-@@ -631,6 +599,8 @@
+@@ -822,6 +792,8 @@
      }
- 
+
      initialize_wayland( wldisp );
 +    if( !s_wl_pointer_constraints || !wlsurf || !wlptr )
 +        return false;
- 
+
      if( s_wl_locked_pointer )
      {
-@@ -643,7 +613,7 @@
- 
+@@ -834,7 +806,7 @@
+
      // wl_surface_commit causes an assert on GNOME, but has to be called on KDE
      // before destroying the locked pointer, so wait until GDK commits the surface.
 -    GdkFrameClock* frame_clock = gdk_window_get_frame_clock( aWindow );
 +    GdkFrameClock* frame_clock = gdk_surface_get_frame_clock( aWindow );
      s_after_paint_handler_id = g_signal_connect_after(
              frame_clock, "after-paint", G_CALLBACK( on_frame_clock_after_paint ), aWidget );
- 
-@@ -663,11 +633,8 @@
- 
+
+@@ -854,11 +826,8 @@
+
      zwp_locked_pointer_v1_add_listener(s_wl_locked_pointer, &locked_pointer_listener, NULL);
- 
+
 -    gint wx, wy;
 -    gtk_widget_translate_coordinates( aWidget, gtk_widget_get_toplevel( aWidget ), 0, 0, &wx, &wy );
 -
@@ -328,12 +354,12 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 -                                                    wl_fixed_from_int( aY + wy ) );
 +    zwp_locked_pointer_v1_set_cursor_position_hint( s_wl_locked_pointer,
 +            wl_fixed_from_double( surfaceX ), wl_fixed_from_double( surfaceY ) );
- 
+
      // Don't call wl_surface_commit, wait for GDK because of an assert on GNOME.
      wl_display_roundtrip( wldisp ); // To receive "locked" event.
-@@ -693,17 +660,24 @@
-         }
- 
+@@ -881,17 +850,24 @@
+         KIPLATFORM::UI::InfiniteDragReleaseWindow();
+
          GdkSeat*   seat = gdk_display_get_default_seat( disp );
 -        GdkDevice* ptrdev = gdk_seat_get_pointer( seat );
 -        GdkWindow* win = aWindow->GTKGetDrawingWindow();
@@ -341,25 +367,25 @@ NetworkSession API. Retain Wayland pointer constraints and native GTK printing.
 +        GdkSurface* win = native_surface( widget );
 +        if( !win || !ptrdev )
 +            return false;
- 
+
          wl_display* wldisp = gdk_wayland_display_get_wl_display( disp );
 -        wl_surface* wlsurf = gdk_wayland_window_get_wl_surface( win );
 +        wl_surface* wlsurf = gdk_wayland_surface_get_wl_surface( win );
          wl_pointer* wlptr = gdk_wayland_device_get_wl_pointer( ptrdev );
- 
+
          initialize_wayland( wldisp );
 +        if( !s_wl_pointer_constraints || !s_wl_compositor || !wlsurf || !wlptr )
 +            return false;
- 
+
          gint x, y, width, height;
 -        gdk_window_get_geometry( gdk_window_get_toplevel( win ), &x, &y, &width, &height );
 +        // Pointer-constraint regions are surface-local, not desktop coordinates.
 +        x = y = 0;
 +        width = gdk_surface_get_width( win );
 +        height = gdk_surface_get_height( win );
- 
+
          wxLogTrace( traceWayland, wxS( "Confine region: %d %d %d %d" ), x, y, width, height );
- 
+
 --- libs/kiplatform/port/wxgtk/webview.cpp.orig
 +++ libs/kiplatform/port/wxgtk/webview.cpp
 @@ -33,7 +33,7 @@
