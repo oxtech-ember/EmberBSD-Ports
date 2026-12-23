@@ -3,7 +3,7 @@
 # Origin: EmberBSD (AI-assisted); current ngspice with both installed interfaces.
 
 VERSION=	47
-PKGREVISION=	2
+PKGREVISION=	3
 DISTNAME=	ngspice-${VERSION}
 CATEGORIES=	cad
 MASTER_SITES=	https://downloads.sourceforge.net/project/ngspice/ng-spice-rework/${VERSION}/
@@ -26,6 +26,13 @@ CONFIGURE_ARGS+=	--with-fftw3=yes
 CONFIGURE_ARGS+=	--enable-shared --disable-static --disable-maintainer-mode
 CONFIGURE_ARGS+=	--disable-silent-rules
 PKGCONFIG_OVERRIDE+=	ngspice.pc.in
+
+# The HICUM2 makefile forces debug data even in a release build.
+# Let the selected toolchain flags control it for both interfaces.
+SUBST_CLASSES+=		hicum2
+SUBST_STAGE.hicum2=	pre-configure
+SUBST_FILES.hicum2=	src/spicelib/devices/hicum2/Makefile.in
+SUBST_SED.hicum2=	-e 's/ -g / /g'
 
 .include "../../mk/bsd.prefs.mk"
 # GCC provides OpenMP through its libgomp runtime. Clang needs the LLVM
