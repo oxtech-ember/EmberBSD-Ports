@@ -2,7 +2,7 @@
 # Origin: EmberBSD.
 --- Telegram/lib_ui/ui/text/text_shaper_pango.cpp.orig
 +++ Telegram/lib_ui/ui/text/text_shaper_pango.cpp
-@@ -459,6 +459,7 @@
+@@ -460,6 +460,7 @@
  // is drawn off the main thread too - theme previews, font samples - so every
  // thread gets a map, a context and a ring of its own, the way Qt does it.
  struct PerThread {
@@ -10,8 +10,8 @@
  	~PerThread();
  
  	PangoFontMap *fontMap = nullptr;
-@@ -1347,6 +1348,8 @@
- 	std::vector<Resolved> kept = std::vector<Resolved>(kKeptParagraphs);
+@@ -1334,6 +1335,8 @@
+ 	std::array<Resolved, kKeptParagraphs> kept;
  	int next = 0;
  };
 +

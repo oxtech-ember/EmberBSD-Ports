@@ -1,9 +1,9 @@
 $NetBSD$
 
-BLAKE2s (tdesktop-7.5.3-full.tar.gz) = 3b433374ca9d5037c842feea06d757e80e60c253a94567f8b3336877557a1121
-SHA256 (tdesktop-7.5.3-full.tar.gz) = f7bdd838062e48ffa977965d7c6582d3a345473fb2bf704d663a0b7ea3007435
-SHA512 (tdesktop-7.5.3-full.tar.gz) = 5b535f8daf4c05942846492f01518f4d2f5047c68dfe93538750bcf1575a076567eae2604006c780bc60facf67b6ddbf09d4d53950a1cb7651a40699b3579575
-Size (tdesktop-7.5.3-full.tar.gz) = 154370199
+BLAKE2s (tdesktop-7.5.4-full.tar.gz) = 8ef0c9b4a7ee60dee5c651d4b47caa11635dfe3535c077eb3d2fc461632bb94b
+SHA256 (tdesktop-7.5.4-full.tar.gz) = 1d20c670c8af1d13c29dd2e7109260eb89164ca758e03095c7ee5bbbbbdf0a97
+SHA512 (tdesktop-7.5.4-full.tar.gz) = 41befaf4f4edbc3130387837f327fd2b95ddae4e9eb7a62cb6c256779c46506a0cff9189af63607a9728d7142d68111122a3062e59bf03f458198779e934f44e
+Size (tdesktop-7.5.4-full.tar.gz) = 154750663 bytes
 SHA1 (patch-api-header) = c1f951bd08b07c8859101a397b5eddf463e79504
 SHA1 (patch-cmake_external_dispatch_CMakeLists.txt) = bde955ff4a054b43d906428d08a213a97cc4cd53
 SHA1 (patch-cmake_external_expected_CMakeLists.txt) = 7fe25de69de6ad8097b27049831215f4bf902210
@@ -14,7 +14,7 @@ SHA1 (patch-cmake_external_qr_code_generator_CMakeLists.txt) = ae18ebc17655d9e2e
 SHA1 (patch-cmake_external_ranges_CMakeLists.txt) = 5fb34f1152dd87f57607debb81af31a43871d470
 SHA1 (patch-cmake_external_tmc_CMakeLists.txt) = 8ae0f63fe2bb52c5545340d3d21bd34632ce5047
 SHA1 (patch-cmake_external_xxhash_CMakeLists.txt) = e758497ffc780c3787aa0e69885f7a8803b28e16
-SHA1 (patch-distributor-identity) = 240a86f790a0be03819d8b90b3d54b3dcda512c2
+SHA1 (patch-distributor-identity) = a8a2d268189663be2d2e162baa8ad03a41c93cc2
 SHA1 (patch-history-element-media) = f600f76a7b73582ef774f43319241671bba1542d
 SHA1 (patch-lib-ui-accessible-items) = e3626c89fdd289c2179986463d0648cd311f2417
 SHA1 (patch-main-account-session-settings) = 867e4e29aae6e7d3762d8db6b01c1b064e4794a3
@@ -22,10 +22,9 @@ SHA1 (patch-native-codegen) = 70f04a0d6d088bcb75abcdcba0c06075acfccb33
 SHA1 (patch-native-qsb) = 2af17c3fa57df031229411039f5f0e6fac2c34c0
 SHA1 (patch-packaged-fido) = 8ba40c241075b60d0c300b8e83ffa5eb554c7d21
 SHA1 (patch-packaged-kcoreaddons) = d2abf02fd1a91c63a6fb9e6f5bdbb087db7558a0
-SHA1 (patch-packaged-libprisma) = 41dfd713097a0832b0584610f6e05c2a01c8a2c4
 SHA1 (patch-packaged-minizip-ng) = 28202021d84f424abc647b73be65324a671a3bde
 SHA1 (patch-packaged-tgcalls-libyuv) = df1f8458766cc003647dafd4c27daf530f0e72aa
-SHA1 (patch-pango-thread-ring) = 13b06162a2df46463450892a3c7d7b02a7f61ddb
+SHA1 (patch-pango-thread-ring) = c9440a97afd8c2175620c2c2b6dcd32b140bd0f2
 SHA1 (patch-shared-zxcvbn) = 3af32999174e06472e881a4a68074c078db4cac0
 SHA1 (patch-target-gir-scanner) = 8697a139ebe2b2e3ed0eaf2b0bc6b5668b76d9b0
 SHA1 (patch-telegram-packaged-cppgir) = 6f2f1cf9e225d081be3eb54592d73bbc89318c52

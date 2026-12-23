@@ -1,7 +1,7 @@
 # Telegram Desktop
 
 Build the client and the native generators from the same
-[7.5.3 source archive](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.3).
+[7.5.4 source archive](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.4).
 The shared Makefile and distinfo select the source and patches for both recipes.
 
 ## Install the binary package
@@ -37,8 +37,8 @@ Review the [WebRTC component notices](../../net/tg_owt/files/tg-owt-third-party)
 before building from source. If you accept these terms, add
 `ACCEPTABLE_LICENSES+= tg-owt-third-party` to the build profile.
 WebRTC uses the shared Cisco SFrame and dav1d packages.
-The client links the Ports libprisma archive. It embeds the grammar data from
-the spell checker, which differs from the default libprisma data set.
+The upstream Rust highlighter belongs to the widget helper.
+The NetBSD target does not build this helper.
 The headers, generators and static libraries stay in the build environment.
 The installed client uses the shared libraries from its runtime dependencies.
 

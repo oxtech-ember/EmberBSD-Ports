@@ -97,7 +97,6 @@ post-install:
 # Boost.Regex is header-only. Keep the CMake metadata on the build side.
 BUILDLINK_DEPMETHOD.boost-libs= build
 .include "../../devel/boost-libs/buildlink3.mk"
-.include "../../devel/libprisma/buildlink3.mk"
 .include "../../devel/cppgir/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
 .include "../../devel/kf6-kcoreaddons/buildlink3.mk"

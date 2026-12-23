@@ -3,13 +3,12 @@
 # Origin: EmberBSD (AI-assisted).
 --- Telegram/SourceFiles/core/version.h.orig
 +++ Telegram/SourceFiles/core/version.h
-@@ -21,5 +21,5 @@
+@@ -21,4 +21,4 @@
  constexpr auto AppId = "{53F49750-6209-4FBF-9CA8-7A333C87D1ED}"_cs;
  constexpr auto AppNameOld = "Telegram Win (Unofficial)"_cs;
 -constexpr auto AppName = "Telegram Desktop"_cs;
 +constexpr auto AppName = "Unofficial Telegram Desktop"_cs;
  constexpr auto AppFile = "Telegram"_cs;
- constexpr auto AppVersion = 7005003;
 --- lib/xdg/org.telegram.desktop.desktop.orig
 +++ lib/xdg/org.telegram.desktop.desktop
 @@ -1,5 +1,5 @@
