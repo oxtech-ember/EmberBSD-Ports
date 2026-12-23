@@ -121,7 +121,10 @@ public:
         const int result = archive_read_next_header(handle, &entry);
         if (result == ARCHIVE_EOF) { item = {}; return nullptr; }
         check(result, handle, "read archive header");
-        item.name = archive_entry_pathname_utf8(entry) ? archive_entry_pathname_utf8(entry) : archive_entry_pathname(entry);
+        const char* name = archive_entry_pathname_utf8(entry);
+        if (!name) name = archive_entry_pathname(entry);
+        if (!name) throw std::ios_base::failure("missing ZIP entry name");
+        item.name = name;
         item.size = archive_entry_size(entry);
         item.directory = archive_entry_filetype(entry) == AE_IFDIR;
         item.valid = true;
@@ -157,40 +160,44 @@ const ArchiveEntry* ArchiveInputStream::getNextEntry() { clear(); return buffer-
 
 class ArchiveOutputStream::Buffer final : public std::streambuf {
 public:
-    explicit Buffer(std::ostream& target) : output(&target), handle(archive_write_new())
-    {
-        archive_write_set_format_zip(handle);
-        check(archive_write_open(handle, output, writeOpen, writeBlock, writeClose), handle, "open output archive");
-    }
-    explicit Buffer(const std::string& path) : file(path, std::ios::binary | std::ios::trunc), output(&file), handle(archive_write_new())
+    explicit Buffer(std::ostream& target) : output(&target) {}
+    explicit Buffer(const std::string& path) : file(path, std::ios::binary | std::ios::trunc), output(&file)
     {
         if (!file) throw std::ios_base::failure("create archive file: " + path);
-        archive_write_set_format_zip(handle);
-        check(archive_write_open(handle, output, writeOpen, writeBlock, writeClose), handle, "open output archive");
     }
     ~Buffer() override { try { finish(); } catch (...) {} if (handle) archive_write_free(handle); }
     void next(const std::string& name)
     {
+        if (finished) throw std::ios_base::failure("archive already closed");
+        open();
         finishEntry();
         archive_entry* entry = archive_entry_new();
+        if (!entry) throw std::bad_alloc();
         archive_entry_set_pathname(entry, name.c_str());
         const bool directory = !name.empty() && name.back() == '/';
         archive_entry_set_filetype(entry, directory ? AE_IFDIR : AE_IFREG);
         archive_entry_set_perm(entry, 0644);
         if (directory) archive_entry_set_size(entry, 0);
         else archive_entry_unset_size(entry);
-        check(archive_write_header(handle, entry), handle, "write archive header");
+        const int status = archive_write_header(handle, entry);
         archive_entry_free(entry);
+        check(status, handle, "write archive header");
         active = true;
     }
-    void level(int value) { check(archive_write_set_options(handle, (std::string("compression-level=") + std::to_string(value)).c_str()), handle, "set archive compression"); }
+    void level(int value)
+    {
+        if (handle) throw std::ios_base::failure("compression already selected");
+        if (value < -1 || value > 9) throw std::invalid_argument("invalid ZIP compression level");
+        compression = value;
+    }
     void finishEntry()
     {
         if (active) { check(archive_write_finish_entry(handle), handle, "finish archive entry"); active = false; }
     }
     void finish()
     {
-        if (!handle || finished) return;
+        if (finished) return;
+        open();
         finishEntry();
         check(archive_write_close(handle), handle, "close archive");
         finished = true;
@@ -201,19 +208,40 @@ protected:
     int_type overflow(int_type ch) override
     {
         if (traits_type::eq_int_type(ch, traits_type::eof())) return traits_type::not_eof(ch);
+        if (!active) return traits_type::eof();
         const char value = traits_type::to_char_type(ch);
         return archive_write_data(handle, &value, 1) == 1 ? ch : traits_type::eof();
     }
     std::streamsize xsputn(const char* data, std::streamsize count) override
     {
+        if (!active) return 0;
         const la_ssize_t result = archive_write_data(handle, data, static_cast<size_t>(count));
         return result < 0 ? 0 : static_cast<std::streamsize>(result);
     }
     int sync() override { return output->good() ? 0 : -1; }
 private:
+    // libarchive only accepts ZIP options before opening the output stream.
+    void open()
+    {
+        if (handle) return;
+        std::unique_ptr<archive, decltype(&archive_write_free)> writer(
+            archive_write_new(), &archive_write_free);
+        if (!writer) throw std::bad_alloc();
+        auto* a = writer.get();
+        check(archive_write_set_format_zip(a), a, "select ZIP format");
+        if (compression >= 0) {
+            const std::string value = std::to_string(compression);
+            check(archive_write_set_format_option(a, "zip", "compression-level", value.c_str()),
+                  a, "set archive compression");
+        }
+        check(archive_write_open(a, output, writeOpen, writeBlock, writeClose), a, "open output archive");
+        handle = writer.release();
+    }
+
     std::ofstream file;
     std::ostream* output;
-    archive* handle;
+    archive* handle {nullptr};
+    int compression {-1};
     bool active {false};
     bool finished {false};
 };

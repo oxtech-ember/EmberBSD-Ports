@@ -5,6 +5,7 @@
 // Pass a new archive path in an empty work directory.
 #include "ArchiveStream.h"
 
+#include <clocale>
 #include <fstream>
 #include <iterator>
 #include <limits>
@@ -17,6 +18,7 @@
 int main(int argc, char** argv)
 {
     if (argc != 2) return 2;
+    std::setlocale(LC_CTYPE, "");
     const std::string path = argv[1];
     const std::string first = "FreeCAD document payload\n";
     const std::string utf8 = "mesh/модель-三.3mf";
@@ -30,6 +32,7 @@ int main(int argc, char** argv)
     }
     {
         Base::ArchiveOutputStream output(path);
+        output.setLevel(6);
         output.putNextEntry("Document.xml");
         output.write(first.data(), first.size());
         output.putNextEntry(utf8);
@@ -118,6 +121,20 @@ int main(int argc, char** argv)
         int_type overflow(int_type) override { return traits_type::eof(); }
     } failedBuffer;
     std::ostream failedOutput(&failedBuffer);
+    for (int level : {-1, 0, 1, 9}) {
+        std::ostringstream sink;
+        Base::ArchiveOutputStream output(sink);
+        output.setLevel(level);
+        output.putNextEntry("Document.xml");
+        output << first;
+        output.finish();
+        std::istringstream source(sink.str());
+        Base::ArchiveInputStream input(source);
+        const auto* entry = input.getNextEntry();
+        if (!entry || entry->name != "Document.xml") return 31;
+        std::string result((std::istreambuf_iterator<char>(input)), {});
+        if (result != first) return 32;
+    }
     bool writeFailed = false;
     try {
         Base::ArchiveOutputStream output(failedOutput);
