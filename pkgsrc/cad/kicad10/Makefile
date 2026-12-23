@@ -124,6 +124,7 @@ BUILDLINK_API_DEPENDS.glm+=	glm>=0.9.9.8
 .include "../../math/delaunator/buildlink3.mk"
 .include "../../math/rectpack2d/buildlink3.mk"
 .include "../../math/rtree/buildlink3.mk"
+CMAKE_CONFIGURE_ARGS+=	-DKICAD_RTREE_VERSION=${KICAD_VERSION}
 .include "../../math/fast_float/buildlink3.mk"
 .include "../../math/nanoflann/buildlink3.mk"
 .include "../../math/tinyspline/buildlink3.mk"

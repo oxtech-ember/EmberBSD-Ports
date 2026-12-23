@@ -51,7 +51,7 @@ Use shared Ports libraries and the native Lemon generator.
 +find_package( libcontext 20261029 CONFIG REQUIRED )
 +find_package( delaunator 1.0.0 CONFIG REQUIRED )
 +find_package( rectpack2d CONFIG REQUIRED )
-+find_package( rtree 10.0.8 CONFIG REQUIRED )
++find_package( rtree ${KICAD_RTREE_VERSION} EXACT CONFIG REQUIRED )
 +find_package( dxflib 3.26.4 CONFIG REQUIRED )
 +find_package( glad 2.0.8 CONFIG REQUIRED )
 +find_package( TDxWare_SDK 4.0 CONFIG REQUIRED COMPONENTS 3DxWare::Navlib )
