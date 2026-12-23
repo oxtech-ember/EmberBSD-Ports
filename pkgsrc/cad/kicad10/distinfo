@@ -13,6 +13,7 @@ SHA1 (patch-eeschema_sim_kibis_kibis.cpp) = 18d804db727498cffef4dffc36b30dbe2c60
 SHA1 (patch-eeschema_sim_sim_property.cpp) = 3edb3ba6d1ac3f15d7562cb5b6c11815ee77d7d2
 SHA1 (patch-emberbsd-gtk-toolkit) = 7a69b0bda895ffdcf5ccce0c671450d97f3c0c4d
 SHA1 (patch-emberbsd-gtk4-platform) = 34217be22ae61e16ff52d892e9a4f623f23b40c7
+SHA1 (patch-emberbsd-libgit2-checkout) = 6c1f80c88c8103b13aa9cc05e8662d48e66c8dba
 SHA1 (patch-emberbsd-netbsd-proto-macros) = d4222cd674659ec6036798922ab384138b5b1bc5
 SHA1 (patch-emberbsd-occt8-api) = 6d81053fcbb51cdef5fbc6e52dfbba28ecd196ed
 SHA1 (patch-emberbsd-shared-libraries) = e6a3d5b9c8b9a1c80f973a00881c5598fd18e0eb

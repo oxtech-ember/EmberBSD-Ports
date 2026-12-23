@@ -1,0 +1,37 @@
+$NetBSD$
+
+Handle a missing initial path and allow libgit2 2 to cancel checkout.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- common/git/kicad_git_common.h.orig
++++ common/git/kicad_git_common.h
+@@ -228,7 +228,7 @@
+ };
+
+ extern "C" APIEXPORT int  progress_cb( const char* str, int len, void* data );
+-extern "C" APIEXPORT void clone_progress_cb( const char* str, size_t len, size_t total, void* data );
++extern "C" APIEXPORT int clone_progress_cb( const char* str, size_t len, size_t total, void* data );
+ extern "C" APIEXPORT int transfer_progress_cb( const git_transfer_progress* aStats, void* aPayload );
+ extern "C" APIEXPORT int update_cb( const char* aRefname, const git_oid* aFirst, const git_oid* aSecond,
+                                     void* aPayload );
+--- common/git/kicad_git_common.cpp.orig
++++ common/git/kicad_git_common.cpp
+@@ -965,12 +965,16 @@
+ }
+
+
+-extern "C" void clone_progress_cb( const char* aStr, size_t aLen, size_t aTotal, void* aPayload )
++extern "C" int clone_progress_cb( const char* aStr, size_t aLen, size_t aTotal, void* aPayload )
+ {
+     KIGIT_REPO_MIXIN* parent = reinterpret_cast<KIGIT_REPO_MIXIN*>( aPayload );
+
+-    wxString progressMessage( aStr );
++    if( parent->GetCommon()->IsCancelled() )
++        return GIT_EUSER;
++
++    wxString progressMessage = aStr ? wxString::FromUTF8( aStr ) : wxString();
+     parent->UpdateProgress( aLen, aTotal, progressMessage );
++    return 0;
+ }
+
+

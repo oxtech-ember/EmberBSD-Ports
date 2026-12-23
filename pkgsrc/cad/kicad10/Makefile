@@ -91,6 +91,7 @@ WRKSRC?=	${WRKDIR}/${DISTNAME}
 .endif
 .include "../../devel/cmake/build.mk"
 .include "../../devel/gettext-tools/msgfmt-desktop.mk"
+BUILDLINK_API_DEPENDS.libgit2+=	libgit2>=2.0.0
 .include "../../devel/libgit2/buildlink3.mk"
 .include "../../devel/libcontext/buildlink3.mk"
 .include "../../devel/libpopcnt/buildlink3.mk"
