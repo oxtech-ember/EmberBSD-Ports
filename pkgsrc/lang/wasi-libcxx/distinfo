@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (llvm-project-23.1.8.src.tar.xz) = 19a196bfdb182db06db66efa5f30f43d5ec9346abadfbb24df3ad5743027d540
+SHA512 (llvm-project-23.1.8.src.tar.xz) = 373ab6cede3e9a41aed94eb49fb67ab9baf7d800ef911a78a71e81bad8baffa17f1606f3f7acacf9f2bf3d0a977d04b999530e8124527757e22356953be9ecbe
+Size (llvm-project-23.1.8.src.tar.xz) = 179149036 bytes
+SHA1 (patch-libunwind-wasm-export.patch) = 812953c380532f9c407e10dd95a6cbc88cf552d4
+SHA1 (patch-wasi-sdk-libcxx-locale.patch) = 4f6597ffdf39d59be21a483cd4c6c6478e0e2db3

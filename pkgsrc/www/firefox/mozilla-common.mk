@@ -8,9 +8,9 @@
 
 PYTHON_VERSIONS_INCOMPATIBLE=	27
 PYTHON_FOR_BUILD_ONLY=		tool
-ALL_ENV+=			PYTHON3=${PYTHONBIN}
+ALL_ENV+=			PYTHON3=${TOOL_PYTHONBIN:Q}
 
-REPLACE_PYTHON=		build/cargo-linker
+REPLACE_TOOL_PYTHON=		build/cargo-linker
 
 HAS_CONFIGURE=		yes
 CONFIGURE_ARGS+=	--prefix=${PREFIX}
@@ -54,7 +54,13 @@ SUBST_SED.cksum+=	-e 's,${from},${to},g'
 # This is to work around build failures where an upstream configuration script
 # is confused by having more than one approximate match to MACHINE_GNU_PLATFORM
 # "i486" when attempting to select the Rust compiler target.
-.if ${MACHINE_PLATFORM:MNetBSD-*-i386}
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+CONFIGURE_ARGS+=	--target=${MACHINE_GNU_PLATFORM}
+CONFIGURE_ARGS+=	--host=${NATIVE_MACHINE_GNU_PLATFORM}
+CONFIGURE_ENV+=		HOST_CC=${NATIVE_CC:Q} HOST_CXX=${NATIVE_CXX:Q}
+CONFIGURE_ENV+=		HOST_CFLAGS=${NATIVE_CFLAGS:Q} HOST_CXXFLAGS=${NATIVE_CXXFLAGS:Q}
+CONFIGURE_ENV+=		HOST_LDFLAGS=${NATIVE_LDFLAGS:Q}
+.elif ${MACHINE_PLATFORM:MNetBSD-*-i386}
 CONFIGURE_ARGS+=	--target=i586-unknown-netbsd
 CONFIGURE_ARGS+=	--host=i586-unknown-netbsd
 .elif ${MACHINE_PLATFORM:MSunOS-*-x86_64}
@@ -65,8 +71,8 @@ CONFIGURE_ARGS+=	--target=${MACHINE_GNU_PLATFORM}
 CONFIGURE_ARGS+=	--host=${MACHINE_GNU_PLATFORM}
 .endif
 
-CONFIGURE_ENV+=		BINDGEN_CFLAGS="-isystem${PREFIX}/include/nspr \
-			-isystem${X11BASE}/include/pixman-1"
+CONFIGURE_ENV+=		BINDGEN_CFLAGS="-isystem${BUILDLINK_DIR}/include/nspr \
+			-isystem${BUILDLINK_DIR}/include/pixman-1"
 
 do-test:
 	cd ${WRKSRC}/${OBJDIR}/dist/bin &&	\
@@ -123,20 +129,21 @@ CONFIGURE_ARGS+=	--disable-updater
 
 .if empty(PKGSRC_COMPILER:Mclang)
 # Set path to "clang for cbindgen" when target compiler is not clang.
-CONFIGURE_ARGS+=	--with-clang-path=${PREFIX}/bin/clang
+CONFIGURE_ARGS+=	--with-clang-path=${TOOLBASE}/bin/clang
 .endif
-CONFIGURE_ARGS+=	--with-libclang-path=${PREFIX}/lib
+CONFIGURE_ARGS+=	--with-libclang-path=${TOOLBASE}/lib
 
 # RLBox WASM sandbox
 .if ${MACHINE_ARCH} == "x86_64" || ${MACHINE_ARCH} == "i386"
 # For wasm-ld command
 TOOL_DEPENDS+=		lld-[0-9]*:../../devel/lld
-.include "../../lang/wasi-libc/buildlink3.mk"
-.include "../../lang/wasi-libcxx/buildlink3.mk"
-.include "../../lang/wasi-compiler-rt/buildlink3.mk"
-CONFIGURE_ARGS+=	--with-wasi-sysroot=${PREFIX}/wasi
-CONFIGURE_ENV+=		WASM_CC=${PREFIX}/bin/clang
-CONFIGURE_ENV+=		WASM_CXX=${PREFIX}/bin/clang++
+# The native compiler builds the WASM modules for both native and cross builds.
+TOOL_DEPENDS+=		wasi-libc-[0-9]*:../../lang/wasi-libc
+TOOL_DEPENDS+=		wasi-libcxx>=23.1.8nb1:../../lang/wasi-libcxx
+TOOL_DEPENDS+=		wasi-compiler-rt-[0-9]*:../../lang/wasi-compiler-rt
+CONFIGURE_ARGS+=	--with-wasi-sysroot=${TOOLBASE}/wasi
+CONFIGURE_ENV+=		WASM_CC=${TOOLBASE}/bin/clang
+CONFIGURE_ENV+=		WASM_CXX=${TOOLBASE}/bin/clang++
 .else
 CONFIGURE_ARGS+=	--without-wasm-sandboxed-libraries
 .endif
@@ -260,8 +267,7 @@ BUILDLINK_API_DEPENDS.nss+=	nss>=3.132
 #.include "../../graphics/cairo/buildlink3.mk"
 BUILDLINK_API_DEPENDS.libwebp+=	libwebp>=1.0.2
 .include "../../graphics/libwebp/buildlink3.mk"
-BUILDLINK_DEPMETHOD.clang=	build
-.include "../../lang/clang/buildlink3.mk"
+TOOL_DEPENDS+=		clang-[0-9]*:../../lang/clang
 RUST_REQ=	1.90.0
 .include "../../lang/rust/rust.mk"
 .include "../../multimedia/libvpx/buildlink3.mk"

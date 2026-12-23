@@ -24,12 +24,12 @@ MAKE
 for path in lang/llvm lang/llvm-devel lang/clang devel/lld devel/py-llvm-lit \
     devel/lldb lang/compiler-rt lang/mlir lang/flang lang/flang-rt \
     lang/libcxx lang/libcxx-devel lang/libcxxabi lang/libcxxabi-devel \
-    lang/libunwind lang/libunwind-devel lang/wasi-compiler-rt lang/wasi-libc \
+    lang/libunwind lang/libunwind-devel lang/wasi-compiler-rt lang/wasi-libc lang/wasi-libcxx \
     lang/riscv32-elf-compiler-rt lang/llvm-libc-source lang/clang-python-bindings; do
     (cd "$work" && "$make" PKGPATH="$path")
     echo "PASS: selected $path"
 done
-for path in devel/polly lang/clang-tools-extra lang/libclc lang/wasi-libcxx parallel/openmp; do
+for path in devel/polly lang/clang-tools-extra lang/libclc parallel/openmp; do
     if (cd "$work" && "$make" PKGPATH="$path") > "$work/${path##*/}.log" 2>&1; then
         echo "FAIL: unprepared family accepted: $path" >&2; exit 1
     fi

@@ -1,0 +1,18 @@
+$NetBSD$
+
+# Upstream WASI SDK: src/llvm-undo-part-of-194317.patch
+# https://github.com/WebAssembly/wasi-sdk/blob/main/src/llvm-undo-part-of-194317.patch
+
+--- libcxx/include/__locale_dir/locale_base_api.h
++++ libcxx/include/__locale_dir/locale_base_api.h
+@@ -132,7 +132,9 @@
+ //       (by providing global non-reserved names) and the new API. As we move individual platforms
+ //       towards the new way of defining the locale base API, this should disappear since each platform
+ //       will define those directly.
+-#    include <__locale_dir/locale_base_api/ibm.h>
++#    if defined(__MVS__)
++#      include <__locale_dir/locale_base_api/ibm.h>
++#    endif
+ 
+ #    include <__locale_dir/locale_base_api/bsd_locale_fallbacks.h>
+ 

@@ -4,7 +4,7 @@
 CANDIDATE_BUILD=	# for release, make this empty
 
 DISTNAME=	firefox-${FIREFOX_VER}.source
-PKGREVISION=	1
+PKGREVISION=	2
 
 .if empty(CANDIDATE_BUILD)
 MASTER_SITES=	${MASTER_SITE_MOZILLA:=firefox/releases/${FIREFOX_VER}/source/}
@@ -95,7 +95,7 @@ pre-configure: nodejs-check-tool
 # As of 106.0, .in template files are not patched.
 #	cd ${WRKSRC} && autoconf
 #	cd ${WRKSRC}/js/src && autoconf
-	cd ${WRKSRC} && mkdir ${OBJDIR}
+	${MKDIR} ${WRKSRC:Q}/${OBJDIR:Q}
 	cd ${WRKSRC}/${OBJDIR} && touch old-configure.vars
 
 pre-patch:

@@ -686,3 +686,4 @@ net/py-twisted
 security/py-OpenSSL
 www/cpp-httplib
 lang/nodejs
+lang/wasi-libcxx

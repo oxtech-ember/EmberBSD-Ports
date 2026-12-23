@@ -1,0 +1,4 @@
+Build the LLVM libc++, libc++abi, and libunwind static libraries for wasm32-wasip1.
+
+The package installs target headers and archives under ${PREFIX}/wasi. C++ consumers
+that enable WebAssembly exceptions link libc++, libc++abi, and libunwind.
