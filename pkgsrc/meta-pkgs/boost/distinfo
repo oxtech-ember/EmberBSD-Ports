@@ -4,6 +4,7 @@ BLAKE2s (boost_1_93_0.tar.bz2) = 21cf2c83d8a5411f07f826133d46a5161f000e8f48a58eb
 SHA512 (boost_1_93_0.tar.bz2) = e0afeb3cd303506a10e9e30702e6cec5c21a819f209ff378983b868a890ece4e83ec6b0002e95203d0c1a3574df7f9b2acae86d7d84d0e0b9bbc1fd6ab6285c8
 Size (boost_1_93_0.tar.bz2) = 234106379 bytes
 SHA1 (patch-boost_archive_basic__archive.hpp) = cbe9189d7eddbf1cdae88dbe69791d82fc6646a5
+SHA1 (patch-boost_asio_detail_impl_posix__event.ipp) = b24fceb5f11e49acffe8fb2650dd4c5be1f19cc9
 SHA1 (patch-boost_config_detail_posix__features.hpp) = 7d310574e7020c79c8bfa87cff4db0a2edc5b0bc
 SHA1 (patch-boost_config_detail_suffix.hpp) = 12e22085e7c292b2451ea8bc581beaddcb936252
 SHA1 (patch-boost_config_platform_bsd.hpp) = 7fb633809dcb4ac1c76d9f43fb4e9e288a83ff34

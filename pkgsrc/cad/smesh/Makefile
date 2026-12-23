@@ -29,6 +29,7 @@ CMAKE_CONFIGURE_ARGS+=	-DSMESH_BUILD_NETGENPLUGIN:BOOL=OFF
 .include "../../devel/cmake/build.mk"
 
 .include "../../cad/occt/buildlink3.mk"
+BUILDLINK_API_DEPENDS.boost-headers+=	boost-headers>=1.93.0nb1
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"
 .include "../../parallel/threadingbuildingblocks/buildlink3.mk"
