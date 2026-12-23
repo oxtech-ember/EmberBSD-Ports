@@ -2,6 +2,7 @@
 
 DISTNAME=	freecad_source_26.3
 PKGNAME=	freecad-26.3
+PKGREVISION=	1
 CATEGORIES=	cad
 MASTER_SITES=	https://github.com/FreeCAD/FreeCAD/releases/download/26.3/
 PATCHDIR=	${.CURDIR}/patches
