@@ -80,6 +80,7 @@ NOT_FOR_PLATFORM+=	Darwin-*-*
 .include "../../databases/nanodbc/buildlink3.mk"
 .include "../../databases/unixodbc/buildlink3.mk"
 .include "../../devel/3dxware-sdk/buildlink3.mk"
+.include "../../devel/abseil/buildlink3.mk"
 .include "../../devel/argparse/buildlink3.mk"
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../devel/compoundfilereader/buildlink3.mk"
@@ -145,6 +146,9 @@ BUILDLINK_API_DEPENDS.wxGTK32+=	wxGTK32>=3.2.12nb20
 .include "../../x11/wxGTK32/buildlink3.mk"
 # needs 64-bit CAS for std::atomic<size_t>
 .include "../../mk/atomic64.mk"
+
+post-install:
+	${TOOL_PYTHONBIN} ${FILESDIR}/portable-data.py ${DESTDIR}${PREFIX}/share
 
 .include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"
