@@ -6,5 +6,5 @@ lib/cmake/nanodbc/nanodbc-targets-noconfig.cmake
 lib/cmake/nanodbc/nanodbc-targets.cmake
 lib/libnanodbc.so
 lib/libnanodbc.so.3
-lib/libnanodbc.so.3.0.8
+lib/libnanodbc.so.${PKGVERSION}
 share/licenses/nanodbc/LICENSE
