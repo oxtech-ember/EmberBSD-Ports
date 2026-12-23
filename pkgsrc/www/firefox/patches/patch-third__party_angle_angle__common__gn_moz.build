@@ -7,13 +7,13 @@ Origin: NetBSD pkgsrc. EmberBSD adapted the patch to Firefox 162 (AI-assisted).
 @@ -139,7 +139,7 @@
          "/third_party/angle/src/common/system_utils_posix.cpp"
      ]
-
+ 
 -if CONFIG["OS_TARGET"] == "OpenBSD":
 +if CONFIG["OS_TARGET"] == "OpenBSD" or CONFIG["OS_TARGET"] == "FreeBSD" or CONFIG["OS_TARGET"] == "NetBSD":
-
+ 
      DEFINES["EGL_NO_X11"] = True
      DEFINES["USE_GLIB"] = "1"
-@@ -155,6 +155,17 @@
+@@ -155,6 +155,11 @@
          "/third_party/angle/src/common/system_utils_linux.cpp",
          "/third_party/angle/src/common/system_utils_posix.cpp"
      ]
@@ -22,21 +22,15 @@ Origin: NetBSD pkgsrc. EmberBSD adapted the patch to Firefox 162 (AI-assisted).
 +        OS_LIBS += {
 +            "dl"
 +        }
-+
-+    UNIFIED_SOURCES += [
-+        "/third_party/angle/src/common/system_utils_linux.cpp",
-+        "/third_party/angle/src/common/system_utils_posix.cpp"
-+    ]
-+
-
+ 
  if CONFIG["OS_TARGET"] == "WINNT":
-
-@@ -221,7 +232,7 @@
-
+ 
+@@ -221,7 +226,7 @@
+ 
      DEFINES["_DEBUG"] = True
-
+ 
 -if CONFIG["MOZ_DEBUG"] == "1" and CONFIG["OS_TARGET"] == "OpenBSD":
 +if CONFIG["MOZ_DEBUG"] == "1" and (CONFIG["OS_TARGET"] == "OpenBSD" or CONFIG["OS_TARGET"] == "FreeBSD" or CONFIG["OS_TARGET"] == "NetBSD"):
-
+ 
      DEFINES["_DEBUG"] = True
-
+ 

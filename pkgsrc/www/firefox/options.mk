@@ -89,6 +89,10 @@ AUDIO_BACKENDS+=	jack
 .endif
 
 .if !empty(PKG_OPTIONS:Mwebrtc)
+.include "../../x11/libXcomposite/buildlink3.mk"
+.include "../../x11/libXcursor/buildlink3.mk"
+.include "../../x11/libXdamage/buildlink3.mk"
+.include "../../x11/libXi/buildlink3.mk"
 # WebRTC on NetBSD uses the system <sys/videoio.h> interface.
 .if ${OPSYS} != "NetBSD"
 .include "../../graphics/libv4l/buildlink3.mk"

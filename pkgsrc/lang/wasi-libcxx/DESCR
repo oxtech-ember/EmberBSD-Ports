@@ -1,4 +1,5 @@
-Build the LLVM libc++, libc++abi, and libunwind static libraries for wasm32-wasip1.
-
-The package installs target headers and archives under ${PREFIX}/wasi. C++ consumers
-that enable WebAssembly exceptions link libc++, libc++abi, and libunwind.
+libc++ and libc++abi for WebAssembly WASI preview1. The recipe builds both
+exception-free and WebAssembly-exception variants from the shared LLVM source.
+Clang selects headers and libraries by compile mode. The exception-enabled
+libc++abi archive contains the static LLVM unwinder, so consumers use the
+ordinary Clang C++ driver without a separate -lunwind argument.

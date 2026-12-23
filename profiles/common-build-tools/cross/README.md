@@ -58,6 +58,12 @@ as its list to install from a saved schedule without repeating dependency querie
 Use `build` with that same schedule to produce archives. It installs only the
 prerequisites needed by other nodes and preserves existing leaf installations.
 
+For a full shell portability audit, set `CHECK_PORTABILITY=yes` in the
+selected make configuration before the configure step. To audit an existing
+patched work tree, run `bmake CHECK_PORTABILITY=yes _check-portability`
+in the exported recipe with the same configuration. The cross profile
+skips this source scan by default. It keeps the package and file checks.
+
 Use [package sets](../../../docs/package-selection.md) for SDK-driven builds.
 The [pkgsrc export guide](../../../docs/pkgsrc-export.md) explains
 stage creation and reuse.

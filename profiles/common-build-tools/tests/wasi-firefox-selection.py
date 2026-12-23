@@ -47,49 +47,48 @@ def main():
             parser.error('select existing absolute pkgsrc, bmake, makeconf, and work paths')
     require((args.pkgsrc / 'lang/wasi-libcxx/Makefile').is_file(),
             'export lacks the replacement wasi-libcxx recipe')
-    require((args.pkgsrc / 'lang/wasi-libcxx/tests/consumer.cpp').is_file(),
-            'export lacks the WASI C++ consumer fixture')
+    for mode in ('noeh', 'eh'):
+        require((args.pkgsrc / f'lang/wasi-libcxx/tests/{mode}.cpp').is_file(),
+                f'export lacks the {mode} WASI C++ consumer fixture')
 
     variables = ('TOOL_DEPENDS', 'BUILD_DEPENDS', 'DEPENDS', 'CONFIGURE_ARGS',
-                 'CONFIGURE_ENV', 'PKG_FAIL_REASON', 'TOOLBASE')
+                 'CONFIGURE_ENV', 'PKG_FAIL_REASON', 'TOOLBASE', 'CHECK_PORTABILITY',
+                 'TOOL_PYTHONBIN', 'NATIVE_MACHINE_GNU_PLATFORM')
     with tempfile.TemporaryDirectory(prefix='wasi-firefox-selection-',
                                      dir=args.work_parent) as temporary:
         work = Path(temporary)
-        amd64 = query(args.bmake, args.pkgsrc, 'www/firefox',
-                      args.amd64_makeconf, work, 'x86_64', variables)
-        require(not amd64['PKG_FAIL_REASON'], 'amd64 Firefox selection failed: ' +
-                amd64['PKG_FAIL_REASON'])
-        tools = amd64['TOOLBASE']
-        require(Path(tools).is_absolute(), 'Select an absolute tool prefix')
-        dependencies = amd64['TOOL_DEPENDS']
-        for package in ('wasi-libc', 'wasi-libcxx', 'wasi-compiler-rt', 'lld'):
-            require(any(dep.endswith('/' + package) for dep in dependencies.split()),
-                    'amd64 Firefox lacks the native tool ' + package)
-            require(not any(dep.endswith('/' + package)
-                            for field in ('BUILD_DEPENDS', 'DEPENDS')
-                            for dep in amd64[field].split()),
-                    'amd64 Firefox requested a target copy of ' + package)
-        require(f'--with-wasi-sysroot={tools}/wasi' in amd64['CONFIGURE_ARGS'].split(),
-                'amd64 Firefox did not select its WASI sysroot')
-        require('--without-wasm-sandboxed-libraries' not in amd64['CONFIGURE_ARGS'],
-                'amd64 Firefox disabled sandboxed WASM libraries')
-        require(f'WASM_CC={tools}/bin/clang' in amd64['CONFIGURE_ENV'].split() and
-                f'WASM_CXX={tools}/bin/clang++' in amd64['CONFIGURE_ENV'].split(),
-                'amd64 Firefox lacks native WASI compiler selections')
+        for conf, arch in ((args.amd64_makeconf, 'x86_64'),
+                           (args.aarch64_makeconf, 'aarch64')):
+            values = query(args.bmake, args.pkgsrc, 'www/firefox',
+                           conf, work, arch, variables)
+            require(not values['PKG_FAIL_REASON'], 'Firefox selection failed: ' +
+                    values['PKG_FAIL_REASON'])
+            tools = values['TOOLBASE']
+            require(Path(tools).is_absolute(), 'Select an absolute tool prefix')
+            dependencies = values['TOOL_DEPENDS']
+            for package in ('wasi-libc', 'wasi-libcxx', 'wasi-compiler-rt', 'lld'):
+                require(any(dep.endswith('/' + package) for dep in dependencies.split()),
+                        'Firefox lacks the native tool ' + package)
+                require(not any(dep.endswith('/' + package)
+                                for field in ('BUILD_DEPENDS', 'DEPENDS')
+                                for dep in values[field].split()),
+                        'Firefox requested a target copy of ' + package)
+            require(f'--with-wasi-sysroot={tools}/wasi' in values['CONFIGURE_ARGS'].split(),
+                    'Firefox did not select its WASI sysroot')
+            require('--without-wasm-sandboxed-libraries' not in values['CONFIGURE_ARGS'],
+                    'Firefox disabled sandboxed WASM libraries')
+            require(f'WASM_CC={tools}/bin/clang' in values['CONFIGURE_ENV'].split() and
+                    f'WASM_CXX={tools}/bin/clang++' in values['CONFIGURE_ENV'].split(),
+                    'Firefox lacks native WASI compiler selections')
 
-        aarch64 = query(args.bmake, args.pkgsrc, 'www/firefox',
-                        args.aarch64_makeconf, work, 'aarch64', variables)
-        require(not aarch64['PKG_FAIL_REASON'], 'AArch64 Firefox selection failed: ' +
-                aarch64['PKG_FAIL_REASON'])
-        aarch64_deps = ' '.join(aarch64[name] for name in
-                                ('TOOL_DEPENDS', 'BUILD_DEPENDS', 'DEPENDS'))
-        for package in ('wasi-libc', 'wasi-libcxx', 'wasi-compiler-rt', 'lld'):
-            require(package not in aarch64_deps,
-                    'AArch64 Firefox unexpectedly selected ' + package)
-        require('--without-wasm-sandboxed-libraries' in aarch64['CONFIGURE_ARGS'],
-                'AArch64 Firefox lost its unsupported-platform sandbox guard')
-        require('--with-wasi-sysroot=' not in aarch64['CONFIGURE_ARGS'],
-                'AArch64 Firefox unexpectedly selected a WASI sysroot')
+            require(values['CHECK_PORTABILITY'] == 'no',
+                    f'{arch}: cross builds must skip the full source scan by default')
+            host = values['NATIVE_MACHINE_GNU_PLATFORM']
+            python = values['TOOL_PYTHONBIN']
+            require(host and f'--host={host}' in values['CONFIGURE_ARGS'].split(),
+                    f'{arch}: Firefox did not select the native host')
+            require(python and f'PYTHON3={python}' in values['CONFIGURE_ENV'].split(),
+                    f'{arch}: Firefox did not select the native Python')
 
         rejected = query(args.bmake, args.pkgsrc, 'lang/libclc',
                          args.amd64_makeconf, work, 'x86_64', ('PKG_FAIL_REASON',))

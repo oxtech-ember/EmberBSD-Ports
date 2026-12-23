@@ -105,13 +105,15 @@ BUILDLINK_CPPFLAGS.zlib+=	-Dz_off_t=long
 
 BUILDLINK_TARGETS+=	fake-zlib-pc
 
+# The makevars cache preserves BUILTIN_PKG.zlib across phases.
+# Read the version from that name instead of reopening the target header.
 _FAKE_ZLIB_PC=	${BUILDLINK_DIR}/lib/pkgconfig/zlib.pc
 
 .PHONY: fake-zlib-pc
 fake-zlib-pc:
 	${RUN}	\
 	sedsrc=../../devel/zlib/files/zlib.pc.in;	\
-	src=${BUILDLINK_PREFIX.zlib:Q}/lib${LIBABISUFFIX}/pkgconfig/zlib.pc;\
+	src=${_CROSS_DESTDIR:U:Q}${BUILDLINK_PREFIX.zlib:Q}/lib${LIBABISUFFIX}/pkgconfig/zlib.pc;\
 	dst=${_FAKE_ZLIB_PC};					\
 	${MKDIR} ${BUILDLINK_DIR}/lib/pkgconfig;\
 	if [ ! -f $${dst} ]; then	\
@@ -123,7 +125,7 @@ fake-zlib-pc:
 			${SED}	-e s,@prefix@,${BUILDLINK_PREFIX.zlib:Q},\
 					-e s,@exec_prefix@,${BUILDLINK_PREFIX.zlib:Q},\
 					-e s,@libdir@,${BUILDLINK_PREFIX.zlib:Q}/lib${LIBABISUFFIX},\
-					-e s,@VERSION@,${BUILTIN_VERSION.zlib},\
+					-e s,@VERSION@,${BUILTIN_PKG.zlib:C/^zlib-//},\
 					-e s,@includedir@,${BUILDLINK_PREFIX.zlib:Q}/include,\
 					-e s,@sharedlibdir@,${BUILDLINK_PREFIX.zlib:Q}/lib,\
 				$${sedsrc} > $${dst};			\

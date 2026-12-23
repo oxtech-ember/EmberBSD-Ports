@@ -60,6 +60,12 @@ CONFIGURE_ARGS+=	--host=${NATIVE_MACHINE_GNU_PLATFORM}
 CONFIGURE_ENV+=		HOST_CC=${NATIVE_CC:Q} HOST_CXX=${NATIVE_CXX:Q}
 CONFIGURE_ENV+=		HOST_CFLAGS=${NATIVE_CFLAGS:Q} HOST_CXXFLAGS=${NATIVE_CXXFLAGS:Q}
 CONFIGURE_ENV+=		HOST_LDFLAGS=${NATIVE_LDFLAGS:Q}
+.  if ${NATIVE_OPSYS} == "Darwin"
+.    if empty(OSX_SDK_PATH:M/*)
+PKG_FAIL_REASON+=	"Select OSX_SDK_PATH for the native Darwin tools."
+.    endif
+CONFIGURE_ARGS+=	--with-macos-sdk=${OSX_SDK_PATH:Q}
+.  endif
 .elif ${MACHINE_PLATFORM:MNetBSD-*-i386}
 CONFIGURE_ARGS+=	--target=i586-unknown-netbsd
 CONFIGURE_ARGS+=	--host=i586-unknown-netbsd
@@ -71,7 +77,12 @@ CONFIGURE_ARGS+=	--target=${MACHINE_GNU_PLATFORM}
 CONFIGURE_ARGS+=	--host=${MACHINE_GNU_PLATFORM}
 .endif
 
-CONFIGURE_ENV+=		BINDGEN_CFLAGS="-isystem${BUILDLINK_DIR}/include/nspr \
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# The host libclang must parse Gecko with the target C++ headers.
+_MOZ_BINDGEN_TARGET=	--target=${MACHINE_GNU_PLATFORM} --sysroot=${_CROSS_DESTDIR}
+_MOZ_BINDGEN_TARGET+=	-nostdinc++ -isystem${_CROSS_DESTDIR}/usr/pkg/llvm/include/c++/v1
+.endif
+CONFIGURE_ENV+=		BINDGEN_CFLAGS="${_MOZ_BINDGEN_TARGET:U} -isystem${BUILDLINK_DIR}/include/nspr \
 			-isystem${BUILDLINK_DIR}/include/pixman-1"
 
 do-test:
@@ -134,12 +145,12 @@ CONFIGURE_ARGS+=	--with-clang-path=${TOOLBASE}/bin/clang
 CONFIGURE_ARGS+=	--with-libclang-path=${TOOLBASE}/lib
 
 # RLBox WASM sandbox
-.if ${MACHINE_ARCH} == "x86_64" || ${MACHINE_ARCH} == "i386"
+.if ${MACHINE_ARCH} == "x86_64" || ${MACHINE_ARCH} == "i386" || ${MACHINE_ARCH} == "aarch64"
 # For wasm-ld command
 TOOL_DEPENDS+=		lld-[0-9]*:../../devel/lld
 # The native compiler builds the WASM modules for both native and cross builds.
 TOOL_DEPENDS+=		wasi-libc-[0-9]*:../../lang/wasi-libc
-TOOL_DEPENDS+=		wasi-libcxx>=23.1.8nb1:../../lang/wasi-libcxx
+TOOL_DEPENDS+=		wasi-libcxx>=23.1.8nb2:../../lang/wasi-libcxx
 TOOL_DEPENDS+=		wasi-compiler-rt-[0-9]*:../../lang/wasi-compiler-rt
 CONFIGURE_ARGS+=	--with-wasi-sysroot=${TOOLBASE}/wasi
 CONFIGURE_ENV+=		WASM_CC=${TOOLBASE}/bin/clang
