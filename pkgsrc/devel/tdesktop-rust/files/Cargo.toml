@@ -10,7 +10,6 @@ crate-type = ["staticlib", "cdylib"]
 
 [dependencies]
 tinyasr = { version = "0.1.0", path = "../tinyasr", features = ["c-api"] }
-tinylid = { version = "0.1.0", path = "../tinylid", features = ["c-api"] }
 tmarkdown-c = { version = "0.1.0", path = "../tmarkdown/ffi" }
 tmath-c = { version = "0.1.0", path = "../tmath/ffi" }
 tlottie = { path = "../tlottie", features = ["c-api"] }
