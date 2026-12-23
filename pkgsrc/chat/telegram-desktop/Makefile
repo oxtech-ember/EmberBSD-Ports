@@ -94,6 +94,7 @@ post-install:
 .include "../../devel/cmake/build.mk"
 .include "../../archivers/lz4/buildlink3.mk"
 .include "../../archivers/minizip-ng/buildlink3.mk"
+.include "../../devel/abseil/buildlink3.mk"
 # Boost.Regex is header-only. Keep the CMake metadata on the build side.
 BUILDLINK_DEPMETHOD.boost-libs= build
 .include "../../devel/boost-libs/buildlink3.mk"
