@@ -1,0 +1,4 @@
+FreeCAD is a parametric 3D modeler. Use sketches, dimensions and
+constraints to design parts, assemble them and produce technical
+drawings. The package includes the graphical application and the
+FreeCADCmd console for automation with Python.

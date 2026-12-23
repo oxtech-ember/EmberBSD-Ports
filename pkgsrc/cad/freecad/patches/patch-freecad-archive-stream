@@ -1,0 +1,2127 @@
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -85,7 +85,6 @@
+ SetupKDTree()
+ SetupSanitizers()
+ SetupYamlCpp()
+-SetupZipIos()
+ SetupClipper2()
+
+ find_package(Qt6 REQUIRED COMPONENTS Core)
+--- cMake/FreeCAD_Helpers/InitializeFreeCADBuildOptions.cmake
++++ cMake/FreeCAD_Helpers/InitializeFreeCADBuildOptions.cmake
+@@ -5,7 +5,6 @@
+
+     option(BUILD_FORCE_DIRECTORY "The build directory must be different to the source directory." OFF)
+     option(BUILD_GUI "Build FreeCAD Gui. Otherwise you have only the command line and the Python import module." ON)
+-    option(FREECAD_USE_EXTERNAL_ZIPIOS "Use system installed zipios++ instead of the bundled." OFF)
+     option(FREECAD_USE_EXTERNAL_SMESH "Use system installed smesh instead of the bundled." OFF)
+     option(FREECAD_USE_EXTERNAL_KDL "Use system installed orocos-kdl instead of the bundled." OFF)
+     option(FREECAD_USE_EXTERNAL_ONDSELSOLVER "Use system installed OndselSolver instead of git submodule." OFF)
+--- src/App/ApplicationDirectories.cpp
++++ src/App/ApplicationDirectories.cpp
+@@ -34,6 +34,9 @@
+ #if defined(FC_OS_LINUX) || defined(FC_OS_MACOSX) || defined(FC_OS_BSD)
+ #include <pwd.h>
+ #endif
++#if defined(FC_OS_BSD)
++#include <sys/sysctl.h>
++#endif
+
+ #include <Base/FileInfo.h>
+ #include <Base/Exception.h>
+--- src/App/ApplicationPy.cpp
++++ src/App/ApplicationPy.cpp
+@@ -103,7 +103,7 @@
+         return nullptr;
+     }
+     catch (const std::exception& e) {
+-        // might be subclass from zipios
++        // might be a subclass from the archive reader
+         PyErr_Format(PyExc_IOError, "Invalid project file %s: %s", path, e.what());
+         return nullptr;
+     }
+@@ -158,7 +158,7 @@
+         return nullptr;
+     }
+     catch (const std::exception& e) {
+-        // might be subclass from zipios
++        // might be a subclass from the archive reader
+         PyErr_Format(PyExc_IOError, "Invalid project file %s: %s\n", EncodedName.c_str(), e.what());
+         return nullptr;
+     }
+--- src/App/Document.cpp
++++ src/App/Document.cpp
+@@ -38,6 +38,8 @@
+ #include <filesystem>
+ #include <format>
+ #include <optional>
++#include <zlib.h>
++#include <Base/ArchiveStream.h>
+
+ #include <boost/algorithm/string.hpp>
+ #include <boost/bimap.hpp>
+@@ -84,12 +86,7 @@
+ #include "Transactions.h"
+
+ #ifdef _MSC_VER
+-#include <zipios++/zipios-config.h>
+ #endif
+-#include <zipios++/zipfile.h>
+-#include <zipios++/zipinputstream.h>
+-#include <zipios++/zipoutputstream.h>
+-#include <zipios++/meta-iostreams.h>
+
+ 
+ FC_LOG_LEVEL_INIT("App", true, true, true)
+@@ -99,7 +96,6 @@
+ using Base::Writer;
+ using namespace App;
+ using namespace boost;
+-using namespace zipios;
+
+ #if FC_DEBUG
+ #define FC_LOGFEATUREUPDATE
+@@ -1016,7 +1012,7 @@
+         auto url = licenseItems.at(index).at(posnOfUrl);
+         licenseUrl = (paramGrp->GetASCII("prefLicenseUrl", url));
+     }
+-    ADD_PROPERTY_TYPE(License, (name), 0, Prop_None, "License string of the Item");
++    ADD_PROPERTY_TYPE(License, (name), 0, Prop_None, "License std::string of the Item");
+     ADD_PROPERTY_TYPE(LicenseURL,
+                       (licenseUrl.c_str()),
+                       0,
+@@ -1204,8 +1200,8 @@
+         reader.readElement("Features");
+         for (auto i = 0; i < reader.getAttribute<long>("Count"); i++) {
+             reader.readElement("Feature");
+-            string type = reader.getAttribute<const char*>("type");
+-            string name = reader.getAttribute<const char*>("name");
++            std::string type = reader.getAttribute<const char*>("type");
++            std::string name = reader.getAttribute<const char*>("name");
+             try {
+                 addObject(type.c_str(), name.c_str(), /*isNew=*/false);
+             }
+@@ -1219,7 +1215,7 @@
+         reader.readElement("FeatureData");
+         for (auto i = 0; i < reader.getAttribute<long>("Count"); i++) {
+             reader.readElement("Feature");
+-            string name = reader.getAttribute<const char*>("name");
++            std::string name = reader.getAttribute<const char*>("name");
+             DocumentObject* pObj = getObject(name.c_str());
+             if (pObj) {  // check if this feature has been registered
+                 pObj->setStatus(ObjectStatus::Restore, true);
+@@ -1356,7 +1352,7 @@
+         }
+     }
+
+-    Base::ZipWriter writer(out);
++    Base::ArchiveWriter writer(out);
+     writer.putNextEntry("Document.xml");
+     writer.Stream() << "<?xml version='1.0' encoding='utf-8'?>" << '\n';
+     writer.Stream() << R"(<Document SchemaVersion="4" ProgramVersion=")"
+@@ -2027,17 +2023,16 @@
+     }
+
+ 
+-    // open extra scope to close ZipWriter properly
++    // open extra scope to close ArchiveWriter properly
+     {
+         Base::FileInfo tmp(fn);
+         Base::ofstream file(tmp, std::ios::out | std::ios::binary);
+
+-        Base::ZipWriter writer(file);
++        Base::ArchiveWriter writer(file);
+         if (!file.is_open()) {
+             throw Base::FileException("Failed to open file", tmp);
+         }
+
+-        writer.setComment("FreeCAD Document");
+         writer.setLevel(compression);
+         writer.putNextEntry("Document.xml");
+
+@@ -2186,7 +2181,7 @@
+         throw Base::FileException("Invalid project file", filename);
+     }
+
+-    zipios::ZipInputStream zipstream(file);
++    Base::ArchiveInputStream zipstream(file);
+     Base::XMLReader reader(filename, zipstream);
+
+     if (!reader.isValid()) {
+@@ -2437,9 +2432,9 @@
+     return false;
+ }
+
+-vector<DocumentObject*> Document::getTouched() const
+-{
+-    vector<DocumentObject*> result;
++std::vector<DocumentObject*> Document::getTouched() const
++{
++    std::vector<DocumentObject*> result;
+
+     for (auto It : d->objectArray) {
+         if (It->isTouched()) {
+@@ -3427,7 +3422,7 @@
+ void Document::_addObject(DocumentObject* pcObject, const char* pObjectName, AddObjectOptions options, const char* viewType)
+ {
+     // get unique name
+-    string ObjectName;
++    std::string ObjectName;
+     if (!Base::Tools::isNullOrEmpty(pObjectName)) {
+         ObjectName = getUniqueObjectName(pObjectName);
+     }
+@@ -3438,7 +3433,7 @@
+     // insert in the name map
+     d->objectMap[ObjectName] = pcObject;
+     d->objectNameManager.addExactName(ObjectName);
+-    // cache the pointer to the name string in the Object (for performance of
++    // cache the pointer to the name std::string in the Object (for performance of
+     // DocumentObject::getNameInDocument())
+     pcObject->pcNameInDocument = &(d->objectMap.find(ObjectName)->first);
+     // Register the current Label even though it might be about to change
+--- src/App/MergeDocuments.cpp
++++ src/App/MergeDocuments.cpp
+@@ -23,9 +23,9 @@
+  ***************************************************************************/
+
+ #include <stack>
++#include <Base/ArchiveStream.h>
+
+ #include <QCoreApplication>
+-#include <zipios++/zipinputstream.h>
+
+ #include <App/Document.h>
+ #include <Base/Reader.h>
+@@ -102,7 +102,7 @@
+ std::vector<App::DocumentObject*> MergeDocuments::importObjects(std::istream& input)
+ {
+     this->nameMap.clear();
+-    this->stream = new zipios::ZipInputStream(input);
++    this->stream = new Base::ArchiveInputStream(input);
+     XMLMergeReader reader(this->nameMap, "<memory>", *stream);
+     reader.setVerbose(isVerbose());
+     std::vector<App::DocumentObject*> objs = appdoc->importObjects(reader);
+--- src/App/MergeDocuments.h
++++ src/App/MergeDocuments.h
+@@ -27,11 +27,7 @@
+
+ #include <Base/Persistence.h>
+ #include <fastsignals/signal.h>
+-
+-namespace zipios
+-{
+-class ZipInputStream;
+-}
++#include <Base/ArchiveStream.h>
+
+ namespace App
+ {
+@@ -67,7 +63,7 @@
+ private:
+     bool guiup {false};
+     bool verbose {true};
+-    zipios::ZipInputStream* stream {nullptr};
++    Base::ArchiveInputStream* stream {nullptr};
+     App::Document* appdoc {nullptr};
+     std::vector<App::DocumentObject*> objects;
+     std::map<std::string, std::string> nameMap;
+--- src/App/ProjectFile.cpp
++++ src/App/ProjectFile.cpp
+@@ -40,12 +40,8 @@
+ #include <xercesc/sax/ErrorHandler.hpp>
+ #include <xercesc/sax/SAXParseException.hpp>
+ #include <sstream>
+-
+-#include <zipios++/zipios-config.h>
+-#include <zipios++/zipfile.h>
+-#include <zipios++/zipinputstream.h>
+-#include <zipios++/zipoutputstream.h>
+-#include <zipios++/meta-iostreams.h>
++#include <Base/ArchiveStream.h>
++
+
+ #include "ProjectFile.h"
+ #include "DocumentObject.h"
+@@ -62,14 +58,14 @@
+ namespace
+ {
+
+-class ZipTools
++class ArchiveTools
+ {
+ public:
+-    static std::unique_ptr<zipios::ZipFile> open(const std::string& file)
+-    {
+-        std::unique_ptr<zipios::ZipFile> project;
++    static std::unique_ptr<Base::ArchiveFile> open(const std::string& file)
++    {
++        std::unique_ptr<Base::ArchiveFile> project;
+         try {
+-            project = std::make_unique<zipios::ZipFile>(file);
++            project = std::make_unique<Base::ArchiveFile>(file);
+             if (!project->isValid()) {
+                 project.reset();
+             }
+@@ -323,12 +319,12 @@
+         return true;  // already loaded
+     }
+
+-    auto project = ZipTools::open(stdFile);
++    auto project = ArchiveTools::open(stdFile);
+     if (!project) {
+         return false;
+     }
+
+-    std::unique_ptr<std::istream> str(project->getInputStream("Document.xml"));
++    std::unique_ptr<std::istream> str(project->open("Document.xml"));
+     if (str) {
+         std::unique_ptr<XercesDOMParser> parser(new XercesDOMParser);
+         parser->setValidationScheme(XercesDOMParser::Val_Auto);
+@@ -360,13 +356,13 @@
+
+ ProjectFile::Metadata ProjectFile::parseMetadata() const
+ {
+-    auto project = ZipTools::open(stdFile);
++    auto project = ArchiveTools::open(stdFile);
+     if (!project) {
+         return {};
+     }
+
+     ProjectFile::Metadata meta;
+-    std::unique_ptr<std::istream> str(project->getInputStream("Document.xml"));
++    std::unique_ptr<std::istream> str(project->open("Document.xml"));
+     if (str) {
+         static const std::array gLS = { chLatin_L, chLatin_S, chNull };
+
+@@ -476,7 +472,7 @@
+     Base::FileInfo fi(stdFile);
+     Base::ifstream file(fi, std::ios::in | std::ios::binary);
+
+-    zipios::ZipInputStream zipstream(file);
++    Base::ArchiveInputStream zipstream(file);
+     Base::XMLReader reader(stdFile.c_str(), zipstream);
+     reader.setVerbose(verbose);
+
+@@ -620,15 +616,15 @@
+
+ bool ProjectFile::containsFile(const std::string& name) const
+ {
+-    zipios::ZipFile project(stdFile);
+-    auto entry = project.getEntry(name);
++    Base::ArchiveFile project(stdFile);
++    auto entry = project.find(name);
+     return entry != nullptr;
+ }
+
+ uint32_t ProjectFile::sizeOfFile(const std::string& name) const
+ {
+-    zipios::ZipFile project(stdFile);
+-    auto entry = project.getEntry(name);
++    Base::ArchiveFile project(stdFile);
++    auto entry = project.find(name);
+     return entry == nullptr ? 0 : entry->getSize();
+ }
+
+@@ -689,8 +685,8 @@
+
+ std::string ProjectFile::extractInputFile(const std::string& name)
+ {
+-    zipios::ZipFile project(stdFile);
+-    std::unique_ptr<std::istream> str(project.getInputStream(name));
++    Base::ArchiveFile project(stdFile);
++    std::unique_ptr<std::istream> str(project.open(name));
+     if (str) {
+         // write it to a tmp. file as writing to the string stream
+         // might take too long
+@@ -721,8 +717,8 @@
+ // file)
+ void ProjectFile::readInputFileDirect(const std::string& name, std::ostream& str) const
+ {
+-    zipios::ZipFile project(stdFile);
+-    std::unique_ptr<std::istream> istr(project.getInputStream(name));
++    Base::ArchiveFile project(stdFile);
++    std::unique_ptr<std::istream> istr(project.open(name));
+     if (istr) {
+         *istr >> str.rdbuf();
+     }
+@@ -740,29 +736,27 @@
+
+     // standard compression
+     const int compressionLevel = 6;
+-    zipios::ZipOutputStream outZip(newZip);
+-    outZip.setComment("FreeCAD Document");
++    Base::ArchiveOutputStream outZip(newZip);
+     outZip.setLevel(compressionLevel);
+
+     // open the original zip file
+-    zipios::ZipFile project(stdFile);
+-    zipios::ConstEntries files = project.entries();
++    Base::ArchiveFile project(stdFile);
++    auto files = project.entries();
+     for (const auto& it : files) {
+-        std::string file = it->getFileName();
++        std::string file = it->getName();
+         outZip.putNextEntry(file);
+         if (file == name) {
+             inp >> outZip.rdbuf();
+         }
+         else {
+-            std::unique_ptr<std::istream> str(project.getInputStream(file));
++            std::unique_ptr<std::istream> str(project.open(file));
+             if (str) {
+                 *str >> outZip.rdbuf();
+             }
+         }
+     }
+
+-    project.close();
+-    outZip.close();
++    outZip.finish();
+     newZip.close();
+
+     return fn;
+@@ -780,15 +774,14 @@
+
+     // standard compression
+     const int compressionLevel = 6;
+-    zipios::ZipOutputStream outZip(newZip);
+-    outZip.setComment("FreeCAD Document");
++    Base::ArchiveOutputStream outZip(newZip);
+     outZip.setLevel(compressionLevel);
+
+     // open the original zip file
+-    zipios::ZipFile project(stdFile);
+-    zipios::ConstEntries files = project.entries();
++    Base::ArchiveFile project(stdFile);
++    auto files = project.entries();
+     for (const auto& it : files) {
+-        std::string file = it->getFileName();
++        std::string file = it->getName();
+         outZip.putNextEntry(file);
+
+         auto jt = inp.find(file);
+@@ -796,15 +789,14 @@
+             *jt->second >> outZip.rdbuf();
+         }
+         else {
+-            std::unique_ptr<std::istream> str(project.getInputStream(file));
++            std::unique_ptr<std::istream> str(project.open(file));
+             if (str) {
+                 *str >> outZip.rdbuf();
+             }
+         }
+     }
+
+-    project.close();
+-    outZip.close();
++    outZip.finish();
+     newZip.close();
+
+     return fn;
+@@ -824,15 +816,14 @@
+     {
+         // standard compression
+         const int compressionLevel = 6;
+-        Base::ZipWriter writer(newZip);
+-        writer.setComment("FreeCAD Document");
++        Base::ArchiveWriter writer(newZip);
+         writer.setLevel(compressionLevel);
+
+         // open the original zip file
+-        zipios::ZipFile project(stdFile);
+-        zipios::ConstEntries files = project.entries();
++        Base::ArchiveFile project(stdFile);
++        auto files = project.entries();
+         for (const auto& it : files) {
+-            std::string file = it->getFileName();
++            std::string file = it->getName();
+             writer.putNextEntry(file.c_str());
+
+             auto jt = props.find(file);
+@@ -840,13 +831,13 @@
+                 jt->second->SaveDocFile(writer);
+             }
+             else {
+-                std::unique_ptr<std::istream> str(project.getInputStream(file));
++                std::unique_ptr<std::istream> str(project.open(file));
+                 if (str) {
+                     *str >> writer.Stream().rdbuf();
+                 }
+             }
+         }
+-        project.close();
++        writer.finish();
+     }
+
+     return fn;
+--- src/App/ProjectFile.h
++++ src/App/ProjectFile.h
+@@ -24,7 +24,7 @@
+ #pragma once
+
+ #include <Base/Type.h>
+-#include <zipios++/zipfile.h>
++#include <Base/ArchiveStream.h>
+ #include <sstream>
+ #include <list>
+ #include <map>
+--- src/App/RecoverySnapshot.cpp
++++ src/App/RecoverySnapshot.cpp
+@@ -131,12 +131,11 @@
+         throw Base::FileException("Failed to open auto-recovery archive", fileInfo);
+     }
+
+-    Base::ZipWriter writer(file);
++    Base::ArchiveWriter writer(file);
+     if (saveBinaryBrep) {
+         writer.setMode("BinaryBrep");
+     }
+
+-    writer.setComment("AutoRecovery file");
+     writer.setLevel(1);  // Prefer lower latency over compression ratio for autosave.
+     writeRecoverySnapshotContents(doc, writer);
+ }
+--- src/Base/CMakeLists.txt
++++ src/Base/CMakeLists.txt
+@@ -1,6 +1,11 @@
+ # SPDX-License-Identifier: LGPL-2.1-or-later
+
+ add_library(FreeCADBase SHARED)
++if(CMAKE_CROSSCOMPILING AND CMAKE_SYSROOT)
++    set(LibArchive_INCLUDE_DIR "${CMAKE_SYSROOT}/usr/include")
++    set(LibArchive_LIBRARY "${CMAKE_SYSROOT}/usr/lib/libarchive.so")
++endif()
++find_package(LibArchive REQUIRED)
+ add_dependencies(FreeCADBase fc_version)
+
+ check_cxx_source_compiles(
+@@ -26,7 +31,6 @@
+     add_definitions(-DFCBase)
+     add_definitions(-DPYCXX_DLL)
+     add_definitions(-DBOOST_DYN_LINK)
+-    add_definitions(-DZIPIOS_UTF8)
+ endif(WIN32)
+
+ if(BUILD_TRACY_FRAME_PROFILER)
+@@ -55,7 +59,6 @@
+     ${Python3_INCLUDE_DIRS}
+     ${XercesC_INCLUDE_DIRS}
+     ${ZLIB_INCLUDE_DIR}
+-    ${ZIPIOS_INCLUDES}
+     ${ICU_INCLUDE_DIRS}
+ )
+
+@@ -225,6 +228,7 @@
+ )
+
+ SET(FreeCADBase_CPP_SRCS
++    Archive.cpp
+     Axis.cpp
+     AxisPyImp.cpp
+     Base64.cpp
+@@ -296,7 +300,6 @@
+     Writer.cpp
+     XMLTools.cpp
+     XMLParser.cpp
+-    ZipHeader.cpp
+ )
+
+ SET(SWIG_HEADERS
+@@ -304,6 +307,7 @@
+ )
+
+ SET(FreeCADBase_HPP_SRCS
++    ArchiveStream.h
+     Axis.h
+     Base64.h
+     Base64Filter.h
+@@ -370,7 +374,6 @@
+     Writer.h
+     XMLTools.h
+     XMLParser.h
+-    ZipHeader.h
+ )
+
+ SET (FreeCADBase_CrashReporter_SRCS
+@@ -410,12 +413,7 @@
+
+ ENDIF(MSVC)
+
+-if(FREECAD_USE_EXTERNAL_ZIPIOS)
+-    list(APPEND FreeCADBase_LIBS ${ZIPIOS_LIBRARY})
+-else()
+-    list(APPEND FreeCADBase_SRCS ${zipios_SRCS})
+-    SOURCE_GROUP("zipios" FILES ${zipios_SRCS})
+-endif()
++list(APPEND FreeCADBase_LIBS LibArchive::LibArchive)
+
+ if(FREECAD_USE_PCH)
+     target_precompile_headers(FreeCADBase PRIVATE
+--- src/Base/Converter.h
++++ src/Base/Converter.h
+@@ -98,26 +98,18 @@
+ template<class Vec, typename float_type>
+ Vec make_vec(const std::tuple<float_type, float_type, float_type>&& ft)
+ {
+-    using traits_type = vec_traits<Vec>;
+-    using float_traits_type = typename traits_type::float_type;
+-    return Vec(
+-        float_traits_type(std::get<0>(ft)),
+-        float_traits_type(std::get<1>(ft)),
+-        float_traits_type(std::get<2>(ft))
+-    );
++    return Vec(std::get<0>(ft), std::get<1>(ft), std::get<2>(ft));
+ }
+
+ // type with four floats
+ template<class Vec, typename float_type>
+ Vec make_vec(const std::tuple<float_type, float_type, float_type, float_type>&& ft)
+ {
+-    using traits_type = vec_traits<Vec>;
+-    using float_traits_type = typename traits_type::float_type;
+     return Vec(
+-        float_traits_type(std::get<0>(ft)),
+-        float_traits_type(std::get<1>(ft)),
+-        float_traits_type(std::get<2>(ft)),
+-        float_traits_type(std::get<3>(ft))
++        std::get<0>(ft),
++        std::get<1>(ft),
++        std::get<2>(ft),
++        std::get<3>(ft)
+     );
+ }
+
+--- src/Base/Persistence.cpp
++++ src/Base/Persistence.cpp
+@@ -29,7 +29,6 @@
+ #include <locale>
+ #include <ranges>
+
+-#include <zipios++/zipinputstream.h>
+
+ #include <unicode/utf8.h>
+
+@@ -199,10 +198,10 @@
+ void Persistence::dumpToStream(std::ostream& stream, int compression)
+ {
+     // we need to close the zipstream to get a good result, the only way to do this is to delete the
+-    // ZipWriter. Hence the scope...
++    // ArchiveWriter. Hence the scope...
+     {
+         // create the writer
+-        Base::ZipWriter writer(stream);
++        Base::ArchiveWriter writer(stream);
+         writer.setLevel(compression);
+         writer.putNextEntry("Persistence.xml");
+         writer.setMode("BinaryBrep");
+@@ -218,7 +217,7 @@
+
+ void Persistence::restoreFromStream(std::istream& stream)
+ {
+-    zipios::ZipInputStream zipstream(stream);
++    Base::ArchiveInputStream zipstream(stream);
+     Base::XMLReader reader("", zipstream);
+
+     if (!reader.isValid()) {
+--- src/Base/Reader.cpp
++++ src/Base/Reader.cpp
+@@ -43,10 +43,6 @@
+ #include "Stream.h"
+ #include "XMLTools.h"
+
+-#ifdef _MSC_VER
+-# include <zipios++/zipios-config.h>
+-#endif
+-#include <zipios++/zipinputstream.h>
+ #include <boost/iostreams/filtering_stream.hpp>
+
+ using namespace std;
+@@ -439,7 +435,7 @@
+     to.close();
+ }
+
+-void Base::XMLReader::readFiles(zipios::ZipInputStream& zipstream) const
++void Base::XMLReader::readFiles(ArchiveInputStream& zipstream) const
+ {
+     // It's possible that not all objects inside the document could be created, e.g. if a module
+     // is missing that would know these object types. So, there may be data files inside the zip
+@@ -449,7 +445,7 @@
+     // up. In this case the associated GUI document asks for its file which is not part of the ZIP
+     // file, then.
+     // In either case it's guaranteed that the order of the files is kept.
+-    zipios::ConstEntryPointer entry;
++    const ArchiveEntry* entry;
+     try {
+         entry = zipstream.getNextEntry();
+     }
+@@ -460,7 +456,7 @@
+     }
+     std::vector<FileEntry>::const_iterator it = FileList.begin();
+     Base::SequencerLauncher seq("Importing project files...", FileList.size());
+-    while (entry->isValid() && it != FileList.end()) {
++    while (entry && entry->isValid() && it != FileList.end()) {
+         std::vector<FileEntry>::const_iterator jt = it;
+         // Check if the current entry is registered, otherwise check the next registered files as
+         // soon as both file names match
+--- src/Base/Reader.h
++++ src/Base/Reader.h
+@@ -37,12 +37,8 @@
+ #include <boost/iostreams/categories.hpp>
+
+ #include "FileInfo.h"
+-
+-
+-namespace zipios
+-{
+-class ZipInputStream;
+-}
++#include "ArchiveStream.h"
++
+
+ namespace XERCES_CPP_NAMESPACE
+ {
+@@ -277,7 +273,7 @@
+     /// add a read request of a persistent object
+     const char* addFile(const char* Name, Base::Persistence* Object);
+     /// process the requested file writes
+-    void readFiles(zipios::ZipInputStream& zipstream) const;
++    void readFiles(ArchiveInputStream& archive) const;
+     /// Returns whether reader has any registered filenames
+     bool hasFilenames() const;
+     /// returns true if reading the file \a filename has failed
+--- src/Base/Tools.cpp
++++ src/Base/Tools.cpp
+@@ -317,17 +317,3 @@
+
+     return subNames;
+ }
+-
+-// ------------------------------------------------------------------------------------------------
+-
+-void Base::ZipTools::rewrite(const std::string& source, const std::string& target)
+-{
+-    Base::PyGILStateLocker lock;
+-    PyObject* module = PyImport_ImportModule("freecad.utils_zip");
+-    if (!module) {
+-        throw Py::Exception();
+-    }
+-
+-    Py::Module commands(module, true);
+-    commands.callMemberFunction("rewrite", Py::TupleN(Py::String(source), Py::String(target)));
+-}
+--- src/Base/Tools.h
++++ src/Base/Tools.h
+@@ -439,11 +439,6 @@
+
+ }  // namespace Tools
+
+-namespace ZipTools
+-{
+-BaseExport void rewrite(const std::string& source, const std::string& target);
+-}
+-
+
+ /**
+  * Helper struct to define inline overloads for the visitor pattern in std::visit.
+--- src/Base/Writer.cpp
++++ src/Base/Writer.cpp
+@@ -42,7 +42,6 @@
+ #include "Tools.h"
+
+ #include <boost/iostreams/filtering_stream.hpp>
+-#include <zipios++/zipinputstream.h>
+
+ using namespace Base;
+
+@@ -341,32 +340,32 @@
+
+ // ----------------------------------------------------------------------------
+
+-ZipWriter::ZipWriter(const char* FileName)
+-    : ZipStream(FileName)
+-{
+-    ZipStream.imbue(std::locale::classic());
+-    ZipStream.precision(std::numeric_limits<double>::digits10 + 1);
+-    ZipStream.setf(std::ios::fixed, std::ios::floatfield);
+-}
+-
+-ZipWriter::ZipWriter(std::ostream& os)
+-    : ZipStream(os)
+-{
+-    ZipStream.imbue(std::locale::classic());
+-    ZipStream.precision(std::numeric_limits<double>::digits10 + 1);
+-    ZipStream.setf(std::ios::fixed, std::ios::floatfield);
+-}
+-
+-void ZipWriter::putNextEntry(const char* file, const char* obj)
++ArchiveWriter::ArchiveWriter(const char* FileName)
++    : ArchiveStream(FileName)
++{
++    ArchiveStream.imbue(std::locale::classic());
++    ArchiveStream.precision(std::numeric_limits<double>::digits10 + 1);
++    ArchiveStream.setf(std::ios::fixed, std::ios::floatfield);
++}
++
++ArchiveWriter::ArchiveWriter(std::ostream& os)
++    : ArchiveStream(os)
++{
++    ArchiveStream.imbue(std::locale::classic());
++    ArchiveStream.precision(std::numeric_limits<double>::digits10 + 1);
++    ArchiveStream.setf(std::ios::fixed, std::ios::floatfield);
++}
++
++void ArchiveWriter::putNextEntry(const char* file, const char* obj)
+ {
+     Writer::putNextEntry(file, obj);
+
+-    ZipStream.putNextEntry(file);
++    ArchiveStream.putNextEntry(file);
+
+     Writer::checkErrNo();
+ }
+
+-void ZipWriter::writeFiles()
++void ArchiveWriter::writeFiles()
+ {
+     // use a while loop because it is possible that while
+     // processing the files new ones can be added
+@@ -379,11 +378,12 @@
+         entry.Object->SaveDocFile(*this);
+         index++;
+     }
+-}
+-
+-ZipWriter::~ZipWriter()
+-{
+-    ZipStream.close();
++    finish();
++}
++
++ArchiveWriter::~ArchiveWriter()
++{
++    try { ArchiveStream.finish(); } catch (...) {}
+ }
+
+ // ----------------------------------------------------------------------------
+--- src/Base/Writer.h
++++ src/Base/Writer.h
+@@ -28,10 +28,11 @@
+ #include <set>
+ #include <string>
+ #include <sstream>
++#include <fstream>
+ #include <vector>
+ #include <memory>
+
+-#include <zipios++/zipoutputstream.h>
++#include "ArchiveStream.h"
+
+ #include <Base/UniqueNameManager.h>
+
+@@ -209,48 +210,48 @@
+ };
+
+ 
+-/** The ZipWriter class
++/** The ArchiveWriter class
+  * This is an important helper class implementation for the store and retrieval system
+  * of persistent objects in FreeCAD.
+  * \see Base::Persistence
+  * \author Juergen Riegel
+  */
+-class BaseExport ZipWriter: public Writer
+-{
+-public:
+-    explicit ZipWriter(const char* FileName);
+-    explicit ZipWriter(std::ostream&);
+-    ~ZipWriter() override;
++class BaseExport ArchiveWriter: public Writer
++{
++public:
++    explicit ArchiveWriter(const char* FileName);
++    explicit ArchiveWriter(std::ostream&);
++    ~ArchiveWriter() override;
+
+     void writeFiles() override;
+
+     std::ostream& Stream() override
+     {
+-        return ZipStream;
++        return ArchiveStream;
+     }
+
+     const std::ostream& Stream() const override
+     {
+-        return ZipStream;
+-    }
+-
+-    void setComment(const char* str)
+-    {
+-        ZipStream.setComment(str);
+-    }
++        return ArchiveStream;
++    }
++
+     void setLevel(int level)
+     {
+-        ZipStream.setLevel(level);
++        ArchiveStream.setLevel(level);
++    }
++    void finish()
++    {
++        ArchiveStream.finish();
+     }
+     void putNextEntry(const char* filename, const char* objName = nullptr) override;
+
+-    ZipWriter(const ZipWriter&) = delete;
+-    ZipWriter(ZipWriter&&) = delete;
+-    ZipWriter& operator=(const ZipWriter&) = delete;
+-    ZipWriter& operator=(ZipWriter&&) = delete;
++    ArchiveWriter(const ArchiveWriter&) = delete;
++    ArchiveWriter(ArchiveWriter&&) = delete;
++    ArchiveWriter& operator=(const ArchiveWriter&) = delete;
++    ArchiveWriter& operator=(ArchiveWriter&&) = delete;
+
+ private:
+-    zipios::ZipOutputStream ZipStream;
++    ArchiveOutputStream ArchiveStream;
+ };
+
+ /** The StringWriter class
+--- src/Base/ZipHeader.cpp
++++ /dev/null
+@@ -1,196 +0,0 @@
+-// SPDX-License-Identifier: LGPL-2.1-or-later
+-
+-/***************************************************************************
+- *   Copyright (c) 2022 Werner Mayer <wmayer[at]users.sourceforge.net>     *
+- *                                                                         *
+- *   This file is part of the FreeCAD CAx development system.              *
+- *                                                                         *
+- *   This library is free software; you can redistribute it and/or         *
+- *   modify it under the terms of the GNU Library General Public           *
+- *   License as published by the Free Software Foundation; either          *
+- *   version 2 of the License, or (at your option) any later version.      *
+- *                                                                         *
+- *   This library  is distributed in the hope that it will be useful,      *
+- *   but WITHOUT ANY WARRANTY; without even the implied warranty of        *
+- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the         *
+- *   GNU Library General Public License for more details.                  *
+- *                                                                         *
+- *   You should have received a copy of the GNU Library General Public     *
+- *   License along with this library; see the file COPYING.LIB. If not,    *
+- *   write to the Free Software Foundation, Inc., 59 Temple Place,         *
+- *   Suite 330, Boston, MA  02111-1307, USA                                *
+- *                                                                         *
+- ***************************************************************************/
+-
+-
+-#include "ZipHeader.h"
+-#include <zipios++/backbuffer.h>
+-#include <zipios++/zipinputstream.h>
+-
+-using zipios::ConstEntryPointer;
+-using zipios::FileCollection;
+-using zipios::ZipHeader;
+-
+-
+-ZipHeader::ZipHeader(std::istream& inp, int s_off, int e_off)
+-    : _input(inp)
+-    , _vs(s_off, e_off)
+-{
+-    init(_input);
+-}
+-
+-/** Create a copy of this instance. */
+-FileCollection* ZipHeader::clone() const
+-{
+-    return new ZipHeader(*this);
+-}
+-
+-void ZipHeader::close()
+-{
+-    _valid = false;
+-}
+-
+-std::istream* ZipHeader::getInputStream(const ConstEntryPointer& entry)
+-{
+-    if (!_valid) {
+-        throw zipios::InvalidStateException("Attempt to use an invalid FileCollection");
+-    }
+-    return getInputStream(entry->getName());
+-}
+-
+-std::istream* ZipHeader::getInputStream(const std::string& entry_name, MatchPath matchpath)
+-{
+-    if (!_valid) {
+-        throw zipios::InvalidStateException("Attempt to use an invalid ZipHeader");
+-    }
+-
+-    zipios::ConstEntryPointer ent = getEntry(entry_name, matchpath);
+-
+-    if (!ent) {
+-        return nullptr;
+-    }
+-
+-    return new zipios::ZipInputStream(
+-        _input,
+-        static_cast<const zipios::ZipCDirEntry*>(ent.get())->getLocalHeaderOffset() + _vs.startOffset()
+-    );
+-}
+-
+-bool ZipHeader::init(std::istream& _zipfile)
+-{
+-    // Check stream error state
+-    if (!_zipfile) {
+-        setError("Error reading from file");
+-        return false;
+-    }
+-
+-    _valid = readCentralDirectory(_zipfile);
+-    return _valid;
+-}
+-
+-bool ZipHeader::readCentralDirectory(std::istream& _zipfile)
+-{
+-    // Find and read eocd.
+-    if (!readEndOfCentralDirectory(_zipfile)) {
+-        throw zipios::FCollException("Unable to find zip structure: End-of-central-directory");
+-    }
+-
+-    // Position read pointer to start of first entry in central dir.
+-    _vs.vseekg(_zipfile, _eocd.offset(), std::ios::beg);
+-
+-    int entry_num = 0;
+-    // Giving the default argument in the next line to keep Visual C++ quiet
+-    _entries.resize(_eocd.totalCount(), nullptr);
+-    while ((entry_num < _eocd.totalCount())) {
+-        zipios::ZipCDirEntry* ent = new zipios::ZipCDirEntry;
+-        _entries[entry_num] = ent;
+-        _zipfile >> *ent;
+-        if (!_zipfile) {
+-            if (_zipfile.bad()) {
+-                throw zipios::IOException(
+-                    "Error reading zip file while reading zip file central directory"
+-                );
+-            }
+-            if (_zipfile.fail()) {
+-                throw zipios::FCollException(
+-                    "Zip file consistency problem. Failure while reading "
+-                    "zip file central directory"
+-                );
+-            }
+-            if (_zipfile.eof()) {
+-                throw zipios::IOException(
+-                    "Premature end of file while reading zip file central directory"
+-                );
+-            }
+-        }
+-        ++entry_num;
+-    }
+-
+-    // Consistency check. eocd should start here
+-
+-    int pos = _vs.vtellg(_zipfile);
+-    _vs.vseekg(_zipfile, 0, std::ios::end);
+-    int remaining = static_cast<int>(_vs.vtellg(_zipfile)) - pos;
+-    if (remaining != _eocd.eocdOffSetFromEnd()) {
+-        throw zipios::FCollException(
+-            "Zip file consistency problem. Zip file data fields are "
+-            "inconsistent with zip file layout"
+-        );
+-    }
+-
+-    // Consistency check 2, are local headers consistent with
+-    // cd headers
+-    if (!confirmLocalHeaders(_zipfile)) {
+-        throw zipios::FCollException(
+-            "Zip file consistency problem. Zip file data fields are "
+-            "inconsistent with zip file layout"
+-        );
+-    }
+-
+-    return true;
+-}
+-
+-bool ZipHeader::readEndOfCentralDirectory(std::istream& _zipfile)
+-{
+-    zipios::BackBuffer bb(_zipfile, _vs);
+-    int read_p = -1;
+-    bool found = false;
+-    while (!found) {
+-        if (read_p < 0) {
+-            if (!bb.readChunk(read_p)) {
+-                found = false;
+-                break;
+-            }
+-        }
+-        if (_eocd.read(bb, read_p)) {
+-            found = true;
+-            break;
+-        }
+-        --read_p;
+-    }
+-
+-    return found;
+-}
+-
+-bool ZipHeader::confirmLocalHeaders(std::istream& _zipfile)
+-{
+-    zipios::Entries::const_iterator it;
+-    zipios::ZipCDirEntry* ent {};
+-    int inconsistencies = 0;
+-    zipios::ZipLocalEntry zlh;
+-    for (it = _entries.begin(); it != _entries.end(); ++it) {
+-        ent = static_cast<zipios::ZipCDirEntry*>((*it).get());
+-        _vs.vseekg(_zipfile, ent->getLocalHeaderOffset(), std::ios::beg);
+-        _zipfile >> zlh;
+-        if (!_zipfile || zlh != *ent) {
+-            inconsistencies++;
+-            _zipfile.clear();
+-        }
+-    }
+-    return !inconsistencies;
+-}
+-
+-void ZipHeader::setError(std::string /*error_str*/)
+-{
+-    _valid = false;
+-}
+--- src/Base/ZipHeader.h
++++ /dev/null
+@@ -1,79 +0,0 @@
+-// SPDX-License-Identifier: LGPL-2.1-or-later
+-
+-/***************************************************************************
+- *   Copyright (c) 2022 Werner Mayer <wmayer[at]users.sourceforge.net>     *
+- *                                                                         *
+- *   This file is part of the FreeCAD CAx development system.              *
+- *                                                                         *
+- *   This library is free software; you can redistribute it and/or         *
+- *   modify it under the terms of the GNU Library General Public           *
+- *   License as published by the Free Software Foundation; either          *
+- *   version 2 of the License, or (at your option) any later version.      *
+- *                                                                         *
+- *   This library  is distributed in the hope that it will be useful,      *
+- *   but WITHOUT ANY WARRANTY; without even the implied warranty of        *
+- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the         *
+- *   GNU Library General Public License for more details.                  *
+- *                                                                         *
+- *   You should have received a copy of the GNU Library General Public     *
+- *   License along with this library; see the file COPYING.LIB. If not,    *
+- *   write to the Free Software Foundation, Inc., 59 Temple Place,         *
+- *   Suite 330, Boston, MA  02111-1307, USA                                *
+- *                                                                         *
+- ***************************************************************************/
+-
+-
+-#pragma once
+-
+-#include <FCGlobal.h>
+-#include <zipios++/ziphead.h>
+-#include <zipios++/virtualseeker.h>
+-#include <zipios++/fcoll.h>
+-
+-namespace zipios
+-{
+-
+-/** ZipHeader is a FileCollection, where the files are stored in a .zip file.
+- * The class is similar to zipios' ZipFile class with the difference that instead of
+- * a file a std::istream can be passed.
+- */
+-class BaseExport ZipHeader: public FileCollection
+-{
+-public:
+-    /** Opens the zip file name. If the zip "file" is
+-        embedded in a file that contains other data, e.g. a binary
+-        program, the offset of the zip file start and end must be
+-        specified.
+-        @param inp The input stream of the zip file to open.
+-        @param s_off Offset relative to the start of the file, that
+-        indicates the beginning of the zip file.
+-        @param e_off Offset relative to the end of the file, that
+-        indicates the end of the zip file. The offset is a positive number,
+-        even though the offset is towards the beginning of the file.
+-        @throw FColException Thrown if the specified file name is not a valid zip
+-        archive.
+-        @throw IOException Thrown if an I/O problem is encountered, while the directory
+-        of the specified zip archive is being read. */
+-    explicit ZipHeader(std::istream& inp, int s_off = 0, int e_off = 0);
+-
+-    /** Create a copy of this instance. */
+-    FileCollection* clone() const override;
+-
+-    void close() override;
+-
+-    std::istream* getInputStream(const ConstEntryPointer& entry) override;
+-    std::istream* getInputStream(const string& entry_name, MatchPath matchpath = MATCH) override;
+-
+-private:
+-    std::istream& _input;
+-    VirtualSeeker _vs;
+-    EndOfCentralDirectory _eocd;
+-
+-    bool init(std::istream& _zipfile);
+-    bool readCentralDirectory(std::istream& _zipfile);
+-    bool readEndOfCentralDirectory(std::istream& _zipfile);
+-    bool confirmLocalHeaders(std::istream& _zipfile);
+-    void setError(std::string error_str);
+-};
+-
+-}  // namespace zipios
+--- src/Doc/CMakeLists.txt
++++ src/Doc/CMakeLists.txt
+@@ -38,7 +38,6 @@
+     # (files containing macros definitions must be parsed before the files using them)
+     SET(DOXYGEN_SOURCE_DIR ${COIN3D_INCLUDE_DIRS}/Inventor/fields/SoSubField.h
+                            ${CMAKE_SOURCE_DIR}/src/3rdParty/PyCXX/CXX
+-                           ${CMAKE_SOURCE_DIR}/src/3rdParty/zipios++
+                            ${CMAKE_SOURCE_DIR}/src/3rdParty
+                            ${CMAKE_SOURCE_DIR}/src/Build
+                            ${CMAKE_SOURCE_DIR}/src/Base
+--- src/Doc/ThirdPartyLibraries.html.cmake
++++ src/Doc/ThirdPartyLibraries.html.cmake
+@@ -97,8 +97,7 @@
+       </tr>
+
+       <tr>
+-         <th align = 'left' > <a href = 'https://zipios.sourceforge.net' > Zipios++ </a> </th>
+-         <td> <code> ${VTK_VERSION} </code> </td>
++         <th colspan = '2' ></th>
+          <th colspan = '5' ></th>
+          <th align = 'left' > <a href = 'https://zlib.net' > zlib </a> </th>
+          <td> <code> ${ZLIB_VERSION_STRING} </code> </td>
+--- src/Ext/freecad/CMakeLists.txt
++++ src/Ext/freecad/CMakeLists.txt
+@@ -30,7 +30,6 @@
+     sketcher.py
+     UiTools.py
+     utils.py
+-    utils_zip.py
+ )
+
+ foreach (it ${EXT_FILES})
+--- src/Ext/freecad/utils_zip.py
++++ /dev/null
+@@ -1,20 +0,0 @@
+-# SPDX-License-Identifier: LGPL-2.1-or-later
+-
+-# (c) 2024 Werner Mayer LGPL
+-
+-__author__ = "Werner Mayer"
+-__url__ = "https://www.freecad.org"
+-__doc__ = "Helper module to convert zip files"
+-
+-
+-import zipfile
+-
+-def rewrite(source: str, target: str):
+-    source_zip = zipfile.ZipFile(source, "r")
+-    target_zip = zipfile.ZipFile(target, "w")
+-
+-    for name in source_zip.namelist():
+-        target_zip.writestr(name, source_zip.open(name).read())
+-
+-    source_zip.close()
+-    target_zip.close()
+--- src/Gui/Dialogs/DlgThemeEditor.cpp
++++ src/Gui/Dialogs/DlgThemeEditor.cpp
+@@ -28,7 +28,7 @@
+ #include "ui_DlgThemeEditor.h"
+ #include "BitmapFactory.h"
+
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+ #include <Base/ServiceProvider.h>
+ #include <Base/Tools.h>
+
+--- src/Gui/DocumentRecovery.cpp
++++ src/Gui/DocumentRecovery.cpp
+@@ -45,6 +45,7 @@
+ #include <QVector>
+ #include <memory>
+ #include <sstream>
++#include <Base/ArchiveStream.h>
+
+ #include <FCConfig.h>
+
+@@ -488,11 +489,11 @@
+ bool zipDataIsValid(const QString& fcstdFile)
+ {
+     try {
+-        zipios::ZipFile zf(fcstdFile.toStdString());
++        Base::ArchiveFile zf(fcstdFile.toStdString());
+         auto entries = zf.entries();
+         int n = 0;
+         for (auto it = entries.begin(); it != entries.end(); ++it) {
+-            std::unique_ptr<std::istream> s(zf.getInputStream(*it));
++            std::unique_ptr<std::istream> s(zf.open(*it));
+             if (!s || !(*s)) {
+                 return false;
+             }
+@@ -508,7 +509,7 @@
+     }
+ }
+
+-static zipios::ConstEntryPointer findEntry(zipios::ZipFile& zf, const std::string& name)
++static std::shared_ptr<const Base::ArchiveFile::Entry> findEntry(Base::ArchiveFile& zf, const std::string& name)
+ {
+     auto entries = zf.entries();
+     for (auto it = entries.begin(); it != entries.end(); ++it) {
+@@ -522,13 +523,13 @@
+ bool xmlFilesAreValid(const QString& fcstdFile)
+ {
+     try {
+-        zipios::ZipFile zf(fcstdFile.toStdString());
++        Base::ArchiveFile zf(fcstdFile.toStdString());
+         auto doc = findEntry(zf, "Document.xml");
+         if (!doc) {
+             return false;
+         }
+         {
+-            std::unique_ptr<std::istream> s(zf.getInputStream(doc));
++            std::unique_ptr<std::istream> s(zf.open(doc));
+             QByteArray bytes;
+             bytes.resize(0);
+             std::string tmp((std::istreambuf_iterator<char>(*s)), std::istreambuf_iterator<char>());
+@@ -543,7 +544,7 @@
+
+         // GuiDocument.xml is optional, but if it's present it must be well-formed
+         if (auto gui = findEntry(zf, "GuiDocument.xml")) {
+-            std::unique_ptr<std::istream> s(zf.getInputStream(gui));
++            std::unique_ptr<std::istream> s(zf.open(gui));
+             std::string tmp((std::istreambuf_iterator<char>(*s)), std::istreambuf_iterator<char>());
+             QXmlStreamReader xr(QByteArray(tmp.data(), int(tmp.size())));
+             while (!xr.atEnd()) {
+--- src/Gui/MergeDocuments.cpp
++++ src/Gui/MergeDocuments.cpp
+@@ -22,9 +22,9 @@
+
+ 
+ #include <stack>
++#include <Base/ArchiveStream.h>
+
+ 
+-#include <zipios++/zipinputstream.h>
+
+ #include <App/Document.h>
+ #include <App/DocumentObject.h>
+@@ -106,7 +106,7 @@
+ std::vector<App::DocumentObject*> MergeDocuments::importObjects(std::istream& input)
+ {
+     this->nameMap.clear();
+-    this->stream = new zipios::ZipInputStream(input);
++    this->stream = new Base::ArchiveInputStream(input);
+     XMLMergeReader reader(this->nameMap, "<memory>", *stream);
+     std::vector<App::DocumentObject*> objs = appdoc->importObjects(reader);
+
+--- src/Gui/MergeDocuments.h
++++ src/Gui/MergeDocuments.h
+@@ -27,11 +27,8 @@
+ #include <map>
+ #include <vector>
+ #include <fastsignals/signal.h>
++#include <Base/ArchiveStream.h>
+
+-namespace zipios
+-{
+-class ZipInputStream;
+-}
+ namespace App
+ {
+ class Document;
+@@ -56,7 +53,7 @@
+     void RestoreDocFile(Base::Reader& r) override;
+
+ private:
+-    zipios::ZipInputStream* stream {nullptr};
++    Base::ArchiveInputStream* stream {nullptr};
+     App::Document* appdoc;
+     Gui::Document* document;
+     std::vector<App::DocumentObject*> objects;
+--- src/Gui/Selection/BoxSelection.cpp
++++ src/Gui/Selection/BoxSelection.cpp
+@@ -37,7 +37,7 @@
+
+ #include "Application.h"
+ #include "Selection.h"
+-#include "Utilities.h"
++#include <Gui/Utilities.h>
+ #include "View3DInventorViewer.h"
+ #include "ViewProviderDocumentObject.h"
+
+--- src/Gui/SoFCDB.cpp
++++ src/Gui/SoFCDB.cpp
+@@ -41,11 +41,11 @@
+ #include <sstream>
+
+ 
++#include <Base/ArchiveStream.h>
+ #include <Base/FileInfo.h>
+ #include <Base/Persistence.h>
+ #include <Base/Stream.h>
+ #include <Base/Tools.h>
+-#include <zipios++/gzipoutputstream.h>
+
+ #include "SoFCDB.h"
+ #include "Camera.h"
+@@ -391,11 +391,11 @@
+         // Strange is that reading GZIPped VRML files works.
+         // So, we do the compression on our own.
+         Base::ofstream str(fi, std::ios::out | std::ios::binary);
+-        zipios::GZIPOutputStream gzip(str);
++        Base::GzipOutputStream gzip(str);
+
+         if (gzip) {
+             gzip << buffer;
+-            gzip.close();
++            gzip.finish();
+             return true;
+         }
+     }
+@@ -420,11 +420,11 @@
+     Base::FileInfo fi(filename);
+     if (binary) {
+         Base::ofstream str(fi, std::ios::out | std::ios::binary);
+-        zipios::GZIPOutputStream gzip(str);
++        Base::GzipOutputStream gzip(str);
+
+         if (gzip) {
+             gzip << buffer;
+-            gzip.close();
++            gzip.finish();
+             return true;
+         }
+     }
+--- src/Gui/Thumbnail.cpp
++++ src/Gui/Thumbnail.cpp
+@@ -27,15 +27,14 @@
+ #include <QDateTime>
+ #include <QImage>
+ #include <QThread>
++#include <Base/ArchiveStream.h>
+
+ 
+ #include <App/Application.h>
+ #include <Base/Reader.h>
+ #include <Base/Writer.h>
+ #ifdef _MSC_VER
+-# include <zipios++/zipios-config.h>
+ #endif
+-#include <zipios++/zipfile.h>
+
+ #include <Inventor/SbBox3f.h>
+ #include <Inventor/nodes/SoOrthographicCamera.h>
+@@ -130,19 +129,17 @@
+         Base::FileInfo fi(filename.toUtf8().constData());
+         if (fi.exists()) {
+             try {
+-                zipios::ZipFile zf(fi.filePath());
++                Base::ArchiveFile zf(fi.filePath());
+                 // getEntry uses default MatchPath=MATCH.
+-                zipios::ConstEntryPointer entry = zf.getEntry("thumbnails/Thumbnail.png");
++                auto entry = zf.find("thumbnails/Thumbnail.png");
+                 if (entry && entry->isValid()) {
+                     // getInputStream returns a pointer that must be deleted
+-                    std::istream* is = zf.getInputStream(entry);
++                    auto is = zf.open(entry);
+                     if (is) {
+                         if (is->good()) {
+                             writer.Stream() << is->rdbuf();
+-                            delete is;
+                             return;
+                         }
+-                        delete is;
+                     }
+                 }
+             }
+--- src/LibraryVersions.h.cmake
++++ src/LibraryVersions.h.cmake
+@@ -23,7 +23,7 @@
+ /* No need for SMESH (version info is always included in the source) */
+ /* No need for zlib (version info is always included in the source) */
+
+-// No CMake version info for libarea, Zipios, or KDL
++// No CMake version info for libarea or KDL
+
+ // Coin3D
+ constexpr const char * fcCoin3dVersion = "${COIN3D_VERSION}";
+--- src/Mod/CAM/App/CMakeLists.txt
++++ src/Mod/CAM/App/CMakeLists.txt
+@@ -122,6 +122,7 @@
+     ${OCC_INCLUDE_DIR}
+     ${EIGEN3_INCLUDE_DIR}
+ )
++target_include_directories(Path PRIVATE ${pybind11_INCLUDE_DIR})
+ target_link_libraries(Path ${Path_LIBS})
+ target_compile_warn_error(Path)
+
+--- src/Mod/Fem/App/PropertyPostDataObject.cpp
++++ src/Mod/Fem/App/PropertyPostDataObject.cpp
+@@ -43,6 +43,7 @@
+ #include <vtkXMLRectilinearGridReader.h>
+ #include <vtkXMLStructuredGridReader.h>
+ #include <vtkXMLUnstructuredGridReader.h>
++#include <Base/ArchiveStream.h>
+
+ 
+ #ifdef FC_USE_VTK_PYTHON
+@@ -62,10 +63,7 @@
+
+ 
+ #ifdef _MSC_VER
+-# include <zipios++/zipios-config.h>
+ #endif
+-#include <zipios++/zipoutputstream.h>
+-#include <zipios++/zipinputstream.h>
+
+ #include "PropertyPostDataObject.h"
+
+@@ -347,20 +345,20 @@
+     }
+ }
+
+-void add_to_zip(Base::FileInfo path, int zip_path_idx, zipios::ZipOutputStream& ZipWriter)
++void add_to_zip(Base::FileInfo path, int zip_path_idx, Base::ArchiveOutputStream& ArchiveWriter)
+ {
+
+     if (path.isDir()) {
+         for (auto file : path.getDirectoryContent()) {
+-            add_to_zip(file, zip_path_idx, ZipWriter);
++            add_to_zip(file, zip_path_idx, ArchiveWriter);
+         }
+     }
+     else {
+-        ZipWriter.putNextEntry(path.filePath().substr(zip_path_idx));
++        ArchiveWriter.putNextEntry(path.filePath().substr(zip_path_idx));
+         Base::ifstream file(path, std::ios::in | std::ios::binary);
+         if (file) {
+             std::streambuf* buf = file.rdbuf();
+-            ZipWriter << buf;
++            ArchiveWriter << buf;
+         }
+     }
+ }
+@@ -435,11 +433,9 @@
+     }
+     else if (m_dataObject->IsA("vtkMultiBlockDataSet")) {
+         // ZIP file we store all data in
+-        zipios::ZipOutputStream ZipWriter(fi.filePath());
+-        ZipWriter.putNextEntry("dummy");  // need to add a dummy first, as the read stream preloads
+-                                          // the first entry, and we cannot get the file name...
+-        add_to_zip(datafolder, datafolder.filePath().length(), ZipWriter);
+-        ZipWriter.close();
++        Base::ArchiveOutputStream ArchiveWriter(fi.filePath());
++        add_to_zip(datafolder, datafolder.filePath().length(), ArchiveWriter);
++        ArchiveWriter.finish();
+         datafolder.deleteDirectoryRecursive();
+     }
+
+@@ -500,13 +496,13 @@
+         else if (extension == "zip") {
+
+             // first unzip the file into a datafolder
+-            zipios::ZipInputStream ZipReader(fi.filePath());
++            Base::ArchiveInputStream ZipReader(fi.filePath());
+             fo = Base::FileInfo(App::Application::getTempPath() + "vtk_extract_datadir");
+             fo.createDirectories();
+
+             try {
+-                zipios::ConstEntryPointer entry = ZipReader.getNextEntry();
+-                while (entry->isValid()) {
++                const Base::ArchiveEntry* entry = ZipReader.getNextEntry();
++                while (entry && entry->isValid()) {
+                     // The entry names come straight out of the stored file and are attacker
+                     // controlled, so they must never be joined to the extraction directory
+                     // unchecked.
+--- src/Mod/Mesh/App/Core/IO/Reader3MF.cpp
++++ src/Mod/Mesh/App/Core/IO/Reader3MF.cpp
+@@ -35,8 +35,7 @@
+ #include "Core/MeshKernel.h"
+ #include <Base/InputSource.h>
+ #include <Base/XMLTools.h>
+-#include <Base/ZipHeader.h>
+-#include <zipios++/zipfile.h>
++#include <Base/ArchiveStream.h>
+
+ #include "Reader3MF.h"
+
+@@ -46,17 +45,17 @@
+
+ Reader3MF::Reader3MF(std::istream& str)
+ {
+-    file = std::make_unique<zipios::ZipHeader>(str);
++    file = std::make_unique<Base::ArchiveFile>(str);
+     if (file->isValid()) {
+-        zip.reset(file->getInputStream("3D/3dmodel.model"));
++        zip = file->open("3D/3dmodel.model");
+     }
+ }
+
+ Reader3MF::Reader3MF(const std::string& filename)
+ {
+-    file = std::make_unique<zipios::ZipFile>(filename);
++    file = std::make_unique<Base::ArchiveFile>(filename);
+     if (file->isValid()) {
+-        zip.reset(file->getInputStream("3D/3dmodel.model"));
++        zip = file->open("3D/3dmodel.model");
+     }
+ }
+
+@@ -356,7 +355,7 @@
+ {
+     for (const auto& it : components) {
+         std::string path = it.path.substr(1);
+-        zip.reset(file->getInputStream(path));
++        zip = file->open(path);
+         LoadModel(*zip, it);
+     }
+
+--- src/Mod/Mesh/App/Core/IO/Reader3MF.h
++++ src/Mod/Mesh/App/Core/IO/Reader3MF.h
+@@ -26,6 +26,7 @@
+ #pragma once
+
+ #include <Mod/Mesh/App/Core/MeshKernel.h>
++#include <Base/ArchiveStream.h>
+ #include <Mod/Mesh/MeshGlobal.h>
+ #include <iosfwd>
+ #include <memory>
+@@ -41,11 +42,6 @@
+ class DOMNamedNodeMap;
+ class XercesDOMParser;
+ }  // namespace XERCES_CPP_NAMESPACE
+-
+-namespace zipios
+-{
+-class FileCollection;
+-}
+
+ namespace MeshCore
+ {
+@@ -134,7 +130,7 @@
+         int objectId = -1;
+     };
+     std::vector<MeshKernelAndTransform> meshes;
+-    std::unique_ptr<zipios::FileCollection> file;
++    std::unique_ptr<Base::ArchiveFile> file;
+     std::unique_ptr<std::istream> zip;
+ };
+
+--- src/Mod/Mesh/App/Core/IO/Writer3MF.cpp
++++ src/Mod/Mesh/App/Core/IO/Writer3MF.cpp
+@@ -90,25 +90,26 @@
+ bool Writer3MF::Save()
+ {
+     Finish(zip);
+-    zip.closeEntry();
++    zip.finishEntry();
+
+     zip.putNextEntry("_rels/.rels");
+     if (!SaveRels(zip)) {
+         return false;
+     }
+-    zip.closeEntry();
++    zip.finishEntry();
+
+     zip.putNextEntry("[Content_Types].xml");
+     if (!SaveContent(zip)) {
+         return false;
+     }
+-    zip.closeEntry();
++    zip.finishEntry();
+     for (const auto& it : resources) {
+         zip.putNextEntry(it.fileNameInZip);
+         zip.write(it.fileContent.data(), static_cast<std::streamsize>(it.fileContent.size()));
+-        zip.closeEntry();
+-    }
+-
++        zip.finishEntry();
++    }
++
++    zip.finish();
+     return true;
+ }
+
+--- src/Mod/Mesh/App/Core/IO/Writer3MF.h
++++ src/Mod/Mesh/App/Core/IO/Writer3MF.h
+@@ -27,7 +27,7 @@
+
+ #include <Mod/Mesh/MeshGlobal.h>
+ #include <iosfwd>
+-#include <zipios++/zipoutputstream.h>
++#include <Base/ArchiveStream.h>
+
+ namespace Base
+ {
+@@ -102,7 +102,7 @@
+     bool SaveContent(std::ostream& str) const;
+
+ private:
+-    zipios::ZipOutputStream zip;
++    Base::ArchiveOutputStream zip;
+     int objectIndex = 0;
+     std::vector<std::string> items;
+     std::vector<Resource3MF> resources;
+--- src/Mod/Mesh/App/Core/MeshIO.cpp
++++ src/Mod/Mesh/App/Core/MeshIO.cpp
+@@ -60,8 +60,6 @@
+ #include <Base/Stream.h>
+ #include <Base/Tools.h>
+ #include <Base/Writer.h>
+-#include <zipios++/gzipoutputstream.h>
+-#include <zipios++/zipoutputstream.h>
+
+ #include "Builder.h"
+ #include "Definitions.h"
+@@ -115,37 +113,6 @@
+ struct QUAD
+ {
+     int iV[4];
+-};
+-
+-// This is a workaround for the issue described at:
+-// https://github.com/Zipios/Zipios/issues/43#issue-1618151314
+-//
+-// The workaround creates a tmp. ZIP file and uses the Python API
+-// to open the file zipios++ isn't able to handle and to copy over
+-// the files.
+-class ZipFixer
+-{
+-public:
+-    ZipFixer(const char* filename)
+-        : tmp {Base::FileInfo::getTempFileName()}
+-    {
+-        Base::ZipTools::rewrite(filename, tmp.filePath().c_str());
+-        str.open(tmp, std::ios::in | std::ios::binary);
+-    }
+-
+-    ~ZipFixer()
+-    {
+-        tmp.deleteFile();
+-    }
+-
+-    Base::ifstream& getStream()
+-    {
+-        return str;
+-    }
+-
+-private:
+-    Base::FileInfo tmp;
+-    Base::ifstream str;
+ };
+
+ }  // namespace MeshCore
+@@ -267,13 +234,7 @@
+         ok = LoadSMF(str);
+     }
+     else if (fi.hasExtension("3mf")) {
+-        try {
+-            ok = Load3MF(str);
+-        }
+-        catch (const zipios::FCollException&) {
+-            ZipFixer zip(FileName);
+-            ok = Load3MF(zip.getStream());
+-        }
++        ok = Load3MF(str);
+     }
+     else if (fi.hasExtension("off")) {
+         ok = LoadOFF(str);
+@@ -1502,7 +1463,7 @@
+     }
+     else if (fileformat == MeshIO::X3DZ) {
+         // Compressed X3D is nothing else than a GZIP'ped X3D ascii file
+-        zipios::GZIPOutputStream gzip(str);
++        Base::GzipOutputStream gzip(str);
+         // write file
+         if (!SaveX3D(gzip)) {
+             throw Base::FileException("Export of compressed X3D mesh failed", FileName);
+@@ -1539,7 +1500,7 @@
+         // Hint: The compression level seems to be higher than with ogzstream
+         // which leads to problems to load the wrz file in debug mode, the
+         // application simply crashes.
+-        zipios::GZIPOutputStream gzip(str);
++        Base::GzipOutputStream gzip(str);
+         // write file
+         if (!SaveVRML(gzip)) {
+             throw Base::FileException("Export of compressed VRML mesh failed", FileName);
+--- src/Mod/Mesh/App/Exporter.cpp
++++ src/Mod/Mesh/App/Exporter.cpp
+@@ -26,6 +26,7 @@
+ #include <boost/algorithm/string/replace.hpp>
+ #include <boost/core/ignore_unused.hpp>
+ #include <vector>
++#include <Base/ArchiveStream.h>
+
+ 
+ #include <App/Application.h>
+@@ -41,7 +42,6 @@
+ #include <Base/XMLTools.h>
+ #include "Core/Iterator.h"
+ #include "Core/IO/Writer3MF.h"
+-#include <zipios++/zipoutputstream.h>
+
+ #include "Exporter.h"
+
+@@ -348,12 +348,12 @@
+
+     Base::FileInfo fi(fileName);
+     if (compress) {
+-        auto* zipStreamPtr(new zipios::ZipOutputStream(fi.filePath()));
++        auto* zipStreamPtr(new Base::ArchiveOutputStream(fi.filePath()));
+
+         // ISO 52915 specifies that compressed AMF files are zip-compressed and
+         // must contain the AMF XML in an entry with the same name as the
+         // compressed file.  It's OK to have other files in the zip too.
+-        zipStreamPtr->putNextEntry(zipios::ZipCDirEntry(fi.fileName()));
++        zipStreamPtr->putNextEntry(fi.fileName());
+
+         // Default compression seems to work fine.
+         outputStreamPtr = zipStreamPtr;
+--- src/Mod/Mesh/Gui/ViewProvider.cpp
++++ src/Mod/Mesh/Gui/ViewProvider.cpp
+@@ -56,6 +56,7 @@
+ #include <QtConcurrentMap>
+
+ #include <App/Document.h>
++#include <Base/ArchiveStream.h>
+ #include <Base/Console.h>
+ #include <Base/Exception.h>
+ #include <Base/Sequencer.h>
+@@ -86,7 +87,6 @@
+ #include <Mod/Mesh/App/Core/Visitor.h>
+ #include <Mod/Mesh/App/MeshFeature.h>
+ #include <Mod/Mesh/Gui/ViewProviderMeshPy.h>
+-#include <zipios++/gzipoutputstream.h>
+
+ #include "SoFCIndexedFaceSet.h"
+ #include "SoFCMeshObject.h"
+@@ -735,10 +735,10 @@
+     Base::FileInfo fi(filename);
+     if (binary) {
+         Base::ofstream str(fi, std::ios::out | std::ios::binary);
+-        zipios::GZIPOutputStream gzip(str);
++        Base::GzipOutputStream gzip(str);
+         if (gzip) {
+             gzip << buffer;
+-            gzip.close();
++            gzip.finish();
+             return true;
+         }
+     }
+--- src/Mod/PartDesign/Gui/ViewProviderHole.cpp
++++ src/Mod/PartDesign/Gui/ViewProviderHole.cpp
+@@ -57,7 +57,7 @@
+ #include <Base/Placement.h>
+ #include <Base/Tools.h>
+ #include <App/Property.h>
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+
+ #include <Inventor/nodes/SoClipPlane.h>
+ #include <Inventor/nodes/SoCoordinate3.h>
+--- src/Tools/ThumbnailProvider/CMakeLists.txt
++++ src/Tools/ThumbnailProvider/CMakeLists.txt
+@@ -32,63 +32,7 @@
+     ${ZLIB_LIBRARIES}
+ )
+
+-set(zipios_DIR ../../..)
+-SET(zipios_SRCS
+-    ${zipios_DIR}/zipios++/backbuffer.h
+-    #${zipios_DIR}/zipios++/basicentry.cpp
+-    #${zipios_DIR}/zipios++/basicentry.h
+-    ${zipios_DIR}/zipios++/collcoll.cpp
+-    ${zipios_DIR}/zipios++/collcoll.h
+-    ${zipios_DIR}/zipios++/deflateoutputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/deflateoutputstreambuf.h
+-    #${zipios_DIR}/zipios++/dircoll.cpp
+-    #${zipios_DIR}/zipios++/dircoll.h
+-    #${zipios_DIR}/zipios++/directory.cpp
+-    #${zipios_DIR}/zipios++/directory.h
+-    ${zipios_DIR}/zipios++/fcoll.cpp
+-    ${zipios_DIR}/zipios++/fcoll.h
+-    ${zipios_DIR}/zipios++/fcollexceptions.cpp
+-    ${zipios_DIR}/zipios++/fcollexceptions.h
+-    ${zipios_DIR}/zipios++/fileentry.cpp
+-    ${zipios_DIR}/zipios++/fileentry.h
+-    ${zipios_DIR}/zipios++/filepath.cpp
+-    ${zipios_DIR}/zipios++/filepath.h
+-    ${zipios_DIR}/zipios++/filterinputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/filterinputstreambuf.h
+-    ${zipios_DIR}/zipios++/filteroutputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/filteroutputstreambuf.h
+-    ${zipios_DIR}/zipios++/gzipoutputstream.cpp
+-    ${zipios_DIR}/zipios++/gzipoutputstream.h
+-    ${zipios_DIR}/zipios++/gzipoutputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/gzipoutputstreambuf.h
+-    ${zipios_DIR}/zipios++/inflateinputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/inflateinputstreambuf.h
+-    ${zipios_DIR}/zipios++/meta-iostreams.h
+-    ${zipios_DIR}/zipios++/outputstringstream.h
+-    ${zipios_DIR}/zipios++/simplesmartptr.h
+-    ${zipios_DIR}/zipios++/virtualseeker.h
+-    ${zipios_DIR}/zipios++/zipfile.cpp
+-    ${zipios_DIR}/zipios++/zipfile.h
+-    ${zipios_DIR}/zipios++/ziphead.cpp
+-    ${zipios_DIR}/zipios++/ziphead.h
+-    ${zipios_DIR}/zipios++/zipheadio.cpp
+-    ${zipios_DIR}/zipios++/zipheadio.h
+-    ${zipios_DIR}/zipios++/zipinputstream.cpp
+-    ${zipios_DIR}/zipios++/zipinputstream.h
+-    ${zipios_DIR}/zipios++/zipinputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/zipinputstreambuf.h
+-    ${zipios_DIR}/zipios++/zipios_common.h
+-    ${zipios_DIR}/zipios++/zipios-config.h
+-    ${zipios_DIR}/zipios++/zipios_defs.h
+-    ${zipios_DIR}/zipios++/zipoutputstreambuf.cpp
+-    ${zipios_DIR}/zipios++/zipoutputstreambuf.h
+-    ${zipios_DIR}/zipios++/zipoutputstream.cpp
+-    ${zipios_DIR}/zipios++/zipoutputstream.h
+-)
+-SOURCE_GROUP("zipios++" FILES ${zipios_SRCS})
+-
+ SET(THUMBS_SRCS
+-    ${zipios_SRCS}
+     ClassFactory.cpp
+     ClassFactory.h
+     Common.h
+@@ -100,4 +44,4 @@
+ )
+
+ add_library(FCStdThumbnail SHARED ${THUMBS_SRCS})
+-target_link_libraries(FCStdThumbnail ${THUMBS_LIBS})
++target_link_libraries(FCStdThumbnail ${THUMBS_LIBS} FreeCADBase)
+--- src/Tools/ThumbnailProvider/ThumbnailProvider.cpp
++++ src/Tools/ThumbnailProvider/ThumbnailProvider.cpp
+@@ -27,12 +27,11 @@
+
+ #include "ThumbnailProvider.h"
+ #include "Common.h"
++#include <Base/ArchiveStream.h>
+
+ #include <iostream>
+ #include <wincodec.h>
+ #include <wincodecsdk.h>
+-#include <zipios++/zipfile.h>
+-#include <zipios++/zipinputstream.h>
+ #pragma comment(lib, "WindowsCodecs.lib")
+
+ // The functions
+@@ -258,10 +257,10 @@
+         }
+
+         std::ifstream file(m_szFile, std::ios::in | std::ios::binary);
+-        zipios::ZipInputStream zipstream(file);
+-        zipios::ConstEntryPointer entry;
++        Base::ArchiveInputStream zipstream(file);
++        const Base::ArchiveEntry* entry;
+         entry = zipstream.getNextEntry();
+-        while (entry->isValid() && entry->getName() != "thumbnails/Thumbnail.png") {
++        while (entry && entry->isValid() && entry->getName() != "thumbnails/Thumbnail.png") {
+             entry = zipstream.getNextEntry();
+         }
+         if (entry && entry->isValid()) {
+--- src/Tools/ThumbnailProvider/ThumbnailProvider.vcxproj
++++ src/Tools/ThumbnailProvider/ThumbnailProvider.vcxproj
+@@ -99,7 +99,7 @@
+       <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
+     </ClCompile>
+     <Link>
+-      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
++      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;FreeCADBase.lib;zlibstatic.lib;FreeCADBase.lib;%(AdditionalDependencies)</AdditionalDependencies>
+       <ModuleDefinitionFile>ThumbnailProvider.def</ModuleDefinitionFile>
+       <GenerateDebugInformation>true</GenerateDebugInformation>
+       <SubSystem>Windows</SubSystem>
+@@ -122,7 +122,7 @@
+       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+     </ClCompile>
+     <Link>
+-      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
++      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;FreeCADBase.lib;zlibstatic.lib;FreeCADBase.lib;%(AdditionalDependencies)</AdditionalDependencies>
+       <ModuleDefinitionFile>ThumbnailProvider.def</ModuleDefinitionFile>
+       <GenerateDebugInformation>true</GenerateDebugInformation>
+       <SubSystem>Windows</SubSystem>
+@@ -142,7 +142,7 @@
+       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+     </ClCompile>
+     <Link>
+-      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;%(AdditionalDependencies)</AdditionalDependencies>
++      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;FreeCADBase.lib;%(AdditionalDependencies)</AdditionalDependencies>
+       <ModuleDefinitionFile>ThumbnailProvider.def</ModuleDefinitionFile>
+       <GenerateDebugInformation>true</GenerateDebugInformation>
+       <SubSystem>Windows</SubSystem>
+@@ -167,7 +167,7 @@
+       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+     </ClCompile>
+     <Link>
+-      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
++      <AdditionalDependencies>shlwapi.lib;comctl32.lib;propsys.lib;FreeCADBase.lib;zlibstatic.lib;FreeCADBase.lib;%(AdditionalDependencies)</AdditionalDependencies>
+       <ModuleDefinitionFile>ThumbnailProvider.def</ModuleDefinitionFile>
+       <GenerateDebugInformation>true</GenerateDebugInformation>
+       <SubSystem>Windows</SubSystem>
+@@ -177,27 +177,6 @@
+     </Link>
+   </ItemDefinitionGroup>
+   <ItemGroup>
+-    <ClCompile Include="..\..\..\zipios++\basicentry.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\collcoll.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\deflateoutputstreambuf.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\dircoll.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\directory.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\fcoll.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\fcollexceptions.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\fileentry.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\filepath.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\filterinputstreambuf.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\filteroutputstreambuf.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\gzipoutputstream.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\gzipoutputstreambuf.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\inflateinputstreambuf.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\zipfile.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\ziphead.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\zipheadio.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\zipinputstream.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\zipinputstreambuf.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\zipoutputstream.cpp" />
+-    <ClCompile Include="..\..\..\zipios++\zipoutputstreambuf.cpp" />
+     <ClCompile Include="ClassFactory.cpp" />
+     <ClCompile Include="Main.cpp" />
+     <ClCompile Include="ThumbnailProvider.cpp" />
+@@ -206,35 +185,6 @@
+     <None Include="ThumbnailProvider.def" />
+   </ItemGroup>
+   <ItemGroup>
+-    <ClInclude Include="..\..\..\zipios++\backbuffer.h" />
+-    <ClInclude Include="..\..\..\zipios++\basicentry.h" />
+-    <ClInclude Include="..\..\..\zipios++\collcoll.h" />
+-    <ClInclude Include="..\..\..\zipios++\deflateoutputstreambuf.h" />
+-    <ClInclude Include="..\..\..\zipios++\dircoll.h" />
+-    <ClInclude Include="..\..\..\zipios++\directory.h" />
+-    <ClInclude Include="..\..\..\zipios++\fcoll.h" />
+-    <ClInclude Include="..\..\..\zipios++\fcollexceptions.h" />
+-    <ClInclude Include="..\..\..\zipios++\fileentry.h" />
+-    <ClInclude Include="..\..\..\zipios++\filepath.h" />
+-    <ClInclude Include="..\..\..\zipios++\filterinputstreambuf.h" />
+-    <ClInclude Include="..\..\..\zipios++\filteroutputstreambuf.h" />
+-    <ClInclude Include="..\..\..\zipios++\gzipoutputstream.h" />
+-    <ClInclude Include="..\..\..\zipios++\gzipoutputstreambuf.h" />
+-    <ClInclude Include="..\..\..\zipios++\inflateinputstreambuf.h" />
+-    <ClInclude Include="..\..\..\zipios++\meta-iostreams.h" />
+-    <ClInclude Include="..\..\..\zipios++\outputstringstream.h" />
+-    <ClInclude Include="..\..\..\zipios++\simplesmartptr.h" />
+-    <ClInclude Include="..\..\..\zipios++\virtualseeker.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipfile.h" />
+-    <ClInclude Include="..\..\..\zipios++\ziphead.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipheadio.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipinputstream.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipinputstreambuf.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipios-config.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipios_common.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipios_defs.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipoutputstream.h" />
+-    <ClInclude Include="..\..\..\zipios++\zipoutputstreambuf.h" />
+     <ClInclude Include="ClassFactory.h" />
+     <ClInclude Include="Common.h" />
+     <ClInclude Include="ThumbnailProvider.h" />
+--- src/Tools/freecad-thumbnailer.in
++++ src/Tools/freecad-thumbnailer.in
+@@ -26,7 +26,7 @@
+     Exec=freecad-thumbnailer -s %s %i %o
+     MimeType=application/x-extension-fcstd;
+
+-HINT: Make sure that the symlink /usr/bin/python exists and points to the Python executable
++HINT: The package manager replaces the interpreter path for the target system.
+
+ NOTE: To make sure FreeCAD saves thumbnail information:
+
+--- src/Tools/makedist.py
++++ src/Tools/makedist.py
+@@ -42,7 +42,6 @@
+
+     if dfsg:
+         gitattr = open("src/.gitattributes", "w")
+-        gitattr.write("zipios++    export-ignore\n")
+         gitattr.write("Pivy-0.5    export-ignore\n")
+         gitattr.write("Pivy    export-ignore\n")
+         gitattr.write("3Dconnexion    export-ignore\n")
+--- src/config.h.cmake
++++ src/config.h.cmake
+@@ -140,9 +140,6 @@
+ /* Define to 1 if you have the ANSI C header files. */
+ #cmakedefine STDC_HEADERS
+
+-/* Define to 1 to build zipios++ sources with iostream. */
+-#cmakedefine USE_STD_IOSTREAM
+-
+ /* Version number of package */
+ #define VERSION "${PACKAGE_VERSION}"
+
+--- tests/CMakeLists.txt
++++ tests/CMakeLists.txt
+@@ -65,7 +65,6 @@
+ set(TestExecutables
+     App_tests_run
+     Base_tests_run
+-    Zipios_tests_run
+ )
+
+ # NOTE: The following tests don't yet run on Windows because they can't find the *.pyd files needed by each FreeCAD
+--- tests/src/App/VRMLObject.cpp
++++ tests/src/App/VRMLObject.cpp
+@@ -28,8 +28,7 @@
+ #include <sstream>
+ #include <string>
+
+-#include <zipios++/zipfile.h>
+-#include <zipios++/zipoutputstream.h>
++#include <Base/ArchiveStream.h>
+
+ #include <App/Application.h>
+ #include <App/Document.h>
+@@ -137,11 +136,11 @@
+         const std::string original("FreeCAD/FreeCAD1.png");
+         std::string output = Base::FileInfo::getTempFileName() + ".FCStd";
+
+-        zipios::ZipFile input(baseFileName());
+-        zipios::ZipOutputStream stream(output);
++        Base::ArchiveFile input(baseFileName());
++        Base::ArchiveOutputStream stream(output);
+         for (const auto& entry : input.entries()) {
+             std::string name = entry->getName();
+-            std::unique_ptr<std::istream> in(input.getInputStream(entry));
++            std::unique_ptr<std::istream> in(input.open(entry));
+             std::ostringstream buffer;
+             buffer << in->rdbuf();
+             std::string data = buffer.str();
+@@ -160,9 +159,9 @@
+
+             stream.putNextEntry(name);
+             stream.write(data.data(), static_cast<std::streamsize>(data.size()));
+-            stream.closeEntry();
+-        }
+-        stream.close();
++            stream.finishEntry();
++        }
++        stream.finish();
+
+         _craftedFile = output;
+         return output;
+--- tests/src/CMakeLists.txt
++++ tests/src/CMakeLists.txt
+@@ -4,4 +4,3 @@
+ add_subdirectory(App)
+ add_subdirectory(Gui)
+ add_subdirectory(Mod)
+-add_subdirectory(zipios++)
+--- tests/src/Mod/Mesh/App/Importer.cpp
++++ tests/src/Mod/Mesh/App/Importer.cpp
+@@ -5,7 +5,6 @@
+ #include <Mod/Mesh/App/Core/IO/Reader3MF.h>
+ #include <Mod/Mesh/App/Core/IO/ReaderOBJ.h>
+ #include <xercesc/util/PlatformUtils.hpp>
+-#include <zipios++/fcoll.h>
+
+ class ImporterTest: public ::testing::Test
+ {

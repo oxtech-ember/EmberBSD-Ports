@@ -1,0 +1,65 @@
+$NetBSD$
+
+Preserve FreeCAD trajectory measurements with the external Orocos KDL API.
+
+--- src/Mod/Robot/App/Trajectory.cpp
++++ src/Mod/Robot/App/Trajectory.cpp
+@@ -119,11 +119,13 @@
+ {
+     if (pcTrajectory) {
+         if (n < 0) {
+-            return pcTrajectory->GetPath()->PathLength();
+-        }
+-        else {
+-            return pcTrajectory->Get(n)->GetPath()->PathLength();
+-        }
++            double length = 0.0;
++            for (const auto segmentLength : trajectoryLengths) {
++                length += segmentLength;
++            }
++            return length;
++        }
++        return trajectoryLengths.at(static_cast<std::size_t>(n));
+     }
+     else {
+         return 0;
+@@ -136,9 +138,7 @@
+         if (n < 0) {
+             return pcTrajectory->Duration();
+         }
+-        else {
+-            return pcTrajectory->Get(n)->Duration();
+-        }
++        return trajectoryDurations.at(static_cast<std::size_t>(n));
+     }
+     else {
+         return 0;
+@@ -184,6 +184,8 @@
+         delete (pcTrajectory);
+     }
+     pcTrajectory = new KDL::Trajectory_Composite();
++    trajectoryLengths.clear();
++    trajectoryDurations.clear();
+
+     // pointer to the pieces while iterating
+     std::unique_ptr<KDL::Trajectory_Segment> pcTrak;
+@@ -274,6 +276,8 @@
+
+                 // add the segment if no continuous block is running
+                 if (!pcRoundComp && pcTrak) {
++                    trajectoryLengths.push_back(pcTrak->GetPath()->PathLength());
++                    trajectoryDurations.push_back(pcTrak->Duration());
+                     pcTrajectory->Add(pcTrak.release());
+                 }
+             }
+--- src/Mod/Robot/App/Trajectory.h
++++ src/Mod/Robot/App/Trajectory.h
+@@ -92,6 +92,8 @@
+     std::vector<Waypoint*> vpcWaypoints;
+
+     KDL::Trajectory_Composite* pcTrajectory {nullptr};
++    std::vector<double> trajectoryLengths;
++    std::vector<double> trajectoryDurations;
+ };
+
+ }  // namespace Robot
