@@ -1,7 +1,7 @@
 # $NetBSD$
 # Origin: EmberBSD contributors (AI-assisted).
 
-DISTNAME=	vulkan-utility-libraries-1.4.363.0
+DISTNAME=	vulkan-utility-libraries-1.4.370.0
 CATEGORIES=	graphics
 EXTRACT_USING=	bsdtar
 MASTER_SITES=	${MASTER_SITE_GITHUB:=KhronosGroup/}

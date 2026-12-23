@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (vulkan-utility-libraries-1.4.363.0.tar.gz) = 9e725b72c8d53bad3997215c5128a980364cb41614cba3619d27f80d5873721d
-SHA512 (vulkan-utility-libraries-1.4.363.0.tar.gz) = 65ec2e2e45bd892f8964cb9397e202777dc04051e33cb78278292cb32f955b77d8b9f0615170bca7a181aa808fe1d06717601d1cc955af21550d06f7b4f58be6
-Size (vulkan-utility-libraries-1.4.363.0.tar.gz) = 1346915 bytes
+BLAKE2s (vulkan-utility-libraries-1.4.370.0.tar.gz) = 95eb7c4f1bb72867897ea7965bf3b46eb1275631fe3b7297258036dd61277ee2
+SHA512 (vulkan-utility-libraries-1.4.370.0.tar.gz) = d8e00593b909f5fd619dff946565f74093720fb59e2c47de3c0a3ffeba5dec1fcdec560d6e16dddaa0ce6063ea5ca48d20fb0c2af98c1043efb31af3c6d619b5
+Size (vulkan-utility-libraries-1.4.370.0.tar.gz) = 1365286 bytes

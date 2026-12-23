@@ -19,3 +19,5 @@ lib/libVulkanSafeStruct.a
 share/licenses/vulkan-utility-libraries/Apache-2.0.txt
 share/licenses/vulkan-utility-libraries/CC-BY-4.0.txt
 share/licenses/vulkan-utility-libraries/LICENSE.md
+share/vulkan/layers_settings_schema.json
+share/vulkan/validate_json_schema.py

@@ -1,6 +1,6 @@
 # Dawn expects unnamespaced SPIRV-Headers; use the shared pkgsrc target.
 find_package(VulkanHeaders CONFIG REQUIRED)
-find_package(VulkanUtilityLibraries 1.4.363 CONFIG REQUIRED)
+find_package(VulkanUtilityLibraries 1.4.370 CONFIG REQUIRED)
 find_package(SPIRV-Headers CONFIG REQUIRED)
 if(NOT TARGET SPIRV-Headers)
   add_library(SPIRV-Headers ALIAS SPIRV-Headers::SPIRV-Headers)
