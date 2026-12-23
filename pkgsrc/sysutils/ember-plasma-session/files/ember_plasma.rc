@@ -35,6 +35,8 @@ ember_plasma_start()
     state=$parent/$service_uid
     if [ ! -e "$state" ] && [ ! -L "$state" ]; then /usr/bin/install -d -o "$service_uid" -g "$service_gid" -m 0700 "$state" || return 1; fi
     [ ! -L "$state" ] && [ -d "$state" ] && [ "$(/usr/bin/stat -f '%u:%p' "$state")" = "$service_uid:40700" ] || return 1
+    # libudev-bsd receives device events only through ndevd(8).
+    [ -S /var/run/ndevd.socket ] || echo 'ndevd is not running. Plasma will not detect input devices that you connect later. Set devpubd=NO and ndevd=YES in /etc/rc.conf.' >&2
     ember_plasma_dispatch start
 }
 ember_plasma_stop()

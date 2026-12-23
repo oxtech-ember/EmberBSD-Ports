@@ -2,7 +2,11 @@
 Install this package and its dependencies with PKG_RCD_SCRIPTS=yes to install
 the standard rc.d files. Package installation does not start Plasma.
 
-In /etc/rc.conf, enable the existing system bus and select an existing account:
+In /etc/rc.conf, enable the existing system bus and select an existing account.
+Use ndevd instead of devpubd, so that Plasma detects input devices that you
+connect later:
+    devpubd=NO
+    ndevd=YES
     dbus=YES
     ember_plasma=YES
     ember_plasma_user=desktopuser

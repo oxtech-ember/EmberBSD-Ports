@@ -34,10 +34,18 @@ The `dbus` and `x11_runtime` rc.d providers must be installed before startup.
 Set these values in `/etc/rc.conf` and select an existing ordinary account:
 
 ```sh
+devpubd=NO
+ndevd=YES
 dbus=YES
 ember_plasma=YES
 ember_plasma_user=desktopuser
 ```
+
+Use `ndevd` instead of `devpubd`. drvctl(4) gives device events to one reader
+only. `ndevd` runs the same `/libexec/devpubd-hooks` scripts and forwards the
+events to libudev clients such as KWin. Without it, Plasma finds only the input
+devices that are present when the session starts. The `libudev-bsd` dependency
+supplies `ndevd`. Its rc.d script also needs `PKG_RCD_SCRIPTS=yes`.
 
 The package installs `/usr/pkg/etc/xdg/kwinrc`. It turns off the blur, which is too
 slow for a small GPU, and lets KWin start Fcitx. The user settings have priority.

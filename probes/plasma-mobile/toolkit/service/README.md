@@ -43,10 +43,15 @@ Set these values in `/etc/rc.conf`. Replace `desktopuser` with the existing
 account. Do not select root.
 
 ```sh
+devpubd=NO
+ndevd=YES
 dbus=YES
 ember_plasma=YES
 ember_plasma_user=desktopuser
 ```
+
+The [package instructions](../../../../pkgsrc/sysutils/ember-plasma-session/README.md)
+explain why Plasma needs `ndevd` to detect input devices.
 
 This setting deliberately starts an unauthenticated automatic session for
 that account after the rc.d `LOGIN` marker. Enable it only on a device where
