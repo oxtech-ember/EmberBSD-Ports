@@ -336,6 +336,7 @@ x11/plasma6-plasma-desktop
 x11/plasma6-plasma-workspace
 www/qt6-qthttpserver
 www/qt6-qtwebchannel
+x11/qt6-qscintilla
 x11/qt6-qtbase
 x11/qt6-qtserialport
 x11/qt6-qttranslations
