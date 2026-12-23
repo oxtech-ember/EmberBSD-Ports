@@ -2,6 +2,7 @@
 # Origin: EmberBSD (AI-assisted), first port for the KWin screencast plugin.
 
 DISTNAME=	pipewire-1.6.12
+PKGREVISION=	1
 CATEGORIES=	multimedia
 MASTER_SITES=	https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/${PKGVERSION_NOREV}/
 

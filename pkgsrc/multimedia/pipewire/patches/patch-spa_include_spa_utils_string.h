@@ -1,19 +1,43 @@
 $NetBSD$
 
-NetBSD has newlocale but no uselocale; use the plain C-locale
-conversion path that upstream provides for such systems.
+Parse protocol numbers in the C locale without changing the thread locale.
+NetBSD has explicit locale conversions but does not provide uselocale.
 
---- spa/include/spa/utils/string.h.orig	2026-10-13
+--- spa/include/spa/utils/string.h.orig
 +++ spa/include/spa/utils/string.h
-@@ -5,6 +5,11 @@
- #ifndef SPA_UTILS_STRING_H
- #define SPA_UTILS_STRING_H
- 
-+/* NetBSD has newlocale but no uselocale; use the plain C-locale path. */
-+#if defined(__NetBSD__) && !defined(__LOCALE_C_ONLY)
-+#define __LOCALE_C_ONLY
+@@ -264,6 +264,9 @@
+  */
+ SPA_API_STRING float spa_strtof(const char *str, char **endptr)
+ {
++#ifdef __NetBSD__
++	return strtof_l(str, endptr, LC_C_LOCALE);
++#else
+ #ifndef __LOCALE_C_ONLY
+ 	static locale_t locale = NULL;
+ 	locale_t prev;
+@@ -279,6 +282,7 @@
+ 	uselocale(prev);
+ #endif
+ 	return v;
 +#endif
-+
- #include <stdarg.h>
- #include <stdbool.h>
- #include <errno.h>
+ }
+ 
+ /**
+@@ -314,6 +318,9 @@
+  */
+ SPA_API_STRING double spa_strtod(const char *str, char **endptr)
+ {
++#ifdef __NetBSD__
++	return strtod_l(str, endptr, LC_C_LOCALE);
++#else
+ #ifndef __LOCALE_C_ONLY
+ 	static locale_t locale = NULL;
+ 	locale_t prev;
+@@ -329,6 +336,7 @@
+ 	uselocale(prev);
+ #endif
+ 	return v;
++#endif
+ }
+ 
+ /**

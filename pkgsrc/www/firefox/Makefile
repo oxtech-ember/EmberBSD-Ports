@@ -35,8 +35,6 @@ CONFIGURE_ARGS+=	--enable-application=browser
 # for lang/gcc6
 CFLAGS+=	-D_GLIBCXX_INCLUDE_NEXT_C_HEADERS
 CFLAGS.SunOS+=	-D_POSIX_PTHREAD_SEMANTICS
-# Do not use uselocale() in third_party/pipewire.
-CFLAGS.NetBSD+=	-D__LOCALE_C_ONLY
 
 LDFLAGS+=		${COMPILER_RPATH_FLAG}${PREFIX}/lib/${PKGBASE}
 LDFLAGS+=		${COMPILER_RPATH_FLAG}${PREFIX}/lib
