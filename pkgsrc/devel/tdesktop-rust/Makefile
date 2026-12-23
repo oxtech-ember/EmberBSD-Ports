@@ -1,7 +1,7 @@
 # Origin: desktop-app and wallet-engine contributors.
 DISTNAME= wallet-engine-0.0.7
 PKGNAME= tdesktop-rust-0.1.0
-PKGREVISION= 4
+PKGREVISION= 5
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=i582/}
 GITHUB_PROJECT= wallet-engine
