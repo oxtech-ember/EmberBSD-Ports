@@ -202,6 +202,22 @@ prints the console command for the interactive compositor run.
   `pkg_add -U` on the QEMU VM; `gala --help`, `wingpanel --help`, and
   `dock --help` all load their libraries.
 
+## Files absent from Git
+
+Six patches that the `distinfo` files here declare are not in the repository.
+All their names end in `meson.build`. An ignore rule such as `*.build` on the
+author host hides such files from `git add`. This probably is the cause.
+
+- `gtk4`: `patch-gtk_meson.build`. The shared `pkgsrc/x11/gtk4` recipe has a
+  newer patch of the same name.
+- `mutter`: `patch-src_meson.build`, `patch-src_helpers_meson.build`.
+- `wingpanel`: `patch-meson.build`, `patch-src_meson.build`,
+  `patch-wingpanel-interface_meson.build`.
+
+The `mutter` and `wingpanel` recipes therefore do not build from a clean
+clone. The author must add the files, or write them again. The other four
+`gtk4` entries are patches of the upstream recipe.
+
 ## Not yet done
 
 - colord daemon profile (data generation, sensor plugins, session glue).
