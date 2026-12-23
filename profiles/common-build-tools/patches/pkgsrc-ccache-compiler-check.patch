@@ -1,0 +1,17 @@
+Origin: EmberBSD (AI-assisted).
+
+Keep the compiler identity from the selected profile. Running an echo
+command for each object overrides the SDK identity and slows cache hits.
+
+--- a/mk/compiler/ccache.mk
++++ b/mk/compiler/ccache.mk
+@@ -156,7 +156,9 @@
+ # Override the compiler-specific hash with the version string for the
+ # compiler.
+ #
++.  if empty(PKGSRC_MAKE_ENV:MCCACHE_COMPILERCHECK=*)
+ PKGSRC_MAKE_ENV+=	CCACHE_COMPILERCHECK=echo\ ${CC_VERSION:Q}
++.  endif
+ PKGSRC_MAKE_ENV+=	CCACHE_DIR=${CCACHE_DIR:Q}
+ PKGSRC_MAKE_ENV+=	CCACHE_PATH=${CCPATH:H}:${CXXPATH:H}:${CPPPATH:H}
+ .ifdef CCACHE_LOGFILE
