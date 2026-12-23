@@ -83,6 +83,8 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
     yacc.touch()
     gtee = root / 'host-pkg-llvm/bin/gtee'
     gtee.touch()
+    for name in ('bzip2', 'bzcat'):
+        (root / 'host-pkg-llvm/bin' / name).touch()
     destination = root / 'host-tools.mk'
     with mock.patch.dict(sys.modules, {'emberbsd_sdk.native_toolset': api}):
         api.load_host_prefix.side_effect = SDKError('Missing selected native compiler')
@@ -102,7 +104,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
         assert call.kwargs['abi_flags'] is None
         assert call.kwargs['compiler_family'] == 'clang'
         assert b'EMBERBSD_HOST_COMPILER_FAMILY?= clang\n' in before
-        assert call.kwargs['required_roles'] == tuple(adapter.ROLE_VARIABLES) + tuple(directories) + ('clang-tblgen', 'wayland-scanner', 'flex', 'bison', 'yacc', 'gtee', 'fetch')
+        assert call.kwargs['required_roles'] == tuple(adapter.ROLE_VARIABLES) + tuple(directories) + ('clang-tblgen', 'wayland-scanner', 'flex', 'bison', 'yacc', 'bzip2', 'bzcat', 'gtee', 'fetch')
         for role in ('bmake', 'gmake', 'xz', 'xzcat', 'install', 'fetch', 'wayland-scanner', 'llvm-tblgen',
                      'clang-tblgen'):
             assert role in call.kwargs['required_roles']
@@ -110,6 +112,7 @@ with tempfile.TemporaryDirectory(prefix='ember-native-make-') as temporary:
                                ('gcat', 'cat'), ('gmv', 'mv'), ('gchmod', 'chmod'),
                                ('genv', 'env'), ('ggrep', 'grep'), ('gegrep', 'egrep'), ('gfgrep', 'fgrep'),
                                ('gdiff', 'diff'), ('grm', 'rm'),
+                               ('bzip2', 'bzip2'), ('bzcat', 'bzcat'),
                                ('gmkdir', 'mkdir'), ('gln', 'ln'), ('gtr', 'tr'),
                                ('gexpr', 'expr'), ('gsort', 'sort'), ('ghead', 'head'),
                                ('gcut', 'cut'), ('gdirname', 'dirname'), ('gbasename', 'basename')):
