@@ -161,3 +161,19 @@ It covers contained, external, neighboring and builtin paths. The previous
 recipe and two mutations prove the prefix and relative-packing-list failures.
 These source and metadata checks do not build or install a package. Installed
 package lifecycle and the verified HTTPS request remain separate acceptance gates.
+
+## Target curl on amd64
+
+The OpenSSL variant of the NetBSD amd64 cross package uses the hashed CA
+directory of the package OpenSSL. It requires `security/mozilla-rootcerts-openssl`
+at run time. Revision 2 of the 2.29 package installs the directory under the
+package prefix on amd64. The certificate data in `security/mozilla-rootcerts`
+alone does not populate this directory. Keep the base CA store separate.
+
+Install or update `www/curl` from the signed channel. On the target, run the
+following check as an ordinary user. Use an HTTPS endpoint that returns 200
+without a redirect. The check ignores user settings and CA path overrides.
+
+```sh
+sh profiles/common-build-tools/tests/curl-trust.sh https://emberbsd-pkg.oxteam.me/current.p7m
+```

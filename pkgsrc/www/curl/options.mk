@@ -23,6 +23,12 @@ CONFIGURE_ARGS+=	--disable-ipv6
 BUILDLINK_API_DEPENDS.openssl+=	openssl>=3.0
 .include "../../security/openssl/buildlink3.mk"
 CONFIGURE_ARGS+=	--with-ssl=${_CROSS_DESTDIR:U}${BUILDLINK_PREFIX.openssl}
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${EMBERBSD_COMMON_TOOLS:Uno} == "yes" && \
+      ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+# This revision installs the CA hash links under the package prefix.
+DEPENDS+=		mozilla-rootcerts-openssl>=2.29nb2:../../security/mozilla-rootcerts-openssl
+PKGREVISION=		2
+.  endif
 .elif !empty(PKG_OPTIONS:Mwolfssl)
 # The previous RV32 package used the single-threaded wolfSSL RNG layout.
 .  if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "riscv32"
