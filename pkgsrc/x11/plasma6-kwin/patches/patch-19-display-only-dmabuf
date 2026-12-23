@@ -1,0 +1,117 @@
+$NetBSD$
+
+Give a display controller without a GPU the frame of the render GPU itself.
+
+KWin renders on one device and scans out on another.  For a firmware
+framebuffer (efidrm) there is no GPU to copy with, so KWin read each frame
+back and copied it into a dumb buffer on the main thread.  efidrm can import
+a dma-buf: render into a linear buffer in system memory and give it that
+buffer.  Without the import KWin still uses the CPU copy.  No other display
+driver takes this path.  This patch applies after patch-18.
+
+--- src/backends/drm/drm_egl_layer_surface.cpp.orig
++++ src/backends/drm/drm_egl_layer_surface.cpp
+@@ -32,6 +32,7 @@
+ #include <errno.h>
+ #include <gbm.h>
+ #include <unistd.h>
++#include <xf86drm.h>
+ 
+ namespace KWin
+ {
+@@ -45,6 +46,16 @@
+ static const bool s_forceMGPUSync = environmentVariableBoolValue("KWIN_DRM_FORCE_GL_FINISH_MGPU_COPY").value_or(false);
+ static const bool s_forcePresentSync = environmentVariableBoolValue("KWIN_DRM_FORCE_GL_FINISH_PRESENT").value_or(false);
+ 
++// efidrm, the driver of a firmware framebuffer, copies from an imported
++// buffer.  Other display drivers want the frame in their own memory.
++static bool isEfidrm(int fd)
++{
++    drmVersionPtr version = drmGetVersion(fd);
++    const bool ret = version && qstrcmp(version->name, "efidrm") == 0;
++    drmFreeVersion(version);
++    return ret;
++}
++
+ /**
+  * The render time of a frame for a driver without timer queries. The frame ends
+  * when the event loop sees that its fence has signaled.
+@@ -417,6 +428,12 @@
+     }
+     switch (surface->importMode) {
+     case MultiGpuImportMode::None:
++        if (surface->displayOnly) {
++            // the plane may name no modifier at all, as efidrm does
++            const uint32_t format = surface->gbmSwapchain->format();
++            return formats.containsFormat(format, DRM_FORMAT_MOD_LINEAR)
++                || formats.containsFormat(format, DRM_FORMAT_MOD_INVALID);
++        }
+         return formats.containsFormat(surface->gbmSwapchain->format(), surface->gbmSwapchain->modifier());
+     case MultiGpuImportMode::DumbBuffer:
+         return formats.contains(surface->importDumbSwapchain->format());
+@@ -470,6 +487,13 @@
+             return surface;
+         }
+     }
++    // A firmware framebuffer has no GPU: render into linear system memory and
++    // let its driver import the buffer.
++    if ((!device || device->isSoftwareDevice()) && isEfidrm(m_gpu->fd())) {
++        if (auto surface = doTestFormats(sortedFormats, MultiGpuImportMode::None)) {
++            return surface;
++        }
++    }
+     if (auto surface = doTestFormats(sortedFormats, MultiGpuImportMode::GpuCopy)) {
+         // qCDebug(KWIN_DRM) << "chose egl import with format" << formatName(surface->gbmSwapchain->format()).name << "and modifier" << surface->gbmSwapchain->modifier();
+         return surface;
+@@ -486,6 +510,9 @@
+     const bool cpuCopy = importMode == MultiGpuImportMode::DumbBuffer || bufferTarget == BufferTarget::Dumb;
+     auto ret = std::make_unique<Surface>();
+     ModifierList renderModifiers = m_eglBackend->eglDisplayObject()->nonExternalOnlySupportedDrmFormats()[format];
++    const bool displayOnly = m_gpu->renderDevice() != m_eglBackend->renderDevice()
++        && (!m_gpu->renderDevice() || m_gpu->renderDevice()->isSoftwareDevice())
++        && isEfidrm(m_gpu->fd());
+     if (cpuCopy) {
+         if (!cpuCopyFormats.contains(format)) {
+             return nullptr;
+@@ -507,6 +534,13 @@
+         }
+         ret->importSwapchain = std::move(copy->swapchain);
+         renderModifiers = copy->importModifiers;
++    } else if (displayOnly) {
++        // the two devices agree on nothing but the linear layout
++        if (!renderModifiers.contains(DRM_FORMAT_MOD_LINEAR)
++            || !(modifiers.contains(DRM_FORMAT_MOD_LINEAR) || modifiers.contains(DRM_FORMAT_MOD_INVALID))) {
++            return nullptr;
++        }
++        renderModifiers = linearModifier;
+     } else {
+         renderModifiers.intersect(modifiers);
+     }
+@@ -521,13 +555,14 @@
+         .format = format,
+         .modifiers = renderModifiers,
+         .software = false,
+-        .scanout = importMode == MultiGpuImportMode::None && bufferTarget == BufferTarget::Normal,
++        .scanout = importMode == MultiGpuImportMode::None && bufferTarget == BufferTarget::Normal && !displayOnly,
+     };
+-    if (importMode == MultiGpuImportMode::None && bufferTarget == BufferTarget::Normal) {
++    if (importMode == MultiGpuImportMode::None && bufferTarget == BufferTarget::Normal && !displayOnly) {
+         ret->gbmSwapchain = EglSwapchain::create(m_gpu->drmDevice()->allocator(), m_eglBackend->openglContextRef(), options);
+     } else {
+         ret->gbmSwapchain = EglSwapchain::create(m_eglBackend->renderDevice(), options);
+     }
++    ret->displayOnly = displayOnly;
+     ret->tradeoff = tradeoff;
+     ret->requiredAlphaBits = requiredAlphaBits;
+     if (!ret->gbmSwapchain) {
+--- src/backends/drm/drm_egl_layer_surface.h.orig
++++ src/backends/drm/drm_egl_layer_surface.h
+@@ -91,6 +91,8 @@
+         std::unique_ptr<MultiGpuSwapchain> importSwapchain;
+         QImage cpuCopyCache;
+         MultiGpuImportMode importMode;
++        // rendered into linear memory for a display without a GPU
++        bool displayOnly = false;
+         std::shared_ptr<DrmFramebuffer> currentFramebuffer;
+         BufferTarget bufferTarget;
+         double scale = 1;

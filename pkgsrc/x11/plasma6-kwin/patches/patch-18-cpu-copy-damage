@@ -1,0 +1,133 @@
+$NetBSD$
+
+Read back only the damaged part of a frame for a CPU copy between GPUs.
+
+KWin renders on one GPU and shows the frame on a dumb buffer of another
+device.  It read the whole screen for every change, a move of the cursor
+too.  On the MSI with efidrm this took the main thread 13 to 22 ms for each
+frame.  KWIN_DRM_FORCE_FULL_CPU_COPY=1 restores the full read for a
+comparison.
+
+--- src/backends/drm/drm_egl_layer_surface.cpp.orig
++++ src/backends/drm/drm_egl_layer_surface.cpp
+@@ -41,6 +41,7 @@
+ static const QList<uint32_t> cpuCopyFormats = {DRM_FORMAT_ARGB8888, DRM_FORMAT_XRGB8888};
+ 
+ static const bool bufferAgeEnabled = environmentVariableBoolValue("KWIN_USE_BUFFER_AGE").value_or(true);
++static const bool s_forceFullCpuCopy = environmentVariableBoolValue("KWIN_DRM_FORCE_FULL_CPU_COPY").value_or(false);
+ static const bool s_forceMGPUSync = environmentVariableBoolValue("KWIN_DRM_FORCE_GL_FINISH_MGPU_COPY").value_or(false);
+ static const bool s_forcePresentSync = environmentVariableBoolValue("KWIN_DRM_FORCE_GL_FINISH_PRESENT").value_or(false);
+ 
+@@ -135,6 +136,7 @@
+ 
+     if (slot->framebuffer()->colorAttachment()->contentTransform() != transformation) {
+         m_surface->damageJournal.clear();
++        m_surface->dumbDamageJournal.clear();
+     }
+     slot->framebuffer()->colorAttachment()->setContentTransform(transformation);
+     m_surface->currentSlot = slot;
+@@ -146,6 +148,7 @@
+         || m_surface->wireColor != wireColor
+         || m_surface->wireTransfer != wireTransfer) {
+         m_surface->damageJournal.clear();
++        m_surface->dumbDamageJournal.clear();
+         m_surface->shadowDamageJournal.clear();
+         m_surface->needsShadowBuffer = useShadowBuffer;
+         m_surface->blendingColor = blendingColor;
+@@ -361,6 +364,7 @@
+ {
+     if (m_surface) {
+         m_surface->damageJournal.clear();
++        m_surface->dumbDamageJournal.clear();
+         m_surface->shadowDamageJournal.clear();
+     }
+ }
+@@ -383,6 +387,7 @@
+         if (m_oldSurface) {
+             // FIXME: Use absolute frame sequence numbers for indexing the DamageJournal
+             m_oldSurface->damageJournal.clear();
++            m_oldSurface->dumbDamageJournal.clear();
+             m_oldSurface->shadowDamageJournal.clear();
+             m_oldSurface->gbmSwapchain->resetBufferAge();
+             if (m_oldSurface->shadowSwapchain) {
+@@ -548,6 +553,7 @@
+     }
+     if (const auto ret = importBuffer(surface, slot.get(), FileDescriptor{}, nullptr, Region::infinite())) {
+         // clear the render journal, because this was just a nonsense frame
++        surface->dumbDamageJournal.clear();
+         if (surface->importSwapchain) {
+             surface->importSwapchain->resetDamageTracking();
+         }
+@@ -563,7 +569,7 @@
+ std::shared_ptr<DrmFramebuffer> EglGbmLayerSurface::importBuffer(Surface *surface, EglSwapchainSlot *slot, FileDescriptor &&readFence, OutputFrame *frame, const Region &damagedDeviceRegion) const
+ {
+     if (surface->bufferTarget == BufferTarget::Dumb || surface->importMode == MultiGpuImportMode::DumbBuffer) {
+-        return importWithCpu(surface, slot, frame);
++        return importWithCpu(surface, slot, frame, damagedDeviceRegion);
+     } else if (surface->importMode == MultiGpuImportMode::GpuCopy) {
+         return importWithCopy(surface, slot, std::move(readFence), frame, damagedDeviceRegion);
+     } else {
+@@ -607,7 +613,7 @@
+     return m_gpu->importBuffer(imported->buffer, std::move(imported->sync));
+ }
+ 
+-std::shared_ptr<DrmFramebuffer> EglGbmLayerSurface::importWithCpu(Surface *surface, EglSwapchainSlot *source, OutputFrame *frame) const
++std::shared_ptr<DrmFramebuffer> EglGbmLayerSurface::importWithCpu(Surface *surface, EglSwapchainSlot *source, OutputFrame *frame, const Region &damagedDeviceRegion) const
+ {
+     std::unique_ptr<CpuRenderTimeQuery> copyTime;
+     if (frame) {
+@@ -617,6 +623,8 @@
+     const auto slot = surface->importDumbSwapchain->acquire();
+     if (!slot) {
+         qCWarning(KWIN_DRM) << "EglGbmLayerSurface::importWithCpu: failed to get a target dumb buffer";
++        // the damage of this frame would be missing from the history
++        surface->dumbDamageJournal.clear();
+         return nullptr;
+     }
+     const auto size = source->buffer()->size();
+@@ -624,7 +632,24 @@
+     EglContext *context = m_eglBackend->openglContext();
+     GLFramebuffer::pushFramebuffer(source->framebuffer());
+     QImage *const dst = slot->view()->image();
+-    if (dst->bytesPerLine() == srcStride) {
++
++    // A dumb buffer of age N holds the frame from N frames ago. Read only what
++    // changed since then; the read back of a whole screen takes milliseconds.
++    surface->dumbDamageJournal.add(damagedDeviceRegion);
++    const Region repaint = slot->age() > 0 ? surface->dumbDamageJournal.accumulate(slot->age() + 1, Region::infinite()) : Region::infinite();
++    // OpenGL ES 2.0 has no GL_PACK_ROW_LENGTH without the extension
++    const bool packRowLength = context->hasVersion(Version(3, 0)) || context->hasOpenglExtension("GL_NV_pack_subimage");
++    if (!s_forceFullCpuCopy && packRowLength && repaint != Region::infinite() && dst->bytesPerLine() % 4 == 0) {
++        const auto mapping = source->framebuffer()->colorAttachment()->contentTransform().combine(OutputTransform::FlipY);
++        const QSize orientedSize = mapping.map(size);
++        const Rect rect = mapping.map(repaint & Rect(QPoint(), orientedSize), orientedSize).boundingRect() & Rect(QPoint(), size);
++        if (!rect.isEmpty()) {
++            const qsizetype offset = rect.y() * dst->bytesPerLine() + rect.x() * 4;
++            glPixelStorei(GL_PACK_ROW_LENGTH, dst->bytesPerLine() / 4);
++            context->glReadnPixels(rect.x(), rect.y(), rect.width(), rect.height(), GL_BGRA, GL_UNSIGNED_BYTE, dst->sizeInBytes() - offset, dst->bits() + offset);
++            glPixelStorei(GL_PACK_ROW_LENGTH, 0);
++        }
++    } else if (dst->bytesPerLine() == srcStride) {
+         context->glReadnPixels(0, 0, dst->width(), dst->height(), GL_BGRA, GL_UNSIGNED_BYTE, dst->sizeInBytes(), dst->bits());
+     } else {
+         // there's padding, need to copy line by line
+--- src/backends/drm/drm_egl_layer_surface.h.orig
++++ src/backends/drm/drm_egl_layer_surface.h
+@@ -85,6 +85,8 @@
+         std::shared_ptr<EglSwapchain> gbmSwapchain;
+         std::shared_ptr<EglSwapchainSlot> currentSlot;
+         DamageJournal damageJournal;
++        // damage of the frames that went to the dumb buffers
++        DamageJournal dumbDamageJournal;
+         std::unique_ptr<QPainterSwapchain> importDumbSwapchain;
+         std::unique_ptr<MultiGpuSwapchain> importSwapchain;
+         QImage cpuCopyCache;
+@@ -118,7 +120,7 @@
+     std::shared_ptr<DrmFramebuffer> doRenderTestBuffer(Surface *surface) const;
+     std::shared_ptr<DrmFramebuffer> importBuffer(Surface *surface, EglSwapchainSlot *source, FileDescriptor &&readFence, OutputFrame *frame, const Region &damagedDeviceRegion) const;
+     std::shared_ptr<DrmFramebuffer> importWithCopy(Surface *surface, EglSwapchainSlot *source, FileDescriptor &&readFence, OutputFrame *frame, const Region &damagedDeviceRegion) const;
+-    std::shared_ptr<DrmFramebuffer> importWithCpu(Surface *surface, EglSwapchainSlot *source, OutputFrame *frame) const;
++    std::shared_ptr<DrmFramebuffer> importWithCpu(Surface *surface, EglSwapchainSlot *source, OutputFrame *frame, const Region &damagedDeviceRegion) const;
+ 
+     std::unique_ptr<Surface> m_surface;
+     std::unique_ptr<Surface> m_oldSurface;
