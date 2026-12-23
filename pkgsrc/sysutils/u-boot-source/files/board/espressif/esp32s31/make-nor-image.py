@@ -51,7 +51,13 @@ def validate_rom(data):
         raise ValueError('SPL entry outside segments')
 
 
-def elf_extent(data, low=0x50400000, high=0x50430000):
+def in_fast_text(va, filesz, memsz):
+    # The kernel copies this code to the internal RAM between the pool of the
+    # radio and the data of the mask ROM.
+    return filesz == memsz and 0x2f070000 <= va <= va + memsz <= 0x2f07afb0
+
+
+def elf_extent(data, low=0x50400000, high=0x50430000, fast_text=False):
     if len(data) < 52 or data[:7] != b'\x7fELF\x01\x01\x01': raise ValueError('proper is not ELF32 little endian')
     h = struct.unpack_from('<16sHHIIIIIHHHHHH', data)
     if h[2] != 243 or h[4] != low or h[7] & 0x0e: raise ValueError('proper is not RV32 ILP32 soft-float at expected entry')
@@ -61,7 +67,8 @@ def elf_extent(data, low=0x50400000, high=0x50430000):
     for n in range(phnum):
         typ, off, va, pa, filesz, memsz, _, _ = struct.unpack_from('<8I', data, phoff + n * phentsize)
         if typ == 1:
-            if filesz > memsz or off + filesz > len(data) or va != pa or not (low <= pa <= pa + memsz <= high):
+            if filesz > memsz or off + filesz > len(data) or not (low <= pa <= pa + memsz <= high) or \
+                    va != pa and not (fast_text and in_fast_text(va, filesz, memsz)):
                 raise ValueError('proper ELF load/BSS outside allowed range')
             loads.append((pa, pa + memsz))
     if not loads or min(x[0] for x in loads) != low: raise ValueError('missing proper LOAD')
@@ -152,7 +159,7 @@ def main():
     spl = a.spl_rom.read_bytes(); validate_rom(spl)
     proper = a.uboot.read_bytes(); extent = elf_extent(a.uboot_elf.read_bytes())
     root = a.root_fs.read_bytes(); kernel = a.kernel_fit.read_bytes(); opensbi = a.opensbi.read_bytes()
-    kernel_end = elf_extent(a.kernel_elf.read_bytes(), 0x80200000, 0x80800000)
+    kernel_end = elf_extent(a.kernel_elf.read_bytes(), 0x80200000, 0x80800000, True)
     with tempfile.TemporaryDirectory(prefix='s31-nor-') as tmp:
         work = Path(tmp)
         run((tools['llvm-objcopy'], '--gap-fill=0xff', '-O', 'binary', a.uboot_elf.resolve(), work / 'proper-flat'), env=env)

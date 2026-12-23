@@ -126,6 +126,20 @@ class NorInputs(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.elf_extent(data)
 
+    def test_kernel_elf_can_have_code_for_internal_ram(self):
+        def kernel(va, memsz=0x100):
+            data = bytearray(0x400)
+            struct.pack_into('<16sHHIIIIIHHHHHH', data, 0, b'\x7fELF\x01\x01\x01', 2, 243, 1, 0x80200000, 52, 0, 1, 52, 32, 2, 0, 0, 0)
+            struct.pack_into('<8I', data, 52, 1, 0x100, va, 0x80200200, 0x100, memsz, 5, 4)
+            struct.pack_into('<8I', data, 84, 1, 0x200, 0x80200000, 0x80200000, 0x200, 0x200, 5, 4)
+            return data
+        extent = lambda data, fast=True: m.elf_extent(data, 0x80200000, 0x80800000, fast)
+        self.assertEqual(extent(kernel(0x2f070000)), 0x80200300)
+        self.assertEqual(extent(kernel(0x2f07aeb0)), 0x80200300)
+        for data in (kernel(0x2f07aeb1), kernel(0x2f06ffff), kernel(0x2f070000, 0x101)):
+            with self.assertRaises(ValueError): extent(data)
+        with self.assertRaises(ValueError): extent(kernel(0x2f070000), False)
+
 
 if __name__ == '__main__':
     unittest.main()
