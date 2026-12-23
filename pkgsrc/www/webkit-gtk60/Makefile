@@ -5,6 +5,9 @@ PLIST_SRC=	PLIST
 .include "../../www/webkit-gtk41/Makefile.common"
 
 PKGNAME=	${DISTNAME:S/webkitgtk/webkit-gtk60/}
+.if ${USE_CROSS_COMPILE:U:tl} == "yes"
+PKGREVISION=	1
+.endif
 COMMENT=	GTK4 port of the WebKit browser engine (API 6.0)
 
 # this enables the 6.0 API
@@ -17,4 +20,5 @@ NOT_PAX_MPROTECT_SAFE+=		libexec/webkitgtk-6.0/WebKitWebProcess
 NOT_PAX_MPROTECT_SAFE+=		libexec/webkitgtk-6.0/jsc
 
 .include "../../x11/gtk4/buildlink3.mk"
+.include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"

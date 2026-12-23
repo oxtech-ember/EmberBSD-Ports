@@ -127,4 +127,5 @@ BUILDLINK_DEPMETHOD.boost-libs= build
 .include "../../textproc/cld3/buildlink3.mk"
 .include "../../textproc/hunspell/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
+.include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"
