@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted).
-"""Check the exported Firefox WASI build graph without running package builds."""
+"""Check Firefox tool selection and cached zlib metadata without building Firefox."""
 
 import argparse
 import os
@@ -26,6 +26,23 @@ def query(bmake, pkgsrc, recipe, makeconf, work, arch, variables):
     values = dict(zip(fields, (line.strip() for line in lines)))
     require(values['MACHINE_ARCH'] == arch, f'{recipe}: unexpected target architecture')
     return values
+
+
+def check_zlib(args, conf, work, arch):
+    # Restore only the package name, as the makevars cache does.
+    link = work / arch / 'link'
+    env = dict(os.environ, MAKECONF=str(conf), PKGSRCDIR=str(args.pkgsrc),
+               EMBERBSD_PKGSRCDIR=str(args.pkgsrc))
+    subprocess.run([
+        args.bmake, '-C', args.pkgsrc / 'www/firefox',
+        f'WRKOBJDIR={work / arch / "objects"}', f'BUILDLINK_DIR={link}',
+        'BUILDLINK_PREFIX.zlib=/fixture', 'BUILTIN_PKG.zlib=zlib-1.4',
+        'BUILTIN_VERSION.zlib=', 'IS_BUILTIN.zlib=yes', 'USE_BUILTIN.zlib=yes',
+        '_PKGSRC_BARRIER=yes', 'fake-zlib-pc',
+    ], env=env, check=True)
+    metadata = (link / 'lib/pkgconfig/zlib.pc').read_text().splitlines()
+    require('Version: 1.4' in metadata and 'prefix=/fixture' in metadata,
+            f'{arch}: the cached zlib package did not generate valid metadata')
 
 
 def require(condition, message):
@@ -53,7 +70,7 @@ def main():
 
     variables = ('TOOL_DEPENDS', 'BUILD_DEPENDS', 'DEPENDS', 'CONFIGURE_ARGS',
                  'CONFIGURE_ENV', 'PKG_FAIL_REASON', 'TOOLBASE', 'CHECK_PORTABILITY',
-                 'TOOL_PYTHONBIN', 'NATIVE_MACHINE_GNU_PLATFORM')
+                 'TOOL_PYTHONBIN', 'NATIVE_MACHINE_GNU_PLATFORM', 'PKGSRC_MAKE_ENV')
     with tempfile.TemporaryDirectory(prefix='wasi-firefox-selection-',
                                      dir=args.work_parent) as temporary:
         work = Path(temporary)
@@ -63,6 +80,13 @@ def main():
                            conf, work, arch, variables)
             require(not values['PKG_FAIL_REASON'], 'Firefox selection failed: ' +
                     values['PKG_FAIL_REASON'])
+            # Check the final environment after pkgsrc has applied compiler/ccache.mk.
+            env = values['PKGSRC_MAKE_ENV'].split()
+            identities = [v.partition('=')[2] for v in env if v.startswith('CCACHE_NAMESPACE=')]
+            checks = [v.partition('=')[2] for v in env if v.startswith('CCACHE_COMPILERCHECK=')]
+            require(len(identities) == 1 and checks == ['string:' + identities[0]],
+                    f'{arch}: pkgsrc replaced the SDK compiler identity')
+            check_zlib(args, conf, work, arch)
             tools = values['TOOLBASE']
             require(Path(tools).is_absolute(), 'Select an absolute tool prefix')
             dependencies = values['TOOL_DEPENDS']
@@ -83,6 +107,8 @@ def main():
 
             require(values['CHECK_PORTABILITY'] == 'no',
                     f'{arch}: cross builds must skip the full source scan by default')
+            if '--sysroot=' not in values['CONFIGURE_ENV'] or '-nostdinc++' not in values['CONFIGURE_ENV']:
+                raise SystemExit(f'{arch}: bindgen lacks the target C++ header selection')
             host = values['NATIVE_MACHINE_GNU_PLATFORM']
             python = values['TOOL_PYTHONBIN']
             require(host and f'--host={host}' in values['CONFIGURE_ARGS'].split(),

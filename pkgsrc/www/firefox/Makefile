@@ -4,7 +4,7 @@
 CANDIDATE_BUILD=	# for release, make this empty
 
 DISTNAME=	firefox-${FIREFOX_VER}.source
-PKGREVISION=	2
+PKGREVISION=	3
 
 .if empty(CANDIDATE_BUILD)
 MASTER_SITES=	${MASTER_SITE_MOZILLA:=firefox/releases/${FIREFOX_VER}/source/}
@@ -99,14 +99,9 @@ pre-configure: nodejs-check-tool
 	cd ${WRKSRC}/${OBJDIR} && touch old-configure.vars
 
 pre-patch:
-	for f in $$(find ${WRKSRC}/third_party/libwebrtc -name moz.build -type f) ; \
-	do \
-		${AWK} -f ${FILESDIR}/replace-moz.build.awk $$f > $$f.new; mv $$f.new $$f ; \
-	done
-	for f in $$(find ${WRKSRC}/third_party/abseil-cpp -name moz.build -type f) ; \
-	do \
-		${AWK} -f ${FILESDIR}/replace-moz.build.awk $$f > $$f.new; mv $$f.new $$f ; \
-	done
+	${TOOL_PYTHONBIN:Q} ${FILESDIR:Q}/replace-moz.build.py \
+	  ${WRKSRC:Q}/third_party/libwebrtc \
+	  ${WRKSRC:Q}/third_party/abseil-cpp
 
 post-build:
 	${SED} -e 's|@MOZILLA@|${MOZILLA}|g'				\
