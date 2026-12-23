@@ -3,10 +3,10 @@ $NetBSD$
 BLAKE2s (freecad_source_26.3.tar.gz) = 4705565020f88b79c9f974ac163a3a0d2dfaf53ca966dfe3aeeeb9b39e53bb97
 SHA512 (freecad_source_26.3.tar.gz) = 7180afde8eb0de6ab6f74c0e5a57898e72ce3fdfa44fbbf6eccfd9dc5f47f74f5044deb8fd8263f27dc43e158482108ac8a69e67a46ad5e9777110348f4bb85e
 Size (freecad_source_26.3.tar.gz) = 101067725 bytes
-SHA1 (patch-cMake_FindLARK.cmake) = fc51794b371920a55831efa46ccbc399bd19288f
 SHA1 (patch-cMake_FindPySide6.cmake) = 72ec9ab2408eed3f3aef592e0ef34ce3dc15fdd2
 SHA1 (patch-cMake_FreeCAD_Helpers_SetupSalomeSMESH.cmake) = 44ac0689e1815e26f233e3c0155bc07829e519fe
 SHA1 (patch-freecad-archive-stream) = c6d1695d094ffcf131fe9cb27dbdeea368d45f60
+SHA1 (patch-src_Ext_freecad_CMakeLists.txt) = 21daf097f6c2990ee4fe52d83fc1584056fe1320
 SHA1 (patch-src_Gui_Utilities_includes) = 989b6f6a43f9ac7be4e0f312dfaee5293a32bc5e
 SHA1 (patch-src_Mod_Assembly_CMakeLists.txt) = d31750c5033181a8a37469c78434796bd94d554e
 SHA1 (patch-src_Mod_Robot_external_KDL.cmake) = 86acd8db1a3f20ae735cb36b63998707d1981096

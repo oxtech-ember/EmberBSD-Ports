@@ -1,0 +1,17 @@
+$NetBSD$
+
+Install for the target Python. The build interpreter reports its host prefix.
+
+--- src/Ext/freecad/CMakeLists.txt.orig
++++ src/Ext/freecad/CMakeLists.txt
+@@ -1,9 +1,5 @@
+ # SPDX-License-Identifier: LGPL-2.1-or-later
+
+-EXECUTE_PROCESS(COMMAND ${Python3_EXECUTABLE} -c
+-    "from sysconfig import get_path; print(get_path('purelib'))"
+-    OUTPUT_VARIABLE python_libs OUTPUT_STRIP_TRAILING_WHITESPACE )
+-
+-SET(PYTHON_MAIN_DIR ${python_libs})
++set(PYTHON_MAIN_DIR "${FREECAD_PYTHON_SITE_PACKAGES}")
+
+ set(NAMESPACE_DIR "${CMAKE_BINARY_DIR}/Ext/freecad")
