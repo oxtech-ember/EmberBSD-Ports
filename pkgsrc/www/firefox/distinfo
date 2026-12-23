@@ -71,6 +71,7 @@ SHA1 (patch-third__party_rust_mtu_src_bindings_netbsd.rs) = dc28ab3a4b6a5bee76ea
 SHA1 (patch-third__party_sqlite3_ext_moz.build) = c6acd773153a7a01d4978320bf1c28953959a5d1
 SHA1 (patch-third__party_sqlite3_src_moz.build) = 666fd53094d34a857e230ebd2d8913d0f229ea93
 SHA1 (patch-third__party_wasm2c_src_prebuilt_wasm2c__source__includes.cc) = 99d0db944f0c2d0c623460991efd423d9127c988
+SHA1 (patch-toolkit_components_resistfingerprinting_extract__rfp__targets.py) = 5342c7176d30dc6c2d728cddebb8bcca27512d96
 SHA1 (patch-toolkit_components_terminator_nsTerminator.cpp) = 61f60f4c17361f07740c65086c9b64fefd6c11be
 SHA1 (patch-toolkit_content_moz.build) = 9ce4dbfd0babc454045b72014a7ec2bd76f0e399
 SHA1 (patch-toolkit_moz.configure) = f603cfdbef0e217df560c4e9b7b888e944bf67fe
