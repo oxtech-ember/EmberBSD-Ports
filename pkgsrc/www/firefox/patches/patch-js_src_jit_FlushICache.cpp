@@ -13,7 +13,7 @@ NetBSD does not have the Linux-specific membarrier(2) syscall.
  #    else
  #      error "Missing platform-specific declarations for membarrier syscall!"
  #    endif  // __linux__ / ANDROID
- 
+
  static int membarrier(int cmd, int flags) {
 +#if defined(__NetBSD__)
 +  return ENOSYS;
@@ -21,12 +21,12 @@ NetBSD does not have the Linux-specific membarrier(2) syscall.
    return syscall(__NR_membarrier, cmd, flags);
 +#endif
  }
- 
+
  // These definitions come from the Linux kernel source, for kernels before 4.16
 @@ -112,6 +118,8 @@ bool CanFlushExecutionContextForAllThrea
    MOZ_ASSERT(state != MemBarrierAvailable::Unset);
    return state == MemBarrierAvailable::Yes;
- 
+
 +#  elif defined(__NetBSD__)
 +  return false;
  #  else

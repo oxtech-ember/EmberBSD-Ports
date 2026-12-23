@@ -6,7 +6,7 @@ $NetBSD: patch-dom_canvas_WebGLMethodDispatcher.h,v 1.1 2026/08/14 12:26:11 ryoo
 --- dom/canvas/WebGLMethodDispatcher.h.orig	2026-07-27 13:13:11.000000000 +0000
 +++ dom/canvas/WebGLMethodDispatcher.h
 @@ -31,7 +31,18 @@ class WebGLMethodDispatcher
- 
+
  // Defines each method the WebGLMethodDispatcher handles.  The COUNTER value
  // is used as a cross-process ID for each of the methods.
 +#ifdef __NetBSD__
@@ -21,6 +21,6 @@ $NetBSD: patch-dom_canvas_WebGLMethodDispatcher.h,v 1.1 2026/08/14 12:26:11 ryoo
 +#else
  #define DEFINE_ASYNC(_METHOD) DEFINE_METHOD_DISPATCHER(__COUNTER__, _METHOD, 0)
 +#endif
- 
+
  DEFINE_ASYNC(HostWebGLContext::CreateBuffer)
  DEFINE_ASYNC(HostWebGLContext::CreateFramebuffer)

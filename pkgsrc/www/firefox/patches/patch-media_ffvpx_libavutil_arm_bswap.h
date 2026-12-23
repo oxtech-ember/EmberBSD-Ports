@@ -9,22 +9,22 @@ make sure to pull in the system header when this happens.
 @@ -16,6 +16,10 @@
   * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
   */
- 
+
 +#if defined(__NetBSD__)
 +#include "/usr/include/arm/bswap.h"
 +#endif
 +
  #ifndef AVUTIL_ARM_BSWAP_H
  #define AVUTIL_ARM_BSWAP_H
- 
+
 @@ -23,6 +27,8 @@
  #include "config.h"
  #include "libavutil/attributes.h"
- 
+
 +#ifndef __aarch64__
 +
  #ifdef __ARMCC_VERSION
- 
+
  #if HAVE_ARMV6
 @@ -46,5 +52,7 @@ static av_always_inline av_const unsigned av_bswap16(u
  }
@@ -32,5 +32,5 @@ make sure to pull in the system header when this happens.
  #endif /* __ARMCC_VERSION */
 +
 +#endif /* __aarch64__ */
- 
+
  #endif /* AVUTIL_ARM_BSWAP_H */

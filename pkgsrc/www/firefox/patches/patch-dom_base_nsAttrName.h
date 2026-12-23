@@ -13,6 +13,6 @@ https://mail-index.netbsd.org/tech-pkg/2018/10/25/msg020395.html
 +/* This is also a macro which causes problems with cbindgen */
 +#undef uintptr_t
 +#endif
- 
+
  #define NS_ATTRNAME_NODEINFO_BIT 1
  class nsAttrName {

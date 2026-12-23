@@ -7,7 +7,7 @@ $NetBSD: patch-memory_build_mozjemalloc__types.h,v 1.1 2025/10/27 14:24:33 ryoon
 @@ -50,11 +50,13 @@
  extern "C" {
  #endif
- 
+
 -#ifndef MALLOC_USABLE_SIZE_CONST_PTR
 -#  define MALLOC_USABLE_SIZE_CONST_PTR const
 +#ifdef MALLOC_USABLE_SIZE_CONST_PTR
@@ -15,9 +15,9 @@ $NetBSD: patch-memory_build_mozjemalloc__types.h,v 1.1 2025/10/27 14:24:33 ryoon
 +#else
 +#  define MALLOC_USABLE_SIZE_CONST_PTR_CONST
  #endif
- 
+
 -typedef MALLOC_USABLE_SIZE_CONST_PTR void* usable_ptr_t;
 +typedef MALLOC_USABLE_SIZE_CONST_PTR_CONST void* usable_ptr_t;
- 
+
  typedef size_t arena_id_t;
- 
+

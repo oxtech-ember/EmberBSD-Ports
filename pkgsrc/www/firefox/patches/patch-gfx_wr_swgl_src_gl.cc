@@ -10,6 +10,6 @@ $NetBSD: patch-gfx_wr_swgl_src_gl.cc,v 1.1 2026/08/24 12:51:47 ryoon Exp $
  #include <stdio.h>
 -#include <math.h>
 +#include <cmath>
- 
+
  #ifdef __MACH__
  #  include <mach/mach.h>

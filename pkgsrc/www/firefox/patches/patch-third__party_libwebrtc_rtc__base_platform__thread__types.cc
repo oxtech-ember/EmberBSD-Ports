@@ -13,7 +13,7 @@ $NetBSD: patch-third__party_libwebrtc_rtc__base_platform__thread__types.cc,v 1.3
 +#  endif
  #endif
  }
- 
+
 @@ -118,6 +122,12 @@ void SetCurrentThreadName(const char* na
    prctl(PR_SET_NAME, reinterpret_cast<unsigned long>(name));  // NOLINT
  #elif defined(WEBRTC_MAC) || defined(WEBRTC_IOS)

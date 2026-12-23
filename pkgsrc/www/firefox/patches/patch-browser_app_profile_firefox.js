@@ -8,7 +8,7 @@ each one.
 @@ -3129,6 +3129,36 @@ pref("app.normandy.onsync_skew_sec", 600);
    pref("intl.multilingual.aboutWelcome.languageMismatchEnabled", false);
  #endif
- 
+
 +// Select UI locale from LANG/LC_MESSAGE environmental variables
 +pref("intl.locale.requested", "");
 +
@@ -41,4 +41,4 @@ each one.
 +
  // Enable personalized extension recommendations
  pref("browser.discovery.enabled", true);
- 
+

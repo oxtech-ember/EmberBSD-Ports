@@ -8,7 +8,7 @@ $NetBSD: patch-mozglue_misc_Now.cpp,v 1.1 2026/07/23 13:33:41 ryoon Exp $
 +++ mozglue/misc/Now.cpp
 @@ -89,16 +89,13 @@ Maybe<uint64_t> NowIncludingSuspendMs() {
  }
- 
+
  Maybe<uint64_t> NowIncludingSuspendMs() {
 -#  ifndef CLOCK_BOOTTIME
 -  return Nothing();
@@ -23,5 +23,5 @@ $NetBSD: patch-mozglue_misc_Now.cpp,v 1.1 2026/07/23 13:33:41 ryoon Exp $
  #  endif
 +  return Some(TimespecToMilliseconds(ts));
  }
- 
+
  #else  // catch all

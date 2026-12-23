@@ -7,7 +7,7 @@ $NetBSD: patch-ipc_glue_GeckoChildProcessHost.cpp,v 1.16 2025/10/27 14:24:33 ryo
 @@ -4,7 +4,13 @@
   * License, v. 2.0. If a copy of the MPL was not distributed with this
   * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
- 
+
 +#if defined(__NetBSD__)
 +_Pragma("GCC visibility push(default)")
 +#endif
@@ -15,6 +15,6 @@ $NetBSD: patch-ipc_glue_GeckoChildProcessHost.cpp,v 1.16 2025/10/27 14:24:33 ryo
 +#if defined(__NetBSD__)
 +_Pragma("GCC visibility pop")
 +#endif
- 
+
  #include "base/command_line.h"
  #include "base/process.h"

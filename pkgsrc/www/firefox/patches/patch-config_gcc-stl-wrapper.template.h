@@ -11,7 +11,7 @@ $NetBSD: patch-config_gcc-stl-wrapper.template.h,v 1.8 2026/11/03 16:46:29 ryoon
 +#ifndef moz_dont_include_mozalloc_for_${HEADER}
 +#  define moz_dont_include_mozalloc_for_${HEADER}
  #endif
- 
+
  #ifndef moz_dont_include_mozalloc_for_cmath
 @@ -78,5 +78,7 @@
  #ifndef mozilla_throw_gcc_h
@@ -19,5 +19,5 @@ $NetBSD: patch-config_gcc-stl-wrapper.template.h,v 1.8 2026/11/03 16:46:29 ryoon
  #endif
 +
 +#undef moz_dont_include_mzalloc_for_${HEADER}
- 
+
  #endif  // if mozilla_${HEADER}_h

@@ -16,12 +16,12 @@ Support SunOS.
 @@ -40,7 +40,7 @@ void* js::GetNativeStackBaseImpl() {
    return static_cast<void*>(pTib->StackBase);
  }
- 
+
 -#elif defined(SOLARIS)
 +#elif defined(__sun)
- 
+
  static_assert(JS_STACK_GROWTH_DIRECTION < 0);
- 
+
 @@ -128,6 +128,7 @@ void* js::GetNativeStackBaseImpl() {
  #    elif defined(PTHREAD_NP_H) || defined(_PTHREAD_NP_H_) || defined(NETBSD)
    /* e.g. on FreeBSD 4.8 or newer, neundorf@kde.org */

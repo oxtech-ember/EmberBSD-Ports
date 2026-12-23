@@ -5,7 +5,7 @@ Check for shm_open in librt, needed on at least NetBSD.
 --- build/moz.configure/libraries.configure.orig	2026-11-26 21:07:34.327275688 +0000
 +++ build/moz.configure/libraries.configure
 @@ -4,6 +4,28 @@
- 
+
  
  @template
 +def check_shm_open(lib=None, when=None):
@@ -36,7 +36,7 @@ Check for shm_open in librt, needed on at least NetBSD.
 @@ -30,6 +52,9 @@ have_rt_clock_monotonic_support = check_clock_monotoni
      lib="rt", when=~have_raw_clock_monotonic_support
  )
- 
+
 +have_raw_shm_open = check_shm_open()
 +have_rt_shm_open = check_shm_open(lib="rt", when=~have_raw_shm_open)
 +
@@ -46,9 +46,9 @@ Check for shm_open in librt, needed on at least NetBSD.
 @@ -39,7 +64,7 @@ set_config(
      have_raw_clock_monotonic_support | have_rt_clock_monotonic_support,
  )
- 
+
 -set_config("REALTIME_LIBS", ["-lrt"], when=have_rt_clock_monotonic_support)
 +set_config("REALTIME_LIBS", ["-lrt"], when=have_rt_clock_monotonic_support | have_rt_shm_open)
- 
+
  
  have_res_ninit = try_link(

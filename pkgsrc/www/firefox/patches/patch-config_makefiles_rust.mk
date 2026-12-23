@@ -15,6 +15,6 @@ From: https://bugzilla.mozilla.org/show_bug.cgi?id=1644409
 +ifeq ($(OS_ARCH),NetBSD)
 +cargo_build_flags += @RUST_MAKE_JOBS@
 +endif
- 
+
  # The + prefix preserves jobserver file descriptors. Omit it for `make -n`.
  # Pass --single-job when Make is limited to one job.

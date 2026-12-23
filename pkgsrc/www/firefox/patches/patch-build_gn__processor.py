@@ -11,10 +11,10 @@ Origin: NetBSD pkgsrc. EmberBSD adapted the patch to Firefox 162 (AI-assisted).
 +        "freebsd": "FreeBSD",
 +        "netbsd": "NetBSD",
      }
- 
+
      mozbuild_args = {
 @@ -1166,17 +1168,17 @@
- 
+
      vars_set = []
      for is_debug in (True, False):
 -        for target_os in ("android", "ios", "linux", "mac", "openbsd", "win"):
@@ -45,4 +45,4 @@ Origin: NetBSD pkgsrc. EmberBSD adapted the patch to Firefox 162 (AI-assisted).
 +                    if target_os in ("openbsd", "freebsd", "netbsd"):
                          vars["ozone_platform_x11"] = True
                      vars_set.append(vars)
- 
+

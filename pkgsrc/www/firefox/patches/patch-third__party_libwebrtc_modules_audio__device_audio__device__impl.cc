@@ -3,7 +3,7 @@ $NetBSD: patch-third__party_libwebrtc_modules_audio__device_audio__device__impl.
 --- third_party/libwebrtc/modules/audio_device/audio_device_impl.cc.orig	2025-11-28 13:14:41.000000000 +0000
 +++ third_party/libwebrtc/modules/audio_device/audio_device_impl.cc
 @@ -28,7 +28,7 @@
- 
+
  #if defined(WEBRTC_WIN)
  #include "modules/audio_device/win/audio_device_core_win.h"
 -#elif defined(WEBRTC_LINUX)

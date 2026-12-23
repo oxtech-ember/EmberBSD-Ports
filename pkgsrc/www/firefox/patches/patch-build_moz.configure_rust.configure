@@ -21,6 +21,6 @@ $NetBSD: patch-build_moz.configure_rust.configure,v 1.9 2026/11/30 15:26:04 ryoo
  # increase in compile time so we opt out of it.
 -set_config("MOZ_RUSTFLAGS_AFTER_EXTRA", ["-Clto=off"], when=developer_options)
 +set_config("MOZ_RUSTFLAGS_AFTER_EXTRA", ["-Clto=off"])
- 
+
  
  # Work around https://github.com/rust-lang/rust/issues/112480

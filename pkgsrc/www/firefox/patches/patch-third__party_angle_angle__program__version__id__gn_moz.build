@@ -29,5 +29,5 @@ Origin: NetBSD pkgsrc. EmberBSD adapted the patch to Firefox 162 (AI-assisted).
 +        inputs=['ANGLEShaderProgramVersion.h-22c710649c380411.rsp.in'],
 +        script="/python/mozbuild/mozbuild/action/write_path_list.py",
      )
- 
+
  if CONFIG["OS_TARGET"] == "WINNT":

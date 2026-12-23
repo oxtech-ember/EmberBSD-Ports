@@ -6,7 +6,7 @@ $NetBSD: patch-ipc_glue_ForkServer.cpp,v 1.2 2026/05/30 17:06:09 ryoon Exp $
 +++ ipc/glue/ForkServer.cpp
 @@ -19,6 +19,7 @@
  #include "nsTraceRefcnt.h"
- 
+
  #include <fcntl.h>
 +#include <signal.h>
  #include <string.h>

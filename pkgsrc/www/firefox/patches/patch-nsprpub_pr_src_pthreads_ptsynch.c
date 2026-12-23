@@ -13,7 +13,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1718838
 @@ -24,6 +24,13 @@ extern PTDebug pt_debug; /* this is shared between sev
  extern PTDebug pt_debug; /* this is shared between several modules */
  #endif                   /* defined(DEBUG) */
- 
+
 +/* XXX, pt_pthread_equal() is misused to compare non-valid thread pointers */
 +static int
 +pt_pt_pthread_equal(pthread_t t1, pthread_t t2)
@@ -30,12 +30,12 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1718838
      PR_ASSERT(PR_TRUE == lock->locked);
 -    PR_ASSERT(pthread_equal(lock->owner, self));
 +    PR_ASSERT(pt_pthread_equal(lock->owner, self));
- 
+
 -    if (!lock->locked || !pthread_equal(lock->owner, self)) {
 +    if (!lock->locked || !pt_pthread_equal(lock->owner, self)) {
          return PR_FAILURE;
      }
- 
+
 @@ -222,7 +229,7 @@ PR_AssertCurrentThreadOwnsLock(PRLock* lock)
       * to the correctness of PR_AssertCurrentThreadOwnsLock(), but
       * this particular order makes the assertion more likely to
@@ -43,16 +43,16 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1718838
 -    PR_ASSERT(lock->locked && pthread_equal(lock->owner, pthread_self()));
 +    PR_ASSERT(lock->locked && pt_pthread_equal(lock->owner, pthread_self()));
  }
- 
+
  /**************************************************************/
 @@ -279,7 +286,7 @@ pt_PostNotifyToCvar(PRCondVar* cvar, PRBool broadcast)
      _PT_Notified* notified = &cvar->lock->notified;
- 
+
      PR_ASSERT(PR_TRUE == cvar->lock->locked);
 -    PR_ASSERT(pthread_equal(cvar->lock->owner, pthread_self()));
 +    PR_ASSERT(pt_pthread_equal(cvar->lock->owner, pthread_self()));
      PR_ASSERT(_PT_PTHREAD_MUTEX_IS_LOCKED(cvar->lock->mutex));
- 
+
      while (1) {
 @@ -361,7 +368,7 @@ PR_WaitCondVar(PRCondVar* cvar, PRIntervalTime timeout
      PR_ASSERT(_PT_PTHREAD_MUTEX_IS_LOCKED(cvar->lock->mutex));
@@ -60,11 +60,11 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1718838
      /* and it better be by us */
 -    PR_ASSERT(pthread_equal(cvar->lock->owner, pthread_self()));
 +    PR_ASSERT(pt_pthread_equal(cvar->lock->owner, pthread_self()));
- 
+
      if (_PT_THREAD_INTERRUPTED(thred)) {
          goto aborted;
 @@ -576,7 +583,7 @@ PR_GetMonitorEntryCount(PRMonitor* mon)
- 
+
      rv = pthread_mutex_lock(&mon->lock);
      PR_ASSERT(0 == rv);
 -    if (pthread_equal(mon->owner, self)) {
@@ -73,7 +73,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1718838
      }
      rv = pthread_mutex_unlock(&mon->lock);
 @@ -592,7 +599,7 @@ PR_AssertCurrentThreadInMonitor(PRMonitor* mon)
- 
+
      rv = pthread_mutex_lock(&mon->lock);
      PR_ASSERT(0 == rv);
 -    PR_ASSERT(mon->entryCount != 0 && pthread_equal(mon->owner, pthread_self()));
@@ -107,6 +107,6 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1718838
      /* and it better be owned by us */
 -    PR_ASSERT(pthread_equal(mon->owner, pthread_self()));
 +    PR_ASSERT(pt_pthread_equal(mon->owner, pthread_self()));
- 
+
      /* tuck these away 'till later */
      saved_entries = mon->entryCount;

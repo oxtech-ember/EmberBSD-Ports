@@ -8,6 +8,6 @@ $NetBSD: patch-gfx_wr_swgl_src_rasterize.h,v 1.1 2026/08/24 12:51:47 ryoon Exp $
  // buffer is cleared.
 +#include <cmath>
 +using std::isfinite;
- 
+
  // The largest 24-bit depth value supported.
  constexpr uint32_t MAX_DEPTH_VALUE = 0xFFFFFF;

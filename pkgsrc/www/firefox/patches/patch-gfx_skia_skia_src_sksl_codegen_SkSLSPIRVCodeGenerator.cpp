@@ -8,6 +8,6 @@ $NetBSD: patch-gfx_skia_skia_src_sksl_codegen_SkSLSPIRVCodeGenerator.cpp,v 1.1 2
                  std::string name = expr->description();
 -                std::replace_if(name.begin(), name.end(), [](char c) { return !isalnum(c); }, '_');
 +                std::replace_if(name.begin(), name.end(), [](char c) { return !isalnum(i(unsigned char)c); }, '_');
- 
+
                  mangledName += "_" + name;
              });

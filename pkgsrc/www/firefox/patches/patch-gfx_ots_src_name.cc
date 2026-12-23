@@ -9,5 +9,5 @@ $NetBSD: patch-gfx_ots_src_name.cc,v 1.1 2025/07/26 14:12:54 ryoon Exp $
 -  return isalnum(c) || std::strchr("-._~", c);
 +  return isalnum((unsigned char)c) || std::strchr("-._~", c);
  }
- 
+
  bool SanitizePsNameAscii(std::string& name) {

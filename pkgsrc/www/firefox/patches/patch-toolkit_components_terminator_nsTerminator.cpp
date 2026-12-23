@@ -11,7 +11,7 @@ $NetBSD: patch-toolkit_components_terminator_nsTerminator.cpp,v 1.9 2026/10/16 1
 -#  include <unistd.h>
 +#  include <time.h>
  #endif
- 
+
  #include "mozilla/AppShutdown.h"
 @@ -223,7 +223,10 @@ void RunWatchdog(void*) {
  #if defined(XP_WIN)
@@ -23,5 +23,5 @@ $NetBSD: patch-toolkit_components_terminator_nsTerminator.cpp,v 1.9 2026/10/16 1
 +    tickd.tv_nsec = HEARTBEAT_INTERVAL_MS * 1000 * 1000;
 +    nanosleep(&tickd, NULL);
  #endif
- 
+
      if (gHeartbeat++ < gCrashAfterTicks) {

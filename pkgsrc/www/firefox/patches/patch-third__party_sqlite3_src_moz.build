@@ -11,5 +11,5 @@ $NetBSD: patch-third__party_sqlite3_src_moz.build,v 1.2 2023/07/07 13:47:10 ryoo
          '-Wno-type-limits',
 +        @SQLITE3OPTFLAG@
      ]
- 
+
  # Set a default journal size limit. Note an hot journal can grow over this

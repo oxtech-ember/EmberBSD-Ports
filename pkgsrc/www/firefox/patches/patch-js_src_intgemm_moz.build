@@ -44,6 +44,6 @@ $NetBSD: patch-js_src_intgemm_moz.build,v 1.2 2026/05/30 17:06:09 ryoon Exp $
 +#        SOURCES[
 +#            "/third_party/gemmology/kernels/GemmologyEngineAVX512VNNI.cpp"
 +#        ].flags += CONFIG["AVX512VNNI_FLAGS"]
- 
+
  
  if CONFIG["TARGET_CPU"] == "aarch64":

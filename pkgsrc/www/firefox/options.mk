@@ -89,7 +89,10 @@ AUDIO_BACKENDS+=	jack
 .endif
 
 .if !empty(PKG_OPTIONS:Mwebrtc)
+# WebRTC on NetBSD uses the system <sys/videoio.h> interface.
+.if ${OPSYS} != "NetBSD"
 .include "../../graphics/libv4l/buildlink3.mk"
+.endif
 CONFIGURE_ARGS+=	--enable-webrtc
 .else
 CONFIGURE_ARGS+=	--disable-webrtc

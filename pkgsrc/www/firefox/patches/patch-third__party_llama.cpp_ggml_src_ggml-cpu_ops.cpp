@@ -243,9 +243,9 @@ Fix builds with recent GCC.
 +                    assert(!std::isnan(wp[i]));
                  }
  #endif // NDEBUG
- 
+
 @@ -5417,8 +5417,8 @@ static void ggml_compute_forward_soft_max_f32(
- 
+
  #ifndef NDEBUG
                  for (int i = 0; i < ne00; ++i) {
 -                    assert(!isnan(dp[i]));
@@ -267,7 +267,7 @@ Fix builds with recent GCC.
  #endif // NDEBUG
          // Jii = yi - yi*yi
 @@ -5524,8 +5524,8 @@ static void ggml_compute_forward_soft_max_ext_back_f32
- 
+
  #ifndef NDEBUG
          for (int i = 0; i < nc; ++i) {
 -            assert(!isnan(dx[i]));
@@ -287,9 +287,9 @@ Fix builds with recent GCC.
 +            assert(!std::isnan(s1[i]));
          }
  #endif // NDEBUG
- 
+
 @@ -11133,8 +11133,8 @@ static void ggml_compute_forward_cross_entropy_loss_f3
- 
+
  #ifndef NDEBUG
          for (int64_t i = 0; i < nc; ++i) {
 -            assert(!isnan(st[i]));
@@ -309,9 +309,9 @@ Fix builds with recent GCC.
 +            assert(!std::isnan(s1[i]));
          }
  #endif // NDEBUG
- 
+
 @@ -11224,8 +11224,8 @@ static void ggml_compute_forward_cross_entropy_loss_ba
- 
+
  #ifndef NDEBUG
          for (int64_t i = 0; i < nc; ++i) {
 -            assert(!isnan(ds0[i]));

@@ -7,7 +7,7 @@ shell portability
 @@ -4,9 +4,10 @@ set -euo pipefail
  # Path to mach relative to /third_party/js/cfworker
  MACH=$(realpath "../../../mach")
- 
+
 -if [[ $(uname -a) == *MSYS* ]]; then
 -  MACH="python ${MACH}"
 -fi
@@ -15,6 +15,6 @@ shell portability
 +#if uname -a | grep MSYS > /dev/null; then
 +#  MACH="python ${MACH}"
 +#fi
- 
+
  NODE="${MACH} node"
  NPM="${MACH} npm"

@@ -8,9 +8,9 @@ $NetBSD: patch-js_src_jit_arm64_vixl_Registers-vixl.h,v 1.1 2026/07/09 20:07:10 
    bool IsZRegister() const { return GetType() == kZRegister; }
 -  bool IsPRegister() const { return GetType() == kPRegister; }
 +  constexpr bool IsPRegister() const { return GetType() == kPRegister; }
- 
+
    bool IsNone() const { return GetType() == kNoRegister; }
- 
+
    // `GetType() == kNoRegister` implies IsNone(), and vice-versa.
    // `GetType() == k<Foo>Register` implies Is<Foo>Register(), and vice-versa.
 -  RegisterType GetType() const {

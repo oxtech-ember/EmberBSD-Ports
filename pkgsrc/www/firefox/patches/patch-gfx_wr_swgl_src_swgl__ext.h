@@ -8,6 +8,6 @@ $NetBSD: patch-gfx_wr_swgl_src_swgl__ext.h,v 1.1 2026/08/24 12:51:47 ryoon Exp $
  #include <cstdint>
 +#include <cmath>
 +using std::isfinite;
- 
+
  template <typename P, typename C>
  static void commit_masked_solid_span(P* buf, C color, int len) {

@@ -16,11 +16,11 @@ $NetBSD: patch-third__party_libwebrtc_modules_video__capture_linux_device__info_
          continue;
        }
 +#endif
- 
+
        close(fd);
        count++;
 @@ -387,11 +389,15 @@ bool DeviceInfoV4l2::IsDeviceNameMatches
- 
+
  bool DeviceInfoV4l2::IsVideoCaptureDevice(struct v4l2_capability* cap)
  {
 +#if defined(V4L2_CAP_DEVICE_CAPS)
@@ -33,5 +33,5 @@ $NetBSD: patch-third__party_libwebrtc_modules_video__capture_linux_device__info_
 +    return true;
 +#endif
  }
- 
+
  int32_t DeviceInfoV4l2::FillCapabilities(int fd) {

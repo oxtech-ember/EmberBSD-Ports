@@ -12,6 +12,6 @@ $NetBSD: patch-js_src_vm_TypedArrayObject-inl.h,v 1.2 2024/10/01 12:47:19 ryoon 
 +#if !defined(__i386__)
      static_assert(alignof(std::max_align_t) % sizeof(T) == 0);
 +#endif
- 
+
      SharedMem<T*> dest = Ops::extract(target).template cast<T*>() + offset;
      SharedMem<void*> data = Ops::extract(source);
