@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # SPDX-License-Identifier: BSD-2-Clause
 # Real pinned source contracts. External registrations are doubled explicitly.
-require 'digest'
+require_relative '../kde-source'
 require 'fileutils'
 require 'open3'
 require 'shellwords'
@@ -22,10 +22,10 @@ def extract(archives, archive, member)
   abort "Cannot read #{member}" unless status.success?
   output
 end
-{
-  'kcoreaddons-6.33.0.tar.xz' => ['devel/kf6-kcoreaddons', 'kcoreaddons-6.33.0/src/lib/io/kdirwatch.cpp'],
-  'plasma-workspace-6.8.3.tar.xz' => ['x11/plasma6-plasma-workspace', 'plasma-workspace-6.8.3/startkde/waitforname/waiter.cpp']
-}.each do |archive, (recipe, _)|
+kcore = KdeSource.new('devel/kf6-kcoreaddons')
+workspace = KdeSource.new('x11/plasma6-plasma-workspace')
+[[kcore.filename, 'devel/kf6-kcoreaddons'],
+ [workspace.filename, 'x11/plasma6-plasma-workspace']].each do |archive, recipe|
   distinfo = File.read(File.join(recipes, recipe, 'distinfo'))
   expected = distinfo[/^SHA512 \(#{Regexp.escape(archive)}\) = (\h+)$/, 1]
   abort "Archive hash mismatch: #{archive}" unless expected && Digest::SHA512.file(File.join(archives, archive)).hexdigest == expected
@@ -34,9 +34,9 @@ FileUtils.mkdir_p(work+'/baseline/startkde/waitforname')
 FileUtils.mkdir_p(work+'/baseline/src/lib/io')
 %w[waiter.cpp waiter.h main.cpp].each do |name|
   File.write(work+'/baseline/startkde/waitforname/'+name,
-    extract(archives,'plasma-workspace-6.8.3.tar.xz','plasma-workspace-6.8.3/startkde/waitforname/'+name))
+    extract(archives,workspace.filename,workspace.directory+'/startkde/waitforname/'+name))
 end
-File.write(work+'/baseline/src/lib/io/kdirwatch.cpp',extract(archives,'kcoreaddons-6.33.0.tar.xz','kcoreaddons-6.33.0/src/lib/io/kdirwatch.cpp'))
+File.write(work+'/baseline/src/lib/io/kdirwatch.cpp',extract(archives,kcore.filename,kcore.directory+'/src/lib/io/kdirwatch.cpp'))
 FileUtils.cp_r(work+'/baseline',work+'/patched')
 patches = ['devel/kf6-kcoreaddons/patches/patch-src_lib_io_kdirwatch.cpp',
            'x11/plasma6-plasma-workspace/patches/patch-startkde_waitforname_argc',

@@ -81,7 +81,10 @@ native KPackage tooling and the non-GLVND EGL provider are checked separately.
 locker and KCMs. ConsoleKit's real session launcher passes CM5 regressions;
 complete desktop, ordinary-user login and device ownership remain pending.
 [KWin 6.8 on CM5](cross/cm5-kwin.md) selects OpenGL ES/V3D on a virtual output.
-Desktop 6.8.0 and Workspace 6.8.0nb3 were cross-packaged and installed for the earlier CM5 check. The recipes select Plasma 6.8.3. LayerShellQt built and packaged for AArch64. Desktop and Workspace still require target package acceptance for this release.
+All Plasma recipes use the release in [plasma6.mk](../../../pkgsrc/meta-pkgs/kde/plasma6.mk).
+A new recipe inherits this release when it includes the file.
+Update the source checksums and the toolkit manifest with each release.
+Data-only recipes set `PLASMA6_DATA_ONLY=yes` before the include to omit the build tools.
 The shell selects desktop OpenGL/V3D. Its current pixel test fails after GPU buffer allocation errors.
 The earlier KWin 6.7.5 acceptance covered two Qt Quick client pixel lifecycles.
 HDMI presentation and the complete Plasma session remain unaccepted.

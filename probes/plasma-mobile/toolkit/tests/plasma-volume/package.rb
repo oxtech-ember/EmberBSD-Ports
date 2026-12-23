@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted).
-require 'digest'
+require_relative '../kde-source'
 require 'open3'
 require 'optparse'
 def check(condition, message)
@@ -33,7 +33,9 @@ end
 abort options.to_s unless ARGV.length == 5
 target = targets.fetch(target_name)
 pkgsrc, paqt, pa, distfiles, packages = ARGV.map { |p| File.expand_path(p) }
-toolkit = File.expand_path('../..', __dir__)
+workspace = KdeSource.new('x11/plasma6-plasma-workspace')
+pa_source = KdeSource.new('audio/plasma6-plasma-pa')
+check(pa_source.version == workspace.version, 'Workspace and Plasma PA releases differ')
 expected_metadata = {'OPSYS' => 'NetBSD', 'OS_VERSION' => '11.0',
                      'MACHINE_ARCH' => target.fetch(:arch), 'OBJECT_FMT' => 'ELF'}
 def target_elf(bytes, target, context)
@@ -44,32 +46,33 @@ def target_elf(bytes, target, context)
   check(bytes.byteslice(18, 2).unpack1('v') == target.fetch(:machine), "Wrong ELF machine: #{context}")
 end
 # Inspect the real consumer, not a copied QML import list.
-record = File.readlines("#{toolkit}/sources.tsv").map { |line| line.chomp.split("\t") }
-record = record.find { |row| row[0] == 'x11/plasma6-plasma-workspace' }
-check(record, 'Workspace source manifest is missing')
-archive = "#{distfiles}/#{record[1]}"
-check(Digest::SHA256.file(archive).hexdigest == record[2], 'Workspace archive checksum differs')
-consumer = capture('tar', '-xOf', archive,
-  'plasma-workspace-6.8.3/applets/notifications/global/PulseAudio.qml')
+consumer = capture('tar', '-xOf', workspace.verified_archive(distfiles),
+  "#{workspace.directory}/applets/notifications/global/PulseAudio.qml")
 check(consumer.match?(/^import org\.kde\.plasma\.private\.volume\b/), 'Expected notifications volume import is missing')
 bmake = ENV.fetch('BMAKE', 'bmake')
+package_names = {}
+dependencies = {}
 %w[x11/plasma6-plasma-workspace audio/pulseaudio-qt audio/plasma6-plasma-pa].each do |recipe|
+  fields = expected_metadata.keys + %w[PKGNAME DEPENDS]
   values = capture(bmake, '-C', "#{pkgsrc}/#{recipe}",
-    *expected_metadata.keys.flat_map { |key| ['-V', "${#{key}}"] }).lines.map(&:chomp)
-  check(values.length == expected_metadata.length, "Incomplete target metadata in #{recipe}")
+    *fields.flat_map { |key| ['-V', "${#{key}}"] }).lines.map(&:chomp)
+  check(values.length == fields.length, "Incomplete target metadata in #{recipe}")
+  package_names[recipe], dependencies[recipe] = values.last(2)
   expected_metadata.each_with_index do |(key, value), index|
     check(values[index] == value, "Wrong target #{key} in #{recipe}")
   end
 end
-depends = capture(bmake, '-C', "#{pkgsrc}/x11/plasma6-plasma-workspace", '-V', '${DEPENDS}')
-check(depends.split.any? { |d| d.match?(/^plasma6-plasma-pa>=6\.8\.0:..\/..\/audio\/plasma6-plasma-pa$/) },
-  'Workspace has no runtime provider for its volume QML import')
-reverse = capture(bmake, '-C', "#{pkgsrc}/audio/plasma6-plasma-pa", '-V', '${DEPENDS}')
+depends = dependencies.fetch('x11/plasma6-plasma-workspace')
+check(depends.split.include?("plasma6-plasma-pa>=#{workspace.version}:../../audio/plasma6-plasma-pa"),
+  'Workspace has no runtime provider at the selected Plasma release for its volume QML import')
+reverse = dependencies.fetch('audio/plasma6-plasma-pa')
 check(!reverse.include?(':../../x11/plasma6-plasma-workspace'), 'Volume dependency creates a Workspace cycle')
 # A stale pkgsrc +CONTENTS must not produce a metadata-only archive.
-{'pulseaudio-qt' => 'pulseaudio-qt-1.9.0',
- 'plasma6-plasma-pa' => 'plasma6-plasma-pa-6.8.3'}.each do |recipe, package|
-  plist = File.readlines("#{pkgsrc}/audio/#{recipe}/PLIST", chomp: true)
+{'audio/pulseaudio-qt' => KdeSource.new('audio/pulseaudio-qt').directory,
+ 'audio/plasma6-plasma-pa' => "plasma6-plasma-pa-#{pa_source.version}"}.each do |owner, name|
+  package = package_names.fetch(owner)
+  check(package.match?(/\A#{Regexp.escape(name)}(?:nb\d+)?\z/), "Unexpected package for #{owner}: #{package}")
+  plist = File.readlines("#{pkgsrc}/#{owner}/PLIST", chomp: true)
   expected = plist.reject { |line| line.empty? || line.start_with?('@') }.sort
   archived = capture('tar', '-tzf', "#{packages}/#{package}.tgz").lines.map(&:chomp)
   archived.reject! { |line| line.start_with?('+') || line.end_with?('/') }
@@ -96,6 +99,6 @@ check(plugin, 'Volume plugin entry is missing')
 check(File.file?("#{module_dir}/lib#{plugin}.so"), 'Volume plugin file is missing')
 target_elf(File.binread("#{module_dir}/lib#{plugin}.so", 64), target, 'staged volume plugin')
 member = "qt6/qml/org/kde/plasma/private/volume/lib#{plugin}.so"
-target_elf(capture('tar', '-xOzf', "#{packages}/plasma6-plasma-pa-6.8.3.tgz", member).b,
+target_elf(capture('tar', '-xOzf', "#{packages}/#{package_names.fetch('audio/plasma6-plasma-pa')}.tgz", member).b,
   target, 'archived volume plugin')
 puts "PASS: #{target_name} metadata, real notifications import, runtime dependency, no cycle, installed headers, QML module and target ELF"

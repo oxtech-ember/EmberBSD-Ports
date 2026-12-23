@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (flatpak-kcm-6.8.3.tar.xz) = 8f70d4741d887b796819c27a871ebb51606624c6764ca8aefe2cf38307e06119
-SHA512 (flatpak-kcm-6.8.3.tar.xz) = a1dd126dc46543327e4d408708a998a150819c8d7fc2194c5f3bbf4ca713915d85314a91554a16e0bbb7e1d6e04a9465b593bcaea99a3ebe689be526ae94b135
-Size (flatpak-kcm-6.8.3.tar.xz) = 292720 bytes
+BLAKE2s (flatpak-kcm-6.8.4.tar.xz) = fbafdeaa43c05dacfef64837968a5c2523e0a4176429687faaf64e6ba0003dac
+SHA512 (flatpak-kcm-6.8.4.tar.xz) = 357344271b63c6f8059a7a6a50a2a8dff85bae8145c928a4665c728c8625769a2e2ced072c1c8e2a92704d85a5411f60883da1955b5ccbe11e704e1523938f7d
+Size (flatpak-kcm-6.8.4.tar.xz) = 292752 bytes

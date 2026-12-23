@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted), real pkgtools/bmake fixture regression.
-require 'digest'
+require_relative '../kde-source'
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -13,10 +13,12 @@ distfiles, receipt = ARGV.map { |p| File.expand_path(p) }
 abort 'Receipt path already exists' if File.exist?(receipt)
 %w[BMAKE PKG_CREATE].each { |key| abort "Set #{key}" if ENV[key].to_s.empty? }
 check = File.expand_path('package.rb', __dir__)
-toolkit = File.expand_path('../..', __dir__)
-record = File.readlines(File.join(toolkit,'sources.tsv')).map { |l| l.chomp.split("\t") }.find { |r| r[0]=='x11/plasma6-plasma-workspace' }
-archive = File.join(distfiles,record.fetch(1))
-abort 'Verified Workspace source required' unless Digest::SHA256.file(archive).hexdigest == record.fetch(2)
+archive = KdeSource.new('x11/plasma6-plasma-workspace').verified_archive(distfiles)
+pa_version = KdeSource.new('audio/plasma6-plasma-pa').version
+packagespec = {
+  'pulseaudio-qt' => KdeSource.new('audio/pulseaudio-qt').directory,
+  'plasma6-plasma-pa' => "plasma6-plasma-pa-#{pa_version}nb1"
+}
 FileUtils.mkdir_p(receipt)
 File.write(File.join(receipt,'space-before.txt'),Open3.capture2('df','-k',receipt,'/System/Volumes/Data')[0])
 count = failures = 0
@@ -71,11 +73,11 @@ Dir.mktmpdir('plasma-volume-targets-') do |work|
     File.write(File.join(qml,'qmldir'),"module org.kde.plasma.private.volume\nplugin volumeplugin\n")
     plugin = File.join(qml,'libvolumeplugin.so')
     File.binwrite(plugin,modifications.fetch(:elf,elf(arch=='aarch64' ? 183 : 62)))
-    packagespec = {'pulseaudio-qt'=>'pulseaudio-qt-1.9.0','plasma6-plasma-pa'=>'plasma6-plasma-pa-6.8.3'}
     %w[x11/plasma6-plasma-workspace audio/pulseaudio-qt audio/plasma6-plasma-pa].each do |recipe|
       path = File.join(pkgsrc,recipe); FileUtils.mkdir_p(path)
       values = metadata(arch).merge(modifications.fetch(:make,{}).fetch(recipe,{}))
-      depends = recipe=='x11/plasma6-plasma-workspace' ? 'plasma6-plasma-pa>=6.8.3:../../audio/plasma6-plasma-pa' : ''
+      values['PKGNAME'] = packagespec[File.basename(recipe)] if recipe.start_with?('audio/')
+      depends = recipe=='x11/plasma6-plasma-workspace' ? "plasma6-plasma-pa>=#{pa_version}:../../audio/plasma6-plasma-pa" : ''
       File.write(File.join(path,'Makefile'),values.map { |k,v| "#{k}=#{v}\n" }.join+"DEPENDS=#{depends}\n")
     end
     packagespec.each do |recipe,package|
@@ -158,7 +160,7 @@ Dir.mktmpdir('plasma-volume-targets-') do |work|
   end
   audit.call('amd64-gcc16-dso-fixture','x86_64',['--target','amd64'],nil,elf:real_elf) if real_elf
 end
-File.write(File.join(receipt,'inputs.sha256'),[__FILE__,check,File.join(toolkit,'sources.tsv'),archive].map { |p| "#{Digest::SHA256.file(p).hexdigest}  #{p}\n" }.join)
+File.write(File.join(receipt,'inputs.sha256'),[__FILE__, check, File.expand_path('../kde-source.rb', __dir__), KdeSource::MANIFEST, archive].map { |p| "#{Digest::SHA256.file(p).hexdigest}  #{p}\n" }.join)
 File.write(File.join(receipt,'scope.txt'),"Native pkgtools archives with fixture Makefiles evaluated by real bmake.\nHeader-only ELF fixtures and an optional real GCC-built DSO fixture. No Qt plugin or complete package build.\nNo native package database installation or target execution. Temporary fixture trees removed.\nFull target audio package and runtime acceptance remain pending.\n")
 File.write(File.join(receipt,'space-after.txt'),Open3.capture2('df','-k',receipt,'/System/Volumes/Data')[0])
 puts "#{count} fixture cases, #{failures} failures"

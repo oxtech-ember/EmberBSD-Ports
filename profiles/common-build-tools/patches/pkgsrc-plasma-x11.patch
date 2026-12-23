@@ -1,0 +1,14 @@
+# Local to EmberBSD. Plasma dropped these X11 components in 6.8.
+# Remove each guard when the pinned pkgsrc tree drops the recipe.
+--- a/x11/plasma6-kgamma/Makefile
++++ b/x11/plasma6-kgamma/Makefile
+@@ -10 +10,2 @@
+-.include "../../meta-pkgs/kde/plasma6.mk"
++.include "../../meta-pkgs/kde/plasma6.mk"
++PKG_FAIL_REASON+= "Plasma no longer ships the X11 gamma settings module"
+--- a/x11/plasma6-kwin-x11/Makefile
++++ b/x11/plasma6-kwin-x11/Makefile
+@@ -10 +10,2 @@
+-.include "../../meta-pkgs/kde/plasma6.mk"
++.include "../../meta-pkgs/kde/plasma6.mk"
++PKG_FAIL_REASON+= "Plasma no longer ships the KWin X11 session"

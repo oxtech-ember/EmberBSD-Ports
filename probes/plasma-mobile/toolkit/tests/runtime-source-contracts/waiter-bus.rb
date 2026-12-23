@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # SPDX-License-Identifier: BSD-2-Clause
 # Test the real helper main and Waiter with real Qt and a private D-Bus session.
-require 'digest'
+require_relative '../kde-source'
 require 'fileutils'
 require 'open3'
 require 'shellwords'
@@ -10,7 +10,9 @@ archives, work, qt = ARGV.map { |path| File.expand_path(path) }
 abort 'Output exists' if File.exist?(work)
 FileUtils.mkdir_p(work)
 recipe = File.expand_path('../../../../../pkgsrc/x11/plasma6-plasma-workspace', __dir__)
-archive = File.join(archives, 'plasma-workspace-6.8.3.tar.xz')
+workspace = KdeSource.new('x11/plasma6-plasma-workspace')
+archive = File.join(archives, workspace.filename)
+source_root = workspace.directory
 expected = File.read(recipe+'/distinfo')[/^SHA512 \(#{Regexp.escape(File.basename(archive))}\) = (\h+)$/, 1]
 abort 'Archive hash mismatch' unless expected && Digest::SHA512.file(archive).hexdigest == expected
 %w[patch-startkde_waitforname_argc patch-startkde_waitforname_bus].each do |name|
@@ -27,7 +29,7 @@ def run(command, log, expected = 0, env = {}, **options)
 end
 FileUtils.mkdir_p(work+'/baseline/startkde/waitforname')
 %w[waiter.h waiter.cpp main.cpp].each do |name|
-  text, status = Open3.capture2('tar','-xOf',archive,'plasma-workspace-6.8.3/startkde/waitforname/'+name)
+  text, status = Open3.capture2('tar','-xOf',archive,source_root+'/startkde/waitforname/'+name)
   abort 'Archive extraction failed' unless status.success?
   File.write(work+'/baseline/startkde/waitforname/'+name,text)
 end

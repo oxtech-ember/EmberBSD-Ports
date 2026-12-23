@@ -10,7 +10,7 @@ toolkit = File.expand_path('..', __dir__)
 distfiles, qt = ARGV.map { |path| File.expand_path(path) }
 version_file = 'pkgsrc/meta-pkgs/kde/plasma6.mk'
 ports = File.expand_path('../../..', toolkit)
-version = File.read(ports + '/' + version_file)[/^PLASMAVER\?=\s+(\S+)/, 1]
+version = File.read(ports + '/' + version_file)[/^_EMBERBSD_PLASMA6_REQUIRED_VERSION=\s+(\S+)/, 1]
 row = File.readlines(toolkit + '/sources.tsv').map { |line| line.chomp.split("\t") }.select { |a| a[0] == 'x11/plasma6-kwin' }
 abort 'FAIL: canonical KWin manifest mismatch' unless row.length == 1 && row[0][1] == "kwin-#{version}.tar.xz"
 archive, checksum = row.first.values_at(1, 2)
@@ -46,7 +46,7 @@ Dir.mktmpdir('ember-kwin-scanner-', '/tmp') do |work|
   status, output, text = invoke.call('duplicate')
   abort 'FAIL: duplicate source owner accepted' if status.success? || File.exist?(boundary) || File.exist?(output) || !text.include?('Exactly one canonical KWin source')
   FileUtils.cp(toolkit + '/sources.tsv', fixture + '/sources.tsv')
-  File.write(work + '/' + version_file, File.read(ports + '/' + version_file).sub(/^PLASMAVER\?=.*$/, 'PLASMAVER?= 0.0.0'))
+  File.write(work + '/' + version_file, File.read(ports + '/' + version_file).sub(/^_EMBERBSD_PLASMA6_REQUIRED_VERSION=.*$/, '_EMBERBSD_PLASMA6_REQUIRED_VERSION= 0.0.0'))
   status, output, text = invoke.call('mixed-version')
   abort 'FAIL: shared Plasma/manifest mismatch accepted' if status.success? || File.exist?(boundary) || File.exist?(output) || !text.include?('manifest differs from the shared Plasma version')
 end

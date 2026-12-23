@@ -23,7 +23,7 @@ if [ -n "${HOST_RUNTIME_VIEW:-}" ]; then
     QT_NATIVE_RUNTIME_PYTHON=$HOST_PYTHON QT_NATIVE_RUNTIME_LAUNCHER=$runtime_launcher QT_NATIVE_RUNTIME_VIEW=$HOST_RUNTIME_VIEW
     export QT_NATIVE_RUNTIME_PYTHON QT_NATIVE_RUNTIME_LAUNCHER QT_NATIVE_RUNTIME_VIEW
 fi
-version=$(awk '$1 == "PLASMAVER?=" { if (NF != 2) exit 2; value=$2; count++ }
+version=$(awk '$1 == "_EMBERBSD_PLASMA6_REQUIRED_VERSION=" { if (NF != 2) exit 2; value=$2; count++ }
     END { if (count != 1) exit 2; print value }' "$root/../../../pkgsrc/meta-pkgs/kde/plasma6.mk")
 printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
 selection=$(awk -F '\t' '$1 == "x11/plasma6-kwin" { archive=$2; hash=$3; count++ }

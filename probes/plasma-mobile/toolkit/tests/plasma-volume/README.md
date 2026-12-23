@@ -24,15 +24,17 @@ BMAKE=/absolute/native/bmake MAKECONF=/absolute/cross/mk.conf \
 The selector accepts `aarch64` and `amd64`. The default remains `aarch64`.
 Use the matching cross MAKECONF. The amd64 pkgsrc architecture is `x86_64`.
 The check reads the verified Workspace archive and evaluates the three real recipes.
-It requires NetBSD 11.0, the selected MACHINE_ARCH, and ELF object format in each
-recipe and both package archives. Mixed or duplicate archive target metadata fails.
+For EmberBSD 11.2, pkgsrc records the NetBSD 11 ABI as `OS_VERSION=11.0`.
+The check requires that ABI, the selected `MACHINE_ARCH`, and ELF in the recipes and both archives.
+Mixed or duplicate archive target metadata fails.
 It requires the runtime dependency, correct PulseAudioQt header metadata,
 the staged QML module and exact archive payloads. Both staged and archived plugins
 must have a complete ELF64 little-endian header for the selected machine.
 It does not execute QML or establish complete ELF dependency closure.
 A missing dependency, wrong include directory, empty archive or missing plugin must fail.
-The package names are `pulseaudio-qt-1.9.0.tgz` and `plasma6-plasma-pa-6.8.2.tgz`.
-The Workspace source and checksum follow the selected Plasma release.
+Source archive names and release versions come from `sources.tsv`.
+The package test reads `PKGNAME` from bmake, including any `PKGREVISION`.
+Workspace must depend on Plasma PA from the same release.
 
 ### Test the host auditor with fixtures
 

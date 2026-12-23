@@ -15,8 +15,7 @@ USE_LANGUAGES+=	c c++
 CMAKE_BUILD_DIR=	_KDE_build
 # Use the SDK generator for the supported KDE recipes.
 .if !empty(EMBERBSD_SDK_SOURCE) && \
-    (${KDE_USE_SDK_GENERATOR:Uno:tl} == "yes" || !empty(_EMBERBSD_KF6VER_RECIPES:M${PKGPATH}) || \
-     !empty(_EMBERBSD_PLASMA6_RECIPES:M${PKGPATH}))
+    (${KDE_USE_SDK_GENERATOR:Uno:tl} == "yes" || !empty(_EMBERBSD_KF6VER_RECIPES:M${PKGPATH}))
 # The generator reads the release source directory before bsd.pkg.mk.
 WRKSRC?=		${WRKDIR}/${DISTNAME}
 .include "../../mk/configure/ember-cmake-generator.mk"
