@@ -1,0 +1,3 @@
+MCAD is an OpenSCAD library of parametric mechanical components and utility
+modules. It includes parts, hardware, shapes, gears, and bitmap helpers for
+script-based CAD designs.
