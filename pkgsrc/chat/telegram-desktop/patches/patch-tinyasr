@@ -1,0 +1,69 @@
+# Adapt Telegram's speech sessions and recordings to TinyASR's single-language API.
+# Submit the recording before the caller releases its sample buffer.
+# Origin: EmberBSD (AI-assisted).
+--- Telegram/SourceFiles/speech/speech_native.cpp.orig
++++ Telegram/SourceFiles/speech/speech_native.cpp
+@@ -33,6 +33,12 @@
+ [[nodiscard]] uint32 Beam() {
+ 	const auto cores = Cores().physical;
+ 	return (cores > 0 && cores < 4) ? 2 : 4;
++}
++
++// Routes put the selected language first. TinyLID still gets the full list.
++[[nodiscard]] QByteArray RecognitionLanguage(const QByteArray &codes) {
++	const auto comma = codes.indexOf(',');
++	return (comma < 0) ? codes : codes.left(comma);
+ }
+ 
+ [[nodiscard]] QByteArray Events(const char *json) {
+@@ -165,13 +171,21 @@
+ 	std::shared_ptr<const tinyasr_models> models,
+ 	const QByteArray &codes)
+ : _models(std::move(models)) {
++	const auto language = RecognitionLanguage(codes);
++	auto error = std::array<char, kErrorLength>();
+ 	_session = tinyasr_session_new(
+ 		_models.get(),
+-		codes.constData(),
+-		nullptr,
++		language.constData(),
+ 		nullptr,
+ 		Beam(),
+-		0);
++		0,
++		error.data(),
++		error.size());
++	if (!_session) {
++		LOG(("Speech Error: tinyasr_session_new failed: %1."
++			).arg(QString::fromUtf8(error.data())));
++		return;
++	}
+ }
+ 
+ RecognitionSession::~RecognitionSession() {
+@@ -195,12 +209,21 @@
+ 	gsl::span<const float> pcm,
+ 	const QByteArray &codes)
+ : _models(std::move(models)) {
++	const auto language = RecognitionLanguage(codes);
++	auto error = std::array<char, kErrorLength>();
+ 	_file = tinyasr_file_new(
+ 		_models.get(),
+-		pcm.data(),
+-		pcm.size(),
+-		codes.constData(),
+-		Beam());
++		language.constData(),
++		Beam(),
++		error.data(),
++		error.size());
++	if (!_file) {
++		LOG(("Speech Error: tinyasr_file_new failed: %1."
++			).arg(QString::fromUtf8(error.data())));
++		return;
++	}
++	tinyasr_file_push(_file, pcm.data(), pcm.size());
++	tinyasr_file_finish(_file);
+ }
+ 
+ RecognitionFile::~RecognitionFile() {

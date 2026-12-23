@@ -30,4 +30,5 @@ SHA1 (patch-target-gir-scanner) = 8697a139ebe2b2e3ed0eaf2b0bc6b5668b76d9b0
 SHA1 (patch-telegram-packaged-cppgir) = 6f2f1cf9e225d081be3eb54592d73bbc89318c52
 SHA1 (patch-telegram-rust-static-deps) = e6d96a926aac7f3b48c4afbb8f58fd4a1e1daa52
 SHA1 (patch-telegram-webrtc-netbsd) = f7269fa7286c4bf453f05f72cfb31858702ee051
+SHA1 (patch-tinyasr) = 4cb4c8bf194d85810724fe7cbe44efd6cff7d7a7
 SHA1 (patch-widget-random) = 52e9dd9c905a60904aab660ad14f139bcce9ae5e
