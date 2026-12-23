@@ -63,6 +63,10 @@ See the [Xwayland lifecycle](../../../../pkgsrc/wayland/xwayland/README.md#share
 
 Package scripts substitute target `/usr/bin/sort` through `_CROSS_FILES_SUBST`.
 The host wrapper path must never enter the installed scripts.
+If a recipe selects GNU tar for extraction, the build uses the host tool.
+The target hooks use `$LOCALBASE/bin/gtar` for `@GTAR@`.
+A hook that executes GNU tar must declare a run-time dependency on
+`archivers/gtar-base`. Extraction alone adds no run-time dependency.
 The regression runs the real helper and checks every library entry:
 
 ```sh

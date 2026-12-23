@@ -652,7 +652,7 @@ Cross OpenSSL uses explicit upstream BSD targets instead of host uname detection
 +_CROSS_FILES_SUBST= AWK=/usr/bin/awk SH=/bin/sh SED=/usr/bin/sed SORT=/usr/bin/sort \
 +	CHOWN=/usr/sbin/chown CHGRP=/usr/bin/chgrp \
 +	PKG_ADMIN=/usr/sbin/pkg_admin PKG_INFO=/usr/sbin/pkg_info \
-+	LINKFARM=/usr/sbin/linkfarm PERL5=${PREFIX}/bin/perl \
++	LINKFARM=/usr/sbin/linkfarm PERL5=${PREFIX}/bin/perl GTAR=${GTAR:D${LOCALBASE}/bin/gtar:Q} \
 +	GROUPADD=/usr/sbin/groupadd USERADD=/usr/sbin/useradd \
 +	PKG_CREATE_USERGROUP=${_CROSS_INSTALL_CREATE_USERGROUP:Q} \
 +	RCD_SCRIPTS_SHELL=/bin/sh \
