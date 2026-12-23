@@ -122,4 +122,5 @@ CMAKE_CONFIGURE_ARGS+=	-DFETCHCONTENT_FULLY_DISCONNECTED=OFF
 .include "../../devel/abseil/buildlink3.mk"
 .include "../../devel/protobuf/buildlink3.mk"
 .include "../../math/eigen3/buildlink3.mk"
+.include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"

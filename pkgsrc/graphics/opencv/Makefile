@@ -52,4 +52,5 @@ BUILDLINK_API_DEPENDS.openjpeg+=	openjpeg>=2.3.1
 .include "../../graphics/png/buildlink3.mk"
 .include "../../graphics/tiff/buildlink3.mk"
 .include "../../mk/jpeg.buildlink3.mk"
+.include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"

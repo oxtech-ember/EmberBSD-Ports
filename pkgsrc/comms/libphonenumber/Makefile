@@ -36,4 +36,5 @@ CMAKE_CONFIGURE_ARGS+=	-DPROTOC_BIN:FILEPATH=${PROTOC_FOR_BUILD:Q}
 .include "../../devel/protobuf/buildlink3.mk"
 .include "../../textproc/icu/buildlink3.mk"
 
+.include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"
