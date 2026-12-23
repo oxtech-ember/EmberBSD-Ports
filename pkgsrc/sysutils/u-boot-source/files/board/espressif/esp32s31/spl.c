@@ -10,12 +10,14 @@
 #include <spl.h>
 #include <hang.h>
 #include <stdio.h>
+#include <string.h>
 #include <u-boot/crc.h>
 #include <asm/io.h>
 #include <asm/arch-esp32s31/rom.h>
 #include <linux/libfdt.h>
 #include <asm/sections.h>
 #include <linux/bitops.h>
+#include <linux/kernel.h>
 
 #include "spl_cache_mmu.h"
 #include "spl_clk.h"
@@ -109,6 +111,171 @@ static int s31_nor_init_geometry(void)
 	return esp_rom_spiflash_config_param(id, size, 0x10000, 0x1000,
 					   0x100, 0xffff);
 }
+
+#define S31_FLASH_CLOCK    0x14
+#define S31_FLASH_MOSI_LEN 0x24
+#define S31_FLASH_TX       (BIT(31) | BIT(27))
+
+/* SPI0 reads the flash for the cache. */
+#define S31_FLASH_SPI0_BASE 0x20500000U
+#define S31_FLASH_CLOCK_DIV1 BIT(31)
+#define S31_FLASH_CLOCK_DIV4 0x00030103U
+
+#define S31_FLASH_CLKRST   0x20587064U
+#define S31_FLASH_CLK_ON   (BIT(0) | BIT(7) | BIT(8))
+#define S31_FLASH_CLK_SEL  GENMASK(6, 5)
+#define S31_FLASH_CLK_CPLL (2U << 5)
+#define S31_FLASH_CLK_DIV  GENMASK(16, 9)
+#define S31_FLASH_CLK_DIV4 (3U << 9)
+
+#define S31_NOR_CMD_RDSR1  0x05
+#define S31_NOR_CMD_RDSR2  0x35
+#define S31_NOR_CMD_WRSR2  0x31
+#define S31_NOR_CMD_VSR_WE 0x50	/* the next status write is volatile */
+#define S31_NOR_SR1_BUSY   BIT(0)
+#define S31_NOR_SR2_QE     BIT(1)
+
+/* Send one command byte, then write or read at most one byte. */
+static int s31_nor_command(u32 command, const u8 *tx, u8 *rx)
+{
+	void *spi = (void *)S31_FLASH_SPI1_BASE;
+	u32 ctrl = readl(spi + S31_FLASH_CTRL);
+	u32 user = readl(spi + S31_FLASH_USER);
+	u32 user2 = readl(spi + S31_FLASH_USER2);
+	bool ready;
+
+	if (!s31_poll_register(spi + S31_FLASH_CMD, ~0U, 0))
+		return -1;
+	writel(S31_FLASH_WP_HIGH, spi + S31_FLASH_CTRL);
+	writel((user & ~S31_FLASH_PHASES) |
+	       (tx ? S31_FLASH_TX : rx ? S31_FLASH_RX : BIT(31)),
+	       spi + S31_FLASH_USER);
+	writel((7U << 28) | command, spi + S31_FLASH_USER2);
+	writel(7, spi + S31_FLASH_MOSI_LEN);
+	writel(7, spi + S31_FLASH_MISO_LEN);
+	writel(tx ? *tx : 0, spi + S31_FLASH_W0);
+	writel(S31_FLASH_USR, spi + S31_FLASH_CMD);
+	ready = s31_poll_register(spi + S31_FLASH_CMD, S31_FLASH_USR, 0);
+	if (rx)
+		*rx = readl(spi + S31_FLASH_W0) & 0xff;
+	writel(ctrl, spi + S31_FLASH_CTRL);
+	writel(user, spi + S31_FLASH_USER);
+	writel(user2, spi + S31_FLASH_USER2);
+	return ready ? 0 : -1;
+}
+
+/*
+ * Allow four data lines. The volatile write does not wear the status register;
+ * the ROM erase functions can store the bit later, which does no harm. Only the
+ * GigaDevice layout of the register is known to be on a supported board.
+ */
+static bool s31_nor_enable_quad(void)
+{
+	volatile struct rom_sf_legacy_data *legacy =
+		(void *)(uintptr_t)readl((void *)rom_spiflash_legacy_data);
+	u32 poll;
+	u8 status;
+
+	if (((legacy->chip.device_id >> 16) & 0xff) != 0xc8 ||
+	    s31_nor_command(S31_NOR_CMD_RDSR2, NULL, &status))
+		return false;
+	if (status & S31_NOR_SR2_QE)
+		return true;
+	status |= S31_NOR_SR2_QE;
+	if (s31_nor_command(S31_NOR_CMD_VSR_WE, NULL, NULL) ||
+	    s31_nor_command(S31_NOR_CMD_WRSR2, &status, NULL))
+		return false;
+	for (poll = 0; poll < 1000; poll++) {
+		if (s31_nor_command(S31_NOR_CMD_RDSR1, NULL, &status))
+			return false;
+		if (!(status & S31_NOR_SR1_BUSY))
+			break;
+	}
+	return s31_nor_command(S31_NOR_CMD_RDSR2, NULL, &status) == 0 &&
+	       (status & S31_NOR_SR2_QE);
+}
+
+#define S31_NOR_TEST_ADDR  0x40020000UL	/* the firmware FIT */
+#define S31_NOR_TEST_SIZE  0x4000U
+#define S31_NOR_TEST_READS 8
+
+/* The caches must not read the flash or write back during the change. */
+static void s31_nor_set_read(u32 mode, u32 clock)
+{
+	u32 dcache, icache0, icache1;
+
+	Cache_WriteBack_All(CACHE_MAP_L1_DCACHE);
+	dcache = Cache_Disable_L1_DCache();
+	icache0 = Cache_Disable_L1_CORE0_ICache();
+	icache1 = Cache_Disable_L1_CORE1_ICache();
+	/* Set the divider before the faster source. */
+	clrsetbits_le32((void *)(uintptr_t)S31_FLASH_CLKRST, S31_FLASH_CLK_DIV,
+			S31_FLASH_CLK_DIV4);
+	clrsetbits_le32((void *)(uintptr_t)S31_FLASH_CLKRST, S31_FLASH_CLK_SEL,
+			S31_FLASH_CLK_CPLL | S31_FLASH_CLK_ON);
+	esp_rom_spiflash_config_readmode(mode);
+	if (mode == ESP_ROM_SPIFLASH_QIO_MODE)
+		esp_rom_spiflash_select_qio_pins(0, 0);
+	writel(clock, (void *)(uintptr_t)(S31_FLASH_SPI0_BASE + S31_FLASH_CLOCK));
+	Cache_Enable_L1_CORE1_ICache(icache1);
+	Cache_Enable_L1_CORE0_ICache(icache0);
+	Cache_Enable_L1_DCache(dcache);
+	/* SPL read only this part; a failed mode can leave wrong data here. */
+	Cache_Invalidate_Addr(CACHE_MAP_L1_DCACHE, S31_NOR_TEST_ADDR,
+			      S31_NOR_TEST_SIZE);
+}
+
+/* Read the flash again, not the cache, and compare it with the slow read. */
+static bool s31_nor_test(const u32 *expected)
+{
+	const volatile u32 *data = (const volatile u32 *)S31_NOR_TEST_ADDR;
+	u32 i, n;
+
+	for (n = 0; n < S31_NOR_TEST_READS; n++) {
+		Cache_Invalidate_Addr(CACHE_MAP_L1_DCACHE, S31_NOR_TEST_ADDR,
+				      S31_NOR_TEST_SIZE);
+		for (i = 0; i < S31_NOR_TEST_SIZE / 4; i++)
+			if (data[i] != expected[i])
+				return false;
+	}
+	return true;
+}
+
+/*
+ * The ROM reads with one line at 10 MHz. Use 80 MHz from the CPLL (320 MHz),
+ * for which ESP-IDF needs no timing tuning, and four lines, or two if the
+ * flash does not support four. Use a mode only if the data stays the same;
+ * without a firmware FIT there is no data to compare. SPI1 keeps its divider
+ * of 4, thus it sends commands at 20 MHz.
+ */
+static void s31_nor_speed_up(void)
+{
+	static const struct {
+		u32 mode, lines;
+	} modes[] = {
+		{ ESP_ROM_SPIFLASH_QIO_MODE, 4 },
+		{ ESP_ROM_SPIFLASH_DIO_MODE, 2 },
+	};
+	/* The PSRAM is still empty. */
+	u32 *expected = (u32 *)S31_PSRAM_BASE;
+	u32 i;
+
+	memcpy(expected, (const void *)S31_NOR_TEST_ADDR, S31_NOR_TEST_SIZE);
+	if (expected[0] != cpu_to_be32(FDT_MAGIC)) {
+		puts("spl: NOR reads as set by the ROM\n");
+		return;
+	}
+	for (i = s31_nor_enable_quad() ? 0 : 1; i < ARRAY_SIZE(modes); i++) {
+		s31_nor_set_read(modes[i].mode, S31_FLASH_CLOCK_DIV1);
+		if (s31_nor_test(expected)) {
+			printf("spl: NOR reads with %u lines at 80 MHz\n",
+			       modes[i].lines);
+			return;
+		}
+	}
+	s31_nor_set_read(ESP_ROM_SPIFLASH_SLOWRD_MODE, S31_FLASH_CLOCK_DIV4);
+	puts("spl: NOR reads with one line at 20 MHz\n");
+}
 #endif
 
 /* ROM-armed watchdogs (RTC WDT + super-WDT + MWDT0). Disabled from
@@ -184,6 +351,9 @@ void spl_board_init(void)
 	 */
 	s31_spl_cpu_switch_to_cpll();
 	s31_spl_systimer_clk_init();
+#if IS_ENABLED(CONFIG_ESP32S31_NOR_MAP)
+	s31_nor_speed_up();
+#endif
 #if IS_ENABLED(CONFIG_ESP32S31_NOR_PROBE)
 	/* This probe reads mapped NOR only; it never changes flash state. */
 	printf("NOR read probe: offset 00002000 length 00001000 crc32 %08x\n",

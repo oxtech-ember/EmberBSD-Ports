@@ -1706,7 +1706,7 @@ index 1df0280..e501c12 100644
 
 --- /dev/null
 +++ b/platform/generic/espressif/esp32s31/flash.c
-@@ -0,0 +1,639 @@
+@@ -0,0 +1,699 @@
 +/*
 + * SPDX-License-Identifier: BSD-2-Clause
 + *
@@ -1749,6 +1749,16 @@ index 1df0280..e501c12 100644
 +
 +/* Flash C-MMU, as the SPL programs it: one entry for each 64 KiB page. */
 +#define S31_FLASH_SPI0_BASE	0x20500000U
++#define S31_FLASH_SPI0_CTRL	(S31_FLASH_SPI0_BASE + 0x08U)
++#define S31_FLASH_SPI0_CLOCK	(S31_FLASH_SPI0_BASE + 0x14U)
++#define S31_FLASH_SPI0_USER	(S31_FLASH_SPI0_BASE + 0x18U)
++#define S31_FLASH_SPI0_USER1	(S31_FLASH_SPI0_BASE + 0x1cU)
++#define S31_FLASH_SPI0_USER2	(S31_FLASH_SPI0_BASE + 0x20U)
++#define S31_FLASH_CTRL_QUAD	((1U << 20) | (1U << 24))
++#define S31_FLASH_CLOCK_DIV4	0x00030103U
++#define S31_FLASH_MODE_SLOWRD	5U
++/* The quad enable bit of status register 2, also in its 16-bit position. */
++#define S31_FLASH_STATUS_QE	((1U << 1) | (1U << 9))
 +#define S31_FLASH_MMU_CONTENT	(S31_FLASH_SPI0_BASE + 0x37cU)
 +#define S31_FLASH_MMU_INDEX	(S31_FLASH_SPI0_BASE + 0x380U)
 +#define S31_FLASH_MMU_VALID	(1U << 12)
@@ -1766,6 +1776,8 @@ index 1df0280..e501c12 100644
 +typedef int (*s31_rom_write_fn)(u32, const u32 *, int32_t);
 +typedef int (*s31_rom_erase_area_fn)(u32, u32);
 +typedef int (*s31_rom_wait_idle_fn)(void *);
++typedef int (*s31_rom_read_status_fn)(void *, u32 *);
++typedef int (*s31_rom_readmode_fn)(u32);
 +typedef int (*s31_rom_cache_all_fn)(u32);
 +typedef int (*s31_rom_cache_range_fn)(u32, u32, u32);
 +typedef u32 (*s31_rom_cache_disable_fn)(void);
@@ -1779,6 +1791,10 @@ index 1df0280..e501c12 100644
 +	((s31_rom_erase_area_fn)0x2f800174U)
 +#define S31_ROM_FLASH_WAIT_IDLE \
 +	((s31_rom_wait_idle_fn)0x2f80012cU)
++#define S31_ROM_FLASH_READ_STATUS2 \
++	((s31_rom_read_status_fn)0x2f8001a4U)
++#define S31_ROM_FLASH_READMODE \
++	((s31_rom_readmode_fn)0x2f80019cU)
 +#define S31_ROM_CACHE_WRITEBACK_ALL \
 +	((s31_rom_cache_all_fn)0x2f800600U)
 +#define S31_ROM_CACHE_INVALIDATE_RANGE \
@@ -2111,6 +2127,47 @@ index 1df0280..e501c12 100644
 +	S31_ROM_CACHE_ENABLE_DCACHE(dcache_state);
 +}
 +
++/* The loader's read mode of the controller that fills the cache. */
++struct s31_flash_read_mode {
++	u32 ctrl, clock, user, user1, user2;
++};
++
++static void
++s31_flash_save_read_mode(struct s31_flash_read_mode *mode)
++{
++	mode->ctrl = readl((void *)S31_FLASH_SPI0_CTRL);
++	mode->clock = readl((void *)S31_FLASH_SPI0_CLOCK);
++	mode->user = readl((void *)S31_FLASH_SPI0_USER);
++	mode->user1 = readl((void *)S31_FLASH_SPI0_USER1);
++	mode->user2 = readl((void *)S31_FLASH_SPI0_USER2);
++}
++
++/*
++ * The ROM changes both controllers to the slow read command when it erases or
++ * programs, and leaves them so.  This command is not valid at the clock of the
++ * fast modes.  Call this before the caches read the flash again.  If the flash
++ * lost its quad enable bit, keep the slow command with a slow clock.
++ */
++static void
++s31_flash_restore_read_mode(const struct s31_flash_read_mode *mode,
++	    struct s31_rom_flash_chip *chip)
++{
++	u32 status = 0;
++
++	if ((mode->ctrl & S31_FLASH_CTRL_QUAD) != 0 &&
++	    (S31_ROM_FLASH_READ_STATUS2(chip, &status) != 0 ||
++	    (status & S31_FLASH_STATUS_QE) == 0)) {
++		(void)S31_ROM_FLASH_READMODE(S31_FLASH_MODE_SLOWRD);
++		writel(S31_FLASH_CLOCK_DIV4, (void *)S31_FLASH_SPI0_CLOCK);
++		return;
++	}
++	writel(mode->ctrl, (void *)S31_FLASH_SPI0_CTRL);
++	writel(mode->clock, (void *)S31_FLASH_SPI0_CLOCK);
++	writel(mode->user, (void *)S31_FLASH_SPI0_USER);
++	writel(mode->user1, (void *)S31_FLASH_SPI0_USER1);
++	writel(mode->user2, (void *)S31_FLASH_SPI0_USER2);
++}
++
 +static int
 +s31_flash_invalidate(u32 address, u32 length)
 +{
@@ -2233,6 +2290,7 @@ index 1df0280..e501c12 100644
 +s31_flash_operation(long funcid, u32 address, u32 buffer, u32 length)
 +{
 +	struct s31_rom_flash_chip *chip;
++	struct s31_flash_read_mode read_mode;
 +	const bool writes = funcid == S31_SBI_FLASH_WRITE;
 +	const bool changes = writes || funcid == S31_SBI_FLASH_ERASE;
 +	u32 generation, icache_state = 0, dcache_state = 0;
@@ -2289,6 +2347,7 @@ index 1df0280..e501c12 100644
 +		goto release_harts;
 +	caches_disabled = true;
 +	S31_FLASH_DIAG_MARK('B');
++	s31_flash_save_read_mode(&read_mode);
 +	switch (funcid) {
 +	case S31_SBI_FLASH_READ:
 +		rom_error = S31_ROM_FLASH_READ(address, s31_flash_bounce,
@@ -2306,6 +2365,7 @@ index 1df0280..e501c12 100644
 +		break;
 +	}
 +	S31_FLASH_DIAG_MARK('R');
++	s31_flash_restore_read_mode(&read_mode, chip);
 +	s31_flash_cache_restore(icache_state, dcache_state);
 +	caches_disabled = false;
 +	S31_FLASH_DIAG_MARK('E');

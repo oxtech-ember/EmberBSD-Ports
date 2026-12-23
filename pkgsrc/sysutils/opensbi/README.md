@@ -50,5 +50,7 @@ alignment, capacity, maximum-transfer, ROM/cache error propagation, and stale
 hart-callback cleanup across a newer request from production helpers. ROM calls
 and multi-hart cache rendezvous still require target hardware validation; this
 regression does not write NOR. It also checks that the vendor flash extension
-reports the cached NOR window only when the loader mapped each NOR page.
+reports the cached NOR window only when the loader mapped each NOR page. It
+checks that the read mode of the loader comes back after an erase or program.
+The ROM functions select the slow read command for the cache and leave it so.
 These tests do not execute firmware on the target.

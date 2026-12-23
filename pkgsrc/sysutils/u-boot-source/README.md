@@ -255,6 +255,24 @@ other IDs fail initialization. Geometry is 64 KiB block, 4 KiB sector, and
 setup. This path reads identification only; it does not write NOR and does
 not establish hardware acceptance.
 
+The ROM leaves the flash controller of the cache at one data line and 10 MHz,
+also when the image header selects a faster mode. After the clock setup SPL
+selects 80 MHz from the CPLL and four data lines. ESP-IDF uses the same clock
+source and needs no timing tuning up to 80 MHz. SPL keeps the pin drive and the
+chip select times of the ROM. For four lines it sets the quad enable bit with a
+volatile status write, which does not wear the flash. It then reads 16 KiB of the
+firmware FIT eight times and compares them with the slow read. If they differ, or
+if the flash is not from GigaDevice, SPL tries two lines and then uses one line at
+20 MHz. Without a FIT at `0x20000` it changes nothing. The boot log shows the
+result. On ESP-Mosaico the kernel reads the flash at 20 MB/s, before at 1 MB/s.
+
+The ROM functions that erase and program the flash select the slow read command
+again. OpenSBI 1.9 revision 6 of this Ports tree restores the read mode after
+them. Do not use this SPL with an older OpenSBI: the slow command is not valid at
+80 MHz, and the system then reads wrong data after its first write. In an update
+write the firmware FIT with the new OpenSBI first and SPL after it. The new
+OpenSBI also works with an older SPL.
+
 SPL runs the PSRAM at 250 MHz after timing tuning. The method follows ESP-IDF:
 SPL writes test data at 20 MHz and then looks for the DQS phase and the delay
 lines that read it correctly. It uses the middle of the longest range of good
@@ -290,7 +308,7 @@ and `HOST_PREFIX` set to those directories:
 ```sh
 for check in test-sha256.py test-spl-strings.py test-fit-flow.py \
     test-fit-read.py test-fit-hash.py test-psram-layout.py test-reserve.py test-s31-mpll.py test-s31-uart-idle.py \
-    test-s31-psram-tune.py \
+    test-s31-psram-tune.py test-s31-nor-speed.py \
     test-mips-endian.py test-prof-align.py test-env-awk.py test-lto-tools.py \
     test-shared-headers.py \
     test-spl-nor-bounds.py test-s31-nor-map.py test-s31-nor-capacity.py \
@@ -305,6 +323,10 @@ done
 The S31 MPLL test uses a simulated MMIO bus to check both analog controller
 selections, register ordering and timeout propagation; it does not establish
 real analog clock or hardware behavior.
+
+`test-s31-nor-speed.py` runs the change of the NOR read mode against a simulated
+flash with wrong and unstable data, a locked status register and another
+manufacturer. It does not establish the signal quality of a board.
 
 `test-s31-psram-tune.py` runs the PSRAM tuning against a simulated memory that
 returns correct data only for selected phases and delays. It checks the selected

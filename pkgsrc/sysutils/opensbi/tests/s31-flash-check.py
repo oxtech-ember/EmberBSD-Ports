@@ -395,6 +395,7 @@ static void test_current_read_and_write(void)
     reset_state();
     assert(s31_flash_operation(S31_SBI_FLASH_READ, 0, USER_ADDR, 4) == 0);
     before('p', 'a'); before('q', 'm'); before('m', 'o'); before('o', 'l');
+    before('c', 's'); before('s', 'q'); before('q', 'r'); before('r', 'e');
     caller_postread_invalidate();
     assert(memcmp(cached_bytes, read_pattern, 4) == 0);
     reset_state();
@@ -406,6 +407,7 @@ static void test_current_read_and_write(void)
 	clear_events();
     assert(s31_flash_operation(S31_SBI_FLASH_WRITE, 0, USER_ADDR, 4) == 0);
     before('p', 'i'); before('i', 'm'); before('m', 'a'); before('a', 'w'); before('w', 'l');
+    before('c', 's'); before('s', 'w'); before('w', 'r'); before('r', 'e');
     assert(memcmp(written_bytes, fresh_write, 4) == 0);
 }
 static void test_errors_release_harts(void)
@@ -440,7 +442,16 @@ int main(void)
 """
 
 range_function = extract(text, "bool s31_flash_range_valid(")
-cache_components = "\n\n".join((cache_disable, cache_restore, flash_invalidate,
+# The register values have their own check at the end of this file.
+read_mode_stubs = r"""
+struct s31_flash_read_mode { u32 ctrl; };
+static void s31_flash_save_read_mode(struct s31_flash_read_mode *mode)
+{ mode->ctrl = 0x5a; event('s'); }
+static void s31_flash_restore_read_mode(const struct s31_flash_read_mode *mode,
+    struct s31_rom_flash_chip *chip)
+{ assert(mode->ctrl == 0x5a && chip != NULL); event('r'); }
+"""
+cache_components = "\n\n".join((read_mode_stubs, cache_disable, cache_restore, flash_invalidate,
 	validate_buffer, flash_result))
 if not os.environ.get("CC"):
 	raise SystemExit("set CC to the selected native Clang compiler")
@@ -466,3 +477,70 @@ with tempfile.TemporaryDirectory(prefix="opensbi-s31-cache-") as tmp:
 			str(path)], check=True)
 
 print("S31 flash buffer synchronization and operation ordering passed")
+
+# The ROM leaves the slow read command; the loader's mode must come back.
+defines = "".join(line + "\n" for line in flash_text.splitlines()
+                  if line.startswith(("#define S31_FLASH_SPI0_", "#define S31_FLASH_CTRL_",
+                                      "#define S31_FLASH_CLOCK_", "#define S31_FLASH_MODE_",
+                                      "#define S31_FLASH_STATUS_")))
+read_mode = r"""
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+typedef uint32_t u32;
+struct s31_rom_flash_chip { int unused; };
+""" + defines + flash_text[flash_text.index("struct s31_flash_read_mode {"):
+                           flash_text.index("static void\ns31_flash_save_read_mode(")] + r"""
+static u32 regs[16], status_value;
+static int status_error, slow_calls;
+static u32 readl(void *a) { return regs[((uintptr_t)a - S31_FLASH_SPI0_BASE) / 4]; }
+static void writel(u32 v, void *a) { regs[((uintptr_t)a - S31_FLASH_SPI0_BASE) / 4] = v; }
+static int S31_ROM_FLASH_READ_STATUS2(void *chip, u32 *status) {
+	assert(chip); *status = status_value; return status_error;
+}
+static int S31_ROM_FLASH_READMODE(u32 mode) {
+	assert(mode == 5); slow_calls++;
+	regs[2] = 0x200000; regs[6] = 0xc0; regs[8] = 0x70000003; return 0;
+}
+""" + extract(flash_text, "static void\ns31_flash_save_read_mode(") + "\n" + \
+    extract(flash_text, "static void\ns31_flash_restore_read_mode(") + r"""
+static void run(u32 ctrl, int restored) {
+	struct s31_rom_flash_chip chip;
+	struct s31_flash_read_mode mode;
+	u32 before[16];
+	memset(regs, 0, sizeof(regs));
+	regs[2] = ctrl; regs[5] = 1U << 31; regs[6] = 0x200000c0;
+	regs[7] = 0x7c000043; regs[8] = 0x700000eb;
+	memcpy(before, regs, sizeof(regs));
+	s31_flash_save_read_mode(&mode);
+	/* An erase by the ROM. */
+	regs[2] = 0x200000; regs[6] = 0xc0; regs[7] = 0x5c000040; regs[8] = 0x70000003;
+	slow_calls = 0;
+	s31_flash_restore_read_mode(&mode, &chip);
+	if (restored)
+		assert(memcmp(regs, before, sizeof(regs)) == 0 && slow_calls == 0);
+	else
+		assert(regs[2] == 0x200000 && regs[5] == 0x30103 &&
+		    regs[8] == 0x70000003 && slow_calls == 1);
+}
+int main(void)
+{
+	/* Four lines need the enable bit, in either form of the ROM result. */
+	status_value = 0x2; run(0x1202000, 1);
+	status_value = 0x200; run(0x1202000, 1);
+	status_value = 0; run(0x1202000, 0);
+	status_value = 0x2; status_error = 1; run(0x1202000, 0);
+	/* Two lines and the slow read do not. */
+	run(0x0a02000, 1);
+	run(0x200000, 1);
+	return 0;
+}
+"""
+with tempfile.TemporaryDirectory(prefix="opensbi-s31-flash-") as tmp:
+	path = pathlib.Path(tmp) / "mode.c"
+	binary = pathlib.Path(tmp) / "mode"
+	path.write_text(read_mode)
+	subprocess.run([os.environ["CC"], "-std=c11", "-Wall", "-Wextra", "-Werror",
+	                "-Wno-int-to-void-pointer-cast", str(path), "-o", str(binary)], check=True)
+	subprocess.run([str(binary)], check=True)
+print("S31 flash read mode restore passed")

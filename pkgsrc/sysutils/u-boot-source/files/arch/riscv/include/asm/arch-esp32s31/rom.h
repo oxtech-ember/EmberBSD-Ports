@@ -87,5 +87,7 @@ typedef void (*rom_pad_drv_fn_t)(u32 gpio, u32 drv);
 
 /* readmode argument to esp_rom_spiflash_config_readmode */
 #define ESP_ROM_SPIFLASH_QIO_MODE        0U
+#define ESP_ROM_SPIFLASH_DIO_MODE        2U
+#define ESP_ROM_SPIFLASH_SLOWRD_MODE     5U
 
 #endif /* __ESP32S31_ROM_H */
