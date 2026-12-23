@@ -1,0 +1,10 @@
+# $NetBSD$
+
+VTK_VERSION=	9.7.3
+DISTNAME=	VTK-${VTK_VERSION}
+MASTER_SITES=	https://vtk.org/files/release/${VTK_VERSION:R}/
+MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://vtk.org/
+LICENSE=	modified-bsd
+DISTINFO_FILE=	${.CURDIR}/../../graphics/vtk/distinfo
+PATCHDIR=	${.CURDIR}/../../graphics/vtk/patches

@@ -1,0 +1,11 @@
+BUILDLINK_TREE+= vtk
+
+.if !defined(VTK_BUILDLINK3_MK)
+VTK_BUILDLINK3_MK=
+
+BUILDLINK_API_DEPENDS.vtk+= vtk>=9.7.3
+BUILDLINK_PKGSRCDIR.vtk?= ../../graphics/vtk
+
+.endif
+
+BUILDLINK_TREE+= -vtk

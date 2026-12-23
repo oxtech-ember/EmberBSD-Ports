@@ -1,0 +1,3 @@
+This package builds the VTK 9.7.3 compile tools for the build host.
+VTK's cross-compilation mode imports these targets to generate hierarchy and
+Python wrapper sources for target modules.

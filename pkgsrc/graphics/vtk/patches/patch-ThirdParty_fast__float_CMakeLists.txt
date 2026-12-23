@@ -1,0 +1,15 @@
+$NetBSD$
+
+Find the shared FastFloat 9 provider.
+
+--- ThirdParty/fast_float/CMakeLists.txt.orig
++++ ThirdParty/fast_float/CMakeLists.txt
+@@ -21,7 +21,7 @@
+     STANDARD_INCLUDE_DIRS
+     HEADER_ONLY
+   EXTERNAL
+-    VERSION "8.0.0"
++    VERSION "9.0.0"
+     PACKAGE FastFloat
+     TARGETS FastFloat::fast_float
+     STANDARD_INCLUDE_DIRS

@@ -1,0 +1,13 @@
+$NetBSD$
+
+Use the imported target from the external ExprTk package.
+Origin: EmberBSD (AI-assisted).
+
+--- ThirdParty/exprtk/CMakeLists.txt.orig
++++ ThirdParty/exprtk/CMakeLists.txt
+@@ -16,4 +16,5 @@
+     VERSION                 "${exprtk_version}"
+   EXTERNAL
++    CONFIG_MODE
+     PACKAGE ExprTk
+     VERSION 0.0.3

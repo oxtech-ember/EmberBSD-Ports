@@ -120,6 +120,7 @@ graphics/openjpeg
 graphics/opencolorio
 graphics/png
 graphics/shaderc
+graphics/vtk
 math/eigen3
 math/cgal
 math/py-numpy

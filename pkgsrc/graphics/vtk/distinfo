@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (VTK-9.7.3.tar.gz) = ee663be3c26c9d7e9de47c77deccb9764448e8d1b8022caf6434197c718aeff7
+SHA512 (VTK-9.7.3.tar.gz) = 4bd45c1818ba6b712690aec6dea5d09a66032302ade708cedcac11a79eac4ed74db313038e22518165e868e1502588f91db956d08e63563cde36e6af4431d9ad
+Size (VTK-9.7.3.tar.gz) = 58624430 bytes
+SHA1 (patch-Common_DataModel_vtkCellAttribute.cxx) = a91ae6638cb6e0b653bec9367b67f4fe24da6438
+SHA1 (patch-Common_DataModel_vtkDataSetAttributesFieldList.h) = fe9bd5399914c5c91a6b9a9b055f04cd2fa125ee
+SHA1 (patch-ThirdParty_exprtk_CMakeLists.txt) = 43ccdb0dffd4ac337381aa1e8fd3f3651b52d8c7
+SHA1 (patch-ThirdParty_fast__float_CMakeLists.txt) = 6b91f12267b0ea2dd458e2ee8772052749ba8be5
