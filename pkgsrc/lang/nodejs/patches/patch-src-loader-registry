@@ -1,0 +1,233 @@
+$NetBSD$
+
+# Origin: EmberBSD (AI-assisted), composable loader providers and shared VFS resolution.
+--- lib/internal/modules/helpers.js
++++ lib/internal/modules/helpers.js
+@@ -3,12 +3,15 @@
+ const {
+   ArrayPrototypeForEach,
+   ArrayPrototypePush,
++  ArrayPrototypeSort,
+   MapPrototypeForEach,
+-  MapPrototypeGet,
++  MapPrototypeDelete,
++  MapPrototypeSet,
+   ObjectDefineProperty,
+   ObjectFreeze,
+   ObjectKeys,
+   ObjectPrototypeHasOwnProperty,
++  NumberIsFinite,
+   ReflectApply,
+   SafeMap,
+   SafeSet,
+@@ -21,6 +24,7 @@
+ const {
+   ERR_INVALID_ARG_TYPE,
+   ERR_INVALID_RETURN_PROPERTY_VALUE,
++  ERR_MODULE_NOT_FOUND,
+   ERR_UNKNOWN_BUILTIN_MODULE,
+ } = require('internal/errors').codes;
+ const { BuiltinModule } = require('internal/bootstrap/realm');
+@@ -100,58 +104,89 @@
+ // meaningful result is `undefined`. A plain `undefined` means fall through to
+ // the native implementation.
+ const kLoaderOverrideNoResult = Symbol('kLoaderOverrideNoResult');
+-const loaderOverrides = new SafeMap();
+-let hasLoaderOverrides = false;
+-
+-/**
+- * @param {string} key Name of the wrapped method in `nativeLoaderMethods`.
+- * @param {Function} originalFn Native fallback pinned at load time.
+- * @returns {Function} Wrapper that consults `loaderOverrides` and falls
+- *   through to `originalFn` when no override is set or when the
+- *   override returns `undefined`.
+- */
++// Separate owners retain their own registration and deterministic priority.
++// The legacy setter controls only its own entry; higher priority runs first.
++const loaderOverrideOwners = new SafeMap();
++let orderedLoaderOverrides = [];
++let loaderOverrideSequence = 0;
++const legacyLoaderOwner = Symbol('legacyLoaderOwner');
++
++function rebuildLoaderOverrides() {
++  const ordered = [];
++  MapPrototypeForEach(loaderOverrideOwners, (entry) => ArrayPrototypePush(ordered, entry));
++  ArrayPrototypeSort(ordered, (a, b) => b.priority - a.priority || a.sequence - b.sequence);
++  orderedLoaderOverrides = ordered;
++}
++
++// Snapshot known keys once: subsequent caller mutation cannot change hooks.
++// Legacy setters ignore all falsy values as before; registered owners accept
++// only functions (or nullish disabled entries).
++function snapshotLoaderOverrides(overrides, validate) {
++  const snapshot = { __proto__: null };
++  for (let i = 0; i < loaderMethodKeys.length; i++) {
++    const key = loaderMethodKeys[i];
++    const value = overrides[key];
++    if (value === undefined || value === null || (!validate && !value)) continue;
++    if (validate && typeof value !== 'function') {
++      throw new ERR_INVALID_ARG_TYPE(`overrides.${key}`, 'function', value);
++    }
++    snapshot[key] = value;
++  }
++  return snapshot;
++}
++
++/**
++ * Register one owner's loader methods. Higher priority runs first; ties run
++ * in registration order. Hooks are snapshotted at registration. The returned
++ * idempotent disposer removes only this owner. Each dispatch snapshots the
++ * ordering; registration changes take effect on subsequent calls.
++ */
++function registerLoaderOverrides(overrides, priority = 0) {
++  if (overrides === null || typeof overrides !== 'object') {
++    throw new ERR_INVALID_ARG_TYPE('overrides', 'object', overrides);
++  }
++  if (!NumberIsFinite(priority)) {
++    throw new ERR_INVALID_ARG_TYPE('priority', 'finite number', priority);
++  }
++  const snapshot = snapshotLoaderOverrides(overrides, true);
++  const owner = Symbol('loaderOverrideOwner');
++  MapPrototypeSet(loaderOverrideOwners, owner, { overrides: snapshot, priority, sequence: loaderOverrideSequence++ });
++  rebuildLoaderOverrides();
++  return () => {
++    if (MapPrototypeDelete(loaderOverrideOwners, owner)) rebuildLoaderOverrides();
++  };
++}
++
+ function wrapLoaderMethod(key, originalFn) {
+   return function loaderMethodWrapper(...args) {
+-    if (hasLoaderOverrides) {
+-      const override = MapPrototypeGet(loaderOverrides, key);
+-      if (override !== undefined) {
++    const entries = orderedLoaderOverrides;
++    for (let i = 0; i < entries.length; i++) {
++      const override = entries[i].overrides[key];
++      if (override !== undefined && override !== null) {
+         const result = ReflectApply(override, undefined, args);
+-        if (result === kLoaderOverrideNoResult) { return undefined; }
+-        if (result !== undefined) { return result; }
++        if (result === kLoaderOverrideNoResult) return undefined;
++        if (result !== undefined) return result;
+       }
+     }
+     return ReflectApply(originalFn, undefined, args);
+   };
+ }
+ 
+-/**
+- * Toggleable versions of the loader's fs and package.json methods, keyed
+- * like `nativeLoaderMethods`. The module loader calls these instead of the
+- * native implementations so that VFS overrides can be consulted first.
+- */
+ const loaderMethods = { __proto__: null };
+ for (let i = 0; i < loaderMethodKeys.length; i++) {
+   const key = loaderMethodKeys[i];
+   loaderMethods[key] = wrapLoaderMethod(key, nativeLoaderMethods[key]);
+ }
+ 
+-/**
+- * Set override functions for the module loader's fs and package.json
+- * operations. Fields are keyed like `nativeLoaderMethods`; missing or
+- * nullish fields disable that hook (fast-path restored).
+- * @param {Record<string, Function|undefined>} overrides
+- */
++/** Replace only the legacy owner's snapshotted methods; no args clears it. */
+ function setLoaderOverrides(overrides = kEmptyObject) {
+-  for (let i = 0; i < loaderMethodKeys.length; i++) {
+-    const key = loaderMethodKeys[i];
+-    const override = overrides[key];
+-    if (override) {
+-      loaderOverrides.set(key, override);
+-    } else {
+-      loaderOverrides.delete(key);
+-    }
+-  }
+-  hasLoaderOverrides = loaderOverrides.size > 0;
++  const snapshot = overrides === kEmptyObject ? undefined : snapshotLoaderOverrides(overrides, false);
++  MapPrototypeDelete(loaderOverrideOwners, legacyLoaderOwner);
++  if (snapshot !== undefined) {
++    MapPrototypeSet(loaderOverrideOwners, legacyLoaderOwner,
++                    { overrides: snapshot, priority: 0, sequence: loaderOverrideSequence++ });
++  }
++  rebuildLoaderOverrides();
+ }
+ 
+ /**
+@@ -684,6 +719,20 @@
+   kResolvedByPackageAndNode: 9,
+ };
+ 
++// The provider owns authorization and file-stat behavior; the shared helper
++// preserves Node's legacy main/index ordering and error construction.
++function resolveLegacyMainForVirtualFS(pkgPath, main, base, fileStat) {
++  const { kResolvedByMainIndexNode } = legacyMainResolveExtensionsIndexes;
++  for (let i = 0; i < legacyMainResolveExtensions.length; i++) {
++    const byMain = i <= kResolvedByMainIndexNode;
++    if (byMain && !main) continue;
++    const candidate = join(pkgPath, (byMain ? main : '') + legacyMainResolveExtensions[i]);
++    if (fileStat(candidate) === 0) return i;
++  }
++  const initial = main ? join(pkgPath, main) : join(pkgPath, 'index.js');
++  throw new ERR_MODULE_NOT_FOUND(initial, base, undefined);
++}
++
+ module.exports = {
+   addBuiltinLibsToObject,
+   assertBufferSource,
+@@ -701,6 +750,8 @@
+   legacyMainResolveExtensionsIndexes,
+   kLoaderOverrideNoResult,
+   loaderMethods,
++  registerLoaderOverrides,
++  resolveLegacyMainForVirtualFS,
+   loadBuiltinModuleForEmbedder,
+   loadBuiltinModule,
+   makeRequireFunction,
+--- lib/internal/vfs/setup.js
++++ lib/internal/vfs/setup.js
+@@ -21,7 +21,6 @@
+   codes: {
+     ERR_INVALID_ARG_TYPE,
+     ERR_INVALID_STATE,
+-    ERR_MODULE_NOT_FOUND,
+   },
+ } = require('internal/errors');
+ const { createENOENT, createEROFS, createEXDEV } = require('internal/vfs/errors');
+@@ -892,12 +891,10 @@
+  */
+ function installModuleLoaderOverrides() {
+   const {
+-    legacyMainResolveExtensions,
+-    legacyMainResolveExtensionsIndexes,
++    resolveLegacyMainForVirtualFS,
+     kLoaderOverrideNoResult,
+     setLoaderOverrides,
+   } = require('internal/modules/helpers');
+-  const { kResolvedByMainIndexNode } = legacyMainResolveExtensionsIndexes;
+   const { internal: internalConstants } = internalBinding('constants');
+ 
+   // Overrides return `undefined` for paths the VFS does not own;
+@@ -939,20 +936,8 @@
+     legacyMainResolve(pkgPath, main, base) {
+       if (findVFSOrRoot(pkgPath) === null) return undefined;
+ 
+-      for (let i = 0; i < legacyMainResolveExtensions.length; i++) {
+-        const byMain = i <= kResolvedByMainIndexNode;
+-        if (byMain && !main) continue;
+-        const prefix = byMain ? main : '';
+-        const candidate = join(pkgPath, prefix + legacyMainResolveExtensions[i]);
+-        if (findVFSForStat(candidate)?.result === 0) return i;
+-      }
+-
+-      // Third arg `exactUrl` must be undefined (not a string) so the
+-      // message uses the "package" word and err.url is not overwritten.
+-      // ERR_MODULE_NOT_FOUND enforces strict arity in getMessage(), so
+-      // the undefined has to be passed explicitly.
+-      const initial = main ? join(pkgPath, main) : join(pkgPath, 'index.js');
+-      throw new ERR_MODULE_NOT_FOUND(initial, base, undefined);
++      return resolveLegacyMainForVirtualFS(pkgPath, main, base,
++                                          (candidate) => findVFSForStat(candidate)?.result);
+     },
+     getFormatOfExtensionlessFile(filePath) {
+       const r = findVFSOrRoot(filePath);

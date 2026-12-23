@@ -1,0 +1,88 @@
+$NetBSD$
+
+Share the embedder Perfetto client and register Node categories in the owning path.
+
+Origin: Electron fix_use_embedder_perfetto_client_when_available; adapted for Node 26 by EmberBSD (AI-assisted).
+
+--- src/node.cc.orig
++++ src/node.cc
+@@ -47,6 +47,10 @@
+ #include "node_v8_platform-inl.h"
+ #include "node_version.h"
+ 
++#if defined(V8_USE_PERFETTO)
++#include "tracing/trace_event_perfetto.h"
++#endif
++
+ #if HAVE_OPENSSL
+ #include "ncrypto.h"
+ #include "node_crypto.h"
+@@ -1194,6 +1198,17 @@
+       return result;
+     }
+   }
++
++#if defined(V8_USE_PERFETTO)
++  // When the embedder owns the platform, its tracing client may already exist.
++  bool embedder_owns_platform = true;
++#if NODE_USE_V8_PLATFORM
++  embedder_owns_platform =
++      (flags & ProcessInitializationFlags::kNoInitializeNodeV8Platform) != 0;
++#endif
++  if (embedder_owns_platform && perfetto::Tracing::IsInitialized())
++    tracing::RegisterPerfettoTrackEvent();
++#endif
+ 
+   if (!(flags & ProcessInitializationFlags::kNoUseLargePages) &&
+       (per_process::cli_options->use_largepages == "on")) {
+--- src/tracing/trace_event_perfetto.h.orig
++++ src/tracing/trace_event_perfetto.h
+@@ -49,4 +49,8 @@
+ 
+ PERFETTO_USE_CATEGORIES_FROM_NAMESPACE(node);
+ 
++namespace node::tracing {
++void RegisterPerfettoTrackEvent();
++}  // namespace node::tracing
++
+ #endif  // SRC_TRACING_TRACE_EVENT_PERFETTO_H_
+--- src/tracing/trace_event_perfetto.cc.orig
++++ src/tracing/trace_event_perfetto.cc
+@@ -1,5 +1,17 @@
+ #include "tracing/trace_event_perfetto.h"
++
++#include <cstdio>
++#include <cstdlib>
+ 
+ #if defined(V8_USE_PERFETTO)
+ PERFETTO_TRACK_EVENT_STATIC_STORAGE_IN_NAMESPACE(node);
++
++namespace node::tracing {
++void RegisterPerfettoTrackEvent() {
++  if (!node::TrackEvent::Register()) {
++    std::fputs("Node Perfetto category registration failed\n", stderr);
++    std::abort();
++  }
++}
++}  // namespace node::tracing
+ #endif
+--- src/tracing/agent_perfetto.cc.orig
++++ src/tracing/agent_perfetto.cc
+@@ -161,7 +161,7 @@
+     perfetto::TraceConfig config, std::unique_ptr<TraceWriter> writer)
+     : writer_(std::move(writer)) {
+   tracing_session_ =
+-      perfetto::Tracing::NewTrace(perfetto::BackendType::kUnspecifiedBackend);
++      perfetto::Tracing::NewTrace(perfetto::BackendType::kInProcessBackend);
+   tracing_session_->Setup(config);
+   tracing_session_->SetOnStopCallback(
+       std::bind(&PerfettoSessionReader::SessionStopCallback, this));
+@@ -280,7 +280,7 @@
+   init_args.backends = perfetto::BackendType::kInProcessBackend;
+   perfetto::Tracing::Initialize(init_args);
+ 
+-  node::TrackEvent::Register();
++  RegisterPerfettoTrackEvent();
+ }
+ 
+ void PerfettoTracingAgent::InitializeWritersOnThread() {

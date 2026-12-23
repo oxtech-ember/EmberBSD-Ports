@@ -3,7 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-assert.equal(process.versions.node, '26.13.1');
+assert.equal(process.versions.node, '26.15.1');
 let calls = [];
 const ctx = vm.createContext({calls}, {microtaskMode: 'afterEvaluate'});
 vm.runInContext('Promise.resolve().then(() => calls.push(42))', ctx);

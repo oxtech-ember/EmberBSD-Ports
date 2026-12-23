@@ -1,0 +1,243 @@
+$NetBSD$
+
+Use common shared providers in Node GN when explicitly selected.
+
+--- deps/ada/unofficial.gni
++++ deps/ada/unofficial.gni
+@@ -8,18 +8,29 @@
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
+ template("ada_gn_build") {
+-  config("ada_config") {
+-    include_dirs = [ "." ]
+-  }
++  if (node_shared_ada) {
++    import("//build/config/linux/pkg_config.gni")
++    pkg_config("ada_external_config") {
++      packages = [ "ada" ]
++    }
++    group(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":ada_external_config" ]
++    }
++  } else {
++    config("ada_config") {
++      include_dirs = [ "." ]
++    }
+ 
+-  gypi_values = exec_script("../../tools/gypi_to_gn.py",
+-                            [ rebase_path("ada.gyp") ],
+-                            "scope",
+-                            [ "ada.gyp" ])
++    gypi_values = exec_script("../../tools/gypi_to_gn.py",
++                              [ rebase_path("ada.gyp") ],
++                              "scope",
++                              [ "ada.gyp" ])
+ 
+-  source_set(target_name) {
+-    forward_variables_from(invoker, "*")
+-    public_configs = [ ":ada_config" ]
+-    sources = gypi_values.ada_sources
++    source_set(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":ada_config" ]
++      sources = gypi_values.ada_sources
++    }
+   }
+ }
+--- deps/simdjson/unofficial.gni
++++ deps/simdjson/unofficial.gni
+@@ -4,19 +4,32 @@
+ 
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
++import("../../node.gni")
++
+ template("simdjson_gn_build") {
+-  config("simdjson_config") {
+-    include_dirs = [ "." ]
+-  }
++  if (node_shared_simdjson) {
++    import("//build/config/linux/pkg_config.gni")
++    pkg_config("simdjson_external_config") {
++      packages = [ "simdjson" ]
++    }
++    group(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":simdjson_external_config" ]
++    }
++  } else {
++    config("simdjson_config") {
++      include_dirs = [ "." ]
++    }
+ 
+-  gypi_values = exec_script("../../tools/gypi_to_gn.py",
+-                            [ rebase_path("simdjson.gyp") ],
+-                            "scope",
+-                            [ "simdjson.gyp" ])
++    gypi_values = exec_script("../../tools/gypi_to_gn.py",
++                              [ rebase_path("simdjson.gyp") ],
++                              "scope",
++                              [ "simdjson.gyp" ])
+ 
+-  source_set(target_name) {
+-    forward_variables_from(invoker, "*")
+-    public_configs = [ ":simdjson_config" ]
+-    sources = gypi_values.simdjson_sources
++    source_set(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":simdjson_config" ]
++      sources = gypi_values.simdjson_sources
++    }
+   }
+ }
+--- deps/merve/unofficial.gni
++++ deps/merve/unofficial.gni
+@@ -4,17 +4,30 @@
+ 
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
++import("../../node.gni")
++
+ template("merve_gn_build") {
+-  config("merve_config") {
+-    include_dirs = [ "." ]
+-  }
+-  gypi_values = exec_script("../../tools/gypi_to_gn.py",
+-                            [ rebase_path("merve.gyp") ],
+-                            "scope",
+-                            [ "merve.gyp" ])
+-  source_set(target_name) {
+-    forward_variables_from(invoker, "*")
+-    public_configs = [ ":merve_config" ]
+-    sources = gypi_values.merve_sources
++  if (node_shared_merve) {
++    import("//build/config/linux/pkg_config.gni")
++    pkg_config("merve_external_config") {
++      packages = [ "merve" ]
++    }
++    group(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":merve_external_config" ]
++    }
++  } else {
++    config("merve_config") {
++      include_dirs = [ "." ]
++    }
++    gypi_values = exec_script("../../tools/gypi_to_gn.py",
++                              [ rebase_path("merve.gyp") ],
++                              "scope",
++                              [ "merve.gyp" ])
++    source_set(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":merve_config" ]
++      sources = gypi_values.merve_sources
++    }
+   }
+ }
+--- deps/nbytes/unofficial.gni
++++ deps/nbytes/unofficial.gni
+@@ -8,18 +8,29 @@
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
+ template("nbytes_gn_build") {
+-  config("nbytes_config") {
+-    include_dirs = [ "include" ]
+-  }
++  if (node_shared_nbytes) {
++    import("//build/config/linux/pkg_config.gni")
++    pkg_config("nbytes_external_config") {
++      packages = [ "nbytes" ]
++    }
++    group(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":nbytes_external_config" ]
++    }
++  } else {
++    config("nbytes_config") {
++      include_dirs = [ "include" ]
++    }
+ 
+-  gypi_values = exec_script("../../tools/gypi_to_gn.py",
+-                            [ rebase_path("nbytes.gyp") ],
+-                            "scope",
+-                            [ "nbytes.gyp" ])
++    gypi_values = exec_script("../../tools/gypi_to_gn.py",
++                              [ rebase_path("nbytes.gyp") ],
++                              "scope",
++                              [ "nbytes.gyp" ])
+ 
+-  source_set(target_name) {
+-    forward_variables_from(invoker, "*")
+-    public_configs = [ ":nbytes_config" ]
+-    sources = gypi_values.nbytes_sources
++    source_set(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":nbytes_config" ]
++      sources = gypi_values.nbytes_sources
++    }
+   }
+ }
+--- deps/uvwasi/unofficial.gni
++++ deps/uvwasi/unofficial.gni
+@@ -4,29 +4,42 @@
+ 
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
++import("../../node.gni")
++
+ template("uvwasi_gn_build") {
+-  config("uvwasi_config") {
+-    include_dirs = [ "include" ]
+-  }
++  if (node_shared_uvwasi) {
++    import("//build/config/linux/pkg_config.gni")
++    pkg_config("uvwasi_external_config") {
++      packages = [ "uvwasi" ]
++    }
++    group(target_name) {
++      forward_variables_from(invoker, "*")
++      public_configs = [ ":uvwasi_external_config" ]
++    }
++  } else {
++    config("uvwasi_config") {
++      include_dirs = [ "include" ]
++    }
+ 
+-  gypi_values = exec_script("../../tools/gypi_to_gn.py",
+-                            [ rebase_path("uvwasi.gyp") ],
+-                            "scope",
+-                            [ "uvwasi.gyp" ])
++    gypi_values = exec_script("../../tools/gypi_to_gn.py",
++                              [ rebase_path("uvwasi.gyp") ],
++                              "scope",
++                              [ "uvwasi.gyp" ])
+ 
+-  source_set(target_name) {
+-    forward_variables_from(invoker, "*")
++    source_set(target_name) {
++      forward_variables_from(invoker, "*")
+ 
+-    public_configs = [ ":uvwasi_config" ]
+-    sources = gypi_values.uvwasi_sources
+-    include_dirs = [ "src" ]
+-    deps = [ "../uv" ]
++      public_configs = [ ":uvwasi_config" ]
++      sources = gypi_values.uvwasi_sources
++      include_dirs = [ "src" ]
++      deps = [ "../uv" ]
+ 
+-    if (is_clang || !is_win) {
+-      cflags_c = [
+-        "-Wno-extra-semi",
+-        "-Wno-shadow",
+-      ]
++      if (is_clang || !is_win) {
++        cflags_c = [
++          "-Wno-extra-semi",
++          "-Wno-shadow",
++        ]
++      }
+     }
+   }
+ }

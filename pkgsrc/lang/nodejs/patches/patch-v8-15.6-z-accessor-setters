@@ -1,0 +1,35 @@
+$NetBSD$
+
+Adapt native data property setters to V8 15.6 callback API.
+Origin: EmberBSD (AI-assisted).
+
+--- src/node_process_object.cc.orig
++++ src/node_process_object.cc
+@@ -40,7 +40,7 @@
+ 
+ static void ProcessTitleSetter(Local<Name> property,
+                                Local<Value> value,
+-                               const PropertyCallbackInfo<void>& info) {
++                               const PropertyCallbackInfo<v8::Boolean>& info) {
+   node::Utf8Value title(info.GetIsolate(), value);
+   TRACE_EVENT_METADATA1(
+       "__metadata", "process_name", "name", TRACE_STR_COPY(*title));
+@@ -57,7 +57,7 @@
+ 
+ static void DebugPortSetter(Local<Name> property,
+                             Local<Value> value,
+-                            const PropertyCallbackInfo<void>& info) {
++                            const PropertyCallbackInfo<v8::Boolean>& info) {
+   Environment* env = Environment::GetCurrent(info);
+   int32_t port = value->Int32Value(env->context()).FromMaybe(0);
+ 
+--- src/node_external_reference.h.orig
++++ src/node_external_reference.h
+@@ -20,6 +20,7 @@
+ #define ALLOWED_EXTERNAL_REFERENCE_TYPES(V)                                    \
+   V(v8::FunctionCallback)                                                      \
+   V(v8::AccessorNameGetterCallback)                                            \
++  V(v8::AccessorNameSetterCallbackV2)                                         \
+   V(v8::AccessorNameSetterCallback)                                            \
+   V(v8::NamedPropertyGetterCallback)                                           \
+   V(v8::NamedPropertyDefinerCallback)                                          \

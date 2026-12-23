@@ -1,0 +1,113 @@
+$NetBSD$
+
+Use a single Torque action for host and target consumers of shared output.
+Origin: EmberBSD (AI-assisted).
+
+--- tools/v8_gypfiles/v8.gyp
++++ tools/v8_gypfiles/v8.gyp
+@@ -114,6 +114,57 @@
+         }, {
+           'dependencies': ['torque#target'],
+         }],
++        ['(want_separate_host_toolset and _toolset=="host") or (not want_separate_host_toolset and _toolset=="target")', {
++          'actions': [
++            {
++              'action_name': 'run_torque_action',
++              'variables': {
++                'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++              },
++              'inputs': [  # Order matters.
++                '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)torque<(EXECUTABLE_SUFFIX)',
++                '<@(ember_host_runtime_inputs)',
++                '<@(torque_files)',
++              ],
++              'outputs': [
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/bit-field-asserts.cc",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/builtin-definitions.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/class-debug-readers.cc",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/class-debug-readers.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/debug-reader-classes-list.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/class-forward-declarations.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/csa-types.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/debug-macros.cc",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/debug-macros.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/enum-verifiers.cc",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/exported-macros-assembler.cc",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/exported-macros-assembler.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/instance-type-checker-lists.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/instance-types.h",
++                "<(SHARED_INTERMEDIATE_DIR)/torque-generated/interface-descriptors.inc",
++                '<@(torque_outputs_csa_cc)',
++                '<@(torque_outputs_csa_h)',
++                '<@(torque_outputs_cc)',
++              ],
++              'action': [
++                '>@(ember_runtime_action_prefix)',
++                '<@(emulator)',
++                '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)torque<(EXECUTABLE_SUFFIX)',
++                '-o', '<(SHARED_INTERMEDIATE_DIR)/torque-generated',
++                '-v8-root', '<(V8_ROOT)',
++                '<@(torque_files_without_v8_root)',
++              ],
++            },
++          ],
++        }, {
++          'conditions': [
++            ['want_separate_host_toolset', {
++              'dependencies': ['run_torque#host'],
++            }, {
++              'dependencies': ['run_torque#target'],
++            }],
++          ],
++        }],
+       ],
+       'hard_dependency': 1,
+       'direct_dependent_settings': {
+@@ -121,47 +172,6 @@
+           '<(SHARED_INTERMEDIATE_DIR)',
+         ],
+       },
+-      'actions': [
+-        {
+-          'action_name': 'run_torque_action',
+-          'variables': {
+-            'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
+-          },
+-          'inputs': [  # Order matters.
+-            '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)torque<(EXECUTABLE_SUFFIX)',
+-            '<@(ember_host_runtime_inputs)',
+-            '<@(torque_files)',
+-          ],
+-          'outputs': [
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/bit-field-asserts.cc",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/builtin-definitions.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/class-debug-readers.cc",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/class-debug-readers.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/debug-reader-classes-list.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/class-forward-declarations.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/csa-types.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/debug-macros.cc",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/debug-macros.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/enum-verifiers.cc",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/exported-macros-assembler.cc",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/exported-macros-assembler.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/instance-type-checker-lists.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/instance-types.h",
+-            "<(SHARED_INTERMEDIATE_DIR)/torque-generated/interface-descriptors.inc",
+-            '<@(torque_outputs_csa_cc)',
+-            '<@(torque_outputs_csa_h)',
+-            '<@(torque_outputs_cc)',
+-          ],
+-          'action': [
+-            '>@(ember_runtime_action_prefix)',
+-            '<@(emulator)',
+-            '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)torque<(EXECUTABLE_SUFFIX)',
+-            '-o', '<(SHARED_INTERMEDIATE_DIR)/torque-generated',
+-            '-v8-root', '<(V8_ROOT)',
+-            '<@(torque_files_without_v8_root)',
+-          ],
+-        },
+-      ],
+     },  # run_torque
+     {
+       'target_name': 'v8_maybe_icu',

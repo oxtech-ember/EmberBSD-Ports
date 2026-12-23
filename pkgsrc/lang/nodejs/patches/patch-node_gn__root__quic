@@ -1,0 +1,35 @@
+$NetBSD$
+
+Resolve selected Node root before dependent GN defaults; gate QUIC inputs.
+
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -174,7 +174,6 @@
+       "deps/merve",
+       "deps/nbytes",
+       "deps/nghttp2",
+-      "deps/ngtcp2",
+       "deps/postject",
+       "deps/uvwasi",
+       "deps/zstd",
+@@ -186,6 +185,8 @@
+     sources = [
+       "$target_gen_dir/node_javascript.cc",
+     ] + gypi_values.node_sources
++
++    assert(!node_use_quic, "Node GN QUIC support is not implemented")
+ 
+     if (is_win) {
+       libs = [ "psapi.lib" ]
+--- tools/generate_config_gypi.py
++++ tools/generate_config_gypi.py
+@@ -61,6 +61,7 @@
+           json.loads(config['node_builtin_shareable_builtins']),
+       'node_module_version': int(config['node_module_version']),
+       'node_use_openssl': config['node_use_openssl'],
++      'node_use_quic': config['node_use_quic'],
+       'node_use_amaro': config['node_use_amaro'],
+       'node_use_node_code_cache': config['node_use_node_code_cache'],
+       'node_use_node_snapshot': config['node_use_node_snapshot'],

@@ -1,0 +1,32 @@
+$NetBSD$
+
+Expose existing snapshot and stub providers to embedders.
+
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -326,6 +326,23 @@
+     }
+   }
+ 
++  # The embedded consumer and standalone programs select one provider each.
++  source_set("node_snapshot_stub") {
++    configs += [ ":node_internal_config" ]
++    sources = [ "src/node_snapshot_stub.cc" ]
++    deps = [ ":libnode" ]
++  }
++
++  source_set("node_snapshot") {
++    configs += [ ":node_internal_config" ]
++    if (node_use_node_snapshot) {
++      sources = [ "$target_gen_dir/node_snapshot.cc" ]
++      deps = [ ":libnode", ":run_node_mksnapshot" ]
++    } else {
++      public_deps = [ ":node_snapshot_stub" ]
++    }
++  }
++
+   action("generate_config_gypi") {
+     deps = [ "$node_v8_path:v8_generate_features_json" ]
+     script = "tools/generate_config_gypi.py"

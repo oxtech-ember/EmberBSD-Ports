@@ -1,0 +1,18 @@
+$NetBSD$
+
+Register V8 15.6 property interceptor callbacks for snapshots.
+Origin: EmberBSD (AI-assisted).
+
+--- src/node_external_reference.h.orig
++++ src/node_external_reference.h
+@@ -32,6 +32,10 @@
+   V(v8::IndexedPropertyDefinerCallbackV2)                                      \
+   V(v8::IndexedPropertyDeleterCallbackV2)                                      \
+   V(v8::IndexedPropertyQueryCallbackV2)                                        \
++  V(v8::NamedPropertySetterCallbackV2)                                         \
++  V(v8::NamedPropertyDefinerCallbackV2)                                        \
++  V(v8::IndexedPropertySetterCallback)                                         \
++  V(v8::IndexedPropertyDefinerCallback)                                        \
+   V(const v8::String::ExternalStringResourceBase*)
+ 
+ #define V(ExternalReferenceType)                                               \

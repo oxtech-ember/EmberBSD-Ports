@@ -1,0 +1,66 @@
+$NetBSD$
+
+Enable the existing shared libffi API in GN builds.
+
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -9,10 +9,17 @@
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
+ template("node_gn_build") {
+-  assert(!node_use_ffi,
+-         "The unofficial GN build does not support node:ffi yet.")
+-  assert(!node_shared_ffi,
+-         "The unofficial GN build does not support shared libffi.")
++  assert(!node_use_ffi || node_shared_ffi,
++         "node:ffi requires a shared libffi provider in GN builds.")
++  assert(node_use_ffi || !node_shared_ffi,
++         "node_shared_ffi requires node_use_ffi.")
++
++  if (node_use_ffi) {
++    import("//build/config/linux/pkg_config.gni")
++    pkg_config("node_ffi_config") {
++      packages = [ "libffi" ]
++    }
++  }
+ 
+   config("node_features") {
+     defines = []
+@@ -33,9 +40,9 @@
+       defines += [ "HAVE_SQLITE=0" ]
+     }
+     if (node_use_ffi) {
+-      defines += [ "HAVE_FFI=1" ]
+-    } else {
+-      defines += [ "HAVE_FFI=0" ]
++      defines += [ "HAVE_FFI=1", "NODE_SHARED_FFI=1" ]
++    } else {
++      defines += [ "HAVE_FFI=0", "NODE_SHARED_FFI=0" ]
+     }
+     if (node_use_amaro) {
+       defines += [ "HAVE_AMARO=1" ]
+@@ -188,6 +195,11 @@
+ 
+     assert(!node_use_quic, "Node GN QUIC support is not implemented")
+ 
++    if (node_use_ffi) {
++      sources += gypi_values.node_ffi_sources
++      configs += [ ":node_ffi_config" ]
++    }
++
+     if (is_win) {
+       libs = [ "psapi.lib" ]
+     }
+--- tools/generate_config_gypi.py
++++ tools/generate_config_gypi.py
+@@ -62,6 +62,8 @@
+       'node_module_version': int(config['node_module_version']),
+       'node_use_openssl': config['node_use_openssl'],
+       'node_use_quic': config['node_use_quic'],
++      'node_use_ffi': config['node_use_ffi'],
++      'node_shared_ffi': config['node_shared_ffi'],
+       'node_use_amaro': config['node_use_amaro'],
+       'node_use_node_code_cache': config['node_use_node_code_cache'],
+       'node_use_node_snapshot': config['node_use_node_snapshot'],

@@ -48,8 +48,8 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
         shutil.copy2(path, patch_dir / name)
     prune = root / 'profiles/common-build-tools/node-prune-npm-gyp.py'
     shutil.copy2(ports / 'profiles/common-build-tools/node-prune-npm-gyp.py', prune)
-    frontend = patch_dir / 'node-npm-gyp-provider.patch'
-    shutil.copy2(ports / 'profiles/common-build-tools/patches/node-npm-gyp-provider.patch', frontend)
+    frontend = patch_dir / 'node-provider-fixture.patch'
+    shutil.copy2(ports / 'pkgsrc/lang/nodejs/patches/patch-zzzzzzzz-node-npm-gyp-provider', frontend)
     (root / 'pkgsrc/export.conf').write_text(
         'patch\tprofiles/common-build-tools/patches/node-overlay.patch\n'
         'recipe-patch\tprofiles/common-build-tools/patches/node-gc.patch\tlang/nodejs\t'
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory(dir=a.work_dir) as temp:
         'recipe-patch\tprofiles/common-build-tools/patches/node-extra.patch\tlang/nodejs\t'
         'patch-node-extra\n'
         'file\tprofiles/common-build-tools/node-prune-npm-gyp.py\tlang/nodejs/files/node-prune-npm-gyp.py\n'
-        'recipe-patch\tprofiles/common-build-tools/patches/node-npm-gyp-provider.patch\tlang/nodejs\t'
+        'recipe-patch\tprofiles/common-build-tools/patches/node-provider-fixture.patch\tlang/nodejs\t'
         'patch-zzzzzzzz-node-npm-gyp-provider\n')
     run([a.git, '-C', root, 'init', '-q'])
     run([a.git, '-C', root, 'add', 'pkgsrc/export.conf'])

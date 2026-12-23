@@ -4,7 +4,7 @@
 .if !defined(EMBER_NODE_HOST_TOOLS_MK)
 EMBER_NODE_HOST_TOOLS_MK:=
 
-_NODEJS_TOOL_DEPENDENCY= nodejs>=26.13.1<27:../../lang/nodejs
+_NODEJS_TOOL_DEPENDENCY= nodejs>=26.15.1<27:../../lang/nodejs
 .if ${NODEJS_FOR_FETCH:Uno} == "yes"
 BOOTSTRAP_DEPENDS+= ${_NODEJS_TOOL_DEPENDENCY}
 .else

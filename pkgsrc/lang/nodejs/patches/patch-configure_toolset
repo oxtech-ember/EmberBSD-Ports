@@ -1,0 +1,92 @@
+$NetBSD$
+
+Separate native generator inputs and execution OS from target inputs.
+
+Origin: EmberBSD contributors (AI-assisted).
+
+--- common.gypi
++++ common.gypi
+@@ -7,6 +7,7 @@
+     'visibility%': 'hidden',          # V8's visibility setting
+     'target_arch%': 'ia32',           # set v8's target architecture
+     'host_arch%': 'ia32',             # set v8's host architecture
++    'host_os%': '<(OS)',              # execution platform for host tools
+     'want_separate_host_toolset%': 0, # V8 should not build target and host
+     'library%': 'static_library',     # allow override to 'shared_library' for DLL/.so builds
+     'component%': 'static_library',   # NB. these names match with what V8 expects
+@@ -615,6 +616,9 @@
+           [ 'OS=="zos"', {
+             'ldflags!': [ '-rdynamic' ],
+           }],
++          ['_toolset=="host" and host_os=="mac"', {
++            'ldflags!': [ '-rdynamic' ],
++          }],
+           ['_toolset=="host"', {
+             'conditions': [
+               [ 'host_arch=="ia32"', {
+--- tools/v8_gypfiles/toolchain.gypi
++++ tools/v8_gypfiles/toolchain.gypi
+@@ -573,6 +573,24 @@
+           'V8_TARGET_OS_WIN',
+         ]
+       }],
++      ['OS=="netbsd"', {
++        'defines': [
++          'V8_HAVE_TARGET_OS',
++          'V8_TARGET_OS_NETBSD',
++        ]
++      }],
++      ['OS=="freebsd"', {
++        'defines': [
++          'V8_HAVE_TARGET_OS',
++          'V8_TARGET_OS_FREEBSD',
++        ]
++      }],
++      ['OS=="openbsd"', {
++        'defines': [
++          'V8_HAVE_TARGET_OS',
++          'V8_TARGET_OS_OPENBSD',
++        ]
++      }],
+       ['OS in "linux freebsd openbsd solaris netbsd mac android qnx openharmony" and v8_target_arch=="ia32"', {
+         'cflags': [
+           '-msse2',
+@@ -592,7 +610,11 @@
+         'cflags': [ '-I/usr/local/include' ],
+       }],
+       ['OS=="netbsd"', {
+-        'cflags': [ '-I/usr/pkg/include' ],
++        'target_conditions': [
++          ['_toolset=="target" or host_os=="netbsd"', {
++            'cflags': [ '-I/usr/pkg/include' ],
++          }],
++        ],
+       }],
+       ['OS=="aix" or OS=="os400"', {
+         'defines': [
+--- tools/v8_gypfiles/v8.gyp
++++ tools/v8_gypfiles/v8.gyp
+@@ -1763,6 +1763,14 @@
+           ],
+         }],
+ 
++        # A NetBSD target may use native Linux host tools.
++        ['OS=="netbsd" and _toolset=="host" and host_os=="linux"', {
++          'sources': [
++            '<(V8_ROOT)/src/base/debug/stack_trace_posix.cc',
++            '<(V8_ROOT)/src/base/platform/platform-linux.cc',
++          ],
++          'link_settings': { 'libraries': [ '-ldl', '-lrt' ] },
++        }],
+         # YMMV with the following conditions
+         ['OS=="qnx"', {
+           'link_settings': {
+@@ -1833,7 +1841,7 @@
+           ],
+         }
+          ],
+-        ['OS=="netbsd"', {
++        ['OS=="netbsd" and (_toolset=="target" or host_os=="netbsd")', {
+           'link_settings': {
+             'libraries': [
+               '-L/usr/pkg/lib -Wl,-R/usr/pkg/lib -lexecinfo',

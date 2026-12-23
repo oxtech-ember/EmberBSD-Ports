@@ -1,0 +1,35 @@
+$NetBSD$
+
+Allow a selected simdutf target to export its own include paths.
+
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -88,7 +88,10 @@
+       "src/inspector:*",
+     ]
+     configs = [ ":node_external_config" ]
+-    include_dirs = [ get_label_info(node_simdutf_path, "dir") ]
++    include_dirs = []
++    if (!node_simdutf_include_from_target) {
++      include_dirs += [ get_label_info(node_simdutf_path, "dir") ]
++    }
+     libs = []
+     cflags = [ "-Wno-microsoft-include" ]
+     cflags_cc = [
+@@ -351,10 +354,10 @@
+       "src/builtin_info.cc",
+       "src/builtin_info.h",
+     ]
+-    include_dirs = [
+-      "src",
+-      get_label_info(node_simdutf_path, "dir"),
+-    ]
++    include_dirs = [ "src" ]
++    if (!node_simdutf_include_from_target) {
++      include_dirs += [ get_label_info(node_simdutf_path, "dir") ]
++    }
+   }
+ 
+   action("run_node_js2c") {

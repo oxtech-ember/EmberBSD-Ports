@@ -14,38 +14,16 @@ SPEC = importlib.util.spec_from_file_location(
     'ports_exporter', ROOT / 'scripts/prepare-pkgsrc.py')
 EXPORTER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(EXPORTER)
-PATCH = Path('profiles/common-build-tools/patches/pkgsrc-nodejs-current.patch')
-DISTINFO_REFRESH = Path('profiles/common-build-tools/patches/pkgsrc-nodejs-v8-embedder.patch')
 MANIFEST = (ROOT / 'pkgsrc/export.conf').read_text().splitlines()
 def is_node_line(line):
     fields = line.split('\t')
     if fields[0] == 'file':
         return len(fields) == 3 and fields[2].startswith('lang/nodejs/')
-    if fields[0] == 'recipe-patch':
-        return len(fields) == 4 and fields[2] == 'lang/nodejs'
-    if fields[0] != 'patch' or len(fields) != 2:
-        return False
-    path = ROOT / fields[1]
-    headers = [x[6:] for x in path.read_text().splitlines() if x.startswith('--- a/')]
-    return bool(headers) and all(x.startswith('lang/nodejs/') for x in headers)
+    return False
 
 NODE_LINES = [line for line in MANIFEST if is_node_line(line)]
-NODE_RECIPE_PATCHES = [(Path(line.split('\t')[1]), line.split('\t')[3])
-                       for line in NODE_LINES if line.startswith('recipe-patch\t')]
-NODE_PATCH_FILES = [Path(line.split('\t')[1]) for line in NODE_LINES]
 NODE_FILE_BINDINGS = [(Path(line.split('\t')[1]), Path(line.split('\t')[2]))
                       for line in NODE_LINES if line.startswith('file\t')]
-assert PATCH in NODE_PATCH_FILES
-resolver = next(i for i, line in enumerate(NODE_LINES)
-                if line.endswith('\tpatch-zzzzzzz-node-shared-builtin-path'))
-for i, line in enumerate(NODE_LINES):
-    fields = line.split('\t')
-    if fields[0] == 'patch' and '--- a/lang/nodejs/distinfo\n' in (ROOT / fields[1]).read_text():
-        if Path(fields[1]) == DISTINFO_REFRESH:
-            assert i > resolver, 'Node V8 embedder patch must refresh recipe patch checksums'
-        else:
-            assert i < resolver, 'Node resolver patch must follow distinfo infrastructure patches'
-assert DISTINFO_REFRESH in NODE_PATCH_FILES
 EXPORT_LINE = '\n'.join(NODE_LINES) + '\n'
 
 
@@ -81,11 +59,8 @@ def main():
     (ports / 'pkgsrc').mkdir(parents=True)
     import shutil
     shutil.copytree(args.pkgsrc / 'lang/nodejs', package)
-    (ports / 'profiles/common-build-tools/patches').mkdir(parents=True)
-    for patch_file in NODE_PATCH_FILES:
-        destination = ports / patch_file
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes((ROOT / patch_file).read_bytes())
+    shutil.copytree(ROOT / 'pkgsrc/lang/nodejs', ports / 'pkgsrc/lang/nodejs')
+    (ports / 'pkgsrc/replaces').write_text('lang/nodejs\n')
     for source, _ in NODE_FILE_BINDINGS:
         destination = ports / source
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -119,12 +94,13 @@ def main():
         expected[Path(*target.parts[2:])] = (ROOT / source).read_bytes()
     assert actual == expected, (actual.keys() ^ expected.keys())
     makefile = (recipe / 'Makefile').read_text()
-    assert re.search(r'^PKGREVISION=\s+6$', makefile, re.M)
-    assert 'Size (node-v26.13.1.tar.xz) = 63411840 bytes\n' in (recipe / 'distinfo').read_text()
-    assert any(name.endswith('node-emudhra-rsa-blocklist') for _, name in NODE_RECIPE_PATCHES)
-    for source, name in NODE_RECIPE_PATCHES:
-        assert (recipe / 'patches' / name).read_bytes() == (ROOT / source).read_bytes()
-        assert (f'SHA1 ({name}) = {EXPORTER.patch_sha1(ROOT / source)}\n') in (recipe / 'distinfo').read_text()
+    assert re.search(r'^DISTNAME=\s+node-v26\.15\.1$', makefile, re.M)
+    assert 'Size (node-v26.15.1.tar.xz) = 63780520 bytes\n' in (recipe / 'distinfo').read_text()
+    patches = sorted((recipe / 'patches').glob('patch-*'))
+    assert len(patches) == 69, len(patches)
+    assert any(p.name.endswith('node-emudhra-rsa-blocklist') for p in patches)
+    for patch_file in patches:
+        assert (f'SHA1 ({patch_file.name}) = {EXPORTER.patch_sha1(patch_file)}\n') in (recipe / 'distinfo').read_text()
     distinfo = (recipe / 'distinfo').read_text()
     for name in ('patch-tools_v8__gypfiles_ember__inspector__inputs.py',
                  'patch-tools_v8_gypfiles_features.gypi',
@@ -133,7 +109,7 @@ def main():
         assert patch_file.is_file(), name
         assert f'SHA1 ({name}) = {EXPORTER.patch_sha1(patch_file)}\n' in distinfo, name
     assert not list(destination.rglob('*.~[0-9]*~'))
-    print('PASS: common exporter applied Node.js 26 recipe overlay with selected patch tool')
+    print('PASS: common exporter applied the complete Node.js 26.15.1 replacement recipe and helper bindings')
 
 
 if __name__ == '__main__':

@@ -1,27 +1,21 @@
 # Common Node provider
 
-The prepared pkgsrc tree uses `lang/nodejs` with [Node.js 26.13.1](https://nodejs.org/en/blog/release/v26.13.1). The official archive SHA256 is recorded in `sources.tsv`; recipe `distinfo` records BLAKE2s, SHA512, size and portability patch checksums. `pkgsrc-nodejs-current.patch` updates the common upstream recipe and `node-gc-net-timeout.patch` adjusts only the upstream test. The version family removes replaced versioned recipes from the prepared catalog.
+The prepared pkgsrc tree uses `lang/nodejs` with [Node.js 26.15.1](https://nodejs.org/en/blog/release/v26.15.1). The official archive SHA256 is recorded in `sources.tsv`; recipe `distinfo` records BLAKE2s, SHA512, size and portability patch checksums. The complete `lang/nodejs` replacement recipe carries its 26.15.1 changes and patch series; helper files remain explicit export bindings. The version family removes replaced versioned recipes from the prepared catalog.
 
 The source-owned `src/node_version.h` defines EmberBSD's unregistered native-addon module ABI revisions: 1162674177 for standalone Node and 1162674178 for Electron. These values identify separately built EmberBSD runtimes; they are not upstream registrations or compatibility claims for other distributions. Rebuild V8/Node C++ addons against the matching runtime headers and configuration, rather than using foreign prebuilt binaries. Node-API has its separate ABI contract and remains subject to its documented API and external-library limits. Advance the affected revision when its native-addon ABI changes. `tools/getmoduleversion.py` reads this header for standalone configuration; `--electron` selects the Electron value for its GN arguments, headers and config.
 
 The common recipe selects shared dependencies, including Ada, Abseil, Highway, simdjson, simdutf, llhttp, nbytes, merve, uvwasi, LIEF and Temporal. The Node configure patch preserves `pkg-config` compile definitions and other compiler flags in GYP. The host and target use their selected Ports compilers and ABI inputs independently; a target Node must not be executed on the build host.
 
-Node's X509 stack indices and digest output lengths use the selected provider's
-native types. This preserves OpenSSL's signed count behavior and compiles
-against Electron's BoringSSL `size_t` APIs without casts or changes to null and
-empty handling. The Node package revision is advanced to 1 for this shared
-source change; the native-addon ABI remains unchanged. The focused
-`tests/node-crypto-provider-types.py` regression extracts the API expressions
-from an unmodified prepared Node tree, checks the expected BoringSSL baseline
-diagnostic, applies the shared patch in a temporary copy, and compiles the
-expressions against both real header sets with signed-comparison errors enabled.
-The affected Node translation units are checked separately as the production
-consumer.
+Node 26.15.1 uses provider-native types for X509 stack indices and digest
+lengths. The `tests/node-crypto-provider-types.py` regression extracts those
+expressions from the fully patched Node 26.15.1 source and compiles them against
+the selected OpenSSL and Electron BoringSSL headers with signed-comparison
+warnings treated as errors. It does not reapply an obsolete crypto patch. The
+complete pkgsrc patch series is separately checked by `tests/node26-source.py`.
 
 ```sh
 "$HOST_PREFIX/bin/python3.15" -B -I -S profiles/common-build-tools/tests/node-crypto-provider-types.py \
-  --node-source "$UNMODIFIED_NODE_SOURCE" --patch profiles/common-build-tools/patches/node-crypto-provider-types.patch \
-  --patch-tool "$HOST_PREFIX/bin/gpatch" --host-prefix "$HOST_PREFIX" \
+  --node-source "$PATCHED_NODE_SOURCE" --host-prefix "$HOST_PREFIX" \
   --cxx "$TARGET_CXX_BINDING" --openssl-include "$TARGET_SYSROOT/usr/include" \
   --boringssl-include "$BORINGSSL_SOURCE/include" --work "$NEW_WORK_DIRECTORY"
 ```
@@ -38,7 +32,7 @@ The source regression verifies the release checksum, applies the complete pkgsrc
 
 ```sh
 "$HOST_PREFIX/bin/python3.15" -B -I -S profiles/common-build-tools/tests/node26-source.py \
-  --archive "$DISTDIR/node-v26.13.1.tar.xz" --recipe "$PREPARED_PKGSRC/lang/nodejs" \
+  --archive "$DISTDIR/node-v26.15.1.tar.xz" --recipe "$PREPARED_PKGSRC/lang/nodejs" \
   --patch "$HOST_PREFIX/bin/gpatch" --work "$NEW_WORK_DIRECTORY" \
   --gyp-source "$GYP_SOURCE" --gyp-pkgsrc "$PREPARED_PKGSRC" --sdk-source "$SDK_SOURCE"
 ```

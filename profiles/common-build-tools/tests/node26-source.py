@@ -23,11 +23,11 @@ subprocess.run([sys.executable, '-B', '-I', '-S', str(a.gyp_pkgsrc / 'devel/gyp/
 work = a.work.resolve()
 assert not work.exists(), 'work directory must be new'
 with archive.open('rb') as stream:
-    assert hashlib.file_digest(stream, 'sha256').hexdigest() == 'a7f6204ff63b6a2cd274d48903285abb86ed53a99070e532d4c2fd787457d9e6'
+    assert hashlib.file_digest(stream, 'sha256').hexdigest() == 'd8c56403ffefb6540335541eb03261a3bb107ada6f4f5798b39890f35556e1f7'
 work.mkdir(parents=True)
 with tarfile.open(archive) as stream:
     stream.extractall(work, filter='data')
-source = work / 'node-v26.13.1'
+source = work / 'node-v26.15.1'
 distinfo = (recipe / 'distinfo').read_text()
 patches = sorted((recipe / 'patches').glob('patch-*'))
 assert patches, 'no package patches'
@@ -80,4 +80,4 @@ result = subprocess.run([sys.executable, '-B', '-I', '-c', unsupported, str(sour
 assert result.returncode != 0 and 'Please use' in result.stderr, result.stderr
 subprocess.run([sys.executable, '-B', '-I', '-S', str(a.gyp_pkgsrc / 'devel/gyp/files/verify-source.py'),
                 '--sdk-source', str(a.sdk_source), '--source', str(gyp), '--pkgsrc-root', str(a.gyp_pkgsrc)], check=True)
-print(f'Node 26.13.1 checksum and {len(patches)} patches; GYP parser, Darwin inputs and V8 contracts: PASS')
+print(f'Node 26.15.1 checksum and {len(patches)} patches; GYP parser, Darwin inputs and V8 contracts: PASS')

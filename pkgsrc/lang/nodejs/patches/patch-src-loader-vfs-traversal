@@ -1,0 +1,129 @@
+$NetBSD$
+
+# Origin: EmberBSD (AI-assisted), shared virtual package scope traversal.
+--- lib/internal/modules/helpers.js.orig
++++ lib/internal/modules/helpers.js
+@@ -17,6 +17,7 @@
+   SafeSet,
+   StringPrototypeCharCodeAt,
+   StringPrototypeIncludes,
++  StringPrototypeEndsWith,
+   StringPrototypeSlice,
+   StringPrototypeStartsWith,
+   Symbol,
+@@ -46,7 +47,7 @@
+   },
+ } = internalBinding('util');
+ const lazyTmpdir = getLazy(() => require('os').tmpdir());
+-const { join } = path;
++const { dirname, join } = path;
+ 
+ const internalFsBinding = internalBinding('fs');
+ const { canParse: URLCanParse } = internalBinding('url');
+@@ -747,6 +748,35 @@
+   throw new ERR_MODULE_NOT_FOUND(initial, base, undefined);
+ }
+ 
++// Walk the provider's namespace with the same package scope boundaries as
++// Node's VFS. Providers own stat/read policy and return null for a missing
++// or unreadable package file; the native parser stays shared. Exceptions from
++// provider callbacks propagate.
++function findVirtualPackageJSON(startPath, normalizedStart, contains, fileStat, readFile) {
++  let currentDir = dirname(startPath);
++  let currentNorm = dirname(normalizedStart);
++  let lastDir;
++  let sentinel = join(currentDir, 'package.json');
++  while (currentDir !== lastDir) {
++    if (StringPrototypeEndsWith(currentDir, '/node_modules') ||
++        StringPrototypeEndsWith(currentDir, '\\node_modules')) break;
++    if (!contains(currentNorm)) break;
++    const pjsonPath = join(currentDir, 'package.json');
++    sentinel = pjsonPath;
++    if (fileStat(pjsonPath) === 0) {
++      const content = readFile(pjsonPath);
++      if (content !== null) {
++        const tuple = modulesBinding.parsePackageJSON(content, pjsonPath);
++        return { pjsonPath, tuple, sentinel: pjsonPath };
++      }
++    }
++    lastDir = currentDir;
++    currentDir = dirname(currentDir);
++    currentNorm = dirname(currentNorm);
++  }
++  return { sentinel };
++}
++
+ module.exports = {
+   addBuiltinLibsToObject,
+   assertBufferSource,
+@@ -756,6 +786,7 @@
+   enableCompileCache,
+   enableWorkerCondition,
+   flushCompileCache,
++  findVirtualPackageJSON,
+   getBuiltinModule,
+   getCjsConditions,
+   getCjsConditionsArray,
+--- lib/internal/vfs/setup.js.orig
++++ lib/internal/vfs/setup.js
+@@ -4,10 +4,10 @@
+   ArrayPrototypeForEach,
+   MapPrototypeForEach,
+   ObjectKeys,
++  ObjectPrototypeHasOwnProperty,
+   PromiseResolve,
+   SafeMap,
+   String,
+-  StringPrototypeEndsWith,
+   StringPrototypeStartsWith,
+ } = primordials;
+ 
+@@ -300,38 +300,16 @@
+  * @returns {{ vfs?: object, pjsonPath?: string, tuple?: Array, sentinel: string }}
+  */
+ function findVFSPackageJSON(vfs, startPath, normalizedStart) {
+-  let currentDir = dirname(startPath);
+-  let currentNorm = dirname(normalizedStart);
+-  let lastDir;
+-  let sentinel = join(currentDir, 'package.json');
+-  while (currentDir !== lastDir) {
+-    if (StringPrototypeEndsWith(currentDir, '/node_modules') ||
+-        StringPrototypeEndsWith(currentDir, '\\node_modules')) {
+-      break;
+-    }
+-    if (!vfs.shouldHandleNormalized(currentNorm)) {
+-      break;
+-    }
+-    const pjsonPath = join(currentDir, 'package.json');
+-    sentinel = pjsonPath;
+-    if (vfsStat(vfs, pjsonPath) === 0) {
+-      let content;
+-      try {
+-        content = vfs.readFileSync(pjsonPath);
+-      } catch {
+-        content = null;
+-      }
+-      if (content !== null) {
+-        const tuple = nativeModulesBinding.parsePackageJSON(
+-          content, pjsonPath);
+-        return { vfs, pjsonPath, tuple, sentinel: pjsonPath };
+-      }
+-    }
+-    lastDir = currentDir;
+-    currentDir = dirname(currentDir);
+-    currentNorm = dirname(currentNorm);
+-  }
+-  return { sentinel };
++  const { findVirtualPackageJSON } = require('internal/modules/helpers');
++  const found = findVirtualPackageJSON(
++    startPath, normalizedStart,
++    (currentNorm) => vfs.shouldHandleNormalized(currentNorm),
++    (pjsonPath) => vfsStat(vfs, pjsonPath),
++    (pjsonPath) => {
++      try { return vfs.readFileSync(pjsonPath); } catch { return null; }
++    });
++  if (ObjectPrototypeHasOwnProperty(found, 'tuple')) return { vfs, ...found };
++  return found;
+ }
+ 
+ function findVFSForExists(filename) {

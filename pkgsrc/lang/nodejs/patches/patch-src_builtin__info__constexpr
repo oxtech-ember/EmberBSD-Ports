@@ -1,0 +1,84 @@
+$NetBSD$
+
+Keep builtin parameter tables constexpr for embedders with exit-time destructor checks.
+
+Origin: EmberBSD (AI-assisted); not submitted upstream.
+
+--- src/builtin_info.h
++++ src/builtin_info.h
+@@ -3,8 +3,7 @@
+ 
+ #include <cinttypes>
+ #include <string>
+-#include <unordered_map>
+-#include <vector>
++#include <span>
+ 
+ // This file must not depend on node.h or other code that depends on
+ // the full Node.js implementation because it is used during the
+@@ -23,29 +22,25 @@
+ };
+ 
+ struct BuiltinInfo {
+-  // C++17 inline static
+-  inline static const std::unordered_map<BuiltinSourceType,
+-                                         std::vector<std::string>>
+-      parameter_map{
+-          {BuiltinSourceType::kBootstrapRealm,
+-           {"process",
+-            "getLinkedBinding",
+-            "getInternalBinding",
+-            "primordials"}},
+-          {BuiltinSourceType::kBootstrapScript,
+-           {"process", "require", "internalBinding", "primordials"}},
+-          {BuiltinSourceType::kPerContextScript,
+-           {"exports", "primordials", "privateSymbols", "perIsolateSymbols"}},
+-          {BuiltinSourceType::kMainScript,
+-           {"process", "require", "internalBinding", "primordials"}},
+-          {BuiltinSourceType::kFunction,
+-           {"exports",
+-            "require",
+-            "module",
+-            "process",
+-            "internalBinding",
+-            "primordials"}},
+-      };
++  static std::span<const char* const> Parameters(BuiltinSourceType type) {
++    static constexpr const char* kRealm[] = {
++        "process", "getLinkedBinding", "getInternalBinding", "primordials"};
++    static constexpr const char* kBootstrap[] = {
++        "process", "require", "internalBinding", "primordials"};
++    static constexpr const char* kPerContext[] = {
++        "exports", "primordials", "privateSymbols", "perIsolateSymbols"};
++    static constexpr const char* kFunction[] = {
++        "exports", "require", "module", "process", "internalBinding", "primordials"};
++    switch (type) {
++      case BuiltinSourceType::kBootstrapRealm: return kRealm;
++      case BuiltinSourceType::kBootstrapScript:
++      case BuiltinSourceType::kMainScript: return kBootstrap;
++      case BuiltinSourceType::kPerContextScript: return kPerContext;
++      case BuiltinSourceType::kFunction: return kFunction;
++      case BuiltinSourceType::kSourceTextModule: return {};
++    }
++    return {};
++  }
+ };
+ 
+ std::string GetBuiltinSourceTypeName(BuiltinSourceType type);
+--- src/node_builtins.cc
++++ src/node_builtins.cc
+@@ -387,10 +387,10 @@
+     ScriptOrigin origin(filename, 0, 0, true);
+     ScriptCompiler::Source script_source(source, origin, cached_data_ptr);
+     LocalVector<String> parameters(isolate);
+-    auto params_it = BuiltinInfo::parameter_map.find(builtin_source->type);
+-    CHECK_NE(params_it, BuiltinInfo::parameter_map.end());
+-    parameters.reserve(params_it->second.size());
+-    for (const std::string& param : params_it->second) {
++    auto params = BuiltinInfo::Parameters(builtin_source->type);
++    CHECK(!params.empty());
++    parameters.reserve(params.size());
++    for (const char* param : params) {
+       parameters.push_back(OneByteString(isolate, param));
+     }
+     MaybeLocal<Function> maybe_fun =

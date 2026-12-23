@@ -685,3 +685,4 @@ devel/py-zope.interface
 net/py-twisted
 security/py-OpenSSL
 www/cpp-httplib
+lang/nodejs

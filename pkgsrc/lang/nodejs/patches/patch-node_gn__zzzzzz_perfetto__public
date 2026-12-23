@@ -1,0 +1,13 @@
+Export the selected Perfetto public include configuration to Node consumers.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -208,6 +208,7 @@
+ 
+     if (node_shared_perfetto) {
+       sources += gypi_values.node_tracing_perfetto_sources
++      public_configs += [ "//third_party/perfetto/gn:public_config" ]
+       public_deps += [ "//third_party/perfetto/src/tracing:client_api" ]
+     } else if (!v8_use_perfetto) {
+       sources += gypi_values.node_tracing_legacy_sources

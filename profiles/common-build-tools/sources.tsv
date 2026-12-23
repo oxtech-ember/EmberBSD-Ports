@@ -54,4 +54,4 @@ bmake-20240909.tar.gz	d4e019e26c64cc8ffcf1cae9bb04fbb13da8fa6f41fb30fd26e221f655
 bmake-20260912.tar.gz	b6bd32964cbe451be2838822c9d200b7c7e76a2a5947c03feb71dc6bd72988bd	https://www.crufty.net/ftp/pub/sjg/bmake-20260912.tar.gz
 pkgsrc-bmake-20260912.patch	fe90dcf2d7ffcbc5f70774a87646bd99b79b34ff90d427e0e9a27f501e4e8fd8	https://github.com/oxtech-ember/EmberBSD-Ports/blob/main/profiles/common-build-tools/patches/pkgsrc-bmake-20260912.patch
 nawk-20261106.tar.gz	1b354fe6fa0089a959ef912085e7a064236d15a7d3c9e6ce86456c3b87d3f464	https://codeload.github.com/onetrueawk/awk/tar.gz/refs/tags/20261106
-node-v26.13.1.tar.xz	a7f6204ff63b6a2cd274d48903285abb86ed53a99070e532d4c2fd787457d9e6	https://nodejs.org/dist/v26.13.1/node-v26.13.1.tar.xz
+node-v26.15.1.tar.xz	d8c56403ffefb6540335541eb03261a3bb107ada6f4f5798b39890f35556e1f7	https://nodejs.org/dist/v26.15.1/node-v26.15.1.tar.xz

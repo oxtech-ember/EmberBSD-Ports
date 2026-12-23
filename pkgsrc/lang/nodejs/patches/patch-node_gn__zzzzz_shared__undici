@@ -1,0 +1,25 @@
+Select a common Undici builtin through explicit target and source paths.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -30,6 +30,9 @@
+     if (node_shared_perfetto) {
+       defines += [ "NODE_SHARED_PERFETTO=1" ]
+     }
++    if (node_shared_undici_path != "") {
++      defines += [ "NODE_SHARED_BUILTIN_UNDICI_UNDICI_PATH=$node_shared_undici_path" ]
++    }
+     if (is_component_build) {
+       defines += [
+         "USING_UV_SHARED",
+@@ -418,6 +421,9 @@
+     if (node_host_runtime_launcher != "") {
+       inputs += node_host_runtime_inputs
+     }
++    if (node_shared_undici_input != "") {
++      inputs += [ node_shared_undici_input ]
++    }
+     outputs = [ "$target_gen_dir/node_javascript.cc" ]
+ 
+     # Get the path to node_js2c executable of the host toolchain.

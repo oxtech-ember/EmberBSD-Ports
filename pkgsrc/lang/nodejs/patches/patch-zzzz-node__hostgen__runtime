@@ -1,0 +1,188 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+--- common.gypi
++++ common.gypi
+@@ -18,6 +18,8 @@
+     'clang_profile_lib%': '',
+     'python%': 'python',
+     'emulator%': [],
++    'ember_host_runtime_prefix%': [],
++    'ember_host_runtime_inputs%': [],
+ 
+     'node_shared%': 'false',
+     'node_enable_v8debughelper%': 'false',
+--- node.gyp
++++ node.gyp
+@@ -1060,9 +1060,13 @@
+       'actions': [
+         {
+           'action_name': 'node_js2c',
++          'variables': {
++            'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++          },
+           'process_outputs_as_sources': 1,
+           'inputs': [
+             '<(node_js2c_exec)',
++            '<@(ember_host_runtime_inputs)',
+             '<@(library_files)',
+             '<@(deps_files)',
+             'config.gypi'
+@@ -1081,6 +1085,7 @@
+             '<(SHARED_INTERMEDIATE_DIR)/node_javascript.cc',
+           ],
+           'action': [
++            '>@(ember_runtime_action_prefix)',
+             '<@(emulator)',
+             '<(node_js2c_exec)',
+             '<@(_outputs)',
+@@ -1139,15 +1144,20 @@
+               'actions': [
+                 {
+                   'action_name': 'node_mksnapshot',
++                  'variables': {
++                    'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++                  },
+                   'process_outputs_as_sources': 1,
+                   'inputs': [
+                     '<(node_mksnapshot_exec)',
++                    '<@(ember_host_runtime_inputs)',
+                     '<(node_snapshot_main)',
+                   ],
+                   'outputs': [
+                     '<(SHARED_INTERMEDIATE_DIR)/node_snapshot.cc',
+                   ],
+                   'action': [
++                    '>@(ember_runtime_action_prefix)',
+                     '<@(emulator)',
+                     '<(node_mksnapshot_exec)',
+                     '--build-snapshot',
+@@ -1160,16 +1170,21 @@
+               'actions': [
+                 {
+                   'action_name': 'node_mksnapshot',
++                  'variables': {
++                    'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++                  },
+                   'process_outputs_as_sources': 1,
+                   'inputs': [
+                     '<(node_mksnapshot_exec)',
++                    '<@(ember_host_runtime_inputs)',
+                   ],
+                   'outputs': [
+                     '<(SHARED_INTERMEDIATE_DIR)/node_snapshot.cc',
+                   ],
+                   'action': [
++                    '>@(ember_runtime_action_prefix)',
+                     '<@(emulator)',
+-                    '<@(_inputs)',
++                    '<(node_mksnapshot_exec)',
+                     '<@(_outputs)',
+                   ],
+                 },
+--- tools/v8_gypfiles/v8.gyp
++++ tools/v8_gypfiles/v8.gyp
+@@ -124,8 +124,12 @@
+       'actions': [
+         {
+           'action_name': 'run_torque_action',
++          'variables': {
++            'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++          },
+           'inputs': [  # Order matters.
+             '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)torque<(EXECUTABLE_SUFFIX)',
++            '<@(ember_host_runtime_inputs)',
+             '<@(torque_files)',
+           ],
+           'outputs': [
+@@ -149,6 +153,7 @@
+             '<@(torque_outputs_cc)',
+           ],
+           'action': [
++            '>@(ember_runtime_action_prefix)',
+             '<@(emulator)',
+             '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)torque<(EXECUTABLE_SUFFIX)',
+             '-o', '<(SHARED_INTERMEDIATE_DIR)/torque-generated',
+@@ -256,8 +261,12 @@
+       'actions': [
+         {
+           'action_name': 'generate_bytecode_builtins_list_action',
++          'variables': {
++            'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++          },
+           'inputs': [
+             '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)bytecode_builtins_list_generator<(EXECUTABLE_SUFFIX)',
++            '<@(ember_host_runtime_inputs)',
+           ],
+           'outputs': [
+             '<(generate_bytecode_builtins_list_output)',
+@@ -265,8 +274,9 @@
+           'action': [
+             '<(python)',
+             '<(V8_ROOT)/tools/run.py',
++            '>@(ember_runtime_action_prefix)',
+             '<@(emulator)',
+-            '<@(_inputs)',
++            '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)bytecode_builtins_list_generator<(EXECUTABLE_SUFFIX)',
+             '<@(_outputs)',
+           ],
+         },
+@@ -407,6 +417,8 @@
+           'action_name': 'run_mksnapshot',
+           'message': 'generating: >@(_outputs)',
+           'variables': {
++            'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++            'mksnapshot_action_inputs': ['<(mksnapshot_exec)'],
+             'mksnapshot_flags': [
+               '--turbo_instruction_scheduling',
+               '--turbo-always-optimize-spills',
+@@ -423,6 +435,7 @@
+           },
+           'inputs': [
+             '<(mksnapshot_exec)',
++            '<@(ember_host_runtime_inputs)',
+           ],
+           'outputs': [
+             '<(INTERMEDIATE_DIR)/snapshot.cc',
+@@ -444,6 +457,7 @@
+               'inputs': ['<(v8_embed_script)'],
+               'variables': {
+                 'mksnapshot_flags': ['<(v8_embed_script)'],
++                'mksnapshot_action_inputs': ['<(v8_embed_script)'],
+               },
+             }],
+             ['v8_enable_snapshot_code_comments', {
+@@ -483,8 +497,9 @@
+             }],
+           ],
+           'action': [
++            '>@(ember_runtime_action_prefix)',
+             '<@(emulator)',
+-            '>@(_inputs)',
++            '>@(mksnapshot_action_inputs)',
+             '>@(mksnapshot_flags)',
+           ],
+         },
+@@ -2193,8 +2208,12 @@
+       'actions': [
+         {
+           'action_name': 'run_gen-regexp-special-case_action',
++          'variables': {
++            'ember_runtime_action_prefix': ['<@(ember_host_runtime_prefix)'],
++          },
+           'inputs': [
+             '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)gen-regexp-special-case<(EXECUTABLE_SUFFIX)',
++            '<@(ember_host_runtime_inputs)',
+           ],
+           'outputs': [
+             '<(SHARED_INTERMEDIATE_DIR)/src/regexp/special-case.cc',
+@@ -2202,8 +2221,9 @@
+           'action': [
+             '<(python)',
+             '<(V8_ROOT)/tools/run.py',
++            '>@(ember_runtime_action_prefix)',
+             '<@(emulator)',
+-            '<@(_inputs)',
++            '<(PRODUCT_DIR)/<(EXECUTABLE_PREFIX)gen-regexp-special-case<(EXECUTABLE_SUFFIX)',
+             '<@(_outputs)',
+           ],
+         },

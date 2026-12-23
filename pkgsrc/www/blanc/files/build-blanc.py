@@ -25,7 +25,7 @@ MAX_MEMBER_BYTES = 128 * 1024 * 1024
 MAX_TOOL_OUTPUT = 8 * 1024 * 1024
 NPM_NAME = re.compile(r'^(?:@[a-z0-9._~-]+/)?[a-z0-9._~-]+$')
 VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+$')
-HOST_NODE_VERSION = '26.13.1'
+HOST_NODE_VERSION = '26.15.1'
 SOURCE_ARCHIVE_SHA256 = '75a50d1afa05cba50f83a88fbae1fc2a96a447260d23684e6be9eacde1bc05e4'
 
 

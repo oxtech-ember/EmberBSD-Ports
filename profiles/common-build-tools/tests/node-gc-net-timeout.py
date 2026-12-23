@@ -14,7 +14,8 @@ import sys
 
 PORTS = Path(__file__).resolve().parents[3]
 PROFILE = PORTS / 'profiles/common-build-tools'
-PATCH = PROFILE / 'patches/node-gc-net-timeout.patch'
+RECIPE = PORTS / 'pkgsrc/lang/nodejs'
+PATCH = RECIPE / 'patches/patch-test_parallel_test-gc-net-timeout.js'
 TEST = Path('test/parallel/test-gc-net-timeout.js')
 p = argparse.ArgumentParser(description=__doc__)
 for name in ('sdk-source', 'host-prefix', 'archive', 'work'):
@@ -51,18 +52,19 @@ def run(label, argv, *, cwd=a.work, success=True, timeout=30):
     return status, stdout, stderr
 
 version = run('version', [native.tool('node'), '--version'])[1].strip()
-assert version == b'v26.13.1', version
+assert version == b'v26.15.1', version
 sources = [line.split('\t') for line in (PROFILE / 'sources.tsv').read_text().splitlines()
            if line.startswith(a.archive.name + '\t')]
-assert len(sources) == 1 and a.archive.name == 'node-v26.13.1.tar.xz'
+assert len(sources) == 1 and a.archive.name == 'node-v26.15.1.tar.xz'
 assert hashlib.sha256(a.archive.read_bytes()).hexdigest() == sources[0][1]
-entry = ('recipe-patch\t' + PATCH.relative_to(PORTS).as_posix() +
-         '\tlang/nodejs\tpatch-test_parallel_test-gc-net-timeout.js\n')
-assert (PORTS / 'pkgsrc/export.conf').read_text().count(entry) == 1
+assert PATCH.is_file()
+patch_hash = hashlib.sha1(b''.join(line for line in PATCH.read_bytes().splitlines(keepends=True)
+                                    if b'$NetBSD' not in line)).hexdigest()
+assert f'SHA1 ({PATCH.name}) = {patch_hash}\n' in (RECIPE / 'distinfo').read_text()
 source = a.work / 'source'; source.mkdir()
-sourceprep.extract_archive(a.archive, source, 'node-v26.13.1', 'Node GC test',
+sourceprep.extract_archive(a.archive, source, 'node-v26.15.1', 'Node GC test',
                           components=('test/common', TEST.as_posix()))
-baseline = source / 'node-v26.13.1'
+baseline = source / 'node-v26.15.1'
 candidate = a.work / 'candidate'
 shutil.copytree(baseline, candidate)
 run('patch', [native.tool('patch'), '-f', '-F0', '-p0', '-V', 'none', '-i', PATCH],

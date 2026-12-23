@@ -1,0 +1,788 @@
+--- node.gni
++++ node.gni
+@@ -7,11 +7,68 @@
+   # The location of Node.js in source code tree.
+   node_path = "//node"
+ 
++  # Preserve a caller-selected GN graph filter when reading process.config.
++  node_config_gn_root_target = ""
++  node_config_gn_root_pattern = ""
++
++  # Run native generators with an explicitly selected runtime, if needed.
++  node_host_runtime_python = ""
++  node_host_runtime_launcher = ""
++  node_host_runtime_view = ""
++  node_host_runtime_inputs = []
++
++  # Embedders may reserve a CppHeap pointer tag in the V8 embedder range.
++  node_embedder_cppheap_pointer_tag = ""
++
++  # Enable cache acceptance observations independently of V8 debug settings.
++  node_builtin_cache_status = false
++
++  # Logical target loader and its selected sysroot input.
++  node_shared_undici_path = ""
++  node_shared_undici_input = ""
++}
++assert((node_host_runtime_launcher == "") == (node_host_runtime_view == ""),
++       "Select the Node host runtime launcher and view together")
++assert((node_host_runtime_launcher == "") == (node_host_runtime_python == ""),
++       "Select the Node host runtime Python and launcher together")
++if (node_host_runtime_launcher != "") {
++  assert(get_path_info(node_host_runtime_python, "abspath") == node_host_runtime_python,
++         "The Node host runtime Python must be absolute")
++  assert(get_path_info(node_host_runtime_launcher, "abspath") == node_host_runtime_launcher,
++         "The Node host runtime launcher must be absolute")
++  assert(get_path_info(node_host_runtime_view, "abspath") == node_host_runtime_view,
++         "The Node host runtime view must be absolute")
++  assert(node_host_runtime_inputs != [],
++         "The Node host runtime launcher requires its actual inputs")
++}
++
++assert((node_shared_undici_path == "") == (node_shared_undici_input == ""),
++       "Select the shared Undici target path and input together")
++if (node_shared_undici_path != "") {
++  assert(get_path_info(node_shared_undici_path, "abspath") == node_shared_undici_path &&
++         get_path_info(node_shared_undici_input, "abspath") == node_shared_undici_input,
++         "Shared Undici paths must be absolute")
++}
++
++# Resolve dependent defaults after the selected source root.
++declare_args() {
++  # The location of V8 - use the one from node's deps by default.
++  node_v8_path = "$node_path/deps/v8"
++
++  # The location of OpenSSL - use the one from node's deps by default.
++  node_openssl_path = "$node_path/deps/openssl"
++
+   # The location of simdutf - use the one from node's deps by default.
+   node_simdutf_path = "//third_party/simdutf"
++  # Selected target may export its include path through public_configs.
++  node_simdutf_include_from_target = false
+ 
+   # The location of inspector_protocol - use the one from node's deps by default.
+   node_inspector_protocol_path = "//third_party/inspector_protocol"
++
++  # Optional canonical std::string traits header supplied by the selected
++  # inspector_protocol target. Empty keeps the standalone Node implementation.
++  node_inspector_string_traits_header = ""
+ 
+   # Support for external shareable builtins.
+   # TODO(zcbenz): This is currently copied from configure.py, we should share
+@@ -20,6 +77,14 @@
+     "deps/undici/undici.js",
+     "deps/amaro/dist/internal.js",
+   ]
++  if (node_shared_undici_path != "") {
++    node_builtin_shareable_builtins -= [ "deps/undici/undici.js" ]
++  }
++}
++if (node_shared_undici_path != "") {
++  assert(filter_include(node_builtin_shareable_builtins,
++                        [ "deps/undici/undici.js" ]) == [],
++         "Shared Undici cannot also be bundled")
+ }
+ 
+ # These must be declared in a separate block from `node_path`, per GN documentation
+@@ -40,6 +105,15 @@
+ 
+ # Equivalent of gyp file's configurations.
+ declare_args() {
++  # Optional generated embedder builtins, relative to the selected action's
++  # root_gen_dir. Both inputs must be supplied together.
++  node_embedder_builtins_target = ""
++  node_embedder_builtins_output = ""
++  # Retain generated builtin resources until process exit. The embedder must
++  # keep the library loaded while V8 can still use its objects; repeated
++  # unload/reload is not a supported cleanup mechanism.
++  node_builtin_resources_process_lifetime = false
++
+   # Enable the V8 inspector protocol for use with node.
+   node_enable_inspector = true
+ 
+@@ -49,6 +123,12 @@
+ 
+   # Build node with SQLite support.
+   node_use_sqlite = true
++
++  # Match the upstream GYP option; QUIC remains an explicit feature.
++  node_use_quic = false
++
++  # Reuse the embedder's modular Perfetto implementation.
++  node_shared_perfetto = false
+ 
+   # Build node with FFI support.
+   # Disabled in GN builds. The unofficial GN build does not support node:ffi.
+@@ -93,6 +173,11 @@
+ # them, like configure's --shared-* options. The libraries are looked up with
+ # pkg-config, so these are meant for Linux distribution builds.
+ declare_args() {
++  node_shared_ada = false
++  node_shared_simdjson = false
++  node_shared_merve = false
++  node_shared_nbytes = false
++  node_shared_uvwasi = false
+   node_shared_brotli = false
+   node_shared_cares = false
+   node_shared_hdr_histogram = false
+--- configure.py
++++ configure.py
+@@ -26,7 +26,8 @@
+ 
+ tools_path = Path('tools')
+ 
+-sys.path.insert(0, str(tools_path / 'gyp' / 'pylib'))
++sys.path.insert(0, 'tools')
++from gyp_node import run_gyp
+ from gyp.common import GetFlavor
+ from packaging.version import Version
+ 
+@@ -35,16 +36,14 @@
+ import nodedownload
+ 
+ # imports in tools/
+-sys.path.insert(0, 'tools')
+ import getmoduleversion
+ import getnapibuildversion
+-from gyp_node import run_gyp
+ from utils import SearchFiles
+ 
+ # parse our options
+ parser = argparse.ArgumentParser()
+ 
+-valid_os = ('win', 'mac', 'solaris', 'freebsd', 'openbsd', 'linux',
++valid_os = ('win', 'mac', 'solaris', 'freebsd', 'openbsd', 'netbsd', 'linux',
+             'android', 'aix', 'cloudabi', 'os400', 'ios', 'openharmony')
+ valid_arch = ('arm', 'arm64', 'ia32', 'mips', 'mipsel', 'mips64el',
+               'ppc64', 'x64', 'x86', 'x86_64', 's390x', 'riscv64', 'loong64')
+@@ -673,8 +672,8 @@
+ shared_optgroup.add_argument('--shared-ada-libname',
+     action='store',
+     dest='shared_ada_libname',
+-    default='ada',
+-    help='alternative lib name to link to [default: %(default)s]')
++    default=None,
++    help='alternative lib name to link to [default: pkg-config, else ada]')
+ 
+ shared_optgroup.add_argument('--shared-ada-libpath',
+     action='store',
+@@ -1389,6 +1388,20 @@
+   return tuple(retval)
+ 
+ 
++def pkg_config_other_cflags(pkg):
++  """Preserve compiler options required by a shared package's headers."""
++  command = shlex.split(os.environ.get('PKG_CONFIG', 'pkg-config'))
++  command += ['--silence-errors', '--cflags-only-other']
++  command += pkg if isinstance(pkg, list) else [pkg]
++  try:
++    result = subprocess.run(command, stdout=subprocess.PIPE, check=False)
++  except OSError as error:
++    if error.errno == errno.ENOENT:
++      return []
++    raise
++  return shlex.split(to_utf8(result.stdout)) if result.returncode == 0 else []
++
++
+ def try_check_compiler(cc, lang):
+   try:
+     proc = subprocess.Popen(shlex.split(cc) + ['-E', '-P', '-x', lang, '-'],
+@@ -2182,7 +2195,7 @@
+   else:
+     if (options.without_lief is not None):
+       o['variables']['node_use_lief'] = b(not options.without_lief)
+-    elif flavor in ('mac', 'linux', 'win'):
++    elif options.shared_lief or flavor in ('mac', 'linux', 'win'):
+       o['variables']['node_use_lief'] = 'true'
+     else:
+       o['variables']['node_use_lief'] = 'false'
+@@ -2214,15 +2227,13 @@
+   o['variables']['libdir'] = options.libdir
+   node_module_version = getmoduleversion.get_version()
+ 
+-  if options.dest_os == 'android':
++  if flavor == 'android':
+     shlib_suffix = 'so'
+-  elif sys.platform == 'darwin':
++  elif flavor in ('mac', 'ios'):
+     shlib_suffix = '%s.dylib'
+-  elif sys.platform.startswith('aix'):
++  elif flavor in ('aix', 'os400'):
+     shlib_suffix = '%s.a'
+-  elif sys.platform == 'os400':
+-    shlib_suffix = '%s.a'
+-  elif sys.platform.startswith('zos'):
++  elif flavor == 'zos':
+     shlib_suffix = '%s.x'
+   else:
+     shlib_suffix = 'so.%s'
+@@ -2261,7 +2272,16 @@
+   version = getnapibuildversion.get_napi_version()
+   output['variables']['napi_build_version'] = version
+ 
+-def configure_library(lib, output, pkgname=None, libraries_key='libraries', with_separate_include_var=False):
++_cross_host_requested = False
++_cross_target_provider_flags = {key: [] for key in ('defines', 'cflags', 'include_dirs', 'libraries')}
++_cross_host_provider_packages = {}
++
++def configure_library(lib, output, pkgname=None, libraries_key='libraries', fallback_lib=None, with_separate_include_var=False, host_required=False):
++  global _cross_host_provider_packages
++  keys = ('defines', 'cflags', 'include_dirs') + (('libraries',) if libraries_key == 'libraries' else ())
++  before = {key: len(output[key]) for key in keys} if _cross_host_requested else {}
++  if _cross_host_requested and host_required and getattr(options, 'shared_' + lib):
++    _cross_host_provider_packages[lib] = pkgname or lib
+   shared_lib = 'shared_' + lib
+   output['variables']['node_' + shared_lib] = b(getattr(options, shared_lib))
+ 
+@@ -2273,12 +2293,27 @@
+ 
+   if getattr(options, shared_lib):
+     (pkg_libs, pkg_cflags, pkg_libpath, _) = pkg_config(pkgname or lib)
++    other_cflags = []
++    flags = iter(pkg_config_other_cflags(pkgname or lib))
++    for flag in flags:
++      if flag == '-D':
++        output['defines'].append(next(flags))
++      elif flag.startswith('-D'):
++        output['defines'].append(flag[2:])
++      else:
++        other_cflags.append(flag)
++    if flavor == 'mac':
++      output.setdefault('xcode_settings', {}).setdefault('OTHER_CFLAGS', []).extend(other_cflags)
++    else:
++      output['cflags'].extend(other_cflags)
+ 
+     if options.__dict__[shared_lib + '_includes']:
+       include_dirs += [options.__dict__[shared_lib + '_includes']]
+     elif pkg_cflags:
+       stripped_flags = [flag.strip() for flag in pkg_cflags.split('-I')]
+       include_dirs += [flag for flag in stripped_flags if flag]
++
++    output['include_dirs'] += include_dirs
+ 
+     output['include_dirs'] += include_dirs
+ 
+@@ -2301,6 +2336,13 @@
+       libraries += [f'-l{l}' for l in default_libs.split(',')]
+     elif pkg_libs:
+       libraries += pkg_libs.split()
++    elif fallback_lib:
++      libraries += [f'-l{fallback_lib}']
++
++  if before:
++    for key, offset in before.items():
++      _cross_target_provider_flags[key].extend(output[key][offset:])
++      del output[key][offset:]
+ 
+ 
+ def configure_v8(o, configs):
+@@ -2469,7 +2511,7 @@
+     o['variables']['node_shared_perfetto'] = b(False)
+     return
+ 
+-  configure_library('perfetto', o)
++  configure_library('perfetto', o, host_required=options.with_perfetto)
+ 
+ def configure_sqlite(o):
+   o['variables']['node_use_sqlite'] = b(not options.without_sqlite)
+@@ -2983,13 +3025,46 @@
+ flavor = GetFlavor(flavor_params)
+ 
+ configure_node(output)
++# Apply an explicitly selected runtime view only to newly built host tools.
++_host_runtime_launcher = os.environ.get('EMBERBSD_NODE_HOST_RUNTIME_LAUNCHER', '')
++_host_runtime_view = os.environ.get('EMBERBSD_NODE_HOST_RUNTIME_VIEW', '')
++if bool(_host_runtime_launcher) != bool(_host_runtime_view):
++  raise RuntimeError('select both host runtime launcher and view')
++if _host_runtime_launcher:
++  if (not os.path.isabs(_host_runtime_launcher) or
++      not os.path.isfile(_host_runtime_launcher) or
++      not os.path.isabs(_host_runtime_view) or
++      not os.path.isdir(_host_runtime_view)):
++    raise RuntimeError('invalid selected host runtime launcher or view')
++  if (options.emulator or
++      any(item.startswith('emulator=') and item != 'emulator='
++          for item in shlex.split(os.environ.get('GYP_DEFINES', ''))) or
++      any(any(item.startswith(prefix) and item != prefix for prefix in
++              ('-Demulator=', 'emulator=', '--define=emulator='))
++          for item in args)):
++    raise RuntimeError('host runtime view cannot be used with an emulator')
++  _host_runtime_inputs = json.loads(subprocess.check_output(
++      [sys.executable, '-B', _host_runtime_launcher, '--print-inputs'],
++      text=True))
++  if (not isinstance(_host_runtime_inputs, list) or not _host_runtime_inputs or
++      not all(isinstance(item, str) and os.path.isabs(item) and os.path.isfile(item)
++              for item in _host_runtime_inputs) or
++      not any(os.path.samefile(item, _host_runtime_launcher)
++              for item in _host_runtime_inputs)):
++    raise RuntimeError('invalid host runtime launcher inputs')
++  output['variables']['ember_host_runtime_inputs'] = _host_runtime_inputs
++  output['variables']['ember_host_runtime_prefix'] = [
++      sys.executable, '-B', _host_runtime_launcher,
++      '--runtime-view', _host_runtime_view, '--']
++_cross_host_requested = (bool(output['variables']['want_separate_host_toolset']) and
++                         bool(os.environ.get('EMBERBSD_NODE_HOST_ICU_PREFIX')))
+ configure_node_lib_files(output)
+ configure_node_cctest_sources(output)
+ configure_napi(output)
+-configure_library('zlib', output, with_separate_include_var=True)
++configure_library('zlib', output, with_separate_include_var=True, host_required=True)
+ configure_library('http_parser', output, pkgname='libllhttp')
+-configure_library('libuv', output, with_separate_include_var=True)
+-configure_library('abseil', output, pkgname=[
++configure_library('libuv', output, with_separate_include_var=True, host_required=True)
++configure_library('abseil', output, host_required=True, pkgname=[
+   'absl_absl_check',
+   'absl_absl_log',
+   'absl_absl_vlog_is_on',
+@@ -3055,16 +3130,16 @@
+   'absl_utility',
+   'absl_variant',
+ ])
+-configure_library('ada', output)
++configure_library('ada', output, fallback_lib='ada')
+ configure_library('simdjson', output)
+-configure_library('simdutf', output)
++configure_library('simdutf', output, with_separate_include_var=True, host_required=True)
+ configure_library('brotli', output, pkgname=['libbrotlidec', 'libbrotlienc'])
+ configure_library('cares', output, pkgname='libcares')
+ # Only cctest uses gtest; keep it out of the node binary's link line.
+ output['variables']['node_shared_gtest_libraries'] = []
+ configure_library('gtest', output, libraries_key='node_shared_gtest_libraries')
+ configure_library('hdr_histogram', output)
+-configure_library('highway', output, pkgname='libhwy')
++configure_library('highway', output, pkgname='libhwy', host_required=True)
+ configure_library('merve', output)
+ configure_library('nbytes', output)
+ configure_library('nghttp2', output, pkgname='libnghttp2')
+@@ -3072,7 +3147,7 @@
+ configure_perfetto(output);
+ configure_sqlite(output);
+ configure_ffi(output);
+-configure_library('temporal_capi', output)
++configure_library('temporal_capi', output, host_required=not options.v8_disable_temporal_support)
+ configure_library('uvwasi', output)
+ configure_library('zstd', output, pkgname='libzstd')
+ configure_v8(output, configurations)
+@@ -3100,6 +3175,50 @@
+ # Forward OSS-Fuzz settings
+ output['variables']['ossfuzz'] = b(options.ossfuzz)
+ 
++# Route target pkg-config results away from host tools during SDK cross builds.
++host_icu = os.environ.get('EMBERBSD_NODE_HOST_ICU_PREFIX')
++if _cross_host_requested:
++  host_prefix = os.environ['EMBERBSD_NODE_HOST_PREFIX']
++  host_aliases = os.environ['EMBERBSD_NODE_HOST_ALIASES']
++  host_pkgconf = os.environ['EMBERBSD_NODE_HOST_PKGCONF']
++  if not all(os.path.isabs(p) for p in (host_icu, host_prefix, host_aliases, host_pkgconf)):
++    raise ValueError('host provider paths must be absolute')
++  env = os.environ.copy()
++  env['PKG_CONFIG_LIBDIR'] = os.path.join(host_icu, 'lib', 'pkgconfig')
++  env['PKG_CONFIG_PATH'] = ''
++  env.pop('PKG_CONFIG_SYSROOT_DIR', None)
++  cmd = [host_pkgconf, '--define-variable=prefix=' + host_icu]
++  packages = ['icu-i18n', 'icu-uc']
++  def host_pkg_flags(flag):
++    return subprocess.check_output(cmd + [flag] + packages, env=env, text=True).strip()
++  host_versions = host_pkg_flags('--modversion').splitlines()
++  target_versions = (pkg_config(packages)[3] or '').splitlines()
++  if not host_versions or host_versions != target_versions:
++    raise ValueError('host and target ICU versions differ')
++  host_cflags = shlex.split(host_pkg_flags('--cflags'))
++  host_libraries = shlex.split(host_pkg_flags('--libs'))
++  env['PKG_CONFIG_LIBDIR'] = os.path.join(host_prefix, 'lib', 'pkgconfig')
++  for name, provider in _cross_host_provider_packages.items():
++    provider = provider if isinstance(provider, list) else [provider]
++    for flag in ('--cflags', '--libs'):
++      value = subprocess.check_output([host_pkgconf, '--define-variable=prefix=' + host_prefix, flag] + provider,
++                                      env=env, text=True).strip()
++      (host_cflags if flag == '--cflags' else host_libraries).extend(shlex.split(value))
++    versions = subprocess.check_output([host_pkgconf, '--define-variable=prefix=' + host_prefix, '--modversion'] + provider,
++                                       env=env, text=True).strip().splitlines()
++    if versions != (pkg_config(provider)[3] or '').splitlines():
++      raise ValueError('host and target ' + name + ' versions differ')
++  target_values = _cross_target_provider_flags
++  for key in ('include_dirs', 'libraries'):
++    target_values[key].extend(output.pop(key, []))
++  output.setdefault('target_conditions', []).append([
++      '_toolset=="target"', target_values,
++      {'include_dirs': [host_prefix + '/include', host_aliases,
++                        host_aliases + '/third_party/fp16/src/include',
++                        host_aliases + '/third_party/llvm-libc/src'],
++       'defines': ['LIBC_NAMESPACE=' + os.environ['EMBERBSD_NODE_LLVM_LIBC_NAMESPACE']],
++       'cflags': host_cflags, 'libraries': host_libraries}])
++
+ # variables should be a root level element,
+ # move everything else to target_defaults
+ variables = output['variables']
+--- src/inspector_agent.cc
++++ src/inspector_agent.cc
+@@ -76,13 +76,23 @@
+ // Agents that asked for the debug signal handler; SIGUSR1 (or the Windows
+ // remote thread) starts the io thread of each. The mutex also guards the
+ // once-per-process watchdog setup.
+-static Mutex start_io_thread_agents_mutex;
+-static std::vector<Agent*> start_io_thread_agents;
++// The signal watchdog may outlive all agents and run until process exit.
++// Keep its shared state alive until the operating system tears down the process.
++struct DebugSignalAgents {
++  Mutex mutex;
++  std::vector<Agent*> agents;
++};
++
++static DebugSignalAgents& GetDebugSignalAgents() {
++  static DebugSignalAgents* const state = new DebugSignalAgents();
++  return *state;
++}
+ static bool debug_signal_handler_started = false;
+ 
+ static void RequestIoThreadStartOnAgents() {
+-  Mutex::ScopedLock lock(start_io_thread_agents_mutex);
+-  for (Agent* agent : start_io_thread_agents) agent->RequestIoThreadStart();
++  auto& state = GetDebugSignalAgents();
++  Mutex::ScopedLock lock(state.mutex);
++  for (Agent* agent : state.agents) agent->RequestIoThreadStart();
+ }
+ 
+ #ifdef __POSIX__
+@@ -105,7 +115,7 @@
+   CHECK_EQ(0, uv_sem_init(&start_io_thread_semaphore, 0));
+   pthread_attr_t attr;
+   CHECK_EQ(0, pthread_attr_init(&attr));
+-#if defined(PTHREAD_STACK_MIN) && !defined(__FreeBSD__)
++#if defined(PTHREAD_STACK_MIN) && !defined(__FreeBSD__) && !defined(__NetBSD__)
+   // PTHREAD_STACK_MIN is 2 KiB with musl libc, which is too small to safely
+   // receive signals. PTHREAD_STACK_MIN + MINSIGSTKSZ is 8 KiB on arm64, which
+   // is the musl architecture with the biggest MINSIGSTKSZ so let's use that
+@@ -144,7 +154,7 @@
+ 
+ static int StartDebugSignalHandler() {
+   {
+-    Mutex::ScopedLock lock(start_io_thread_agents_mutex);
++    Mutex::ScopedLock lock(GetDebugSignalAgents().mutex);
+     if (!debug_signal_handler_started) {
+       // Leave SIGUSR1 blocked on failure. We don't install a signal handler,
+       // receiving the signal would terminate the process.
+@@ -175,7 +185,7 @@
+ }
+ 
+ static int StartDebugSignalHandler() {
+-  Mutex::ScopedLock lock(start_io_thread_agents_mutex);
++  Mutex::ScopedLock lock(GetDebugSignalAgents().mutex);
+   if (debug_signal_handler_started) return 0;
+   debug_signal_handler_started = true;
+   wchar_t mapping_name[32];
+@@ -335,21 +345,30 @@
+ 
+     std::vector<uint8_t> cbor_buffer;
+     ConvertJSONToCBOR(crdtp::SpanFrom(raw_message), &cbor_buffer);
+-    // TODO(legendecas): The fallthrough callback captures a raw `this`. That is
+-    // safe only while every command in node_protocol_config.json is
+-    // synchronous. An async command stores the callback and may invoke it
+-    // after this session is gone, so add a lifetime guard before adding one.
++    // Async callbacks check the owning DomainDispatcher's weak pointer.
+     Dispatchable dispatchable(
+         crdtp::SpanFrom(cbor_buffer),
+-        std::string_view(),
++        {},
+         [this](int call_id,
+                crdtp::span<uint8_t> method,
+-               crdtp::span<uint8_t> serialized_message,
+-               std::string_view associated_data) {
++               crdtp::span<uint8_t>,
++               std::string_view) {
+           per_process::Debug(DebugCategory::INSPECTOR_SERVER,
+                              "[inspector] method not found\n");
+           node_dispatcher_->SendMethodNotFound(call_id, method);
+         });
++    if (!dispatchable.ok()) {
++      if (dispatchable.HasCallId()) {
++        SendProtocolResponse(
++            dispatchable.CallId(),
++            crdtp::CreateErrorResponse(dispatchable.CallId(),
++                                       dispatchable.DispatchError()));
++      } else {
++        SendProtocolNotification(
++            crdtp::CreateErrorNotification(dispatchable.DispatchError()));
++      }
++      return;
++    }
+     crdtp::span<uint8_t> method = dispatchable.Method();
+     if (v8_inspector::V8InspectorSession::canDispatchMethod(
+             StringView(method.data(), method.size()))) {
+@@ -862,8 +881,9 @@
+ void Agent::StopAcceptingIoThreadStarts() {
+   if (start_io_thread_async_ == nullptr) return;
+   {
+-    Mutex::ScopedLock lock(start_io_thread_agents_mutex);
+-    std::erase(start_io_thread_agents, this);
++    auto& state = GetDebugSignalAgents();
++    Mutex::ScopedLock lock(state.mutex);
++    std::erase(state.agents, this);
+   }
+   parent_env_->RemoveCleanupHook(StopAcceptingIoThreadStartsHook, this);
+   parent_env_->CloseHandle(start_io_thread_async_,
+@@ -893,8 +913,9 @@
+                            }));
+     uv_unref(reinterpret_cast<uv_handle_t*>(start_io_thread_async_));
+     {
+-      Mutex::ScopedLock lock(start_io_thread_agents_mutex);
+-      start_io_thread_agents.push_back(this);
++      auto& state = GetDebugSignalAgents();
++      Mutex::ScopedLock lock(state.mutex);
++      state.agents.push_back(this);
+     }
+     parent_env_->AddCleanupHook(StopAcceptingIoThreadStartsHook, this);
+     // Ignore failure, SIGUSR1 won't work, but that should not block node
+--- src/inspector/node_inspector.gypi
++++ src/inspector/node_inspector.gypi
+@@ -1,7 +1,7 @@
+ {
+   'variables': {
+-    'protocol_tool_path': '../../deps/inspector_protocol',
+-    'jinja_dir': '../../tools/inspector_protocol',
++    'protocol_tool_path': '<(inspector_protocol_root)',
++    'jinja_dir': '<(inspector_jinja_root)',
+     'v8_gypfiles_dir': '../../tools/v8_gypfiles',
+     'node_inspector_sources': [
+       'src/inspector_agent.cc',
+@@ -112,8 +112,8 @@
+     '<(SHARED_INTERMEDIATE_DIR)/src', # for inspector
+   ],
+   'dependencies': [
+-    '<(protocol_tool_path)/inspector_protocol.gyp:crdtp',
+-    '<(v8_gypfiles_dir)/v8.gyp:v8_inspector_headers#target',
++    'tools/inspector_protocol.gyp:crdtp',
++    '<(v8_gypfiles_dir)/v8.gyp:v8_inspector_headers',
+   ],
+   'actions': [
+     {
+--- tools/gyp/pylib/gyp/generator/make.py
++++ tools/gyp/pylib/gyp/generator/make.py
+@@ -57,7 +57,7 @@
+ generator_wants_sorted_dependencies = False
+ 
+ # Placates pylint.
+-generator_additional_non_configuration_keys = []
++generator_additional_non_configuration_keys = ["gyp_generated_order_only"]
+ generator_additional_path_sections = []
+ generator_extra_sources_for_rules = []
+ generator_filelist_paths = None
+@@ -81,9 +81,9 @@
+         import gyp.generator.xcode as xcode_generator  # noqa: PLC0415
+ 
+         global generator_additional_non_configuration_keys
+-        generator_additional_non_configuration_keys = getattr(
++        generator_additional_non_configuration_keys = list(getattr(
+             xcode_generator, "generator_additional_non_configuration_keys", []
+-        )
++        )) + ["gyp_generated_order_only"]
+         global generator_additional_path_sections
+         generator_additional_path_sections = getattr(
+             xcode_generator, "generator_additional_path_sections", []
+@@ -208,7 +208,8 @@
+ 
+ LINK_COMMANDS_MAC = """\
+ quiet_cmd_alink = LIBTOOL-STATIC $@
+-cmd_alink = rm -f $@ && %(python)s gyp-mac-tool filter-libtool libtool $(GYP_LIBTOOLFLAGS) -static -o $@ $(filter %%.o,$^)
++GYP_LIBTOOL ?= /usr/bin/libtool
++cmd_alink = rm -f $@ && %(python)s gyp-mac-tool filter-libtool "$(GYP_LIBTOOL)" $(GYP_LIBTOOLFLAGS) -static -o $@ $(filter %%.o,$^)
+ 
+ quiet_cmd_link = LINK($(TOOLSET)) $@
+ cmd_link = $(LINK.$(TOOLSET)) $(GYP_LDFLAGS) $(LDFLAGS.$(TOOLSET)) -o "$@" $(LD_INPUTS) $(LIBS)
+@@ -856,6 +857,9 @@
+         self.qualified_target = qualified_target
+         self.path = base_path
+         self.target = spec["target_name"]
++        self.action_cxxflags_outputs = []
++        self.independent_action_outputs = []
++        self.generated_order_only = spec.get("gyp_generated_order_only", [])
+         self.type = spec["type"]
+         self.toolset = spec["toolset"]
+ 
+@@ -1134,8 +1138,22 @@
+ 
+             # Stuff the outputs in a variable so we can refer to them later.
+             outputs_variable = "action_%s_outputs" % name
++            if action.get("gyp_action_cxxflags"):
++                self.action_cxxflags_outputs.append("$(%s)" % outputs_variable)
++            if action.get("gyp_action_independent"):
++                self.independent_action_outputs.append("$(%s)" % outputs_variable)
+             self.WriteLn("{} := {}".format(outputs_variable, " ".join(outputs)))
++            companion = action.get("gyp_action_companion")
++            if companion:
++                companion = self.Absolutify(companion)
++                missing = "gyp_missing_" + name
++                self.WriteLn("ifeq ($(wildcard %s),)" % companion)
++                self.WriteLn(".PHONY: %s" % missing)
++                self.WriteLn("$(%s): %s" % (outputs_variable, missing))
++                self.WriteLn("endif")
+             extra_outputs.append("$(%s)" % outputs_variable)
++            if action.get("gyp_action_include_depfile"):
++                self.WriteLn("-include $(%s).d" % outputs_variable)
+             self.WriteLn()
+ 
+         self.WriteLn()
+@@ -1442,8 +1460,25 @@
+             self.WriteList(includes, "INCS_%s" % configname, prefix="-I")
+ 
+         compilable = list(filter(Compilable, sources))
+-        objs = [self.Objectify(self.Absolutify(Target(c))) for c in compilable]
++        objs = []
++        for source in compilable:
++            path = self.Absolutify(source)
++            if os.path.isabs(path):
++                if any(character.isspace() for character in path):
++                    raise ValueError("GYP absolute source path contains whitespace: %s" % path)
++                # Absolute common-provider paths cannot match srcdir suffix rules.
++                digest = hashlib.sha256(path.encode("utf-8")).hexdigest()
++                obj = self.Objectify("_gyp_absolute/" + digest + ".o")
++            else:
++                obj = self.Objectify(self.Absolutify(Target(source)))
++            objs.append(obj)
+         self.WriteList(objs, "OBJS")
++        for source, obj in zip(compilable, objs):
++            path = self.Absolutify(source)
++            if os.path.isabs(path):
++                kind = COMPILABLE_EXTENSIONS[os.path.splitext(path)[1]]
++                self.WriteMakeRule([obj], [path],
++                    actions=["@$(call do_cmd,%s,1)" % kind], force=True)
+ 
+         for obj in objs:
+             assert " " not in obj, "Spaces in object filenames not supported (%s)" % obj
+@@ -1459,6 +1494,11 @@
+                 comment="Make sure our dependencies are built before any of us.",
+                 order_only=True,
+             )
++
++        if self.generated_order_only:
++            self.WriteMakeRule(["$(OBJS)"], self.generated_order_only,
++                               comment="Generated headers required before compilation.",
++                               order_only=True)
+ 
+         # Make sure the actions and rules run first.
+         # If they generate any extra headers etc., the per-.o file dep tracking
+@@ -1485,6 +1525,12 @@
+ # See "Target-specific Variable Values" in the GNU Make manual."""
+             )
+             self.WriteLn("$(OBJS): TOOLSET := $(TOOLSET)")
++            for output in self.action_cxxflags_outputs:
++                self.WriteLn(
++                    output + ": GYP_CXXFLAGS := $(DEFS_$(BUILDTYPE)) $(INCS_$(BUILDTYPE)) "
++                    + precompiled_header.GetInclude("cc") + " $(CFLAGS_$(BUILDTYPE)) "
++                    + "$(CFLAGS_CC_$(BUILDTYPE))"
++                )
+             gyp_cflags = (
+                 "$(DEFS_$(BUILDTYPE)) "
+                 "$(INCS_$(BUILDTYPE)) "
+@@ -1728,12 +1774,15 @@
+ 
+         if extra_outputs:
+             self.WriteDependencyOnExtraOutputs(self.output_binary, extra_outputs)
+-            self.WriteMakeRule(
+-                extra_outputs,
+-                deps,
+-                comment=("Preserve order dependency of special output on deps."),
+-                order_only=True,
+-            )
++            dependent_outputs = [output for output in extra_outputs
++                                 if output not in self.independent_action_outputs]
++            if dependent_outputs:
++                self.WriteMakeRule(
++                    dependent_outputs,
++                    deps,
++                    comment=("Preserve order dependency of special output on deps."),
++                    order_only=True,
++                )
+ 
+         target_postbuilds = {}
+         if self.type != "none":
+@@ -2588,7 +2637,7 @@
+                 "flock_index": 2,
+             }
+         )
+-    elif flavor == "freebsd":
++    elif flavor == "freebsd" or flavor == 'dragonflybsd' or flavor == 'netbsd':
+         # Note: OpenBSD has sysutils/flock. lockf seems to be FreeBSD specific.
+         header_params.update({"flock": "lockf"})
+     elif flavor == "openbsd":
+@@ -2614,6 +2663,24 @@
+                 "flock_index": 2,
+             }
+         )
++
++    # The target flavor does not determine the executable format of host tools.
++    # Keep target commands intact while selecting Darwin commands for host links.
++    if sys.platform == "darwin" and header_params["link_commands"] == LINK_COMMANDS_LINUX:
++        commands = header_params["link_commands"]
++        mac_lines = LINK_COMMANDS_MAC.splitlines()
++        for name in ("link", "solink", "solink_module"):
++            prefix = "cmd_" + name + " = "
++            target_line = next(line for line in commands.splitlines() if line.startswith(prefix))
++            host_line = next(line for line in mac_lines if line.startswith(prefix))
++            commands = commands.replace(
++                target_line,
++                target_line.replace(prefix, "cmd_" + name + "_target = ", 1)
++                + "\n" + host_line.replace(prefix, "cmd_" + name + "_host = ", 1)
++                + "\n" + prefix + "$(cmd_" + name + "_$(TOOLSET))",
++                1,
++            )
++        header_params["link_commands"] = commands
+ 
+     build_file, _, _ = gyp.common.ParseQualifiedTarget(target_list[0])
+     make_global_settings_array = data[build_file].get("make_global_settings", [])
+--- test/parallel/test-blocklist.js
++++ test/parallel/test-blocklist.js
+@@ -883,14 +883,14 @@
+   blockList.addAddress('1.1.1.1');
+   assert.strictEqual(blockList.check(`1.1.1.1%${'z'.repeat(200)}`), false);
+ 
+-  // Mixed-notation IPv6 is 45 chars. uv_ip6_addr truncates the
+-  // address part to 39 when a zone is present, so this is a miss.
++  // The common libuv accepts mixed-notation IPv6 with a zone.
+   const mixed = 'ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.255';
+   blockList.addAddress(mixed, 'ipv6');
+   assert.strictEqual(blockList.check(mixed, 'ipv6'), true);
+   assert.strictEqual(blockList.check(`${mixed}%${'z'.repeat(200)}`, 'ipv6'),
+-                     // This returns true as of libuv 1.53.0 (there are no 0.53.0 version)
+                      (([major, minor]) => major > 1 || minor > 52)(process.versions.uv.split('.')));
++  assert.strictEqual(blockList.check(`${mixed}X%${'z'.repeat(200)}`, 'ipv6'), true);
++  assert.strictEqual(blockList.check(`not-an-ip%${'z'.repeat(200)}`, 'ipv6'), false);
+ }
+ 
+ // check() family parameter is case-insensitive.
+--- src/crypto/crypto_context.cc.orig
++++ src/crypto/crypto_context.cc
+@@ -170,7 +170,9 @@
+     // the CA certificates.
+     SSL_CTX_clear_extra_chain_certs(ctx);
+ 
+-    for (OPENSSL_SIZE_T i = 0; i < sk_X509_num(extra_certs); i++) {
++    for (decltype(sk_X509_num(extra_certs)) i = 0;
++         i < sk_X509_num(extra_certs);
++         i++) {
+       X509* ca = sk_X509_value(extra_certs, i);
+ 
+       // NOTE: Increments reference count on `ca`
+@@ -1559,7 +1561,9 @@
+                      X509** offender,
+                      int* depth) {
+   if (certs == nullptr) return SpkiCheck::kAllowed;
+-  for (OPENSSL_SIZE_T i = 0; i < sk_X509_num(certs); i++) {
++  for (decltype(sk_X509_num(certs)) i = 0;
++         i < sk_X509_num(certs);
++         i++) {
+     X509* cert = sk_X509_value(certs, i);
+     SpkiCheck result = CheckSPKI(cert);
+     if (result != SpkiCheck::kAllowed) {
+@@ -2810,7 +2814,9 @@
+   }
+ 
+   // Add CA certs too
+-  for (OPENSSL_SIZE_T i = 0; i < sk_X509_num(extra_certs.get()); i++) {
++  for (decltype(sk_X509_num(extra_certs.get())) i = 0;
++         i < sk_X509_num(extra_certs.get());
++         i++) {
+     X509* ca = sk_X509_value(extra_certs.get(), i);
+ 
+     X509_STORE_add_cert(sc->GetCertStoreOwnedByThisSecureContext(), ca);

@@ -65,7 +65,7 @@ class BlancPackageTests(unittest.TestCase):
                                                   self.stream, self.native_api)
                 calls['select_host_tools'].return_value = self.native
                 calls['resolve_asar_provider'].return_value = {}
-                calls['run_host_tool'].return_value = b'v26.13.1\n'
+                calls['run_host_tool'].return_value = b'v26.15.1\n'
                 calls['check_source_files'].return_value = {}
                 calls['parse_args'].return_value = SimpleNamespace(action='test', **common)
                 self.assertEqual(builder.main(), 0)
@@ -85,9 +85,9 @@ class BlancPackageTests(unittest.TestCase):
                 calls['test_asar_pack_roundtrip'].assert_not_called()
 
     def test_host_node_version_is_exact(self):
-        self.assertEqual(builder.HOST_NODE_VERSION, '26.13.1')
-        builder.validate_host_node_version(b'v26.13.1\n')
-        for value in (b'v24.22.0\n', b'v24.12.0\n', b'v24.22.1\n', b'', b'26.13.1'):
+        self.assertEqual(builder.HOST_NODE_VERSION, '26.15.1')
+        builder.validate_host_node_version(b'v26.15.1\n')
+        for value in (b'v24.22.0\n', b'v24.12.0\n', b'v24.22.1\n', b'', b'26.15.1'):
             with self.subTest(value=value), self.assertRaises(builder.BuildError):
                 builder.validate_host_node_version(value)
 
@@ -299,7 +299,7 @@ class BlancPackageTests(unittest.TestCase):
                       'sourceArchiveSha256': 'a' * 64, 'packageLockSha256': 'b' * 64,
                       'allowlistSha256': 'c' * 64}
             asar = {'name': '@electron/asar', 'version': '4.3.4'}
-            bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.7.0',
+            bom = builder.make_projected_sbom(source, {}, rows, app, '26.15.1', '45.7.0',
                       '../../devel/electron44', 'electron>=45.7.0<46:../../devel/electron44',
                       asar, 'd' * 64, '3.15.0', 'e' * 64)
             serialized = json.dumps(bom)
@@ -308,7 +308,7 @@ class BlancPackageTests(unittest.TestCase):
             self.assertIn('emberbsd:distinfoSha256', serialized)
             self.assertIn('ember-browser-1.56.1', serialized)
             self.assertIn('pkgsrc:devel/electron44@45.7.0', serialized)
-            current_bom = builder.make_projected_sbom(source, {}, rows, app, '26.13.1', '45.7.1',
+            current_bom = builder.make_projected_sbom(source, {}, rows, app, '26.15.1', '45.7.1',
                       '../../devel/electron44', 'electron>=45.7.0<46:../../devel/electron44',
                       asar, 'd' * 64, '3.15.0', 'e' * 64)
             self.assertIn('pkgsrc:devel/electron44@45.7.1', json.dumps(current_bom))

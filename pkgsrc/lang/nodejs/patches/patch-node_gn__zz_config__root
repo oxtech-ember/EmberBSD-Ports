@@ -1,0 +1,61 @@
+Select the caller GN source root and graph filter when generating process.config.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -369,7 +369,14 @@
+       "--out-dir", rebase_path(root_build_dir, root_build_dir),
+       "--dep-file", rebase_path(depfile, root_build_dir),
+       "--node-gn-path", node_path,
+-    ]
++      "--gn-root", rebase_path("//", root_build_dir),
++    ]
++    if (node_config_gn_root_target != "") {
++      args += [ "--gn-root-target", node_config_gn_root_target ]
++    }
++    if (node_config_gn_root_pattern != "") {
++      args += [ "--gn-root-pattern", node_config_gn_root_pattern ]
++    }
+   }
+ 
+   executable("node_js2c") {
+--- tools/generate_config_gypi.py
++++ tools/generate_config_gypi.py
+@@ -27,10 +27,15 @@
+ def bool_string_to_number(v):
+   return bool_to_number(v == 'true')
+ 
+-def get_gn_config(out_dir):
+-  # Read args from GN configurations.
+-  gn_args = subprocess.check_output(
+-      [GN, 'args', '--list', '--short', '-C', out_dir])
++def get_gn_config(out_dir, gn_root=None, gn_root_target=None, gn_root_pattern=None):
++  # Read args using the same source root and graph filter as the caller.
++  command = [GN, 'args', '--list', '--short', '-C', out_dir,
++             '--script-executable=' + sys.executable]
++  for option, value in (('--root=', gn_root), ('--root-target=', gn_root_target),
++                        ('--root-pattern=', gn_root_pattern)):
++    if value:
++      command.append(option + value)
++  gn_args = subprocess.check_output(command)
+   config = dict(re.findall(GN_RE, gn_args.decode()))
+   # Get napi_build_version from Node, which is not part of GN args.
+   config['napi_build_version'] = getnapibuildversion.get_napi_version()
+@@ -95,13 +100,16 @@
+   parser.add_argument('target', help='path to generated config.gypi file')
+   parser.add_argument('--out-dir', help='path to the output directory',
+                       default='out/Release')
++  parser.add_argument('--gn-root', help='GN source root', default=None)
++  parser.add_argument('--gn-root-target', help='GN root target', default=None)
++  parser.add_argument('--gn-root-pattern', help='GN root pattern', default=None)
+   parser.add_argument('--node-gn-path', help='path of the node target in GN',
+                       default='//node')
+   parser.add_argument('--dep-file', help='path to an optional dep file',
+                       default=None)
+   args, _unknown_args = parser.parse_known_args()
+ 
+-  config = get_gn_config(args.out_dir)
++  config = get_gn_config(args.out_dir, args.gn_root, args.gn_root_target, args.gn_root_pattern)
+   v8_config = get_v8_config(args.out_dir, args.node_gn_path)
+ 
+   # Write output.

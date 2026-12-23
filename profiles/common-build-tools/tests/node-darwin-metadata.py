@@ -69,27 +69,29 @@ def main():
         (args.work/(name+'.log')).write_text(result.stdout + result.stderr)
         return result
 
-    # Run the actual common exporter on a pinned local Git fixture containing
-    # the supplied recipe. It must apply infrastructure patches with its own
-    # -p1/capability contract, not a separate approximation in this regression.
+    # Run the actual common exporter with the complete replacement recipe.
+    # The recipe and helper-file bindings use the same replacement contract as
+    # the installed Ports overlay, without the former patch-on-upstream chain.
     if not args.git.is_absolute() or not os.access(args.git, os.X_OK):
         parser.error('select an absolute executable source-control Git')
     ports = args.work/'export-fixture/ports'
     upstream = ports/'upstream/pkgsrc'
     initial = upstream/'lang/nodejs'
     shutil.copytree(args.pkgsrc/'lang/nodejs', initial)
+    recipe_source = owner/'pkgsrc/lang/nodejs'
+    shutil.copytree(recipe_source, ports/'pkgsrc/lang/nodejs')
+    (ports/'pkgsrc/replaces').write_text('lang/nodejs\n')
     patch_name = 'patch-tools_gyp_pylib_gyp_xcode__emulation.py'
-    outer = owner/'patches/pkgsrc-nodejs-current.patch'
-    selected_patches = [outer]
-    (ports/'pkgsrc').mkdir()
-    lines = []
-    for path in selected_patches:
-        relative = path.relative_to(owner.parents[1])
-        destination = ports/relative
+    source_manifest = owner/'pkgsrc/export.conf'
+    bindings = [line for line in source_manifest.read_text().splitlines()
+                if line.startswith('file\t') and len(line.split('\t')) == 3
+                and line.split('\t')[2].startswith('lang/nodejs/')]
+    (ports/'pkgsrc/export.conf').write_text(''.join(line+'\n' for line in bindings))
+    for line in bindings:
+        _, source, target = line.split('\t')
+        destination = ports/'pkgsrc'/target
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, destination)
-        lines.append('patch\t'+relative.as_posix()+'\n')
-    (ports/'pkgsrc/export.conf').write_text(''.join(lines))
+        shutil.copyfile(owner/source, destination)
     control_env = dict(env, LC_ALL='C', GIT_OPTIONAL_LOCKS='0',
                        GIT_NO_LAZY_FETCH='1', PATCH_VERSION_CONTROL='none')
 
@@ -120,11 +122,10 @@ def main():
     assert exporter.export_pkgsrc(ports, exported, selection=selected, runner=control,
                                   scratch=args.work/'export-scratch') == revision
     shutil.copytree(exported/'lang/nodejs', recipe)
-    expected = re.search(r'^\+SHA1 \(' + re.escape(patch_name) + r'\) = ([0-9a-f]{40})$',
-                         outer.read_text(), re.MULTILINE).group(1)
-    payload = b''.join(line for line in (recipe/'patches'/patch_name).read_bytes().splitlines(keepends=True)
-                       if b'$NetBSD' not in line)
-    assert hashlib.sha1(payload).hexdigest() == expected
+    patch_file = recipe/'patches'/patch_name
+    assert patch_file.is_file()
+    expected = exporter.patch_sha1(patch_file)
+    assert f'SHA1 ({patch_name}) = {expected}\n' in (recipe/'distinfo').read_text()
     # Reuse the real checksum/patch/configure/GYP source regression. It extracts
     # the scripts and all patch targets, not Node's unrelated large test tree.
     # GYP imports the declared py-packaging dependency from the selected
@@ -136,7 +137,7 @@ def main():
                  '--gyp-source', str(args.gyp_source), '--gyp-pkgsrc', str(args.gyp_pkgsrc),
                  '--sdk-source', str(args.sdk_source)], args.work)
     assert not result.returncode, result.stdout+result.stderr
-    source = args.work/'source-check/node-v26.13.1'
+    source = args.work/'source-check/node-v26.15.1'
     env.update(GYP_MACOS_SDK_PATH=str(args.sdk_root),
                GYP_XCODE_VERSION_PLIST=str(args.xcode_version_plist),
                GYP_LIBTOOL=str(prefix/'bin/llvm-libtool-darwin'))
@@ -374,7 +375,7 @@ runpy.run_path(script,run_name="__main__")
     assert 'CoreFoundation' not in (directory/'framework_probe.target.mk').read_text()
     assert 'CoreFoundation' not in (directory/'bridge.target.mk').read_text()
     framework_results['non-mac'] = 'generated dependency metadata excludes Darwin framework; no non-Darwin compile claimed'
-    summary = {'source': 'Node26.13.1', 'metadata_negative_cases': negatives,
+    summary = {'source': 'Node26.15.1', 'metadata_negative_cases': negatives,
                'legacy_metadata_search_refused': ['xcrun', 'xcodebuild'],
                'actual_common_exporter': True,
                'actual_pkgsrc_configure_and_make_metadata_quoting': True,

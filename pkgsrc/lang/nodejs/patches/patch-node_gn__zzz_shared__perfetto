@@ -1,0 +1,56 @@
+Route Node tracing through the selected shared modular Perfetto GN target.
+
+Origin: EmberBSD contributors (AI-assisted); not submitted upstream.
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -9,6 +9,10 @@
+ # The actual configurations are put inside a template in unofficial.gni to
+ # prevent accidental edits from contributors.
+ template("node_gn_build") {
++  assert(!node_shared_perfetto || v8_use_perfetto,
++         "Shared Node tracing requires V8 Perfetto support.")
++  assert(!v8_use_perfetto || node_shared_perfetto,
++         "Node GN Perfetto requires the shared modular provider.")
+   assert(!node_use_ffi || node_shared_ffi,
+          "node:ffi requires a shared libffi provider in GN builds.")
+   assert(node_use_ffi || !node_shared_ffi,
+@@ -23,6 +27,9 @@
+ 
+   config("node_features") {
+     defines = []
++    if (node_shared_perfetto) {
++      defines += [ "NODE_SHARED_PERFETTO=1" ]
++    }
+     if (is_component_build) {
+       defines += [
+         "USING_UV_SHARED",
+@@ -196,6 +203,13 @@
+       "$target_gen_dir/node_javascript.cc",
+     ] + gypi_values.node_sources
+ 
++    if (node_shared_perfetto) {
++      sources += gypi_values.node_tracing_perfetto_sources
++      public_deps += [ "//third_party/perfetto/src/tracing:client_api" ]
++    } else if (!v8_use_perfetto) {
++      sources += gypi_values.node_tracing_legacy_sources
++    }
++
+     assert(!node_use_quic, "Node GN QUIC support is not implemented")
+ 
+     if (node_use_ffi) {
+--- src/tracing/trace_event_perfetto.h
++++ src/tracing/trace_event_perfetto.h
+@@ -8,7 +8,12 @@
+ // For now most of Node.js uses legacy trace events.
+ #define PERFETTO_ENABLE_LEGACY_TRACE_EVENTS 1
+ 
++#if defined(NODE_SHARED_PERFETTO)
++#include "perfetto/tracing.h"
++#include "protos/perfetto/config/track_event/track_event_config.gen.h"
++#else
+ #include "perfetto.h"
++#endif
+ 
+ #define TRACING_CATEGORY_NODE "node"
+ #define TRACING_CATEGORY_NODE1(one) TRACING_CATEGORY_NODE "." #one

@@ -1,0 +1,469 @@
+$NetBSD$
+
+Keep externalized builtin sources alive across process cache teardown.
+
+Origin: EmberBSD contributors (AI-assisted).
+
+--- src/node_union_bytes.h
++++ src/node_union_bytes.h
+@@ -3,6 +3,11 @@
+ #define SRC_NODE_UNION_BYTES_H_
+ 
+ #if defined(NODE_WANT_INTERNALS) && NODE_WANT_INTERNALS
++
++#include <cstdint>
++#include <memory>
++#include <utility>
++#include <vector>
+ 
+ #include "v8.h"
+ 
+@@ -60,6 +65,11 @@
+   explicit UnionBytes(StaticExternalTwoByteResource* two_byte_resource)
+       : one_byte_resource_(nullptr), two_byte_resource_(two_byte_resource) {}
+ 
++  explicit UnionBytes(std::shared_ptr<const std::vector<uint16_t>> backing)
++      : one_byte_resource_(nullptr),
++        two_byte_resource_(nullptr),
++        dynamic_two_byte_(std::move(backing)) {}
++
+   UnionBytes(const UnionBytes&) = default;
+   UnionBytes& operator=(const UnionBytes&) = default;
+   UnionBytes(UnionBytes&&) = default;
+@@ -72,6 +82,8 @@
+  private:
+   StaticExternalOneByteResource* one_byte_resource_;
+   StaticExternalTwoByteResource* two_byte_resource_;
++  // Dynamic sources survive their loader and process-cache teardown.
++  std::shared_ptr<const std::vector<uint16_t>> dynamic_two_byte_;
+ };
+ 
+ }  // namespace node
+--- src/util.cc
++++ src/util.cc
+@@ -22,6 +22,9 @@
+ #include "util.h"  // NOLINT(build/include_inline)
+ #include <cmath>
+ #include <cstdint>
++#include <memory>
++#include <utility>
++#include <vector>
+ #include "util-inl.h"
+ 
+ #include "debug_utils-inl.h"
+@@ -668,7 +671,37 @@
+   that->Set(name, tmpl);
+ }
+ 
++namespace {
++class DynamicExternalTwoByteResource final
++    : public v8::String::ExternalStringResource {
++ public:
++  explicit DynamicExternalTwoByteResource(
++      std::shared_ptr<const std::vector<uint16_t>> data)
++      : data_(std::move(data)) {}
++
++  const uint16_t* data() const override {
++    static constexpr uint16_t kEmpty = 0;
++    return data_->empty() ? &kEmpty : data_->data();
++  }
++  size_t length() const override { return data_->size(); }
++
++ private:
++  std::shared_ptr<const std::vector<uint16_t>> data_;
++};
++}  // namespace
++
+ Local<String> UnionBytes::ToStringChecked(Isolate* isolate) const {
++  if (dynamic_two_byte_) {
++    auto resource = std::make_unique<DynamicExternalTwoByteResource>(dynamic_two_byte_);
++    auto result = String::NewExternalTwoByte(isolate, resource.get());
++    if (result.IsEmpty()) {
++      resource.reset();
++      return result.ToLocalChecked();
++    }
++    // Empty strings may already have disposed the view during the call.
++    resource.release();
++    return result.ToLocalChecked();
++  }
+   if (is_one_byte()) {
+     return String::NewExternalOneByte(isolate, one_byte_resource_)
+         .ToLocalChecked();
+--- src/node_builtins.h
++++ src/node_builtins.h
+@@ -20,6 +20,7 @@
+ 
+ // Forward declare test fixture for `friend` declaration.
+ class PerProcessTest;
++class BuiltinCacheTest;
+ 
+ namespace node {
+ class SnapshotBuilder;
+@@ -27,6 +28,10 @@
+ class Realm;
+ 
+ namespace builtins {
++
++// Process-wide cache shares sources only while Node is initialized.
++void InitializeExternalizedBuiltinCache();
++void TearDownExternalizedBuiltinCache();
+ 
+ class BuiltinCodeCacheData {
+  public:
+@@ -236,6 +241,7 @@
+ 
+   std::unordered_map<std::string, v8::Global<v8::Module>> module_cache_;
+   friend class ::PerProcessTest;
++  friend class ::BuiltinCacheTest;
+ };
+ 
+ }  // namespace builtins
+--- src/node_builtins.cc
++++ src/node_builtins.cc
+@@ -1,6 +1,7 @@
+ #include "node_builtins.h"
+ #include <atomic>
+ #include <cstring>
++#include <unordered_map>
+ #include "debug_utils-inl.h"
+ #include "env-inl.h"
+ #include "module_wrap.h"
+@@ -239,18 +240,52 @@
+ }
+ 
+ namespace {
+-static Mutex externalized_builtins_mutex;
+-std::unordered_map<std::string, std::unique_ptr<StaticExternalTwoByteResource>>
+-    externalized_builtin_sources;
++using ExternalizedSource = std::shared_ptr<const std::vector<uint16_t>>;
++using ExternalizedSourceMap = std::unordered_map<std::string, ExternalizedSource>;
++constinit std::atomic_flag externalized_builtins_lock = ATOMIC_FLAG_INIT;
++constinit ExternalizedSourceMap* externalized_builtin_sources = nullptr;
++
++class ExternalizedSourceLock {
++ public:
++  ExternalizedSourceLock() {
++    while (externalized_builtins_lock.test_and_set(std::memory_order_acquire))
++      externalized_builtins_lock.wait(true, std::memory_order_relaxed);
++  }
++  ExternalizedSourceLock(const ExternalizedSourceLock&) = delete;
++  ExternalizedSourceLock& operator=(const ExternalizedSourceLock&) = delete;
++  ~ExternalizedSourceLock() {
++    externalized_builtins_lock.clear(std::memory_order_release);
++    externalized_builtins_lock.notify_one();
++  }
++};
+ }  // namespace
++
++void InitializeExternalizedBuiltinCache() {
++  ExternalizedSourceLock lock;
++  if (externalized_builtin_sources == nullptr)
++    externalized_builtin_sources = new ExternalizedSourceMap();
++}
++
++void TearDownExternalizedBuiltinCache() {
++  ExternalizedSourceMap* old;
++  {
++    ExternalizedSourceLock lock;
++    old = externalized_builtin_sources;
++    externalized_builtin_sources = nullptr;
++  }
++  delete old;
++}
+ 
+ const BuiltinSource* BuiltinLoader::AddExternalizedBuiltin(
+     const char* id, const char* filename) {
+-  StaticExternalTwoByteResource* resource;
++  ExternalizedSource resource;
+   {
+-    Mutex::ScopedLock lock(externalized_builtins_mutex);
+-    auto it = externalized_builtin_sources.find(id);
+-    if (it == externalized_builtin_sources.end()) {
++    ExternalizedSourceLock lock;
++    if (externalized_builtin_sources != nullptr) {
++      auto it = externalized_builtin_sources->find(id);
++      if (it != externalized_builtin_sources->end()) resource = it->second;
++    }
++    if (!resource) {
+       std::string source;
+       int r = ReadFileSync(&source, filename);
+       if (r != 0) {
+@@ -263,26 +298,19 @@
+       size_t expected_u16_length =
+           simdutf::utf16_length_from_utf8(source.data(), source.length());
+       auto out = std::make_shared<std::vector<uint16_t>>(expected_u16_length);
+-      size_t u16_length = simdutf::convert_utf8_to_utf16(
++      size_t u16_length = source.empty() ? 0 : simdutf::convert_utf8_to_utf16(
+           source.data(),
+           source.length(),
+           reinterpret_cast<char16_t*>(out->data()));
+       out->resize(u16_length);
+-
+-      auto result = externalized_builtin_sources.emplace(
+-          id,
+-          std::make_unique<StaticExternalTwoByteResource>(
+-              out->data(), out->size(), out));
+-      CHECK(result.second);
+-      it = result.first;
+-    }
+-    // OK to get the raw pointer, since externalized_builtin_sources owns
+-    // the resource, resources are never removed from the map, and
+-    // externalized_builtin_sources has static lifetime.
+-    resource = it->second.get();
+-  }
+-
+-  return AddFromDisk(id, filename, UnionBytes(resource));
++      resource = std::move(out);
++      if (externalized_builtin_sources != nullptr)
++        externalized_builtin_sources->emplace(id, resource);
++    }
++  }
++
++  // Outside the initialized process interval the loader owns its local copy.
++  return AddFromDisk(id, filename, UnionBytes(std::move(resource)));
+ }
+ 
+ MaybeLocal<Data> BuiltinLoader::LookupAndCompile(Local<Context> context,
+--- src/node.cc
++++ src/node.cc
+@@ -1428,6 +1428,7 @@
+ 
+   performance::performance_v8_start = PERFORMANCE_NOW();
+   per_process::v8_initialized = true;
++  builtins::InitializeExternalizedBuiltinCache();
+ 
+   return result;
+ }
+@@ -1439,6 +1440,7 @@
+ }
+ 
+ void TearDownOncePerProcess() {
++  builtins::TearDownExternalizedBuiltinCache();
+   const uint32_t flags = init_process_flags.load();
+   ResetStdio();
+   if (!(flags & ProcessInitializationFlags::kNoDefaultSignalHandling)) {
+--- test/cctest/test_per_process.cc
++++ test/cctest/test_per_process.cc
+@@ -5,6 +5,7 @@
+ #include "node_test_fixture.h"
+ 
+ #include <algorithm>
++#include <array>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -36,6 +37,54 @@
+   }
+ };
+ 
++class BuiltinCacheTest : public NodeTestFixture {
++ protected:
++  static node::UnionBytes Load(BuiltinLoader& loader,
++                               const char* id,
++                               const std::string& path) {
++    return loader.AddExternalizedBuiltin(id, path.c_str())->source;
++  }
++
++  static node::UnionBytes CopyFrom(BuiltinLoader& loader, const char* id) {
++    return loader.source_.read()->at(id).source;
++  }
++};
++
++namespace {
++class TemporaryBuiltin {
++ public:
++  explicit TemporaryBuiltin(const std::string& contents) {
++    std::array<char, 4096> dir{};
++    size_t size = dir.size();
++    CHECK_EQ(uv_os_tmpdir(dir.data(), &size), 0);
++    std::string pattern = std::string(dir.data()) + "/node-builtin-XXXXXX";
++    uv_fs_t request;
++    int fd = uv_fs_mkstemp(nullptr, &request, pattern.c_str(), nullptr);
++    CHECK_GE(fd, 0);
++    path_ = request.path;
++    uv_fs_req_cleanup(&request);
++    uv_buf_t buffer = uv_buf_init(const_cast<char*>(contents.data()), contents.size());
++    CHECK_EQ(uv_fs_write(nullptr, &request, fd, &buffer, 1, 0, nullptr),
++             static_cast<int>(contents.size()));
++    uv_fs_req_cleanup(&request);
++    CHECK_EQ(uv_fs_close(nullptr, &request, fd, nullptr), 0);
++    uv_fs_req_cleanup(&request);
++  }
++  ~TemporaryBuiltin() {
++    uv_fs_t request;
++    uv_fs_unlink(nullptr, &request, path_.c_str(), nullptr);
++    uv_fs_req_cleanup(&request);
++  }
++  const std::string& path() const { return path_; }
++ private:
++  std::string path_;
++};
++
++struct RestoreBuiltinCache {
++  ~RestoreBuiltinCache() { node::builtins::InitializeExternalizedBuiltinCache(); }
++};
++}  // namespace
++
+ CodeCacheInfo MakeCodeCacheInfo(const std::string& id, uint8_t marker) {
+   auto* bytes = new uint8_t[4]{marker, marker, marker, marker};
+   auto cached_data = std::make_shared<v8::ScriptCompiler::CachedData>(
+@@ -44,6 +93,64 @@
+ }
+ 
+ namespace {
++
++TEST_F(BuiltinCacheTest, DynamicSourcesSurviveCacheAndLoaders) {
++  RestoreBuiltinCache restore;
++  node::builtins::TearDownExternalizedBuiltinCache();
++  node::builtins::InitializeExternalizedBuiltinCache();
++  TemporaryBuiltin first("first source");
++  TemporaryBuiltin second("second source");
++  TemporaryBuiltin empty("");
++  const char* id = "internal/test-external-source";
++  v8::HandleScope scope(isolate_);
++  v8::Global<v8::String> retained;
++  auto copy = std::make_unique<BuiltinLoader>();
++  {
++    v8::HandleScope transient_scope(isolate_);
++    auto loader = std::make_unique<BuiltinLoader>();
++    auto first_bytes = Load(*loader, id, first.path());
++    BuiltinLoader competing;
++    auto shared = Load(competing, id, second.path());
++    v8::String::Utf8Value cached(isolate_, shared.ToStringChecked(isolate_));
++    ASSERT_STREQ(*cached, "first source");
++    copy->CopySourceAndCodeCacheReferenceFrom(loader.get());
++    retained.Reset(isolate_, first_bytes.ToStringChecked(isolate_));
++    auto empty_bytes = Load(*loader, "internal/test-empty", empty.path());
++    EXPECT_EQ(empty_bytes.ToStringChecked(isolate_)->Length(), 0);
++  }
++  node::builtins::TearDownExternalizedBuiltinCache();
++  {
++    v8::HandleScope transient_scope(isolate_);
++    auto copied_bytes = CopyFrom(*copy, id);
++    copy.reset();
++    v8::String::Utf8Value copied(isolate_, copied_bytes.ToStringChecked(isolate_));
++    ASSERT_STREQ(*copied, "first source");
++    // A copied source can create a separate V8-owned view in another isolate.
++    isolate_->Exit();
++    v8::Isolate* second_isolate = NewIsolate(allocator.get(), &current_loop, platform.get());
++    CHECK_NOT_NULL(second_isolate);
++    second_isolate->Enter();
++    {
++      v8::HandleScope second_scope(second_isolate);
++      v8::String::Utf8Value second_view(
++          second_isolate, copied_bytes.ToStringChecked(second_isolate));
++      EXPECT_STREQ(*second_view, "first source");
++    }
++    platform->DrainTasks(second_isolate);
++    second_isolate->Exit();
++    platform->DisposeIsolate(second_isolate);
++    isolate_->Enter();
++  }
++  // Only the retained V8 string now owns the dynamic backing.
++  isolate_->LowMemoryNotification();
++  v8::String::Utf8Value alive(isolate_, retained.Get(isolate_));
++  ASSERT_STREQ(*alive, "first source");
++  BuiltinLoader local;
++  auto local_bytes = Load(local, id, second.path());
++  v8::String::Utf8Value after_teardown(isolate_, local_bytes.ToStringChecked(isolate_));
++  EXPECT_STREQ(*after_teardown, "second source");
++  retained.Reset();
++}
+ 
+ TEST_F(PerProcessTest, EmbeddedSources) {
+   const auto& sources = PerProcessTest::get_sources_for_test();
+--- /dev/null
++++ test/parallel/test-snapshot-shared-builtin-source.js
+@@ -0,0 +1,40 @@
++'use strict';
++
++const common = require('../common');
++const assert = require('assert');
++const fs = require('fs');
++const { spawnSync } = require('child_process');
++const tmpdir = require('../common/tmpdir');
++
++const bundled = process.config.variables.node_builtin_shareable_builtins;
++if (!Array.isArray(bundled) || bundled.includes('deps/undici/undici.js'))
++  common.skip('requires the shared Undici builtin source');
++
++tmpdir.refresh();
++const blob = tmpdir.resolve('snapshot.blob');
++const entry = tmpdir.resolve('entry.js');
++fs.writeFileSync(entry, `
++  const source = process.binding('natives')['internal/deps/undici/undici'];
++  if (typeof source !== 'string' || source.length === 0)
++    throw new Error('missing shared builtin source');
++  function checksum(value) {
++    let hash = 2166136261;
++    for (let i = 0; i < value.length; i++)
++      hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
++    return hash;
++  }
++  globalThis.savedBuiltinSource = source;
++  globalThis.savedBuiltinChecksum = checksum(source);
++  require('node:v8').startupSnapshot.setDeserializeMainFunction(() => {
++    if (checksum(globalThis.savedBuiltinSource) !== globalThis.savedBuiltinChecksum)
++      throw new Error('shared builtin source changed after snapshot restoration');
++    console.log('shared builtin source restored');
++  });
++`);
++const build = spawnSync(process.execPath, ['--snapshot-blob', blob, '--build-snapshot', entry],
++                        { cwd: tmpdir.path, encoding: 'utf8' });
++assert.strictEqual(build.status, 0, build.stderr);
++const restore = spawnSync(process.execPath, ['--snapshot-blob', blob],
++                          { cwd: tmpdir.path, encoding: 'utf8' });
++assert.strictEqual(restore.status, 0, restore.stderr);
++assert.match(restore.stdout, /shared builtin source restored/);
+--- /dev/null
++++ test/parallel/test-worker-shared-builtin-source.js
+@@ -0,0 +1,21 @@
++'use strict';
++
++const common = require('../common');
++const assert = require('assert');
++const { Worker } = require('worker_threads');
++
++const bundled = process.config.variables.node_builtin_shareable_builtins;
++if (!Array.isArray(bundled) || bundled.includes('deps/undici/undici.js'))
++  common.skip('requires the shared Undici builtin source');
++
++const source = process.binding('natives')['internal/deps/undici/undici'];
++assert.strictEqual(typeof source, 'string');
++assert.notStrictEqual(source.length, 0);
++const worker = new Worker(`
++  const { parentPort } = require('worker_threads');
++  parentPort.postMessage(process.binding('natives')['internal/deps/undici/undici']);
++`, { eval: true });
++worker.once('message', common.mustCall((workerSource) => {
++  assert.strictEqual(workerSource, source);
++}));
++worker.once('exit', common.mustCall((code) => assert.strictEqual(code, 0)));
+
+
+--- test/cctest/test_per_process.cc
++++ test/cctest/test_per_process.cc
+@@ -152,6 +152,23 @@
+   retained.Reset();
+ }
+ 
++TEST_F(BuiltinCacheTest, DynamicStringReleasesBackingAfterGC) {
++  std::weak_ptr<const std::vector<uint16_t>> weak;
++  v8::Global<v8::String> retained;
++  {
++    v8::HandleScope local_scope(isolate_);
++    auto backing = std::make_shared<const std::vector<uint16_t>>(
++        std::initializer_list<uint16_t>{'l', 'i', 'v', 'e'});
++    weak = backing;
++    node::UnionBytes bytes(backing);
++    retained.Reset(isolate_, bytes.ToStringChecked(isolate_));
++  }
++  ASSERT_FALSE(weak.expired());
++  retained.Reset();
++  isolate_->LowMemoryNotification();
++  EXPECT_TRUE(weak.expired());
++}
++
+ TEST_F(PerProcessTest, EmbeddedSources) {
+   const auto& sources = PerProcessTest::get_sources_for_test();
+   ASSERT_TRUE(std::any_of(sources.cbegin(), sources.cend(), [](auto p) {

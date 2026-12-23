@@ -1,0 +1,30 @@
+Run the selected host js2c through the scoped SDK runtime launcher.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- unofficial.gni
++++ unofficial.gni
+@@ -415,6 +415,9 @@
+     inputs = node_library_files +
+              node_deps_files +
+              [ "$target_gen_dir/config.gypi" ]
++    if (node_host_runtime_launcher != "") {
++      inputs += node_host_runtime_inputs
++    }
+     outputs = [ "$target_gen_dir/node_javascript.cc" ]
+ 
+     # Get the path to node_js2c executable of the host toolchain.
+@@ -428,7 +431,13 @@
+         get_label_info(":node_js2c($host_toolchain)", "name") +
+         host_executable_suffix
+ 
+-    args = [ rebase_path(node_js2c_path),
++    args = []
++    if (node_host_runtime_launcher != "") {
++      args += [ node_host_runtime_python,
++                node_host_runtime_launcher,
++                "--runtime-view", node_host_runtime_view, "--" ]
++    }
++    args += [ rebase_path(node_js2c_path),
+              rebase_path("$target_gen_dir/node_javascript.cc"),
+              "--root", rebase_path("."),
+              "lib", rebase_path("$target_gen_dir/config.gypi") ] +
