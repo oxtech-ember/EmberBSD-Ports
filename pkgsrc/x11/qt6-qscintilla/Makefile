@@ -63,6 +63,9 @@ do-configure:
 .endif
 
 .include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} != "Darwin"
+.include "../../graphics/MesaLib/buildlink3.mk"
+.endif
 .if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 post-install:
 	install_name_tool -id ${QTDIR}/lib/libqscintilla2_qt6.15.2.1.dylib \
