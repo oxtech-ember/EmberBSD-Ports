@@ -13,6 +13,8 @@ LICENSE=	gnu-lgpl-v2.1
 USE_CXX_FEATURES=	c++17
 USE_LANGUAGES=		c c++
 
+.include "../../mk/bsd.prefs.mk"
+
 # ccache can pass buildlink headers relative to the CMake build directory.
 CXXFLAGS+=	-fmacro-prefix-map=../../.buildlink=${PREFIX}
 CXXFLAGS+=	-fmacro-prefix-map=${BUILDLINK_DIR}=${PREFIX}
@@ -21,7 +23,6 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_PREFIX=${PREFIX}
 CMAKE_CONFIGURE_ARGS+=	-DSMESH_BUILD_NETGENPLUGIN:BOOL=OFF
 
-.include "../../mk/bsd.prefs.mk"
 .if !empty(EMBERBSD_SDK_SOURCE)
 .include "../../mk/configure/ember-cmake-generator.mk"
 .endif
