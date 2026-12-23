@@ -1,6 +1,7 @@
 # $NetBSD: Makefile,v 1.9 2026/07/07 07:02:32 prlw1 Exp $
 
 DISTNAME=	asio-1.40.0
+PKGREVISION=	1
 CATEGORIES=	devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=chriskohlhoff/}
 GITHUB_PROJECT=	asio
@@ -18,6 +19,9 @@ NO_CONFIGURE=	yes
 NO_BUILD=	yes
 
 INSTALLATION_DIRS=	include
+
+post-patch:
+	${RM} -f ${WRKSRC:Q}/include/asio/detail/impl/posix_event.ipp.orig
 
 do-install:
 	cd ${WRKSRC} && \

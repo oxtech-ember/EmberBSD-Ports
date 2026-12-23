@@ -2,6 +2,7 @@
 
 DISTNAME=	OBS-Studio-33.0.3-Sources
 PKGNAME=	${DISTNAME:S/-Sources//:tl}
+PKGREVISION=	1
 CATEGORIES=	multimedia
 MASTER_SITES=	${MASTER_SITE_GITHUB:=obsproject/}
 GITHUB_PROJECT=	obs-studio

@@ -6,6 +6,8 @@ BUILDLINK_TREE+=	asio
 ASIO_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.asio+=	asio>=1.40.0
+# Inline condition variables must use the public libpthread ABI.
+BUILDLINK_ABI_DEPENDS.asio+=	asio>=1.40.0nb1
 BUILDLINK_PKGSRCDIR.asio?=	../../devel/asio
 BUILDLINK_DEPMETHOD.asio?=	build
 
