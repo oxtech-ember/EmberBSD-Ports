@@ -54,7 +54,7 @@ Qt 6 integration adapted from upstream OpenSCAD PR #4929, merged commit
    add_definitions(-DEIGEN_DONT_ALIGN)
 
    find_package(Boost 1.36 REQUIRED COMPONENTS ${BOOST_DIRECTLY_REQUIRED_LIBRARIES})
-@@ -293,43 +283,32 @@
+@@ -293,59 +283,37 @@
    set(CMAKE_AUTOMOC ON)
    set(CMAKE_AUTOUIC ON)
    set(CMAKE_AUTORCC ON)
@@ -105,23 +105,44 @@ Qt 6 integration adapted from upstream OpenSCAD PR #4929, merged commit
 -    message(STATUS "Gamepad input driver disabled as the Qt5Gamepad module could not be found.")
 -  endif()
 -
+-endif()
+-
+-
+-# Setup ccache (if available) to speed up recompiles. It's especially useful
+-# when switching back and forth between branches where large numbers of files
+-# would otherwise need to be re-compiled each time.
+-find_program(CCACHE_PATH ccache)
+-if (CCACHE_PATH)
+-  set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE ${CCACHE_PATH})
+-  set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK ${CCACHE_PATH})
+-endif()
+-
+-#
+-# Version
+-#
+-string(TIMESTAMP VERSION "%Y.%m.%d")
 +    message(STATUS "DBus input driver disabled as the Qt6DBus module could not be found.")
 +  endif()
 +
 +  message(STATUS "Gamepad input driver disabled because Qt6Gamepad support is not available in this upstream version.")
++endif()
++
++
++# The Ports recipe supplies the release version and compiler launcher.
++set(VERSION "${OPENSCAD_RELEASE_VERSION}")
+ string(REPLACE "-" ";" SPLITVERSION ${VERSION})
+ list(GET SPLITVERSION 0 OPENSCAD_SHORTVERSION)
+ string(REGEX MATCHALL "^[0-9]+|[0-9]+|[0-9]+$" VERSIONLIST "${OPENSCAD_SHORTVERSION}")
+@@ -570,7 +538,7 @@
  endif()
 
-
-@@ -570,7 +549,7 @@
- endif()
-
-
+ 
 -if(UNIX AND (NOT APPLE) AND (NOT HEADLESS))
 +if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT HEADLESS)
    set(PLATFORM_INPUT_DRIVER_SOURCES src/input/JoystickInputDriver.cc)
    add_definitions(-DENABLE_JOYSTICK)
  endif()
-@@ -687,16 +666,54 @@
+@@ -687,16 +655,54 @@
  endif()
 
  if(ENABLE_SPNAV)

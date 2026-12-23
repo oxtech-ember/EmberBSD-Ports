@@ -3,7 +3,7 @@ $NetBSD$
 BLAKE2s (openscad-openscad-2021.01.tar.gz) = dc3d5a762d8b334fcdefc41d3c15a3b01023ce93ed4b2bae2f9d13c5100c7918
 SHA512 (openscad-openscad-2021.01.tar.gz) = 2dac2d9c2fdbb720bc2e56f66849a75abe10ee646f918c53dadf33d57a30f3c605a536483bd97410d715309064ac99330ce15657440e4d66b426635dfab6a32b
 Size (openscad-openscad-2021.01.tar.gz) = 15656800 bytes
-SHA1 (patch-CMakeLists.txt) = 61fa4c85f4d654db682f5b5490449a66d9cd04f1
+SHA1 (patch-CMakeLists.txt) = d134742324917284a233699bd3a4814ee4a05e82
 SHA1 (patch-cmake_Modules_FindLib3MF.cmake) = d9051fe5ffb60f3a3ce346e3550075d8f6ee3dda
 SHA1 (patch-cmake_Modules_FindQt6QScintilla.cmake) = c5bf0cf329c29dcb474a27fedb9a2410bd88cc5f
 SHA1 (patch-src_FileModule.cc) = 440eed0ef76006045d1b71d0ffd08e182660279e
