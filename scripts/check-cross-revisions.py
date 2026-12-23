@@ -37,7 +37,7 @@ files and tests/ are not package changes.
 
 One bump needs no recipe change: a rebuild on an older base system. Its line
 must end with the exact marker "# base: EmberBSD N.N", for example
-    PKGREVISION=	2 # base: EmberBSD 11.1
+    PKGREVISION=	2 # base: EmberBSD 11.2
 The marker covers only a revision that the same line raises or adds.
 """
 import argparse

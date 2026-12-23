@@ -9,9 +9,8 @@ Use this procedure for a package that has no cross recipe. NVK in
 
 ## Build root
 
-Use the base system of the oldest supported release, EmberBSD 11.1. The headers
-of a newer base can add symbols that the oldest release does not have. For
-example, `pthread.h` can rename `pthread_condattr_*`.
+Build native packages on EmberBSD 11.2. Use the 11.2 headers and libraries
+to keep the imported symbols consistent with the installed system.
 
 Install these channel packages into `/usr/pkg`:
 
@@ -49,10 +48,10 @@ PKG_OBJDUMP=		/usr/pkg/bin/llvm-objdump
 PKG_READELF=		/usr/pkg/bin/llvm-readelf
 TOOLS_PLATFORM.readelf=	/usr/pkg/bin/llvm-readelf
 TOOLS_PATH.readelf=	/usr/pkg/bin/llvm-readelf
-# Label the packages with the oldest supported base.  uname shows the kernel
+# Label the packages with the supported base.  uname shows the kernel
 # of the build host.
-NATIVE_OS_VERSION=	11.1
-OS_VERSION=		11.1
+NATIVE_OS_VERSION=	11.2
+OS_VERSION=		11.2
 ```
 
 Set `CURL_CA_BUNDLE` to the CA file of `mozilla-rootcerts`. Do not set
@@ -60,23 +59,11 @@ Set `CURL_CA_BUNDLE` to the CA file of `mozilla-rootcerts`. Do not set
 
 ## Base libelf
 
-`graphics/MesaLib` checks the libelf of the base system. It compares the base
-with the recipe that built that library. The file
-`/usr/share/emberbsd/ports/elftoolchain.distinfo` identifies the recipe.
-
-An older base has an older recipe. Get the recipe from the Ports revision of
-that base and select it in `MAKECONF`. For EmberBSD 11.1:
-
-```sh
-mkdir /absolute/libelf-111 && cd /absolute/ports
-git fetch origin 2d5e67532cd4cbf8a0e6a868377542525e76b494
-git archive FETCH_HEAD pkgsrc/devel/elftoolchain \
-    pkgsrc/lang/llvm/files/sdk_source.py | tar -xf - -C /absolute/libelf-111
-```
-
-```make
-EMBERBSD_MESA_BASE_LIBELF_RECIPE= /absolute/libelf-111/pkgsrc/devel/elftoolchain
-```
+Use the `devel/elftoolchain` recipe from the shared Ports tree.
+`graphics/MesaLib` checks it against the base library and
+`/usr/share/emberbsd/ports/elftoolchain.distinfo`. If the inputs differ,
+set `EMBERBSD_MESA_BASE_LIBELF_RECIPE` in `MAKECONF` to the recipe directory
+from the Ports revision that built the installed 11.2 base.
 
 ## Build
 
@@ -92,5 +79,4 @@ make package MAKECONF=/absolute/mk.conf
 
 pkgsrc builds the other missing build tools from the same tree.
 
-Before publication, check that each import of the new package is in the oldest
-supported base or in a dependency.
+Before publication, check that each import of the new package is in EmberBSD 11.2 or in a dependency.

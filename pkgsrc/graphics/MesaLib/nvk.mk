@@ -10,8 +10,8 @@
 # profiles/common-build-tools/patches/native-base-floor-libraries.patch.
 PLIST.nvk=	yes
 
-# Build the package on the oldest supported base.  The pthread.h of a newer
-# base renames pthread_condattr_*, and then no GL library loads on EmberBSD 11.1.
+# Build the package on the supported EmberBSD 11.2 base.  Headers from a
+# newer base can expose APIs that are unavailable on 11.2.
 #
 # The channel builds the native amd64 package like its cross-built ones: with
 # pkgsrc expat and the C++ runtime of the pkgsrc LLVM packages.
