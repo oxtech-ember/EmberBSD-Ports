@@ -50,6 +50,7 @@ CRLF_FILES=		src/App/ApplicationPy.cpp \
 	src/Gui/MergeDocuments.h \
 	src/Gui/SoFCDB.cpp \
 	src/Gui/Thumbnail.cpp \
+	src/Gui/ViewProvider.cpp \
 	src/Mod/Mesh/App/Core/MeshIO.cpp \
 	src/Mod/Mesh/Gui/ViewProvider.cpp \
 	src/Mod/PartDesign/Gui/ViewProviderHole.cpp \

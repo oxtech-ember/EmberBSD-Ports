@@ -7,6 +7,7 @@ SHA1 (patch-cMake_FindLARK.cmake) = fc51794b371920a55831efa46ccbc399bd19288f
 SHA1 (patch-cMake_FindPySide6.cmake) = 72ec9ab2408eed3f3aef592e0ef34ce3dc15fdd2
 SHA1 (patch-cMake_FreeCAD_Helpers_SetupSalomeSMESH.cmake) = 44ac0689e1815e26f233e3c0155bc07829e519fe
 SHA1 (patch-freecad-archive-stream) = c6d1695d094ffcf131fe9cb27dbdeea368d45f60
+SHA1 (patch-src_Gui_Utilities_includes) = 989b6f6a43f9ac7be4e0f312dfaee5293a32bc5e
 SHA1 (patch-src_Mod_Assembly_CMakeLists.txt) = d31750c5033181a8a37469c78434796bd94d554e
 SHA1 (patch-src_Mod_Robot_external_KDL.cmake) = 86acd8db1a3f20ae735cb36b63998707d1981096
 SHA1 (patch-src_Mod_Robot_external_KDL_cache) = f806b10f5dbfa214e1cf43df9a2209bebe76c3a7

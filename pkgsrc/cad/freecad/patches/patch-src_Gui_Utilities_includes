@@ -1,0 +1,68 @@
+$NetBSD$
+
+Select the FreeCAD GUI header explicitly. SMESH installs utilities.h.
+Both names match on case-insensitive build volumes.
+
+--- src/Gui/Inventor/Draggers/SoTransformDragger.cpp.orig
++++ src/Gui/Inventor/Draggers/SoTransformDragger.cpp
+@@ -56,5 +56,5 @@
+ #include "SoPlanarDragger.h"
+ #include "SoRotationDragger.h"
+-#include "Utilities.h"
++#include <Gui/Utilities.h>
+
+ #include <Gui/SoLabelNodes.h>
+--- src/Gui/Inventor/SoFCPlacementIndicatorKit.cpp.orig
++++ src/Gui/Inventor/SoFCPlacementIndicatorKit.cpp
+@@ -45,5 +45,5 @@
+
+ #include <Gui/SoLabelNodes.h>
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+ #include <ViewParams.h>
+ #include <ViewProvider.h>
+--- src/Gui/PreferencePages/DlgSettingsLightSources.cpp.orig
++++ src/Gui/PreferencePages/DlgSettingsLightSources.cpp
+@@ -34,5 +34,5 @@
+ #include "ui_DlgSettingsLightSources.h"
+
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+ #include <Base/Builder3D.h>
+ #include <Base/Tools.h>
+--- src/Gui/StyleParameters/Parser.cpp.orig
++++ src/Gui/StyleParameters/Parser.cpp
+@@ -29,5 +29,5 @@
+ #include "ParameterManager.h"
+
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+ #include <Base/OkLch.h>
+ #include <Base/Tools.h>
+--- src/Gui/TaskTransform.cpp.orig
++++ src/Gui/TaskTransform.cpp
+@@ -26,5 +26,5 @@
+
+ #include <View3DInventorViewer.h>
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+
+ #include <App/Document.h>
+--- src/Gui/ViewProvider.cpp.orig
++++ src/Gui/ViewProvider.cpp
+@@ -63,5 +63,5 @@
+ #include "ViewProviderPy.h"
+
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+
+ 
+--- src/Gui/ViewProviderPlane.cpp.orig
++++ src/Gui/ViewProviderPlane.cpp
+@@ -41,5 +41,5 @@
+ #include "ViewProviderCoordinateSystem.h"
+
+-#include <Utilities.h>
++#include <Gui/Utilities.h>
+ #include <Base/Tools.h>
+ #include <Inventor/SoPickedPoint.h>
