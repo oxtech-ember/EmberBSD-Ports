@@ -89,6 +89,15 @@ AUDIO_BACKENDS+=	jack
 .endif
 
 .if !empty(PKG_OPTIONS:Mwebrtc)
+.if ${OPSYS} == "NetBSD"
+# Use the target capture headers. The PipeWire API is loaded at runtime.
+BUILDLINK_API_DEPENDS.pipewire+=	pipewire>=1.6.12nb1
+.include "../../multimedia/pipewire/buildlink3.mk"
+.include "../../x11/libdrm/buildlink3.mk"
+CONFIGURE_ARGS+=	--with-system-pipewire
+CONFIGURE_ARGS+=	--with-system-gbm
+CONFIGURE_ARGS+=	--with-system-libdrm
+.endif
 .include "../../x11/libXcomposite/buildlink3.mk"
 .include "../../x11/libXcursor/buildlink3.mk"
 .include "../../x11/libXdamage/buildlink3.mk"
