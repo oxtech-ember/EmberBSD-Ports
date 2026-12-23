@@ -22,3 +22,4 @@ SHA1 (patch-mDNSShared_dnssd__ipc.h) = ebeabc5a579ad72a48b95ca548fa54799626b88d
 SHA1 (patch-mDNSPosix_zroute_refresh) = 7eda971ad53d3c7e18da3274d4308a7b0689b18e
 SHA1 (patch-mDNSCore_packet_logging) = 41763f8713f2cf01f456be131fa6661e53cf477d
 SHA1 (patch-mDNSShared_mDNSResponder.8) = cfe30398db4a8be3dac63316a3358ed404de043f
+SHA1 (patch-mDNSPosix_zsocket_reuseport) = 9b4fcae5b431b234aa09e090e2289dcd82b43c45

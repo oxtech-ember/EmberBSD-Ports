@@ -1,0 +1,22 @@
+$NetBSD$
+
+Use SO_REUSEPORT for the shared multicast port on NetBSD.
+mdnsd opens one wildcard socket for each interface and address family. NetBSD
+rejects the second bind when the sockets set only SO_REUSEADDR. The daemon then
+advertised the host name on the first interface only.
+Origin: EmberBSD (AI-assisted).
+
+--- mDNSPosix/mDNSPosix.c.orig
++++ mDNSPosix/mDNSPosix.c
+@@ -1187,7 +1187,10 @@
+         // to bind to the socket. Our suggestion was to switch the order in which
+         // SO_REUSEPORT and SO_REUSEADDR was tested so that SO_REUSEADDR stays on
+         // top and SO_REUSEPORT to be used only if SO_REUSEADDR doesn't exist.
+-        #if defined(SO_REUSEADDR) && !defined(__MAC_OS_X_VERSION_MIN_REQUIRED)
++        #if defined(__NetBSD__) && defined(SO_REUSEPORT)
++        // Several wildcard sockets can share a port only with SO_REUSEPORT.
++        err = setsockopt(*sktPtr, SOL_SOCKET, SO_REUSEPORT, &kOn, sizeof(kOn));
++        #elif defined(SO_REUSEADDR) && !defined(__MAC_OS_X_VERSION_MIN_REQUIRED)
+         err = setsockopt(*sktPtr, SOL_SOCKET, SO_REUSEADDR, &kOn, sizeof(kOn));
+         #elif defined(SO_REUSEPORT)
+         err = setsockopt(*sktPtr, SOL_SOCKET, SO_REUSEPORT, &kOn, sizeof(kOn));

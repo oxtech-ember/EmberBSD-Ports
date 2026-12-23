@@ -69,7 +69,7 @@ CWRAPPERS_PREPEND.cxx+=	${_RELRO_LDFLAGS}
 .include "../../mk/bsd.prefs.mk"
 
 .if ${OPSYS} == "NetBSD"
-PKGREVISION=	11
+PKGREVISION=	12
 .endif
 # Use the target VARBASE for both the daemon and its clients.
 CFLAGS+=		-DPID_FILE=\"${VARBASE}/run/mdnsd/mdnsd.pid\"

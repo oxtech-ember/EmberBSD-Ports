@@ -24,6 +24,10 @@ work directory:
     --work /absolute/new-test-output
 ```
 
+The runner also compiles the actual `SetupSocket` function. Its fixture applies
+the NetBSD rule for wildcard binds and opens IPv4 and IPv6 multicast sockets for
+two interfaces. The test fails if the sockets do not set `SO_REUSEPORT`.
+
 `t-addr-tailq.c` remains the standalone ABI-layout regression for the shared
 queue adapter.
 

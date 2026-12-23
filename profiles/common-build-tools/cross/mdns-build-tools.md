@@ -53,6 +53,11 @@ addresses, masks and address flags still match. The daemon checks the live
 interface list. Link events, removed addresses and uncertain state trigger
 a refresh. DNS configuration reloads use the same core lock as startup.
 
+The daemon opens one wildcard socket on UDP port 5353 for each interface and
+address family. NetBSD permits this only when each socket sets `SO_REUSEPORT`.
+Upstream selects `SO_REUSEADDR`, so only the first interface received a socket.
+The NetBSD branch selects `SO_REUSEPORT`. Other platforms keep the upstream choice.
+
 Routine packet and query details are off by default on NetBSD.
 Use `SIGUSR1` for a state summary and `SIGUSR2` to toggle detailed logging.
 Warnings and errors stay visible. The OS and package use the same source.

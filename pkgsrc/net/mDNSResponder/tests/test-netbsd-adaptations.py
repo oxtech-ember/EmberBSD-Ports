@@ -507,6 +507,98 @@ static void RunQueuedEventLoop(void)
                 flags=(('-fsanitize=address,undefined', '-fno-omit-frame-pointer')
                        if args.sanitize else ()))
 
+    reuse_fixture = r'''#include <assert.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#undef __MAC_OS_X_VERSION_MIN_REQUIRED
+#undef TARGET_OS_MAC
+#define TARGET_OS_MAC 0
+#undef IPV6_HOPLIMIT
+#undef IP_RECVTTL
+#ifndef __NetBSD__
+#define __NetBSD__ 1
+#endif
+#ifndef NOT_HAVE_SA_LEN
+#define NOT_HAVE_SA_LEN 1
+#endif
+#define HAVE_IPV6 1
+#define mDNSlocal static
+#define verbosedebugf(...) ((void)0)
+#define mDNSPlatformMemZero(p, n) memset((p), 0, (n))
+typedef int mDNSBool;
+typedef struct { uint16_t NotAnInteger; } mDNSIPPort;
+typedef struct { union { struct { uint32_t NotAnInteger; } v4; struct in6_addr v6; } ip; } mDNSAddr;
+static const mDNSAddr AllDNSLinkGroup_v4, AllDNSLinkGroup_v6;
+static const int kOn = 1, kIntTwoFiveFive = 255;
+static const unsigned char kByteTwoFiveFive = 255;
+static struct { int family, reuseport, bound; } fds[8];
+static int fd_count, joins;
+static int SetupIPv4Socket(int fd) { (void)fd; return 0; }
+static int SetupIPv6Socket(int fd) { (void)fd; return 0; }
+static int fixture_socket(int domain, int type, int protocol)
+{ (void)protocol; assert(type == SOCK_DGRAM && fd_count < 8); fds[fd_count].family = domain; return fd_count++; }
+static int fixture_setsockopt(int fd, int level, int option, const void *value, socklen_t len)
+{
+    (void)value; (void)len;
+    if (level == SOL_SOCKET && option == SO_REUSEPORT) fds[fd].reuseport = 1;
+    if ((level == IPPROTO_IP && option == IP_ADD_MEMBERSHIP) ||
+        (level == IPPROTO_IPV6 && option == IPV6_JOIN_GROUP)) joins++;
+    return 0;
+}
+/* NetBSD wildcard rule: every socket on the port must set SO_REUSEPORT. */
+static int fixture_bind(int fd, const struct sockaddr *addr, socklen_t len)
+{
+    (void)addr; (void)len;
+    for (int i = 0; i < fd_count; i++)
+        if (i != fd && fds[i].bound && fds[i].family == fds[fd].family &&
+            !(fds[i].reuseport && fds[fd].reuseport)) { errno = EADDRINUSE; return -1; }
+    fds[fd].bound = 1;
+    return 0;
+}
+static int fixture_fcntl(int fd, int command, int flags) { (void)fd; (void)command; (void)flags; return 0; }
+static int fixture_close(int fd) { fds[fd].bound = 0; return 0; }
+static void fixture_perror(const char *text) { (void)text; }
+#define socket fixture_socket
+#define setsockopt fixture_setsockopt
+#define bind fixture_bind
+#define fcntl fixture_fcntl
+#define close fixture_close
+#define perror fixture_perror
+'''
+    reuse_main = r'''int main(void)
+{
+    struct sockaddr_in v4[2];
+    struct sockaddr_in6 v6[2];
+    mDNSIPPort port;
+    port.NotAnInteger = htons(5353);
+    memset(v4, 0, sizeof(v4));
+    memset(v6, 0, sizeof(v6));
+    /* A wired and a wireless interface, each with IPv4 and IPv6. */
+    for (int i = 0; i < 2; i++) {
+        int s4 = -1, s6 = -1, err;
+        v4[i].sin_family = AF_INET;
+        v4[i].sin_addr.s_addr = htonl(0xc0000201U + (uint32_t)i);
+        v6[i].sin6_family = AF_INET6;
+        err = SetupSocket((struct sockaddr *)&v4[i], port, i + 1, &s4);
+        assert(err == 0 && s4 != -1);
+        err = SetupSocket((struct sockaddr *)&v6[i], port, i + 1, &s6);
+        assert(err == 0 && s6 != -1);
+    }
+    assert(joins == 4);
+    return 0;
+}
+'''
+    compile_run(args.cc, work, 'multicast-socket-per-interface', reuse_fixture +
+                function(net, 'mDNSlocal int SetupSocket(struct sockaddr *intfAddr') + reuse_main)
+
     netlink_open = function(net, 'mDNSlocal mStatus OpenIfNotifySocket(int *pFD)')
     netlink_fixture = r'''#include <assert.h>
 #include <errno.h>
