@@ -1,0 +1,159 @@
+$NetBSD$
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -74,63 +74,12 @@
+ 
+ 
+ # --------------------------------------------------------------------------- #
+-# NETGEN
+-# --------------------------------------------------------------------------- #
+-# One library, nglib4smesh, with the parts of Netgen that NETGENPlugin uses:
+-# everything but the Python bindings, the Tcl packages and the visualization.
+-set(NETGEN ${SRC}/Netgen)
+-
+-set(netgen_sources ${NETGEN}/nglib/nglib.cpp ${NETGEN}/libsrc/visualization/visual_dummy.cpp)
+-foreach(directory core csg general geom2d gprim interface linalg meshing occ stlgeom)
+-    file(GLOB sources ${NETGEN}/libsrc/${directory}/*.cpp ${NETGEN}/libsrc/${directory}/*.cxx)
+-    list(APPEND netgen_sources ${sources})
+-endforeach()
+-list(FILTER netgen_sources EXCLUDE REGEX "/(python_[a-z0-9_]+|[a-z0-9]+pkg|vs[a-z0-9]+)\\.cpp$")
+-# Rule files that other sources include.
+-list(FILTER netgen_sources EXCLUDE REGEX "/(prism2rls_2|smoothing2\\.5)\\.cpp$")
+-
+-add_library(nglib4smesh ${netgen_sources})
+-target_link_libraries(nglib4smesh PUBLIC
+-    TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKBool
+-    TKShHealing TKOffset TKFillet TKMesh TKMeshVS TKXSBase TKDESTEP TKDEIGES TKDESTL TKLCAF TKXCAF
+-    ZLIB::ZLIB)
+-target_include_directories(nglib4smesh PUBLIC
+-    $<BUILD_INTERFACE:${NETGEN}/libsrc>
+-    $<BUILD_INTERFACE:${NETGEN}/libsrc/general>
+-    $<BUILD_INTERFACE:${NETGEN}/libsrc/include>
+-    $<BUILD_INTERFACE:${NETGEN}/nglib>
+-    $<INSTALL_INTERFACE:${INSTALL_INCLUDEDIR}/netgen>
+-    $<INSTALL_INTERFACE:${INSTALL_INCLUDEDIR}/netgen/general>
+-    $<INSTALL_INTERFACE:${INSTALL_INCLUDEDIR}/netgen/include>)
+-target_compile_definitions(nglib4smesh PRIVATE OCCGEOMETRY)
+-# The Netgen headers need C++17, also in the programs that include them.
+-target_compile_features(nglib4smesh PUBLIC cxx_std_17)
+-
+-if(WIN32)
+-    target_compile_definitions(nglib4smesh
+-        PRIVATE NGLIB_EXPORTS NGCORE_EXPORTS NGINTERFACE_EXPORTS _WIN32_WINNT=0x0501
+-        # Read by the Netgen headers
+-        PUBLIC MSVC_EXPRESS _CRT_SECURE_NO_WARNINGS)
+-    target_compile_options(nglib4smesh PRIVATE /wd4068)
+-    target_link_options(nglib4smesh PRIVATE /ignore:4273 /ignore:4217 /ignore:4049)
+-else()
+-    target_compile_options(nglib4smesh PRIVATE -fvisibility=hidden)
+-endif()
+-
+-if(APPLE)
+-    target_link_options(nglib4smesh PRIVATE -undefined dynamic_lookup)
+-endif()
+-
+-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+-    target_compile_options(nglib4smesh PUBLIC -fsized-deallocation -faligned-allocation)
+-endif()
+-
+-# The Netgen headers include each other by relative paths, so they are
+-# installed with their directories. NETGENPlugin_Mesher.hxx needs them.
+-install(DIRECTORY ${NETGEN}/libsrc/ DESTINATION ${INSTALL_INCLUDEDIR}/netgen
+-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+-install(FILES ${NETGEN}/nglib/nglib.h DESTINATION ${INSTALL_INCLUDEDIR}/netgen)
+-
++# Optional Netgen plugin
++# --------------------------------------------------------------------------- #
++option(SMESH_BUILD_NETGENPLUGIN "Build the Netgen meshing plugin" OFF)
++if(SMESH_BUILD_NETGENPLUGIN)
++    find_package(Netgen CONFIG REQUIRED)
++endif()
+ 
+ # --------------------------------------------------------------------------- #
+ # SMESH
+@@ -194,8 +143,10 @@
+ #   *_SA, *_Remote,          meshing in separate processes and on remote
+ #   Runner_main, DriverParam machines, which needs MED, Qt and a SALOME
+ #                            installation
+-smesh_add_directory(NETGENPlugin/src/NETGENPlugin
+-    EXCLUDE ".*_i|.*_SA|.*_Remote|NETGENPlugin_Runner_main|NETGENPlugin_DriverParam")
++if(SMESH_BUILD_NETGENPLUGIN)
++    smesh_add_directory(NETGENPlugin/src/NETGENPlugin
++        EXCLUDE ".*_i|.*_SA|.*_Remote|NETGENPlugin_Runner_main|NETGENPlugin_DriverParam")
++endif()
+ 
+ # smIdType.hxx records whether mesh IDs are 32-bit or 64-bit, so that programs
+ # using the installed headers get the same type as the library.
+@@ -213,7 +164,6 @@
+ 
+ target_link_libraries(SMESH
+     PUBLIC
+-        nglib4smesh
+         TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing
+         TKOffset TKMesh TKExpress TKCDF TKV3d TKMeshVS TKDESTL
+         VTK::CommonCore VTK::CommonDataModel VTK::FiltersVerdict
+@@ -225,11 +175,11 @@
+ # The installed headers need C++17, so programs that link the library get it.
+ target_compile_features(SMESH PUBLIC cxx_std_17)
+ 
+-target_compile_definitions(SMESH
+-    # Selects the Netgen 6 code paths of NETGENPlugin
+-    PUBLIC NETGEN_V6
+-    # Enables the multithreaded code of the body-fitting mesher and of filters
+-    PRIVATE WITH_TBB)
++target_compile_definitions(SMESH PRIVATE WITH_TBB)
++if(SMESH_BUILD_NETGENPLUGIN)
++    target_link_libraries(SMESH PUBLIC nglib)
++    target_compile_definitions(SMESH PUBLIC NETGEN_V6)
++endif()
+ 
+ if(WIN32)
+     # Each SALOME library has its own definition that makes its headers export
+@@ -239,7 +189,10 @@
+         SMDS_EXPORTS SMESHUtils_EXPORTS SMESHDS_EXPORTS
+         MESHDRIVER_EXPORTS MESHDRIVERDAT_EXPORTS MESHDriverGMF_EXPORTS MESHDRIVERSTL_EXPORTS
+         MESHDRIVERUNV_EXPORTS
+-        SMESHCONTROLS_EXPORTS SMESHimpl_EXPORTS STDMESHERS_EXPORTS NETGENPLUGIN_EXPORTS)
++        SMESHCONTROLS_EXPORTS SMESHimpl_EXPORTS STDMESHERS_EXPORTS)
++    if(SMESH_BUILD_NETGENPLUGIN)
++        target_compile_definitions(SMESH PRIVATE NETGENPLUGIN_EXPORTS)
++    endif()
+ endif()
+ 
+ if(UNIX AND NOT APPLE)
+@@ -263,11 +216,11 @@
+ # --------------------------------------------------------------------------- #
+ # The library files carry the SALOME version. A program is bound to the major
+ # and minor numbers, which is also what SMESHConfigVersion.cmake accepts.
+-set_target_properties(SMESH nglib4smesh PROPERTIES
++set_target_properties(SMESH PROPERTIES
+   VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}
+   SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
+ 
+-install(TARGETS SMESH nglib4smesh EXPORT SMESH-targets
++install(TARGETS SMESH EXPORT SMESH-targets
+   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+--- cmake/SMESHConfig.cmake.in.orig
++++ cmake/SMESHConfig.cmake.in
+@@ -1,7 +1,6 @@
+ # Config file for the SMESH package. It defines the imported targets
+ #
+-#   SMESH::SMESH        the mesh framework, the standard meshers and NETGENPlugin
+-#   SMESH::nglib4smesh  Netgen, which SMESH::SMESH links
++#   SMESH::SMESH        the mesh framework and standard meshers
+ #
+ # and the following variables:
+ #
+@@ -25,6 +24,9 @@
+ # CMakeLists.txt.
+ include(CMakeFindDependencyMacro)
+ find_dependency(OpenCASCADE)
++if(@SMESH_BUILD_NETGENPLUGIN@)
++    find_dependency(Netgen CONFIG)
++endif()
+ find_dependency(VTK COMPONENTS CommonCore CommonDataModel FiltersVerdict)
+ find_dependency(Boost CONFIG COMPONENTS filesystem thread serialization regex)
+ find_dependency(Threads)

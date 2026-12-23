@@ -1,0 +1,3 @@
+Standalone build of the SALOME mesh framework. It provides mesh data
+structures, standard meshers, and file format drivers.
+The build uses external OpenCASCADE, VTK, Boost, TBB, and zlib packages.
