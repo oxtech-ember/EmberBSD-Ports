@@ -1,0 +1,181 @@
+$NetBSD$
+
+Qt 6 integration adapted from upstream OpenSCAD PR #4929, merged commit
+ dc0b6fa3ff307038409c2d8ba0bb64351ef4ddd9. The C++17 requirement follows
+ Debian's OpenSCAD 2021.01-7 fix for CGAL 6 (Debian bug #1074117). Preserve
+ the pkgsrc CMAKE_PREFIX_PATH for system buildlink packages.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -14,7 +14,7 @@
+ if(APPLE)
+   set(CMAKE_OSX_DEPLOYMENT_TARGET 10.9)
+ endif()
+-cmake_minimum_required(VERSION 3.3)
++cmake_minimum_required(VERSION 3.16)
+
+ if(POLICY CMP0071)
+   cmake_policy(SET CMP0071 OLD)
+@@ -68,7 +68,7 @@
+
+ add_compile_options("$<$<CONFIG:DEBUG>:-DDEBUG>")
+
+-set(CMAKE_CXX_STANDARD 14)
++set(CMAKE_CXX_STANDARD 17)
+ add_definitions(-D_REENTRANT -DUNICODE -D_UNICODE)
+ # Stack size 8MB; github issue 116
+ add_definitions(-DSTACKSIZE=8388608)
+@@ -182,22 +182,12 @@
+
+ else()
+   set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/Modules/")
+-  set(CMAKE_PREFIX_PATH "$ENV{OPENSCAD_LIBRARIES}")
+-
+-  find_package(Eigen3 QUIET)
+-  if (NOT Eigen3_FOUND)
+-    # Ubuntu Trusty Eigen package installs FindEigen3.cmake but assumes cmake-2.8, not cmake3
+-    # See https://packages.ubuntu.com/trusty/all/libeigen3-dev/filelist
+-    list(APPEND CMAKE_MODULE_PATH "/usr/share/cmake-2.8/Modules")
+-    find_package(Eigen3 REQUIRED QUIET)
+-    list(REMOVE_ITEM CMAKE_MODULE_PATH "/usr/share/cmake-2.8/Modules")
+-  endif()
+-  if (EIGEN3_VERSION)
+-    message(STATUS "Eigen3: ${EIGEN3_VERSION}")
+-  else()
+-    message(STATUS "Eigen3: ${EIGEN3_VERSION_STRING}")
+-  endif()
+-  include_directories(${EIGEN3_INCLUDE_DIR})
++  if(DEFINED ENV{OPENSCAD_LIBRARIES} AND NOT "$ENV{OPENSCAD_LIBRARIES}" STREQUAL "")
++    list(APPEND CMAKE_PREFIX_PATH "$ENV{OPENSCAD_LIBRARIES}")
++  endif()
++
++  find_package(Eigen3 CONFIG REQUIRED)
++  list(APPEND COMMON_LIBRARIES Eigen3::Eigen)
+   add_definitions(-DEIGEN_DONT_ALIGN)
+
+   find_package(Boost 1.36 REQUIRED COMPONENTS ${BOOST_DIRECTLY_REQUIRED_LIBRARIES})
+@@ -293,43 +283,32 @@
+   set(CMAKE_AUTOMOC ON)
+   set(CMAKE_AUTOUIC ON)
+   set(CMAKE_AUTORCC ON)
+-  find_package(Qt5 COMPONENTS Core Widgets Multimedia OpenGL Concurrent Network REQUIRED QUIET)
+-  message(STATUS "Qt5: ${Qt5_VERSION}")
++  find_package(Qt6 COMPONENTS Core Core5Compat Widgets Multimedia OpenGL OpenGLWidgets Concurrent Network Svg REQUIRED QUIET)
++  message(STATUS "Qt6: ${Qt6_VERSION}")
++  add_compile_definitions(USE_QOPENGLWIDGET)
+   set(CMAKE_INCLUDE_CURRENT_DIR ON)
+
+-  if (Qt5_POSITION_INDEPENDENT_CODE)
++  if (Qt6_POSITION_INDEPENDENT_CODE)
+     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+   endif()
+
+-  if (("${Qt5_VERSION}" VERSION_EQUAL "5.4") OR ("${Qt5_VERSION}" VERSION_GREATER "5.4"))
+-    add_definitions(-DUSE_QOPENGLWIDGET)
+-  endif()
+-
+-  find_package(Qt5QScintilla 2.8.0 REQUIRED QUIET)
+-  message(STATUS "QScintilla: ${QT5QSCINTILLA_VERSION_STRING}")
++  find_package(Qt6QScintilla 2.8.0 REQUIRED QUIET)
++  message(STATUS "QScintilla: ${QT6QSCINTILLA_VERSION_STRING}")
+   add_definitions(-DUSE_SCINTILLA_EDITOR)
+   add_definitions(-DENABLE_MDI)
+
+-  find_package(Qt5DBus QUIET)
+-  if (Qt5DBus_FOUND)
++  find_package(Qt6DBus QUIET)
++  if (Qt6DBus_FOUND)
+     message(STATUS "DBus input driver enabled")
+     add_definitions(-DENABLE_DBUS)
+     set(INPUT_DRIVER_DBUS_SOURCES src/input/DBusInputDriver.cc)
+-    qt5_add_dbus_interface(INPUT_DRIVER_DBUS_SOURCES org.openscad.OpenSCAD.xml openscad_interface)
+-    qt5_add_dbus_adaptor(INPUT_DRIVER_DBUS_SOURCES org.openscad.OpenSCAD.xml input/DBusInputDriver.h DBusInputDriver openscad_adaptor)
++    qt6_add_dbus_interface(INPUT_DRIVER_DBUS_SOURCES org.openscad.OpenSCAD.xml openscad_interface)
++    qt6_add_dbus_adaptor(INPUT_DRIVER_DBUS_SOURCES org.openscad.OpenSCAD.xml input/DBusInputDriver.h DBusInputDriver openscad_adaptor)
+   else()
+-    message(STATUS "DBus input driver disabled as the QtDBus module could not be found.")
+-  endif()
+-
+-  find_package(Qt5Gamepad QUIET)
+-  if (Qt5Gamepad_FOUND)
+-    message(STATUS "Gamepad input driver enabled")
+-    set(GUI_SOURCES ${GUI_SOURCES} src/input/QGamepadInputDriver.cc)
+-    add_definitions(-DENABLE_QGAMEPAD)
+-  else()
+-    message(STATUS "Gamepad input driver disabled as the Qt5Gamepad module could not be found.")
+-  endif()
+-
++    message(STATUS "DBus input driver disabled as the Qt6DBus module could not be found.")
++  endif()
++
++  message(STATUS "Gamepad input driver disabled because Qt6Gamepad support is not available in this upstream version.")
+ endif()
+
+
+@@ -570,7 +549,7 @@
+ endif()
+
+
+-if(UNIX AND (NOT APPLE) AND (NOT HEADLESS))
++if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT HEADLESS)
+   set(PLATFORM_INPUT_DRIVER_SOURCES src/input/JoystickInputDriver.cc)
+   add_definitions(-DENABLE_JOYSTICK)
+ endif()
+@@ -687,16 +666,54 @@
+ endif()
+
+ if(ENABLE_SPNAV)
+-  target_link_libraries(OpenSCAD spnav)
++  target_link_libraries(OpenSCAD PRIVATE spnav)
+ endif()
+
+ target_link_libraries(OpenSCAD PRIVATE ${COMMON_LIBRARIES} ${PLATFORM_LIBS})
+ if(NOT HEADLESS)
+-  target_link_libraries(OpenSCAD PRIVATE Qt5::Core Qt5::Widgets Qt5::Multimedia Qt5::OpenGL Qt5::Concurrent Qt5::Network ${QT5QSCINTILLA_LIBRARY} ${Qt5DBus_LIBRARIES} ${Qt5Gamepad_LIBRARIES})
++  target_link_libraries(OpenSCAD PRIVATE
++    Qt6::Core Qt6::Core5Compat Qt6::Widgets Qt6::Multimedia Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Concurrent Qt6::Network Qt6::Svg
++    ${QT6QSCINTILLA_LIBRARY} ${Qt6DBus_LIBRARIES}
++  )
+ endif()
+
+ if(INFO)
+   include(info)
+ endif()
+
+-add_subdirectory(tests)
++option(BUILD_TESTING "Build the OpenSCAD test suite" OFF)
++if(BUILD_TESTING)
++  add_subdirectory(tests)
++endif()
++
++include(GNUInstallDirs)
++install(TARGETS OpenSCAD RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
++set(data_dir "${CMAKE_INSTALL_DATADIR}/openscad")
++install(DIRECTORY examples color-schemes templates DESTINATION "${data_dir}")
++install(FILES fonts/10-liberation.conf DESTINATION "${data_dir}/fonts")
++install(FILES icons/openscad.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
++install(FILES icons/openscad.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages")
++install(FILES openscad.appdata.xml.in DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo"
++  RENAME org.openscad.OpenSCAD.appdata.xml)
++install(FILES doc/openscad.1 DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
++foreach(size 48 64 128 256 512)
++  install(FILES "icons/openscad-${size}.png"
++    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps"
++    RENAME openscad.png)
++endforeach()
++
++find_program(MSGFMT_EXECUTABLE NAMES msgfmt NO_CMAKE_FIND_ROOT_PATH REQUIRED)
++file(STRINGS locale/LINGUAS languages REGEX "^[^#]")
++foreach(line IN LISTS languages)
++  separate_arguments(names UNIX_COMMAND "${line}")
++  foreach(name IN LISTS names)
++    set(po "${CMAKE_CURRENT_SOURCE_DIR}/locale/${name}.po")
++    set(mo "${CMAKE_CURRENT_BINARY_DIR}/${name}.mo")
++    add_custom_command(OUTPUT "${mo}"
++      COMMAND "${MSGFMT_EXECUTABLE}" -c -o "${mo}" "${po}" DEPENDS "${po}" VERBATIM)
++    list(APPEND catalogs "${mo}")
++    install(FILES "${mo}" DESTINATION "${data_dir}/locale/${name}/LC_MESSAGES"
++      RENAME openscad.mo)
++  endforeach()
++endforeach()
++add_custom_target(openscad-translations ALL DEPENDS ${catalogs})

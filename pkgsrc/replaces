@@ -76,6 +76,7 @@ archivers/py-brotli
 cad/ng-spice
 cad/ng-spice-shared
 cad/occt
+cad/openscad
 converters/fribidi
 databases/shared-mime-info
 devel/at-spi2-core

@@ -1,0 +1,3 @@
+OpenSCAD is a programmable solid 3D CAD modeller. It reads scripts that describe
+models and renders them with CGAL and OpenCSG. This package builds the stable
+2021.01 release with the Qt 6 frontend and system libraries.

@@ -1,0 +1,26 @@
+$NetBSD$
+
+BLAKE2s (openscad-openscad-2021.01.tar.gz) = dc3d5a762d8b334fcdefc41d3c15a3b01023ce93ed4b2bae2f9d13c5100c7918
+SHA512 (openscad-openscad-2021.01.tar.gz) = 2dac2d9c2fdbb720bc2e56f66849a75abe10ee646f918c53dadf33d57a30f3c605a536483bd97410d715309064ac99330ce15657440e4d66b426635dfab6a32b
+Size (openscad-openscad-2021.01.tar.gz) = 15656800 bytes
+SHA1 (patch-CMakeLists.txt) = 61fa4c85f4d654db682f5b5490449a66d9cd04f1
+SHA1 (patch-cmake_Modules_FindLib3MF.cmake) = d9051fe5ffb60f3a3ce346e3550075d8f6ee3dda
+SHA1 (patch-cmake_Modules_FindQt6QScintilla.cmake) = c5bf0cf329c29dcb474a27fedb9a2410bd88cc5f
+SHA1 (patch-src_FileModule.cc) = 440eed0ef76006045d1b71d0ffd08e182660279e
+SHA1 (patch-src_FontListTableView.cc) = 518b1d8a1323b5b0255056f54f613196f39d94dc
+SHA1 (patch-src_FreetypeRenderer.h) = cb452020a7292e75656d9ed55dffd61e7528ea32
+SHA1 (patch-src_Geometry.h) = 416515fbde68f9dce52a63b2d4e57c6d4750a3f3
+SHA1 (patch-src_MainWindow.h) = c9b41ffb96462f82105d661a1053685d7d744871
+SHA1 (patch-src_Preferences.cc) = 5560c65165b308912234f210c8c60a520ad13dde
+SHA1 (patch-src_ProgressWidget.h) = f8082bb61de43d4b57d61c0d4e6c493967fd6bd1
+SHA1 (patch-src_QGLView.cc) = 9e96ddc97a2395afe6b446b1f2ae94c656aa606a
+SHA1 (patch-src_cgalutils-polyhedron.cc) = c026119c33349f712a12787de9406621d9f9d14a
+SHA1 (patch-src_cgalutils-tess.cc) = 717cb92d7af62a21fb0910ad5921dde5767534bc
+SHA1 (patch-src_editor.cc) = 07c5b5c15d94ee605404debd91f184e247c3995f
+SHA1 (patch-src_mainwin.cc) = 56d4f0e7fa5df3ecc1d1825030a89c8d241be356
+SHA1 (patch-src_node.cc) = baf336a690a0cddbd94f5c9790871678f58fde98
+SHA1 (patch-src_openscad.cc) = a855b72f9364c3d2384d00425749cbabdbaf89d7
+SHA1 (patch-src_parameter_parametervirtualwidget.cpp) = b9bc544bddd1ae51d60015e92999a8310cbae4c7
+SHA1 (patch-src_scintillaeditor.cpp) = dabd9c8068d7e69ab7408d08657d11ae928e2dc2
+SHA1 (patch-src_tabmanager.cc) = 19c271f87ad9bc7405164e30f4fd7d8431223b79
+SHA1 (patch-tests_CMakeLists.txt) = 6fc8e25826aab1d724a9ec688ff3c28269d373fc

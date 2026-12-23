@@ -1,0 +1,14 @@
+$NetBSD$
+
+Use the same CMake minimum version as the main project.
+Origin: EmberBSD (AI-assisted).
+
+--- tests/CMakeLists.txt.orig
++++ tests/CMakeLists.txt
+@@ -3,5 +3,5 @@
+ #set(DEBUG_OSCD 1) # print debug info during cmake
+
+-cmake_minimum_required(VERSION 3.0)
++cmake_minimum_required(VERSION 3.16)
+ if(POLICY CMP0017)
+   # Explicitly use new include policy to avoid globally shadowing included modules
