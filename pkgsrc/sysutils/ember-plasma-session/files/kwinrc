@@ -1,0 +1,9 @@
+# Defaults for boards with a small GPU. The settings of a user win.
+
+# The blur repeats for each frame of a window above it, such as a notification.
+[Plugins]
+blurEnabled=false
+
+# KWin starts Fcitx, as Fcitx requires under Wayland.
+[Wayland]
+InputMethod=/usr/pkg/share/applications/fcitx5-wayland-launcher.desktop
