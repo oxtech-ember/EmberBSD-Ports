@@ -148,9 +148,13 @@ CONFIGURE_ARGS+=	--with-libclang-path=${TOOLBASE}/lib
 .if ${MACHINE_ARCH} == "x86_64" || ${MACHINE_ARCH} == "i386" || ${MACHINE_ARCH} == "aarch64"
 # For wasm-ld command
 TOOL_DEPENDS+=		lld-[0-9]*:../../devel/lld
+# Gecko passes configure flags to Cargo for target crates and generated code.
+RUSTFLAGS+=		--remap-path-prefix=${WRKDIR}=.
+CONFIGURE_ENV+=		RUSTFLAGS=${RUSTFLAGS:Q}
+
 # The native compiler builds the WASM modules for both native and cross builds.
 TOOL_DEPENDS+=		wasi-libc-[0-9]*:../../lang/wasi-libc
-TOOL_DEPENDS+=		wasi-libcxx>=23.1.8nb2:../../lang/wasi-libcxx
+TOOL_DEPENDS+=		wasi-libcxx>=23.1.8nb3:../../lang/wasi-libcxx
 TOOL_DEPENDS+=		wasi-compiler-rt-[0-9]*:../../lang/wasi-compiler-rt
 CONFIGURE_ARGS+=	--with-wasi-sysroot=${TOOLBASE}/wasi
 CONFIGURE_ENV+=		WASM_CC=${TOOLBASE}/bin/clang

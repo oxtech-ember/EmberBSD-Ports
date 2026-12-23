@@ -2,7 +2,7 @@
 .include "../../lang/llvm/version.mk"
 
 PKGNAME= wasi-libcxx-${LLVM_VERSION}
-PKGREVISION= 2
+PKGREVISION= 3
 CATEGORIES= lang devel
 HOMEPAGE= https://libcxx.llvm.org/
 COMMENT= C++ standard libraries for WebAssembly WASI preview1
@@ -78,7 +78,9 @@ _WASI_NOEH_ARGS+= -DLIBCXXABI_LIBDIR_SUFFIX=/${_WASI_TARGET}/noeh
 _WASI_NOEH_ARGS+= -DLIBCXX_INSTALL_LIBRARY_DIR=lib/${_WASI_TARGET}/noeh
 _WASI_NOEH_ARGS+= -DLIBCXXABI_INSTALL_LIBRARY_DIR=lib/${_WASI_TARGET}/noeh
 _WASI_NOEH_ARGS+= -DCMAKE_C_FLAGS:STRING=-fno-exceptions
-_WASI_NOEH_CXX_FLAGS= -fno-exceptions
+# LLVM uses __FILE__ in libc++abi diagnostics linked into WASM modules.
+_WASI_PATH_MAP= -ffile-prefix-map=${WRKDIR}=/usr/src/wasi
+_WASI_NOEH_CXX_FLAGS= -fno-exceptions ${_WASI_PATH_MAP}
 _WASI_NOEH_ARGS+= -DCMAKE_CXX_FLAGS:STRING=${_WASI_NOEH_CXX_FLAGS:Q}
 
 _WASI_EH_ARGS= ${_WASI_COMMON_ARGS}
@@ -99,7 +101,7 @@ _WASI_EH_ARGS+= -DLIBUNWIND_INSTALL_INCLUDE_DIR=include/wasm32-wasip1/eh
 _WASI_EH_C_FLAGS= -fwasm-exceptions
 _WASI_EH_ARGS+= -DCMAKE_C_FLAGS:STRING=${_WASI_EH_C_FLAGS:Q}
 _WASI_EH_ARGS+= -DCMAKE_ASM_FLAGS:STRING=${_WASI_EH_C_FLAGS:Q}
-_WASI_EH_CXX_FLAGS= -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false
+_WASI_EH_CXX_FLAGS= ${_WASI_PATH_MAP} -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false
 _WASI_EH_ARGS+= -DCMAKE_CXX_FLAGS:STRING=${_WASI_EH_CXX_FLAGS:Q}
 
 do-configure:
