@@ -113,10 +113,11 @@ public:
     ~Buffer() override { if (handle) archive_read_free(handle); }
     const ArchiveEntry* next()
     {
-        if (current) {
-            archive_read_data_skip(handle);
-            current = false;
-        }
+        setg(data.data(), data.data(), data.data());
+        if (state == State::End) return nullptr;
+        if (state == State::Entry)
+            check(archive_read_data_skip(handle), handle, "skip archive entry");
+        state = State::End;
         archive_entry* entry = nullptr;
         const int result = archive_read_next_header(handle, &entry);
         if (result == ARCHIVE_EOF) { item = {}; return nullptr; }
@@ -128,14 +129,15 @@ public:
         item.size = archive_entry_size(entry);
         item.directory = archive_entry_filetype(entry) == AE_IFDIR;
         item.valid = true;
-        current = true;
-        setg(data.data(), data.data(), data.data());
+        state = State::Entry;
         return &item;
     }
 protected:
     int_type underflow() override
     {
-        if (!current) return traits_type::eof();
+        // XMLReader reads the first file directly. Other callers iterate by name.
+        if (state == State::Initial) next();
+        if (state != State::Entry) return traits_type::eof();
         const la_ssize_t count = archive_read_data(handle, data.data(), data.size());
         if (count < 0) throw std::ios_base::failure("read archive entry");
         if (count == 0) return traits_type::eof();
@@ -149,7 +151,8 @@ private:
     archive* handle;
     std::array<char, bufferSize> data{};
     ArchiveEntry item;
-    bool current {false};
+    enum class State { Initial, Entry, End };
+    State state {State::Initial};
 };
 
 ArchiveInputStream::ArchiveInputStream(const std::string& path) : std::istream(nullptr), buffer(std::make_unique<Buffer>(path)) { rdbuf(buffer.get()); }

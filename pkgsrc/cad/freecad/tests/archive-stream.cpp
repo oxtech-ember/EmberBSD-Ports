@@ -42,6 +42,17 @@ int main(int argc, char** argv)
         output.finish();
     }
     {
+        // XMLReader consumes the first entry directly. readFiles then advances.
+        Base::ArchiveInputStream xml(path);
+        std::string content((std::istreambuf_iterator<char>(xml)), {});
+        if (content != first) return 33;
+        const auto* extra = xml.getNextEntry();
+        if (!extra || extra->name != utf8) return 34;
+        if (std::string(std::istreambuf_iterator<char>(xml), {}) != payload) return 35;
+        if (!xml.getNextEntry()) return 36;
+        if (xml.getNextEntry() || xml.peek() != std::char_traits<char>::eof()) return 37;
+    }
+    {
         Base::ArchiveInputStream input(path);
         auto entry = input.getNextEntry();
         if (!entry || entry->name != "Document.xml") return 3;
