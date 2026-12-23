@@ -21,6 +21,8 @@ CMAKE_CONFIGURE_ARGS+=	-DVTK_USE_CUDA=OFF
 CMAKE_CONFIGURE_ARGS+=	-DVTK_USE_TK=OFF
 # Keep the optional, internal-only loguru implementation out of the FEM stack.
 CMAKE_CONFIGURE_ARGS+=	-DVTK_ENABLE_LOGGING=OFF
+# Keep the KWSys import relocatable. Consumers use the target linker.
+CMAKE_CONFIGURE_ARGS.NetBSD+=	-DEXECINFO_LIB:STRING=execinfo
 CMAKE_CONFIGURE_ARGS+=	-DVTK_BUILD_TESTING=OFF
 CMAKE_CONFIGURE_ARGS+=	-DVTK_BUILD_EXAMPLES=OFF
 CMAKE_CONFIGURE_ARGS+=	-DVTK_FORBID_DOWNLOADS=ON
@@ -93,6 +95,7 @@ CMAKE_CONFIGURE_ARGS+=	-DVTK_MODULE_USE_EXTERNAL_VTK_verdict=ON
 .include "../../textproc/utf8-cpp/buildlink3.mk"
 .include "../../x11/libX11/buildlink3.mk"
 .include "../../mk/jpeg.buildlink3.mk"
+PLIST_SUBST+=	PYSITELIB=${PYSITELIB}
 .include "../../lang/python/tool.mk"
 .include "../../lang/python${_PYTHON_VERSION}/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
