@@ -97,6 +97,7 @@ devel/wayland-protocols
 devel/xxhash
 fonts/fontconfig
 fonts/harfbuzz
+fonts/liberation-ttf
 fonts/woff2
 graphics/MesaLib
 graphics/OpenJPH
