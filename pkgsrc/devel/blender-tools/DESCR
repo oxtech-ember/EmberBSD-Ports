@@ -1,0 +1,4 @@
+Native build generators for Blender 5.3.1 cross builds. The package installs
+datatoc, makesdna, makesrna, and shader_tool. These host executables generate
+target source and shader files without running target NetBSD binaries on the
+build host. The shared host SDK provides GNU msgfmt.

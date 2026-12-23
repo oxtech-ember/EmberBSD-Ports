@@ -1,0 +1,11 @@
+# Shared Blender source identity for the target package and native generators.
+
+BLENDER_VERSION=	5.3.1
+DISTNAME=		blender-${BLENDER_VERSION}
+CATEGORIES=		graphics
+MASTER_SITES=		https://download.blender.org/source/
+EXTRACT_SUFX=		.tar.xz
+
+MAINTAINER=		pkgsrc-users@NetBSD.org
+HOMEPAGE=		https://www.blender.org/
+LICENSE=		gnu-gpl-v2

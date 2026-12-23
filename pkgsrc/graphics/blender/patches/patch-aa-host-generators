@@ -1,0 +1,172 @@
+$NetBSD$
+
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -71,6 +71,20 @@
+
+ project(Blender)
+
++if(CMAKE_CROSSCOMPILING)
++  if(NOT BLENDER_HOST_TOOLS_DIR)
++    message(FATAL_ERROR "Set BLENDER_HOST_TOOLS_DIR to native Blender generator tools")
++  endif()
++  foreach(_tool datatoc makesdna makesrna shader_tool)
++    if(NOT EXISTS "${BLENDER_HOST_TOOLS_DIR}/blender-${_tool}")
++      message(FATAL_ERROR "Missing native Blender generator: ${BLENDER_HOST_TOOLS_DIR}/blender-${_tool}")
++    endif()
++  endforeach()
++  if(NOT BLENDER_HOST_MSGFMT_EXECUTABLE OR NOT EXISTS "${BLENDER_HOST_MSGFMT_EXECUTABLE}")
++    message(FATAL_ERROR "Set BLENDER_HOST_MSGFMT_EXECUTABLE to native GNU msgfmt")
++  endif()
++endif()
++
+ enable_testing()
+
+ # -----------------------------------------------------------------------------
+--- build_files/cmake/macros.cmake
++++ build_files/cmake/macros.cmake
+@@ -1202,16 +1202,21 @@
+
+   get_filename_component(_file_to_path ${_file_to} PATH)
+
+-  add_custom_command(
+-    OUTPUT  ${_file_to}
+-
+-    COMMAND ${CMAKE_COMMAND} -E
+-    make_directory ${_file_to_path}
+-
+-    COMMAND ${CMAKE_COMMAND} -E
+-    env ${PLATFORM_ENV_BUILD} "$<TARGET_FILE:msgfmt>" ${_file_from} ${_file_to}
+-
+-    DEPENDS msgfmt ${_file_from})
++  if(CMAKE_CROSSCOMPILING)
++    add_custom_command(
++      OUTPUT ${_file_to}
++      COMMAND ${CMAKE_COMMAND} -E make_directory ${_file_to_path}
++      COMMAND "${BLENDER_HOST_MSGFMT_EXECUTABLE}" -o ${_file_to} ${_file_from}
++      DEPENDS ${_file_from})
++  else()
++    add_custom_command(
++      OUTPUT ${_file_to}
++      COMMAND ${CMAKE_COMMAND} -E
++      make_directory ${_file_to_path}
++      COMMAND ${CMAKE_COMMAND} -E
++      env ${PLATFORM_ENV_BUILD} "$<TARGET_FILE:msgfmt>" ${_file_from} ${_file_to}
++      DEPENDS msgfmt ${_file_from})
++  endif()
+
+   set_source_files_properties(${_file_to} PROPERTIES GENERATED TRUE)
+ endfunction()
+--- source/blender/datatoc/CMakeLists.txt
++++ source/blender/datatoc/CMakeLists.txt
+@@ -10,5 +10,14 @@
+ )
+
+ # `SRC_DNA_INC` is defined in the parent directory.
+-add_executable(datatoc ${SRC})
++if(CMAKE_CROSSCOMPILING)
++  add_executable(datatoc IMPORTED GLOBAL)
++  set_target_properties(datatoc PROPERTIES IMPORTED_LOCATION "${BLENDER_HOST_TOOLS_DIR}/blender-datatoc")
++else()
++  add_executable(datatoc ${SRC})
++  set_target_properties(datatoc PROPERTIES OUTPUT_NAME blender-datatoc)
++  install(TARGETS datatoc RUNTIME DESTINATION bin COMPONENT blender-host-tools)
++endif()
++if(NOT CMAKE_CROSSCOMPILING)
+ optimize_debug_target(datatoc)
++endif()
+--- source/blender/gpu/shader_tool/CMakeLists.txt
++++ source/blender/gpu/shader_tool/CMakeLists.txt
+@@ -84,10 +84,19 @@
+   add_definitions(-DWITH_GPU_SHADER_ASSERT)
+ endif()
+
+-add_executable(shader_tool shader_tool.cc ${SRC})
++if(CMAKE_CROSSCOMPILING)
++  add_executable(shader_tool IMPORTED GLOBAL)
++  set_target_properties(shader_tool PROPERTIES IMPORTED_LOCATION "${BLENDER_HOST_TOOLS_DIR}/blender-shader_tool")
++else()
++  add_executable(shader_tool shader_tool.cc ${SRC})
++  set_target_properties(shader_tool PROPERTIES OUTPUT_NAME blender-shader_tool)
++  install(TARGETS shader_tool RUNTIME DESTINATION bin COMPONENT blender-host-tools)
++endif()
++if(NOT CMAKE_CROSSCOMPILING)
+ blender_target_include_dirs(shader_tool ${INC})
+
+ optimize_debug_target(shader_tool)
++endif()
+
+ if(WITH_GTESTS)
+   set(TEST_SRC
+--- source/blender/blentranslation/msgfmt/CMakeLists.txt
++++ source/blender/blentranslation/msgfmt/CMakeLists.txt
+@@ -30,10 +30,12 @@
+   list(APPEND LIB bf_intern_utfconv)
+ endif()
+
+-add_executable(msgfmt ${SRC})
+-setup_platform_linker_flags(msgfmt)
+-blender_target_include_dirs(msgfmt ${INC})
+-target_link_libraries(msgfmt ${LIB})
++if(NOT CMAKE_CROSSCOMPILING)
++  add_executable(msgfmt ${SRC})
++  setup_platform_linker_flags(msgfmt)
++  blender_target_include_dirs(msgfmt ${INC})
++  target_link_libraries(msgfmt ${LIB})
++endif()
+
+ # If using an external manifest, copy it to the output directory after building.
+ if(WITH_WINDOWS_EXTERNAL_MANIFEST)
+--- source/blender/makesdna/intern/CMakeLists.txt
++++ source/blender/makesdna/intern/CMakeLists.txt
+@@ -88,13 +88,22 @@
+
+ add_c_and_cxx_flags_custom_test(makesdna)
+
+-add_executable(makesdna ${SRC} ${SRC_DNA_INC})
++if(CMAKE_CROSSCOMPILING)
++  add_executable(makesdna IMPORTED GLOBAL)
++  set_target_properties(makesdna PROPERTIES IMPORTED_LOCATION "${BLENDER_HOST_TOOLS_DIR}/blender-makesdna")
++else()
++  add_executable(makesdna ${SRC} ${SRC_DNA_INC})
++  set_target_properties(makesdna PROPERTIES OUTPUT_NAME blender-makesdna)
++  install(TARGETS makesdna RUNTIME DESTINATION bin COMPONENT blender-host-tools)
++endif()
++if(NOT CMAKE_CROSSCOMPILING)
+ setup_platform_linker_flags(makesdna)
+ setup_platform_linker_libs(makesdna)
+ blender_target_include_dirs(makesdna ${INC})
+ blender_target_include_dirs_sys(makesdna ${INC_SYS})
+ target_link_libraries(makesdna ${LIB})
+ target_link_libraries(makesdna PRIVATE bf::dependencies::pthreads)
++endif()
+
+ # Output dna.cc
+ add_custom_command(
+--- source/blender/makesrna/intern/CMakeLists.txt
++++ source/blender/makesrna/intern/CMakeLists.txt
+@@ -403,7 +403,15 @@
+ # Build `makesrna` executable.
+ add_c_and_cxx_flags_custom_test(makesrna)
+
+-add_executable(makesrna ${SRC} ${SRC_RNA_INC} ${SRC_DNA_INC})
++if(CMAKE_CROSSCOMPILING)
++  add_executable(makesrna IMPORTED GLOBAL)
++  set_target_properties(makesrna PROPERTIES IMPORTED_LOCATION "${BLENDER_HOST_TOOLS_DIR}/blender-makesrna")
++else()
++  add_executable(makesrna ${SRC} ${SRC_RNA_INC} ${SRC_DNA_INC})
++  set_target_properties(makesrna PROPERTIES OUTPUT_NAME blender-makesrna)
++  install(TARGETS makesrna RUNTIME DESTINATION bin COMPONENT blender-host-tools)
++endif()
++if(NOT CMAKE_CROSSCOMPILING)
+ setup_platform_linker_flags(makesrna)
+ setup_platform_linker_libs(makesrna)
+ blender_target_include_dirs(makesrna ${INC})
+@@ -418,6 +426,7 @@
+ target_link_libraries(makesrna PRIVATE bf::dependencies::optional::tbb)
+ target_link_libraries(makesrna PRIVATE bf::dependencies::pthreads)
+ target_link_libraries(makesrna PRIVATE bf::dependencies::fmt)
++endif()
+
+ # Output `rna_*_gen.cc`.
+ # NOTE: (Linux only): with crashes try add this after COMMAND:

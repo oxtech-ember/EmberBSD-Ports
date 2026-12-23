@@ -111,6 +111,7 @@ graphics/gdk-pixbuf2
 graphics/jbigkit
 graphics/lcms2
 graphics/lerc
+graphics/blender
 graphics/libliftoff
 graphics/libraw
 graphics/librsvg

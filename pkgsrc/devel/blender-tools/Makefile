@@ -1,0 +1,63 @@
+# Native host generators used by cross-built Blender.
+
+.include "../../graphics/blender/Makefile.common"
+
+PKGNAME=	blender-tools-${BLENDER_VERSION}
+CATEGORIES=	devel graphics
+COMMENT=	Native build generators for Blender
+DISTINFO_FILE=	${.CURDIR}/../../graphics/blender/distinfo
+PATCHDIR=	${.CURDIR}/../../graphics/blender/patches
+
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKG_FAIL_REASON+=	"blender-tools must be built for the native host"
+.endif
+
+USE_LANGUAGES=	c c++
+USE_CXX_FEATURES=	c++20
+USE_TOOLS+=	pkg-config
+PYTHON_VERSION_REQD=	315
+.include "../../lang/python/pyversion.mk"
+.include "../../lang/python315/buildlink3.mk"
+
+# The host-only branch returns before the main project sets these.
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_CXX_STANDARD=20
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_CXX_STANDARD_REQUIRED=ON
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_CXX_EXTENSIONS=OFF
+CMAKE_CONFIGURE_ARGS+=	-DBLENDER_HOST_TOOLS_ONLY:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_MEM_JEMALLOC:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_BLENDER:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_CYCLES:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_CYCLES_OSL:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_CYCLES_PATH_GUIDING:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_CYCLES_CUDA_BINARIES:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_CYCLES_HIP_BINARIES:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_PYTHON:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_PYTHON_NUMPY:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_PYTHON_INSTALL:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_OPENVDB:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_NANOVDB:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_USD:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_METAL_BACKEND:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_OPENGL_BACKEND:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_VULKAN_BACKEND:BOOL=ON
+CMAKE_CONFIGURE_ARGS+=	-DWITH_TBB:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_INSTALL_PORTABLE:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_LIBS_PRECOMPILED:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON_VERSION:STRING=3.15
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON_ROOT_DIR:PATH=${BUILDLINK_PREFIX.python315}
+CMAKE_CONFIGURE_ARGS+=	-Dfmt_ROOT:PATH=${BUILDLINK_PREFIX.fmtlib}
+
+BUILD_TARGET=	datatoc shader_tool makesdna makesrna
+
+.include "../../textproc/fmtlib/buildlink3.mk"
+.if !empty(EMBERBSD_SDK_SOURCE)
+.include "../../mk/configure/ember-cmake-generator.mk"
+.endif
+.include "../../devel/cmake/build.mk"
+
+# CMake installs only the four host generators through this component.
+do-install:
+	${RUN} cd ${WRKSRC:Q}/${CMAKE_BUILD_DIR:Q} && \
+	    ${SETENV} ${INSTALL_ENV} ${TOOLBASE:Q}/bin/cmake --install . --component blender-host-tools
+
+.include "../../mk/bsd.pkg.mk"

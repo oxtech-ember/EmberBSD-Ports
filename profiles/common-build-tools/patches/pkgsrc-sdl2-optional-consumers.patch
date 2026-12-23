@@ -2,7 +2,7 @@ Build SDL2-optional consumers without SDL2.
 
 EmberBSD keeps SDL3 only. These programs use SDL2 only for optional parts:
 the openmpt123 SDL2 output (libopenmpt), the osg SDL2 viewer support,
-Blender joystick input and SDL audio, the darktable gamepad module, Krita
+Blender LTS joystick input and SDL audio, the darktable gamepad module, Krita
 animation audio through MLT, the ffplay clip preview of Kdenlive, and pygame
 in the py-OpenGL tests. MLT itself is a local recipe (pkgsrc/multimedia/mlt).
 Origin: EmberBSD (AI-assisted); upstream status: not needed (upstream options).
@@ -34,38 +34,6 @@ diff -ru a/audio/libopenmpt/Makefile b/audio/libopenmpt/Makefile
  .include "../../devel/libltdl/buildlink3.mk"
  .include "../../devel/zlib/buildlink3.mk"
  .include "../../mk/bsd.pkg.mk"
-diff -ru a/graphics/blender/Makefile b/graphics/blender/Makefile
---- a/graphics/blender/Makefile
-+++ b/graphics/blender/Makefile
-@@ -1,7 +1,7 @@
- # $NetBSD: Makefile,v 1.251 2026/09/02 19:02:31 wiz Exp $
- 
- DISTNAME=	blender-4.2.16
--PKGREVISION=	7
-+PKGREVISION=	8
- CATEGORIES=	graphics
- MASTER_SITES=	https://download.blender.org/source/
- EXTRACT_SUFX=	.tar.xz
-@@ -30,8 +30,9 @@
- CMAKE_CONFIGURE_ARGS+=	-DWITH_BULLET=OFF
- CMAKE_CONFIGURE_ARGS+=	-DWITH_OPENCOLORIO=ON
- CMAKE_CONFIGURE_ARGS+=	-DWITH_FFTW3=ON
--CMAKE_CONFIGURE_ARGS+=	-DWITH_SDL=ON
--CMAKE_CONFIGURE_ARGS+=	-DWITH_SDL_DYNLOAD=OFF
-+# Origin: EmberBSD (AI-assisted). EmberBSD keeps SDL3 only; build without
-+# SDL2 (joystick input and SDL audio output).
-+CMAKE_CONFIGURE_ARGS+=	-DWITH_SDL=OFF
- CMAKE_CONFIGURE_ARGS+=	-DWITH_CODEC_FFMPEG=ON
- CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_AVCODEC_LIBRARY=${BUILDLINK_DIR}/lib/ffmpeg6/libavcodec.so
- CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_AVDEVICE_LIBRARY=${BUILDLINK_DIR}/lib/ffmpeg6/libavdevice.so
-@@ -66,7 +67,6 @@
- .include "../../archivers/zstd/buildlink3.mk"
- .include "../../audio/openal-soft/buildlink3.mk"
- .include "../../audio/libsndfile/buildlink3.mk"
--.include "../../devel/SDL2/buildlink3.mk"
- .include "../../devel/boost-libs/buildlink3.mk"
- .include "../../devel/cmake/build.mk"
- .include "../../devel/gettext-tools/buildlink3.mk"
 diff -ru a/graphics/blender-lts/Makefile b/graphics/blender-lts/Makefile
 --- a/graphics/blender-lts/Makefile
 +++ b/graphics/blender-lts/Makefile

@@ -1,0 +1,15 @@
+$NetBSD$
+
+Keep the RNA runtime and editor dependencies out of the host generator build.
+
+--- source/blender/makesrna/intern/CMakeLists.txt.orig
++++ source/blender/makesrna/intern/CMakeLists.txt
+@@ -429,4 +429,8 @@
+ endif()
+
++if(BLENDER_HOST_TOOLS_ONLY)
++  return()
++endif()
++
+ # Output `rna_*_gen.cc`.
+ # NOTE: (Linux only): with crashes try add this after COMMAND:

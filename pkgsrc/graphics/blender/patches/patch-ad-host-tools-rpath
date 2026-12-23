@@ -1,0 +1,18 @@
+$NetBSD$
+
+Keep the host generator runtime path after CMake install strips build paths.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1631,6 +1631,11 @@
+   add_library(bf_deps_host_tracy INTERFACE)
+   add_library(bf::dependencies::optional::tracy_client ALIAS bf_deps_host_tracy)
+
++  if(APPLE)
++    set(CMAKE_BUILD_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
++    set(CMAKE_INSTALL_RPATH "@loader_path/../lib")
++  endif()
++
+   set(PLATFORM_LINKFLAGS "")
+   set(PLATFORM_LINKLIBS "")
+   set(PLATFORM_ENV_BUILD "")

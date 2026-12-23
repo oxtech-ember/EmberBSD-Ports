@@ -1,0 +1,5 @@
+@comment $NetBSD$
+bin/blender-datatoc
+bin/blender-makesdna
+bin/blender-makesrna
+bin/blender-shader_tool

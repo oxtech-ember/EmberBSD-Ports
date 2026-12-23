@@ -1,0 +1,37 @@
+$NetBSD$
+
+Match the leading newline of the Urdu translations to each source message.
+Origin: EmberBSD (AI-assisted).
+
+--- locale/po/ur.po.orig
++++ locale/po/ur.po
+@@ -119058,5 +119058,4 @@
+ "{}"
+ msgstr ""
+-"\n"
+ "‬{}‪ :ﯼﺮﯾﺮﺒﺋﻻ﻿ ﺬﺧﺎﻣ‪{}‬"
+
+@@ -123674,5 +123673,4 @@
+ " • Shift to set inside collections and objects"
+ msgstr ""
+-"\n"
+ "ﮟﯿﺋﺎﭙﮭﭼ ﺮﭘ ﺭﻮﻃ ﯽﺿﺭﺎﻋ ﮟﯿﻣ ﭦﺭﻮﭘ ﻮﯾﻭ • Ctrl to ﺎﻧﺮﮐ ﮓﻠﮭﺗ ﮓﻟﺍ collection\n"
+ " • ﭧﻔﺷ to set ﮯﻋﻮﻤﺠﻣ ﺭﺪﻧﺍ and ءﺎﯿﺷﺍ"
+@@ -123694,5 +123692,4 @@
+ " • Shift to set inside collections"
+ msgstr ""
+-"\n"
+ "ﮟﯿﮨ ﮯﺘﻟﺍﮈ ﮧﺼﺣ (ﮯﻌﯾﺭﺫ ﮯﮐ ﯽﺳﺎﮑﻋ ﺭﻭﺍ ﮯﺋﺎﺳ) ﮧﻄﺳﺍﻮﻟﺎﺑ ﮟﯿﻣ  ﺕﺮﭘ  ﻮﯾﻭ ﻑﺮﺻ ءﺎﯿﺷﺍ ﺩﻮﺟﻮﻣ ﮟﯿﻣ ﮧﻋﻮﻤﺠﻣ • Ctrl to ﺎﻧﺮﮐ ﮓﻠﮭﺗ ﮓﻟﺍ collection\n"
+ " • ﭧﻔﺷ to set ﮯﻋﻮﻤﺠﻣ ﺭﺪﻧﺍ"
+@@ -124141,5 +124138,4 @@
+ "{}  {}  {}  {}"
+ msgstr ""
+-"\n"
+ ":(sRGB encoded) ﺮﻠﮐ ﭧﺋﺎﺑ‪{}‬  ‪{}‬  ‪{}‬  ‪{}‬"
+
+@@ -126475,5 +126471,4 @@
+ "  %s"
+ msgstr ""
+-"\n"
+ "ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﮟﯿﮩﻧ ﻞﻣﺎﺷ ﮈﻮﻧ ﺎﮐ ﻢﺴﻗ %s‬‪ ﮟﯿﻣ '%s'‬‪ ﯼﺮﭨ ﮈﻮﻧ  ‪%s‬"
+
