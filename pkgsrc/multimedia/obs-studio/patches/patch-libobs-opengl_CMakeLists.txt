@@ -1,0 +1,57 @@
+$NetBSD$
+
+Use the BSD platform sources and the EGL provider from Mesa.
+Origin: EmberBSD (AI-assisted).
+
+--- libobs-opengl/CMakeLists.txt.orig
++++ libobs-opengl/CMakeLists.txt
+@@ -8,5 +8,5 @@
+ endif()
+
+-if(OS_LINUX OR OS_FREEBSD OR OS_OPENBSD)
++if(OS_LINUX OR OS_FREEBSD OR OS_OPENBSD OR OS_NETBSD)
+   find_package(Libdrm REQUIRED)
+   find_package(X11 REQUIRED)
+@@ -15,5 +15,12 @@
+
+   if(ENABLE_WAYLAND)
+-    find_package(OpenGL REQUIRED EGL)
++    if(OS_NETBSD)
++      # Mesa provides EGL without GLVND's separate libOpenGL.
++      find_package(PkgConfig REQUIRED)
++      pkg_check_modules(OBS_EGL REQUIRED IMPORTED_TARGET egl)
++      add_library(OpenGL::EGL ALIAS PkgConfig::OBS_EGL)
++    else()
++      find_package(OpenGL REQUIRED EGL)
++    endif()
+     find_package(Wayland REQUIRED)
+   endif()
+@@ -23,9 +30,9 @@
+   libobs-opengl
+   PRIVATE
+-    $<$<AND:$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>,$<BOOL:${ENABLE_WAYLAND}>>:gl-wayland-egl.c>
++    $<$<AND:$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>,$<BOOL:${ENABLE_WAYLAND}>>:gl-wayland-egl.c>
+     $<$<PLATFORM_ID:Darwin>:gl-cocoa.m>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:gl-egl-common.c>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:gl-nix.c>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:gl-x11-egl.c>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:gl-egl-common.c>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:gl-nix.c>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:gl-x11-egl.c>
+     $<$<PLATFORM_ID:Windows>:gl-windows.c>
+     gl-helpers.c
+@@ -56,9 +63,9 @@
+     "$<$<PLATFORM_ID:Darwin>:$<LINK_LIBRARY:FRAMEWORK,Cocoa.framework>>"
+     "$<$<PLATFORM_ID:Darwin>:$<LINK_LIBRARY:FRAMEWORK,IOSurface.framework>>"
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:Libdrm::Libdrm>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:XCB::XCB>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:X11::XCB>
+-    $<$<AND:$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>,$<BOOL:${ENABLE_WAYLAND}>>:OpenGL::EGL>
+-    $<$<AND:$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>,$<BOOL:${ENABLE_WAYLAND}>>:Wayland::Egl>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:Libdrm::Libdrm>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:XCB::XCB>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:X11::XCB>
++    $<$<AND:$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>,$<BOOL:${ENABLE_WAYLAND}>>:OpenGL::EGL>
++    $<$<AND:$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>,$<BOOL:${ENABLE_WAYLAND}>>:Wayland::Egl>
+ )
+

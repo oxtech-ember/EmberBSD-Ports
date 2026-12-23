@@ -650,7 +650,6 @@ EMBERBSD_VERSION_DEPENDENTS+=	misc/zyGrib
 EMBERBSD_VERSION_DEPENDENTS+=	misc/zyGrib-maps
 EMBERBSD_VERSION_DEPENDENTS+=	multimedia/kmediaplayer
 EMBERBSD_VERSION_DEPENDENTS+=	multimedia/kmplayer
-EMBERBSD_VERSION_DEPENDENTS+=	multimedia/obs-studio
 EMBERBSD_VERSION_DEPENDENTS+=	multimedia/olive-editor
 EMBERBSD_VERSION_DEPENDENTS+=	multimedia/phonon-backend-gstreamer-shared
 EMBERBSD_VERSION_DEPENDENTS+=	multimedia/phonon-qt5

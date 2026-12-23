@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the target BSD libraries and platform sources on NetBSD.
+
+--- plugins/obs-vst/CMakeLists.txt.orig
++++ plugins/obs-vst/CMakeLists.txt
+@@ -17,6 +17,6 @@
+     $<$<PLATFORM_ID:Darwin>:mac/EditorWidget-osx.mm>
+     $<$<PLATFORM_ID:Darwin>:mac/VSTPlugin-osx.mm>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:linux/EditorWidget-linux.cpp>
+-    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD>:linux/VSTPlugin-linux.cpp>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:linux/EditorWidget-linux.cpp>
++    $<$<PLATFORM_ID:Linux,FreeBSD,OpenBSD,NetBSD>:linux/VSTPlugin-linux.cpp>
+     $<$<PLATFORM_ID:Windows>:win/EditorWidget-win.cpp>
+     $<$<PLATFORM_ID:Windows>:win/VSTPlugin-win.cpp>

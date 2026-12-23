@@ -1,0 +1,13 @@
+$NetBSD$
+
+Use the target BSD libraries and platform sources on NetBSD.
+
+--- frontend/CMakeLists.txt.orig
++++ frontend/CMakeLists.txt
+@@ -83,5 +83,5 @@
+ elseif(OS_LINUX)
+   include(cmake/os-linux.cmake)
+-elseif(OS_FREEBSD OR OS_OPENBSD)
++elseif(OS_FREEBSD OR OS_OPENBSD OR OS_NETBSD)
+   include(cmake/os-freebsd.cmake)
+ endif()

@@ -1,0 +1,13 @@
+$NetBSD$
+
+Use the target BSD libraries and platform sources on NetBSD.
+
+--- shared/obs-scripting/obspython/CMakeLists.txt.orig
++++ shared/obs-scripting/obspython/CMakeLists.txt
+@@ -13,5 +13,5 @@
+ endif()
+
+-if(OS_LINUX OR OS_FREEBSD OR OS_OPENBSD)
++if(OS_LINUX OR OS_FREEBSD OR OS_OPENBSD OR OS_NETBSD)
+   find_package(Python 3.8 REQUIRED Interpreter Development)
+ else()

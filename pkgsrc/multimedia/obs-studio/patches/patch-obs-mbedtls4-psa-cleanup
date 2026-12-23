@@ -1,0 +1,14 @@
+$NetBSD$
+
+Do not call an internal Mbed TLS PSA teardown function.
+
+--- plugins/obs-outputs/obs-outputs.c.orig
++++ plugins/obs-outputs/obs-outputs.c
+@@ -84,7 +84,6 @@
+ void obs_module_unload(void)
+ {
+ #if defined(USE_MBEDTLS) && MBEDTLS_VERSION_MAJOR >= 4
+-	mbedtls_psa_crypto_free();
+ #endif
+
+ #ifdef _WIN32

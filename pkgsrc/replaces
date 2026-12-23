@@ -126,6 +126,7 @@ math/cgal
 math/py-numpy
 multimedia/dav1d
 multimedia/mlt
+multimedia/obs-studio
 net/nng
 net/websocketpp
 security/libsecret
