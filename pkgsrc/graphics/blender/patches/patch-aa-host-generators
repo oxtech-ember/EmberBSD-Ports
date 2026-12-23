@@ -1,11 +1,14 @@
 $NetBSD$
 
---- CMakeLists.txt
+Build the code generators for the host. Use those programs in cross builds.
+Origin: EmberBSD (AI-assisted).
+
+--- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -71,6 +71,20 @@
+@@ -71,4 +71,18 @@
 
  project(Blender)
-
++
 +if(CMAKE_CROSSCOMPILING)
 +  if(NOT BLENDER_HOST_TOOLS_DIR)
 +    message(FATAL_ERROR "Set BLENDER_HOST_TOOLS_DIR to native Blender generator tools")
@@ -19,14 +22,67 @@ $NetBSD$
 +    message(FATAL_ERROR "Set BLENDER_HOST_MSGFMT_EXECUTABLE to native GNU msgfmt")
 +  endif()
 +endif()
-+
+
  enable_testing()
+@@ -1363,5 +1377,7 @@
+ endif()
 
- # -----------------------------------------------------------------------------
---- build_files/cmake/macros.cmake
+-set_and_warn_dependency(WITH_TBB WITH_CYCLES            OFF)
++if(NOT BLENDER_HOST_TOOLS_ONLY)
++  set_and_warn_dependency(WITH_TBB WITH_CYCLES            OFF)
++endif()
+ set_and_warn_dependency(WITH_TBB WITH_USD               OFF)
+ set_and_warn_dependency(WITH_TBB WITH_OPENVDB           OFF)
+@@ -1587,4 +1603,46 @@
+ # - WIN32
+ # - APPLE
++
++if(BLENDER_HOST_TOOLS_ONLY)
++  find_package(PythonLibsUnix REQUIRED)
++  foreach(_python_path IN ITEMS "${PYTHON_INCLUDE_DIR}/Python.h" "${PYTHON_LIBRARY}")
++    file(REAL_PATH "${_python_path}" _python_source)
++    cmake_path(IS_PREFIX PYTHON_ROOT_DIR "${_python_source}" NORMALIZE _python_path_in_sdk)
++    if(NOT _python_path_in_sdk)
++      message(FATAL_ERROR "Blender host generators require SDK Python paths: ${_python_path}")
++    endif()
++  endforeach()
++  find_package(fmt CONFIG REQUIRED PATHS "${fmt_ROOT}" NO_DEFAULT_PATH)
++  find_package(Threads REQUIRED)
++  include_directories(SYSTEM ${PYTHON_INCLUDE_DIRS})
++
++  add_library(bf_deps_host_pthreads INTERFACE)
++  add_library(bf::dependencies::pthreads ALIAS bf_deps_host_pthreads)
++  target_link_libraries(bf_deps_host_pthreads INTERFACE Threads::Threads)
++  add_library(bf::dependencies::fmt ALIAS fmt::fmt)
++  add_library(bf_deps_host_tbb INTERFACE)
++  add_library(bf::dependencies::optional::tbb ALIAS bf_deps_host_tbb)
++  add_library(bf_deps_host_openvdb INTERFACE)
++  add_library(bf::dependencies::optional::openvdb ALIAS bf_deps_host_openvdb)
++  add_library(bf_deps_host_tracy INTERFACE)
++  add_library(bf::dependencies::optional::tracy_client ALIAS bf_deps_host_tracy)
++
++  if(APPLE)
++    set(CMAKE_BUILD_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
++    set(CMAKE_INSTALL_RPATH "@loader_path/../lib")
++  endif()
++
++  set(PLATFORM_LINKFLAGS "")
++  set(PLATFORM_LINKLIBS "")
++  set(PLATFORM_ENV_BUILD "")
++  set(PLATFORM_CFLAGS "-pipe -funsigned-char -fno-strict-aliasing -ffp-contract=off")
++  string(APPEND CMAKE_C_FLAGS " ${PLATFORM_CFLAGS}")
++  string(APPEND CMAKE_CXX_FLAGS " ${PLATFORM_CFLAGS}")
++  add_subdirectory(intern/atomic)
++  add_subdirectory(intern/profile)
++  add_subdirectory(intern/guardedalloc)
++  add_subdirectory(source/blender)
++  return()
++endif()
+
+ if(UNIX AND NOT APPLE)
+--- build_files/cmake/macros.cmake.orig
 +++ build_files/cmake/macros.cmake
-@@ -1202,16 +1202,21 @@
-
+@@ -1203,14 +1203,19 @@
    get_filename_component(_file_to_path ${_file_to} PATH)
 
 -  add_custom_command(
@@ -56,11 +112,41 @@ $NetBSD$
 +  endif()
 
    set_source_files_properties(${_file_to} PROPERTIES GENERATED TRUE)
- endfunction()
---- source/blender/datatoc/CMakeLists.txt
-+++ source/blender/datatoc/CMakeLists.txt
-@@ -10,5 +10,14 @@
+--- source/blender/CMakeLists.txt.orig
++++ source/blender/CMakeLists.txt
+@@ -111,4 +111,12 @@
  )
+
++if(BLENDER_HOST_TOOLS_ONLY)
++  add_subdirectory(datatoc)
++  add_subdirectory(gpu/shader_tool)
++  add_subdirectory(makesdna)
++  add_subdirectory(makesrna)
++  return()
++endif()
++
+ add_subdirectory(datatoc)
+ add_subdirectory(gpu/shader_tool)
+--- source/blender/blentranslation/msgfmt/CMakeLists.txt.orig
++++ source/blender/blentranslation/msgfmt/CMakeLists.txt
+@@ -31,8 +31,10 @@
+ endif()
+
+-add_executable(msgfmt ${SRC})
+-setup_platform_linker_flags(msgfmt)
+-blender_target_include_dirs(msgfmt ${INC})
+-target_link_libraries(msgfmt ${LIB})
++if(NOT CMAKE_CROSSCOMPILING)
++  add_executable(msgfmt ${SRC})
++  setup_platform_linker_flags(msgfmt)
++  blender_target_include_dirs(msgfmt ${INC})
++  target_link_libraries(msgfmt ${LIB})
++endif()
+
+ # If using an external manifest, copy it to the output directory after building.
+--- source/blender/datatoc/CMakeLists.txt.orig
++++ source/blender/datatoc/CMakeLists.txt
+@@ -11,4 +11,13 @@
 
  # `SRC_DNA_INC` is defined in the parent directory.
 -add_executable(datatoc ${SRC})
@@ -75,10 +161,9 @@ $NetBSD$
 +if(NOT CMAKE_CROSSCOMPILING)
  optimize_debug_target(datatoc)
 +endif()
---- source/blender/gpu/shader_tool/CMakeLists.txt
+--- source/blender/gpu/shader_tool/CMakeLists.txt.orig
 +++ source/blender/gpu/shader_tool/CMakeLists.txt
-@@ -84,10 +84,19 @@
-   add_definitions(-DWITH_GPU_SHADER_ASSERT)
+@@ -85,8 +85,17 @@
  endif()
 
 -add_executable(shader_tool shader_tool.cc ${SRC})
@@ -97,30 +182,20 @@ $NetBSD$
 +endif()
 
  if(WITH_GTESTS)
-   set(TEST_SRC
---- source/blender/blentranslation/msgfmt/CMakeLists.txt
-+++ source/blender/blentranslation/msgfmt/CMakeLists.txt
-@@ -30,10 +30,12 @@
-   list(APPEND LIB bf_intern_utfconv)
- endif()
-
--add_executable(msgfmt ${SRC})
--setup_platform_linker_flags(msgfmt)
--blender_target_include_dirs(msgfmt ${INC})
--target_link_libraries(msgfmt ${LIB})
-+if(NOT CMAKE_CROSSCOMPILING)
-+  add_executable(msgfmt ${SRC})
-+  setup_platform_linker_flags(msgfmt)
-+  blender_target_include_dirs(msgfmt ${INC})
-+  target_link_libraries(msgfmt ${LIB})
+--- source/blender/makesdna/intern/CMakeLists.txt.orig
++++ source/blender/makesdna/intern/CMakeLists.txt
+@@ -18,7 +18,9 @@
+   PRIVATE bf::intern::guardedalloc
+   PRIVATE bf::dependencies::optional::tbb
+-  PUBLIC bf::dependencies::openimageio
+   bf::dependencies::fmt
+ )
++if(NOT BLENDER_HOST_TOOLS_ONLY)
++  list(APPEND LIB PUBLIC bf::dependencies::openimageio)
 +endif()
 
- # If using an external manifest, copy it to the output directory after building.
- if(WITH_WINDOWS_EXTERNAL_MANIFEST)
---- source/blender/makesdna/intern/CMakeLists.txt
-+++ source/blender/makesdna/intern/CMakeLists.txt
-@@ -88,13 +88,22 @@
-
+ add_definitions(-DWITH_DNA_GHASH)
+@@ -89,5 +91,13 @@
  add_c_and_cxx_flags_custom_test(makesdna)
 
 -add_executable(makesdna ${SRC} ${SRC_DNA_INC})
@@ -135,18 +210,15 @@ $NetBSD$
 +if(NOT CMAKE_CROSSCOMPILING)
  setup_platform_linker_flags(makesdna)
  setup_platform_linker_libs(makesdna)
- blender_target_include_dirs(makesdna ${INC})
- blender_target_include_dirs_sys(makesdna ${INC_SYS})
+@@ -96,4 +106,5 @@
  target_link_libraries(makesdna ${LIB})
  target_link_libraries(makesdna PRIVATE bf::dependencies::pthreads)
 +endif()
 
  # Output dna.cc
- add_custom_command(
---- source/blender/makesrna/intern/CMakeLists.txt
+--- source/blender/makesrna/intern/CMakeLists.txt.orig
 +++ source/blender/makesrna/intern/CMakeLists.txt
-@@ -403,7 +403,15 @@
- # Build `makesrna` executable.
+@@ -404,5 +404,13 @@
  add_c_and_cxx_flags_custom_test(makesrna)
 
 -add_executable(makesrna ${SRC} ${SRC_RNA_INC} ${SRC_DNA_INC})
@@ -161,12 +233,13 @@ $NetBSD$
 +if(NOT CMAKE_CROSSCOMPILING)
  setup_platform_linker_flags(makesrna)
  setup_platform_linker_libs(makesrna)
- blender_target_include_dirs(makesrna ${INC})
-@@ -418,6 +426,7 @@
- target_link_libraries(makesrna PRIVATE bf::dependencies::optional::tbb)
+@@ -419,4 +427,9 @@
  target_link_libraries(makesrna PRIVATE bf::dependencies::pthreads)
  target_link_libraries(makesrna PRIVATE bf::dependencies::fmt)
 +endif()
++
++if(BLENDER_HOST_TOOLS_ONLY)
++  return()
++endif()
 
  # Output `rna_*_gen.cc`.
- # NOTE: (Linux only): with crashes try add this after COMMAND:

@@ -6,7 +6,7 @@ ARMv8.2 extensions.
 
 --- build_files/cmake/macros.cmake.orig
 +++ build_files/cmake/macros.cmake
-@@ -658,5 +658,4 @@
+@@ -658,7 +658,6 @@
      if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
        if(UNIX AND NOT APPLE)
 -        # Target ARMv8.2-A with dot product and half float.
