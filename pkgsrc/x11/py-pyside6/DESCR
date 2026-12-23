@@ -1,0 +1,2 @@
+PySide6 provides Python bindings for Qt 6. This package includes widgets,
+networking, XML, concurrency, OpenGL, SVG, UI tools, and printing.
