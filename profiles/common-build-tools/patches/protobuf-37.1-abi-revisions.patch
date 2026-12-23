@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+# Replace dependencies on the Protobuf 37.0 shared libraries in installed packages.
+
+--- a/misc/marble/Makefile
++++ b/misc/marble/Makefile
+@@ -3,2 +3,3 @@
+ DISTNAME=	marble-${KAPPSVER}
++PKGREVISION=	1
+ CATEGORIES=	misc
+--- a/multimedia/vlc/Makefile
++++ b/multimedia/vlc/Makefile
+@@ -3,3 +3,3 @@
+ DISTNAME=		vlc-3.0.24
+-PKGREVISION=		5
++PKGREVISION=		6
+ CATEGORIES=		multimedia
+--- a/net/grpc/Makefile
++++ b/net/grpc/Makefile
+@@ -3,2 +3,3 @@
+ DISTNAME=	grpc-1.85.1
++PKGREVISION=	1
+ CATEGORIES=	net
