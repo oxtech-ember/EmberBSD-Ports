@@ -109,6 +109,7 @@ CXXFLAGS+=	-fmacro-prefix-map=${BUILDLINK_DIR}=${PREFIX}
 .include "../../devel/py-pybind11/buildlink3.mk"
 .include "../../fonts/fontconfig/buildlink3.mk"
 .include "../../fonts/harfbuzz/buildlink3.mk"
+.include "../../lang/python/application.mk"
 .include "../../lang/python315/buildlink3.mk"
 .include "../../x11/py-pyside6/buildlink3.mk"
 .include "../../lang/py-shiboken6/buildlink3.mk"
