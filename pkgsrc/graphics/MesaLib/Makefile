@@ -195,7 +195,10 @@ PKG_FAIL_REASON+= "Cross Mesa requires an absolute CROSS_DESTDIR for base libelf
 _EMBERBSD_MESA_LIBELF_MODE=	native
 _EMBERBSD_MESA_LIBELF_ROOT=	/
 .endif
-_EMBERBSD_MESA_LIBELF_RECIPE=	${.CURDIR:H:H}/devel/elftoolchain
+# The check compares the base with the recipe that built its libelf.  A build
+# on an older base sets EMBERBSD_MESA_BASE_LIBELF_RECIPE to the
+# devel/elftoolchain directory of that Ports revision.
+_EMBERBSD_MESA_LIBELF_RECIPE=	${EMBERBSD_MESA_BASE_LIBELF_RECIPE:U${.CURDIR:H:H}/devel/elftoolchain}
 _EMBERBSD_MESA_LIBELF_CHECK=	${TOOL_PYTHONBIN:Q} -B -E -S ${FILESDIR:Q}/check-base-libelf.py \
 	--base-recipe ${_EMBERBSD_MESA_LIBELF_RECIPE:Q} \
 	--sdk-source ${EMBERBSD_SDK_SOURCE:U:Q} \

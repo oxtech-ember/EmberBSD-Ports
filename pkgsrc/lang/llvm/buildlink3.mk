@@ -9,7 +9,10 @@ LLVM_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.llvm+=	llvm>=23.1.8
 BUILDLINK_PKGSRCDIR.llvm?=	../../lang/llvm
 
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+# The channel splits this package into a runtime and a -devel package.  A
+# native build on top of channel packages sets EMBERBSD_SPLIT_SDK=yes.
+.if ${OPSYS} == "NetBSD" && \
+    (${USE_CROSS_COMPILE:Uno:tl} == "yes" || ${EMBERBSD_SPLIT_SDK:Uno:tl} == "yes")
 BUILDLINK_API_DEPENDS.llvm+= llvm>=23.1.8
 BUILDLINK_ABI_DEPENDS.llvm+= llvm>=23.1.8
 .include "../../lang/llvm-devel/buildlink3.mk"

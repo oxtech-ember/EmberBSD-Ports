@@ -86,9 +86,11 @@ def oracle(values, arch, cross, sealed, provider_version, tests=False):
                else 'v3d,virgl,softpipe,llvmpipe,zink')
     require('-Dgallium-drivers=' + drivers in options, 'The selected drivers changed')
     if arch == 'x86_64':
-        require('-Dvulkan-drivers=amd' in options and
+        # A native build adds NVK for nouveau (nvk.mk).
+        vulkan = 'amd' if cross else 'amd,nouveau'
+        require('-Dvulkan-drivers=' + vulkan in options and
                 '-Dvulkan-manifest-per-architecture=false' in options,
-                'amd64 must ship the RADV ICD')
+                'amd64 must ship the RADV ICD, and NVK in a native build')
         require('-Dvulkan-drivers=' not in options, 'amd64 kept an empty Vulkan list')
     else:
         require('-Dvulkan-drivers=imagination,broadcom' in options,

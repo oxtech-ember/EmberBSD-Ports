@@ -9,7 +9,10 @@ BUILDLINK_API_DEPENDS.wayland+=	wayland>=1.21.0
 BUILDLINK_PKGSRCDIR.wayland?=	../../devel/wayland
 
 .include "../../mk/bsd.fast.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+# The channel splits this package into a runtime and a -devel package.  A
+# native build on top of channel packages sets EMBERBSD_SPLIT_SDK=yes.
+.if ${OPSYS} == "NetBSD" && \
+    (${USE_CROSS_COMPILE:Uno:tl} == "yes" || ${EMBERBSD_SPLIT_SDK:Uno:tl} == "yes")
 BUILDLINK_API_DEPENDS.wayland+= wayland>=1.26.0nb2
 BUILDLINK_ABI_DEPENDS.wayland+= wayland>=1.26.0nb2
 .include "../../devel/wayland-devel/buildlink3.mk"

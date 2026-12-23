@@ -1,5 +1,8 @@
 # Current common build tools
 
+A native build on top of the channel packages needs
+[these settings](native-channel-packages.md).
+
 The shared Chromium Web Serial patch connects NetBSD `ucom` inventory through
 read-only drvctl and validates the opened device instance before serial I/O.
 It requires the EmberBSD kernel `device-instance-id` property. Electron and
