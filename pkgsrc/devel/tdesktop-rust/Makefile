@@ -87,8 +87,9 @@ post-extract:
 	${LN} -s ${CARGO_VENDOR_DIR}/windows-strings-0.5.1 ${WRKDIR}/crates/windows-strings-0.5.1
 	${LN} -s ${CARGO_VENDOR_DIR}/windows-sys-0.61.2 ${WRKDIR}/crates/windows-sys-0.61.2
 
-# Both patches belong to this shared source owner. Preserve upstream attribution.
+# Apply the component patches in the shared source owner.
 post-patch:
+	cd ${WRKDIR}/tlottie && ${EMBER_CARGO_PREFIX}/bin/gpatch --fuzz=0 -p1 < ${FILESDIR}/tlottie-simd.patch
 	cd ${WRKSRC} && ${EMBER_CARGO_PREFIX}/bin/gpatch --fuzz=0 -p1 < ${_DISTDIR}/${_WALLET_PATCH}
 	cd ${WRKSRC} && ${EMBER_CARGO_PREFIX}/bin/gpatch --fuzz=0 -p1 < ${FILESDIR}/wallet-ton-migration.patch
 

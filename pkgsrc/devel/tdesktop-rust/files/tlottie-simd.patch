@@ -1,0 +1,18 @@
+# Import the x86 intrinsics that the gradient bounds checks use.
+# Origin: EmberBSD (AI-assisted).
+--- a/src/renderer/cpu/simd/avx2.rs
++++ b/src/renderer/cpu/simd/avx2.rs
+@@ -21,4 +21,5 @@
+ 
+ use core::arch::x86_64::{
++  _mm256_min_epi32,
+   __m256, __m256i, _mm256_add_epi16, _mm256_add_ps, _mm256_and_ps, _mm256_and_si256, _mm256_andnot_ps, _mm256_andnot_si256, _mm256_castps_si256, _mm256_castsi128_si256, _mm256_castsi256_ps,
+   _mm256_castsi256_si128, _mm256_cmp_ps, _mm256_cmpeq_epi16, _mm256_cmpeq_epi32, _mm256_cmpgt_epi32, _mm256_cvtepu8_epi16, _mm256_cvttps_epi32, _mm256_extracti128_si256, _mm256_inserti128_si256,
+--- a/src/renderer/cpu/simd/avx512.rs
++++ b/src/renderer/cpu/simd/avx512.rs
+@@ -20,4 +20,5 @@
+ 
+ use core::arch::x86_64::{
++  _mm512_cmpge_epi32_mask, _mm512_min_epi32,
+   __m512, __m512i, _mm256_setr_epi16, _mm512_add_epi16, _mm512_add_ps, _mm512_and_ps, _mm512_castps_si512, _mm512_castsi128_si512, _mm512_castsi256_si512, _mm512_castsi512_ps, _mm512_castsi512_si256,
+   _mm512_cmp_ps_mask, _mm512_cmpeq_epi16_mask, _mm512_cmpeq_epi32_mask, _mm512_cvtepu8_epi16, _mm512_cvttps_epi32, _mm512_cvtusepi16_epi8, _mm512_extracti64x4_epi64, _mm512_inserti32x4,
