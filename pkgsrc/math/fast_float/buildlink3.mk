@@ -7,7 +7,7 @@ FAST_FLOAT_BUILDLINK3_MK:=
 
 BUILDLINK_DEPMETHOD.fast_float?=	build
 
-BUILDLINK_API_DEPENDS.fast_float+=	fast_float>=8.3.2
+BUILDLINK_API_DEPENDS.fast_float+=	fast_float>=9.0.1
 BUILDLINK_PKGSRCDIR.fast_float?=	../../math/fast_float
 .endif	# FAST_FLOAT_BUILDLINK3_MK
 

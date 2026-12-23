@@ -4,7 +4,7 @@ find_package(argparse 3.2 CONFIG REQUIRED)
 find_package(sul-dynamic_bitset 1.3.3 CONFIG REQUIRED)
 
 find_package(Clipper2 2.0.1 CONFIG REQUIRED)
-find_package(FastFloat 8.3.2 CONFIG REQUIRED)
+find_package(FastFloat 9 CONFIG REQUIRED)
 find_package(fmt 12.2.0 CONFIG REQUIRED)
 find_package(nlohmann_json 3.12.0 CONFIG REQUIRED)
 find_package(NanoSVG 20261029 CONFIG REQUIRED)
