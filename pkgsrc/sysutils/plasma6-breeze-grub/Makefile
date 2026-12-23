@@ -1,10 +1,7 @@
 # $NetBSD$
 
-DISTNAME=	breeze-grub-6.8.3
-PKGNAME=	plasma6-${DISTNAME}
+DISTNAME=	breeze-grub-${PLASMAVER}
 CATEGORIES=	sysutils
-MASTER_SITES=	https://download.kde.org/stable/plasma/${PKGVERSION_NOREV}/
-EXTRACT_SUFX=	.tar.xz
 
 HOMEPAGE=	https://kde.org/plasma-desktop/
 COMMENT=	Breeze theme data for GRUB
@@ -15,10 +12,12 @@ LICENSE=	gnu-gpl-v2 AND gnu-gpl-v3 AND cc-by-sa-v4.0
 
 NO_CONFIGURE=	yes
 NO_BUILD=	yes
+PLASMA6_DATA_ONLY=	yes
 
 do-install:
 	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/examples/plasma6-breeze-grub/breeze
 	${INSTALL_DATA} ${WRKSRC}/breeze/* \
 		${DESTDIR}${PREFIX}/share/examples/plasma6-breeze-grub/breeze/
 
+.include "../../meta-pkgs/kde/plasma6.mk"
 .include "../../mk/bsd.pkg.mk"

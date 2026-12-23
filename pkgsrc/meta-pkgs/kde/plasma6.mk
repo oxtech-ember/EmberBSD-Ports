@@ -33,7 +33,8 @@ _EMBERBSD_PLASMA6_684_RECIPES= audio/plasma6-ocean-sound-theme audio/plasma6-oxy
     sysutils/plasma6-powerdevil x11/plasma6-kactivitymanagerd \
     x11/plasma6-kwin x11/plasma6-kwin-qtwaylandscanner \
     sysutils/plasma6-plasma-setup x11/plasma6-plasma-nano x11/plasma6-plasma-mobile \
-    x11/plasma6-plasma-dialer x11/plasma6-plasma-bigscreen x11/plasma6-spacebar
+    x11/plasma6-plasma-dialer x11/plasma6-plasma-bigscreen x11/plasma6-spacebar \
+    x11/plasma6-plasma-keyboard sysutils/plasma6-breeze-grub
 .if !empty(_EMBERBSD_PLASMA6_684_RECIPES:M${PKGPATH})
 _EMBERBSD_PLASMA6_REQUIRED_VERSION= 6.8.4
 .if !defined(PLASMAVER)
@@ -109,6 +110,8 @@ CATEGORIES+= kde
 MASTER_SITES= ${MASTER_SITE_KDE:=plasma/${PLASMAVER}/}
 EXTRACT_SUFX= .tar.xz
 PKGNAME?= plasma6-${DISTNAME}
+# Data-only recipes use the Plasma version and source without build tools.
+.if ${PLASMA6_DATA_ONLY:Uno:tl} != "yes"
 USE_CXX_FEATURES+= c++20
 .include "../../meta-pkgs/kde/Makefile.common"
 
@@ -134,3 +137,4 @@ CMAKE_CONFIGURE_ARGS+= -DKDE_INSTALL_QMLDIR=qt6/qml
 CMAKE_CONFIGURE_ARGS+= -DKDE_INSTALL_QTMETATYPESDIR=qt6/metatypes
 CMAKE_CONFIGURE_ARGS+= -DKDE_INSTALL_QTQCHDIR=qt6/doc
 .endif
+.endif # PLASMA6_DATA_ONLY

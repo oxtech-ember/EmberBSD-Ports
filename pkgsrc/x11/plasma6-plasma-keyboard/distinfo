@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (plasma-keyboard-6.8.3.tar.xz) = 9c36555139daffaf67dc0962dc03f8c09bd2f1354477267c7d7c3f97341bf9b0
-SHA512 (plasma-keyboard-6.8.3.tar.xz) = 41e7d005c25186ac3e32bcba1feda30a671ddd9c622996b19823c1a65c78aa8a8435f70f0102ab9c9811974385e43aba566926196dcc5591ac0c17f09cb3b793
-Size (plasma-keyboard-6.8.3.tar.xz) = 135612 bytes
+BLAKE2s (plasma-keyboard-6.8.4.tar.xz) = 184537c34935fae82c0958fd606761d658a4daab2b498c6443621404493da3b8
+SHA512 (plasma-keyboard-6.8.4.tar.xz) = efdd25e97997901aebcbbf93b54afb32bbbfa783f5176134ff6f3e35f1e56da3a82afc7529051a7373c126da2abd89b86c51ef3569e8c186bdbbc592051ca263
+Size (plasma-keyboard-6.8.4.tar.xz) = 136920 bytes
