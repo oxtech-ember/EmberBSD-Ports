@@ -3,7 +3,7 @@
 VERSION=	2021.01
 DISTNAME=	openscad-openscad-${VERSION}
 PKGNAME=	openscad-${VERSION}
-PKGREVISION=	47
+PKGREVISION=	48
 CATEGORIES=	cad
 MASTER_SITES=	${MASTER_SITE_GITHUB:=openscad/}
 GITHUB_PROJECT=	openscad
@@ -45,6 +45,7 @@ post-patch:
 .include "../../graphics/opencsg/buildlink3.mk"
 .include "../../cad/lib3mf/buildlink3.mk"
 .include "../../graphics/glu/buildlink3.mk"
+.include "../../graphics/MesaLib/buildlink3.mk"
 .include "../../math/double-conversion/buildlink3.mk"
 .include "../../math/cgal/buildlink3.mk"
 .include "../../math/eigen3/buildlink3.mk"
