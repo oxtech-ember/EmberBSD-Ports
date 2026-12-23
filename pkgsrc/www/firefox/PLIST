@@ -28,7 +28,6 @@ lib/${MOZILLA}/omni.ja
 lib/${MOZILLA}/pingsender
 lib/${MOZILLA}/platform.ini
 lib/${MOZILLA}/removed-files
-${PLIST.v4l2_decode}lib/${MOZILLA}/v4l2test
 share/applications/${MOZILLA}.desktop
 share/icons/hicolor/128x128/apps/${MOZILLA}.png
 share/icons/hicolor/16x16/apps/${MOZILLA}.png

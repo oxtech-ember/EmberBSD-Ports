@@ -217,13 +217,7 @@ OBJDIR=			../build
 CONFIGURE_DIRS=		${OBJDIR}
 CONFIGURE_SCRIPT=	${WRKSRC}/configure
 
-PLIST_VARS+=	v4l2_decode ffvpx
-
-.if ${MACHINE_ARCH} == "aarch64" || \
-    ${MACHINE_ARCH:M*arm*} || \
-    ${MACHINE_ARCH} == riscv64
-PLIST.v4l2_decode=	yes	# see toolkit/moz.configure
-.endif
+PLIST_VARS+=	ffvpx
 
 .if ${MACHINE_ARCH} == "aarch64" || \
     ${MACHINE_ARCH:M*arm*} || \
