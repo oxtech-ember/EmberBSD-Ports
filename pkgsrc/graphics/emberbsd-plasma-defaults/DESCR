@@ -1,0 +1,6 @@
+Plasma defaults for EmberBSD. Each new screen, the desktop of a new user and
+the lock screen get the EmberBSD wallpaper.
+
+The package has a global theme that changes only the wallpaper of Breeze. Plasma
+takes the other files of the theme from Breeze. The system kdeglobals selects
+the theme. A choice of the user has priority.

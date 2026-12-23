@@ -1,0 +1,3 @@
+# EmberBSD defaults.  The settings of a user win.
+[KDE]
+LookAndFeelPackage=org.emberbsd.desktop

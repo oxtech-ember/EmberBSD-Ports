@@ -1,0 +1,4 @@
+@comment $NetBSD$
+share/examples/emberbsd-plasma-defaults/kdeglobals
+share/plasma/look-and-feel/org.emberbsd.desktop/contents/defaults
+share/plasma/look-and-feel/org.emberbsd.desktop/metadata.json
