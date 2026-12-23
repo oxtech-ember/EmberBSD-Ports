@@ -34,6 +34,7 @@ kept. Every registered file is checked against its recorded MD5 checksum
 first; a difference is an error.
 """
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -437,7 +438,26 @@ def installed_interface(db, name, cache=None, *, role, retry=True):
         path = prefix / relative
         if not path.parent.resolve(strict=True).is_relative_to(prefix):
             raise ValueError('registered link outside installed prefix')
-        return os.readlink(path)
+        try:
+            return os.readlink(path)
+        except OSError as error:
+            # A case-insensitive volume can merge a manual page with its
+            # case-only alias. Require the registered file, the same inode
+            # and one directory entry. package_records checks the target
+            # spelling and verifies the regular file's checksum.
+            if (error.errno != errno.EINVAL or
+                    not relative.as_posix().startswith(('man/', 'share/man/')) or
+                    not stat.S_ISREG(path.lstat().st_mode)):
+                raise
+            names = [name for name in os.listdir(path.parent)
+                     if name.casefold() == path.name.casefold()]
+            if len(names) != 1 or names[0] == path.name:
+                raise
+            actual = relative.with_name(names[0])
+            if (b'\n' + actual.as_posix().encode() + b'\n@comment MD5:' not in contents or
+                    not path.samefile(prefix / actual)):
+                raise
+            return actual.name
 
     stamps = installed_stamps(prefix, contents)
     memo = None

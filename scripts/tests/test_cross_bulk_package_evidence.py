@@ -355,6 +355,48 @@ with tempfile.TemporaryDirectory() as folder:
     else:
         raise AssertionError('trusted changed tool link')
 
+# A case-insensitive host can store a manual page and its alias as one file.
+with tempfile.TemporaryDirectory() as folder:
+    from cross_bulk_provider import installed_interface
+    prefix = Path(folder) / 'usr/pkg'
+    db = prefix / 'pkgdb'
+    pkg = db / 'ft-1.0'
+    pkg.mkdir(parents=True)
+    (pkg / '+BUILD_INFO').write_text(build)
+    manual = prefix / 'man/man3/Trace.3'
+    manual.parent.mkdir(parents=True)
+    alias = manual.with_name('TRACE.3')
+    manual.write_bytes(b'manual')
+    if not alias.exists():
+        # Model the same inode on case-sensitive CI hosts.
+        os.link(manual, alias)
+    md5 = hashlib.md5(manual.read_bytes(), usedforsecurity=False).hexdigest()
+    contents = ('@cwd /usr/pkg\n@name ft-1.0\nman/man3/TRACE.3\n@comment Symlink:Trace.3\n'
+                f'man/man3/Trace.3\n@comment MD5:{md5}\n')
+    (pkg / '+CONTENTS').write_text(contents)
+    expected = package_interface('ft-1.0', contents.encode(), build,
+                                 lambda path: (io.BytesIO(b'manual'), 0o644),
+                                 lambda path: 'Trace.3', role='target')
+    def manual_key(names):
+        with patch('cross_bulk_provider.os.listdir', return_value=names):
+            return installed_interface(db, 'ft-1.0', role='target')
+    assert manual_key(['Trace.3']) == expected
+    for names in (['TRACE.3', 'Trace.3'], ['Other.3']):
+        try:
+            manual_key(names)
+        except (ValueError, OSError):
+            pass
+        else:
+            raise AssertionError('accepted a replaced manual page link')
+    manual.write_bytes(b'changed')
+    try:
+        manual_key(['Trace.3'])
+    except ValueError as error:
+        assert 'differs from registered package' in str(error)
+    else:
+        raise AssertionError('accepted a changed manual page')
+
+
 with tempfile.TemporaryDirectory() as folder:
     prefix = Path(folder) / 'usr/pkg'
     db, cache = prefix / 'pkgdb', Path(folder) / 'cache'
