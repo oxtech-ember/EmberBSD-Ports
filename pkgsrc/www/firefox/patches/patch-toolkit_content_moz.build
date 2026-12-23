@@ -1,0 +1,54 @@
+$NetBSD$
+
+Do not include private producer paths in about:buildconfig inside omni.ja.
+
+--- toolkit/content/moz.build.orig
++++ toolkit/content/moz.build
+@@ -6,12 +6,19 @@
+ 
+ TEST_DIRS += ["tests"]
+ 
+-for var in ("CC", "CC_VERSION", "CXX", "RUSTC", "RUSTC_VERSION"):
++# Show the compiler names without paths to wrappers on the build host.
++for var in ("CC", "CXX"):
++    if CONFIG[var]:
++        DEFINES[var] = CONFIG[var][0].split("/")[-1]
++
++if CONFIG["RUSTC"]:
++    DEFINES["RUSTC"] = CONFIG["RUSTC"].split("/")[-1]
++
++for var in ("CC_VERSION", "RUSTC_VERSION"):
+     if CONFIG[var]:
+         DEFINES[var] = CONFIG[var]
+ 
+-for var in ("MOZ_CONFIGURE_OPTIONS", "MOZ_APP_DISPLAYNAME"):
+-    DEFINES[var] = CONFIG[var]
++DEFINES["MOZ_APP_DISPLAYNAME"] = CONFIG["MOZ_APP_DISPLAYNAME"]
+ 
+ if CONFIG["MOZ_ANDROID_FAT_AAR_ARCHITECTURES"]:
+     DEFINES["target"] = "</td><td>".join(
+@@ -20,15 +27,19 @@
+ else:
+     DEFINES["target"] = CONFIG["target"]
+ 
+-DEFINES["CFLAGS"] = " ".join(CONFIG["OS_CFLAGS"] or [])
+-
+-DEFINES["RUSTFLAGS"] = " ".join(CONFIG["RUSTFLAGS"] or [])
+-
+ cxx_flags = []
+ for var in ("OS_CPPFLAGS", "OS_CXXFLAGS", "DEBUG", "OPTIMIZE", "FRAMEPTR"):
+     cxx_flags += COMPILE_FLAGS[var] or []
+ 
+-DEFINES["CXXFLAGS"] = " ".join(cxx_flags)
++# Keep public options on about:buildconfig. Do not publish private
++# locations from the host, the sysroot or compiler prefix maps.
++for var, flags in (
++    ("CFLAGS", CONFIG["OS_CFLAGS"] or []),
++    ("CXXFLAGS", cxx_flags),
++    ("RUSTFLAGS", CONFIG["RUSTFLAGS"] or []),
++    ("MOZ_CONFIGURE_OPTIONS", CONFIG["MOZ_CONFIGURE_OPTIONS"].split()),
++):
++    DEFINES[var] = " ".join([flag for flag in flags if "/" not in flag])
+ 
+ if CONFIG["OS_TARGET"] == "Android":
+     DEFINES["MOZ_USE_LIBCXX"] = True

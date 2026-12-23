@@ -4,7 +4,7 @@
 CANDIDATE_BUILD=	# for release, make this empty
 
 DISTNAME=	firefox-${FIREFOX_VER}.source
-PKGREVISION=	6
+PKGREVISION=	7
 
 .if empty(CANDIDATE_BUILD)
 MASTER_SITES=	${MASTER_SITE_MOZILLA:=firefox/releases/${FIREFOX_VER}/source/}
