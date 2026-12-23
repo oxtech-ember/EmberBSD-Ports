@@ -1,0 +1,14 @@
+$NetBSD$
+
+Use the Ports Eigen package. Its CMake version file rejects a 3.x request.
+Origin: EmberBSD (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -183,5 +183,5 @@
+ # Eigen.
+ # Eigen delivers Eigen3Config.cmake since v3.3.3
+-find_package(Eigen3 3.3 REQUIRED)
++find_package(Eigen3 REQUIRED)
+ if (Eigen3_FOUND)
+   message("-- Found Eigen version ${Eigen3_VERSION}: ${Eigen3_DIR}")

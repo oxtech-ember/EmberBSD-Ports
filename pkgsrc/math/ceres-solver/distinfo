@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (ceres-solver-2.2.0.tar.gz) = 7b40e66963c93f6dddf791962e9c754e706e6e3f374ae04e346d7eb4aef6b64b
+SHA512 (ceres-solver-2.2.0.tar.gz) = d4cefe5851e25bd3c7b76352092d8d549eb371af2e35a325736554c54fe58a3523658697c3e2d65af660fe6895ae3d96fe31bd1875870474fc4b6fed3bbdfae9
+Size (ceres-solver-2.2.0.tar.gz) = 3827345 bytes
+SHA1 (patch-CMakeLists.txt) = 6b75d01af6a81ae5627dfa5ea7c438ed0ed51ca6

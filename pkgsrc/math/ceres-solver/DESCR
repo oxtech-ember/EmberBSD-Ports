@@ -1,0 +1,3 @@
+Ceres Solver is a C++ library for nonlinear optimization. It supports
+least squares problems, automatic differentiation, and robust loss
+functions. Applications include camera calibration and 3D reconstruction.
