@@ -42,6 +42,14 @@ CHECK_PORTABILITY_SKIP+=	src/google/protobuf/compiler/zip_output_unittest.sh
 
 .include "../../mk/bsd.prefs.mk"
 
+# Abseil diagnostics use header names relative to the CMake build tree
+# when ccache rewrites the include directory.
+.if ${USE_CROSS_COMPILE:U:tl} == "yes"
+PKGREVISION=	1
+CXXFLAGS+=	-fmacro-prefix-map=../../.buildlink=${PREFIX}
+CXXFLAGS+=	-fmacro-prefix-map=${BUILDLINK_DIR}=${PREFIX}
+.endif
+
 # Clang needs more than the default Darwin stack to compile descriptor.cc.
 .if ${NATIVE_OPSYS} == "Darwin"
 UNLIMIT_RESOURCES+=	stacksize
@@ -78,7 +86,7 @@ PROTOBUF_PACKAGE_PART=	devel
 PKG_FAIL_REASON+= "The protobuf SDK recipe must select the devel partition"
 .endif
 PLIST_SRC=	${PROTOBUF_DEVEL_PLIST_SRC}
-DEPENDS+=	protobuf-${PROTOBUF_VERSION}:../../devel/protobuf
+DEPENDS+=	protobuf-${PKGVERSION}:../../devel/protobuf
 CONFLICTS+=	protobuf<${PROTOBUF_VERSION}
 .else
 PROTOBUF_PACKAGE_PART=	runtime
