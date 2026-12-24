@@ -46,6 +46,19 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert values[key+'_headers']==str(prefix/'include')
                 assert Path(values[key+'_library']).is_relative_to(prefix)
                 assert any(x.endswith('/+BUILD_VERSION') for x in values[key+'_inputs'])
+        # The amd64 base can require a new package revision of the same source.
+        original = target/'pkgdb/libsrtp-1.0'
+        revised = original.rename(target/'pkgdb/libsrtp-1.0nb2')
+        result = m.common_media_libraries(options, native, env, host)
+        assert str(revised / '+BUILD_INFO') in result['emberbsd_libsrtp_target_inputs']
+        changed_version = revised.rename(target/'pkgdb/libsrtp-1.1nb2')
+        try:
+            m.common_media_libraries(options, native, env, host)
+        except ValueError as error:
+            assert 'common media versions differ: security/libsrtp' in str(error)
+        else:
+            raise AssertionError('different upstream versions accepted')
+        changed_version.rename(original)
         duplicate=target/'pkgdb/duplicate'; duplicate.mkdir(); (duplicate/'+BUILD_INFO').write_text('PKGPATH=devel/crc32c\n')
         try: m.common_media_libraries(options,native,env,host)
         except ValueError as error: assert 'ambiguous common media package' in str(error)

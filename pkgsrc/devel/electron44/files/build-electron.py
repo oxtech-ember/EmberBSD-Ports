@@ -1530,8 +1530,11 @@ def common_media_libraries(options, native, environment, buildlink):
         targets = target_packages.get(pkgpath, [])
         require(len(hosts) == len(targets) == 1, 'ambiguous common media package: ' + pkgpath)
         host, target = hosts[0], targets[0]
-        selections[name]['source'] = {'pkgpath': pkgpath, 'package': host.name}
-        require(host.name == target.name, 'host and target common media versions differ: ' + pkgpath)
+        # PKGREVISION can differ by role. Verify each package and its headers below.
+        host_source, target_source = (re.sub(r'nb[0-9]+\Z', '', package.name)
+                                      for package in (host, target))
+        require(host_source == target_source, 'host and target common media versions differ: ' + pkgpath)
+        selections[name]['source'] = {'pkgpath': pkgpath, 'package': host_source}
         owner = Path(options.ports_source) / 'pkgsrc' / pkgpath
         exported = Path(options.host_buildlink_pkgsrc) / pkgpath
         selections[name]['source']['distinfo_sha256'] = hashlib.sha256((exported / 'distinfo').read_bytes()).hexdigest()
