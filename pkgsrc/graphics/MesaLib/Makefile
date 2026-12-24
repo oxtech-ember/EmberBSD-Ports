@@ -2,7 +2,7 @@
 # Origin: EmberBSD; AI-assisted bounded NetBSD 11/AArch64 and amd64 candidate.
 .include "mesa-source.mk"
 PKGNAME=	${DISTNAME:S/mesa/MesaLib/}
-PKGREVISION=	6
+PKGREVISION=	7
 CATEGORIES=	graphics
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://www.mesa3d.org/
@@ -129,7 +129,7 @@ BUILDLINK_DEPMETHOD.spirv-llvm-translator=	build
 .if empty(PKG_OPTIONS:Msoftpipe-only)
 BUILDLINK_DEPMETHOD.libva?= build
 .include "../../multimedia/libva/buildlink3.mk"
-MESON_ARGS+= -Dgallium-va=enabled -Dvideo-codecs=all_free,h264dec
+MESON_ARGS+= -Dgallium-va=enabled -Dvideo-codecs=all_free,h264dec,h265dec
 PLIST.vaapi= yes
 .else
 MESON_ARGS+= -Dgallium-va=disabled
