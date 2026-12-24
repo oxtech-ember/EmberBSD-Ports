@@ -12,13 +12,15 @@ the build host using the target build's actual metadata. The separate
 [complete cross composition](profile.md) selects host tools and target
 dependencies without changing the native profile.
 
-KiCad 10.0.7 requires `protobuf>=36.2nb1` only for NetBSD cross builds; the
-native package remains compatible with `protobuf-36.2`. The actual pkgsrc
-dependency regression check is `tests/kicad-protobuf.rb`. Run it against the
-prepared tree and cross make configuration:
+KiCad uses the [shared Protobuf provider](../../common-build-tools/cross/protobuf.md).
+The dependency test checks both native and cross builds against the version
+in the prepared tree. It uses `pkg_admin pmatch` to check that each package
+satisfies all API and ABI requirements. Run it with the SDK tools and cross
+configuration.
 
 ```sh
-BMAKE=/absolute/bmake ruby ../tests/kicad-protobuf.rb \
+BMAKE=/absolute/bmake PKG_ADMIN=/absolute/pkg_admin \
+    /absolute/ruby ../tests/kicad-protobuf.rb \
     /absolute/prepared-pkgsrc /absolute/cross-makeconf /absolute/new-work
 ```
 

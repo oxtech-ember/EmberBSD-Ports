@@ -1,15 +1,16 @@
 # Common protobuf and Abseil packages
 
-The common profile selects protobuf 36.2 and Abseil 20260817.0nb2.
-Both recipes replace the pinned pkgsrc provider at its canonical path.
-[Source pins](../sources.tsv) identify the official archives. Recipe `distinfo`
-files record the archive and patch checksums.
+Read the current version and package split in the shared [protobuf recipe](../../../pkgsrc/devel/protobuf/Makefile).
+The [host generator contract](../../../pkgsrc/devel/protobuf/host-protoc.mk)
+checks the exact native `protoc` version. Read [source pins](../sources.tsv)
+and recipe `distinfo` files for archive and patch checksums. Keep the runtime,
+development package and native generator on that same provider.
 
-Native protobuf keeps its existing full package. For NetBSD cross builds,
-`protobuf-36.2nb1` owns the five shared libraries, their links and upstream
+Native protobuf keeps its existing full package. For NetBSD cross builds, the
+runtime package owns the shared libraries, their links and upstream
 protobuf/utf8_range license texts. It installs no generators. The separate
-`protobuf-devel-36.2nb1` owns headers, schemas, target generators, the static
-UPB archive and CMake/pkg-config files. It requires the exact runtime package.
+development package owns headers, schemas, target generators, the static UPB
+archive and CMake/pkg-config files. It requires the matching runtime package.
 
 Install both packages in the development-host sysroot. Install only the runtime
 package in an execution-only image. Each recipe performs a genuine complete
@@ -58,9 +59,9 @@ recursion receives none of these cross settings.
 Include `../../devel/protobuf/host-protoc.mk` only in consumers that generate
 source files. Keep their normal protobuf buildlink dependency. Cross buildlink
 adds the SDK package as a build-only dependency; it keeps the shared runtime
-as the installed dependency. The host-tool fragment
-uses a genuine native `protobuf-36.2` package by default. It does not add a host
-generator dependency to library-only consumers or to protobuf itself.
+as the installed dependency. The host-tool fragment uses a genuine native
+package at the version set by the shared provider contract. It does not add a
+host generator dependency to library-only consumers or to protobuf itself.
 
 An already built native generator can be selected explicitly:
 
@@ -70,16 +71,21 @@ EMBERBSD_BUILD_PROTOC_SHA256=<verified SHA256 of that executable>
 ```
 
 The pre-configure check verifies the exact hash before execution and requires
-`libprotoc 36.2`. It creates no package metadata for an external executable.
+the `libprotoc` version set by the shared provider contract. It creates no
+package metadata for an external executable.
 The fragment sets `PROTOC_FOR_BUILD`, `PROTOC` in the build environments and
 CMake's `Protobuf_PROTOC_EXECUTABLE`. A consumer that calls config-mode
 `protobuf_generate()` must also pass `PROTOC_EXE` with that native executable.
 Use the selected native executable for cross-build code generation; keep imported target `protobuf::protoc` for target use.
 
-KiCad 10.0.7 uses `Protobuf_PROTOC_EXECUTABLE` directly in its API generation
-command. Its top-level CMake selects `protobuf::protoc` only when that variable
-is unset. The explicit native generator therefore follows its actual source
-contract. This source inspection does not establish a complete KiCad configure.
+KiCad uses `Protobuf_PROTOC_EXECUTABLE` to generate its API. Its top-level
+CMake selects `protobuf::protoc` only when that variable is unset.
+Use the [KiCad dependency check](../../common-graphics/cross/README.md)
+to verify the Protobuf requirements in the prepared tree.
+
+When a shared library SONAME changes, rebuild all affected runtime consumers.
+Check their `REQUIRES` entries against the new provider. Publish the provider
+and consumers in one catalog update.
 
 ## Checks and acceptance boundary
 
@@ -134,14 +140,17 @@ The package SHA256 is
 This establishes ordinary Abseil package acceptance, without target memory
 instrumentation.
 
-The ordinary `protobuf-36.2nb1` runtime package passes the complete upstream
+The Protobuf package results below apply only to the recorded archives. They do
+not establish acceptance of the current provider.
+
+The recorded `protobuf-36.2nb1` runtime package passes the complete upstream
 build, exhaustive stage partition and normal pkgsrc package checks. An independent
 audit verifies its five AArch64 shared libraries, five links and two license texts.
 Its dependencies resolve to common Abseil, GCC16 and zlib 1.3.2. No build paths
 remain in ELF runtime lookup. All twelve entries match after normal SDK installation.
 The runtime archive SHA256 is
 `2f5beb96c1f0767707ad2ddd55d73741a8d854d8bfe68f75f5f2eeb9fd1c9525`.
-The ordinary `protobuf-devel-36.2nb1` package also passes the complete upstream
+The recorded `protobuf-devel-36.2nb1` package also passes the complete upstream
 build and normal package checks. Its 341 entries are disjoint from the runtime.
 Four generator executables and all 69 UPB archive members use AArch64 ELF64
 little-endian objects. Fourteen CMake/pkg-config files contain no build paths.

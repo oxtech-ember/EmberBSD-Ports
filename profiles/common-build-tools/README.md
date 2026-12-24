@@ -464,14 +464,13 @@ and OpenMP. Readline uses ncurses 6.6; all 2899 installed terminfo entries,
 including 1038 aliases, match the package and SDK. The cross-build Libtool
 metadata repair remains pending. These checks do not establish KiCad acceptance.
 
-The [protobuf 36.2 and Abseil 20260817.0 recipes](cross/protobuf.md) keep one
-common runtime/SDK source provider and a separate native generator for cross
-consumers. The cross protobuf runtime installs no target generator; the SDK
-retains the complete development interface. Native packaging stays complete.
-Source, host-tool and CMake metadata regressions pass. Abseil's ordinary package
-passes both installed SDK consumers on AArch64, all 816 payload checks and
-normal removal/reinstallation. The protobuf runtime package passes normal checks
-and all twelve SDK payload entries; SDK packaging and target acceptance remain pending.
+Use the [Protobuf and Abseil guide](cross/protobuf.md) for the runtime,
+development files, native generator and coordinated updates after a SONAME
+change. Cross applications need only the runtime on the target.
+Install the development package in the target sysroot for the build.
+
+The AArch64 Abseil package passed both SDK consumer tests, all 816 payload
+checks and the removal and reinstallation test.
 A bounded AArch64
 source-probe regression verifies Abseil's NetBSD stack-trace repair: the same
 consumer changes from zero frames to three non-null frames.

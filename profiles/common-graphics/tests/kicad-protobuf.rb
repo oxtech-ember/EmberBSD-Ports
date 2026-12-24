@@ -14,36 +14,44 @@ abort 'Prepared KiCad recipe is missing.' unless File.file?(File.join(recipe, 'M
 FileUtils.mkdir_p(work)
 make = ENV.fetch('BMAKE', 'bmake')
 
-query = lambda do |label, mode, *overrides|
-  command = [make, '-C', recipe, "MAKECONF=#{makeconf}", mode, *overrides,
-             'show-var', 'VARNAME=BUILDLINK_API_DEPENDS.protobuf']
-  output, status = Open3.capture2e(*command)
-  File.write(File.join(work, "#{label}.log"), output)
+query = lambda do |label, directory, mode, *args|
+  command = [make, '-C', directory, "MAKECONF=#{makeconf}", "USE_CROSS_COMPILE=#{mode}", *args]
+  output, err, status = Open3.capture3(*command)
+  File.write(File.join(work, "#{label}.log"), output + err)
   abort "#{label}: pkgsrc metadata query failed (#{status.exitstatus})" unless status.success?
-  Shellwords.split(output)
+  output.lines.map { |line| Shellwords.split(line) }
 end
 
-check = lambda do |label, dependencies, expected|
-  protobuf_floor = dependencies.grep(/\Aprotobuf>=36\.2(?:nb1)?\z/)
-  selected = protobuf_floor.uniq
-  abort "#{label}: expected only #{expected}, got #{selected.inspect}" unless selected == [expected]
-  puts "PASS: #{label} selects #{expected}"
+provider = File.join(tree, 'devel/protobuf')
+admin = ENV.fetch('PKG_ADMIN', 'pkg_admin')
+fields = ['-V', '${BUILDLINK_API_DEPENDS.protobuf}', '-V', '${BUILDLINK_ABI_DEPENDS.protobuf}']
+
+# Check both buildlink requirements and the package that this build can install.
+valid = lambda do |values, floor, package|
+  api, abi = values
+  next false unless api&.include?(floor) && abi&.include?(floor)
+  (api | abi).all? { |pattern| system(admin, 'pmatch', pattern, package, exception: false) }
 end
 
-native = query.call('native', 'USE_CROSS_COMPILE=no')
-cross = query.call('cross', 'USE_CROSS_COMPILE=yes')
-check.call('native KiCad', native, 'protobuf>=36.2')
-check.call('cross KiCad', cross, 'protobuf>=36.2nb1')
+{ 'native' => 'no', 'cross' => 'yes' }.each do |label, mode|
+  version, package = query.call("provider-#{label}", provider, mode,
+                                '-V', '${PROTOBUF_VERSION} ${PKGNAME}').first
+  abort "#{label}: missing Protobuf provider" if version.to_s.empty? || package.to_s.empty?
+  floor = "protobuf>=#{version}"
+  values = query.call(label, recipe, mode, *fields)
+  abort "#{label}: expected #{floor} and #{package}, got #{values.inspect}" unless valid.call(values, floor, package)
+  puts "PASS: #{label} KiCad requires #{floor} and accepts #{package}"
 
-# Deliberately override the native floor to prove the checker rejects the
-# regression from commit 8f464874.
-wrong_native = query.call('wrong-native', 'USE_CROSS_COMPILE=no',
-                          'BUILDLINK_API_DEPENDS.protobuf=protobuf>=36.2nb1')
-rejected = false
-begin
-  check.call('mutated native KiCad', wrong_native, 'protobuf>=36.2')
-rescue SystemExit
-  rejected = true
+  next unless mode == 'no'
+  revision = package[/nb([0-9]+)$/, 1].to_i
+  mutations = {
+    'wrong-native' => "BUILDLINK_API_DEPENDS.protobuf=#{floor} #{floor}nb#{revision + 1}",
+    'missing-provider' => 'BUILDLINK_API_DEPENDS.protobuf=protobuf>=0',
+    'missing-abi' => 'BUILDLINK_ABI_DEPENDS.protobuf='
+  }
+  mutations.each do |name, override|
+    changed = query.call(name, recipe, mode, override, *fields)
+    abort "#{name}: accepted invalid dependencies" if valid.call(changed, floor, package)
+    puts "PASS: rejected #{name}"
+  end
 end
-abort 'The native nb1 regression was not detected.' unless rejected
-puts 'PASS: deliberate native protobuf nb1 regression is rejected'
