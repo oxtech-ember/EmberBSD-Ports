@@ -77,4 +77,43 @@ with tempfile.TemporaryDirectory(prefix='buildlink-root-') as tmp:
     rejected('directory layout',run);extra_dir.rmdir()
     generated=contexts[1]/'make.conf';before=generated.read_text();generated.write_text(before+'CC= /foreign\n')
     r=json.loads(original);r['identity']['inputs'][str(generated)]=sha(generated);candidate.write_text(json.dumps(r));rejected('wrapper flags',run)
+
+    # A new host profile may point to the same defaults in the new export.
+    for ctx, export, selection in zip(contexts, roots, records):
+        profile = root / (ctx.name + '-profile') / 'darwin.mk.conf'
+        profile.parent.mkdir()
+        defaults = export / 'EMBERBSD-DEFAULTS-MK.CONF'
+        defaults.write_text('PKGSRC_COMPILER=clang\n')
+        profile.write_text(f'CFLAGS+= -O2\n.include "{defaults}"\n')
+        makeconf = ctx / 'make.conf'
+        makeconf.write_text(f'.include "{profile}"\nWRKOBJDIR= {ctx}/objects\nPACKAGES= {ctx}/packages\n')
+        selection['invocation']['base_makeconf'] = str(profile)
+        for path in (defaults, profile, makeconf):
+            selection['identity']['inputs'][str(path)] = sha(path)
+        (ctx / 'selection.json').write_text(json.dumps(selection))
+    assert run() == {key}
+    migrated = candidate.read_text()
+    for path, change in ((profile, 'CFLAGS+= -O3\n'),
+                         (defaults, 'PKGSRC_COMPILER=gcc\n'),
+                         (makeconf, 'CC= /foreign\n')):
+        data = path.read_bytes()
+        path.write_text(path.read_text() + change)
+        changed = json.loads(migrated)
+        changed['identity']['inputs'][str(path)] = sha(path)
+        candidate.write_text(json.dumps(changed))
+        rejected('changed configuration ' + path.name, run)
+        path.write_bytes(data)
+        candidate.write_text(migrated)
+    changed = json.loads(migrated)
+    changed['invocation']['base_makeconf'] = str(profile.parent) + '//' + profile.name
+    candidate.write_text(json.dumps(changed))
+    rejected('noncanonical profile path', run)
+    candidate.write_text(migrated)
+    for path in (profile, defaults, makeconf):
+        changed = json.loads(migrated)
+        del changed['identity']['inputs'][str(path)]
+        candidate.write_text(json.dumps(changed))
+        rejected('missing configuration input ' + path.name, run)
+        candidate.write_text(migrated)
+    assert run() == {key}
 print('PASS: verified buildlink root relocation and negative controls')

@@ -989,6 +989,12 @@ path. All paths passed to the script are absolute; run it with the selected host
 Python. Its `--help` lists the required paths. Use a new `--work` directory for
 an updated selection, retaining prior outputs while they are in use.
 
+When you move to a new export, retain the previous export and host profile
+until `reconfigure` succeeds. The base profile can move with the export.
+Its single literal include must select the recorded `EMBERBSD-DEFAULTS-MK.CONF`.
+The controller compares both profiles, the included defaults and the generated
+makefiles. A change to flags, providers or unrecorded paths stops reuse.
+
 For native GN pkg-config queries using this view, the selected pkgconf's
 `--define-prefix` derives include and library paths from each `.pc` file's
 location in the view. Target and upstream pkg-config selection remains separate.

@@ -9,6 +9,39 @@ import stat
 from pathlib import Path
 
 
+def _profile_inputs(invocation, inputs, work, root):
+    """Identify the two exact includes in a relocated SDK profile."""
+    name = invocation.get('base_makeconf')
+    if not isinstance(name, str):
+        raise ValueError('missing host buildlink profile path')
+    profile = Path(name)
+    defaults = root / 'EMBERBSD-DEFAULTS-MK.CONF'
+    generated = work / 'make.conf'
+    if (str(profile) != name or not profile.is_absolute() or profile.is_relative_to(root) or
+            profile.is_relative_to(work) or
+            any(str(path) not in inputs for path in (profile, defaults, generated))):
+        raise ValueError('missing host buildlink profile input')
+    return {profile: defaults, generated: profile}
+
+
+def _profile_lines(path, include, work):
+    """Keep every byte except the verified include and generated work paths."""
+    lines = path.read_bytes().splitlines(keepends=True)
+    expected = b'.include "' + os.fsencode(include) + b'"\n'
+    if lines.count(expected) != 1 or any(
+            line != expected and re.match(rb'\s*\.\s*(?:s|-)?include\b', line)
+            for line in lines):
+        raise ValueError('unexpected host buildlink profile include')
+    if any(token in line for token in (b'.PARSEDIR', b'.PARSEFILE', b'.MAKE.MAKEFILES')
+           for line in lines):
+        raise ValueError('location-dependent host buildlink profile')
+    fields = {expected: ('include',)}
+    if path == work / 'make.conf':
+        for variable, suffix in ((b'WRKOBJDIR', b'objects'), (b'PACKAGES', b'packages')):
+            fields[variable + b'= ' + os.fsencode(work) + b'/' + suffix + b'\n'] = (variable,)
+    return tuple(fields.get(line, line) for line in lines)
+
+
 def verify(old, new, old_work, new_work, owner):
     """Compare live records across two canonical exports without modifying either."""
     works = (Path(old_work), Path(new_work))
@@ -30,8 +63,12 @@ def verify(old, new, old_work, new_work, owner):
         roots.append(root)
     if roots[0] == roots[1] or roots[0].is_relative_to(roots[1]) or roots[1].is_relative_to(roots[0]):
         raise ValueError('invalid host buildlink export transition')
-    before = {k:v for k,v in old['invocation'].items() if k not in ('work', 'pkgsrc_root')}
-    after = {k:v for k,v in new['invocation'].items() if k not in ('work', 'pkgsrc_root')}
+    moving_profile = old['invocation'].get('base_makeconf') != new['invocation'].get('base_makeconf')
+    paths = {'work', 'pkgsrc_root'}
+    if moving_profile:
+        paths.add('base_makeconf')
+    before = {k:v for k,v in old['invocation'].items() if k not in paths}
+    after = {k:v for k,v in new['invocation'].items() if k not in paths}
     if before != after:
         raise ValueError('host buildlink invocation changed')
     if old['identity']['links'] != new['identity']['links'] or not old['identity']['links']:
@@ -42,6 +79,7 @@ def verify(old, new, old_work, new_work, owner):
         inputs, links = record['identity']['inputs'], record['identity']['links']
         if not isinstance(inputs, dict) or not isinstance(links, dict) or not inputs:
             raise ValueError('invalid host buildlink inputs')
+        profiles = _profile_inputs(record['invocation'], inputs, work, root) if moving_profile else {}
         view = work / 'objects/devel/electron-host-context/work/.buildlink'
         if not view.is_dir() or view.is_symlink() or view.resolve(strict=True) != view:
             raise ValueError('invalid host buildlink view')
@@ -93,7 +131,10 @@ def verify(old, new, old_work, new_work, owner):
                 actual = hashlib.file_digest(stream, 'sha256').hexdigest()
             if actual != recorded:
                 raise ValueError('host buildlink input differs from record: ' + name)
-            if path.is_relative_to(work):
+            if path in profiles:
+                key = ('profile', 'generated' if path == work / 'make.conf' else 'base')
+                value = _profile_lines(path, profiles[path], work)
+            elif path.is_relative_to(work):
                 key = ('work', path.relative_to(work).as_posix())
                 value = owner._normal_work_file(path, work)
             elif path.is_relative_to(root):

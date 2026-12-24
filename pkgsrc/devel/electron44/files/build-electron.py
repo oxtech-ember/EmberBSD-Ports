@@ -748,7 +748,7 @@ def additive_host_buildlink_relocation(old_args, new_args, old_env, new_env, wor
         proof = local_module('electron_host_buildlink_relocation', 'host-buildlink-relocation.py')
         proof.verify(records[0], records[1], contexts[0], contexts[1], owner)
     selection_keys = {'shared_ffmpeg', 'shared_minizip', 'shared_xml', 'shared_image', 'shared_font', 'shared_codecs', 'shared_openh264', 'shared_pffft', 'shared_expat', 'shared_cpuinfo', 'shared_vulkan', 'shared_woff2', 'shared_snappy', 'shared_pdf_libraries', 'shared_spirv_tools'}
-    ignored = {'work', 'pkgsrc_root'} if relocated_root else {'work'}
+    ignored = {'work', 'pkgsrc_root', 'base_makeconf'} if relocated_root else {'work'}
     for name in (set(old_call) | set(new_call)) - ignored - selection_keys:
         require(old_call.get(name) == new_call.get(name),
                 'host buildlink relocation changed an unrelated input: ' + name)
