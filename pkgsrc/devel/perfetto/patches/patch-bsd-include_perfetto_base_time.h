@@ -4,9 +4,17 @@ $NetBSD: patch-third__party_perfetto_include_perfetto_base_time.h,v 1.31 2026/10
 * Based on OpenBSD's chromium patches, and
   pkgsrc's qt5-qtwebengine patches
 
+* Perfetto enables Linux interfaces on BSD. Use the clock probe on BSD
+  and fall back to CLOCK_MONOTONIC when CLOCK_BOOTTIME is unavailable.
+
 --- include/perfetto/base/time.h.orig
 +++ include/perfetto/base/time.h
-@@ -288,7 +288,7 @@
+@@ -285,10 +285,11 @@
+ inline TimeNanos GetBootTimeNs() {
+-#if PERFETTO_BUILDFLAG(PERFETTO_OS_LINUX) || \
++#if (PERFETTO_BUILDFLAG(PERFETTO_OS_LINUX) && \
++     !PERFETTO_BUILDFLAG(PERFETTO_OS_BSD)) || \
+     PERFETTO_BUILDFLAG(PERFETTO_OS_ANDROID)
    // Skip the probe below as Linux has CLOCK_BOOTTIME since 2.6.39.
    // See https://github.com/torvalds/linux/commit/7fdd7f89006d.
    return GetTimeInternalNs(CLOCK_BOOTTIME);
@@ -15,7 +23,7 @@ $NetBSD: patch-third__party_perfetto_include_perfetto_base_time.h,v 1.31 2026/10
    // Determine if CLOCK_BOOTTIME is available on the first call.
    static const clockid_t kBootTimeClockSource = [] {
      struct timespec ts = {};
-@@ -296,6 +296,8 @@
+@@ -296,6 +297,8 @@
      return res == 0 ? CLOCK_BOOTTIME : kWallTimeClockSource;
    }();
    return GetTimeInternalNs(kBootTimeClockSource);
@@ -24,7 +32,7 @@ $NetBSD: patch-third__party_perfetto_include_perfetto_base_time.h,v 1.31 2026/10
  #endif
  }
  
-@@ -304,7 +306,7 @@
+@@ -304,7 +307,7 @@
  }
  
  inline TimeNanos GetWallTimeRawNs() {
