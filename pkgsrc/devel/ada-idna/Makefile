@@ -32,4 +32,7 @@ BUILDLINK_DEPMETHOD.simdjson= build
 .include "../../devel/simdjson/buildlink3.mk"
 .include "../../devel/simdutf/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION= 1	# Link with libsimdutf.so.40.
+.endif
 .include "../../mk/bsd.pkg.mk"
