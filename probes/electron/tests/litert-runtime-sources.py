@@ -8,6 +8,7 @@ import re
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--source', type=Path, required=True, help='prepared Chromium src directory')
+parser.add_argument('--litert-source', type=Path, required=True, help='selected LiteRT source from Ports')
 args = parser.parse_args()
 gn = (args.source / 'third_party/litert/BUILD.gn').read_text()
 
@@ -25,9 +26,17 @@ def sources(target, anchor, required):
     return prefix
 
 
-sources('litert_core', 'src/litert/core/model/model.cc', [
+# Use the model source list that LiteRT builds. A partial list only fails
+# when the host V8 snapshot generator pulls in the model implementation.
+model = 'src/litert/core/model/'
+build = (args.litert_source / 'litert/core/model/BUILD').read_text()
+target = re.search(r'(?ms)^cc_library_with_testonly_vis\(\s*name = "model",\s*srcs = \[(.*?)\]', build)
+assert target is not None, 'cannot find the LiteRT model sources'
+units = re.findall(r'"([^"]+\.cc)"', target[1])
+assert 'model.cc' in units and 'subgraph_call_graph.cc' in units, units
+sources('litert_core', model + 'model.cc', [
     'src/litert/core/litert_options_encoder.cc',
-    'src/litert/core/model/subgraph_call_graph.cc',
+    *(model + unit for unit in units),
 ])
 sources('litert_runtime', 'src/litert/runtime/compiled_model.cc', [
     'src/litert/runtime/model_buffer_writes.cc',

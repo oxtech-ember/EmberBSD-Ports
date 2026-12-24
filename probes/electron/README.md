@@ -323,10 +323,13 @@ conversions explicit. It preserves arithmetic operations and supported types.
 See the [TFLite checks](tests/tflite-gcc16.md) for the verification scope.
 
 Check the prepared LiteRT sources before you link the V8 snapshot generator.
-The core needs the subgraph call graph. Only the XNNPACK build needs the QSA delegate.
+Pass the same LiteRT directory as for `--ml-litert-source`. The Chromium checkout
+has a different model source list. The core needs both the subgraph call graph
+and its reference visitor. Only the XNNPACK build needs the QSA delegate.
 
 ```sh
-"$PYTHON" -B probes/electron/tests/litert-runtime-sources.py --source "$WORKSPACE/src"
+"$PYTHON" -B probes/electron/tests/litert-runtime-sources.py \
+    --source "$WORKSPACE/src" --litert-source "$LITERT_SOURCE"
 ```
 
 The GBM patch uses an ELF weak reference for the optional per-plane fd function.
