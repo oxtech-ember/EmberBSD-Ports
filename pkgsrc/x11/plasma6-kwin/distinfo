@@ -17,5 +17,6 @@ SHA1 (patch-16-render-time-outliers) = 2daf24cc9cb9c060a83d0458f202237ebbaecc16
 SHA1 (patch-17-fence-render-time) = dee36ca212209eaddd09b71c74bc4ea34e62ff4a
 SHA1 (patch-18-cpu-copy-damage) = 9704f862a826b88667200cbfe674b39aa26f22f3
 SHA1 (patch-19-display-only-dmabuf) = 28629f7d01b26d0b836310fc75dc94c1cd8737b1
+SHA1 (patch-20-mirror-new-output) = 7d2765da869baeaa926725e89bd64809e057c48a
 SHA1 (patch-tests_CMakeLists.txt) = 3cbca3c41fa11d98e8349182621d7e6895b0443d
 SHA1 (patch-KWinConfig.cmake.in) = d2964814d094ac1673400a7d63dea0923d19acae

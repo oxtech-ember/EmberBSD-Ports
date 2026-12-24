@@ -1,0 +1,201 @@
+diff --git a/autotests/integration/outputchanges_test.cpp b/autotests/integration/outputchanges_test.cpp
+index 4ad7bd3..91e9f05 100644
+--- a/autotests/integration/outputchanges_test.cpp
++++ b/autotests/integration/outputchanges_test.cpp
+@@ -151,6 +151,8 @@ private Q_SLOTS:
+ 
+     void testMirroring_data();
+     void testMirroring();
++    void testMirrorNewOutput_data();
++    void testMirrorNewOutput();
+ 
+     void testAutoBrightness();
+     void testPerOutputDesktopsOutputToggle();
+@@ -2376,6 +2378,187 @@ void OutputChangesTest::testMirroring()
+     input()->removeInputDevice(&lidSwitch);
+ }
+ 
++static VirtualBackend::OutputInfo testOutput(const QString &connector, const QSize &size, bool internal)
++{
++    return VirtualBackend::OutputInfo{
++        .size = size,
++        .internal = internal,
++        .physicalSizeInMM = internal ? QSize(366, 229) : QSize(376, 301),
++        .modes = {OutputModeline(size, 60000, OutputModeline::Flag::Preferred)},
++        .connectorName = connector,
++    };
++}
++
++static void printState(const char *step)
++{
++    const auto outputs = kwinApp()->outputBackend()->outputs();
++    const Rect desktop = workspace()->geometry();
++    QString line = QStringLiteral("STATE %1 | desktop %2x%3").arg(QLatin1String(step)).arg(desktop.width()).arg(desktop.height());
++    for (BackendOutput *output : outputs) {
++        QString source = QStringLiteral("-");
++        for (BackendOutput *other : outputs) {
++            if (other != output && other->uuid() == output->replicationSource()) {
++                source = other->name();
++            }
++        }
++        line += QStringLiteral(" | %1 %2 %3x%4 scale %5 source %6 border %7,%8")
++                    .arg(output->name(), output->isEnabled() ? QStringLiteral("on") : QStringLiteral("off"))
++                    .arg(output->modeSize().width())
++                    .arg(output->modeSize().height())
++                    .arg(output->scale(), 0, 'g', 3)
++                    .arg(source)
++                    .arg(output->deviceOffset().x())
++                    .arg(output->deviceOffset().y());
++    }
++    qInfo().noquote() << line;
++}
++
++void OutputChangesTest::testMirrorNewOutput_data()
++{
++    QTest::addColumn<QSize>("monitor");
++    QTest::addColumn<QPoint>("border");
++
++    // The borders on a 2560x1600 panel that replicates the monitor.
++    QTest::addRow("5:4") << QSize(1280, 1024) << QPoint(280, 0);
++    QTest::addRow("16:9") << QSize(1920, 1080) << QPoint(0, 80);
++    QTest::addRow("21:9") << QSize(3440, 1440) << QPoint(0, 264);
++}
++
++void OutputChangesTest::testMirrorNewOutput()
++{
++    QFETCH(QSize, monitor);
++    QFETCH(QPoint, border);
++
++    const auto backend = static_cast<VirtualBackend *>(kwinApp()->outputBackend());
++    const QSize panel(2560, 1600);
++    qputenv("KWIN_MIRROR_NEW_OUTPUT", "1");
++    const auto unset = qScopeGuard([]() {
++        qunsetenv("KWIN_MIRROR_NEW_OUTPUT");
++    });
++
++    // the laptop alone
++    workspace()->outputConfigureStore()->clear();
++    backend->setVirtualOutputs({testOutput(QStringLiteral("eDP-1"), panel, true)});
++    BackendOutput *const internal = backend->outputs().front();
++    const double panelScale = internal->scale();
++    const Rect alone = workspace()->geometry();
++    printState("panel alone");
++
++    const auto checkMirrored = [&](BackendOutput *external) {
++        QCOMPARE(workspace()->outputs().size(), 1);
++        QCOMPARE(workspace()->outputs()[0]->backendOutput(), external);
++        QCOMPARE(external->modeSize(), monitor);
++        QCOMPARE(internal->modeSize(), panel);
++        QCOMPARE(internal->replicationSource(), external->uuid());
++        QCOMPARE(external->replicationSource(), QString());
++        QCOMPARE(external->deviceOffset(), QPoint());
++        QCOMPARE(internal->deviceOffset(), border);
++    };
++    const auto checkAlone = [&]() {
++        QCOMPARE(workspace()->outputs().size(), 1);
++        QCOMPARE(workspace()->outputs()[0]->backendOutput(), internal);
++        QCOMPARE(internal->modeSize(), panel);
++        QCOMPARE(internal->scale(), panelScale);
++        QCOMPARE(internal->deviceOffset(), QPoint());
++        QCOMPARE(workspace()->geometry(), alone);
++    };
++
++    // connect
++    BackendOutput *external = backend->addOutput(testOutput(QStringLiteral("HDMI-A-1"), monitor, false));
++    printState("connect");
++    checkMirrored(external);
++    // disconnect
++    backend->removeVirtualOutput(external);
++    printState("disconnect");
++    checkAlone();
++    // connect again: the stored setup
++    external = backend->addOutput(testOutput(QStringLiteral("HDMI-A-1"), monitor, false));
++    printState("connect again");
++    checkMirrored(external);
++
++    // lid
++    LidSwitch lidSwitch;
++    input()->addInputDevice(&lidSwitch);
++    auto timestamp = 1ms;
++    Q_EMIT lidSwitch.switchToggle(SwitchState::On, timestamp++, &lidSwitch);
++    printState("lid closed");
++    QVERIFY(!internal->isEnabled());
++    QCOMPARE(workspace()->outputs().size(), 1);
++    QCOMPARE(external->deviceOffset(), QPoint());
++    Q_EMIT lidSwitch.switchToggle(SwitchState::Off, timestamp++, &lidSwitch);
++    printState("lid open");
++    checkMirrored(external);
++    input()->removeInputDevice(&lidSwitch);
++
++    // the user chooses an extended desktop: it stays after the next connection
++    {
++        OutputConfiguration cfg;
++        cfg.changeSet(internal)->replicationSource = QString();
++        cfg.changeSet(internal)->pos = QPoint(monitor.width(), 0);
++        QVERIFY(workspace()->applyOutputConfiguration(cfg));
++    }
++    printState("user: extend");
++    QCOMPARE(workspace()->outputs().size(), 2);
++    backend->removeVirtualOutput(external);
++    checkAlone();
++    external = backend->addOutput(testOutput(QStringLiteral("HDMI-A-1"), monitor, false));
++    printState("connect after the user choice");
++    QCOMPARE(workspace()->outputs().size(), 2);
++    QCOMPARE(internal->replicationSource(), QString());
++
++    // without the variable a new monitor extends the desktop, as before
++    backend->removeVirtualOutput(external);
++    qunsetenv("KWIN_MIRROR_NEW_OUTPUT");
++    external = backend->addOutput(testOutput(QStringLiteral("DP-1"), monitor, false));
++    printState("new monitor, variable unset");
++    QCOMPARE(workspace()->outputs().size(), 2);
++    backend->removeVirtualOutput(external);
++
++    // a start with the new monitor already connected, then without it
++    qputenv("KWIN_MIRROR_NEW_OUTPUT", "1");
++    workspace()->outputConfigureStore()->clear();
++    backend->setVirtualOutputs({
++        testOutput(QStringLiteral("eDP-1"), panel, true),
++        testOutput(QStringLiteral("HDMI-A-1"), monitor, false),
++    });
++    BackendOutput *const panelAtStart = backend->outputs().front();
++    external = backend->outputs().back();
++    printState("start with the monitor");
++    QCOMPARE(workspace()->outputs().size(), 1);
++    QCOMPARE(workspace()->outputs()[0]->backendOutput(), external);
++    QCOMPARE(panelAtStart->deviceOffset(), border);
++    backend->removeVirtualOutput(external);
++    printState("monitor removed after that start");
++    QCOMPARE(workspace()->outputs().size(), 1);
++    QCOMPARE(workspace()->outputs()[0]->backendOutput(), panelAtStart);
++    QCOMPARE(panelAtStart->deviceOffset(), QPoint());
++    QCOMPARE(panelAtStart->scale(), panelScale);
++    QCOMPARE(workspace()->geometry(), alone);
++
++    // a new monitor while the lid is closed, then the lid opens
++    workspace()->outputConfigureStore()->clear();
++    backend->setVirtualOutputs({testOutput(QStringLiteral("eDP-1"), panel, true)});
++    BackendOutput *const closedPanel = backend->outputs().front();
++    LidSwitch secondLidSwitch;
++    input()->addInputDevice(&secondLidSwitch);
++    const auto removeSecondLidSwitch = qScopeGuard([&secondLidSwitch]() {
++        input()->removeInputDevice(&secondLidSwitch);
++    });
++    Q_EMIT secondLidSwitch.switchToggle(SwitchState::On, timestamp++, &secondLidSwitch);
++    external = backend->addOutput(testOutput(QStringLiteral("HDMI-A-1"), monitor, false));
++    printState("connect with the lid closed");
++    // KWin keeps a panel that was the only output enabled. The desktop must
++    // be the one of the monitor in both cases.
++    QCOMPARE(workspace()->outputs().size(), 1);
++    QCOMPARE(workspace()->outputs()[0]->backendOutput(), external);
++    Q_EMIT secondLidSwitch.switchToggle(SwitchState::Off, timestamp++, &secondLidSwitch);
++    printState("lid open after that");
++    QVERIFY(closedPanel->isEnabled());
++    QCOMPARE(workspace()->outputs().size(), 1);
++    QCOMPARE(workspace()->outputs()[0]->backendOutput(), external);
++    QCOMPARE(closedPanel->deviceOffset(), border);
++}
++
+ #define COMPARE_RANGE(expression, value, uncertainty) \
+     QCOMPARE_GE(expression, value - uncertainty);     \
+     QCOMPARE_LE(expression, value + uncertainty);

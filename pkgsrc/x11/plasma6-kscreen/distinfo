@@ -3,4 +3,5 @@ $NetBSD: distinfo,v 1.2 2026/09/06 10:23:32 markd Exp $
 BLAKE2s (kscreen-6.8.4.tar.xz) = f7d26c8b99f4fc68d520c4773c3567c971001db2e75d745fe93153e1d70ce0b7
 SHA512 (kscreen-6.8.4.tar.xz) = 5a8ccfbf344911f23af752988af0135a74f2d1bcfd9acbf4326e208ca33b6079afe4913ebcd2d0f1ebd8800297d37bf35d731b2d289f1f69a904bc7cb4f54b04
 Size (kscreen-6.8.4.tar.xz) = 1760232 bytes
+SHA1 (patch-common_osdaction.cpp) = 9f608e545a9ff931e6304581514eb69c1d6205a7
 SHA1 (patch-kscreenctl_main.cpp) = 27404b4045372bdcc8b253808593664aa41ef26f

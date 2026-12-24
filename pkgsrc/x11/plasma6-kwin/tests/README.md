@@ -17,3 +17,20 @@ were late.
 The patch does not change `src/backends/drm/drm_buffer.cpp`. That change would
 send `IN_FENCE_FD` with every atomic commit, and EmberBSD display drivers do
 not have a check for that path yet.
+
+## Mirror of a new external monitor
+
+`patch-20-mirror-new-output` works with `KWIN_MIRROR_NEW_OUTPUT=1`. KWin then
+shows one picture on the built-in panel and one new external monitor. The
+monitor is the source and is full. The panel takes the borders.
+
+- A stored setup keeps the choice of the user.
+- Without the variable, KWin extends the desktop as before.
+- "Mirror screens" in the monitor dialog has the same direction after
+  `plasma6-kscreen` `patch-common_osdaction.cpp`.
+
+`mirror-new-output.patch` adds the test to KWin. Apply it with `patch -p1` in
+the patched source. Configure with `-DBUILD_TESTING=ON`, build
+`testOutputChanges`, then run `testOutputChanges testMirrorNewOutput` in a
+guest without a GPU. Outputs are virtual. The test does not check a real GPU
+or a cable.

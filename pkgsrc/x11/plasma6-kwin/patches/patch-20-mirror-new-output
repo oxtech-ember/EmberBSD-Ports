@@ -1,0 +1,60 @@
+$NetBSD$
+
+Mirror a new external monitor from the monitor, on request.
+
+With KWIN_MIRROR_NEW_OUTPUT=1, a generated configuration for the built-in
+panel and one new external output shows one picture on both. The external
+output is the source, so its mode sizes the desktop. The panel replicates it
+and takes the borders of a different aspect ratio. A stored setup keeps the
+choice of the user. Without the variable, a new output extends the desktop.
+
+--- src/outputconfigurationstore.cpp.orig
++++ src/outputconfigurationstore.cpp
+@@ -784,9 +784,37 @@
+             }
+         }
+     }
++    if (!kscreenConfig && qEnvironmentVariableIntValue("KWIN_MIRROR_NEW_OUTPUT") == 1) {
++        mirrorInternalFromExternal(ret, outputs);
++    }
+     return ret;
+ }
+ 
++// One new external output beside the built-in panel: show one picture on both.
++// The external output is the source, so its mode sizes the desktop and the
++// borders of a different aspect ratio are on the panel.  Only generated
++// configurations come here.  A stored setup, which holds the choice of the
++// user, is restored without this.
++void OutputConfigurationStore::mirrorInternalFromExternal(OutputConfiguration &config, const QList<BackendOutput *> &outputs) const
++{
++    if (outputs.size() != 2 || outputs[0]->isInternal() == outputs[1]->isInternal()) {
++        return;
++    }
++    BackendOutput *const internal = outputs[0]->isInternal() ? outputs[0] : outputs[1];
++    BackendOutput *const external = outputs[0]->isInternal() ? outputs[1] : outputs[0];
++    const auto internalChanges = config.changeSet(internal);
++    const auto externalChanges = config.changeSet(external);
++    if (!internalChanges->enabled.value_or(internal->isEnabled()) || !externalChanges->enabled.value_or(external->isEnabled())) {
++        return;
++    }
++    externalChanges->replicationSource = QString();
++    externalChanges->pos = QPoint();
++    externalChanges->priority = 0;
++    internalChanges->replicationSource = externalChanges->uuid.value_or(external->uuid());
++    internalChanges->pos = QPoint();
++    internalChanges->priority = 1;
++}
++
+ std::shared_ptr<OutputMode> OutputConfigurationStore::chooseMode(BackendOutput *output) const
+ {
+     const auto findBiggestFastest = [](const auto &left, const auto &right) {
+--- src/outputconfigurationstore.h.orig
++++ src/outputconfigurationstore.h
+@@ -55,6 +55,7 @@
+ 
+ private:
+     OutputConfiguration generateConfig(const QList<BackendOutput *> &outputs, bool isLidClosed);
++    void mirrorInternalFromExternal(OutputConfiguration &config, const QList<BackendOutput *> &outputs) const;
+     void registerOutputs(const QList<BackendOutput *> &outputs);
+     void applyOrientationReading(OutputConfiguration &config, const QList<BackendOutput *> &outputs, AccelerometerOrientation orientation, bool isTabletMode);
+     std::optional<OutputConfiguration> generateLidClosedConfig(const QList<BackendOutput *> &outputs);
