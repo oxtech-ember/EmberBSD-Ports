@@ -1,7 +1,7 @@
 diff --git a/third_party/litert/BUILD.gn b/third_party/litert/BUILD.gn
 --- a/third_party/litert/BUILD.gn
 +++ b/third_party/litert/BUILD.gn
-@@ -579,6 +579,7 @@
+@@ -579,11 +579,13 @@
      "src/litert/core/environment_options.cc",
      "src/litert/core/error_reporter.cc",
      "src/litert/core/filesystem.cc",
@@ -9,7 +9,13 @@ diff --git a/third_party/litert/BUILD.gn b/third_party/litert/BUILD.gn
      "src/litert/core/model/flatbuffer_to_litert.cc",
      "src/litert/core/model/litert_to_flatbuffer.cc",
      "src/litert/core/model/model.cc",
-@@ -619,6 +620,7 @@
+     "src/litert/core/model/model_load.cc",
+     "src/litert/core/model/model_serialize.cc",
++    "src/litert/core/model/subgraph_call_graph.cc",
+     "src/litert/core/util/flatbuffer_tools.cc",
+     "src/litert/core/util/tensor_type_util.cc",
+   ]
+@@ -619,6 +621,7 @@
      "src/litert/runtime/litert_cpu_options.cc",
      "src/litert/runtime/litert_runtime_options.cc",
      "src/litert/runtime/magic_number_utils.cc",
@@ -17,3 +23,11 @@ diff --git a/third_party/litert/BUILD.gn b/third_party/litert/BUILD.gn
      "src/litert/runtime/profiler.cc",
      "src/litert/runtime/profiler_summarizer.cc",
      "src/litert/runtime/tensor_buffer.cc",
+@@ -1658,6 +1661,7 @@
+         "src/tflite/delegates/xnnpack/mmap_handle.h",
+         "src/tflite/delegates/xnnpack/moe_delegate_kernel.cc",
+         "src/tflite/delegates/xnnpack/moe_delegate_kernel.h",
++        "src/tflite/delegates/xnnpack/qsa_delegate_kernel.cc",
+         "src/tflite/delegates/xnnpack/quantization_util.cc",
+         "src/tflite/delegates/xnnpack/quantization_util.h",
+         "src/tflite/delegates/xnnpack/weight_cache.cc",

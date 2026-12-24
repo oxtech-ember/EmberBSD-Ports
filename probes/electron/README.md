@@ -321,6 +321,14 @@ See the [Wayland checks](tests/wayland-gcc16.md) for the scope and limits.
 The TFLite arithmetic patch makes existing comparison grouping and product
 conversions explicit. It preserves arithmetic operations and supported types.
 See the [TFLite checks](tests/tflite-gcc16.md) for the verification scope.
+
+Check the prepared LiteRT sources before you link the V8 snapshot generator.
+The core needs the subgraph call graph. Only the XNNPACK build needs the QSA delegate.
+
+```sh
+"$PYTHON" -B probes/electron/tests/litert-runtime-sources.py --source "$WORKSPACE/src"
+```
+
 The GBM patch uses an ELF weak reference for the optional per-plane fd function.
 It keeps the function-presence check and existing DRM fallback. Its buffer-usage
 switch gains a fatal terminal. See the [GBM checks](tests/gbm-gcc16.md).
