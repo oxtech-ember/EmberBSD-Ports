@@ -87,6 +87,36 @@ When a shared library SONAME changes, rebuild all affected runtime consumers.
 Check their `REQUIRES` entries against the new provider. Publish the provider
 and consumers in one catalog update.
 
+## Update a split installation after an ABI change
+
+`protobuf-devel` requires the exact version of `protobuf`, including its
+package revision. If the runtime drops a library path, an installed development
+package can prevent a direct runtime upgrade. Keep the exact dependency.
+
+For a manual update with `pkg_add`, use a disposable root or a recoverable
+copy. Stop the affected applications. Get the complete signed group from one
+catalog and verify the archives and their dependencies before you change the
+package database.
+
+1. If the development package is installed, check its reverse dependencies
+   with `pkg_info -R` and its full installed name. If other packages require
+   it, stop and plan their replacement first.
+2. Remove the old development package with `pkg_delete` only when it has no
+   consumers. Keep the runtime installed.
+3. Install each verified archive from the same catalog in dependency order.
+   Use the full path to each archive and a configuration that requires
+   signatures from the release trust root. For example, for a manually
+   installed package on the test root, run
+   `pkg_add -C "$signed_config" -u -U -K /usr/pkg/pkgdb -p /usr/pkg "$archive"`.
+   Install the new runtime first. If you removed the development package,
+   explicitly install its matching archive next. Then update the affected
+   consumers. Preserve their installation flags and reverse dependency checks.
+4. Run `pkg_admin check` on the complete group. Check the library paths and
+   start the consumers as a regular user with `LD_BIND_NOW=1`.
+
+This sequence changes the database in several steps. Restore the saved root
+if the update fails. The procedure does not provide automatic rollback.
+
 ## Checks and acceptance boundary
 
 Run these checks with the current native Ruby, CMake and GCC16 tools:
