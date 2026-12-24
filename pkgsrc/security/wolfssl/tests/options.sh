@@ -81,4 +81,10 @@ check -shared no yes
 check -tests yes no
 check 'shared -tests' yes no
 check '-shared -tests' no no
+args=$("$bmake" -C "$pkg" PKG_OPTIONS.wolfssl=cryptodev -V CONFIGURE_ARGS -V CPPFLAGS | tr '\n' ' ')
+for word in --enable-cryptocb -DWOLFSSL_NETBSD_CRYPTODEV -DWOLF_CRYPTO_CB_FREE; do
+	has "$word" || { echo "cryptodev: missing $word" >&2; exit 1; }
+done
+args=$("$bmake" -C "$pkg" PKG_OPTIONS.wolfssl= -V CONFIGURE_ARGS)
+! has --enable-cryptocb || { echo "cryptodev must be an opt-in option" >&2; exit 1; }
 echo "PASS: WolfSSL backend, test, and shared/static options"

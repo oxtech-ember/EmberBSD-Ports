@@ -4,7 +4,7 @@ DISTNAME=	wolfssl-5.9.4
 CATEGORIES=	security
 MASTER_SITES=	https://www.wolfssl.com/
 EXTRACT_SUFX=	.zip
-PKGREVISION=	3
+PKGREVISION=	4
 
 MAINTAINER=	fox@NetBSD.org
 HOMEPAGE=	https://www.wolfssl.com/
@@ -13,7 +13,7 @@ LICENSE=	gnu-gpl-v3
 USE_LANGUAGES=	c
 
 PKG_OPTIONS_VAR=	PKG_OPTIONS.wolfssl
-PKG_SUPPORTED_OPTIONS=	shared tests
+PKG_SUPPORTED_OPTIONS=	cryptodev shared tests
 PKG_SUGGESTED_OPTIONS=	shared tests
 .include "../../mk/bsd.options.mk"
 
@@ -32,6 +32,11 @@ CONFIGURE_ARGS+=	--disable-crypttests
 do-test:
 	@${ECHO_MSG} "WolfSSL tests are disabled; set PKG_OPTIONS.wolfssl=tests to run them"
 	@${FALSE}
+.endif
+# AES-GCM with the hardware behind crypto(4).
+.if !empty(PKG_OPTIONS:Mcryptodev)
+CONFIGURE_ARGS+=	--enable-cryptocb
+CPPFLAGS+=		-DWOLFSSL_NETBSD_CRYPTODEV -DWOLF_CRYPTO_CB_FREE
 .endif
 CONFIGURE_ARGS+=	--enable-dh
 CONFIGURE_ARGS+=	--enable-dsa
