@@ -73,6 +73,17 @@ The runtime includes the common DejaVu TrueType fonts so that a minimal target
 can render text, including Cyrillic. Type 1 fonts alone do not satisfy current
 Pango's font loader.
 
+For a GUI check, install the packages on the running target. The
+[SDK sysroot](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/sdk-client-target-packages.md)
+does not run target installation scripts. A copy can contain all shared
+libraries and still lack the Fontconfig configuration or compiled GSettings
+schemas. Check these files before you diagnose a startup failure:
+
+```sh
+test -s /usr/pkg/etc/fontconfig/fonts.conf
+test -s /usr/pkg/share/glib-2.0/schemas/gschemas.compiled
+```
+
 Unix toolkit discovery selects the shared GTK4 provider. An explicit toolkit
 selection is retained. wxPython toolkit checks run only when wxPython is enabled.
 The causal check runs the actual CMake selection block, KiCad's find module and
@@ -136,8 +147,9 @@ compiler, the kimath include directory and the directory containing the generate
 `config.h`. Run the resulting executable on the target.
 
 The bundled ECC83 schematic exercises this distinction in the actual editor.
-Export it from a fresh profile and check which pins belong to ground and to
-the heater connector. Run these commands as an ordinary user on EmberBSD from
+Export it from a fresh profile. Check for 15 components, 13 nets and 33 pins.
+The test also checks the ground and heater connections.
+Run these commands as an ordinary user on EmberBSD from
 the directory containing this recipe, or copy the test alongside the export.
 
 ```sh

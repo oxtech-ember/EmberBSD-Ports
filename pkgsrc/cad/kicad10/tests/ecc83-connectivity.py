@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the equal-radius connection points in the bundled ECC83 demo."""
+"""Check the netlist and equal-radius connection points in the ECC83 demo."""
 
 from argparse import ArgumentParser
 from xml.etree import ElementTree
@@ -9,7 +9,12 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("netlist", help="kicadxml export of ecc83-pp.kicad_sch")
     args = parser.parse_args()
-    nets = ElementTree.parse(args.netlist).findall("./nets/net")
+    document = ElementTree.parse(args.netlist)
+    nets = document.findall("./nets/net")
+    counts = (len(document.findall("./components/comp")), len(nets),
+              sum(len(net.findall("node")) for net in nets))
+    if counts != (15, 13, 33):
+        raise SystemExit(f"Expected 15 components, 13 nets and 33 pins, found {counts}")
     # C1.2 and U1.4 are at (86.36, 60.96) and (60.96, 86.36) mm.
     # They belong to different nets despite being equidistant from the origin.
     expected = {
