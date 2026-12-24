@@ -1,32 +1,18 @@
-Origin: EmberBSD, AI-assisted. Based on the pkgsrc HEAD updates of net/grpc
-and net/py-grpcio* to 1.84/1.85.0, moved to the 1.85.1 release.
+Origin: EmberBSD contributors (AI-assisted). Based on the pkgsrc HEAD
+updates of net/grpc and net/py-grpcio* by the pkgsrc maintainers.
 
-grpc 1.85.1 fixes the host/:authority handling in the HPACK parser
-(grpc/grpc#43797), and in Python a denial of service in the Health Watch RPC
-and a memory leak in AsyncIO client-streaming calls with interceptors
-(grpc/grpc#43783). Update net/grpc and the py-grpcio packages, which share
-the version, to 1.85.1:
-
-- grpc 1.85 builds with OpenSSL 4 on its own (const certificate names and
-  extension data, ASN1_STRING accessors), so the local OpenSSL 4 recipe
-  patches and their PKGREVISION are no longer needed.
-- latent_see.cc uses std::abs upstream; drop the pkgsrc patch for it.
-- grpc 1.85 needs the third_party/grpc-proto submodule; fetch the commit
-  pinned by the v1.85.1 tag (CMakeLists.txt checks the same sha256).
-- libgrpc moves to .so.58 and libgrpc++ to .so.1.85: bump the buildlink ABI
-  dependency and the PKGREVISION of sysutils/collectd-grpc, which links
-  libgrpc++.
-- Follow the setup.py requirements of the 1.85.1 Python distributions.
+Use the gRPC release and its pinned grpc-proto sources. Use the libraries
+from Ports. Keep the native generators in the separate cross-build patch.
+Update the ABI floor and the collectd plugin with the shared libraries.
 
 diff --git a/net/grpc/Makefile b/net/grpc/Makefile
-index 2be6d72..13e363c 100644
 --- a/net/grpc/Makefile
 +++ b/net/grpc/Makefile
 @@ -1,6 +1,6 @@
  # $NetBSD: Makefile,v 1.124 2026/08/31 08:44:37 adam Exp $
  
 -DISTNAME=	grpc-1.83.1
-+DISTNAME=	grpc-1.85.1
++DISTNAME=	grpc-1.86.1
  CATEGORIES=	net
  MASTER_SITES=	${MASTER_SITE_GITHUB:=grpc/}
  GITHUB_TAG=	v${PKGVERSION_NOREV}
@@ -53,10 +39,17 @@ index 2be6d72..13e363c 100644
  .include "../../benchmarks/google-benchmark/buildlink3.mk"
  .include "../../devel/abseil/buildlink3.mk"
 diff --git a/net/grpc/PLIST b/net/grpc/PLIST
-index e6d2bc2..c7eb440 100644
 --- a/net/grpc/PLIST
 +++ b/net/grpc/PLIST
-@@ -305,7 +305,6 @@ include/grpcpp/support/sync_stream.h
+@@ -84,6 +84,7 @@
+ include/grpc/byte_buffer.h
+ include/grpc/byte_buffer_reader.h
+ include/grpc/census.h
++include/grpc/channel_factory.h
+ include/grpc/compression.h
+ include/grpc/context_types.h
+ include/grpc/create_channel_from_endpoint.h
+@@ -305,7 +306,6 @@
  include/grpcpp/support/time.h
  include/grpcpp/support/validate_service_config.h
  include/grpcpp/version_info.h
@@ -64,131 +57,130 @@ index e6d2bc2..c7eb440 100644
  include/grpcpp/xds_server_builder.h
  lib/cmake/grpc/gRPCConfig.cmake
  lib/cmake/grpc/gRPCConfigVersion.cmake
-@@ -317,80 +316,80 @@ lib/cmake/grpc/modules/Findc-ares.cmake
+@@ -317,80 +317,80 @@
  lib/cmake/grpc/modules/Findre2.cmake
  lib/cmake/grpc/modules/Findsystemd.cmake
  lib/libaddress_sorting.so
 -lib/libaddress_sorting.so.56
 -lib/libaddress_sorting.so.56.0.0
-+lib/libaddress_sorting.so.58
-+lib/libaddress_sorting.so.58.0.0
++lib/libaddress_sorting.so.59
++lib/libaddress_sorting.so.59.0.0
  lib/libgpr.so
 -lib/libgpr.so.56
 -lib/libgpr.so.56.0.0
-+lib/libgpr.so.58
-+lib/libgpr.so.58.0.0
++lib/libgpr.so.59
++lib/libgpr.so.59.0.0
  lib/libgrpc++.so
  lib/libgrpc++.so.${PKGVERSION}
 -lib/libgrpc++.so.1.83
-+lib/libgrpc++.so.1.85
++lib/libgrpc++.so.1.86
  lib/libgrpc++_alts.so
  lib/libgrpc++_alts.so.${PKGVERSION}
 -lib/libgrpc++_alts.so.1.83
-+lib/libgrpc++_alts.so.1.85
++lib/libgrpc++_alts.so.1.86
  lib/libgrpc++_error_details.so
  lib/libgrpc++_error_details.so.${PKGVERSION}
 -lib/libgrpc++_error_details.so.1.83
-+lib/libgrpc++_error_details.so.1.85
++lib/libgrpc++_error_details.so.1.86
  lib/libgrpc++_reflection.so
  lib/libgrpc++_reflection.so.${PKGVERSION}
 -lib/libgrpc++_reflection.so.1.83
-+lib/libgrpc++_reflection.so.1.85
++lib/libgrpc++_reflection.so.1.86
  lib/libgrpc++_unsecure.so
  lib/libgrpc++_unsecure.so.${PKGVERSION}
 -lib/libgrpc++_unsecure.so.1.83
-+lib/libgrpc++_unsecure.so.1.85
++lib/libgrpc++_unsecure.so.1.86
  lib/libgrpc.so
 -lib/libgrpc.so.56
 -lib/libgrpc.so.56.0.0
-+lib/libgrpc.so.58
-+lib/libgrpc.so.58.0.0
++lib/libgrpc.so.59
++lib/libgrpc.so.59.0.0
  lib/libgrpc_authorization_provider.so
  lib/libgrpc_authorization_provider.so.${PKGVERSION}
 -lib/libgrpc_authorization_provider.so.1.83
-+lib/libgrpc_authorization_provider.so.1.85
++lib/libgrpc_authorization_provider.so.1.86
  lib/libgrpc_plugin_support.so
  lib/libgrpc_plugin_support.so.${PKGVERSION}
 -lib/libgrpc_plugin_support.so.1.83
-+lib/libgrpc_plugin_support.so.1.85
++lib/libgrpc_plugin_support.so.1.86
  lib/libgrpc_unsecure.so
 -lib/libgrpc_unsecure.so.56
 -lib/libgrpc_unsecure.so.56.0.0
-+lib/libgrpc_unsecure.so.58
-+lib/libgrpc_unsecure.so.58.0.0
++lib/libgrpc_unsecure.so.59
++lib/libgrpc_unsecure.so.59.0.0
  lib/libgrpcpp_channelz.so
  lib/libgrpcpp_channelz.so.${PKGVERSION}
 -lib/libgrpcpp_channelz.so.1.83
-+lib/libgrpcpp_channelz.so.1.85
++lib/libgrpcpp_channelz.so.1.86
  lib/libupb_base_lib.so
 -lib/libupb_base_lib.so.56
 -lib/libupb_base_lib.so.56.0.0
-+lib/libupb_base_lib.so.58
-+lib/libupb_base_lib.so.58.0.0
++lib/libupb_base_lib.so.59
++lib/libupb_base_lib.so.59.0.0
  lib/libupb_descriptor_lib.so
 -lib/libupb_descriptor_lib.so.56
 -lib/libupb_descriptor_lib.so.56.0.0
-+lib/libupb_descriptor_lib.so.58
-+lib/libupb_descriptor_lib.so.58.0.0
++lib/libupb_descriptor_lib.so.59
++lib/libupb_descriptor_lib.so.59.0.0
  lib/libupb_hash_lib.so
 -lib/libupb_hash_lib.so.56
 -lib/libupb_hash_lib.so.56.0.0
-+lib/libupb_hash_lib.so.58
-+lib/libupb_hash_lib.so.58.0.0
++lib/libupb_hash_lib.so.59
++lib/libupb_hash_lib.so.59.0.0
  lib/libupb_json_lib.so
 -lib/libupb_json_lib.so.56
 -lib/libupb_json_lib.so.56.0.0
-+lib/libupb_json_lib.so.58
-+lib/libupb_json_lib.so.58.0.0
++lib/libupb_json_lib.so.59
++lib/libupb_json_lib.so.59.0.0
  lib/libupb_lex_lib.so
 -lib/libupb_lex_lib.so.56
 -lib/libupb_lex_lib.so.56.0.0
-+lib/libupb_lex_lib.so.58
-+lib/libupb_lex_lib.so.58.0.0
++lib/libupb_lex_lib.so.59
++lib/libupb_lex_lib.so.59.0.0
  lib/libupb_mem_lib.so
 -lib/libupb_mem_lib.so.56
 -lib/libupb_mem_lib.so.56.0.0
-+lib/libupb_mem_lib.so.58
-+lib/libupb_mem_lib.so.58.0.0
++lib/libupb_mem_lib.so.59
++lib/libupb_mem_lib.so.59.0.0
  lib/libupb_message_lib.so
 -lib/libupb_message_lib.so.56
 -lib/libupb_message_lib.so.56.0.0
-+lib/libupb_message_lib.so.58
-+lib/libupb_message_lib.so.58.0.0
++lib/libupb_message_lib.so.59
++lib/libupb_message_lib.so.59.0.0
  lib/libupb_mini_descriptor_lib.so
 -lib/libupb_mini_descriptor_lib.so.56
 -lib/libupb_mini_descriptor_lib.so.56.0.0
-+lib/libupb_mini_descriptor_lib.so.58
-+lib/libupb_mini_descriptor_lib.so.58.0.0
++lib/libupb_mini_descriptor_lib.so.59
++lib/libupb_mini_descriptor_lib.so.59.0.0
  lib/libupb_mini_table_lib.so
 -lib/libupb_mini_table_lib.so.56
 -lib/libupb_mini_table_lib.so.56.0.0
-+lib/libupb_mini_table_lib.so.58
-+lib/libupb_mini_table_lib.so.58.0.0
++lib/libupb_mini_table_lib.so.59
++lib/libupb_mini_table_lib.so.59.0.0
  lib/libupb_reflection_lib.so
 -lib/libupb_reflection_lib.so.56
 -lib/libupb_reflection_lib.so.56.0.0
-+lib/libupb_reflection_lib.so.58
-+lib/libupb_reflection_lib.so.58.0.0
++lib/libupb_reflection_lib.so.59
++lib/libupb_reflection_lib.so.59.0.0
  lib/libupb_textformat_lib.so
 -lib/libupb_textformat_lib.so.56
 -lib/libupb_textformat_lib.so.56.0.0
-+lib/libupb_textformat_lib.so.58
-+lib/libupb_textformat_lib.so.58.0.0
++lib/libupb_textformat_lib.so.59
++lib/libupb_textformat_lib.so.59.0.0
  lib/libupb_wire_lib.so
 -lib/libupb_wire_lib.so.56
 -lib/libupb_wire_lib.so.56.0.0
-+lib/libupb_wire_lib.so.58
-+lib/libupb_wire_lib.so.58.0.0
++lib/libupb_wire_lib.so.59
++lib/libupb_wire_lib.so.59.0.0
  lib/libutf8_range_lib.so
 -lib/libutf8_range_lib.so.56
 -lib/libutf8_range_lib.so.56.0.0
-+lib/libutf8_range_lib.so.58
-+lib/libutf8_range_lib.so.58.0.0
++lib/libutf8_range_lib.so.59
++lib/libutf8_range_lib.so.59.0.0
  lib/pkgconfig/gpr.pc
  lib/pkgconfig/grpc++.pc
  lib/pkgconfig/grpc++_unsecure.pc
 diff --git a/net/grpc/buildlink3.mk b/net/grpc/buildlink3.mk
-index 66a3e3f..ed42ac9 100644
 --- a/net/grpc/buildlink3.mk
 +++ b/net/grpc/buildlink3.mk
 @@ -8,7 +8,7 @@ GRPC_BUILDLINK3_MK:=
@@ -196,12 +188,11 @@ index 66a3e3f..ed42ac9 100644
  
  BUILDLINK_API_DEPENDS.grpc+=	grpc>=1.11.0
 -BUILDLINK_ABI_DEPENDS.grpc+=	grpc>=1.83.0nb1
-+BUILDLINK_ABI_DEPENDS.grpc+=	grpc>=1.85.1
++BUILDLINK_ABI_DEPENDS.grpc+=	grpc>=1.86.1
  BUILDLINK_PKGSRCDIR.grpc?=	../../net/grpc
  
  BUILDLINK_FILES.grpc+=	bin/grpc_cpp_plugin
 diff --git a/net/grpc/distinfo b/net/grpc/distinfo
-index 098ba68..62277a9 100644
 --- a/net/grpc/distinfo
 +++ b/net/grpc/distinfo
 @@ -1,11 +1,13 @@
@@ -210,9 +201,9 @@ index 098ba68..62277a9 100644
 -BLAKE2s (grpc-1.83.1.tar.gz) = 13678b031df596588f2d52f80a0ee9790896bf8d6ce22fb8d222686fd8f6130b
 -SHA512 (grpc-1.83.1.tar.gz) = 2afa0e389beabfa6f16e845338b456a8b397ef66ca533c9ecac4461d9fa568b4f5a28bb64401d3d91122c26d65e66ce887f2680af0b5fb6069cdc8d01ac21032
 -Size (grpc-1.83.1.tar.gz) = 16254795 bytes
-+BLAKE2s (grpc-1.85.1.tar.gz) = 1401199902699b10a31d69a90471b9dcf2926f32bf195228f307f5f6eda7a30b
-+SHA512 (grpc-1.85.1.tar.gz) = 92d603edf330fc8c421d8f6feaca3dafdb71bb70775ce45292bb62368d433d45012a89a854e681376a6cf1c46e036b857b0be157af989dc09260a7715e84c0b3
-+Size (grpc-1.85.1.tar.gz) = 16352179 bytes
++BLAKE2s (grpc-1.86.1.tar.gz) = f7019399a357695ccba93a4452e134a0a4f3c4d21072d5986876e2e1aabfccdd
++SHA512 (grpc-1.86.1.tar.gz) = 529b29f42060bc82df9eaf3631b41be0f563d311cd8da7ec96bd57a6ca67bfa8db46217fc3beca949a92243ca80c5e5f825f0c26c8920699b7969473ffc2ff51
++Size (grpc-1.86.1.tar.gz) = 16562505 bytes
 +BLAKE2s (grpc-proto-dd549fc4ed04b60b0fdd3866b82ef0a7c87c6e4f.tar.gz) = a29644b0bcc059223b9dd849895d64c5048b5f06b22c65b1e04761960f92b4bb
 +SHA512 (grpc-proto-dd549fc4ed04b60b0fdd3866b82ef0a7c87c6e4f.tar.gz) = 0ef851d29d6a39e2dee16c7b5b6ae12bbac0199a45be82cdb73105684fb9543f61ca439bf52cc7982c98ff186d85a53e4814bce08236735f97e4c6c9610d9bda
 +Size (grpc-proto-dd549fc4ed04b60b0fdd3866b82ef0a7c87c6e4f.tar.gz) = 45713 bytes
@@ -224,7 +215,6 @@ index 098ba68..62277a9 100644
 -SHA1 (patch-src_core_util_latent__see.cc) = 57aa0fa4a450b910f7de594e0869c887a9c7407d
 diff --git a/net/grpc/patches/patch-src_core_util_latent__see.cc b/net/grpc/patches/patch-src_core_util_latent__see.cc
 deleted file mode 100644
-index 720ca6d..0000000
 --- a/net/grpc/patches/patch-src_core_util_latent__see.cc
 +++ /dev/null
 @@ -1,18 +0,0 @@
@@ -476,7 +466,7 @@ index 5a3d884..fcf5ff4 100644
  
  COMMENT=	Statistics collection daemon - grpc plugin
 -PKGREVISION=	23
-+PKGREVISION=	24
++PKGREVISION=	25
  
  BROKEN+=	"fatal error: absl/synchronization/mutex.h: No such file or directory"
  
