@@ -1132,6 +1132,14 @@
 +BLAKE2s (libkeduvocdocument-26.08.3.tar.xz) = 6f6ad2ba41edda74019049d2e03f8d850c89822963788ac98257d8ab5c2d160d
 +SHA512 (libkeduvocdocument-26.08.3.tar.xz) = 48127aa42e367ce8d9fed97d2d179a24c72b28b09520a591a7e3ab97721519cf55cc2b1d82674d51865634e6701233f6c00932b8904d70227424fc19394b8cac
 +Size (libkeduvocdocument-26.08.3.tar.xz) = 222356 bytes
+--- a/misc/marble/Makefile
++++ b/misc/marble/Makefile
+@@ -31,3 +31,5 @@
+ .include "../../devel/kf6-krunner/buildlink3.mk"
+ .include "../../devel/protobuf/buildlink3.mk"
++.include "../../devel/protobuf/host-protoc.mk"
++.include "../../devel/qt6-qttools/linguist.mk"
+ .include "../../devel/qt6-qt5compat/buildlink3.mk"
 --- a/misc/marble/distinfo
 +++ b/misc/marble/distinfo
 @@ -3,3 +3,3 @@
