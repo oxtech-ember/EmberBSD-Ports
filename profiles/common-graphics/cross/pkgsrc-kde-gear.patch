@@ -1134,13 +1134,30 @@
 +Size (libkeduvocdocument-26.08.3.tar.xz) = 222356 bytes
 --- a/misc/marble/Makefile
 +++ b/misc/marble/Makefile
-@@ -31,3 +31,6 @@
+@@ -15,5 +15,6 @@
+ 
+ CMAKE_CONFIGURE_ARGS+=	-DQT_PLUGINS_DIR=${QTDIR}/plugins
+-CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_USE_QT_SYS_PATHS=TRUE
++CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_USE_QT_SYS_PATHS=FALSE
++CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_DIR:PATH=${QTDIR}/mkspecs/modules
+ 
+ SUBST_CLASSES+=		fix-moc
+@@ -31,3 +32,6 @@
  .include "../../devel/kf6-krunner/buildlink3.mk"
 +.include "../../devel/abseil/buildlink3.mk"
  .include "../../devel/protobuf/buildlink3.mk"
 +.include "../../devel/protobuf/host-protoc.mk"
 +.include "../../devel/qt6-qttools/linguist.mk"
  .include "../../devel/qt6-qt5compat/buildlink3.mk"
+--- a/misc/marble/PLIST
++++ b/misc/marble/PLIST
+@@ -271,4 +271,6 @@
+ share/applications/org.kde.marble.maps.desktop
+ share/config.kcfg/marble.kcfg
++share/doc/HTML/ar/marble/index.cache.bz2
++share/doc/HTML/ar/marble/index.docbook
+ share/doc/HTML/ca/marble/configure-cacheproxy.png
+ share/doc/HTML/ca/marble/configure-dateandtime.png
 --- a/misc/marble/distinfo
 +++ b/misc/marble/distinfo
 @@ -3,3 +3,3 @@
