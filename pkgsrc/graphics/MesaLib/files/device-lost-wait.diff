@@ -1,0 +1,55 @@
+Do not wait for the work of a lost device.  After a failed vkQueueSubmit
+zink exported semaphores that nothing signals, and the Vulkan runtime waited
+for their submit with no end.  zink also drops each later batch, but still
+waited for the flush of such a batch.  Xwayland then stopped together with
+every program that talked to it.  This does not repair the device fault
+itself.  Upstream Mesa f34bb012bd20 (24.12.2026) has the same code.
+Origin: EmberBSD contributors (AI-assisted). SPDX-License-Identifier: MIT.
+
+--- src/gallium/drivers/zink/zink_batch.c.orig
++++ src/gallium/drivers/zink/zink_batch.c
+@@ -833,7 +833,10 @@
+       /* Add the batch's fence as a write fence if the batch wrote the image,
+        * otherwise as a read fence, which only later writers wait for.
+        */
+-      if (res->obj->exportable_dmabuf) {
++      /* A failed submit does not signal these semaphores, and the export of
++       * such a semaphore can wait forever.
++       */
++      if (res->obj->exportable_dmabuf && !bs->is_device_lost) {
+          bool write = entry->data != NULL;
+          for (; res; res = zink_resource(res->base.b.next))
+             zink_screen_import_dmabuf_semaphore(screen, res, sem[i++], write);
+@@ -1247,6 +1250,9 @@
+    if (zink_batch_submit_count_diff(u->submit_count, submit_count) > 1)
+       return true;
+    if (zink_batch_usage_is_unflushed(u)) {
++      /* A lost device gets no more submits, so this flush never comes. */
++      if (zink_screen(ctx->base.screen)->device_lost)
++         return false;
+       if (likely(u == &ctx->bs->usage)) {
+          ctx->base.flush(&ctx->base, NULL, PIPE_FLUSH_HINT_FINISH);
+          return true;
+--- src/vulkan/runtime/vk_semaphore.c.orig
++++ src/vulkan/runtime/vk_semaphore.c
+@@ -672,11 +672,17 @@
+        * exist yet and is waiting for one of our submit threads to trigger.
+        * However, thanks to the above bit of spec text, that wait should never
+        * block for long.
++       *
++       * A lost device does not submit the signal operation, so this wait has
++       * no end then.  Wait in slices and look at the device.
+        */
+       if (vk_device_supports_threaded_submit(device)) {
+-         result = vk_sync_wait(device, sync, 0,
+-                               VK_SYNC_WAIT_PENDING,
+-                               UINT64_MAX);
++         do {
++            result = vk_sync_wait(device, sync, 0, VK_SYNC_WAIT_PENDING,
++                                  os_time_get_absolute_timeout(100 * 1000 * 1000));
++         } while (result == VK_TIMEOUT && !vk_device_is_lost(device));
++         if (result == VK_TIMEOUT)
++            return vk_error(device, VK_ERROR_DEVICE_LOST);
+          if (unlikely(result != VK_SUCCESS))
+             return result;
+       }

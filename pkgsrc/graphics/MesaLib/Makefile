@@ -19,6 +19,17 @@ MESON_REQD+=	1.12.1
 PYTHON_FOR_BUILD_ONLY=	tool
 PYTHON_VERSION_REQD=	315
 .include "../../mk/bsd.prefs.mk"
+# x86_64 only: no wait for the semaphores of a lost device.  Other
+# architectures take this change with their next revision.  Revision 8 also
+# puts the native build with NVK above the cross-built nb7 without it.
+.if ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	8
+USE_TOOLS+=	patch
+post-patch: mesa-device-lost-wait
+.PHONY: mesa-device-lost-wait
+mesa-device-lost-wait:
+	cd ${WRKSRC} && ${PATCH} -p0 -F0 <${FILESDIR}/device-lost-wait.diff
+.endif
 .include "../../lang/python/pyversion.mk"
 .include "features.mk"
 .include "options.mk"
