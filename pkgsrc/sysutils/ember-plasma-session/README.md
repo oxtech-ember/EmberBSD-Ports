@@ -50,6 +50,17 @@ supplies `ndevd`. Its rc.d script also needs `PKG_RCD_SCRIPTS=yes`.
 The package installs `/usr/pkg/etc/xdg/kwinrc`. It turns off the blur, which is too
 slow for a small GPU, and lets KWin start Fcitx. The user settings have priority.
 
+The package installs `/usr/pkg/etc/xdg/kded5rc`. It keeps the yearly "Donate to
+KDE" notification off. kded6 reads this file name. A user turns the notification
+on again with these lines in `~/.config/kded5rc`:
+
+```ini
+[Module-donationmessage]
+autoload=true
+```
+
+A package update keeps a `kded5rc` file that already exists and is different.
+
 The session depends on `plasma6-kscreen` for the display settings and the Meta+P
 chooser. It also depends on `emberbsd-plasma-defaults`, which selects the
 EmberBSD wallpaper for each screen. You can install that package without the

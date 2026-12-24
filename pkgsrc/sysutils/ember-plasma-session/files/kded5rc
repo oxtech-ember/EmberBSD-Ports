@@ -1,0 +1,5 @@
+# The yearly "Donate to KDE" notification is off by default. kded6 reads this
+# file name. To turn the notification on, set autoload=true for this module in
+# ~/.config/kded5rc.
+[Module-donationmessage]
+autoload=false

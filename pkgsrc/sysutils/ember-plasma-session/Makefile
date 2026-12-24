@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Package the canonical ordinary-user service.
 DISTNAME=	ember-plasma-session-1.0
-PKGREVISION=	5
+PKGREVISION=	6
 CATEGORIES=	sysutils
 MASTER_SITES=
 DISTFILES=
@@ -32,7 +32,9 @@ DEPENDS+=	xwayland>=24.1.14nb3:../../wayland/xwayland
 RCD_SCRIPTS=	ember_plasma
 RCD_SCRIPT_SRC.ember_plasma=	${FILESDIR}/ember_plasma.rc
 INSTALLATION_DIRS=	libexec share/examples/ember-plasma-session
-CONF_FILES=		${PREFIX}/share/examples/ember-plasma-session/kwinrc \
+CONF_FILES=		${PREFIX}/share/examples/ember-plasma-session/kded5rc \
+			${PKG_SYSCONFDIR}/xdg/kded5rc
+CONF_FILES+=		${PREFIX}/share/examples/ember-plasma-session/kwinrc \
 			${PKG_SYSCONFDIR}/xdg/kwinrc
 MAKE_DIRS=		${PKG_SYSCONFDIR}/xdg
 
@@ -43,6 +45,7 @@ PKG_FAIL_REASON+= "The canonical Plasma service requires PREFIX=/usr/pkg"
 
 do-install:
 	${INSTALL_SCRIPT} ${FILESDIR}/plasma-service.pl ${DESTDIR}${PREFIX}/libexec/ember-plasma-service
+	${INSTALL_DATA} ${FILESDIR}/kded5rc ${DESTDIR}${PREFIX}/share/examples/ember-plasma-session/kded5rc
 	${INSTALL_DATA} ${FILESDIR}/kwinrc ${DESTDIR}${PREFIX}/share/examples/ember-plasma-session/kwinrc
 
 .include "../../mk/bsd.pkg.mk"

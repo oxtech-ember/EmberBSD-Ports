@@ -1,3 +1,4 @@
 @comment $NetBSD$
 libexec/ember-plasma-service
+share/examples/ember-plasma-session/kded5rc
 share/examples/ember-plasma-session/kwinrc
