@@ -52,10 +52,10 @@ BUILDLINK_API_DEPENDS.vulkan-headers+=	vulkan-headers>=${VULKAN_LOADER_VERSION}
 .include "../../mk/dlopen.buildlink3.mk"
 .include "../../mk/pthread.buildlink3.mk"
 
-# Reissue the netbsd-11 target package without the 11.99.11 label.
+# Reissue the netbsd-11 amd64 package without the 11.99.11 label.
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-PKGREVISION=	1 # base: EmberBSD 11.1
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	1 # base: EmberBSD 11.2
 .endif
 
 .include "../../mk/bsd.pkg.mk"

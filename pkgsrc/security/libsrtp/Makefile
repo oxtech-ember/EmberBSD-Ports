@@ -18,10 +18,10 @@ USE_BUILTIN.openssl= no
 .include "../../security/openssl/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 
-# Reissue the netbsd-11 target package without the 11.99.11 label.
+# Reissue the netbsd-11 amd64 package without the 11.99.11 label.
 .include "../../mk/bsd.prefs.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-PKGREVISION=	2 # base: EmberBSD 11.1
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
+PKGREVISION=	2 # base: EmberBSD 11.2
 .endif
 
 .include "../../mk/bsd.pkg.mk"
