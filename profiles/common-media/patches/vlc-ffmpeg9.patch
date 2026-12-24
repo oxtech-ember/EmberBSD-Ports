@@ -49,7 +49,7 @@ open-* desktop files from 3.0.24.
  
  # Avoid codec duplication with ffmpeg, etc
  
-@@ -52,6 +69,7 @@
+@@ -52,13 +69,13 @@
  CONFIGURE_ARGS+=	--disable-faad
  CONFIGURE_ARGS+=	--disable-freerdp
  CONFIGURE_ARGS+=	--disable-fluidlite
@@ -57,7 +57,14 @@ open-* desktop files from 3.0.24.
  CONFIGURE_ARGS+=	--disable-goom
  CONFIGURE_ARGS+=	--disable-gst-decode
  CONFIGURE_ARGS+=	--disable-libplacebo
-@@ -151,6 +169,10 @@
+ CONFIGURE_ARGS+=	--disable-libmpeg2
+ CONFIGURE_ARGS+=	--disable-live555
+ CONFIGURE_ARGS+=	--disable-mad
+-CONFIGURE_ARGS+=	--disable-mfx
+ CONFIGURE_ARGS+=	--disable-mmal
+ CONFIGURE_ARGS+=	--disable-ncurses
+ CONFIGURE_ARGS+=	--disable-nfs
+@@ -151,6 +168,10 @@
  
  post-install:
  	${INSTALL_DATA} ${WRKSRC}/doc/vlc.1 ${DESTDIR}${PREFIX}/${PKGMANDIR}/man1
@@ -68,7 +75,7 @@ open-* desktop files from 3.0.24.
  
  # Let's use dejavu-ttf as it has nice unicode support
  #
-@@ -191,7 +213,6 @@
+@@ -191,7 +212,6 @@
  			configure > configure.sed && ${MV} configure.sed configure
  
  .include "../../audio/flac/buildlink3.mk"
