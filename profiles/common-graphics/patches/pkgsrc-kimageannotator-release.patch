@@ -1,0 +1,31 @@
+Origin: https://github.com/ksnip/kImageAnnotator/releases/tag/v0.7.2
+Use the host Linguist tools to compile translations in cross builds.
+
+--- a/graphics/kimageannotator/Makefile
++++ b/graphics/kimageannotator/Makefile
+@@ -1,7 +1,6 @@
+ # $NetBSD: Makefile,v 1.26 2026/09/02 19:02:43 wiz Exp $
+ 
+-DISTNAME=	kimageannotator-0.7.1
+-PKGREVISION=	12
++DISTNAME=	kimageannotator-0.7.2
+ CATEGORIES=	graphics
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=ksnip/}
+ GITHUB_PROJECT=	kImageAnnotator
+@@ -22,4 +21,4 @@
+ .include "../../graphics/kcolorpicker/buildlink3.mk"
+-.include "../../devel/qt6-qttools/buildlink3.mk"
++.include "../../devel/qt6-qttools/linguist.mk"
+ .include "../../graphics/qt6-qtsvg/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+--- a/graphics/kimageannotator/distinfo
++++ b/graphics/kimageannotator/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.2 2024/08/24 04:24:47 markd Exp $
+ 
+-BLAKE2s (kimageannotator-0.7.1.tar.gz) = cc528e2e7651e3d93c7acbb088ea9c3b125b7eb709e44bca16d832d54ff2f830
+-SHA512 (kimageannotator-0.7.1.tar.gz) = cb5e7e87f1b7c72108a8ace7fb60ef644e2de19e78b3e61e50e6d534b235710e5e62464f8d136ee46b7f96cb3235601eb80b09b41d972d8df9ef6fe09cb34c95
+-Size (kimageannotator-0.7.1.tar.gz) = 266861 bytes
++BLAKE2s (kimageannotator-0.7.2.tar.gz) = ebac38798bdc77c17eb50ae7a01d10995bf8bf50ce1f40a2570ba771b678d6bb
++SHA512 (kimageannotator-0.7.2.tar.gz) = baccdac1972d9bebdf2bf7fbaaacad9a3cd8a7149f3505e620e093069f985208cd097077bc0e4fb3fdd2c0a5885aaf1d385a2b568efebf7146a5aac157e0c5ea
++Size (kimageannotator-0.7.2.tar.gz) = 271741 bytes
