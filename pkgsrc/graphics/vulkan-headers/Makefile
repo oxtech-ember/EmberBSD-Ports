@@ -39,4 +39,10 @@ CMAKE_CONFIGURE_ARGS+=	-DVULKAN_HEADERS_ENABLE_TESTS=OFF
 .include "../../x11/libXrandr/buildlink3.mk"
 .include "../../x11/libxcb/buildlink3.mk"
 .endif
+# Reissue the netbsd-11 target package without the 11.99.11 label.
+.include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+PKGREVISION=	1 # base: EmberBSD 11.1
+.endif
+
 .include "../../mk/bsd.pkg.mk"

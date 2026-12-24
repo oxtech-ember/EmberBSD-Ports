@@ -32,4 +32,10 @@ post-install:
 PKGREVISION=	2	# Record the base libc SONAME.
 .endif
 
+# Reissue the netbsd-11 target package without the 11.99.11 label.
+.include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
+PKGREVISION=	3 # base: EmberBSD 11.1
+.endif
+
 .include "../../mk/bsd.pkg.mk"

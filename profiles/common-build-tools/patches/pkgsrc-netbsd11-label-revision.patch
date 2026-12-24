@@ -1,0 +1,198 @@
+New package revisions for packages that netbsd-amd64 carries with the
+11.99.11 platform label. Only the NetBSD cross build gets the revision.
+
+--- a/devel/capstone/Makefile
++++ b/devel/capstone/Makefile
+@@ -19,4 +19,10 @@
+ 
+ CTF_SUPPORTED=	no # https://smartos.org/bugview/OS-6510
+ 
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	3 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/libcbor/Makefile
++++ b/devel/libcbor/Makefile
+@@ -25,4 +25,10 @@
+ PKGREVISION=	1	# Record the base libc SONAME.
+ .endif
+ 
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/py-urwid_readline/Makefile
++++ b/devel/py-urwid_readline/Makefile
+@@ -17,4 +17,10 @@
+ USE_LANGUAGES=	# none
+ 
+ .include "../../lang/python/wheel.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/devel/py-wheel/Makefile
++++ b/devel/py-wheel/Makefile
+@@ -19,4 +19,10 @@
+ PY_RENAME_BINARIES=	wheel
+ 
+ .include "../../lang/python/wheel.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/emulators/py-qemu.qmp/Makefile
++++ b/emulators/py-qemu.qmp/Makefile
+@@ -22,4 +22,10 @@
+ PY_RENAME_BINARIES=	qmp-shell qmp-shell-wrap qmp-tui
+ 
+ .include "../../lang/python/wheel.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/ham/rtl-sdr/Makefile
++++ b/ham/rtl-sdr/Makefile
+@@ -36,4 +36,10 @@
+ .endfor
+ 
+ .include "../../devel/libusb1/buildlink3.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/chrony/Makefile
++++ b/net/chrony/Makefile
+@@ -52,4 +52,10 @@
+ PKGREVISION=	1	# Reissue the occupied AArch64 name.
+ .endif
+ 
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/net/libslirp/Makefile
++++ b/net/libslirp/Makefile
+@@ -22,4 +22,10 @@
+ 
+ .include "../../devel/meson/build.mk"
+ .include "../../devel/glib2/buildlink3.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/security/openssl/Makefile
++++ b/security/openssl/Makefile
+@@ -200,4 +200,10 @@
+ 
+ .include "../../mk/dlopen.buildlink3.mk"
+ 
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/shells/bash/Makefile
++++ b/shells/bash/Makefile
+@@ -139,4 +139,10 @@
+ PKGREVISION=	4	# Install target-native loadable module settings.
+ .endif
+ 
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	5 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/spice-protocol/Makefile
++++ b/sysutils/spice-protocol/Makefile
+@@ -19,4 +19,10 @@
+ PYTHON_FOR_BUILD_ONLY=	tool
+ 
+ .include "../../devel/meson/build.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	2 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/sysutils/spice-server/Makefile
++++ b/sysutils/spice-server/Makefile
+@@ -32,4 +32,10 @@
+ .include "../../sysutils/spice-protocol/buildlink3.mk"
+ .include "../../x11/pixman/buildlink3.mk"
+ .include "../../mk/jpeg.buildlink3.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	4 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/textproc/docbook-xml/Makefile
++++ b/textproc/docbook-xml/Makefile
+@@ -55,4 +55,10 @@
+ 	    >${DESTDIR}${DTDDIR}/4.2/catalog-4.1.2
+ 
+ .include "../../textproc/xmlcatmgr/catalogs.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	3 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/textproc/docbook-xsl/Makefile
++++ b/textproc/docbook-xsl/Makefile
+@@ -92,4 +92,10 @@
+ 	${FIND} ${DESTDIR}${XSLDIR} -name '*.orig' -exec ${RM} {} \;
+ 
+ .include "../../textproc/xmlcatmgr/catalogs.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	11 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
+--- a/textproc/py-pygments/Makefile
++++ b/textproc/py-pygments/Makefile
+@@ -22,4 +22,10 @@
+ PY_RENAME_BINARIES+=	pygmentize
+ 
+ .include "../../lang/python/wheel.mk"
++# Reissue the netbsd-11 target package without the 11.99.11 label.
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
++PKGREVISION=	1 # base: EmberBSD 11.1
++.endif
++
+ .include "../../mk/bsd.pkg.mk"
