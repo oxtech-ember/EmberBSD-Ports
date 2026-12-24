@@ -91,6 +91,15 @@ python3.15 tests/installed.py "$root"
 
 The check compares the desktop entry, URL handler, D-Bus service and AppStream ID.
 It also checks the icons and license notices in the package manifest.
-On EmberBSD, test D-Bus activation and open the client as a regular user.
-A successful build with the test identity does not verify
-sign-in or messaging.
+
+Test the installed client as a regular user in a separate graphical session.
+Use a fresh home directory and a private session bus. Keep the test offline
+and use no account. Start `Telegram -noupdate` and check that the window
+appears. Run `Telegram -quit` from the same session. Wait for the original
+process to exit successfully. The second process can return before the first
+one exits, especially in an emulated VM.
+
+Check that the bus name `org.telegram.desktop` is free. Activate the service
+with `org.freedesktop.DBus.StartServiceByName`. Check that it acquires the
+name. Run `gapplication action org.telegram.desktop quit` and check that it
+releases the name. Test sign-in and messaging separately with a test account.
