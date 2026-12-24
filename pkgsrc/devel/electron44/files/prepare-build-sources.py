@@ -62,6 +62,14 @@ def read_series(manifest, patch_root):
         require(type(entry['strip']) is int and entry['strip'] in (0, 1), 'unsupported patch strip level')
         require(filename.is_file() and not filename.is_symlink(), 'source patch must be a regular recipe file')
         data = filename.read_bytes()
+        if identity == 'gn-qualified-host-node.patch':
+            recipe = patch_root.parents[2] / 'pkgsrc/lang/nodejs/Makefile'
+            versions = re.findall(rb'^DISTNAME=[ \t]*node-(v\d+\.\d+\.\d+)[ \t]*$',
+                                  recipe.read_bytes(), re.M)
+            token = b'@EMBERBSD_HOST_NODE_VERSION@'
+            require(len(versions) == 1 and data.count(token) == 1,
+                    'expected one common Node.js version and one patch token')
+            data = data.replace(token, versions[0])
         targets = set()
         lines = data.decode().splitlines()
         for index, line in enumerate(lines[:-1]):
@@ -84,7 +92,7 @@ def read_series(manifest, patch_root):
                 path = PurePosixPath(str(path).removesuffix('.orig'))
             targets.add(str(directory / path))
         require(targets, 'source patch has no regular-file targets')
-        rows.append(dict(entry, path=identity, filename=filename, targets=targets, sha256=digest(data)))
+        rows.append(dict(entry, path=identity, filename=filename, targets=targets, sha256=digest(data), data=data))
     return rows
 
 
@@ -127,7 +135,7 @@ def prepare(workspace, pkgsrc, archive, destination, git, patch, patch_root, man
             prepared_preimages.setdefault(name, set()).add(digest(data))
         directory = fixture / row['root']
         directory.mkdir(parents=True, exist_ok=True)
-        command = [str(git), 'apply', '-p' + str(row['strip']), str(row['filename'])]
+        command = [str(git), 'apply', '-p' + str(row['strip']), '-']
         output = ''
         for check in (True, False):
             argv = command[:2] + (['--check'] if check else []) + command[2:]
@@ -135,8 +143,8 @@ def prepare(workspace, pkgsrc, archive, destination, git, patch, patch_root, man
             for name in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR'):
                 env.pop(name, None)
             env['GIT_CEILING_DIRECTORIES'] = str(fixture.parent)
-            process = subprocess.run(argv, cwd=directory, env=env, capture_output=True, text=True)
-            output += process.stdout + process.stderr
+            process = subprocess.run(argv, cwd=directory, env=env, input=row['data'], capture_output=True)
+            output += (process.stdout + process.stderr).decode('utf-8', 'replace')
             (log_root / (str(len(applied)) + '.log')).write_text(output)
             require(process.returncode == 0, 'ordered source patch failed: ' + row['path'])
         applied.append(series_record(row))

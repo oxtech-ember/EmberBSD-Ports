@@ -385,7 +385,8 @@ Node executable in both generic and TypeScript runtime inputs.
 
 The patch restores the production exact version check removed by pkgsrc's
 `www/chromium/patches/patch-third__party_node_check__version.py` (revision1.23).
-An explicit selection uses the source-owned common Node 26.13.1 version input.
+Source preparation takes the exact host version from `pkgsrc/lang/nodejs/Makefile`.
+The source receipt covers the expanded patch. Prepare the sources again after a Node.js update.
 The unchanged JavaScript equality check runs before its success marker is written.
 The unset selector keeps the upstream executable and Node24.12.0 version input.
 This path check does not qualify a provider. Native SDK and JavaScript action

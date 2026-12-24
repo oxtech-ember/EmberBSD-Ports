@@ -210,6 +210,23 @@ class BuildSources(unittest.TestCase):
             helper.materialize(self.fixture.workspace, self.fixture.destination, result, git=options.git)
         self.assertEqual((self.fixture.src / 'alpha.cc').read_text(), 'Electron upstream\n')
 
+    def test_host_node_version_follows_the_recipe_and_changes_the_receipt(self):
+        recipe = self.ports / 'pkgsrc/lang/nodejs/Makefile'
+        recipe.parent.mkdir(parents=True)
+        name = 'gn-qualified-host-node.patch'
+        self.series['patches'] = [dict(path=name, root='', strip=1)]
+        self.write_series()
+        (self.patch_root / name).write_text(
+            delta('', 'NODE_VERSION="@EMBERBSD_HOST_NODE_VERSION@"\n', 'node-version'))
+        def selection(version):
+            recipe.write_text('DISTNAME=\tnode-' + version + '\n')
+            row, = helper.read_series(self.manifest, self.patch_root)
+            self.assertIn(f'NODE_VERSION="{version}"'.encode(), row['data'])
+            return helper.series_record(row)
+        self.assertNotEqual(selection('v26.0.0'), selection('v26.0.1'))
+        with self.assertRaisesRegex(ValueError, 'one common Node.js version'):
+            selection('invalid')
+
     def test_old_series_schema_refused(self):
         self.series['version'] = 1; self.write_series()
         with self.assertRaisesRegex(ValueError, 'unsupported'):
