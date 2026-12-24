@@ -23,7 +23,7 @@ USE_LANGUAGES=	c c++
 USE_TOOLS+=	pax pkg-config
 RUST_REQ=	1.100.1
 CARGO_WRKSRC=	${WRKSRC}/rust
-EMBER_CARGO_PATCH_SET=	yes
+# Use the registry manifests selected by the upstream Cargo.lock.
 CARGO_ARGS=	build --release --locked --package bindings_napi ${DEFAULT_CARGO_ARGS}
 REPLACE_NODEJS=	npm/package/dist/bin/rollup
 MACHO_USE_LOAD_COMMANDS=	yes

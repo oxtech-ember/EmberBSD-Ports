@@ -37,6 +37,9 @@ def main():
             count+=1
             return result.stdout.strip()
         run('rollup','fetch','checksum')
+        # A blanket patch set can require crates outside the locked vendor tree.
+        selection = run('rollup', '-V', '${EMBER_CARGO_PATCH_SET:Uno:tl}:${EMBER_CARGO_PATCH_CRATES:U}')
+        assert selection != 'yes:', selection
         tools=run('rollup','-V','${TOOL_DEPENDS}');build=run('rollup','-V','${BUILD_DEPENDS}')
         runtime=run('rollup','-V','${DEPENDS}')
         assert 'rust-bin>=' in tools and 'python315' in tools,tools
