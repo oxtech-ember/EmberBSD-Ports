@@ -1,0 +1,33 @@
+Origin: https://pypi.org/project/Pygments/2.21.1/
+Keep the pkgsrc recipe aligned with the source release and its wheel backend.
+
+--- a/textproc/py-pygments/Makefile
++++ b/textproc/py-pygments/Makefile
+@@ -1,6 +1,6 @@
+ # $NetBSD: Makefile,v 1.56 2026/08/23 08:13:35 wiz Exp $
+ 
+-DISTNAME=	pygments-2.21.0
++DISTNAME=	pygments-2.21.1
+ PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
+ CATEGORIES=	textproc python
+ MASTER_SITES=	${MASTER_SITE_PYPI:=p/pygments/}
+@@ -10,7 +10,7 @@
+ COMMENT=	Python syntax highlighter
+ LICENSE=	2-clause-bsd
+ 
+-TOOL_DEPENDS+=	${PYPKGPREFIX}-hatchling-[0-9]*:../../devel/py-hatchling
++TOOL_DEPENDS+=	${PYPKGPREFIX}-hatchling>=1.27:../../devel/py-hatchling
+ TEST_DEPENDS+=	${PYPKGPREFIX}-lxml-[0-9]*:../../textproc/py-lxml
+ TEST_DEPENDS+=	${PYPKGPREFIX}-wcag-contrast-ratio-[0-9]*:../../graphics/py-wcag-contrast-ratio
+ #
+--- a/textproc/py-pygments/distinfo
++++ b/textproc/py-pygments/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.38 2026/08/23 08:13:35 wiz Exp $
+ 
+-BLAKE2s (pygments-2.21.0.tar.gz) = 7923b9111e00a0896b2e8976d86cb2a9bc2a4fac030d5699b99b6820f07aa093
+-SHA512 (pygments-2.21.0.tar.gz) = c2d2e48556be345378004463d8f0f357b6b0652a6af0f33fa255b9f749f7ab42e4bdde0fd6870619bfe225b83d13dbb1cb891c989cf43d12a2cdaf6f89ab8279
+-Size (pygments-2.21.0.tar.gz) = 5005329 bytes
++BLAKE2s (pygments-2.21.1.tar.gz) = d1434cda0d692b9c58d6ca3622f1a089676d42d044cf463df9252b6b0c473878
++SHA512 (pygments-2.21.1.tar.gz) = 9063b362c6ea25c282b9451ae3b1feedde33b0484f4c2dc290fa57318b28c38d426faa0570966a14431533f849f9261af8bfa073a5802773433aaef1a09520c4
++Size (pygments-2.21.1.tar.gz) = 5025033 bytes
