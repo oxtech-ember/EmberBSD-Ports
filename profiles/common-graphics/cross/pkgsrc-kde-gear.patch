@@ -1134,7 +1134,8 @@
 +Size (libkeduvocdocument-26.08.3.tar.xz) = 222356 bytes
 --- a/misc/marble/Makefile
 +++ b/misc/marble/Makefile
-@@ -15,5 +15,6 @@
+@@ -14,7 +14,8 @@
+ USE_TOOLS+=	msgmerge perl pkg-config
  
  CMAKE_CONFIGURE_ARGS+=	-DQT_PLUGINS_DIR=${QTDIR}/plugins
 -CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_USE_QT_SYS_PATHS=TRUE
@@ -1142,13 +1143,45 @@
 +CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_DIR:PATH=${QTDIR}/mkspecs/modules
  
  SUBST_CLASSES+=		fix-moc
-@@ -31,3 +32,6 @@
+ SUBST_STAGE.fix-moc=	post-configure
+@@ -23,22 +24,37 @@
+ SUBST_NOOP_OK.fix-moc=	yes
+ SUBST_SED.fix-moc=	-e 's;"${PREFIX}/include",;;g'
+ 
++.include "../../devel/kf6-kcolorscheme/buildlink3.mk"
+ .include "../../devel/kf6-kconfig/buildlink3.mk"
+ .include "../../devel/kf6-kcoreaddons/buildlink3.mk"
+ .include "../../devel/kf6-kcrash/buildlink3.mk"
+ .include "../../devel/kf6-ki18n/buildlink3.mk"
++.include "../../devel/kf6-kio/buildlink3.mk"
+ .include "../../devel/kf6-kparts/buildlink3.mk"
  .include "../../devel/kf6-krunner/buildlink3.mk"
++.include "../../devel/kf6-kservice/buildlink3.mk"
 +.include "../../devel/abseil/buildlink3.mk"
  .include "../../devel/protobuf/buildlink3.mk"
 +.include "../../devel/protobuf/host-protoc.mk"
 +.include "../../devel/qt6-qttools/linguist.mk"
  .include "../../devel/qt6-qt5compat/buildlink3.mk"
++.include "../../devel/zlib/buildlink3.mk"
+ .include "../../geography/gpsd/buildlink3.mk"
+ .include "../../geography/qt6-qtpositioning/buildlink3.mk"
+ .include "../../geography/shapelib/buildlink3.mk"
++.include "../../graphics/MesaLib/buildlink3.mk"
++.include "../../graphics/qt6-qtsvg/buildlink3.mk"
++.include "../../lang/qt6-qtdeclarative/buildlink3.mk"
+ .include "../../net/kf6-knewstuff/buildlink3.mk"
+ .include "../../multimedia/phonon-qt6/buildlink3.mk"
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
++.include "../../www/qt6-qtwebchannel/buildlink3.mk"
+ .include "../../www/qt6-qtwebengine/buildlink3.mk"
++.include "../../x11/kf6-kconfigwidgets/buildlink3.mk"
++.include "../../x11/kf6-kguiaddons/buildlink3.mk"
++.include "../../x11/kf6-kwidgetsaddons/buildlink3.mk"
++.include "../../x11/kf6-kxmlgui/buildlink3.mk"
+ .include "../../x11/plasma6-libplasma/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../x11/qt6-qtserialport/buildlink3.mk"
 --- a/misc/marble/PLIST
 +++ b/misc/marble/PLIST
 @@ -271,4 +271,6 @@
