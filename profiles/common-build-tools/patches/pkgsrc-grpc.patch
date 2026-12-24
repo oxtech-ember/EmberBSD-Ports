@@ -195,7 +195,7 @@ diff --git a/net/grpc/buildlink3.mk b/net/grpc/buildlink3.mk
 diff --git a/net/grpc/distinfo b/net/grpc/distinfo
 --- a/net/grpc/distinfo
 +++ b/net/grpc/distinfo
-@@ -1,11 +1,13 @@
+@@ -1,11 +1,14 @@
  $NetBSD: distinfo,v 1.115 2026/08/31 08:44:37 adam Exp $
  
 -BLAKE2s (grpc-1.83.1.tar.gz) = 13678b031df596588f2d52f80a0ee9790896bf8d6ce22fb8d222686fd8f6130b
@@ -213,6 +213,25 @@ diff --git a/net/grpc/distinfo b/net/grpc/distinfo
  SHA1 (patch-CMakeLists.txt) = 039e65ed5258819379d7d293e83878880e9b82af
  SHA1 (patch-include_grpc_event__engine_port.h) = ee0937d5ec59d2f0a462a64145fc63ef68564c17
 -SHA1 (patch-src_core_util_latent__see.cc) = 57aa0fa4a450b910f7de594e0869c887a9c7407d
++SHA1 (patch-src_core_tsi_ssl__transport__security__utils.cc) = 133c57a81948e85a961958ac0f7d58ba490d6e7f
+diff --git a/net/grpc/patches/patch-src_core_tsi_ssl__transport__security__utils.cc b/net/grpc/patches/patch-src_core_tsi_ssl__transport__security__utils.cc
+new file mode 100644
+--- /dev/null
++++ b/net/grpc/patches/patch-src_core_tsi_ssl__transport__security__utils.cc
+@@ -0,0 +1,13 @@
++$NetBSD$
++
++Keep the const qualifier on the subject name with OpenSSL 4.
++
++--- src/core/tsi/ssl_transport_security_utils.cc.orig
+++++ src/core/tsi/ssl_transport_security_utils.cc
++@@ -510,5 +510,5 @@
++     return absl::InvalidArgumentError("cert is null");
++   }
++-  X509_NAME* subject_name = X509_get_subject_name(cert);
+++  auto* subject_name = X509_get_subject_name(cert);
++   if (subject_name == nullptr) {
++     return absl::NotFoundError("Could not get subject name from certificate.");
 diff --git a/net/grpc/patches/patch-src_core_util_latent__see.cc b/net/grpc/patches/patch-src_core_util_latent__see.cc
 deleted file mode 100644
 --- a/net/grpc/patches/patch-src_core_util_latent__see.cc
