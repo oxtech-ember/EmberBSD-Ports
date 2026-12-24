@@ -1134,8 +1134,9 @@
 +Size (libkeduvocdocument-26.08.3.tar.xz) = 222356 bytes
 --- a/misc/marble/Makefile
 +++ b/misc/marble/Makefile
-@@ -31,3 +31,5 @@
+@@ -31,3 +31,6 @@
  .include "../../devel/kf6-krunner/buildlink3.mk"
++.include "../../devel/abseil/buildlink3.mk"
  .include "../../devel/protobuf/buildlink3.mk"
 +.include "../../devel/protobuf/host-protoc.mk"
 +.include "../../devel/qt6-qttools/linguist.mk"

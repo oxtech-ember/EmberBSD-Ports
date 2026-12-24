@@ -83,6 +83,11 @@ open-* desktop files from 3.0.24.
  .include "../../audio/libcddb/buildlink3.mk"
  .include "../../audio/libmodplug/buildlink3.mk"
  .include "../../audio/libopus/buildlink3.mk"
+@@ -210,3 +230,4 @@
+ .include "../../converters/fribidi/buildlink3.mk"
++.include "../../devel/abseil/buildlink3.mk"
+ .include "../../devel/gettext-lib/buildlink3.mk"
+ .include "../../devel/libebml/buildlink3.mk"
 --- a/multimedia/vlc/options.mk
 +++ b/multimedia/vlc/options.mk
 @@ -2,8 +2,8 @@
