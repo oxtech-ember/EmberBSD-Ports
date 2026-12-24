@@ -1138,9 +1138,9 @@
 -BLAKE2s (marble-26.08.0.tar.xz) = 9ece91ef259d82e9f654ec210be1c4a6c4b974ba52aae00c082d32cb55aa51e3
 -SHA512 (marble-26.08.0.tar.xz) = 4d885853002b55bc9306dee4019d38a6e2681a789c41223ceee253b7b33d191130abda1200f14af596f092aec9b048a385756c0f6f4c7da4628e8af5f3a75926
 -Size (marble-26.08.0.tar.xz) = 53797428 bytes
-+BLAKE2s (marble-26.08.3.tar.xz) = 5bb227f7e782390d4a1f545f3d2fac3acb3835d915efe714002bb40d3690a991
-+SHA512 (marble-26.08.3.tar.xz) = 5239dc64fa649f730a920e0611802ab2e20d9cf2d5d05dfdef21f05c9040a58b69d6d0fd77fbce8a172f530ed730d4dd73d21c2d5862948d8acbda8c47e9b061
-+Size (marble-26.08.3.tar.xz) = 53794800 bytes
++BLAKE2s (marble-26.12.0.tar.xz) = 52e6c8d9a3b220cfc741683ca527cfe6d2e49b1aa19c472ea4529525cba3f511
++SHA512 (marble-26.12.0.tar.xz) = ecc8980cac21f5d606e814eb6f7d68fd1ee866c813d2994a8111c363f19566d295099fa376d668df09d92234cdf54593cf10c836357a564d6b9e4539953f2def
++Size (marble-26.12.0.tar.xz) = 53808180 bytes
 --- a/misc/parley/distinfo
 +++ b/misc/parley/distinfo
 @@ -3,3 +3,3 @@
