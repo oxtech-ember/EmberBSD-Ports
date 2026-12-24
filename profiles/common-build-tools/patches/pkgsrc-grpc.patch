@@ -214,24 +214,6 @@ diff --git a/net/grpc/distinfo b/net/grpc/distinfo
  SHA1 (patch-include_grpc_event__engine_port.h) = ee0937d5ec59d2f0a462a64145fc63ef68564c17
 -SHA1 (patch-src_core_util_latent__see.cc) = 57aa0fa4a450b910f7de594e0869c887a9c7407d
 +SHA1 (patch-src_core_tsi_ssl__transport__security__utils.cc) = 133c57a81948e85a961958ac0f7d58ba490d6e7f
-diff --git a/net/grpc/patches/patch-src_core_tsi_ssl__transport__security__utils.cc b/net/grpc/patches/patch-src_core_tsi_ssl__transport__security__utils.cc
-new file mode 100644
---- /dev/null
-+++ b/net/grpc/patches/patch-src_core_tsi_ssl__transport__security__utils.cc
-@@ -0,0 +1,13 @@
-+$NetBSD$
-+
-+Keep the const qualifier on the subject name with OpenSSL 4.
-+
-+--- src/core/tsi/ssl_transport_security_utils.cc.orig
-++++ src/core/tsi/ssl_transport_security_utils.cc
-+@@ -510,5 +510,5 @@
-+     return absl::InvalidArgumentError("cert is null");
-+   }
-+-  X509_NAME* subject_name = X509_get_subject_name(cert);
-++  auto* subject_name = X509_get_subject_name(cert);
-+   if (subject_name == nullptr) {
-+     return absl::NotFoundError("Could not get subject name from certificate.");
 diff --git a/net/grpc/patches/patch-src_core_util_latent__see.cc b/net/grpc/patches/patch-src_core_util_latent__see.cc
 deleted file mode 100644
 --- a/net/grpc/patches/patch-src_core_util_latent__see.cc
@@ -432,7 +414,7 @@ diff --git a/net/py-grpcio/Makefile b/net/py-grpcio/Makefile
 diff --git a/net/py-grpcio/distinfo b/net/py-grpcio/distinfo
 --- a/net/py-grpcio/distinfo
 +++ b/net/py-grpcio/distinfo
-@@ -1,7 +1,6 @@
+@@ -1,7 +1,7 @@
  $NetBSD: distinfo,v 1.88 2026/08/31 08:44:37 adam Exp $
  
 -BLAKE2s (grpcio-1.83.1.tar.gz) = 3767a3ed91af305a827e2b6653ee6efc8fcabe04994d6367562f9c1f49beeead
@@ -443,6 +425,7 @@ diff --git a/net/py-grpcio/distinfo b/net/py-grpcio/distinfo
 +Size (grpcio-1.86.1.tar.gz) = 14355934 bytes
  SHA1 (patch-src_core_lib_iomgr_port.h) = 8f088cbf22110c03a684c24c9e17ef5fc64e925a
 -SHA1 (patch-src_core_util_latent__see.cc) = 57aa0fa4a450b910f7de594e0869c887a9c7407d
++SHA1 (patch-src_core_tsi_ssl__transport__security__utils.cc) = 133c57a81948e85a961958ac0f7d58ba490d6e7f
 diff --git a/net/py-grpcio/patches/patch-src_core_util_latent__see.cc b/net/py-grpcio/patches/patch-src_core_util_latent__see.cc
 deleted file mode 100644
 index 6bc0d59..0000000

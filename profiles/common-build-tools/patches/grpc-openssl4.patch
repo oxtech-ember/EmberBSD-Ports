@@ -1,0 +1,13 @@
+$NetBSD$
+
+Keep the const qualifier on the subject name with OpenSSL 4.
+
+--- src/core/tsi/ssl_transport_security_utils.cc.orig
++++ src/core/tsi/ssl_transport_security_utils.cc
+@@ -510,5 +510,5 @@
+     return absl::InvalidArgumentError("cert is null");
+   }
+-  X509_NAME* subject_name = X509_get_subject_name(cert);
++  auto* subject_name = X509_get_subject_name(cert);
+   if (subject_name == nullptr) {
+     return absl::NotFoundError("Could not get subject name from certificate.");
