@@ -1,6 +1,6 @@
 --- node.gni
 +++ node.gni
-@@ -7,11 +7,68 @@
+@@ -7,11 +7,62 @@
    # The location of Node.js in source code tree.
    node_path = "//node"
  
@@ -49,12 +49,6 @@
 +
 +# Resolve dependent defaults after the selected source root.
 +declare_args() {
-+  # The location of V8 - use the one from node's deps by default.
-+  node_v8_path = "$node_path/deps/v8"
-+
-+  # The location of OpenSSL - use the one from node's deps by default.
-+  node_openssl_path = "$node_path/deps/openssl"
-+
    # The location of simdutf - use the one from node's deps by default.
    node_simdutf_path = "//third_party/simdutf"
 +  # Selected target may export its include path through public_configs.
@@ -69,7 +63,7 @@
  
    # Support for external shareable builtins.
    # TODO(zcbenz): This is currently copied from configure.py, we should share
-@@ -20,6 +77,14 @@
+@@ -20,6 +71,14 @@
      "deps/undici/undici.js",
      "deps/amaro/dist/internal.js",
    ]
@@ -84,7 +78,7 @@
  }
  
  # These must be declared in a separate block from `node_path`, per GN documentation
-@@ -40,6 +105,15 @@
+@@ -40,6 +99,15 @@
  
  # Equivalent of gyp file's configurations.
  declare_args() {
@@ -100,7 +94,7 @@
    # Enable the V8 inspector protocol for use with node.
    node_enable_inspector = true
  
-@@ -49,6 +123,12 @@
+@@ -49,6 +117,12 @@
  
    # Build node with SQLite support.
    node_use_sqlite = true
@@ -113,7 +107,7 @@
  
    # Build node with FFI support.
    # Disabled in GN builds. The unofficial GN build does not support node:ffi.
-@@ -93,6 +173,11 @@
+@@ -93,6 +167,11 @@
  # them, like configure's --shared-* options. The libraries are looked up with
  # pkg-config, so these are meant for Linux distribution builds.
  declare_args() {

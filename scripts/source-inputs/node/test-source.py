@@ -4,6 +4,7 @@
 # Origin: EmberBSD (AI-assisted).
 """Exercise the real Node.js owner against a caller-selected archive and SDK."""
 import argparse
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -27,7 +28,10 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
     run('verify-source', '--source', root, '--pkgsrc-root', exported)
     assert (root / 'src/node.cc').is_file()
     assert (root / 'src/node_version.h').is_file()
-    assert (root / 'node.gni').is_file()
+    # GN rejects repeated declarations even when an embedder overrides the defaults.
+    gn = (root / 'node.gni').read_text()
+    for arg in ('node_v8_path', 'node_openssl_path'):
+        assert len(re.findall(rf'^\s*{arg}\s*=(?!=)', gn, re.M)) == 1, arg
     run('prepare', '--archive', args.archive, '--patch', args.patch, '--output', root, '--pkgsrc-root', exported, success=False)
     (root / 'unexpected').write_text('changed\n')
     assert 'payload changed' in run('verify-source', '--source', root, '--pkgsrc-root', exported, success=False).stderr
