@@ -12,7 +12,9 @@ LICENSE=	gnu-gpl-v3
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6Grpc.pc
 PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6Protobuf.pc
 
+.include "../../devel/abseil/buildlink3.mk"
 .include "../../devel/protobuf/buildlink3.mk"
+.include "../../devel/zlib/buildlink3.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../net/grpc/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
