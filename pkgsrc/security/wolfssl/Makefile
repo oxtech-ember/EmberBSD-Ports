@@ -13,9 +13,14 @@ LICENSE=	gnu-gpl-v3
 USE_LANGUAGES=	c
 
 PKG_OPTIONS_VAR=	PKG_OPTIONS.wolfssl
-PKG_SUPPORTED_OPTIONS=	cryptodev shared tests
+PKG_SUPPORTED_OPTIONS=	cryptodev shared smallcache tests
 PKG_SUGGESTED_OPTIONS=	shared tests
 .include "../../mk/bsd.options.mk"
+
+# Keep the session cache bounded for embedded clients when requested.
+.if !empty(PKG_OPTIONS:Msmallcache)
+CONFIGURE_ARGS+=	--enable-smallcache
+.endif
 
 GNU_CONFIGURE=		yes
 CONFIGURE_ARGS+=	--disable-dependency-tracking

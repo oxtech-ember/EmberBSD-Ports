@@ -87,4 +87,9 @@ for word in --enable-cryptocb -DWOLFSSL_NETBSD_CRYPTODEV -DWOLF_CRYPTO_CB_FREE; 
 done
 args=$("$bmake" -C "$pkg" PKG_OPTIONS.wolfssl= -V CONFIGURE_ARGS)
 ! has --enable-cryptocb || { echo "cryptodev must be an opt-in option" >&2; exit 1; }
+! has --enable-smallcache || { echo "smallcache must be opt-in" >&2; exit 1; }
+args=$("$bmake" -C "$pkg" 'PKG_OPTIONS.wolfssl=cryptodev smallcache' -V CONFIGURE_ARGS)
+for word in --enable-cryptocb --enable-smallcache; do
+	has "$word" || { echo "cryptodev smallcache: missing $word" >&2; exit 1; }
+done
 echo "PASS: WolfSSL backend, test, and shared/static options"
