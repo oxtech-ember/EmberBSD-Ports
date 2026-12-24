@@ -6,7 +6,8 @@ The shared Makefile and distinfo select the source and patches for both recipes.
 
 ## Install the binary package
 
-On an enrolled EmberBSD AArch64 system, run this command as root.
+Check that the signed catalog lists the client for your architecture.
+On an enrolled system, run this command as root.
 
 ```sh
 ember-update install chat/telegram-desktop
@@ -81,6 +82,15 @@ Use a clean client work directory when you change identities. Installation
 and packaging check the selected identity and the CMake configuration.
 Run `tests/api-header.py` with the SDK Python to check input validation.
 
-Check the installed desktop entry, icons, D-Bus activation, notices and startup
-before release. A successful build with the test identity does not verify
+Check the installed files from this recipe directory. Set `root` to the SDK
+sysroot or the root of an installed system. Use the SDK host Python.
+
+```sh
+python3.15 tests/installed.py "$root"
+```
+
+The check compares the desktop entry, URL handler, D-Bus service and AppStream ID.
+It also checks the icons and license notices in the package manifest.
+On EmberBSD, test D-Bus activation and open the client as a regular user.
+A successful build with the test identity does not verify
 sign-in or messaging.
