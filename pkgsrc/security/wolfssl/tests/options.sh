@@ -85,6 +85,11 @@ args=$("$bmake" -C "$pkg" PKG_OPTIONS.wolfssl=cryptodev -V CONFIGURE_ARGS -V CPP
 for word in --enable-cryptocb -DWOLFSSL_NETBSD_CRYPTODEV -DWOLF_CRYPTO_CB_FREE; do
 	has "$word" || { echo "cryptodev: missing $word" >&2; exit 1; }
 done
+args=$("$bmake" -C "$pkg" PKG_OPTIONS.wolfssl=appliance -V CONFIGURE_ARGS)
+for word in --enable-curl --enable-tls13 --enable-cmac --enable-aeskeywrap --enable-static; do
+	has "$word" || { echo "appliance: missing $word" >&2; exit 1; }
+done
+! has --enable-wpas || { echo "appliance: unexpected --enable-wpas" >&2; exit 1; }
 args=$("$bmake" -C "$pkg" PKG_OPTIONS.wolfssl= -V CONFIGURE_ARGS)
 ! has --enable-cryptocb || { echo "cryptodev must be an opt-in option" >&2; exit 1; }
 ! has --enable-smallcache || { echo "smallcache must be opt-in" >&2; exit 1; }

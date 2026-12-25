@@ -2,7 +2,7 @@
 
 PKG_OPTIONS_VAR=		PKG_OPTIONS.curl
 PKG_SUPPORTED_OPTIONS=		inet6 openssl wolfssl libssh2 gssapi ldap idn http2
-PKG_SUPPORTED_OPTIONS+=		brotli zstd
+PKG_SUPPORTED_OPTIONS+=		brotli zstd appliance
 PKG_OPTIONS_OPTIONAL_GROUPS+=	tls
 PKG_OPTIONS_GROUP.tls=		openssl wolfssl
 PKG_SUGGESTED_OPTIONS=		http2 inet6 idn
@@ -115,4 +115,18 @@ CONFIGURE_ARGS+=	--without-brotli
 CONFIGURE_ARGS+=	--with-zstd
 .else
 CONFIGURE_ARGS+=	--without-zstd
+.endif
+
+# HTTP and HTTPS only, for one static program on a small flash:
+# "appliance wolfssl -openssl -idn -http2".
+.if !empty(PKG_OPTIONS:Mappliance)
+.  for _feature_ in ftp file ldap ldaps rtsp dict telnet tftp pop3 imap smtp \
+	gopher mqtt ipfs websockets unix-sockets kerberos-auth \
+	negotiate-auth aws alt-svc hsts doh netrc proxy cookies
+CONFIGURE_ARGS+=	--disable-${_feature_}
+.  endfor
+CONFIGURE_ARGS+=	--enable-static --enable-threaded-resolver
+CONFIGURE_ARGS+=	--without-zlib
+CONFIGURE_ARGS+=	--without-ca-bundle --without-ca-path
+CFLAGS+=		-Os -ffunction-sections -fdata-sections
 .endif

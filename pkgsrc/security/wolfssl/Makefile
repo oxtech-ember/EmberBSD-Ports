@@ -13,7 +13,7 @@ LICENSE=	gnu-gpl-v3
 USE_LANGUAGES=	c
 
 PKG_OPTIONS_VAR=	PKG_OPTIONS.wolfssl
-PKG_SUPPORTED_OPTIONS=	cryptodev shared smallcache tests
+PKG_SUPPORTED_OPTIONS=	appliance cryptodev shared smallcache tests
 PKG_SUGGESTED_OPTIONS=	shared tests
 .include "../../mk/bsd.options.mk"
 
@@ -43,6 +43,30 @@ do-test:
 CONFIGURE_ARGS+=	--enable-cryptocb
 CPPFLAGS+=		-DWOLFSSL_NETBSD_CRYPTODEV -DWOLF_CRYPTO_CB_FREE
 .endif
+.if !empty(PKG_OPTIONS:Mappliance)
+# One small library for curl and for wpa_supplicant with the personal
+# profile, in one static program: "appliance -shared -tests".
+# --enable-wpas=small is not correct here.  It also enables the external
+# session cache, but not SESSION_CERTS, and curl then refuses a resumed
+# TLS 1.3 connection.  Without the cache, curl makes a full handshake.
+# Only one thread of the program can use TLS.
+CONFIGURE_ARGS+=	--enable-curl
+CONFIGURE_ARGS+=	--enable-tls13
+CONFIGURE_ARGS+=	--enable-aesgcm=4bit
+CONFIGURE_ARGS+=	--enable-chacha
+CONFIGURE_ARGS+=	--enable-poly1305
+CONFIGURE_ARGS+=	--enable-singlethreaded
+CONFIGURE_ARGS+=	--enable-ecccustcurves
+CONFIGURE_ARGS+=	--enable-md5
+CONFIGURE_ARGS+=	--enable-cmac
+CONFIGURE_ARGS+=	--enable-aeskeywrap
+CONFIGURE_ARGS+=	--enable-sha384
+CONFIGURE_ARGS+=	--enable-sha512
+CONFIGURE_ARGS+=	--disable-oldtls
+CONFIGURE_ARGS+=	--disable-asm
+CPPFLAGS+=		-DWOLFSSL_PUBLIC_MP -DWOLFSSL_VALIDATE_ECC_IMPORT
+CFLAGS+=		-ffunction-sections -fdata-sections
+.else
 CONFIGURE_ARGS+=	--enable-dh
 CONFIGURE_ARGS+=	--enable-dsa
 CONFIGURE_ARGS+=	--enable-dtls
@@ -53,16 +77,17 @@ CONFIGURE_ARGS+=	--enable-opensslextra
 CONFIGURE_ARGS+=	--enable-wpas
 CONFIGURE_ARGS+=	--enable-ripemd
 CONFIGURE_ARGS+=	--enable-sha512
+CONFIGURE_ARGS+=	--enable-sni
+CONFIGURE_ARGS+=	--enable-ssh
+CONFIGURE_ARGS+=	--enable-tls13
+CONFIGURE_ARGS+=	--enable-tls13-draft18
+.endif
 .if !empty(PKG_OPTIONS:Mshared)
 CONFIGURE_ARGS+=	--enable-shared
 .else
 CONFIGURE_ARGS+=	--disable-shared
 .endif
-CONFIGURE_ARGS+=	--enable-sni
-CONFIGURE_ARGS+=	--enable-ssh
 CONFIGURE_ARGS+=	--enable-static
-CONFIGURE_ARGS+=	--enable-tls13
-CONFIGURE_ARGS+=	--enable-tls13-draft18
 
 PKGCONFIG_OVERRIDE+=	support/wolfssl.pc.in
 
