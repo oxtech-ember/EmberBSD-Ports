@@ -1,0 +1,113 @@
+$NetBSD$
+
+Map each PowerVR memory allocation to the GPU once, when it is allocated.
+A buffer or image bind is then an address calculation, not one VM_MAP call.
+A bind still maps its own range when the allocation has no mapping or when
+the mapping is not aligned for the resource.
+Origin: EmberBSD, AI-assisted; not submitted upstream.
+
+--- src/imagination/vulkan/pvr_arch_cmd_buffer.c.orig
++++ src/imagination/vulkan/pvr_arch_cmd_buffer.c
+@@ -1183,7 +1183,7 @@
+     * level?
+     */
+    surface_params.addr = PVR_DEV_ADDR_OFFSET(
+-      image->vma->dev_addr,
++      image->dev_addr,
+       plane->layer_size * view_index +
+          plane->mip_levels[iview->vk.base_mip_level].offset);
+ 
+--- src/imagination/vulkan/pvr_device.c.orig
++++ src/imagination/vulkan/pvr_device.c
+@@ -187,6 +187,32 @@
+    simple_mtx_unlock(&device->rs_mtx);
+ }
+ 
++/* Map the whole allocation once.  A bind of a buffer or an image is then only
++ * an address calculation, not one kernel call for each resource.  If this
++ * fails, each bind maps its own range.
++ */
++static void pvr_map_memory_to_device(struct pvr_device *device,
++                                     struct pvr_device_memory *mem)
++{
++   struct pvr_winsys_heap *heap = device->heaps.general_heap;
++   struct pvr_winsys_vma *vma;
++
++   if (device->ws->ops->heap_alloc(heap,
++                                   mem->bo->size,
++                                   heap->page_size,
++                                   &vma) != VK_SUCCESS) {
++      return;
++   }
++
++   if (device->ws->ops->vma_map(vma, mem->bo, 0, mem->bo->size, NULL) !=
++       VK_SUCCESS) {
++      device->ws->ops->heap_free(vma);
++      return;
++   }
++
++   mem->vma = vma;
++}
++
+ VkResult pvr_AllocateMemory(VkDevice _device,
+                             const VkMemoryAllocateInfo *pAllocateInfo,
+                             const VkAllocationCallbacks *pAllocator,
+@@ -321,6 +347,8 @@
+          goto err_vk_device_memory_destroy;
+    }
+ 
++   pvr_map_memory_to_device(device, mem);
++
+    *pMem = pvr_device_memory_to_handle(mem);
+ 
+    vk_device_memory_report_emit(&device->vk, VK_SUCCESS, /* is_alloc */ true,
+@@ -409,6 +437,8 @@
+    if (mem->bo->map)
+       device->ws->ops->buffer_unmap(mem->bo, false);
+ 
++   pvr_unbind_memory(device, mem->vma);
++
+    device->ws->ops->buffer_destroy(mem->bo);
+ 
+    vk_device_memory_destroy(&device->vk, pAllocator, &mem->vk);
+@@ -595,6 +625,18 @@
+    assert(offset % alignment == 0);
+    assert(offset < mem->bo->size);
+ 
++   if (mem->vma) {
++      assert(size <= mem->bo->size - offset);
++      dev_addr = PVR_DEV_ADDR_OFFSET(mem->vma->dev_addr, offset);
++
++      /* The base of the mapping is only page aligned. */
++      if (dev_addr.addr % alignment == 0) {
++         *vma_out = NULL;
++         *dev_addr_out = dev_addr;
++         return VK_SUCCESS;
++      }
++   }
++
+    result = device->ws->ops->heap_alloc(device->heaps.general_heap,
+                                         virt_size,
+                                         alignment,
+@@ -620,6 +662,10 @@
+ 
+ void pvr_unbind_memory(struct pvr_device *device, struct pvr_winsys_vma *vma)
+ {
++   /* A resource in a mapped allocation has no mapping of its own. */
++   if (!vma)
++      return;
++
+    device->ws->ops->vma_unmap(vma);
+    device->ws->ops->heap_free(vma);
+ }
+--- src/imagination/vulkan/pvr_device.h.orig
++++ src/imagination/vulkan/pvr_device.h
+@@ -178,6 +178,8 @@
+ struct pvr_device_memory {
+    struct vk_device_memory vk;
+    struct pvr_winsys_bo *bo;
++   /* Mapping of the whole allocation, or NULL if each bind maps itself. */
++   struct pvr_winsys_vma *vma;
+ };
+ 
+ VK_DEFINE_NONDISP_HANDLE_CASTS(pvr_device_memory,
