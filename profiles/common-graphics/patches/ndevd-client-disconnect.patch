@@ -1,0 +1,146 @@
+$NetBSD$
+
+Drop closed clients. Do not block on a client that does not read.
+Without this, 50 closed connections stop accept, and a client that reconnects
+makes the daemon spin. Local EmberBSD patch, not submitted upstream.
+
+--- devpubd.c.orig
++++ devpubd.c
+@@ -168,6 +168,46 @@
+ }
+ 
+ static void
++set_cloexec(int fd)
++{
++	/* Hook scripts must not keep the descriptors of the daemon. */
++	if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
++		syslog_w(LOG_WARNING, "FD_CLOEXEC failed on (%d): %s", fd,
++		    strerror(errno));
++}
++
++static void
++drop_client(struct client *cli)
++{
++	close(cli->fd);
++	TAILQ_REMOVE(&clients, cli, entries);
++	free(cli);
++	num_clients--;
++}
++
++/*
++ * A client only reads.  A readable client socket thus means that the peer
++ * closed it, unless the client sent data that we discard.
++ */
++static void
++reap_clients(const fd_set *fds)
++{
++	struct client *cli, *tmp;
++	char buf[16];
++	ssize_t n;
++
++	TAILQ_FOREACH_SAFE(cli, &clients, entries, tmp) {
++		if (!FD_ISSET(cli->fd, fds))
++			continue;
++		n = recv(cli->fd, buf, sizeof(buf), MSG_DONTWAIT);
++		if (n > 0 || (n == -1 &&
++		    (errno == EAGAIN || errno == EINTR)))
++			continue;
++		drop_client(cli);
++	}
++}
++
++static void
+ notify_clients(const char *event, const char *device, const char *parent)
+ {
+ 	struct client *cli, *tmp;
+@@ -187,11 +227,11 @@
+ 	}
+ 
+ 	TAILQ_FOREACH_SAFE(cli, &clients, entries, tmp) {
+-		if (send(cli->fd, &msg, msglen, MSG_EOR | MSG_NOSIGNAL) != msglen) {
++		/* A client that does not read must not stop the daemon. */
++		if (send(cli->fd, &msg, msglen,
++		    MSG_EOR | MSG_NOSIGNAL | MSG_DONTWAIT) != msglen) {
+ 			syslog_w(LOG_WARNING, "notification of (%d) failed (%s), dropped from the clients", cli->fd, strerror(errno));
+-			close(cli->fd);
+-			TAILQ_REMOVE(&clients, cli, entries);
+-			num_clients--;
++			drop_client(cli);
+ 		}
+ 	}
+ }
+@@ -206,10 +246,11 @@
+ 		return;
+ 	}
+ 
+-	if (reject) {
++	if (reject || client_fd >= FD_SETSIZE) {
+ 		close(client_fd);
+ 		return;
+ 	}
++	set_cloexec(client_fd);
+ 
+ 	struct client *newcli = (struct client *)calloc(1, sizeof(*newcli));
+ 	if (!newcli) {
+@@ -296,6 +337,7 @@
+ 	int max_fd = 0;
+ 	int reported = 0;
+ 	int reject = 0;
++	struct client *cli, *tmp;
+ 
+ 	assert(drvctl_fd != -1);
+ 
+@@ -309,19 +351,28 @@
+ 				syslog_w(LOG_WARNING, "%s recreate", NDEVD_SOCKET);
+ 			}
+ 			socket_fd = create_socket(NDEVD_SOCKET);
+-			max_fd = (drvctl_fd > socket_fd ? drvctl_fd : socket_fd) + 1;
++			if (socket_fd >= 0)
++				set_cloexec(socket_fd);
+ 		}
+ 		tv.tv_sec = 60;
+ 		tv.tv_usec = 0;
+ 		FD_ZERO(&fds);
+ 		FD_SET(drvctl_fd, &fds);
+ 		FD_SET(socket_fd, &fds);
+-		rv = select(max_fd, &fds, NULL, NULL, &tv);
++		max_fd = drvctl_fd > socket_fd ? drvctl_fd : socket_fd;
++		TAILQ_FOREACH(cli, &clients, entries) {
++			FD_SET(cli->fd, &fds);
++			if (cli->fd > max_fd)
++				max_fd = cli->fd;
++		}
++		rv = select(max_fd + 1, &fds, NULL, NULL, &tv);
+ 		if (rv == -1) {
+ 			if (errno == EINTR)
+ 				continue;
+ 			err(EXIT_FAILURE, "select() failed");
+ 		}
++		/* Free the slots before an accept counts the clients. */
++		reap_clients(&fds);
+ 		if (FD_ISSET(drvctl_fd, &fds)) {
+ 			res = prop_dictionary_recv_ioctl(drvctl_fd, DRVGETEVENT, &ev);
+ 			if (res)
+@@ -356,12 +407,8 @@
+ 		}
+ 	}
+ 
+-	struct client *cli, *tmp;
+-	TAILQ_FOREACH_SAFE(cli, &clients, entries, tmp) {
+-		close(cli->fd);
+-		TAILQ_REMOVE(&clients, cli, entries);
+-		free(cli);
+-	}
++	TAILQ_FOREACH_SAFE(cli, &clients, entries, tmp)
++		drop_client(cli);
+ 	close(socket_fd);
+ 	unlink(NDEVD_SOCKET);
+ }
+@@ -504,6 +551,7 @@
+ 	drvctl_fd = open(DRVCTLDEV, O_RDWR);
+ 	if (drvctl_fd == -1)
+ 		err(EXIT_FAILURE, "couldn't open " DRVCTLDEV);
++	set_cloexec(drvctl_fd);
+ 
+ 	/* Look for devices that are already present */
+ 	devpubd_init();
