@@ -2,7 +2,7 @@
 # Origin: EmberBSD; AI-assisted bounded NetBSD 11/AArch64 and amd64 candidate.
 .include "mesa-source.mk"
 PKGNAME=	${DISTNAME:S/mesa/MesaLib/}
-PKGREVISION=	7
+PKGREVISION=	8
 CATEGORIES=	graphics
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://www.mesa3d.org/
@@ -19,17 +19,12 @@ MESON_REQD+=	1.12.1
 PYTHON_FOR_BUILD_ONLY=	tool
 PYTHON_VERSION_REQD=	315
 .include "../../mk/bsd.prefs.mk"
-# x86_64 only: no wait for the semaphores of a lost device.  Other
-# architectures take this change with their next revision.  Revision 8 also
-# puts the native build with NVK above the cross-built nb7 without it.
-.if ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	8
+# Do not wait for the semaphores of a lost device.
 USE_TOOLS+=	patch
 post-patch: mesa-device-lost-wait
 .PHONY: mesa-device-lost-wait
 mesa-device-lost-wait:
 	cd ${WRKSRC} && ${PATCH} -p0 -F0 <${FILESDIR}/device-lost-wait.diff
-.endif
 .include "../../lang/python/pyversion.mk"
 .include "features.mk"
 .include "options.mk"
