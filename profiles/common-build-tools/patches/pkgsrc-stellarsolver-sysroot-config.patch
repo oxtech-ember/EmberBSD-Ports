@@ -3,11 +3,22 @@ $NetBSD$
 Make the installed CMake config of StellarSolver work in a sysroot. The
 include directory and the libraries use paths relative to the config file
 instead of the build prefix. Include <cstdlib> for the C++ library.
+Update to 2.9. Use the POSIX qsort_r from NetBSD libc. Require the
+fixed provider for consumers of the StellarSolver 2 ABI.
 Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 
 --- a/misc/stellarsolver/Makefile
 +++ b/misc/stellarsolver/Makefile
-@@ -26,6 +26,15 @@
+@@ -1,7 +1,6 @@
+ # $NetBSD: Makefile,v 1.4 2026/09/02 19:03:36 wiz Exp $
+ 
+-DISTNAME=	stellarsolver-2.7
+-PKGREVISION=	2
++DISTNAME=	stellarsolver-2.9
+ CATEGORIES=	misc
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=rlancaste/}
+ 
+@@ -26,6 +25,15 @@
  
  post-install:
  	${RM} ${DESTDIR}${PREFIX}/include/libstellarsolver/astrometry/*.orig
@@ -23,3 +34,94 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
  
  .include "../../devel/cmake/build.mk"
  
+--- a/misc/stellarsolver/PLIST
++++ b/misc/stellarsolver/PLIST
+@@ -64,6 +64,7 @@
+ include/libstellarsolver/extractorsolver.h
+ include/libstellarsolver/parameters.h
+ include/libstellarsolver/stellarsolver.h
++include/libstellarsolver/stellarsolver_export.h
+ include/libstellarsolver/structuredefinitions.h
+ include/libstellarsolver/version.h
+ include/libstellarsolver/wcsdata.h
+--- a/misc/stellarsolver/buildlink3.mk
++++ b/misc/stellarsolver/buildlink3.mk
+@@ -6,6 +6,7 @@
+ STELLARSOLVER_BUILDLINK3_MK:=
+ 
+ BUILDLINK_API_DEPENDS.stellarsolver+=	stellarsolver>=2.5
++BUILDLINK_ABI_DEPENDS.stellarsolver+=	stellarsolver>=2.9
+ BUILDLINK_PKGSRCDIR.stellarsolver?=	../../misc/stellarsolver
+ 
+ .include "../../devel/cfitsio/buildlink3.mk"
+--- a/misc/stellarsolver/distinfo
++++ b/misc/stellarsolver/distinfo
+@@ -1,9 +1,10 @@
+ $NetBSD: distinfo,v 1.2 2026/05/03 06:38:33 wiz Exp $
+ 
+-BLAKE2s (stellarsolver-2.7.tar.gz) = 2b4d743efadc981ce36252aa559a21a7512996328a504aef716981a73c3b225f
+-SHA512 (stellarsolver-2.7.tar.gz) = f666023bcc4e5c83d5a88224ebe524a490852d7b2aab89a52f596aa891f965367a6057997592eab50035f55565e330cf0a48074d2bf339fbaa78afdf56fda876
+-Size (stellarsolver-2.7.tar.gz) = 26567114 bytes
++BLAKE2s (stellarsolver-2.9.tar.gz) = 31260d98c009afad217040dcfdd8f246cbd29ffd98a943c5a69456b70a20d70e
++SHA512 (stellarsolver-2.9.tar.gz) = d37d95a6b00decc8ba59adfd12bc5de6bac17ce3becf280416a40f4b07185332936d54d015671dc4bf686843eafa7c21469bf99341dc00a7c9e1b0fc204ed46c
++Size (stellarsolver-2.9.tar.gz) = 26576827 bytes
+ SHA1 (patch-stellarsolver_astrometry_include_astrometry_ioutils.h) = 834383d80b02ab0933ff9b094dbdc5d4fe1b911c
+-SHA1 (patch-stellarsolver_astrometry_include_astrometry_os-features.h) = c73c2c1af8056f1631c7d73ab530c455c8daee63
++SHA1 (patch-stellarsolver_astrometry_include_astrometry_os-features.h) = a9ac9e046c3f55063ceb821105fc303ad8b23749
++SHA1 (patch-stellarsolver_astrometry_util_ioutils.c) = 50826992e355122ad69d5696d5357a688b0c23c5
+ SHA1 (patch-stellarsolver_astrometry_util_qsort__reentrant.c) = 384937d128c05dad288e0cc9cc8e6f09bbc1bdad
+ SHA1 (patch-stellarsolver_stellarsolver.cpp) = cafdf1a6f83d314b372ae624acddc4d0b3159abb
+--- a/misc/stellarsolver/patches/patch-stellarsolver_astrometry_include_astrometry_os-features.h
++++ b/misc/stellarsolver/patches/patch-stellarsolver_astrometry_include_astrometry_os-features.h
+@@ -1,8 +1,10 @@
+-$NetBSD: patch-stellarsolver_astrometry_include_astrometry_os-features.h,v 1.1 2026/05/03 06:38:33 wiz Exp $
++$NetBSD$
+ 
+-https://github.com/rlancaste/stellarsolver/issues/150
++Use the POSIX qsort_r argument order for NetBSD in both sort adapters.
++Keep the pkgsrc change for https://github.com/rlancaste/stellarsolver/issues/150.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
+ 
+---- stellarsolver/astrometry/include/astrometry/os-features.h.orig	2025-05-25 04:36:42.000000000 +0000
++--- stellarsolver/astrometry/include/astrometry/os-features.h.orig
+ +++ stellarsolver/astrometry/include/astrometry/os-features.h
+ @@ -108,22 +108,8 @@
+     -Ubuntu 8.10
+@@ -25,5 +27,14 @@
+ -
+ -#endif
+  
+- // As suggested in http://gcc.gnu.org/onlinedocs/gcc-4.3.0/gcc/Function-Names.html
+- #if __STDC_VERSION__ < 199901L
++ //# Modified for the StellarSolver Internal Library for thread safety
++ // Portable reentrant wrappers for platform-specific APIs.
++@@ -158,7 +144,7 @@
++     qsort_s(base, nmemb, size, portable_qsort_r_win_adapter, &adapter);
++ }
++ 
++-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+++#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
++ static inline int portable_qsort_r_bsd_adapter(void *thunk, const void *v1, const void *v2) {
++     struct portable_qsort_r_adapter *adapter = (struct portable_qsort_r_adapter *)thunk;
++     return adapter->compar(v1, v2, adapter->arg);
+--- /dev/null
++++ b/misc/stellarsolver/patches/patch-stellarsolver_astrometry_util_ioutils.c
+@@ -0,0 +1,18 @@
++$NetBSD$
++
++Use qsort_r from libc on NetBSD. The bundled implementation passes the
++context first and can intercept qsort calls from other libraries.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
++
++--- stellarsolver/astrometry/util/ioutils.c.orig
+++++ stellarsolver/astrometry/util/ioutils.c
++@@ -43,7 +43,9 @@
++ 
++ #include "os-features.h"
++ #include "ioutils.h"
+++#if !defined(__NetBSD__)
++ #include "qsort_reentrant.c"
+++#endif
++ #include "errors.h"
++ #include "log.h"
++ 

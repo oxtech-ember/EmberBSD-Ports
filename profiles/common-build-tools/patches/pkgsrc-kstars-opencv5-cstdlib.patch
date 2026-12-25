@@ -1,27 +1,17 @@
 $NetBSD$
 
-Build kstars with OpenCV 5 and the current C++ library. OpenCV 5 has no
-comma initializer for cv::Mat_, so use cv::Matx33d. The C++ library no longer
-includes <cstdlib> indirectly, so include it for every source file.
+The C++ library no longer includes <cstdlib> indirectly.
 Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 
 --- a/misc/kstars/Makefile
 +++ b/misc/kstars/Makefile
-@@ -18,6 +18,17 @@
+@@ -16,6 +16,9 @@
+ 
  CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING=OFF
  CMAKE_CONFIGURE_ARGS+=	-DBUILD_WITH_QT6=ON
- 
++
 +# The C++ library no longer includes <cstdlib> indirectly.
 +CXXFLAGS+=	-include cstdlib
-+
-+# OpenCV 5 has no comma initializer for cv::Mat_.  Build the matrix with cv::Matx33d.
-+SUBST_CLASSES+=		matx
-+SUBST_STAGE.matx=	pre-configure
-+SUBST_MESSAGE.matx=	Replacing the cv::Mat_ comma initializer.
-+SUBST_FILES.matx=	kstars/fitsviewer/fitsstack.cpp
-+SUBST_SED.matx=		-e 's|cv::Mat S = (cv::Mat_<double>(3, 3) <<|cv::Mat S = cv::Mat(cv::Matx33d(|'
-+SUBST_SED.matx+=	-e 's|0,     0,     1 );|0,     0,     1 ));|'
-+
+ 
  .include "../../devel/cfitsio/buildlink3.mk"
  .include "../../devel/kf6-kconfig/buildlink3.mk"
- .include "../../devel/kf6-kcrash/buildlink3.mk"

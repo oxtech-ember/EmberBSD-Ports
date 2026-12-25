@@ -4,17 +4,203 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 Several drivers call pthread_mutex_lock() and similar functions without
 including <pthread.h>. The C++ library no longer includes it indirectly.
 Include it for every source file.
+Update INDI to 2.2.6.1. Keep UTF-8 input in the range accepted by ctype.
+Require the fixed XML parser for consumers of libindiclient.
 
 --- a/misc/indi/Makefile
 +++ b/misc/indi/Makefile
-@@ -14,6 +14,10 @@
+@@ -1,6 +1,6 @@
+ # $NetBSD: Makefile,v 1.36 2026/08/12 18:07:31 adam Exp $
+ 
+-DISTNAME=	indi-2.2.4.2
++DISTNAME=	indi-2.2.6.1
+ CATEGORIES=	misc
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=indilib/}
+ GITHUB_TAG=	v${PKGVERSION_NOREV}
+@@ -13,6 +13,10 @@
+ USE_CXX_FEATURES=	c++17
  USE_LANGUAGES=		c c++
  USE_TOOLS+=		pkg-config
- 
++
 +# The drivers use pthread functions without including <pthread.h>.
 +CFLAGS+=		-include pthread.h
 +CXXFLAGS+=		-include pthread.h
-+
+ 
  CMAKE_CONFIGURE_ARGS+=	-DINDI_BUILD_SERVER=NO
  CMAKE_CONFIGURE_ARGS+=	-DFIX_WARNINGS=NO # avoid -Werror
+--- a/misc/indi/PLIST
++++ b/misc/indi/PLIST
+@@ -50,6 +50,7 @@
+ bin/indi_flipflat
+ bin/indi_gemini_flatpanel
+ bin/indi_gemini_focus
++bin/indi_gemini_pbh
+ bin/indi_getdevice
+ bin/indi_getprop
+ bin/indi_giotto
+@@ -62,6 +63,7 @@
+ bin/indi_ieaf_focus
+ bin/indi_ieq_telescope
+ bin/indi_ieqlegacy_telescope
++bin/indi_ikun_focuser
+ bin/indi_imager_agent
+ bin/indi_integra_focus
+ bin/indi_ioptronHC8406
+@@ -78,6 +80,7 @@
+ bin/indi_lx200_TeenAstro
+ bin/indi_lx200_esp32go
+ bin/indi_lx200_pegasus_nyx101
++bin/indi_lx200_proxisky
+ bin/indi_lx200am5
+ bin/indi_lx200ap_legacy
+ bin/indi_lx200ap_v2
+@@ -109,6 +112,7 @@
+ bin/indi_nframe_rotator
+ bin/indi_nightcrawler_focus
+ bin/indi_nstep_focus
++bin/indi_oapa
+ bin/indi_onfocus_focus
+ bin/indi_openweathermap_weather
+ bin/indi_optec_wheel
+@@ -206,6 +210,7 @@
+ bin/indi_wanderer_lite_rotator
+ bin/indi_wanderer_rotator_lite_v2
+ bin/indi_wanderer_rotator_mini
++bin/indi_wanderer_rotator_pro_v2
+ bin/indi_wanderer_snowflake_wheel
+ bin/indi_wandererbox_plus_v3
+ bin/indi_wandererbox_pro_v3
+@@ -217,6 +222,7 @@
+ bin/indi_weather_safety_alpaca
+ bin/indi_weather_safety_proxy
+ bin/indi_weatherflow_weather
++bin/indi_wheelly_wheel
+ bin/indi_xagyl_wheel
+ bin/shelyak_usis
+ include/libindi/abstractbaseclient.h
+@@ -332,6 +338,7 @@
+ include/libindi/stream/encoder/mjpegencoder.h
+ include/libindi/stream/encoder/rawencoder.h
+ include/libindi/stream/fpsmeter.h
++include/libindi/stream/frametracker.h
+ include/libindi/stream/gammalut16.h
+ include/libindi/stream/jpegutils.h
+ include/libindi/stream/recorder/recorderinterface.h
+@@ -344,18 +351,18 @@
+ lib/libindiAlignmentClient.a
+ lib/libindiAlignmentDriver.so
+ lib/libindiAlignmentDriver.so.2
+-lib/libindiAlignmentDriver.so.2.2.4
++lib/libindiAlignmentDriver.so.2.2.6
+ lib/libindiclient.a
+ lib/libindiclient.so
+ lib/libindiclient.so.2
+-lib/libindiclient.so.2.2.4
++lib/libindiclient.so.2.2.6
+ lib/libindidriver.a
+ lib/libindidriver.so
+ lib/libindidriver.so.2
+-lib/libindidriver.so.2.2.4
++lib/libindidriver.so.2.2.6
+ lib/libindilx200.so
+ lib/libindilx200.so.2
+-lib/libindilx200.so.2.2.4
++lib/libindilx200.so.2.2.6
+ lib/pkgconfig/libindi.pc
+ share/indi/drivers.xml
+ share/indi/indi_tcfs_sk.xml
+--- a/misc/indi/buildlink3.mk
++++ b/misc/indi/buildlink3.mk
+@@ -6,6 +6,7 @@
+ INDI_BUILDLINK3_MK:=
  
+ BUILDLINK_API_DEPENDS.indi+=	indi>=2.0.7
++BUILDLINK_ABI_DEPENDS.indi+=	indi>=2.2.6.1
+ BUILDLINK_PKGSRCDIR.indi?=	../../misc/indi
+ 
+ .include "../../devel/cfitsio/buildlink3.mk"
+--- a/misc/indi/distinfo
++++ b/misc/indi/distinfo
+@@ -1,9 +1,12 @@
+ $NetBSD: distinfo,v 1.20 2026/08/12 18:07:31 adam Exp $
+ 
+-BLAKE2s (indi-2.2.4.2.tar.gz) = 22f336b2b42894dd2dc8ad89720ae0b8e1c66403bce21029ccf651d7926245c9
+-SHA512 (indi-2.2.4.2.tar.gz) = 9f4ab646802ec248ebbfe279344d01a2f0655260bb996cc02414c1f2816b935c752cd4677e15ea1d4ebc317ffb0f7d0739dc4e66c9ce807bc711fce9beb63cf2
+-Size (indi-2.2.4.2.tar.gz) = 3864061 bytes
++BLAKE2s (indi-2.2.6.1.tar.gz) = 9c2faae9fab3a56bb678bc8e171dec3ea4d19a7b2c96b216cf3b82a4a98b4c73
++SHA512 (indi-2.2.6.1.tar.gz) = 217b031d50e1cf394677773b3dea57f6291f1b757554d9af76ec92010247730fb2938f7f8ae7500b5f4b51a6eb8afba14e96b8e1ed6544cdbdaa890aeab19814
++Size (indi-2.2.6.1.tar.gz) = 4092662 bytes
+ SHA1 (patch-drivers_auxiliary_wandererbox__plus__v3.cpp) = 04e8f5d4316fd8ed7bc1d0736cbdf621385a53c3
+ SHA1 (patch-drivers_auxiliary_wandererbox__pro__v3.cpp) = 411f51c73f8d1fb860aacb523f7e2b0c0b10e33a
++SHA1 (patch-drivers_power_indi-gemini-pbh_discovery.cpp) = dda8134ff0925dfdc3e701416504e71f1708c9e9
++SHA1 (patch-drivers_telescope_CMakeLists.txt) = 9fd83f5529a5240d4f53f57a72bf82bfb35ff83d
+ SHA1 (patch-libs_alignment_CMakeLists.txt) = 46824a50efabdf5bb03943b413a70d8753cfd3fc
++SHA1 (patch-libs_indicore_lilxml.cpp) = 8587b72f8cf98bac2944906fa028d686db9fe7b5
+ SHA1 (patch-libs_sockets_select.h) = 9381d3cc17336a08eca9f86e89d2ca2c50fddf6e
+--- /dev/null
++++ b/misc/indi/patches/patch-drivers_power_indi-gemini-pbh_discovery.cpp
+@@ -0,0 +1,15 @@
++$NetBSD$
++
++Include the declaration of realpath on NetBSD.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
++
++--- drivers/power/indi-gemini-pbh/discovery.cpp.orig
+++++ drivers/power/indi-gemini-pbh/discovery.cpp
++@@ -30,6 +30,7 @@
++ #include <cstring>
++ #include <dirent.h>
++ #include <limits.h>
+++#include <stdlib.h>
++ #include <string>
++ #include <thread>
++ #include <utility>
+--- /dev/null
++++ b/misc/indi/patches/patch-drivers_telescope_CMakeLists.txt
+@@ -0,0 +1,16 @@
++$NetBSD$
++
++Restore the non-FreeBSD LX200 feature definitions.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
++
++--- drivers/telescope/CMakeLists.txt.orig
+++++ drivers/telescope/CMakeLists.txt
++@@ -89,7 +89,7 @@
++ if(NOT CMAKE_SYSTEM_NAME MATCHES "OpenBSD")
++ if(CMAKE_SYSTEM_NAME MATCHES "FreeBSD")
++     target_compile_definitions(indi_lx200generic PRIVATE -D_XOPEN_SOURCE=700)
++-ele()
+++else()
++     target_compile_definitions(indi_lx200generic PRIVATE -D_XOPEN_SOURCE=600 -D_POSIX_C_SOURCE=200809L)
++ endif()
++ endif()
+--- /dev/null
++++ b/misc/indi/patches/patch-libs_indicore_lilxml.cpp
+@@ -0,0 +1,27 @@
++$NetBSD$
++
++Pass XML bytes to ctype as unsigned values. NetBSD rejects negative
++arguments when a driver name or text ends with a UTF-8 character.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
++
++--- libs/indicore/lilxml.cpp.orig
+++++ libs/indicore/lilxml.cpp
++@@ -1073,6 +1073,8 @@
++  */
++ static int oneXMLchar(LilXML *lp, int c, char ynot[])
++ {
+++    // XML input bytes can come from a signed char buffer.
+++    c = static_cast<unsigned char>(c);
++     switch (lp->cs)
++     {
++         case LOOK4START: /* looking for first element start */
++@@ -1215,7 +1217,8 @@
++             else if (c == '<')
++             {
++                 /* chomp trailing whitespace */
++-                while (lp->ce->pcdata.sl > 0 && isspace(lp->ce->pcdata.s[lp->ce->pcdata.sl - 1]))
+++                while (lp->ce->pcdata.sl > 0 &&
+++                       isspace(static_cast<unsigned char>(lp->ce->pcdata.s[lp->ce->pcdata.sl - 1])))
++                     lp->ce->pcdata.s[--(lp->ce->pcdata.sl)] = '\0';
++                 lp->cs = SAWLTINCON;
++             }

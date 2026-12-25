@@ -1497,43 +1497,260 @@ py-Willow takes cv2 from opencv-contrib, the one cv2, which has CascadeClassifie
 +          -> CInt      -- ^ data1
 --- a/misc/kstars/Makefile
 +++ b/misc/kstars/Makefile
-@@ -1,7 +1,7 @@
+@@ -1,7 +1,6 @@
  # $NetBSD: Makefile,v 1.103 2026/09/02 19:03:32 wiz Exp $
  
- DISTNAME=	kstars-3.8.2
+-DISTNAME=	kstars-3.8.2
 -PKGREVISION=	9
-+PKGREVISION=	10
++DISTNAME=	kstars-3.8.6
  CATEGORIES=	misc
  MASTER_SITES=	${MASTER_SITE_KDE:=kstars/${PKGVERSION_NOREV}/}
  
+@@ -29,6 +28,7 @@
+ .include "../../graphics/kf6-kplotting/buildlink3.mk"
+ .include "../../graphics/libraw/buildlink3.mk"
+ .include "../../graphics/opencv/buildlink3.mk"
++.include "../../graphics/qt6-qtgraphs/buildlink3.mk"
+ .include "../../graphics/qt6-qtsvg/buildlink3.mk"
+ .include "../../graphics/wcslib/buildlink3.mk"
+ .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
+--- a/misc/kstars/PLIST
++++ b/misc/kstars/PLIST
+@@ -1,8 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.7 2026/02/17 19:25:01 markd Exp $
+ bin/kstars
+-lib/libhtmesh.a
+ share/applications/org.kde.kstars.desktop
+ share/config.kcfg/kstars.kcfg
++share/dbus-1/services/org.kde.kstars.service
+ share/icons/hicolor/128x128/apps/kstars.png
+ share/icons/hicolor/16x16/apps/kstars.png
+ share/icons/hicolor/32x32/apps/kstars.png
+@@ -28,6 +28,7 @@
+ share/kstars/cameradata/Orion_StarShoot_G16_Color.xml
+ share/kstars/cameradata/Player_One_Poseidon-C_Pro.xml
+ share/kstars/cameradata/Player_One_Saturn-C_SQR.xml
++share/kstars/cameradata/Player_One_Uranus-C.xml
+ share/kstars/cameradata/QHY_CCD_163C.xml
+ share/kstars/cameradata/QHY_CCD_163M.xml
+ share/kstars/cameradata/QHY_CCD_268C.xml
+@@ -42,6 +43,8 @@
+ share/kstars/cameradata/SX_Trius_814.xml
+ share/kstars/cameradata/SX_Trius_825.xml
+ share/kstars/cameradata/SX_Trius_834.xml
++share/kstars/cameradata/Sony_a_5000.xml
++share/kstars/cameradata/Sony_a_7.xml
+ share/kstars/cameradata/ZWO_CCD_ASI071MC_Pro.xml
+ share/kstars/cameradata/ZWO_CCD_ASI120MC.xml
+ share/kstars/cameradata/ZWO_CCD_ASI1600MM.xml
+@@ -54,6 +57,8 @@
+ share/kstars/cameradata/ZWO_CCD_ASI290MM_Mini.xml
+ share/kstars/cameradata/ZWO_CCD_ASI294MC_Pro.xml
+ share/kstars/cameradata/ZWO_CCD_ASI294MM_Pro.xml
++share/kstars/cameradata/ZWO_CCD_ASI462MC.xml
++share/kstars/cameradata/ZWO_CCD_ASI482MC.xml
+ share/kstars/cameradata/ZWO_CCD_ASI533MC_Pro.xml
+ share/kstars/cameradata/ZWO_CCD_ASI533MM_Pro.xml
+ share/kstars/cameradata/ZWO_CCD_ASI6200MC_Pro.xml
+@@ -408,6 +413,7 @@
+ share/kstars/moonB.dat
+ share/kstars/moonLR.dat
+ share/kstars/moonless-night.colors
++share/kstars/mount_types.json
+ share/kstars/namedstars.dat
+ share/kstars/nds/info_url.dat
+ share/kstars/neptune.B0.vsop
 --- a/misc/kstars/distinfo
 +++ b/misc/kstars/distinfo
-@@ -3,6 +3,7 @@
- BLAKE2s (kstars-3.8.2.tar.xz) = 9d1b54c2e6890ba2a000f7ae86faab76b51f2918686885576c3c7737c98a972c
- SHA512 (kstars-3.8.2.tar.xz) = 81f468d779055f7a38b4d6e204f0e51663a845197d7ab31a2e7343c8885494398628da2627794082e107d4472a4370a9447956beaddbbbb7055fc67cb9bd56a3
- Size (kstars-3.8.2.tar.xz) = 52049284 bytes
-+SHA1 (patch-CMakeLists.txt) = 884343dcbd1a7b65451bf025e31b5ccf0aecf5e4
- SHA1 (patch-kstars_ekos_focus_curvefit.cpp) = 6b90358ab6e717efff2075cf73e6f91fd7783171
- SHA1 (patch-kstars_indi_servermanager.cpp) = 6d59d0d9703d77f375f69ccf4da8d844cfafef6a
- SHA1 (patch-kstars_skyobjects_mosaictiles.cpp) = 84180d22b6bbe8c4a70285c24df9e375dbb2cbee
+@@ -1,9 +1,8 @@
+ $NetBSD: distinfo,v 1.22 2026/05/12 06:52:27 wiz Exp $
+ 
+-BLAKE2s (kstars-3.8.2.tar.xz) = 9d1b54c2e6890ba2a000f7ae86faab76b51f2918686885576c3c7737c98a972c
+-SHA512 (kstars-3.8.2.tar.xz) = 81f468d779055f7a38b4d6e204f0e51663a845197d7ab31a2e7343c8885494398628da2627794082e107d4472a4370a9447956beaddbbbb7055fc67cb9bd56a3
+-Size (kstars-3.8.2.tar.xz) = 52049284 bytes
+-SHA1 (patch-kstars_ekos_focus_curvefit.cpp) = 6b90358ab6e717efff2075cf73e6f91fd7783171
+-SHA1 (patch-kstars_indi_servermanager.cpp) = 6d59d0d9703d77f375f69ccf4da8d844cfafef6a
+-SHA1 (patch-kstars_skyobjects_mosaictiles.cpp) = 84180d22b6bbe8c4a70285c24df9e375dbb2cbee
+-SHA1 (patch-kstars_skyqpainter.cpp) = ce0ad0119feb333faf05790b81159883fe2424f4
++BLAKE2s (kstars-3.8.6.tar.xz) = 79886a69720904a5f0435632fe1e6cd406b0afde6299d3fa8a60bf8dcffe2bec
++SHA512 (kstars-3.8.6.tar.xz) = 8f812dc46dfa1a830abf7ffd818c4c4bc337e99448f3f855c708aa2f765fe4137673c0283c0f935620a588ac156c52da7031d85caef813da6c53f76f08e86075
++Size (kstars-3.8.6.tar.xz) = 53921944 bytes
++SHA1 (patch-CMakeLists.txt) = 19b5d736b7150f6d0f5122dd46f2235a1fcd9bdc
++SHA1 (patch-kstars_indi_servermanager.cpp) = 673f38b890fae9158275be94e773cc45bc1a1e28
++SHA1 (patch-kstars_kstars.cpp) = 3fa9bfb5b252186bd4c95c5f8b8d85ea08a182e0
 --- /dev/null
 +++ b/misc/kstars/patches/patch-CMakeLists.txt
 @@ -0,0 +1,15 @@
 +$NetBSD$
 +
-+OpenCV 5 split calib3d into calib and geometry, which has findHomography.
++Link the OpenCV 5 geometry module for findHomography.
 +
 +--- CMakeLists.txt.orig
 ++++ CMakeLists.txt
-+@@ -328,7 +328,7 @@
++@@ -349,7 +349,7 @@
++ endif()
 + 
 + ## OpenCV
-+ # Ensure we have at least version 4.6.0
-+-find_package(OpenCV 4.6.0 REQUIRED COMPONENTS core imgcodecs calib3d photo)
-++find_package(OpenCV 5.0 REQUIRED COMPONENTS core imgcodecs calib geometry photo)
-+ set_package_properties(OpenCV PROPERTIES DESCRIPTION "OpenCV library" URL "https://opencv.org" TYPE REQUIRED PURPOSE "Standard library of image processing functions.")
-+ include_directories(SYSTEM ${OpenCV_INCLUDE_DIRS})
++-find_package(OpenCV 5 QUIET COMPONENTS core imgcodecs calib photo)
+++find_package(OpenCV 5 QUIET COMPONENTS core imgcodecs calib geometry photo)
++ if(NOT OpenCV_FOUND)
++     find_package(OpenCV 4.6.0...<5.0 QUIET COMPONENTS core imgcodecs calib3d photo)
++ endif()
+--- /dev/null
++++ b/misc/kstars/patches/patch-kstars_kstars.cpp
+@@ -0,0 +1,43 @@
++$NetBSD$
++
++Defer D-Bus scripting until the sky map is ready. An early call to
++getFocusInformationXML can dereference a null map during startup.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
++
++--- kstars/kstars.cpp.orig
+++++ kstars/kstars.cpp
++@@ -108,17 +108,6 @@
++     }
++ #endif
 + 
++-    if (!liveStacker)
++-    {
++-        // On Linux and macOS the "org.kde.kstars" service name is registered by KDBusService
++-        // in main.cpp, which also provides single-instance behavior. Only the /KStars object is
++-        // registered here so the D-Bus API remains reachable under that name.
++-        QDBusConnection::sessionBus().registerObject("/KStars", this);
++-#ifndef HAVE_DBUSADDONS
++-        QDBusConnection::sessionBus().registerService("org.kde.kstars");
++-#endif
++-    }
++-
++ #ifdef HAVE_CFITSIO
++     m_GenericFITSViewer.clear();
++ #endif
++@@ -208,7 +197,16 @@
++         return;
++     delete splash;
++     if (!liveStacker)
+++    {
++         datainitFinished();
+++
+++        // Startup processes D-Bus events while the sky map is still null.
+++        // Expose the scripting object only after the map and focus are ready.
+++        QDBusConnection::sessionBus().registerObject("/KStars", this);
+++#ifndef HAVE_DBUSADDONS
+++        QDBusConnection::sessionBus().registerService("org.kde.kstars");
+++#endif
+++    }
++ }
++ 
++ KStars *KStars::createInstance(bool doSplash, bool clockrun, const QString &startdate, const bool liveStacker)
+--- a/misc/kstars/patches/patch-kstars_indi_servermanager.cpp
++++ b/misc/kstars/patches/patch-kstars_indi_servermanager.cpp
+@@ -1,29 +1,30 @@
+ $NetBSD: patch-kstars_indi_servermanager.cpp,v 1.1 2026/02/17 19:25:02 markd Exp $
+ 
+-Don't use stderr as a variable.
++Avoid the stderr macro conflict on NetBSD.
+ 
+---- kstars/indi/servermanager.cpp.orig	2026-02-02 08:02:14.000000000 +0000
++--- kstars/indi/servermanager.cpp.orig
+ +++ kstars/indi/servermanager.cpp
+-@@ -530,17 +530,17 @@ void ServerManager::processStandardError
++@@ -558,17 +558,17 @@
+      qWarning() << "INDI server is currently not supported on Windows.";
+      return;
+  #else
+ -    QString stderr = serverProcess->readAllStandardError();
+-+    QString sstderr = serverProcess->readAllStandardError();
+- 
++-
+ -    for (auto &msg : stderr.split('\n'))
+-+    for (auto &msg : sstderr.split('\n'))
+++    QString serverError = serverProcess->readAllStandardError();
+++
+++    for (auto &msg : serverError.split('\n'))
+          qCDebug(KSTARS_INDI) << "INDI Server: " << msg;
+  
+ -    serverBuffer.write(stderr.toLatin1());
+-+    serverBuffer.write(sstderr.toLatin1());
+-     emit newServerLog();
+++    serverBuffer.write(serverError.toLatin1());
++     Q_EMIT newServerLog();
+  
+ -    //if (driverCrashed == false && (stderr.contains("stdin EOF") || stderr.contains("stderr EOF")))
+-+    //if (driverCrashed == false && (sstderr.contains("stdin EOF") || sstderr.contains("stderr EOF")))
+++    //if (driverCrashed == false && (serverError.contains("stdin EOF") || serverError.contains("stderr EOF")))
+      QRegularExpression re("Driver (.*): Terminated after #0 restarts");
+ -    QRegularExpressionMatch match = re.match(stderr);
+-+    QRegularExpressionMatch match = re.match(sstderr);
+++    QRegularExpressionMatch match = re.match(serverError);
+      if (match.hasMatch())
+      {
+          QString driverExec = match.captured(1);
+--- a/misc/kstars/patches/patch-kstars_ekos_focus_curvefit.cpp
++++ /dev/null
+@@ -1,21 +0,0 @@
+-$NetBSD: patch-kstars_ekos_focus_curvefit.cpp,v 1.1 2026/05/09 15:45:26 wiz Exp $
+-
+-https://bugs.kde.org/show_bug.cgi?id=519958
+-
+-kstars-3.8.1/kstars/ekos/focus/curvefit.cpp: In member function 'bool Ekos::CurveFitting::getGaussianParams(StarParams*)':
+-kstars-3.8.1/kstars/ekos/focus/curvefit.cpp:2593:9: error: 'isnan' was not declared in this scope; did you mean 'std::isnan'?
+- 2593 |     if (isnan(FWHM) || FWHM < 0.0)
+-      |         ^~~~~
+-      |         std::isnan
+-
+---- kstars/ekos/focus/curvefit.cpp.orig	2026-05-09 15:31:15.259844166 +0000
+-+++ kstars/ekos/focus/curvefit.cpp
+-@@ -2590,7 +2590,7 @@ bool CurveFitting::getGaussianParams(StarParams *starP
+-     double FWHMy = 2 * pow(2 * log(2) * sigmay2, 0.5);
+-     double FWHM  = (FWHMx + FWHMy) / 2.0;
+- 
+--    if (isnan(FWHM) || FWHM < 0.0)
+-+    if (std::isnan(FWHM) || FWHM < 0.0)
+-     {
+-         qCDebug(KSTARS_EKOS_FOCUS) << QString("Error in CurveFitting::getGaussianParams FWHM=%1").arg(FWHM);
+-         return false;
+--- a/misc/kstars/patches/patch-kstars_skyobjects_mosaictiles.cpp
++++ /dev/null
+@@ -1,16 +0,0 @@
+-$NetBSD: patch-kstars_skyobjects_mosaictiles.cpp,v 1.1 2026/05/12 06:52:27 wiz Exp $
+-
+-Fix build on NetBSD 11.
+-https://bugs.kde.org/show_bug.cgi?id=520064
+-
+---- kstars/skyobjects/mosaictiles.cpp.orig	2026-05-12 06:37:40.254756893 +0000
+-+++ kstars/skyobjects/mosaictiles.cpp
+-@@ -535,7 +535,7 @@ void MosaicTiles::draw(QPainter *painter)
+-                                   .arg(tile->skyCenter.ra0().toHMSString(), tile->skyCenter.dec0().toDMSString()));
+-                 painter->drawText(oneRect, Qt::AlignHCenter | Qt::AlignBottom, QString("%1%2°")
+-                                   .arg(tile->rotation >= 0.01 ? '+' : tile->rotation <= -0.01 ? '-' : '~')
+--                                  .arg(abs(tile->rotation), 5, 'f', 2));
+-+                                  .arg(fabs(tile->rotation), 5, 'f', 2));
+- 
+-                 painter->restore();
+-             }
+--- a/misc/kstars/patches/patch-kstars_skyqpainter.cpp
++++ /dev/null
+@@ -1,20 +0,0 @@
+-$NetBSD: patch-kstars_skyqpainter.cpp,v 1.1 2026/05/09 15:45:26 wiz Exp $
+-
+-https://bugs.kde.org/show_bug.cgi?id=519958
+-
+-kstars-3.8.1/kstars/skyqpainter.cpp: In member function 'virtual bool SkyQPainter::drawImageOverlay(const QList<ImageOverlay>*, bool)':
+-kstars-3.8.1/kstars/skyqpainter.cpp:921:25: error: 'isnan' was not declared in this scope
+-  921 |         if (!visible || isnan(pos.x()) || isnan(pos.y()))
+-      |                         ^~~~~
+-
+---- kstars/skyqpainter.cpp.orig	2026-05-09 15:33:58.763669163 +0000
+-+++ kstars/skyqpainter.cpp
+-@@ -918,7 +918,7 @@ bool SkyQPainter::drawImageOverlay(const QList<ImageOv
+- 
+-         bool visible;
+-         QPointF pos  = m_proj->toScreen(&coord, true, &visible);
+--        if (!visible || isnan(pos.x()) || isnan(pos.y()))
+-+        if (!visible || std::isnan(pos.x()) || std::isnan(pos.y()))
+-             continue;
+- 
+-         const auto PA = (orientation < 0) ? orientation + 360 : orientation;
 --- a/mk/java-vm.mk
 +++ b/mk/java-vm.mk
 @@ -131,8 +131,9 @@
