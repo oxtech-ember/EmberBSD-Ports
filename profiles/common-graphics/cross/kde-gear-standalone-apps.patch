@@ -744,3 +744,120 @@
  share/doc/HTML/ca/ksnakeduel/index.cache.bz2
  share/doc/HTML/ca/ksnakeduel/index.docbook
  share/doc/HTML/ca/ksnakeduel/settings-general.png
+--- a/devel/lokalize/distinfo
++++ b/devel/lokalize/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.15 2026/09/06 11:02:45 markd Exp $
+ 
+-BLAKE2s (lokalize-26.08.3.tar.xz) = d8f2d754685c0cedd5e72675e8a9e8e61a75a91d3fb6b0141b156871d4224bef
+-SHA512 (lokalize-26.08.3.tar.xz) = b5b3cd073476eb62f0c85d2848dc49752707e7a026abf6d288bb4fc481db3e95751f856ef06bedcf8385102db9373b5ce63a8c0d91668c542dcd6e79caac49fe
+-Size (lokalize-26.08.3.tar.xz) = 2825068 bytes
++BLAKE2s (lokalize-26.12.0.tar.xz) = 595f4ab1c5a43e87f762bebe58d7e84b8937109944e71d264311adf5171976a3
++SHA512 (lokalize-26.12.0.tar.xz) = 38050c02e07168a2f027ac07024d505c14e5d69882dfb59fdf17b30b3c42fc073913ba0662853827d2b90e8197f0a5e2905feb30793c7c06efcbe9e94e78a494
++Size (lokalize-26.12.0.tar.xz) = 2831976 bytes
+--- a/devel/lokalize/Makefile
++++ b/devel/lokalize/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
+--- a/devel/lokalize/PLIST
++++ b/devel/lokalize/PLIST
+@@ -2,6 +2,8 @@
+ bin/lokalize
+ share/applications/org.kde.lokalize.desktop
+ share/config.kcfg/lokalize.kcfg
++share/doc/HTML/ar/lokalize/index.cache.bz2
++share/doc/HTML/ar/lokalize/index.docbook
+ share/doc/HTML/ca/lokalize/index.cache.bz2
+ share/doc/HTML/ca/lokalize/index.docbook
+ share/doc/HTML/de/lokalize/index.cache.bz2
+--- a/graphics/kolourpaint/distinfo
++++ b/graphics/kolourpaint/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.23 2026/09/06 11:02:53 markd Exp $
+ 
+-BLAKE2s (kolourpaint-26.08.3.tar.xz) = 3b678398d35d6c7f7adf3292573e8b95b3ba91d000235f8cec4352828ee9ceca
+-SHA512 (kolourpaint-26.08.3.tar.xz) = a1163f3c78c8367557ca0bef8f7aea8da2bbb42366a93c8d711ea0b895941c265e52c54b34fd4ade0f878fbe14bd43b2d457bd805791153541a4993b8d475486
+-Size (kolourpaint-26.08.3.tar.xz) = 5320236 bytes
++BLAKE2s (kolourpaint-26.12.0.tar.xz) = d3fd75d389177079334216868699819a3d97e547233414187bdf2eb3b05f86fa
++SHA512 (kolourpaint-26.12.0.tar.xz) = 61ef55c4821f346bd9e1661fd44f26b4262fb3558bb7e92a3059a47ac7498b27dab56d7e3aefd693de935b89219fed89a2520c77622d1f4099ef9691f2d5fe6d
++Size (kolourpaint-26.12.0.tar.xz) = 5327336 bytes
+--- a/graphics/kolourpaint/Makefile
++++ b/graphics/kolourpaint/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge pkg-config
+ 
+--- a/graphics/kolourpaint/PLIST
++++ b/graphics/kolourpaint/PLIST
+@@ -3,6 +3,8 @@
+ lib/libkolourpaint_lgpl.so
+ lib/libkolourpaint_lgpl.so.5
+ share/applications/org.kde.kolourpaint.desktop
++share/doc/HTML/ar/kolourpaint/index.cache.bz2
++share/doc/HTML/ar/kolourpaint/index.docbook
+ share/doc/HTML/ca/kolourpaint/KolourPaint.png
+ share/doc/HTML/ca/kolourpaint/image_balance.png
+ share/doc/HTML/ca/kolourpaint/image_emboss.png
+--- a/misc/kfind/distinfo
++++ b/misc/kfind/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.4 2026/09/06 11:02:59 markd Exp $
+ 
+-BLAKE2s (kfind-26.08.3.tar.xz) = 0a42071a30922fdf1d19de9209d2abee604047d50d0662df3ee61c79cf677fba
+-SHA512 (kfind-26.08.3.tar.xz) = a278010a6cc464a42e3fc02a6c71d2e85d99f91e1446d5f4040f26950752da7ffa9c451a93de0b600fbe716126171a86a934b1a4991913f812395ff9f655edcc
+-Size (kfind-26.08.3.tar.xz) = 338752 bytes
++BLAKE2s (kfind-26.12.0.tar.xz) = 8b827d8b8a2424cea60bc05b31455782f03a42920f04b70b34d0a1f7c12c20cb
++SHA512 (kfind-26.12.0.tar.xz) = e4f2c0b8bd62f2c761752becd1d5ac1a2d73b0b1ac87adc3dbe010567a8b7d016d82ebc37b94e785287153e9cbe320d95914d7c463fa542392d3af44ddbeccea
++Size (kfind-26.12.0.tar.xz) = 341612 bytes
+--- a/misc/kfind/PLIST
++++ b/misc/kfind/PLIST
+@@ -1,5 +1,6 @@
+ @comment $NetBSD: PLIST,v 1.3 2026/09/06 11:02:59 markd Exp $
+ bin/kfind
++man/ar/man1/kfind.1
+ man/ca/man1/kfind.1
+ man/de/man1/kfind.1
+ man/es/man1/kfind.1
+@@ -19,6 +20,8 @@
+ man/tr/man1/kfind.1
+ man/uk/man1/kfind.1
+ share/applications/org.kde.kfind.desktop
++share/doc/HTML/ar/kfind/index.cache.bz2
++share/doc/HTML/ar/kfind/index.docbook
+ share/doc/HTML/ca/kfind/index.cache.bz2
+ share/doc/HTML/ca/kfind/index.docbook
+ share/doc/HTML/de/kfind/index.cache.bz2
+--- a/misc/kfind/Makefile
++++ b/misc/kfind/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/devel/kde-dev-utils/distinfo
++++ b/devel/kde-dev-utils/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:44 markd Exp $
+ 
+-BLAKE2s (kde-dev-utils-26.08.3.tar.xz) = 0ca85fd7469006f9ac3e412d01ff41961a1d4f91c68330dfd474a115bc1ba3ae
+-SHA512 (kde-dev-utils-26.08.3.tar.xz) = 27f40a4a7dfeb98a03fa56a0a125b9d8c9bee3dfd96a03c27dba661c68d6c666c0776dfe2c6452a3f38d3d3e9ea21aa6ac664fdf5b23747b5e42b0c8d15d6b52
+-Size (kde-dev-utils-26.08.3.tar.xz) = 78696 bytes
++BLAKE2s (kde-dev-utils-26.12.0.tar.xz) = 77c839f0733c2df8db74732de409f4f8f00155073a98fd210f3b3228895f85ad
++SHA512 (kde-dev-utils-26.12.0.tar.xz) = 84fe683722f2c88e50e4edc441b8abbf20a94f943ec496a28937b3756ea20107d148cd895fcddf412bc9b6f05edbf75c4e222acec768e62ff1388d1be9c0154e
++Size (kde-dev-utils-26.12.0.tar.xz) = 78660 bytes
