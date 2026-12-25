@@ -31,4 +31,5 @@ and FMA. The user-mode test uses NetBSD signal context macros.
 The script first runs the cases on the host CPU. These results are the
 reference. It then runs the same cases under TCG in a small Multiboot kernel,
 with no guest OS. Each line reports `PASS` or `FAIL`. A correct QEMU gives the
-same lines as the CPU and ends with `failed 0`.
+same lines as the CPU and ends with `failed 0`. The script exits
+non-zero when a case fails or the guest prints no result.
