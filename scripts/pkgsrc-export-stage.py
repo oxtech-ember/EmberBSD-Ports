@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 EmberBSD contributors.
 # Origin: EmberBSD (AI-assisted).
-"""Keep one pkgsrc export per Git fingerprint of its inputs.
+"""Keep one pkgsrc export per fingerprint of its inputs.
 
-The fingerprint is a hash of Git object ids: the pinned upstream/pkgsrc
+The fingerprint covers the Git object IDs of the pinned upstream/pkgsrc
 gitlink and the committed objects of every overlay input that
 scripts/prepare-pkgsrc.py reads (pkgsrc/export.conf with its recipes,
-patches, files and manifests, and the exporter itself), plus the patch tool.
+patches, files and manifests, and the exporter itself), their checkout
+permissions and the patch tool.
 The Ports commit is not part of it, so a Ports change outside those inputs
 reuses the stage. Inputs must be committed: an uncommitted change has no Git
 object id, and the stage is refused instead of being keyed wrongly; so is an
@@ -58,7 +59,7 @@ FINGERPRINT = re.compile(r'[0-9a-f]{64}')
 
 PORTS = Path(__file__).resolve().parents[1]
 FORMAT = 'emberbsd-pkgsrc-export-stage'
-VERSION = 1
+VERSION = 2
 
 
 def _executable(path, role):
@@ -153,6 +154,30 @@ def _require_clean(git, root, paths):
         raise ValueError('uncommitted pkgsrc export inputs have no Git fingerprint: ' + ', '.join(names[:5]))
 
 
+def _checkout_modes(git, root, paths):
+    """Include permissions that Git tree IDs omit and the exporter preserves."""
+    # Use tracked names so that excluded cache files and their parent
+    # directories cannot select a new stage.
+    tracked = _git(git, root, '--literal-pathspecs', 'ls-files', '-z', '--', *paths)
+    exporter = _exporter(root)
+    roots = set(paths)
+    modes = {}
+    for raw in tracked.split(b'\0'):
+        name = os.fsdecode(raw)
+        while name and name not in modes:
+            path = root / name
+            mode = path.lstat().st_mode
+            modes[name] = stat.S_IMODE(mode)
+            if stat.S_ISLNK(mode):
+                # The receipt records the link. The exporter copies the target.
+                target = exporter.resolve_source(root, path, 'export input', relative_links=True)
+                modes[name] = (modes[name], stat.S_IMODE(target.stat().st_mode))
+            if name in roots:
+                break
+            name = name.rpartition('/')[0]
+    return fingerprint(modes)
+
+
 def fingerprint_inputs(git, patch, root=PORTS, *, check_clean=True):
     root = Path(root).resolve(strict=True)
     git, patch = _executable(git, 'git'), _executable(patch, 'patch')
@@ -170,7 +195,8 @@ def fingerprint_inputs(git, patch, root=PORTS, *, check_clean=True):
             'receipt': {'format': identity.SHARED_EXPORT_FORMAT,
                         'version': identity.SHARED_EXPORT_VERSION},
             'upstream': pin[1].decode('ascii'),
-            'objects': objects, 'patch': {'path': patch, 'sha256': patch_sha256}}
+            'objects': objects, 'checkout_modes_sha256': _checkout_modes(git, root, paths),
+            'patch': {'path': patch, 'sha256': patch_sha256}}
 
 
 def fingerprint(inputs):
@@ -226,6 +252,8 @@ def prepare(root_directory, git, patch, sdk_source, root=PORTS):
 
     def reuse():
         check_selection()
+        if _checkout_modes(git, root, inputs['objects']) != inputs['checkout_modes_sha256']:
+            raise ValueError('pkgsrc input permissions changed during export selection')
         selector.verify_shared_export(final, root, git, sdk_source, patch)
         return final, True
 

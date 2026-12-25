@@ -88,12 +88,13 @@ class ExportStageInputTests(unittest.TestCase):
             exporter.configuration(self.root)
 
     def test_prepare_selects_once_and_checks_the_worktree_after_locking(self):
-        inputs = {'objects': {'pkgsrc': 'tree'}}
+        inputs = {'objects': {'pkgsrc': 'tree'}, 'checkout_modes_sha256': 'a' * 64}
         directory = self.root / stage.fingerprint(inputs)
         directory.mkdir()
         args = self.root, '/git', '/patch', '/sdk', self.root
         with (mock.patch.object(stage, '_executable', side_effect=lambda path, label: path),
               mock.patch.object(stage, 'fingerprint_inputs', return_value=inputs) as select,
+              mock.patch.object(stage, '_checkout_modes', return_value='a' * 64) as modes,
               mock.patch.object(stage, '_selector') as selector,
               mock.patch.object(stage, '_git') as git):
             owner = selector.return_value
@@ -108,6 +109,10 @@ class ExportStageInputTests(unittest.TestCase):
                 stage.prepare(*args)
             git.side_effect = [b'head', b'?? pkgsrc/added\0']
             with self.assertRaisesRegex(ValueError, 'uncommitted'):
+                stage.prepare(*args)
+            git.side_effect = [b'head', b'', b'head']
+            modes.return_value = 'b' * 64
+            with self.assertRaisesRegex(ValueError, 'permissions changed'):
                 stage.prepare(*args)
             owner.verify_shared_export.assert_called_once()
 
@@ -177,7 +182,7 @@ class ExportStageInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing from HEAD'):
             stage._object_ids(git, self.root, paths + ['profiles/not-present'])
 
-    def test_fingerprint_ignores_only_metadata_excluded_from_export(self):
+    def _committed_inputs(self):
         git = os.environ['EXPORT_TEST_GIT']
         shutil.copyfile(ROOT / 'scripts/pkgsrc-source-identity.py',
                         self.root / 'scripts/pkgsrc-source-identity.py')
@@ -191,6 +196,25 @@ class ExportStageInputTests(unittest.TestCase):
                         '--cacheinfo', '160000,' + '1' * 40 + ',upstream/pkgsrc'], check=True)
         subprocess.run([git, '-C', str(self.root), '-c', 'user.name=Test',
                         '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture'], check=True)
+        return git, str(tool), self.root
+
+    def test_fingerprint_includes_permissions_outside_git_modes(self):
+        (self.root / 'shared.patch').write_text('shared patch\n')
+        (self.root / 'profiles/test-recipe/patches/linked').symlink_to('../../../shared.patch')
+        args = self._committed_inputs()
+        for name in ('pkgsrc/export.conf', 'profiles/test-recipe/Makefile',
+                     'profiles/test-recipe/patches', 'profiles/exported.txt', 'shared.patch'):
+            with self.subTest(name=name):
+                path = self.root / name
+                mode = path.stat().st_mode & 0o777
+                original = stage.fingerprint(stage.fingerprint_inputs(*args))
+                path.chmod(mode ^ 0o044)
+                self.assertNotEqual(stage.fingerprint(stage.fingerprint_inputs(*args)), original)
+                path.chmod(mode)
+                self.assertEqual(stage.fingerprint(stage.fingerprint_inputs(*args)), original)
+
+    def test_fingerprint_ignores_only_metadata_excluded_from_export(self):
+        git, tool, _ = self._committed_inputs()
         before = stage.fingerprint_inputs(git, str(tool), self.root)
         for name in ('pkgsrc/.DS_Store', 'pkgsrc/__pycache__/cache.pyc',
                      'profiles/test-recipe/files/__pycache__/module.pyc',

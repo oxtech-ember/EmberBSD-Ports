@@ -73,8 +73,15 @@ host file systems, including the default macOS file system.
 
 ## Switch a shared export
 
-The stage fingerprints committed recipe inputs. It refuses modified,
-untracked or ignored export inputs. Keep one stage root per host and use its
+The stage fingerprints committed recipe inputs and their checkout permissions.
+Git tree IDs omit most permission bits. The exporter preserves these bits for
+recipe files and directories. The version 2 fingerprint includes the modes of
+tracked inputs, their directories within each selected tree and the targets
+of recipe links. Checkouts with different input modes select different stages.
+The controller checks these modes again under the lock before reuse.
+The receipt checks still apply.
+The stage refuses modified, untracked or ignored export inputs.
+Keep one stage root per host and use its
 current `ROOT/FINGERPRINT/pkgsrc` for every project and package task. The
 standalone `prepare-pkgsrc.py` exporter creates another full tree.
 Use the shared stage for local changes. Commit the changed export inputs
