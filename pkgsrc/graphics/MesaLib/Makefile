@@ -19,6 +19,10 @@ MESON_REQD+=	1.12.1
 PYTHON_FOR_BUILD_ONLY=	tool
 PYTHON_VERSION_REQD=	315
 .include "../../mk/bsd.prefs.mk"
+# AArch64 only: the PowerVR BO cache holds 16 MiB and 128 buffers.
+.if ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	9
+.endif
 # Do not wait for the semaphores of a lost device.
 USE_TOOLS+=	patch
 post-patch: mesa-device-lost-wait

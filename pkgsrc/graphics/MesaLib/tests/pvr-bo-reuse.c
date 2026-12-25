@@ -232,11 +232,13 @@ int main(void)
    fail_create = false;
 
    /* Bound idle bytes and objects, including real winsys page rounding. */
-   struct pvr_bo *batch[40];
+   /* More than both limits, so that eviction runs. */
+   enum { BATCH = PVR_BO_CACHE_MAX_COUNT + 8 };
+   struct pvr_bo *batch[BATCH];
    for (unsigned mode = 0; mode < 2; mode++) {
-      for (unsigned i = 0; i < 40; i++)
+      for (unsigned i = 0; i < BATCH; i++)
          assert(pvr_bo_alloc(&device, &heap, mode ? 131072 : 4096, 64, flags, &batch[i]) == VK_SUCCESS);
-      for (unsigned i = 0; i < 40; i++) pvr_bo_free(&device, batch[i]);
+      for (unsigned i = 0; i < BATCH; i++) pvr_bo_free(&device, batch[i]);
       assert(created - destroyed <= PVR_BO_CACHE_MAX_COUNT &&
              live_bytes <= PVR_BO_CACHE_MAX_BYTES);
       pvr_bo_cache_flush(&device);

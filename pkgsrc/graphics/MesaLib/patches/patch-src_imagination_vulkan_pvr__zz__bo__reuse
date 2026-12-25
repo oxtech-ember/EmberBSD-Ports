@@ -58,8 +58,8 @@ Origin: EmberBSD, AI-assisted; not submitted upstream.
  }
  
 +/* Bound idle command storage per device; async submits keep frames in flight. */
-+#define PVR_BO_CACHE_MAX_BYTES (4U * 1024U * 1024U)
-+#define PVR_BO_CACHE_MAX_COUNT 32U
++#define PVR_BO_CACHE_MAX_BYTES (16U * 1024U * 1024U)
++#define PVR_BO_CACHE_MAX_COUNT 128U
 +
 +static void pvr_bo_destroy(struct pvr_device *device, struct pvr_bo *bo);
 +
