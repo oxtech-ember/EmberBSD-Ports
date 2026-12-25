@@ -200,6 +200,21 @@ link static C archives with section garbage collection can set it to `yes`;
 the cross profile then adds `-ffunction-sections -fdata-sections` to target
 CFLAGS only. Native tool builds keep their ordinary CFLAGS.
 
+To build static C libraries for an RV32 board, set `EMBERBSD_CROSS_TARGET=riscv32`,
+`EMBERBSD_CROSS_LIBC_MODE=static`, `EMBERBSD_CROSS_FUNCTION_SECTIONS=yes` and the
+package options, for example:
+
+```make
+PKG_OPTIONS.wolfssl= appliance cryptodev -shared -tests
+PKG_OPTIONS.curl= appliance wolfssl inet6 -openssl -idn -http2
+```
+
+The base of the C foundation has only `libc.a`. `www/curl` also needs `libm.a`.
+Thus use a copy of the `dest` directory of a static network root as the sysroot,
+and give the foundation base to `prepare-tools.py` with `--c-foundation-base`.
+Use `cross-bulk.sh selected-build`: `build` does not install the packages of the
+list. The libraries are then in `SYSROOT/usr/pkg`.
+
 The [root certificate recipe](../rootcerts.md) separates native data generators
 from the explicit NetBSD 11 full-base script contract. The compiler SDK does
 not need target command binaries for that data-only package.
