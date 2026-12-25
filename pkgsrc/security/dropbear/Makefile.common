@@ -49,7 +49,9 @@ SUBST_SED.config=	-e "s,/etc/dropbear/,${PKG_SYSCONFDIR},g"
 post-install:
 	${INSTALL_PROGRAM} ${WRKSRC}/scp ${DESTDIR}${PREFIX}/bin/dbscp
 
+.if !defined(DROPBEAR_NO_ZLIB)
 .include "../../devel/zlib/buildlink3.mk"
+.endif
 .endif
 
 .include "../../math/ltm/buildlink3.mk"
