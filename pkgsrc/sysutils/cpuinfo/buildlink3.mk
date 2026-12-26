@@ -7,6 +7,7 @@ CPUINFO_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.cpuinfo+=	cpuinfo>=0.0.20250219
 BUILDLINK_PKGSRCDIR.cpuinfo?=	../../sysutils/cpuinfo
+BUILDLINK_FILES.cpuinfo+=	share/cpuinfo/*.cmake
 .endif	# CPUINFO_BUILDLINK3_MK
 
 BUILDLINK_TREE+=	-cpuinfo

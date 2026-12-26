@@ -3,6 +3,9 @@
 cmake_minimum_required(VERSION 3.25)
 project(LiteRtCPU LANGUAGES C CXX)
 add_subdirectory(litert)
+add_custom_target(litert_cpu_package
+    DEPENDS litert_runtime_c_api_shared_lib litert_c_api_dynamic_runtime_helpers)
+install(TARGETS litert_c_api_dynamic_runtime_helpers ARCHIVE DESTINATION lib COMPONENT LiteRtCPU)
 install(TARGETS litert_runtime_c_api_shared_lib LIBRARY DESTINATION lib COMPONENT LiteRtCPU)
 # Ship public headers and the files that they include.
 install(DIRECTORY litert/c litert/cc DESTINATION include/litert
