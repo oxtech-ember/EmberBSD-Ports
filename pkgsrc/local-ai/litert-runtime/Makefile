@@ -11,13 +11,6 @@ COMMENT=	LiteRT CPU inference runtime and public API
 LICENSE=	apache-2.0
 
 BUILD_DEPENDS+=	litert-source-${LITERT_VERSION}{,nb*}:../../devel/litert
-BUILD_DEPENDS+=	farmhash-source-[0-9]*:../../devel/farmhash
-BUILD_DEPENDS+=	fft2d-source-[0-9]*:../../devel/fft2d
-BUILD_DEPENDS+=	gemmlowp-source-[0-9]*:../../devel/gemmlowp
-BUILD_DEPENDS+=	ml-dtypes-source-[0-9]*:../../devel/ml-dtypes
-BUILD_DEPENDS+=	ml-drift-source-[0-9]*:../../devel/ml-drift-source
-BUILD_DEPENDS+=	ruy-source-[0-9]*:../../devel/ruy
-BUILD_DEPENDS+=	tensorflow-headers-source-[0-9]*:../../devel/tensorflow-headers
 
 WRKSRC=		${WRKDIR}/litert
 USE_LANGUAGES=	c c++
@@ -26,7 +19,7 @@ USE_TOOLS+=	pax sed find sort mktemp cmp basename
 BUILD_TARGET=	litert_cpu_package
 
 .include "../../mk/bsd.prefs.mk"
-_SRC=	${CROSS_DESTDIR:U}${PREFIX}/share
+_SRC=	${BUILDLINK_DIR}/share
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 CMAKE_CONFIGURE_ARGS+=	-Dcpuinfo_DIR=${BUILDLINK_DIR}/share/cpuinfo
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -52,7 +45,7 @@ CMAKE_CONFIGURE_ARGS+=	-DFETCHCONTENT_SOURCE_DIR_${dep:tu}=${_SRC}/${dep}-source
 
 do-extract:
 	${MKDIR} ${WRKSRC}
-	cd ${_SRC}/litert-source && ${PAX} -rw -pp \
+	cd ${CROSS_DESTDIR:U}${PREFIX}/share/litert-source && ${PAX} -rw -pp \
 	    -s '|.*/testdata/.*$$||' -s '|.*/prebuilt/.*$$||' \
 	    litert tflite third_party tensorflow weight_loader LICENSE ${WRKSRC}
 	${CP} ${FILESDIR}/CMakeLists.txt ${FILESDIR}/EmberLiteRtConfig.cmake ${WRKSRC}/
@@ -74,6 +67,13 @@ BUILDLINK_DEPMETHOD.cpuinfo?=	build
 .include "../../devel/flatbuffers/buildlink3.mk"
 .include "../../devel/flatbuffers/host-flatc.mk"
 .include "../../devel/fp16/buildlink3.mk"
+.include "../../devel/farmhash/buildlink3.mk"
+.include "../../devel/fft2d/buildlink3.mk"
+.include "../../devel/gemmlowp/buildlink3.mk"
+.include "../../devel/ml-dtypes/buildlink3.mk"
+.include "../../devel/ml-drift-source/buildlink3.mk"
+.include "../../devel/ruy/buildlink3.mk"
+.include "../../devel/tensorflow-headers/buildlink3.mk"
 .include "../../devel/safeint/buildlink3.mk"
 .include "../../math/eigen3/buildlink3.mk"
 .include "../../sysutils/cpuinfo/buildlink3.mk"
