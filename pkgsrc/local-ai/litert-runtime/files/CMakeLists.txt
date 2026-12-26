@@ -41,3 +41,19 @@ install(FILES "${CMAKE_BINARY_DIR}/include/litert/build_common/build_config.h"
     DESTINATION include/litert/build_common COMPONENT LiteRtCPU)
 install(FILES LICENSE DESTINATION share/licenses/litert-runtime COMPONENT LiteRtCPU)
 install(FILES EmberLiteRtConfig.cmake DESTINATION lib/cmake/EmberLiteRt COMPONENT LiteRtCPU)
+
+# Some CPU engines need TFLite and LiteRT internals that libLiteRt hides.
+# Reuse the targets above. Keep these private archives out of the link path.
+if(EMBER_LITERT_CPU_ARCHIVES)
+  install(TARGETS
+    farmhash fft2d_fftsg fft2d_fftsg2d litert_c_api litert_core litert_core_model
+    litert_logging litert_runtime ruy_allocator ruy_apply_multiplier ruy_block_map
+    ruy_blocking_counter ruy_context ruy_context_get_ctx ruy_cpuinfo ruy_ctx
+    ruy_denormal ruy_frontend ruy_kernel_arm ruy_pack_arm ruy_prepacked_cache
+    ruy_prepare_packed_matrices ruy_system_aligned_alloc ruy_thread_pool ruy_trmul
+    ruy_tune ruy_wait tensorflow-lite
+    ARCHIVE DESTINATION lib/litert COMPONENT LiteRtCPU)
+  install(FILES
+    "${CMAKE_BINARY_DIR}/litert/core/model/generated/include/tflite/schema/mutable/schema_generated.h"
+    DESTINATION include/tflite/schema/mutable COMPONENT LiteRtCPU)
+endif()

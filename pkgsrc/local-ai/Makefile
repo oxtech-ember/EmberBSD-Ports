@@ -1,6 +1,7 @@
 # EmberBSD local AI packages.
 COMMENT=	CPU inference engines
 
+SUBDIR+=	litert-lm
 SUBDIR+=	litert-runtime
 SUBDIR+=	llama-cpp
 SUBDIR+=	onnxruntime

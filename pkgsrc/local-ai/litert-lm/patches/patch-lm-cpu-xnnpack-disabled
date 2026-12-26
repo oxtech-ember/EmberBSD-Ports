@@ -1,0 +1,30 @@
+$NetBSD$
+
+Set delegate flags only when the CPU runtime includes XNNPACK.
+
+--- runtime/executor/litert_compiled_model_executor_utils.cc.orig
++++ runtime/executor/litert_compiled_model_executor_utils.cc
+@@ -92,7 +92,9 @@
+ #include "runtime/util/scoped_file.h"
+ #include "runtime/util/tensor_buffer_util.h"
+ #include "schema/core/litertlm_header_schema_generated.h"
++#if defined(TFLITE_ENABLE_XNNPACK) && TFLITE_ENABLE_XNNPACK
+ #include "tflite/delegates/xnnpack/xnnpack_delegate.h"  // from @litert
++#endif
+ #include "tflite/schema/schema_generated.h"  // from @litert
+ #include "tflite/types/half.h"  // from @litert
+ 
+@@ -1214,11 +1216,13 @@
+ 
+ absl::Status SetCpuOptions(litert::CpuOptions& cpu_options, int num_threads) {
+   cpu_options.SetNumThreads(num_threads);
++#if defined(TFLITE_ENABLE_XNNPACK) && TFLITE_ENABLE_XNNPACK
+   auto default_xnn_options = TfLiteXNNPackDelegateOptionsDefault();
+   cpu_options.SetXNNPackFlags(
+       default_xnn_options.flags |
+       TFLITE_XNNPACK_DELEGATE_FLAG_DYNAMIC_FULLY_CONNECTED |
+       TFLITE_XNNPACK_DELEGATE_FLAG_ENABLE_LATEST_OPERATORS);
++#endif
+   return absl::OkStatus();
+ }
+ 

@@ -138,7 +138,7 @@ target_link_libraries(ember_litert_lm_cpu PUBLIC
   absl::memory absl::random_random absl::status absl::statusor absl::str_format
   absl::strings absl::synchronization absl::time)
 
-add_executable(ember-litert-lm tests/engine-cli.cc)
+add_executable(ember-litert-lm ../../pkgsrc/local-ai/litert-lm/files/engine-cli.cc)
 target_link_libraries(ember-litert-lm PRIVATE ember_litert_lm_cpu)
 set_target_properties(ember-litert-lm ember_litert_lm_cpu
   PROPERTIES CXX_EXTENSIONS OFF)

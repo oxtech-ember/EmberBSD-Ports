@@ -1,0 +1,39 @@
+$NetBSD$
+
+Use the packaged minizip-ng interface and CPU sampling on EmberBSD.
+
+--- runtime/util/zip_readonly_mem_file.h.orig
++++ runtime/util/zip_readonly_mem_file.h
+@@ -20,7 +20,7 @@
+ #include <vector>
+ 
+ #include "absl/strings/string_view.h"  // from @com_google_absl
+-#include "minizip/ioapi.h"  // from @minizip
++#include "minizip-ng/ioapi.h"  // from @minizip
+ #include "zconf.h"  // from @zlib
+ 
+ namespace litert::lm {
+--- runtime/util/zip_readonly_mem_file.cc.orig
++++ runtime/util/zip_readonly_mem_file.cc
+@@ -21,7 +21,7 @@
+ 
+ #include "absl/strings/string_view.h"  // from @com_google_absl
+ #include "absl/types/span.h"  // from @com_google_absl
+-#include "minizip/ioapi.h"  // from @minizip
++#include "minizip-ng/ioapi.h"  // from @minizip
+ #include "zconf.h"  // from @zlib
+ 
+ namespace litert::lm {
+--- runtime/util/zip_utils.cc.orig
++++ runtime/util/zip_utils.cc
+@@ -26,8 +26,8 @@
+ #include "absl/status/status_macros.h"  // from @com_google_absl
+ #include "absl/status/statusor.h"  // from @com_google_absl
+ #include "absl/strings/string_view.h"  // from @com_google_absl
+-#include "minizip/ioapi.h"  // from @minizip
+-#include "minizip/unzip.h"  // from @minizip
++#include "minizip-ng/ioapi.h"  // from @minizip
++#include "minizip-ng/unzip.h"  // from @minizip
+ #include "runtime/util/status_macros.h"  // IWYU pragma: keep
+ #include "runtime/util/zip_readonly_mem_file.h"
+ #include "zlib.h"  // from @zlib

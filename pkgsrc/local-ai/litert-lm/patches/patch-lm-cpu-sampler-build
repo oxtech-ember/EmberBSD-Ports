@@ -1,0 +1,71 @@
+$NetBSD$
+
+Use the packaged minizip-ng interface and CPU sampling on EmberBSD.
+
+--- runtime/components/sampler_factory.cc.orig
++++ runtime/components/sampler_factory.cc
+@@ -47,6 +47,7 @@
+ 
+ namespace litert::lm {
+ 
++#if !defined(LITERT_DISABLE_GPU)
+ // Common type definitions for sampler C APIs.
+ using LiteRtTopKSampler_Sampler = void;
+ using LiteRtTopKSampler_ActivationDataType = void;
+@@ -182,8 +183,11 @@
+     LiteRtTensorBuffer absl_nullable mask_tensor,
+     LiteRtTensorBuffer absl_nullable prev_param_tensor,
+     LiteRtTensorBuffer absl_nullable param_tensor, char** error_msg) = nullptr;
++#endif  // !defined(LITERT_DISABLE_GPU)
+ 
+ namespace {
++
++#if !defined(LITERT_DISABLE_GPU)
+ 
+ absl::Status CreateStatus(int error_code, const char* error_msg) {
+   absl::StatusCode code = static_cast<absl::StatusCode>(error_code);
+@@ -686,6 +690,8 @@
+   }
+ };
+ 
++#endif  // !defined(LITERT_DISABLE_GPU)
++
+ absl::StatusOr<std::unique_ptr<Sampler>> CreateCpuSampler(
+     int batch_size, int sequence_size,
+     proto::SamplerParameters sampler_params) {
+@@ -704,6 +710,7 @@
+   }
+ }
+ 
++#if !defined(LITERT_DISABLE_GPU)
+ // Returns true if a GPU handle option holds a null handle, which LiteRT treats
+ // as not provided.
+ bool HasNullHandle(const litert::EnvironmentOptions::Option& option) {
+@@ -824,6 +831,8 @@
+   return unavailable_status;
+ }
+ 
++#endif  // !defined(LITERT_DISABLE_GPU)
++
+ }  // namespace
+ 
+ absl::StatusOr<std::unique_ptr<Sampler>> CreateSampler(
+@@ -835,6 +844,10 @@
+   int sequence_size_value = sequence_size.value_or(1);
+   switch (backend) {
+     case Backend::GPU: {
++#if defined(LITERT_DISABLE_GPU)
++      return absl::UnimplementedError(
++          "GPU sampling is disabled in this CPU-only build.");
++#else
+       RET_CHECK(env.has_value())
+           << "LiteRT environment is needed for GPU sampling.";
+       RET_CHECK(vocab_size.has_value())
+@@ -857,6 +870,7 @@
+              "in or available at LD_LIBRARY_PATH on device. You can find the "
+              "shared library under prebuilt/";
+       ABSL_FALLTHROUGH_INTENDED;
++#endif  // defined(LITERT_DISABLE_GPU)
+     }
+     case Backend::CPU:
+       return CreateCpuSampler(batch_size, sequence_size_value, sampler_params);

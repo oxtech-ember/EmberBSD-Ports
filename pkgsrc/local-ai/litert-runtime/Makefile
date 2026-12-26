@@ -19,6 +19,10 @@ USE_TOOLS+=	pax sed find sort mktemp cmp basename
 BUILD_TARGET=	litert_cpu_package
 
 .include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD" && !empty(MACHINE_ARCH:Maarch64*)
+PKGREVISION=	1
+CMAKE_CONFIGURE_ARGS+=	-DEMBER_LITERT_CPU_ARCHIVES=ON
+.endif
 _SRC=	${BUILDLINK_DIR}/share
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 CMAKE_CONFIGURE_ARGS+=	-Dcpuinfo_DIR=${BUILDLINK_DIR}/share/cpuinfo

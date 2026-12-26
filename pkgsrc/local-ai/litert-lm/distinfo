@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (LiteRT-LM-0.21.0.tar.gz) = 66018d98dc47b959b9cd2829aef9fd0eae4d3f6674538eaf51cc0b6928f94914
+SHA512 (LiteRT-LM-0.21.0.tar.gz) = 000792c7340b5fb0a49e677d4eb520bef044e9b5dd5fe2ae88acdb0127f69f526c684c72480dc3fab01de7e1da6d46cab549faaff5b80964c9f198f2f9022d90
+Size (LiteRT-LM-0.21.0.tar.gz) = 331498439 bytes
+SHA1 (patch-lm-cpu-sampler-build) = 2f972bff2774aadbc5c88407d249d52e693728ca
+SHA1 (patch-lm-cpu-xnnpack-disabled) = 22d7ac87d1153519cbbb6f2ba9a2c470efe09829
+SHA1 (patch-lm-minizip-ng-include) = 65fe95f47701e1c72ee026f5c606df6ffc1f2e30

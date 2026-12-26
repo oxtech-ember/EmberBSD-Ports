@@ -1,0 +1,4 @@
+@comment $NetBSD$
+bin/ember-litert-lm
+share/licenses/litert-lm/LICENSE
+share/licenses/litert-lm/LICENSE.cli

@@ -1,0 +1,3 @@
+LiteRT-LM runs language models on a local CPU. The command-line client
+accepts a .litertlm model and a prompt. Install model files separately.
+This package needs no network service or accelerator.
