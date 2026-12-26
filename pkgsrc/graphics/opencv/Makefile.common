@@ -1,7 +1,7 @@
 # $NetBSD: Makefile.common,v 1.28 2026/07/23 10:05:03 adam Exp $
 #
 # used by graphics/opencv/Makefile
-# used by graphics/opencv-contrib-face/Makefile
+# used by graphics/opencv-contrib/Makefile
 
 OPENCV_VERSION=	5.1.0
 
@@ -20,7 +20,19 @@ FORCE_CXX_STD=		gnu++17 # alloca()
 CHECK_PORTABILITY_SKIP+=	platforms/ios/cmake/Toolchains/xcodebuild_wrapper.in
 CHECK_PORTABILITY_SKIP+=	cmake/templates/xcode-*
 
+# OpenCV writes the build directory into libopencv_core, to find test data in a
+# build tree.  An installed library must not name the build directory.
+SUBST_CLASSES+=		builddir
+SUBST_STAGE.builddir=	pre-configure
+SUBST_MESSAGE.builddir=	Removing the build directory from the data search code.
+SUBST_FILES.builddir=	modules/core/CMakeLists.txt
+SUBST_SED.builddir=	-e '/OPENCV_BUILD_DIR/s|$${CMAKE_BINARY_DIR}|/nonexistent-opencv-build-dir|'
+
 # Turn off BUILD options to make auto detection work correctly.
+# These optional projects download private dependencies at configure time.
+CMAKE_CONFIGURE_ARGS+=	-DWITH_KLEIDICV=OFF
+CMAKE_CONFIGURE_ARGS+=	-DWITH_ADE=OFF
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_HARFBUZZ=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_JAVA=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_JPEG=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_OPENEXR=OFF
@@ -69,6 +81,10 @@ BUILDLINK_TRANSFORM.SunOS+=	rm:-Wl,--gc-sections
 
 .include "../../mk/bsd.prefs.mk"
 
+# Several modules call back_inserter() without including <iterator>.
+# The C++ library no longer includes it indirectly.
+CXXFLAGS+=	-include iterator
+
 # error: unknown type name 'float16x8_t'
 .if ${OPSYS} == "Darwin" && ${MACHINE_ARCH} == "aarch64"
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_NEON=OFF
@@ -81,4 +97,5 @@ CMAKE_CONFIGURE_ARGS+=	-DCPU_BASELINE=""
 
 .include "../../mk/atomic64.mk"
 .include "../../lang/python/pyversion.mk"
+.include "../../fonts/harfbuzz/buildlink3.mk"
 .include "../../devel/cmake/build.mk"

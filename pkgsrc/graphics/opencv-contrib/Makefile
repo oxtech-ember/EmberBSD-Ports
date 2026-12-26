@@ -10,6 +10,7 @@ INSTALL_DIRS+=		modules/python3
 
 DISTNAME=	opencv_contrib-${OPENCV_VERSION}
 PKGNAME=	${DISTNAME:S/_contrib/-contrib/}
+PKGREVISION=	1
 GITHUB_PROJECT=	opencv_contrib
 
 MAINTAINER=	markd@NetBSD.org
@@ -17,7 +18,18 @@ COMMENT=	OpenCV contributed modules and the cv2 Python module
 
 PY_PATCHPLIST=		yes
 PYTHON_VERSIONS_INCOMPATIBLE=	310 311
-CMAKE_CONFIGURE_ARGS+=		-DPYTHON_EXECUTABLE=${PYTHONBIN}
+
+# Run generators on the host. Use the target headers and extension suffix.
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_EXECUTABLE=${EMBERBSD_HOST_PYTHON}
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_INCLUDE_DIR=${BUILDLINK_DIR}/include/python${PYVERSSUFFIX}
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_LIBRARY=${BUILDLINK_DIR}/lib/libpython${PYVERSSUFFIX}.so
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_NUMPY_INCLUDE_DIRS=${BUILDLINK_DIR}/${PYSITELIB}/numpy/_core/include
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_PACKAGES_PATH=${PYSITELIB}
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_CVPY_SUFFIX=.so
+.else
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON3_EXECUTABLE=${PYTHONBIN}
+.endif
 
 DISTFILES=	${DEFAULT_DISTFILES} opencv-${PKGVERSION_NOREV}${EXTRACT_SUFX} opencv-${PKGVERSION_NOREV}_face_landmark_model.dat
 # use the hash from modules/face/CMakeLists.txt
@@ -39,6 +51,14 @@ post-extract:
 	${CP} ${WRKDIR}/opencv-${PKGVERSION_NOREV}_face_landmark_model.dat \
 	    ${WRKDIR}/opencv-download/data/${FACE_MODEL_MD5}-face_landmark_model.dat
 
+# OpenCV scans all modules before applying BUILD_opencv_* options.
+# Do not let the optional FreeType probe replace the raster libraries
+# that imgproc selected with harfbuzz-raster.pc.
+SUBST_CLASSES+=		freetype-hb
+SUBST_STAGE.freetype-hb=	pre-configure
+SUBST_FILES.freetype-hb=	../${DISTNAME}/modules/freetype/CMakeLists.txt
+SUBST_SED.freetype-hb=	-e 's/HARFBUZZ/FREETYPE_HARFBUZZ/g'
+
 # Build the OpenCV modules with the options of graphics/opencv, so cv2
 # matches the installed libraries.
 .include "../../graphics/opencv/options.mk"
@@ -54,6 +74,7 @@ CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_cvv=OFF
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_datasets=OFF
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_dnn_objdetect=OFF
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_dpm=OFF
+CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_freetype=OFF
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_fuzzy=OFF
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_hdf=OFF
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_opencv_hfs=OFF
@@ -115,4 +136,5 @@ BUILDLINK_API_DEPENDS.opencv+=	opencv>=${PKGVERSION_NOREV}
 .include "../../graphics/opencv/buildlink3.mk"
 .include "../../lang/python/extension.mk"
 .include "../../math/py-numpy/buildlink3.mk"
+.include "../../mk/emberbsd-buildlink-paths.mk"
 .include "../../mk/bsd.pkg.mk"
