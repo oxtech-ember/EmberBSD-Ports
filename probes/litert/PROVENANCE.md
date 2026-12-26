@@ -39,7 +39,7 @@ a second FFTW or liquid-dsp package.
   existing `dlinfo` diagnostics.
 - `litert-no-absl-options.patch`: honor upstream standalone C++ header mode
   in runtime options without requiring an installed Abseil SDK.
-- `regenerate-schemas.sh`: regenerate FlatBuffers headers from their upstream
+- [Schema generator](../../pkgsrc/local-ai/litert-runtime/files/regenerate-schemas.sh): regenerate FlatBuffers headers from their upstream
   schemas with the selected generator. Version assertions remain enabled.
 
 The [LM profile](../litert-lm/PROVENANCE.md) owns its API compatibility patches

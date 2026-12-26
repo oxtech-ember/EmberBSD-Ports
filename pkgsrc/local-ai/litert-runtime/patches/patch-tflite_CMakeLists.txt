@@ -1,0 +1,37 @@
+$NetBSD$
+
+Use installed dependencies and native generators in the CPU build.
+
+--- tflite/CMakeLists.txt.orig
++++ tflite/CMakeLists.txt
+@@ -142,19 +142,26 @@
+ # Additional library dependencies based upon enabled features.
+ set(TFLITE_TARGET_DEPENDENCIES "")
+ # Find TensorFlow Lite dependencies.
+-find_package(absl REQUIRED)
+-find_package(Eigen3 REQUIRED)
++find_package(absl CONFIG REQUIRED)
++find_package(Eigen3 CONFIG REQUIRED)
+ find_package(farmhash REQUIRED)
+ find_package(fft2d REQUIRED)
+-find_package(FlatBuffers REQUIRED)
++find_package(flatbuffers CONFIG REQUIRED)
+ find_package(gemmlowp REQUIRED)
+ if (NOT CMAKE_SYSTEM_PROCESSOR OR CMAKE_SYSTEM_PROCESSOR MATCHES "x86")
+   find_package(NEON_2_SSE REQUIRED)
+   list(APPEND TFLITE_TARGET_DEPENDENCIES NEON_2_SSE::NEON_2_SSE)
+ endif()
+-find_package(cpuinfo REQUIRED)  #CPUINFO is used by XNNPACK and RUY library
++if(NOT TARGET cpuinfo::cpuinfo)
++  find_package(cpuinfo CONFIG REQUIRED)
++endif()  #CPUINFO is used by XNNPACK and RUY library
+ find_package(ml_dtypes REQUIRED)
+ find_package(ruy REQUIRED)
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD" AND TARGET ruy_cpuinfo)
++  # Ruy's CPU probe expects ARM ISA globals that cpuinfo does not provide on
++  # NetBSD. Keep its portable fallback; TFLite builtin CPU kernels remain on.
++  target_compile_options(ruy_cpuinfo PRIVATE -URUY_HAVE_CPUINFO)
++endif()
+ # Header-only TensorFlow dependencies (xla/tsl/..., third_party/fft2d/...).
+ find_package(tensorflow_headers REQUIRED)
+ include_directories(${TENSORFLOW_HEADERS_INCLUDE_DIR})

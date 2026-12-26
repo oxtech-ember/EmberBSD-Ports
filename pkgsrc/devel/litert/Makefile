@@ -1,6 +1,8 @@
 # Origin: EmberBSD contributors (AI-assisted); shared LiteRT source owner.
-DISTNAME= LiteRT-2.5.0
-PKGNAME= litert-source-2.5.0
+.include "version.mk"
+
+DISTNAME= LiteRT-${LITERT_VERSION}
+PKGNAME= litert-source-${LITERT_VERSION}
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=google-ai-edge/}
 GITHUB_PROJECT= LiteRT

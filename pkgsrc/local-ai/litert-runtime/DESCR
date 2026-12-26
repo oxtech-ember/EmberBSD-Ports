@@ -1,0 +1,3 @@
+LiteRT runs models on the CPU. This package supplies the shared LiteRT
+runtime and its C and C++ headers for applications on EmberBSD.
+Install models separately. No background service is necessary.

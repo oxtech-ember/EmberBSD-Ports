@@ -10,5 +10,5 @@ set_target_properties(installed-litert-cpp PROPERTIES CXX_EXTENSIONS OFF)
 foreach(consumer installed-litert-c installed-litert-cpp)
   target_link_libraries(${consumer} PRIVATE EmberLiteRt::Runtime)
   set_target_properties(${consumer} PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE
-    INSTALL_RPATH "$ORIGIN/../lib;/usr/pkg/gcc16/lib")
+    INSTALL_RPATH "$ORIGIN/../lib;/usr/pkg/lib")
 endforeach()

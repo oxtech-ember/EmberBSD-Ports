@@ -99,7 +99,7 @@ install(FILES "${EMBER_LITERT_SOURCE_DIR}/litert/core/options.h"
   DESTINATION include/litert/core COMPONENT EmberLiteRt)
 install(FILES "${CMAKE_BINARY_DIR}/include/litert/build_common/build_config.h"
   DESTINATION include/litert/build_common COMPONENT EmberLiteRt)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmberLiteRtConfig.cmake"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../pkgsrc/local-ai/litert-runtime/files/EmberLiteRtConfig.cmake"
   DESTINATION lib/cmake/EmberLiteRt COMPONENT EmberLiteRt)
 install(FILES README.md PROVENANCE.md VALIDATION.md sources.tsv dependencies.tsv
   DESTINATION share/doc/ember-litert COMPONENT EmberLiteRt)

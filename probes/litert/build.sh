@@ -69,7 +69,7 @@ run()
 run host-configure cmake -S "$recipe/host" -B "$work/host-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DEMBER_DEPS="$work/deps"
 run host-build cmake --build "$work/host-build" --target flatc protoc --parallel "$jobs"
-run regenerate sh "$recipe/regenerate-schemas.sh" "$work/host-build/flatbuffers/flatc" \
+run regenerate sh "$recipe/../../pkgsrc/local-ai/litert-runtime/files/regenerate-schemas.sh" "$work/host-build/flatbuffers/flatc" \
     "$work/src/LiteRT-2.2.0" "$work/deps/tensorflow"
 run target-configure cmake -S "$recipe" -B "$work/target-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/pkg \

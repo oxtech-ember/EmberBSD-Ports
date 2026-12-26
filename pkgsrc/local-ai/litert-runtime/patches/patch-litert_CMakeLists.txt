@@ -1,0 +1,179 @@
+$NetBSD$
+
+Use installed dependencies and native generators in the CPU build.
+
+--- litert/CMakeLists.txt.orig
++++ litert/CMakeLists.txt
+@@ -264,67 +264,29 @@
+ 
+ list(APPEND CMAKE_MODULE_PATH "${TFLITE_SOURCE_DIR}/tools/cmake/modules")
+ 
+-if(NOT EXISTS "${CMAKE_BINARY_DIR}/opencl_headers")
+-  find_package(opencl_headers REQUIRED)
+-endif()
+-include_directories(${CMAKE_BINARY_DIR}/opencl_headers)
+-
+-if(NOT EXISTS "${CMAKE_BINARY_DIR}/vulkan_headers")
+-  find_package(vulkan_headers REQUIRED)
+-endif()
+-include_directories(AFTER "${CMAKE_BINARY_DIR}/vulkan_headers/include")
+-
+-if(NOT EXISTS "${CMAKE_BINARY_DIR}/opengl_headers")
+-  find_package(opengl_headers REQUIRED)
+-endif()
+-include_directories(AFTER "${CMAKE_BINARY_DIR}/opengl_headers/api")
+-
+-if(NOT "${CMAKE_SYSTEM_NAME}" STREQUAL "Android")
+-  if(NOT EXISTS "${CMAKE_BINARY_DIR}/egl_headers")
+-    find_package(egl_headers REQUIRED)
+-  endif()
+-  include_directories(AFTER "${CMAKE_BINARY_DIR}/egl_headers/api")
+-endif()
+-
+-# Add FP16 headers include directory
+-if(EXISTS "${CMAKE_BINARY_DIR}/FP16-source/include")
+-  include_directories(${CMAKE_BINARY_DIR}/FP16-source/include)
+-elseif(NOT EXISTS "${CMAKE_BINARY_DIR}/fp16_headers")
+-  find_package(fp16_headers REQUIRED)
+-else()
+-  include_directories(${CMAKE_BINARY_DIR}/fp16_headers/include)
+-endif()
+-
+-# Add SafeInt headers include directory
+-include(OverridableFetchContent)
+-OverridableFetchContent_Declare(
+-  safeint
+-  GIT_REPOSITORY https://github.com/dcleblanc/SafeInt
+-  GIT_TAG 72f0745e26091af6d1186fd91426377f16688ba7
+-  GIT_PROGRESS TRUE
+-  PREFIX "${CMAKE_BINARY_DIR}"
+-  SOURCE_DIR "${CMAKE_BINARY_DIR}/safeint"
+-)
+-OverridableFetchContent_GetProperties(safeint)
+-if(NOT safeint_POPULATED)
+-  OverridableFetchContent_Populate(safeint)
+-endif()
+-include_directories(${safeint_SOURCE_DIR})
+-
+-# Add ML Drift headers include directory
+-OverridableFetchContent_Declare(
+-  ml_drift
+-  GIT_REPOSITORY https://github.com/google-ai-edge/ml-drift.git
+-  GIT_TAG 22c0ba79714537e735efaa5cbb79589f066d5c95
+-  GIT_PROGRESS TRUE
+-  PREFIX "${CMAKE_BINARY_DIR}"
+-  SOURCE_DIR "${CMAKE_BINARY_DIR}/ml_drift"
+-)
+-OverridableFetchContent_GetProperties(ml_drift)
+-if(NOT ml_drift_POPULATED)
+-  OverridableFetchContent_Populate(ml_drift)
+-endif()
+-include_directories(${ml_drift_SOURCE_DIR})
++find_path(FP16_INCLUDE_DIR fp16.h REQUIRED)
++include_directories("${FP16_INCLUDE_DIR}")
++
++set(LITERT_SAFEINT_INCLUDE_DIR "" CACHE PATH "Installed SafeInt include directory")
++if(NOT EXISTS "${LITERT_SAFEINT_INCLUDE_DIR}/SafeInt.hpp")
++  message(FATAL_ERROR "Set LITERT_SAFEINT_INCLUDE_DIR to the installed SafeInt headers")
++endif()
++include_directories("${LITERT_SAFEINT_INCLUDE_DIR}")
++
++# Use the shared ML Drift header/schema package. The CPU adapter does not build
++# ML Drift GPU backends. Keep the schemas read-only and generate headers below
++# the LiteRT build directory.
++if(LITERT_ENABLE_GPU OR LITERT_ENABLE_NPU)
++  message(FATAL_ERROR "This adapter supports CPU-only LiteRT; set LITERT_ENABLE_GPU=OFF and LITERT_ENABLE_NPU=OFF")
++endif()
++set(LITERT_MLDRIFT_SOURCE_DIR "" CACHE PATH "Installed ML Drift source header directory")
++if(NOT EXISTS "${LITERT_MLDRIFT_SOURCE_DIR}/ml_drift/common/task/serialization_base.fbs"
++   OR NOT EXISTS "${LITERT_MLDRIFT_SOURCE_DIR}/ml_drift/cl/compiled_program_cache.fbs")
++  message(FATAL_ERROR "Set LITERT_MLDRIFT_SOURCE_DIR to the installed ML Drift source tree")
++endif()
++set(ml_drift_SOURCE_DIR "${LITERT_MLDRIFT_SOURCE_DIR}")
++set(LITERT_MLDRIFT_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/ml_drift-generated")
++include_directories("${ml_drift_SOURCE_DIR}" "${LITERT_MLDRIFT_GENERATED_DIR}")
+ 
+ # Find FlatBuffers
+ #
+@@ -334,28 +296,7 @@
+ # under ${TFLITE_BUILD_DIR}. Point at ${CMAKE_BINARY_DIR} so the headers and
+ # library resolve for targets that reference FlatBuffers directly (e.g.
+ # qnn_flexbuffer_helpers) rather than transitively through tensorflow-lite.
+-set(LITERT_FLATBUFFERS_DIR "${CMAKE_BINARY_DIR}/flatbuffers")
+-set(LITERT_FLATBUFFERS_BUILD_DIR "${CMAKE_BINARY_DIR}/_deps/flatbuffers-build")
+-find_package(flatbuffers QUIET
+-    PATHS
+-      ${LITERT_FLATBUFFERS_BUILD_DIR}
+-      ${LITERT_FLATBUFFERS_DIR}/CMake
+-      ${CMAKE_BINARY_DIR}/flatbuffers-flatc/lib/cmake/flatbuffers
+-    NO_DEFAULT_PATH
+-)
+-
+-if(NOT TARGET flatbuffers::flatbuffers)
+-  if(TARGET flatbuffers)
+-    add_library(flatbuffers::flatbuffers ALIAS flatbuffers)
+-  else()
+-    add_library(flatbuffers::flatbuffers STATIC IMPORTED)
+-    set_target_properties(flatbuffers::flatbuffers PROPERTIES
+-      IMPORTED_LOCATION "${LITERT_FLATBUFFERS_BUILD_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}flatbuffers${CMAKE_STATIC_LIBRARY_SUFFIX}"
+-      INTERFACE_INCLUDE_DIRECTORIES "${LITERT_FLATBUFFERS_DIR}/include"
+-    )
+-  endif()
+-endif()
+-
++find_package(flatbuffers CONFIG REQUIRED)
+ # Locate flatc for generating ML Drift FlatBuffer headers
+ set(LITERT_FLATC_EXECUTABLE "")
+ set(LITERT_FLATC_TARGET "")
+@@ -389,18 +330,20 @@
+ endif()
+ 
+ set(MLDRIFT_SERIALIZATION_BASE_FBS "${ml_drift_SOURCE_DIR}/ml_drift/common/task/serialization_base.fbs")
+-set(MLDRIFT_SERIALIZATION_BASE_H "${ml_drift_SOURCE_DIR}/ml_drift/common/task/serialization_base_generated.h")
++set(MLDRIFT_SERIALIZATION_BASE_H "${LITERT_MLDRIFT_GENERATED_DIR}/ml_drift/common/task/serialization_base_generated.h")
+ set(MLDRIFT_CL_PROGRAM_CACHE_FBS "${ml_drift_SOURCE_DIR}/ml_drift/cl/compiled_program_cache.fbs")
+-set(MLDRIFT_CL_PROGRAM_CACHE_H "${ml_drift_SOURCE_DIR}/ml_drift/cl/compiled_program_cache_generated.h")
++set(MLDRIFT_CL_PROGRAM_CACHE_H "${LITERT_MLDRIFT_GENERATED_DIR}/ml_drift/cl/compiled_program_cache_generated.h")
+ add_custom_command(
+   OUTPUT "${MLDRIFT_SERIALIZATION_BASE_H}" "${MLDRIFT_CL_PROGRAM_CACHE_H}"
++  COMMAND ${CMAKE_COMMAND} -E make_directory "${LITERT_MLDRIFT_GENERATED_DIR}/ml_drift/common/task"
++  COMMAND ${CMAKE_COMMAND} -E make_directory "${LITERT_MLDRIFT_GENERATED_DIR}/ml_drift/cl"
+   COMMAND ${LITERT_FLATC_EXECUTABLE} --cpp --scoped-enums
+           -I "${ml_drift_SOURCE_DIR}"
+-          -o "${ml_drift_SOURCE_DIR}/ml_drift/common/task"
++          -o "${LITERT_MLDRIFT_GENERATED_DIR}/ml_drift/common/task"
+           "${MLDRIFT_SERIALIZATION_BASE_FBS}"
+   COMMAND ${LITERT_FLATC_EXECUTABLE} --cpp --scoped-enums
+           -I "${ml_drift_SOURCE_DIR}"
+-          -o "${ml_drift_SOURCE_DIR}/ml_drift/cl"
++          -o "${LITERT_MLDRIFT_GENERATED_DIR}/ml_drift/cl"
+           "${MLDRIFT_CL_PROGRAM_CACHE_FBS}"
+   DEPENDS "${MLDRIFT_SERIALIZATION_BASE_FBS}" "${MLDRIFT_CL_PROGRAM_CACHE_FBS}" ${LITERT_FLATC_TARGET}
+   COMMENT "Generating ML Drift FlatBuffer headers"
+@@ -411,7 +354,7 @@
+ )
+ 
+ # Find Abseil
+-find_package(absl REQUIRED)
++find_package(absl CONFIG REQUIRED)
+ 
+ # Platform detection
+ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+@@ -428,7 +371,7 @@
+ 
+ # Find required packages
+ find_package(Threads REQUIRED)
+-find_package(Eigen3 REQUIRED)
++find_package(Eigen3 CONFIG REQUIRED)
+ 
+ # Add subdirectories
+ add_subdirectory(c)
+@@ -447,7 +390,7 @@
+ add_subdirectory(experimental/custom_ops/gated_delta_net)
+ 
+ 
+-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../tensor/CMakeLists.txt")
++if(LITERT_BUILD_TENSOR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../tensor/CMakeLists.txt")
+   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tensor"
+                    "${CMAKE_CURRENT_BINARY_DIR}/tensor")
+ endif()

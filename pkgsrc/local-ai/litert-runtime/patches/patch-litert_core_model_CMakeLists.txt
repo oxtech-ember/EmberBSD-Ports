@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use installed dependencies and native generators in the CPU build.
+
+--- litert/core/model/CMakeLists.txt.orig
++++ litert/core/model/CMakeLists.txt
+@@ -35,7 +35,7 @@
+         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..>
+         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../..>
+         $<BUILD_INTERFACE:${TFLITE_SOURCE_DIR}>
+-        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/safeint>
++        $<BUILD_INTERFACE:${LITERT_SAFEINT_INCLUDE_DIR}>
+     PRIVATE
+         ${CMAKE_CURRENT_SOURCE_DIR}
+ )
