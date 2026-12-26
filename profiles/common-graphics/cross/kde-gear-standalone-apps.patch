@@ -861,3 +861,119 @@
 +BLAKE2s (kde-dev-utils-26.12.0.tar.xz) = 77c839f0733c2df8db74732de409f4f8f00155073a98fd210f3b3228895f85ad
 +SHA512 (kde-dev-utils-26.12.0.tar.xz) = 84fe683722f2c88e50e4edc441b8abbf20a94f943ec496a28937b3756ea20107d148cd895fcddf412bc9b6f05edbf75c4e222acec768e62ff1388d1be9c0154e
 +Size (kde-dev-utils-26.12.0.tar.xz) = 78660 bytes
+--- a/devel/kompare/distinfo
++++ b/devel/kompare/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.15 2026/09/06 11:02:44 markd Exp $
+ 
+-BLAKE2s (kompare-26.08.3.tar.xz) = af182f10e0acde5bbae83ff89a4169c97660ba1f09d9b94763538f5cbd80ce88
+-SHA512 (kompare-26.08.3.tar.xz) = 33c36e27c0dc6770fe94e366748743489ecb3653a2b101cf32abe41fbd77c43d98d1c27649bf1bf46a1740c0008571775ff299103f0aef79e3930d2b3149a2f8
+-Size (kompare-26.08.3.tar.xz) = 965792 bytes
++BLAKE2s (kompare-26.12.0.tar.xz) = ba403dc4dcf34feceb2d61edd3a49a24c871cfb8dfab01fbc457ab1452f4b193
++SHA512 (kompare-26.12.0.tar.xz) = 53bf09e9c5d16ec6a5c77f3592e5bdb50b4325358528e190f09ebbbfa1077e6b4b5def2b4606aeb43e38b33cbc16c3c7451957f3daf0ea0d7179bdce17b31b4d
++Size (kompare-26.12.0.tar.xz) = 973512 bytes
+--- a/devel/kompare/Makefile
++++ b/devel/kompare/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/devel/kompare/PLIST
++++ b/devel/kompare/PLIST
+@@ -7,6 +7,8 @@
+ qt6/plugins/kf6/parts/komparenavtreepart.so
+ qt6/plugins/kf6/parts/komparepart.so
+ share/applications/org.kde.kompare.desktop
++share/doc/HTML/ar/kompare/index.cache.bz2
++share/doc/HTML/ar/kompare/index.docbook
+ share/doc/HTML/ca/kompare/index.cache.bz2
+ share/doc/HTML/ca/kompare/index.docbook
+ share/doc/HTML/de/kompare/index.cache.bz2
+--- a/misc/kwordquiz/distinfo
++++ b/misc/kwordquiz/distinfo
+@@ -1,5 +1,6 @@
+ $NetBSD: distinfo,v 1.20 2026/09/06 11:03:01 markd Exp $
+ 
+-BLAKE2s (kwordquiz-26.08.3.tar.xz) = 00ed88b0b3610de3e599e05a7de6c654846a342286264f5a6816bab23b0b1888
+-SHA512 (kwordquiz-26.08.3.tar.xz) = 1c2e281b4a06289ad12e3c1d596c83e4f08b65ed70f1787e1e957b770d5a1376c52a0836cc4816a7411dbf4a970e0627a676e621444a36048cdaa2147a549f3c
+-Size (kwordquiz-26.08.3.tar.xz) = 3614968 bytes
++BLAKE2s (kwordquiz-26.12.0.tar.xz) = 25ebd36b18de682371a561d2293b43241a3384ed1e2ca427e6fde9272aa741f1
++SHA512 (kwordquiz-26.12.0.tar.xz) = cf861db3666592e3fb02c7f3f84547d3eaafbdd3378877db6f8d084258a55484a4f4fa2c0e3fa5acafa3934928a7ce8a174b14dbe13a8cc0c94c9e563bbbaf37
++Size (kwordquiz-26.12.0.tar.xz) = 3622332 bytes
++SHA1 (patch-src_kwqcardmodel.cpp) = e2ca9beaa8eca7659957b65d25bf7d5dba6ee37f
+--- a/misc/kwordquiz/Makefile
++++ b/misc/kwordquiz/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=5.19.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+@@ -19,6 +19,7 @@
+ .include "../../net/kf6-knewstuff/buildlink3.mk"
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
++BUILDLINK_API_DEPENDS.kirigami-addons+=	kirigami-addons>=1.15.0
+ .include "../../x11/kirigami-addons/buildlink3.mk"
+ .include "../../x11/qt6-qtbase/buildlink3.mk"
+ .include "../../mk/bsd.pkg.mk"
+--- a/misc/kwordquiz/PLIST
++++ b/misc/kwordquiz/PLIST
+@@ -2,6 +2,8 @@
+ bin/kwordquiz
+ share/applications/org.kde.kwordquiz.desktop
+ share/config.kcfg/kwordquiz.kcfg
++share/doc/HTML/ar/kwordquiz/index.cache.bz2
++share/doc/HTML/ar/kwordquiz/index.docbook
+ share/doc/HTML/ca/kwordquiz/index.cache.bz2
+ share/doc/HTML/ca/kwordquiz/index.docbook
+ share/doc/HTML/de/kwordquiz/index.cache.bz2
+--- /dev/null
++++ b/misc/kwordquiz/patches/patch-src_kwqcardmodel.cpp
+@@ -0,0 +1,38 @@
++$NetBSD$
++
++Keep the existing cards when the document has child lessons. The
++root entries precede the child entries. Inserting at the root and
++then writing to the last row can overwrite an existing translation.
++The expression constructor already stores both translations.
++Origin: EmberBSD (AI-assisted). Upstream status: not submitted.
++
++--- src/kwqcardmodel.cpp.orig
+++++ src/kwqcardmodel.cpp
++@@ -66,17 +66,19 @@
++ {
++     Q_ASSERT(m_document);
++ 
++-    beginInsertRows({}, rowCount(), rowCount());
++-    m_document->lesson()->appendEntry(new KEduVocExpression({question, answer}));
+++    // Child lessons follow their parent in the flat model. Append to
+++    // the lesson that owns the final row to keep all row indices stable.
+++    const int row = rowCount();
+++    auto *lesson = m_document->lesson();
+++    if (row > 0) {
+++        lesson = lesson->entry(row - 1, KEduVocLesson::Recursive)->lesson();
+++    }
+++
+++    beginInsertRows({}, row, row);
+++    lesson->appendEntry(new KEduVocExpression({question, answer}));
++     endInsertRows();
++ 
++     Q_EMIT multipleChoiceAvailableChanged();
++-
++-    auto expression = m_document->lesson()->entries(KEduVocLesson::Recursive).value(rowCount() - 1);
++-    expression->setTranslation(0, question);
++-    expression->setTranslation(1, answer);
++-
++-    Q_EMIT dataChanged(index(rowCount() - 1, 0), index(rowCount() - 1, 0));
++ }
++ 
++ void KWQCardModel::edit(const int row, const QString &question, const QString &answer)

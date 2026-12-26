@@ -8,7 +8,7 @@ _EMBERBSD_KAPPS_2612_RECIPES= archivers/ark devel/kcachegrind devel/kio-extras e
     games/blinken graphics/kcolorchooser math/kcalc time/ktimer \
     graphics/kruler misc/kteatime sysutils/filelight sysutils/ksystemlog \
     devel/kapptemplate devel/kde-dev-utils devel/lokalize misc/keditbookmarks misc/marble \
-    graphics/kolourpaint misc/kfind \
+    devel/kompare graphics/kolourpaint misc/kfind misc/kwordquiz \
     misc/klettres misc/ktouch multimedia/kmix sysutils/kdf \
     games/kanagram games/khangman games/kfourinline games/knetwalk games/kollision \
     games/kpat games/ksnakeduel
