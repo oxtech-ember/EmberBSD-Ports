@@ -6,4 +6,4 @@ Size (cpuinfo-0.0.20261204-0d9e8c783663a96e299a6d9ee5ae5bb5ed96e07a.tar.gz) = 35
 SHA1 (patch-CMakeLists.txt) = 1a1b5a668a893b11f0ab138fee3b3651788756b2
 SHA1 (patch-libcpuinfo.pc.in) = fc096bc6acd68c5fbe8b5ff028bab88af2e248f4
 SHA1 (patch-src_freebsd_topology.c) = d21ed5f4cecc7aa21249214bde6a42e5c687f4ac
-SHA1 (patch-src_init.c) = 220ba6622346a83b18be09c368ebad92d5904cad
+SHA1 (patch-src_init.c) = d7f304c64d95beba37d1f8efae3b2d2aaf561b0c

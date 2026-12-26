@@ -27,8 +27,8 @@ Use installed dependencies and native generators in the CPU build.
 +endif()  #CPUINFO is used by XNNPACK and RUY library
  find_package(ml_dtypes REQUIRED)
  find_package(ruy REQUIRED)
-+if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD" AND TARGET ruy_cpuinfo)
-+  # Ruy's CPU probe expects ARM ISA globals that cpuinfo does not provide on
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm|arm64)" AND TARGET ruy_cpuinfo)
++  # The upstream cpuinfo library cannot initialize the ARM topology on
 +  # NetBSD. Keep its portable fallback; TFLite builtin CPU kernels remain on.
 +  target_compile_options(ruy_cpuinfo PRIVATE -URUY_HAVE_CPUINFO)
 +endif()

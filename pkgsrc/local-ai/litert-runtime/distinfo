@@ -2,6 +2,6 @@ $NetBSD$
 
 SHA1 (patch-litert_CMakeLists.txt) = f76044082fb29710d2de11274bb5e081083bc2fa
 SHA1 (patch-litert_core_model_CMakeLists.txt) = 2d76af2c01253972aec067e976e697a7a9f38866
-SHA1 (patch-litert_runtime_CMakeLists.txt) = 9ed250c510744768d0ea0dd112338953d6dde20e
-SHA1 (patch-litert_shared_library.h) = d348e82f1fe8cc9dc4055afc0088202c457d60aa
-SHA1 (patch-tflite_CMakeLists.txt) = b0ca73bc787b5884335868aa3a89b4ec81bc1085
+SHA1 (patch-litert_runtime_CMakeLists.txt) = 50873b1e836f66db687438cdb33336514c3adaba
+SHA1 (patch-litert_shared_library.h) = fce8183db5ccb20a5dad31bc6772bc901db051b4
+SHA1 (patch-tflite_CMakeLists.txt) = 07f7ae06b4508a3e58bf9eb24b22fd6f06bfeb76

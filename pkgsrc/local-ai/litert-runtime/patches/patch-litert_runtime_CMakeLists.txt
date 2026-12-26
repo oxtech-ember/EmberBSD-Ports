@@ -2,8 +2,8 @@ $NetBSD$
 
 Keep the CPU runtime on TFLite builtin kernels when XNNPACK is disabled.
 
---- a/litert/runtime/CMakeLists.txt
-+++ b/litert/runtime/CMakeLists.txt
+--- litert/runtime/CMakeLists.txt.orig
++++ litert/runtime/CMakeLists.txt
 @@ -25,6 +25,5 @@
      accelerators/registration_helper.cc
      accelerators/webnn_registry.cc
