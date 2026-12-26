@@ -10,7 +10,7 @@ HOMEPAGE=	https://github.com/google-ai-edge/LiteRT/
 COMMENT=	LiteRT CPU inference runtime and public API
 LICENSE=	apache-2.0
 
-BUILD_DEPENDS+=	litert-source-${LITERT_VERSION}{,nb*}:../../devel/litert
+BUILD_DEPENDS+=	litert-source-${LITERT_VERSION}nb*:../../devel/litert
 
 WRKSRC=		${WRKDIR}/litert
 USE_LANGUAGES=	c c++

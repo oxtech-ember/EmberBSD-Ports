@@ -4,7 +4,7 @@ Include the NetBSD link map declarations for shared-library diagnostics.
 
 --- litert/cc/internal/litert_shared_library.h.orig
 +++ litert/cc/internal/litert_shared_library.h
-@@ -31,7 +31,7 @@
+@@ -32,7 +32,7 @@
  #if !LITERT_WINDOWS_OS
  #include <dlfcn.h>
  

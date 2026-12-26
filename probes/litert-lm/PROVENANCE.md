@@ -1,4 +1,26 @@
-# LiteRT-LM probe provenance
+# LiteRT-LM package provenance
+
+The package uses the upstream LiteRT-LM 0.21.0 release and the LiteRT 2.5.0 CPU runtime. Upstream source retains its Apache-2.0 notices. The package installs upstream `LICENSE` and the MIT license for the EmberBSD CLI consumer.
+
+| Input | Version | Source | Recorded digest |
+| --- | --- | --- | --- |
+| LiteRT-LM | 0.21.0 | `https://github.com/google-ai-edge/LiteRT-LM/archive/refs/tags/v0.21.0.tar.gz` | BLAKE2s `66018d98dc47b959b9cd2829aef9fd0eae4d3f6674538eaf51cc0b6928f94914`; SHA512 `000792c7340b5fb0a49e677d4eb520bef044e9b5dd5fe2ae88acdb0127f69f526c684c72480dc3fab01de7e1da6d46cab549faaff5b80964c9f198f2f9022d90` |
+| LiteRT runtime | 2.5.0nb1 | `local-ai/litert-runtime`, built from the matching LiteRT 2.5.0 source package | See `devel/litert/distinfo` and `local-ai/litert-runtime` build contract |
+| Engine fixture | 0.21.0 source archive | `runtime/testdata/test_lm.litertlm` | SHA256 `36c6cc10f140e5e3526c0838ebb5ce74142b3c0ce8d1356c7d6d0ff50de6a288` |
+
+The LiteRT runtime package provides `libLiteRt.so`, public C and C++ headers, the CMake runtime target, and build-only CPU archives under `lib/litert`. LiteRT-LM links its selected CPU Engine sources against those archives. The archive set includes the LiteRT CPU and TFLite internals needed by the Engine. The package does not build a second LiteRT runtime.
+
+## Build selection and local adaptations
+
+The package CMake configuration selects the upstream `engine_advanced_impl_cpu_only` source closure in `files/sources.cmake`. It enables SentencePiece and disables GPU and NPU. The runtime provider has XNNPACK disabled; `patch-lm-cpu-xnnpack-disabled` guards the upstream delegate references so the CPU Engine builds against that provider. `patch-lm-cpu-sampler-build` keeps unavailable GPU sampling out of the CPU-only build and preserves an explicit unsupported result. `patch-lm-minizip-ng-include` adapts the minizip-ng include path for the selected NetBSD dependency.
+
+`files/engine-cli.cc` is an EmberBSD-authored MIT-licensed C++20 consumer. It creates the CPU Engine, supports `infer`, `verify`, and `reject`, and reports errors from model load, prefill, and decode. The source profile also references this package-owned source file. `LICENSE.cli` records its license; the separate upstream `LICENSE` remains installed for LiteRT-LM.
+
+## Fixture limits
+
+The pinned fixture is supplied by upstream LiteRT-LM 0.21.0 and its bytes match the SHA256 above. Its training history is unspecified. A passing `verify` run confirms two independent greedy CPU sessions return matching text and token IDs. It does not certify answer quality, other models, or performance.
+
+## Source profile inputs
 
 Sources were checked on 2026-10-07. Upstream copyright and license notices
 remain in source archives and patch additions. Source recipes and tests were

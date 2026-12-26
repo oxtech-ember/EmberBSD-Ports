@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 set -eu
 if [ "$#" -ne 2 ]; then
-    echo "Usage: $0 /path/to/ember-litert-lm /path/to/LiteRT-LM-0.18.0" >&2
+    echo "Usage: $0 /path/to/ember-litert-lm /path/to/LiteRT-LM" >&2
     exit 2
 fi
 cli=$1

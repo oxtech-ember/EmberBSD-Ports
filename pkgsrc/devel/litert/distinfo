@@ -3,6 +3,7 @@ $NetBSD$
 BLAKE2s (LiteRT-2.5.0.tar.gz) = 268c4331d8be5d82b0a0c1256a99c5c24e78f92b0ef2dfda570d8bd6ea49913f
 SHA512 (LiteRT-2.5.0.tar.gz) = 702063c4088165fd4250694f879bdc8b3aef4a14f13bb73abfba249b2882f7091a211eea95c33e7a5abe2624c00b15d7e118e26fb61ed3e4f8c98a91248f42ab
 Size (LiteRT-2.5.0.tar.gz) = 212421907 bytes
+SHA1 (patch-litert_shared_library.h) = 9ce31f661dde8738be7c389b3b4391c6da03c8b2
 SHA1 (patch-tflite_arithmetic) = e6b1135cbc567eb314f221898d1def977aed9d12
 SHA1 (patch-tflite_cpuinfo_public_header) = 76d86cbb79bae0824f714b32f195de139013b41a
 SHA1 (patch-tflite_op_shim_compat) = 16d45740e51c365caf5f3370ea7cb4cb25685f5f

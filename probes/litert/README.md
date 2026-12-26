@@ -17,6 +17,8 @@ Build the [installed consumers](tests/installed/) with the same SDK toolchain
 as the application. Use [the ADD fixture](tests/runtime-README.md) to check
 the C and C++ interfaces on the target. Install language models separately.
 
+For local text generation on AArch64, use [the LiteRT-LM package](../litert-lm/).
+
 ## Source probe and board coverage
 
 LiteRT 2.2.0 runs `.tflite` models through its C API and C++ wrappers.

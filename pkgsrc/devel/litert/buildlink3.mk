@@ -6,7 +6,7 @@ BUILDLINK_TREE+=	litert
 LITERT_BUILDLINK3_MK:=
 
 .include "../../devel/litert/version.mk"
-BUILDLINK_API_DEPENDS.litert+=	litert-source>=${LITERT_VERSION}
+BUILDLINK_API_DEPENDS.litert+=	litert-source>=${LITERT_VERSION}nb1
 BUILDLINK_PKGSRCDIR.litert?=	../../devel/litert
 BUILDLINK_DEPMETHOD.litert?=	build
 # Select public and internal headers plus the operator sources used by the engine.
