@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libad9361-iio-0.3.tar.gz) = b28228c415f161ab95f641067076822b0b84573684a374acdc7b2b6cc12fc244
+SHA512 (libad9361-iio-0.3.tar.gz) = 904f81fead71a9c93ccdcdb8822247fc8c496920abb9b13ea4b2b0465d50f5c0115ffc8d226496e76f7bb23b466031556129b18a1f35c65c30dcb3b0c1aeeff9
+Size (libad9361-iio-0.3.tar.gz) = 188475 bytes

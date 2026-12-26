@@ -1,0 +1,15 @@
+$NetBSD$
+
+# Local EmberBSD patch prepared by Codex with AI assistance.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -56,7 +56,7 @@
+ ########################################################################
+ # Find libad9361
+ ########################################################################
+-find_package(LibAD9361)
++find_package(LibAD9361 REQUIRED)
+ 
+ if (LibAD9361_FOUND)
+     message(STATUS "LibAD9361_INCLUDE_DIRS: ${LibAD9361_INCLUDE_DIRS}")

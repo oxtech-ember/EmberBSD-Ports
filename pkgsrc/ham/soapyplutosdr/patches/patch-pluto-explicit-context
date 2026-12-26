@@ -1,0 +1,126 @@
+$NetBSD$
+
+# Local EmberBSD patch prepared by Codex with AI assistance. It updates the
+# project change authored by Denis Smolev in Ports commit 4adad6c81 for 0.2.4.
+
+--- PlutoSDR_Registration.cpp.orig
++++ PlutoSDR_Registration.cpp
+@@ -10,6 +10,26 @@
+ static std::vector<SoapySDR::Kwargs> find_PlutoSDR(const SoapySDR::Kwargs &args) {
+     
+     std::vector<SoapySDR::Kwargs> results;
++
++	// Honor a caller-selected endpoint without relying on discovery.
++	if (args.count("uri") || args.count("hostname")) {
++		const std::string uri = args.count("uri") ? args.at("uri") :
++			"ip:" + args.at("hostname");
++		iio_context *direct = iio_create_context_from_uri(uri.c_str());
++		if (direct != nullptr) {
++			if (iio_context_find_device(direct, "ad9361-phy") &&
++			    iio_context_find_device(direct, "cf-ad9361-lpc") &&
++			    iio_context_find_device(direct, "cf-ad9361-dds-core-lpc")) {
++				SoapySDR::Kwargs match;
++				match["device"] = "PlutoSDR";
++				match["uri"] = uri;
++				match["label"] = "PlutoSDR " + uri;
++				results.push_back(match);
++			}
++			iio_context_destroy(direct);
++		}
++		return results;
++	}
+ 
+ 	ssize_t ret = 0;
+ 	iio_scan_context *scan_ctx;
+--- PlutoSDR_Settings.cpp.orig
++++ PlutoSDR_Settings.cpp
+@@ -3,10 +3,8 @@
+ #include <ad9361.h>
+ #endif
+ 
+-static iio_context *ctx = nullptr; 
+-
+ SoapyPlutoSDR::SoapyPlutoSDR( const SoapySDR::Kwargs &args ):
+-	dev(nullptr), rx_dev(nullptr),tx_dev(nullptr), decimation(false), interpolation(false), rx_stream(nullptr)
++	ctx(nullptr), dev(nullptr), rx_dev(nullptr),tx_dev(nullptr), decimation(false), interpolation(false), rx_stream(nullptr)
+ {
+ 
+ 	gainMode = false;
+@@ -14,17 +12,12 @@
+ 	if (args.count("label") != 0)
+ 		SoapySDR_logf( SOAPY_SDR_INFO, "Opening %s...", args.at("label").c_str());
+ 
+-	if(ctx == nullptr)
+-	{
+-	  if(args.count("uri") != 0) {
+-
+-		  ctx = iio_create_context_from_uri(args.at("uri").c_str());
+-
+-	  }else if(args.count("hostname")!=0){
+-		  ctx = iio_create_network_context(args.at("hostname").c_str());
+-	  }else{
+-		  ctx = iio_create_default_context();
+-	  }
++	if (args.count("uri") != 0) {
++		ctx = iio_create_context_from_uri(args.at("uri").c_str());
++	} else if (args.count("hostname") != 0) {
++		ctx = iio_create_network_context(args.at("hostname").c_str());
++	} else {
++		ctx = iio_create_default_context();
+ 	}
+ 
+ 	if (ctx == nullptr) {
+@@ -37,6 +30,8 @@
+ 	tx_dev = iio_context_find_device(ctx, "cf-ad9361-dds-core-lpc");
+ 
+ 	if (dev == nullptr || rx_dev == nullptr || tx_dev == nullptr) {
++		iio_context_destroy(ctx);
++		ctx = nullptr;
+ 		SoapySDR_logf(SOAPY_SDR_ERROR, "no device found in this context.");
+ 		throw std::runtime_error("no device found in this context");
+ 	}
+--- PlutoSDR_Streaming.cpp.orig
++++ PlutoSDR_Streaming.cpp
+@@ -1,5 +1,6 @@
+ #include "SoapyPlutoSDR.hpp"
+ #include <memory>
++#include <cerrno>
+ #include <iostream>
+ #include <cstdint>
+ #include <cstring>
+@@ -380,7 +381,7 @@
+ 
+ }
+ 
+-size_t rx_streamer::recv(void * const *buffs,
++int rx_streamer::recv(void * const *buffs,
+ 		const size_t numElems,
+ 		int &flags,
+ 		long long &timeNs,
+@@ -400,7 +401,8 @@
+         // auto after = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count();
+ 
+ 		if (ret < 0)
+-			return SOAPY_SDR_TIMEOUT;
++			return ret == -ETIMEDOUT || ret == -EAGAIN ?
++				SOAPY_SDR_TIMEOUT : SOAPY_SDR_STREAM_ERROR;
+ 
+ 		items_in_buffer = (unsigned long)ret / iio_buffer_step(buf);
+ 
+--- SoapyPlutoSDR.hpp.orig
++++ SoapyPlutoSDR.hpp
+@@ -21,5 +21,5 @@
+ 		rx_streamer(const iio_device *dev, const plutosdrStreamFormat format, const std::vector<size_t> &channels, const SoapySDR::Kwargs &args);
+ 		~rx_streamer();
+-		size_t recv(void * const *buffs,
++		int recv(void * const *buffs,
+ 				const size_t numElems,
+ 				int &flags,
+@@ -316,6 +316,7 @@
+ 		double get_sensor_value(struct iio_channel *chn) const;
+ 		std::string id_to_unit(const std::string &id) const;
+ 
++		iio_context *ctx;
+ 		iio_device *dev;
+ 		iio_device *rx_dev;
+ 		iio_device *tx_dev;

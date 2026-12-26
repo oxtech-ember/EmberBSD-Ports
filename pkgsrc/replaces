@@ -124,6 +124,7 @@ graphics/opencolorio
 graphics/png
 graphics/shaderc
 graphics/vtk
+ham/soapy-sdr
 math/eigen3
 math/cgal
 math/py-numpy

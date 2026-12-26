@@ -1,0 +1,6 @@
+libad9361-iio provides functions to configure AD9361 and AD9364 transceivers
+through the Industrial I/O API. It supports baseband rate setup, FIR filter
+design, multi-chip synchronization, and RF clock-chain calculations.
+
+This package uses the ABI 0 compatibility interface from the shared libiio
+1.0.0 provider. It does not install a separate libiio runtime.

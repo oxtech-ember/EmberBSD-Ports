@@ -1,0 +1,6 @@
+@comment $NetBSD$
+include/ad9361.h
+lib/libad9361.so
+lib/libad9361.so.0
+lib/libad9361.so.0.2
+lib/pkgconfig/libad9361.pc

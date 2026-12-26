@@ -1,0 +1,7 @@
+$NetBSD: distinfo,v 1.6 2026/11/02 12:31:09 adam Exp $
+
+BLAKE2s (soapy-sdr-0.9.0.tar.gz) = a587b3539f9d05819342d1d6e5c2d0c1ef8e31b5d64471cc03a06022bfa36233
+SHA512 (soapy-sdr-0.9.0.tar.gz) = f9069e9a823c4892b7f20af30e102bcacadc2ca75978833b52bd5b26d636af8c1cbbf84ac95828683fc5d768b2f0619b1ced137f1f84fa384d1df9a5b06608b8
+Size (soapy-sdr-0.9.0.tar.gz) = 240603 bytes
+SHA1 (patch-CMakeLists.txt) = be9ac49ac869fc5cccec29f218a18159e837e267
+SHA1 (patch-include_SoapySDR_Types.hpp) = 9aee16f2a32c37ac063b632000dc5958e8d79e5f

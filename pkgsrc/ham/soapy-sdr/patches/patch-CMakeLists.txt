@@ -1,0 +1,25 @@
+$NetBSD: patch-CMakeLists.txt,v 1.3 2026/11/02 12:31:09 adam Exp $
+
+Disable Python support. Install public headers without patch backups.
+The header filter is from EmberBSD (AI-assisted).
+
+--- CMakeLists.txt.orig	2026-11-02 12:24:00.542281911 +0000
++++ CMakeLists.txt
+@@ -129,7 +129,8 @@
+ ########################################################################
+ # Install headers
+ ########################################################################
+-install(DIRECTORY include/SoapySDR DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++install(DIRECTORY include/SoapySDR DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
++    FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+ 
+ ########################################################################
+ # Build subdirs
+@@ -142,7 +143,6 @@ add_subdirectory(docs)
+ ########################################################################
+ # SWIG wrappers (optional)
+ ########################################################################
+-add_subdirectory(swig)
+ 
+ ########################################################################
+ # LuaJIT support (optional)

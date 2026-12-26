@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (SoapyPlutoSDR-0.2.4.tar.gz) = bf5db4623d99aacfcaac5900de8f8c248a60fdc83ac2b8da1064a014648f30ed
+SHA512 (SoapyPlutoSDR-0.2.4.tar.gz) = be46759d33603081105accbdc6ec50498b0958080abb87cb411c90b0e0caca60c4d61fa3c1bff854ccefba387c0dacede979282205e7aa71769f0f6a5cc3b788
+Size (SoapyPlutoSDR-0.2.4.tar.gz) = 27240 bytes
+SHA1 (patch-pluto-explicit-context) = a23d2b82b7f15f8bcd0c08b861247ad2157492eb
+SHA1 (patch-require-ad9361) = 731fdb8531e39314472ae49626f95d92369be958

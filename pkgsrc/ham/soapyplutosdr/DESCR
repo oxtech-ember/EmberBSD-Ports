@@ -1,0 +1,7 @@
+SoapyPlutoSDR is the SoapySDR driver module for Analog Devices Pluto SDR
+devices. It uses libiio for device I/O and libad9361-iio for AD9361 control.
+
+The package uses the current SoapySDR 0.9 API and the shared libiio 1.0.0
+provider's official ABI 0 compatibility interface. It supports explicit IIO
+URIs and normal device discovery. The package does not claim physical radio
+acceptance.
