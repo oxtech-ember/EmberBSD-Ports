@@ -29,5 +29,9 @@ DEPENDS+=	${PYPKGPREFIX}-wcwidth>=0.9.6:../../devel/py-wcwidth
 
 TOOL_DEPENDS+=	${PYPKGPREFIX}-poetry-core>=2:../../devel/py-poetry-core
 
+# Poetry includes backup files from the Python source directory.
+post-patch:
+	${RM} -f ${WRKSRC}/meshtastic/__main__.py.orig
+
 .include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.pkg.mk"
