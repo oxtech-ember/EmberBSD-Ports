@@ -8,7 +8,7 @@ FARMHASH_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.farmhash+=	farmhash-source>=0.0.20260605
 BUILDLINK_PKGSRCDIR.farmhash?=	../../devel/farmhash
 BUILDLINK_DEPMETHOD.farmhash?=	build
-BUILDLINK_FILES.farmhash+=	share/farmhash-source/*
+BUILDLINK_CONTENTS_FILTER.farmhash=	${GREP} '^share/farmhash-source/'
 .endif
 
 BUILDLINK_TREE+=	-farmhash

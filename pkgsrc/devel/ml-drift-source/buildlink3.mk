@@ -8,7 +8,7 @@ ML_DRIFT_SOURCE_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.ml-drift-source+=	ml-drift-source>=0.0.20261223
 BUILDLINK_PKGSRCDIR.ml-drift-source?=	../../devel/ml-drift-source
 BUILDLINK_DEPMETHOD.ml-drift-source?=	build
-BUILDLINK_FILES.ml-drift-source+=	share/ml-drift-source/*
+BUILDLINK_CONTENTS_FILTER.ml-drift-source=	${GREP} '^share/ml-drift-source/'
 .endif
 
 BUILDLINK_TREE+=	-ml-drift-source

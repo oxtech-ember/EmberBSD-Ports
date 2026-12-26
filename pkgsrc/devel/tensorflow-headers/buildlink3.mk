@@ -8,7 +8,7 @@ TENSORFLOW_HEADERS_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.tensorflow-headers+=	tensorflow-headers-source>=2.22.1
 BUILDLINK_PKGSRCDIR.tensorflow-headers?=	../../devel/tensorflow-headers
 BUILDLINK_DEPMETHOD.tensorflow-headers?=	build
-BUILDLINK_FILES.tensorflow-headers+=	share/tensorflow-headers/*
+BUILDLINK_CONTENTS_FILTER.tensorflow-headers=	${GREP} '^share/tensorflow-headers/'
 .endif
 
 BUILDLINK_TREE+=	-tensorflow-headers

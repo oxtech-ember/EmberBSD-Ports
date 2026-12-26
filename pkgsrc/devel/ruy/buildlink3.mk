@@ -8,7 +8,7 @@ RUY_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.ruy+=	ruy-source>=0.0.20261214
 BUILDLINK_PKGSRCDIR.ruy?=	../../devel/ruy
 BUILDLINK_DEPMETHOD.ruy?=	build
-BUILDLINK_FILES.ruy+=	share/ruy-source/*
+BUILDLINK_CONTENTS_FILTER.ruy=	${GREP} '^share/ruy-source/'
 .endif
 
 BUILDLINK_TREE+=	-ruy

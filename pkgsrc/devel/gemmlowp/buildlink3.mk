@@ -8,7 +8,7 @@ GEMMLOWP_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.gemmlowp+=	gemmlowp-source>=0.0.20231103
 BUILDLINK_PKGSRCDIR.gemmlowp?=	../../devel/gemmlowp
 BUILDLINK_DEPMETHOD.gemmlowp?=	build
-BUILDLINK_FILES.gemmlowp+=	share/gemmlowp-source/*
+BUILDLINK_CONTENTS_FILTER.gemmlowp=	${GREP} '^share/gemmlowp-source/'
 .endif
 
 BUILDLINK_TREE+=	-gemmlowp

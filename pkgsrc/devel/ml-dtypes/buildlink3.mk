@@ -8,7 +8,7 @@ ML_DTYPES_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.ml-dtypes+=	ml-dtypes-source>=0.7.0
 BUILDLINK_PKGSRCDIR.ml-dtypes?=	../../devel/ml-dtypes
 BUILDLINK_DEPMETHOD.ml-dtypes?=	build
-BUILDLINK_FILES.ml-dtypes+=	share/ml-dtypes-source/*
+BUILDLINK_CONTENTS_FILTER.ml-dtypes=	${GREP} '^share/ml-dtypes-source/'
 .endif
 
 BUILDLINK_TREE+=	-ml-dtypes
