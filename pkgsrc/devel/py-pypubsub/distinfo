@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (pypubsub-4.0.7.tar.gz) = cf4d1c634365c7942dcc91081d1f36de9333b30362b08617aff3a715f996cd02
+SHA512 (pypubsub-4.0.7.tar.gz) = 6c319b76398c941dd828d945bea26a4af3b17d53bcd665396f841fbc5ee0c52782618af1fe330e75cd062bb8fb27eff0ccf57276d68dd8a2c1941d7b13e4efe6
+Size (pypubsub-4.0.7.tar.gz) = 179165 bytes
+SHA1 (patch-pyproject.toml) = f2498fbdecbd00aa64a879e490394db157c12ab6

@@ -1,0 +1,12 @@
+@comment $NetBSD$
+${PYSITELIB}/print_color/__init__.py
+${PYSITELIB}/print_color/__init__.pyc
+${PYSITELIB}/print_color/__init__.pyo
+${PYSITELIB}/print_color/print_color.py
+${PYSITELIB}/print_color/print_color.pyc
+${PYSITELIB}/print_color/print_color.pyo
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD

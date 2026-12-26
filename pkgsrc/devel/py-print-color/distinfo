@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (print_color-0.4.8.tar.gz) = 542db7fac2351496a76229245f4e044a273ade32d19516a547cced5b5e683f13
+SHA512 (print_color-0.4.8.tar.gz) = 45c38386cd4eff316c8211eac7593097c8c76848f571ec20c3fde73b828c71f8771979c81d0f0420f2b81b1812f074f774747b74634a5153aaa1ff3acb4164b2
+Size (print_color-0.4.8.tar.gz) = 8009 bytes

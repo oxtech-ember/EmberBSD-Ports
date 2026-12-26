@@ -688,3 +688,5 @@ security/py-OpenSSL
 www/cpp-httplib
 lang/nodejs
 lang/wasi-libcxx
+devel/py-argcomplete
+devel/py-protobuf

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (dotmap-1.3.30.tar.gz) = e857ee04884b0c7b826db76e146416448885abe91f2b1db473eff258d441dcf1
+SHA512 (dotmap-1.3.30.tar.gz) = 8e6d3e4419c3dbd1c0a3209dfc7bcda859bf547ab3fe88471c04a7f4c34219c9ca13b848788e6a24c6d3ece539f9ba0a16600f7941abdbd99c4e6d0badf4af27
+Size (dotmap-1.3.30.tar.gz) = 12391 bytes

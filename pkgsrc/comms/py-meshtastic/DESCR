@@ -1,0 +1,4 @@
+Meshtastic Python provides a client library and command-line interface for
+Meshtastic devices. This package supports serial and TCP connections.
+Bluetooth support is omitted because EmberBSD does not provide the Bleak
+backend required by upstream.

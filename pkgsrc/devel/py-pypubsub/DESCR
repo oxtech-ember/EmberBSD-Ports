@@ -1,0 +1,2 @@
+PyPubSub provides a publish-subscribe API for decoupled Python components.
+Meshtastic uses it to deliver connection, packet, node and log events.

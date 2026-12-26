@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (meshtastic-2.7.11.tar.gz) = 68b2789f7e41105b467d6e2ef5f00ef57412f01b8db1dfd6c897b1c6ebae6950
+SHA512 (meshtastic-2.7.11.tar.gz) = 8847acff4f3820610cb01178a4e9085fc1694a76cab4f1327f84b069d6d2bf4495189a3eb96202b4fb0efd115af3f84e943f7377b019df4e10e449c74e1d042f
+Size (meshtastic-2.7.11.tar.gz) = 376814 bytes
+SHA1 (patch-meshtastic-main.py) = 979dce5c5c9a2a34fb6a6e251a32e4cfd54decf0
+SHA1 (patch-pyproject.toml) = f1f0b0828a77d0423f7b96ddb5db00a401640b7c

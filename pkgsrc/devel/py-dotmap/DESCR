@@ -1,0 +1,2 @@
+DotMap provides a Python dictionary with attribute-style access.
+Meshtastic uses it in the CLI test command.

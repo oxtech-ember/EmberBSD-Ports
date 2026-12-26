@@ -1,0 +1,14 @@
+@comment $NetBSD$
+${PYSITELIB}/pyqrcode/__init__.py
+${PYSITELIB}/pyqrcode/__init__.pyc
+${PYSITELIB}/pyqrcode/__init__.pyo
+${PYSITELIB}/pyqrcode/builder.py
+${PYSITELIB}/pyqrcode/builder.pyc
+${PYSITELIB}/pyqrcode/builder.pyo
+${PYSITELIB}/pyqrcode/tables.py
+${PYSITELIB}/pyqrcode/tables.pyc
+${PYSITELIB}/pyqrcode/tables.pyo
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD

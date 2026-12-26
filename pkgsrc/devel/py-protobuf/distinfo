@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (protobuf-7.37.1.tar.gz) = 6cbb9c3fc6538e006132ffd2222229e28ca4b46f6259f4310df740d43d2b7b8d
+SHA512 (protobuf-7.37.1.tar.gz) = 755764a803a5a0f573d1d93d1ed19b74158bcfee997c3312a7308b9008258f3d74f65ee2389ba53eaba17f55b2d8185feff9a6b05dafac3d593ac33c111d4bb1
+Size (protobuf-7.37.1.tar.gz) = 542364 bytes
+SHA1 (patch-setup.py) = d536dc7b4ab6f58e1763832d2d69d79c361f94c3

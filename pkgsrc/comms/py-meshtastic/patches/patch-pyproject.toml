@@ -1,0 +1,42 @@
+$NetBSD$
+
+Use Python 3.15, current shared tabulate and wcwidth. Omit BLE, tunnel,
+and analysis entry points; this package is the serial and TCP CLI.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -7,14 +7,13 @@
+ readme = "README.md"
+ 
+ [tool.poetry.dependencies]
+-python = "^3.9,<3.15"                                               # 3.9 is needed for pandas
++python = ">=3.9,<3.16"                                               # 3.9 is needed for pandas
+ pyserial = "^3.5"
+ protobuf = ">=4.21.12"
+-tabulate = "^0.9.0"
++tabulate = ">=0.10.0,<0.11.0"
+ requests = "^2.31.0"
+ pyyaml = "^6.0.1"
+ pypubsub = "^4.0.3"
+-bleak = ">=0.22.3"
+ packaging = ">=24.0"
+ argcomplete = { version = "^3.5.2", optional = true }
+ pyqrcode = { version = "^1.2.1", optional = true }
+@@ -25,7 +24,7 @@
+ dash-bootstrap-components = { version = "^1.6.0", optional = true }
+ pandas = { version = "^2.2.2", optional = true }
+ pandas-stubs = { version = "^2.2.2.240603", optional = true }
+-wcwidth = {version = "^0.2.13", optional = true}
++wcwidth = {version = ">=0.9.6", optional = true}
+ 
+ [tool.poetry.group.dev.dependencies]
+ hypothesis = "^6.103.2"
+@@ -72,8 +71,6 @@
+ 
+ [tool.poetry.scripts]
+ meshtastic = "meshtastic.__main__:main"
+-mesh-tunnel = "meshtastic.__main__:tunnelMain [tunnel]"
+-mesh-analysis = "meshtastic.analysis.__main__:main [analysis]"
+ 
+ # "Poe the poet" (optional) provides an easy way of running non python tools inside the poetry virtualenv
+ # if you would like to use it run "pipx install poe"

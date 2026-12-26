@@ -1,0 +1,2 @@
+PyQRCode creates QR codes and provides terminal text rendering.
+Meshtastic uses it to display device channel URLs as terminal QR codes.

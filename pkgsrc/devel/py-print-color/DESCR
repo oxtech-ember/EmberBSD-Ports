@@ -1,0 +1,2 @@
+print-color adds simple ANSI colors and text styles to terminal output.
+Meshtastic uses it for colored command-line messages.

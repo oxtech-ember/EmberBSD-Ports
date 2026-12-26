@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (argcomplete-3.9.3.tar.gz) = 5a00c48d95bd583fd6304e3d4e23eb124c747147ce391fcc0164ff8008e4328d
+SHA512 (argcomplete-3.9.3.tar.gz) = 042f8c67f076afebd471d3670437c20f04fa591dfb6e8a533a7a303376808962432ffe150cd99c0b960baebf02bc86906e93dfd8b8f2e859765b517a9af441ac
+Size (argcomplete-3.9.3.tar.gz) = 85500 bytes
