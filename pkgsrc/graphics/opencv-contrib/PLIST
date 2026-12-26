@@ -31,6 +31,7 @@ ${PYSITELIB}/cv2/py.typed
 ${PYSITELIB}/cv2/python-${PYVERSSUFFIX}/cv2.so
 ${PYSITELIB}/cv2/samples/__init__.pyi
 ${PYSITELIB}/cv2/segmentation/__init__.pyi
+${PYSITELIB}/cv2/slam/__init__.pyi
 ${PYSITELIB}/cv2/typing/__init__.py
 ${PYSITELIB}/cv2/utils/__init__.py
 ${PYSITELIB}/cv2/utils/__init__.pyi
@@ -38,6 +39,7 @@ ${PYSITELIB}/cv2/utils/fs/__init__.pyi
 ${PYSITELIB}/cv2/utils/logging/__init__.pyi
 ${PYSITELIB}/cv2/utils/nested/__init__.pyi
 ${PYSITELIB}/cv2/videoio_registry/__init__.pyi
+${PYSITELIB}/cv2/viz3d/__init__.pyi
 bin/opencv_annotation
 bin/opencv_visualisation
 bin/opencv_waldboost_detector

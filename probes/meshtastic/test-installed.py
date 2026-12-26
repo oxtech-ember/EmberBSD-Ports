@@ -79,6 +79,7 @@ iface.nodesByNum = {
         "lastHeard": 0,
     }
 }
+iface.nodes = {"!0000002a": iface.nodesByNum[42]}
 iface.localNode = SimpleNamespace(nodeNum=1)
 table_output = StringIO()
 with redirect_stdout(table_output):
