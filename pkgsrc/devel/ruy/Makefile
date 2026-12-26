@@ -1,9 +1,9 @@
 # Origin: EmberBSD contributors (AI-assisted); upstream shared source owner.
-DISTNAME= ruy-2264753777198e4393fb83c44c693462d57a2be1
-PKGNAME= ruy-source-0.0.20260722
+RUY_REV= f63268d9c3acd2c44d938cb92e73d0295ab44f8c
+DISTNAME= ruy-${RUY_REV}
+PKGNAME= ruy-source-0.0.20261214
 CATEGORIES= devel
-MASTER_SITES= -https://github.com/google/ruy/archive/2264753777198e4393fb83c44c693462d57a2be1.tar.gz
-WRKSRC= ${WRKDIR}/ruy-2264753777198e4393fb83c44c693462d57a2be1
+MASTER_SITES= -https://github.com/google/ruy/archive/${RUY_REV}.tar.gz
 HOMEPAGE= https://github.com/google/ruy
 COMMENT= Shared ruy upstream source for SDK consumers
 LICENSE= apache-2.0

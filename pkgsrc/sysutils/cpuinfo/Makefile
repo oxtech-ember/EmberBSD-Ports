@@ -1,9 +1,9 @@
 # $NetBSD: Makefile,v 1.4 2025/08/08 10:12:55 wiz Exp $
 
-DISTNAME=	cpuinfo-0.0.20261104
+DISTNAME=	cpuinfo-0.0.20261204
 CATEGORIES=	sysutils
 MASTER_SITES=	${MASTER_SITE_GITHUB:=pytorch/}
-GITHUB_TAG=	731932997e55e84900e6f95aefb6edd167b0edcc
+GITHUB_TAG=	0d9e8c783663a96e299a6d9ee5ae5bb5ed96e07a
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://github.com/pytorch/cpuinfo/
 COMMENT=	CPU information library
@@ -34,8 +34,5 @@ CMAKE_CONFIGURE_ARGS+=	-DCPUINFO_BUILD_BENCHMARKS=OFF
 CMAKE_CONFIGURE_ARGS+=	-DCPUINFO_PACKAGE_VERSION=${PKGVERSION_NOREV:Q}
 
 .include "../../devel/cmake/build.mk"
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "x86_64"
-PKGREVISION=	1	# Record the base libc SONAME.
-.endif
 
 .include "../../mk/bsd.pkg.mk"
