@@ -1,0 +1,11 @@
+@comment $NetBSD$
+include/libsais.h
+include/libsais16.h
+include/libsais16x64.h
+include/libsais64.h
+lib/cmake/libsais/libsaisConfig-release.cmake
+lib/cmake/libsais/libsaisConfig.cmake
+lib/cmake/libsais/libsaisConfigVersion.cmake
+lib/libsais.so
+lib/libsais.so.2
+lib/libsais.so.${PKGVERSION}

@@ -1,0 +1,2 @@
+Darts-clone provides a C++ double-array trie. The header is in its own
+directory so it can coexist with the original Darts package.

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (darts-clone-0.32h.tar.gz) = a2fdb29d40527bf0b172c26eecc3e64074864d49efe6e5f220885b4b38da19bd
+SHA512 (darts-clone-0.32h.tar.gz) = 5cbbf8c5fa3cc2ec15e72b57d63e0cf324a18a54f17fe80556aa3521568b2deabdab649ebfae4a2e97ff1c2c512be981ed7fb190ca4583e4424db0c6e452b17f
+Size (darts-clone-0.32h.tar.gz) = 38647 bytes
+SHA1 (patch-include_darts.h) = 7b1feae62524f897e6729ee5f9c679c7e1542c22

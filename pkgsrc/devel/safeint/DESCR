@@ -1,0 +1,2 @@
+SafeInt is a header-only C++ library for checked integer arithmetic and
+conversions. LiteRT and ONNX Runtime can consume the same installed headers.

@@ -1,0 +1,2 @@
+libsais builds suffix arrays, longest common prefix arrays and the
+Burrows-Wheeler transform. It provides a C interface.

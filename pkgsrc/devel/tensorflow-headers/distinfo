@@ -1,0 +1,32 @@
+$NetBSD$
+
+BLAKE2s (tf-2.22.1-eigen_convolution_helpers.h) = 3dbc06bbb4321dacea5558754d2918ec6ead119434e5d65721b8989d1596a1db
+SHA512 (tf-2.22.1-eigen_convolution_helpers.h) = 9411807ae799825ed40254143deb1d516cc4dd476740aeda27428573a8490fb91dc1f60a6095c223b5f3ed8dc96159b3d79548a5e8ebce0c788ead60c88702fd
+Size (tf-2.22.1-eigen_convolution_helpers.h) = 3956 bytes
+BLAKE2s (tf-2.22.1-eigen_spatial_convolutions-inl.h) = ae041ddb7f7ec64b74843dcf908da06cce148ea1d2aa5a8c143b091696bde5be
+SHA512 (tf-2.22.1-eigen_spatial_convolutions-inl.h) = ee7ad4f4a9a61d0705c31b7064ac1b491f505ad2b200d7181d793103f088149f4f6df6b4347d46663d83bd8628ad31b76fbd33ed35b1d1202ca0651906e1658e
+Size (tf-2.22.1-eigen_spatial_convolutions-inl.h) = 76126 bytes
+BLAKE2s (tf-2.22.1-philox_random.h) = 779e1c0a6e8e918d40e6c1c510c39063a88b21892352db8b5c9610e05d38c01d
+SHA512 (tf-2.22.1-philox_random.h) = 658e1db8634added2a40db4ebe1530c34a0c3488b52897fdb689601a9f5121b1890159b92aa64f0e164599be60b7ea165d4b8411d875cb2f9f3d93f4ed99106e
+Size (tf-2.22.1-philox_random.h) = 7911 bytes
+BLAKE2s (tf-2.22.1-random_distributions_utils.h) = e9ecebdef37b65c12be3c6626b57dfcfd097679eb4132d84c106de2b80d7c0a8
+SHA512 (tf-2.22.1-random_distributions_utils.h) = f86cbc42f169eba8ef6c0a002826d0027b089b49c7ecb50d8693fc596c7288185dbe28137b1c4f4ad6201bb9e05fda89a0f5c0b2e1758c853bd2e61c561c1bb0
+Size (tf-2.22.1-random_distributions_utils.h) = 3427 bytes
+BLAKE2s (tf-2.22.1-stat_summarizer_options.h) = dd484bd9ef6ed54d29ab69b57e83cdfa38094e20a8171d1f8cb0848f75fbf2df
+SHA512 (tf-2.22.1-stat_summarizer_options.h) = 94b51d80d97318119553ccc6d12356d7c6b767e426b98286220c51f859afdfff7a269cd1e63c07eb8ebadd9101c91a87707f8e5ac647fa185b8bfb11b94da948
+Size (tf-2.22.1-stat_summarizer_options.h) = 978 bytes
+BLAKE2s (tf-2.22.1-stats_calculator.h) = 9e2ecc475afac55761412c01be29c6e009add2236da32f9512c0346d3831d12f
+SHA512 (tf-2.22.1-stats_calculator.h) = 9911a5b8b74e37a9cb8ee90222e330b68535328e417cf82973415efc95f2b43abe46bf1eb65b9c49c89cd17b78df12a2af2d705fc449c41b57746052f4dd2d8d
+Size (tf-2.22.1-stats_calculator.h) = 1201 bytes
+BLAKE2s (tf-2.22.1-xla-stat_summarizer_options.h) = 25202c9f157b29ee31c3587644c13592eb88f13330598157d1cfe21da64fb790
+SHA512 (tf-2.22.1-xla-stat_summarizer_options.h) = 0a3f0dfc870d65a5829b4b256ba268b415d1adc213f4d1dfd3c1842cabc1d66e7bfa5486d4f82bd983fbe06089ad9a1af9f2286ade71ddab6dbb8c02bd66a314
+Size (tf-2.22.1-xla-stat_summarizer_options.h) = 1403 bytes
+BLAKE2s (tf-2.22.1-stats_calculator.cc) = c6006701a11bfc2a3a206b90dcec7d1333cbfc1cf889f019f0fdf06b59b6a708
+SHA512 (tf-2.22.1-stats_calculator.cc) = edfb354f0452a51cc174426413da774b210a15a3d883afb1370e2377e00f79bf5e540dc5b3aaa655d8c8d07913941072551fdaad3cc2ecb0e888be0adacc0528
+Size (tf-2.22.1-stats_calculator.cc) = 11440 bytes
+BLAKE2s (tf-2.22.1-xla-stats_calculator.h) = 3eca2986d387f925934075142346ea1b1b88c3935e0ef783768959d33b22ac85
+SHA512 (tf-2.22.1-xla-stats_calculator.h) = 3e4bcfaba54a529226abd2d5703a57c376eec2d17e0be015f5021368962f8b885ec80486ffe74ffa8457ebd0822277b4ce9fc5ad2f2b69a225280f9384c275bb
+Size (tf-2.22.1-xla-stats_calculator.h) = 7402 bytes
+BLAKE2s (tf-2.22.1-LICENSE) = 41789dc7b76e8a197a290a9146d34311a24f45c205c725f34a681c60b0079d74
+SHA512 (tf-2.22.1-LICENSE) = 0c0add88a958824b12e011d51c1b01ac53f27a9ee910c35a556bb5bc2ae38488a6019d61ea4cd502dc33346cb4ab6656f0a9eec0c1c9bee5217105e7b69688aa
+Size (tf-2.22.1-LICENSE) = 13575 bytes

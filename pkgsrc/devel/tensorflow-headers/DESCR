@@ -1,0 +1,4 @@
+This package provides the TensorFlow and XLA files that TFLite uses.
+It links the two FFT declarations from the shared devel/fft2d package.
+Set TENSORFLOW_HEADERS_INCLUDE_DIR to the share/tensorflow-headers
+directory of the target prefix.

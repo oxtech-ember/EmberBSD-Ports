@@ -1,0 +1,2 @@
+@comment $NetBSD$
+include/darts-clone/darts.h

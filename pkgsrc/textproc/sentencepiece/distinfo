@@ -1,0 +1,8 @@
+BLAKE2s (sentencepiece-0.2.3.tar.gz) = 4f7d138a33828a72f3c99d4d67bc6fa09417ca184d6c9890de5ec5545620a6a5
+SHA512 (sentencepiece-0.2.3.tar.gz) = 4eaa5ac7329be8e69456138ebaaf6b4ed556089675653db056a362b97a37b2267cc4bc533f8a8f64b86d25f1640e615a9db2ed724b334a851bec94944d0bf9c3
+Size (sentencepiece-0.2.3.tar.gz) = 15798550 bytes
+SHA1 (patch-CMakeLists.txt) = 692635144095f2770c481f6e2b18c9b600cfe05c
+SHA1 (patch-cmake_sentencepieceConfig.cmake.in) = 774e3d56733745e143d6fcb6e864a23c62ff4783
+SHA1 (patch-python_pyproject.toml) = adf661f1a488aabd4bf74a17e22217d29e040fec
+SHA1 (patch-python_setup.py) = fb70549b483e66943a975959324c42ae5a6a444d
+SHA1 (patch-src_CMakeLists.txt) = f0c6397e8606e406fba06ed6d3738890472fa203

@@ -1,0 +1,13 @@
+@comment $NetBSD$
+share/licenses/tensorflow-headers/LICENSE
+share/tensorflow-headers/third_party/fft2d/fft.h
+share/tensorflow-headers/third_party/fft2d/fft2d.h
+share/tensorflow-headers/tensorflow/core/util/stat_summarizer_options.h
+share/tensorflow-headers/tensorflow/core/util/stats_calculator.h
+share/tensorflow-headers/xla/tsl/framework/convolution/eigen_convolution_helpers.h
+share/tensorflow-headers/xla/tsl/framework/convolution/eigen_spatial_convolutions-inl.h
+share/tensorflow-headers/xla/tsl/lib/random/philox_random.h
+share/tensorflow-headers/xla/tsl/lib/random/random_distributions_utils.h
+share/tensorflow-headers/xla/tsl/util/stat_summarizer_options.h
+share/tensorflow-headers/xla/tsl/util/stats_calculator.cc
+share/tensorflow-headers/xla/tsl/util/stats_calculator.h

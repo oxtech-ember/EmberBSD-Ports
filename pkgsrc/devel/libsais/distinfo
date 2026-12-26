@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libsais-2.12.3.tar.gz) = 6f1079c54fb9137d8718ef0ea84a0d36ea777ee919c8dddb4b53b98ba3b0715a
+SHA512 (libsais-2.12.3.tar.gz) = da0e9e51904a66c73ae4c362610cd9c55aa6f4db66189492e85205074d2413fd6066c7520cf4d78b4ade5ef0f0f12d8e44007bec9e377c94e9fd15d7f74bb91a
+Size (libsais-2.12.3.tar.gz) = 232228 bytes

@@ -1,0 +1,13 @@
+$NetBSD$
+
+Resolve the libraries used by the exported static targets.
+
+--- cmake/sentencepieceConfig.cmake.in.orig
++++ cmake/sentencepieceConfig.cmake.in
+@@ -12,4 +12,6 @@
+ 
+ find_dependency(Threads)
++find_dependency(flatbuffers CONFIG)
++find_dependency(libsais CONFIG)
+ 
+ if ("@SPM_PROTOBUF_PROVIDER@" STREQUAL "package")

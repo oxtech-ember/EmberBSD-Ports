@@ -1,0 +1,5 @@
+@comment $NetBSD$
+include/SafeInt.hpp
+include/safe_math.h
+include/safe_math_impl.h
+share/licenses/safeint/LICENSE

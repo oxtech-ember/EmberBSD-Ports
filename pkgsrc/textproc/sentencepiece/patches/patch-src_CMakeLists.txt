@@ -1,0 +1,68 @@
+$NetBSD$
+
+Generate C++ with host protoc. Link the shared Ports providers.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -91,12 +91,13 @@
+   )
+ elseif (SPM_PROTOBUF_PROVIDER STREQUAL "package")
+-  protobuf_generate_cpp(SPM_PROTO_SRCS SPM_PROTO_HDRS sentencepiece.proto)
+-  protobuf_generate_cpp(SPM_MODEL_PROTO_SRCS SPM_MODEL_PROTO_HDRS sentencepiece_model.proto)
+-endif()
+-
+-# FlatBuffers dependency and schema generation for SentencePiece Lite converter
+-if (TARGET flatbuffers)
+-  list(APPEND SPM_LIBS $<BUILD_INTERFACE:flatbuffers>)
+-endif()
++  protobuf_generate(LANGUAGE cpp OUT_VAR SPM_PROTO_SRCS APPEND_PATH
++    PROTOC_EXE "${Protobuf_PROTOC_EXECUTABLE}" PROTOS sentencepiece.proto)
++  protobuf_generate(LANGUAGE cpp OUT_VAR SPM_MODEL_PROTO_SRCS APPEND_PATH
++    PROTOC_EXE "${Protobuf_PROTOC_EXECUTABLE}" PROTOS sentencepiece_model.proto)
++  set(SPM_PROTO_HDRS "${CMAKE_CURRENT_BINARY_DIR}/sentencepiece.pb.h")
++  set(SPM_MODEL_PROTO_HDRS "${CMAKE_CURRENT_BINARY_DIR}/sentencepiece_model.pb.h")
++endif()
++
++list(APPEND SPM_LIBS flatbuffers::flatbuffers)
+ 
+ add_compile_definitions(SENTENCEPIECE_LITE_USE_ABSL)
+@@ -128,11 +129,4 @@
+ include_directories(${CMAKE_CURRENT_BINARY_DIR})
+ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../lite)
+-# darts.h is included unqualified so that the Bazel build can serve it from the
+-# darts-clone module; the CMake build keeps compiling the vendored copy.
+-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../third_party/darts_clone)
+-# libsais.h is included unqualified so that the Bazel build can serve it from
+-# the libsais module; the CMake build keeps compiling the vendored copy.
+-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../third_party/libsais)
+-
+ # ==============================================================================
+ # 3. Source File Definitions
+@@ -197,6 +191,5 @@
+   char_model_trainer.cc
+   bpe_model_trainer.cc
+-  sentencepiece_trainer.cc
+-  ../third_party/libsais/libsais.c)
++  sentencepiece_trainer.cc)
+ 
+ set(SPM_TEST_SRCS
+@@ -241,5 +234,5 @@
+ 
+ target_link_libraries(sentencepiece-static PRIVATE ${SPM_LIBS})
+-target_link_libraries(sentencepiece_train-static PRIVATE sentencepiece-static ${SPM_LIBS})
++target_link_libraries(sentencepiece_train-static PRIVATE sentencepiece-static ${SPM_LIBS} libsais)
+ add_dependencies(sentencepiece_train-static sentencepiece-static)
+ 
+@@ -249,5 +242,4 @@
+   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+   $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+-  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/third_party/darts_clone>
+   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+ )
+@@ -265,5 +257,5 @@
+   target_compile_features(sentencepiece_train PUBLIC ${SPM_CXX_STANDARD_FEATURE})
+   target_link_libraries(sentencepiece PRIVATE ${SPM_LIBS})
+-  target_link_libraries(sentencepiece_train PRIVATE ${SPM_LIBS} sentencepiece)
++  target_link_libraries(sentencepiece_train PRIVATE ${SPM_LIBS} sentencepiece libsais)
+   add_dependencies(sentencepiece_train sentencepiece)
+   target_include_directories(sentencepiece PUBLIC ${SPM_TARGET_INCLUDE_DIRS})
