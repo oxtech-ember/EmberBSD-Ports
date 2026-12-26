@@ -1,10 +1,8 @@
 # LiteRT CPU acceptance consumers
 
-These project-owned MIT-licensed tests consume the public LiteRT 2.2.0 C API
-and C++20 wrappers through shared `libLiteRt`. No inference implementation is
-copied into the tests. The C++ consumer selects `LITERT_NO_ABSL` and needs the
-local `litert-no-absl-options.patch`; its compilation is the regression for the
-public runtime-options header's unconditional Abseil dependency.
+Build the [standalone consumers](installed/) against the installed
+`EmberLiteRt::Runtime` target. The C and C++ programs use the public API.
+The CMake target selects `LITERT_NO_ABSL` and supplies the link dependencies.
 
 `runtime-add.json` describes one `ADD` operator: `z = x + y`, with two dense
 `float32[1,4]` inputs and one output. Its `serving_default` signature names the

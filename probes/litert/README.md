@@ -1,4 +1,23 @@
-# LiteRT CPU source profile
+# LiteRT on the CPU
+
+Install [local-ai/litert-runtime](../../pkgsrc/local-ai/litert-runtime/)
+for the C API and C++ wrappers. This package uses the built-in CPU kernels.
+It needs no GPU, NPU, model download or background service.
+
+```cmake
+find_package(EmberLiteRt CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE EmberLiteRt::Runtime)
+```
+
+The imported target supplies the include path, shared library and API helpers.
+C++ clients use C++20 and the upstream `LITERT_NO_ABSL` header mode.
+The runtime uses the shared Abseil package.
+
+Build the [installed consumers](tests/installed/) with the same SDK toolchain
+as the application. Use [the ADD fixture](tests/runtime-README.md) to check
+the C and C++ interfaces on the target. Install language models separately.
+
+## Source probe and board coverage
 
 LiteRT 2.2.0 runs `.tflite` models through its C API and C++ wrappers.
 This profile cross-builds a shared CPU runtime and the companion
@@ -9,7 +28,7 @@ The source profile passes installed C/C++ and Engine contracts on a physical
 NetBSD 11/AArch64 A733 board. See [validation and model identity](VALIDATION.md).
 TinyLlama-1.1B generates matching text and token IDs in two independent CPU
 sessions after explicit metadata preparation, using a disk-backed weight cache.
-It is not a pkgsrc package or a binary release.
+These board results apply only to this source probe.
 GPU, NPU, experimental tensor DSL, Java and Python bindings are excluded.
 The LM engine supports SentencePiece models; Rust Conversation APIs and
 Hugging Face tokenizers are not built by this profile.
@@ -95,20 +114,6 @@ hashes. See [the conversion boundary](model-metadata/README.md).
 The packed-weight cache is explicitly selected and can occupy gigabytes;
 the caller owns its cleanup. Without it, this TinyLlama conversion exceeded
 the tested board's 4 GiB RAM during initialization.
-
-## API integration
-
-The staged CMake package provides `EmberLiteRt::Runtime`:
-
-```cmake
-find_package(EmberLiteRt CONFIG REQUIRED)
-target_link_libraries(my_device PRIVATE EmberLiteRt::Runtime)
-```
-
-C++ consumers use upstream's `LITERT_NO_ABSL` header mode, avoiding a second
-installed Abseil SDK. The shared runtime contains the same pinned Abseil
-implementation used throughout this build. Model conversion runs separately
-on the development host; TensorFlow's Python package is not installed here.
 
 ## Boundaries
 

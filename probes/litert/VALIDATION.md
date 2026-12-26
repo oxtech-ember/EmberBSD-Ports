@@ -108,4 +108,4 @@ Build paths and tools can change output hashes; these identify this run.
 The source profile provides CPU C/C++ execution and the SentencePiece Engine
 path. GPU/NPU, Conversation/Jinja, Hugging Face tokenizers, multimodal input,
 RISC-V, other boards and sustained operation are unverified.
-It is not yet a pkgsrc package or a published binary release.
+For the package interface, see [LiteRT on the CPU](README.md).

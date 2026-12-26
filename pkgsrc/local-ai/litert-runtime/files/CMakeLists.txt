@@ -3,6 +3,10 @@
 cmake_minimum_required(VERSION 3.25)
 project(LiteRtCPU LANGUAGES C CXX)
 add_subdirectory(litert)
+if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
+  # Drop unused libraries from upstream's aggregate dependency list.
+  target_link_options(litert_runtime_c_api_shared_lib PRIVATE "LINKER:--as-needed")
+endif()
 add_custom_target(litert_cpu_package
     DEPENDS litert_runtime_c_api_shared_lib litert_c_api_dynamic_runtime_helpers)
 install(TARGETS litert_c_api_dynamic_runtime_helpers ARCHIVE DESTINATION lib COMPONENT LiteRtCPU)

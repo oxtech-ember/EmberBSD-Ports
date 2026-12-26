@@ -62,7 +62,10 @@ BUILDLINK_DEPMETHOD.flatbuffers?=	build
 BUILDLINK_DEPMETHOD.fp16?=	build
 BUILDLINK_DEPMETHOD.safeint?=	build
 BUILDLINK_DEPMETHOD.eigen3?=	build
+.if ${OPSYS} == "NetBSD" && (!empty(MACHINE_ARCH:Maarch64*) || !empty(MACHINE_ARCH:M*arm*))
+# The portable Ruy backend does not call the topology library.
 BUILDLINK_DEPMETHOD.cpuinfo?=	build
+.endif
 .include "../../devel/abseil/buildlink3.mk"
 .include "../../devel/flatbuffers/buildlink3.mk"
 .include "../../devel/flatbuffers/host-flatc.mk"
