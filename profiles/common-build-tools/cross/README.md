@@ -58,6 +58,21 @@ as its list to install from a saved schedule without repeating dependency querie
 Use `build` with that same schedule to produce archives. It installs only the
 prerequisites needed by other nodes and preserves existing leaf installations.
 
+Use the same state to select exact names, including package revisions.
+The command prints one `PKGPATH PKGNAME` row per request, in request order.
+Add `@native` to a host node. Missing or duplicate rows stop the command.
+
+```sh
+python3 scripts/graph-packages.py /absolute/state devel/pkgconf > /absolute/selection
+read -r node name < /absolute/selection
+```
+
+Before a recipe update, save its base revision. After the update, check the changed
+recipes and the consumers in your graph with
+`python3 scripts/check-recipe-consumers.py --base "$base" --state /absolute/state`.
+CI checks source lists, release metadata and package commands without a local graph.
+Keep hardware acceptance records tied to the exact packages tested.
+
 For a full shell portability audit, set `CHECK_PORTABILITY=yes` in the
 selected make configuration before the configure step. To audit an existing
 patched work tree, run `bmake CHECK_PORTABILITY=yes _check-portability`
