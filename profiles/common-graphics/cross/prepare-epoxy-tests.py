@@ -6,14 +6,23 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import tarfile
 
 
-# Exact currently accepted package; changing it requires matching Mesa acceptance.
-MESA_PACKAGE = "MesaLib-26.2.6nb11"
+def verify_dependency(contents, graph, admin):
+    lines = contents.splitlines()
+    names = graph["packages"]
+    mesa = names["graphics/MesaLib"]
+    requirements = [line.split(" ", 1)[1] for line in lines if line.startswith("@pkgdep MesaLib>=")]
+    if ([line for line in lines if line.startswith("@name ")] != ["@name " + names["graphics/libepoxy"]]
+            or [line for line in lines if line.startswith("@blddep MesaLib-")] != ["@blddep " + mesa]
+            or len(requirements) != 1
+            or subprocess.run([admin, "pmatch", requirements[0], mesa], check=False).returncode):
+        raise SystemExit("wrong package identity/dependency")
 
 
 def digest(path):
@@ -44,8 +53,8 @@ def verify_manifest(base, manifest):
 
 
 def main():
-    if len(sys.argv) != 8:
-        raise SystemExit("usage: prepare-epoxy-tests.py CROSS_TOOLS SYSROOT EPOXY_BUILD EPOXY_PACKAGE MESA_METADATA_BUNDLE EPOXY_CONSUMER_WORK NEW_WORK")
+    if len(sys.argv) != 9:
+        raise SystemExit("usage: prepare-epoxy-tests.py CROSS_TOOLS SYSROOT EPOXY_BUILD EPOXY_PACKAGE MESA_METADATA_BUNDLE EPOXY_CONSUMER_WORK NEW_WORK GRAPH_STATE")
     tools, sysroot, build, package, mesa, consumer = (Path(arg).resolve(strict=True) for arg in sys.argv[1:7])
     work = Path(sys.argv[7])
     if not work.is_absolute() or work.exists() or work.is_symlink():
@@ -58,17 +67,22 @@ def main():
                             timeout=300, check=False)
     if result.returncode:
         raise SystemExit("Mesa metadata verification failed")
-    mesa_contents = next((mesa / name for name in ("source/MesaLib.CONTENTS", "MesaLib.CONTENTS") if (mesa / name).is_file()), None)
-    if (mesa_contents is None or str(mesa_contents.relative_to(mesa)) not in mesa_entries
-            or [line for line in mesa_contents.read_text().splitlines() if line.startswith("@name ")] != ["@name " + MESA_PACKAGE]):
-        raise SystemExit("require the accepted Mesa package: " + MESA_PACKAGE)
+    state = Path(sys.argv[8]).resolve(strict=True)
+    admin = Path(os.environ.get("PKG_ADMIN", Path(sys.executable).parents[1] / "sbin/pkg_admin")).resolve(strict=True)
+    try:
+        graph = runpy.run_path(str(owner / "mesa-graph.py"))["selection"](state, ["graphics/libepoxy"], mesa)
+    except (ValueError, OSError) as error:
+        raise SystemExit(str(error)) from error
+    mesa_package = graph["packages"]["graphics/MesaLib"]
+    if str(Path(graph["contents"]).relative_to(mesa)) not in mesa_entries:
+        raise SystemExit("Mesa package identity is not in the manifest")
     project = json.loads((build / "meson-info/intro-projectinfo.json").read_text())
-    if project.get("version") != "1.5.10":
-        raise SystemExit("require actual libepoxy 1.5.10 build")
+    if project.get("version") != graph["epoxy"]:
+        raise SystemExit("require libepoxy build for " + graph["epoxy"])
     consumer_binary = consumer / "epoxy-pkgconfig-render"
     if consumer_entries.get(str(consumer_binary)) != digest(consumer_binary):
         raise SystemExit("consumer executable is not in its input receipt")
-    inputs = {str(path): digest(path) for path in (package, consumer / "inputs.sha256", mesa / "artifacts.sha256",
+    inputs = {str(path): digest(path) for path in (package, admin, *map(Path, graph["inputs"]), consumer / "inputs.sha256", mesa / "artifacts.sha256",
               build / "meson-info/intro-projectinfo.json", build / "meson-info/intro-tests.json", Path(__file__).resolve(),
               owner / "run-epoxy-tests.sh", owner / "mesa-render.c", readelf)}
     bundle = work / "bundle"
@@ -114,10 +128,7 @@ def main():
                 if stream.read(4) == b"\x7fELF":
                     runtime[target] = files[target]
     contents = (bundle / "source/libepoxy.CONTENTS").read_text()
-    if ([line for line in contents.splitlines() if line.startswith("@name ")] != ["@name libepoxy-1.5.10nb2"]
-            or "@blddep " + MESA_PACKAGE not in contents.splitlines()
-            or "@pkgdep MesaLib>=26.2.6nb11" not in contents.splitlines()):
-        raise SystemExit("wrong package identity/dependency")
+    verify_dependency(contents, graph, admin)
     selected = ("header_guards", "misc_defines", "khronos_typedefs", "gl_version")
     tests = [test for test in json.loads((build / "meson-info/intro-tests.json").read_text()) if test["name"] in selected]
     if sorted(test["name"] for test in tests) != sorted(selected):
@@ -151,7 +162,7 @@ def main():
         dynamic = result.stdout
         (bundle / "source" / (path.name + ".dynamic")).write_text(dynamic)
         paths = [value for entry in re.findall(r"\((?:RPATH|RUNPATH)\).*\[([^\]]+)\]", dynamic) for value in entry.split(":")]
-        if not all(os.path.abspath(value) in ("/usr/pkg/lib", "/usr/pkg/gcc16/lib") for value in paths):
+        if not all(value in ("/usr/pkg/lib", "/usr/pkg/llvm/lib") for value in paths):
             raise SystemExit("foreign test runtime path")
         for name in re.findall(r"\(NEEDED\).*\[([^\]]+)\]", dynamic):
             if not (any(PurePosixPath(value).name == name for value in runtime)
@@ -162,7 +173,7 @@ def main():
     (bundle / "installed-links.tsv").write_text("".join(f"{path}\t{target}\n" for path, target in sorted(links.items())))
     (bundle / "tests.tsv").write_text("".join(f"{name}\t{limit}\n" for name, limit in rows))
     (bundle / "source/upstream-tests.json").write_text(json.dumps(tests, indent=2) + "\n")
-    receipt = {"package": str(package), "mesa_package": MESA_PACKAGE, "input_sha256": inputs,
+    receipt = {"package": str(package), "mesa_package": mesa_package, "input_sha256": inputs,
                "python": sys.version, "python_executable": sys.executable,
                "scope": "Four unconditional upstream pure tests plus actual epoxy-dispatched surfaceless rendering. Display-dependent EGL/GLX tests are not included."}
     (bundle / "source/receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")

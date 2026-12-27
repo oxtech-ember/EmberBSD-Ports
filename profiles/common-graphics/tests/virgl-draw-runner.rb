@@ -69,7 +69,10 @@ File.readlines(epoxy + '/installed-links.tsv').each do |line|
 end
 fixture_verify = ['sh', runner, '--verify-sysroot', mesa, epoxy, fixture]
 check.call('accepted-file-fixture', nil, *fixture_verify)
-%w[/usr/pkg/include/epoxy/gl.h /usr/pkg/lib/libLLVM.so.23.1].each_with_index do |path, i|
+llvm = File.readlines(epoxy + '/runtime-libraries.sha256').map { |line| line.split.fetch(1) }
+llvm.select! { |path| path.start_with?('/usr/pkg/lib/libLLVM.so.') }
+abort 'expected one LLVM provider' unless llvm.length == 1
+['/usr/pkg/include/epoxy/gl.h', llvm.first].each_with_index do |path, i|
   expected_hash = Digest::SHA256.file(sysroot + path).hexdigest
   File.write(fixture + path + '.changed', 'replaced installed file')
   File.rename(fixture + path + '.changed', fixture + path)
@@ -97,7 +100,12 @@ run_body.call('inventory-command-failure', 'Bundle inventory failed',
 end
 logs = work + '/logs'
 FileUtils.mkdir_p(logs)
-libraries = %w[libepoxy.so.0.0.0 libEGL.so.1.0.0 libGLESv2.so.2.0.0 libgbm.so.1.0.0 libgallium-26.2.4.so libLLVM.so.23.1 libdrm.so.2.134.0]
+recorded = File.readlines(epoxy + '/runtime-libraries.sha256').map { |line| File.basename(line.split.last) }
+libraries = %w[libepoxy.so. libEGL.so. libGLESv2.so. libgbm.so. libgallium- libLLVM.so. libdrm.so.].map do |prefix|
+  names = recorded.select { |name| name.start_with?(prefix) }
+  abort "expected one provider for #{prefix}" unless names.length == 1
+  names.first
+end
 valid_log = (1..4).map { |i| "Cycle #{i}: EGL 1.5; GL OpenGL ES 3.0; renderer virgl (synthetic fixture)\n" }.join +
   libraries.map { |name| "LOADED: /usr/pkg/lib/#{name}\n" }.join +
   "LOADED: /usr/libexec/ld.elf_so\nPASS: shader rejection, clear, triangle pixels and four EGL lifecycles\n"

@@ -27,13 +27,13 @@ fabricated DMA-BUF handle or pixman substitution is part of this preflight.
 
 ## First gate: actual DRM buffer interchange
 
-Use the existing common cross tools, installed canonical MesaLib 26.2.4nb2
-closure and its accepted package manifest from [Mesa package acceptance](mesa-package.md):
+Use the SDK Clang tools and the graph of the [accepted Mesa build](mesa-package.md).
+Keep the package manifest with that graph. Set `PYTHON` to the SDK Python executable.
 
 ```sh
 ruby prepare-mesa-dmabuf.rb /absolute/cross-tools /absolute/sysroot \
     /absolute/host/bin/pkg-config /absolute/accepted-mesa-bundle \
-    /absolute/new-dmabuf-work
+    /absolute/new-dmabuf-work /absolute/graph-state
 ```
 
 The helper checks all installed Mesa files, links and runtime hashes before

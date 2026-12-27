@@ -5,6 +5,8 @@
 
 from pathlib import Path
 import re
+import runpy
+import tempfile
 
 PORTS = Path(__file__).resolve().parents[3]
 
@@ -25,7 +27,32 @@ def verify(recipe, archive, checksum):
             raise ValueError(f"Missing {field} for {archive} in {recipe}")
 
 
+def verify_mesa_selection():
+    helper = PORTS / "profiles/common-graphics/cross/mesa-graph.py"
+    select = runpy.run_path(str(helper))["selection"]
+    with tempfile.TemporaryDirectory() as tmp:
+        state = Path(tmp)
+        (state / "packages").write_text(
+            "graphics/MesaLib MesaLib-1.2.3nb7\ngraphics/libepoxy libepoxy-4.5.6nb2\n"
+            "graphics/MesaLib@native MesaLib-7.8.9\n")
+        contents = state / "MesaLib.CONTENTS"
+        contents.write_text("@name MesaLib-1.2.3nb7\n")
+        graph = select(state, ["graphics/libepoxy"], state)
+        if (graph["mesa"], graph["epoxy"]) != ("1.2.3", "4.5.6"):
+            raise ValueError("pkg-config versions must omit package revisions")
+        for invalid in ("@name MesaLib-1.2.3nb6\n", "@name MesaLib-1.2.3nb7\n" * 2):
+            contents.write_text(invalid)
+            try:
+                select(state, [], state)
+            except ValueError as error:
+                if "require the accepted Mesa package" in str(error):
+                    continue
+                raise
+            raise ValueError("accepted a different or duplicate Mesa identity")
+
+
 def main():
+    verify_mesa_selection()
     for profile in ("common-graphics", "common-media"):
         for node, archive, checksum, _ in rows(profile):
             recipe = PORTS / "pkgsrc" / node / "distinfo"

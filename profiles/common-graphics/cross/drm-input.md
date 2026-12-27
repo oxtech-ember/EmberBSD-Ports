@@ -2,7 +2,7 @@
 
 This is the next package stage after the accepted
 [headless GLES2 consumer](wlroots-package.md). It keeps the same canonical
-MesaLib 26.2.4nb2, libdrm 2.4.134nb1, Wayland 1.26.0nb1 and LLVM23 ABI.
+Mesa, libdrm, Wayland and LLVM providers from the selected graph.
 The installed package passes real DRM presentation with llvmpipe in an
 VirtGPU trial VM and [VirGL on the paired Metal host](wlroots-virgl.md) with
 VirGL trial. The separate [labwc session check](labwc-session.md) now verifies

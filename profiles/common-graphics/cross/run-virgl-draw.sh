@@ -80,7 +80,10 @@ check_render_log() {
     while read -r dependency; do recorded_library "$dependency"; done <<EOF
 $(sed -n 's/^LOADED: //p' "$logs/epoxy-render.log")
 EOF
-    for provider_name in libepoxy.so libEGL.so libGLESv2.so libgbm.so libgallium-26.2.4.so libLLVM.so libdrm.so; do
+    gallium=$(awk '$2 ~ /^\/usr\/pkg\/lib\/libgallium-[0-9.]+[.]so$/ {
+        sub("^/usr/pkg/lib/", "", $2); print $2; count++
+    } END {exit count != 1}' "$epoxy/runtime-libraries.sha256") || fail 'Missing or ambiguous Gallium provider'
+    for provider_name in libepoxy.so libEGL.so libGLESv2.so libgbm.so "$gallium" libLLVM.so libdrm.so; do
         awk -v name="$provider_name" 'index($0, "LOADED: /usr/pkg/lib/" name) == 1 { found=1 } END { exit !found }' \
             "$logs/epoxy-render.log" ||
             fail "Missing live provider: $provider_name"

@@ -1,42 +1,20 @@
 # Accept libepoxy against the common Mesa package
 
-libepoxy is the first downstream consumer of the complete common Mesa26
-package. Its [upstream stable release](https://github.com/anholt/libepoxy/tags)
-remains 1.5.10, checked on 2026-10-08. The pinned pkgsrc recipe supplies
-1.5.10nb2 and retains its EGL, GLX and X11 support. No second Mesa or LLVM
-provider is introduced.
+Select `graphics/libepoxy` and `graphics/MesaLib` in the same build graph.
+Use the [graphics cross composition](profile.md) to install the packages in the target sysroot.
+The graph identifies the build under test. Keep its `packages` file with the accepted Mesa bundle.
+The helper checks the bundle manifest, the installed files and the exact Mesa build dependency.
+It uses the SDK `pkg_admin pmatch` command to check the runtime minimum separately.
+Set `PKG_ADMIN` if you installed that tool outside the SDK Python prefix.
 
-Use the [graphics cross composition](profile.md) and normal pkgsrc `package`
-and sysroot installation targets for `graphics/libepoxy`. The target sysroot
-must contain the accepted MesaLib 26.2.4nb9 package and LLVM 23.1.3.
-The Python preparation requires that exact Mesa identity in the hash-verified
-acceptance bundle. The current libepoxy package records the nb9 build provider
-and the recipe's `MesaLib>=26.2.4nb4` dependency floor. Both are checked.
-The older package's stale `xfixes`
-pkg-config requirement and unused Xlib Xdamage/Xfixes buildlinks prevented
-consumer configuration. The nb2 correction uses Mesa's actual `xcb-xfixes`
-provider; no extra Xlib libraries are installed to conceal that metadata error.
-Use a new consumer work directory after changing a provider's dependency
-metadata. pkgsrc caches `.depends` and its resolved package identities.
-
-On 2026-10-08, macOS/GCC16 cross-built the normal libepoxy package. File,
-permission, PIE/RELRO, RPATH and work-reference checks passed. Its final
-package dependency is `MesaLib>=26.2.4nb2`; normal cross-sysroot installation
-also passed. The actual pkg-config module set compiles an epoxy-dispatched
-pixel consumer. Installed acceptance on Orange Pi Zero 3W (A733), running
-EmberBSD 11/AArch64, passes four llvmpipe/LLVM23 EGL lifecycles and all four
-selected upstream invocations. It reports EGL 1.5 and GLES 3.2. Complete
-package hashes, loader paths and live EGL/GLES/gallium/LLVM providers match
-the installed canonical closure, without loader or driver overrides.
+A compatible runtime update can differ from the original build provider.
+For a new joint acceptance, build libepoxy with the selected Mesa package first.
+Use the original graph and bundle to repeat an earlier acceptance.
 
 ## Build and prepare the consumer
 
-The host helpers use Python 3.15 and its standard library, without pip or
-virtualenv. They do not add Python to the target runtime. These helpers use
-no shared SDK Python API; that API is not published yet. The target runner
-remains a NetBSD shell script. Set `CC` to the native GCC16 compiler for the
-callback regression. Ruby callers of that regression select the same host
-interpreter through `PYTHON` (default `python3.15`).
+Use SDK Python, the Clang cross tools and a new work directory.
+Set `CC` to the SDK host compiler for the callback test.
 
 The existing `mesa-render.c` retains direct EGL/GLES headers by default.
 `EMBER_EPOXY_DISPATCH` instead selects the installed epoxy headers and records
@@ -48,24 +26,24 @@ imports, and have no direct EGL/GLES dependency.
 ```sh
 # Preserve the default direct EGL/GLES build as a separate compile guard:
 python3.15 ../tests/mesa-pkgconfig.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/host/bin/pkg-config /absolute/new-direct-consumer-work
+    /absolute/host/bin/pkg-config /absolute/new-direct-consumer-work /absolute/graph-state
 python3.15 ../tests/mesa-pkgconfig.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/host/bin/pkg-config /absolute/new-epoxy-consumer-work epoxy
+    /absolute/host/bin/pkg-config /absolute/new-epoxy-consumer-work /absolute/graph-state epoxy
 python3.15 ../../../scripts/graph-packages.py /absolute/graph-state graphics/libepoxy > /absolute/epoxy-package.tsv
 EPOXY_PKGNAME=$(awk '$1 == "graphics/libepoxy" { print $2 }' /absolute/epoxy-package.tsv)
 EPOXY_PACKAGE=/absolute/packages/$EPOXY_PKGNAME.tgz
 python3.15 prepare-epoxy-tests.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/libepoxy-1.5.10/output "$EPOXY_PACKAGE" \
+    /absolute/libepoxy-build "$EPOXY_PACKAGE" \
     /absolute/accepted-mesa-bundle /absolute/new-epoxy-consumer-work \
-    /absolute/new-epoxy-acceptance-work
+    /absolute/new-epoxy-acceptance-work /absolute/graph-state
 python3.15 ../tests/epoxy-bundle.py /absolute/new-epoxy-acceptance-work/bundle \
     /absolute/sysroot /absolute/new-integrity-test-work
 python3.15 ../tests/epoxy-loader-callback.py ./mesa-render.c \
     /absolute/new-callback-test-work
 python3.15 ../tests/epoxy-bundle.test.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/libepoxy-1.5.10/output "$EPOXY_PACKAGE" \
+    /absolute/libepoxy-build "$EPOXY_PACKAGE" \
     /absolute/accepted-mesa-bundle /absolute/new-epoxy-consumer-work \
-    /absolute/new-preparation-regression-work
+    /absolute/new-preparation-regression-work /absolute/graph-state
 ```
 
 The Mesa bundle comes from [the installed package helper](mesa-package.md).

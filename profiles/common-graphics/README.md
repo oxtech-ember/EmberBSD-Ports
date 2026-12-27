@@ -405,7 +405,7 @@ pass normal package checks. Mesa's installed CPU rendering and upstream
 tests pass the separate [target acceptance](cross/mesa-package.md).
 Mesa's GL/EGL/
 GLES/GBM/DRM SONAME closure is GL1/EGL1/GLESv1_CM1/GLESv2 2/GBM1/DRM2,
-plus `libgallium-26.2.4.so`, the GBM backend and upstream dril driver links.
+plus the [versioned Gallium library](../../pkgsrc/graphics/MesaLib/PLIST), the GBM backend and upstream dril driver links.
 `glx.pc`, `eglext_angle.h`, `gbm_backend_abi.h` and both upstream drirc
 configuration defaults are included. Defaults remain in `share/drirc.d`;
 an existing user drirc must be preserved independently. OSMesa/XA, video,

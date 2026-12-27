@@ -38,7 +38,10 @@ File.readlines(bundle+'/mesa-package-links.tsv').each do |line|
   FileUtils.ln_s(target,fixture+path)
 end
 check(work,'original-fixture',nil,'sh',verify,'--verify-sysroot',bundle,fixture)
-%w[/usr/pkg/share/xkeyboard-config-2/symbols/us /usr/pkg/lib/libwlroots-0.20.so].each_with_index do |path,i|
+wlroots = File.readlines(bundle+'/runtime-libraries.sha256').map { |line| line.split.fetch(1) }
+wlroots.select! { |path| path.match?(%r{\A/usr/pkg/lib/libwlroots-[0-9]+[.][0-9]+[.]so}) }
+abort 'expected one wlroots library in the accepted closure' unless wlroots.length == 1
+['/usr/pkg/share/xkeyboard-config-2/symbols/us', wlroots.first].each_with_index do |path,i|
   hash=Digest::SHA256.file(sysroot+path).hexdigest
   # Atomic replacement never writes through a source sysroot hard link.
   File.binwrite(fixture+path+'.changed',File.binread(fixture+path)+'changed')
@@ -55,7 +58,7 @@ policy=text[/^recorded_library\(\).*?^# End of provider checks[^\n]*\n/m]
 abort 'missing actual provider policy' unless policy
 FileUtils.cp(bundle+'/runtime-libraries.sha256',work)
 paths=File.readlines(work+'/runtime-libraries.sha256').map { |l| l.split.fetch(1) }
-providers=%w[libwlroots-0.20 libinput libseat libdisplay-info libliftoff liblcms2 libwayland-server libxkbcommon libpixman-1 libEGL libGLESv2 libgbm libgallium libLLVM]
+providers=%w[libwlroots- libinput libseat libdisplay-info libliftoff liblcms2 libwayland-server libxkbcommon libpixman-1 libEGL libGLESv2 libgbm libgallium libLLVM]
 inventory=providers.map { |n| paths.find { |p| p.start_with?('/usr/pkg/lib/'+n) } || abort("missing #{n}") }.map { |p| "LOADED: #{p}\n" }.join
 File.write(work+'/policy.sh',"set -eu\nbundle=$1\nlogs=$1\n#{policy}\ncheck_live_providers\n")
 File.write(work+'/wlroots-drm.log',inventory)

@@ -1,6 +1,6 @@
 # Accept the installed common Mesa package
 
-The 26.2.5nb3 recipe includes the [POSIX PRIME import repair and source controls](../../../pkgsrc/graphics/MesaLib/tests/README.md)
+The [Mesa recipe](../../../pkgsrc/graphics/MesaLib/Makefile) includes the [POSIX PRIME import repair and source controls](../../../pkgsrc/graphics/MesaLib/tests/README.md)
 retain Linux UDMABUF allocation separately. Native exporter mmap, a complete
 package build and compositor acceptance remain required for this new delta.
 The older package receipts below keep their original scope.
@@ -71,7 +71,7 @@ seven modules, including private requirements, and compiles the pixel consumer:
 
 ```sh
 python3.15 ../tests/mesa-pkgconfig.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/host/bin/pkg-config /absolute/new-metadata-test-work
+    /absolute/host/bin/pkg-config /absolute/new-metadata-test-work /absolute/graph-state
 ```
 
 Static metadata queries do not claim that static Mesa libraries were built.

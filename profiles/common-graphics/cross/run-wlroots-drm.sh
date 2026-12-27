@@ -26,8 +26,11 @@ check_live_providers() {
     done <<EOF
 $(sed -n 's/^LOADED: //p' "$logs/wlroots-drm.log")
 EOF
-    for provider in libwlroots-0.20 libinput libseat libdisplay-info libliftoff liblcms2 libwayland-server libxkbcommon libpixman-1 libEGL libGLESv2 libgbm libgallium libLLVM; do
-        grep "^LOADED: /usr/pkg/lib/$provider" "$logs/wlroots-drm.log" > /dev/null || {
+    wlroots=$(awk '$2 ~ /^\/usr\/pkg\/lib\/libwlroots-[0-9]+[.][0-9]+[.]so/ {
+        sub("^/usr/pkg/lib/", "", $2); print $2; count++
+    } END {exit count != 1}' "$bundle/runtime-libraries.sha256") || return 1
+    for provider in "$wlroots" libinput libseat libdisplay-info libliftoff liblcms2 libwayland-server libxkbcommon libpixman-1 libEGL libGLESv2 libgbm libgallium libLLVM; do
+        awk -v n="$provider" 'index($0, "LOADED: /usr/pkg/lib/" n) == 1 {found=1} END {exit !found}'  "$logs/wlroots-drm.log" > /dev/null || {
             echo "Missing live provider: $provider" >&2; return 1;
         }
     done

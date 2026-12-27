@@ -204,7 +204,7 @@ Cross-build the consumer on the development host:
 
 ```sh
 python3.15 ../tests/mesa-pkgconfig.py /absolute/cross-tools /absolute/emberbsd-sysroot \
-    /absolute/host/bin/pkg-config /absolute/new-desktop-gl-work desktop-gl
+    /absolute/host/bin/pkg-config /absolute/new-desktop-gl-work /absolute/graph-state desktop-gl
 ```
 
 Transfer the resulting `epoxy-pkgconfig-render`, verify its checksum, then run

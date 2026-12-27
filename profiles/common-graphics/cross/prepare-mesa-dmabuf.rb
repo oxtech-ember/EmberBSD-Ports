@@ -7,18 +7,22 @@ require 'open3'
 require 'shellwords'
 require 'json'
 
-abort 'usage: prepare-mesa-dmabuf.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG ACCEPTED_MESA_BUNDLE NEW_WORK' unless ARGV.length == 5
+abort 'usage: prepare-mesa-dmabuf.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG ACCEPTED_MESA_BUNDLE NEW_WORK GRAPH_STATE' unless ARGV.length == 6
 tools, sysroot, pkgconfig, mesa = ARGV.first(4).map { |p| File.realpath(p) }
 work = File.expand_path(ARGV[4])
+graph_state = File.realpath(ARGV[5])
 abort 'NEW_WORK must be new and absolute' unless ARGV[4].start_with?('/') && !File.exist?(work)
 owner = File.dirname(File.realpath(__FILE__))
-cc, readelf = %w[gcc readelf].map { |name| "#{tools}/bin/aarch64--netbsd-#{name}" }
+cc, readelf = %w[clang readelf].map { |name| "#{tools}/bin/aarch64--netbsd-#{name}" }
 prefix = "#{sysroot}/usr/pkg"
 verify = "#{mesa}/run-mesa-package-tests.sh"
 abort 'installed Mesa input verification failed' unless system('sh', verify, '--verify-sysroot', mesa, sysroot)
-contents = ["#{mesa}/source/MesaLib.CONTENTS", "#{mesa}/MesaLib.CONTENTS"].find { |p| File.file?(p) }
-abort 'require accepted canonical MesaLib 26.2.6nb11' unless contents && File.read(contents).include?("@name MesaLib-26.2.6nb11\n")
-inputs = [__FILE__, "#{owner}/mesa-dmabuf.c", "#{owner}/run-mesa-dmabuf.sh", cc, readelf, pkgconfig, verify, contents,
+graph_out, graph_err, graph_status = Open3.capture3(ENV.fetch('PYTHON', 'python3'),
+  File.join(owner, 'mesa-graph.py'), graph_state, mesa)
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+graph = JSON.parse(graph_out)
+contents = graph.fetch('contents')
+inputs = [__FILE__, *graph.fetch('inputs'), "#{owner}/mesa-dmabuf.c", "#{owner}/run-mesa-dmabuf.sh", cc, readelf, pkgconfig, verify, contents,
           "#{mesa}/artifacts.sha256"] +
          %w[mesa-package-files.sha256 mesa-package-links.tsv runtime-libraries.sha256].map { |p| "#{mesa}/#{p}" } +
          %w[egl glesv2 gbm].map { |p| "#{prefix}/lib/pkgconfig/#{p}.pc" } +
@@ -43,22 +47,22 @@ end
 environment = {'PKG_CONFIG_PATH'=>'', 'PKG_CONFIG_LIBDIR'=>"#{prefix}/lib/pkgconfig:#{prefix}/share/pkgconfig",
                'PKG_CONFIG_SYSROOT_DIR'=>sysroot}
 %w[egl glesv2 gbm].each do |mod|
-  abort "wrong #{mod} provider" unless run("#{bundle}/source/#{mod}-version.log", environment, pkgconfig, '--modversion', mod) == '26.2.6'
+  abort "wrong #{mod} provider" unless run("#{bundle}/source/#{mod}-version.log", environment, pkgconfig, '--modversion', mod) == graph.fetch('mesa')
 end
 flags = Shellwords.split(run("#{bundle}/source/pkgconfig.log", environment, pkgconfig, '--cflags', '--libs', 'egl', 'glesv2', 'gbm'))
-abort 'wrong compiler target' unless run("#{bundle}/source/target.log", {}, cc, '-dumpmachine') == 'aarch64--netbsd'
+abort 'wrong compiler target' unless run("#{bundle}/source/target.log", {}, cc, '-dumpmachine').match?(/\Aaarch64-(?:unknown)?-netbsd\z/)
 run("#{bundle}/source/compiler.log", {}, cc, '--version')
 binary = "#{bundle}/bin/mesa-dmabuf"
 run("#{bundle}/source/compile.log", {}, cc, "--sysroot=#{sysroot}", '-std=c11', '-D_NETBSD_SOURCE',
     '-O2', '-fPIC', '-pie', '-Wall', '-Wextra', '-Werror', "#{bundle}/source/mesa-dmabuf.c", *flags,
-    '-pthread', "-Wl,-rpath-link,#{prefix}/lib", "-Wl,-rpath-link,#{prefix}/gcc16/lib",
-    '-Wl,-rpath,/usr/pkg/lib', '-Wl,-rpath,/usr/pkg/gcc16/lib', '-o', binary)
+    '-pthread', "-Wl,-rpath-link,#{prefix}/lib",
+    '-Wl,-rpath,/usr/pkg/lib', '-o', binary)
 elf = run("#{bundle}/source/elf.log", {}, readelf, '-h', '-d', binary)
 header = File.binread(binary,20)
 abort 'not AArch64 ELF' unless header.byteslice(0,6) == "\x7fELF\x02\x01" && header.byteslice(18,2).unpack1('v') == 183
 abort 'missing actual EGL/GLES/GBM dependencies' unless %w[libEGL.so.1 libGLESv2.so.2 libgbm.so.1].all? { |p| elf.include?("[#{p}]") }
 paths = elf.scan(/\((?:RPATH|RUNPATH)\).*\[([^\]]+)\]/).flatten.flat_map { |p| p.split(':') }
-abort 'noncanonical runtime paths' unless paths.sort == %w[/usr/pkg/gcc16/lib /usr/pkg/lib]
+abort 'noncanonical runtime paths' unless paths.sort == %w[/usr/pkg/lib]
 File.write("#{bundle}/source/inputs.sha256", hashes.map { |p,h| "#{h}  #{p}\n" }.join)
 File.write("#{bundle}/source/policy.json", JSON.pretty_generate({
   renderers: {'llvmpipe'=>{'LIBGL_ALWAYS_SOFTWARE'=>'1'}, 'V3D'=>{}}, cycles: 4,

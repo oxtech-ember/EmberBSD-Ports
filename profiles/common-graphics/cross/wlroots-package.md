@@ -1,8 +1,6 @@
 # Cross-build the common wlroots GLES2 consumer
 
-The canonical `wayland/wlroots` recipe selects upstream 0.20.2 and the same
-installed MesaLib 26.2.4nb2, libdrm 2.4.134nb1, Wayland 1.26.0nb1 and shared
-LLVM23 packages as the [accepted graphics stack](mesa-package.md). The
+Select `wayland/wlroots` with the same Mesa, libdrm, Wayland and LLVM packages as the [accepted graphics stack](mesa-package.md). The
 [DRM buffer prerequisite](gbm.md) passes in an isolated AArch64 VirtGPU trial VM.
 The headless consumer below tests a separate wlroots API boundary; it does
 not establish a visible compositor, KMS scanout or physical input support.
@@ -155,12 +153,17 @@ symlinks and runtime libraries, then compiles with real target pkg-config
 metadata and GCC16. It requires the explicit `PKG_OPTIONS=glesv2` package:
 
 ```sh
+export PYTHON=/absolute/host/bin/python3.15
+"$PYTHON" ../../../scripts/graph-packages.py /absolute/graph-state \
+    wayland/wlroots devel/input-headers x11/pixman x11/libxkbcommon \
+    x11/xkeyboard-config devel/wayland > /absolute/selection
+set --
+while read -r node name; do
+    set -- "$@" "/absolute/packages/$name.tgz"
+done < /absolute/selection
 ruby prepare-wlroots-render.rb /absolute/cross-tools /absolute/sysroot \
-    /absolute/host/bin/pkg-config /absolute/accepted-mesa-nb2-bundle \
-    /absolute/new-wlroots-acceptance /absolute/graph-state \
-    /absolute/packages/wlroots.tgz /absolute/packages/input-headers.tgz \
-    /absolute/packages/pixman.tgz /absolute/packages/libxkbcommon.tgz \
-    /absolute/packages/xkeyboard-config.tgz /absolute/packages/wayland.tgz
+    /absolute/host/bin/pkg-config /absolute/accepted-mesa-bundle \
+    /absolute/new-wlroots-acceptance /absolute/graph-state "$@"
 ruby ../tests/wlroots-bundle.rb /absolute/new-wlroots-acceptance/bundle \
     /absolute/sysroot /absolute/new-bundle-guards
 ```
