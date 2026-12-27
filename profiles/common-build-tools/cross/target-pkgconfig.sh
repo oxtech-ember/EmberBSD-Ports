@@ -286,7 +286,7 @@ while IFS= read -r file; do
 		done
 		set -f
 		# shellcheck disable=SC2086
-		if ! "$host_python" "$_tp_sysconfig_py" "$file" $sys_args; then
+		if ! "$host_python" -B "$_tp_sysconfig_py" "$file" $sys_args; then
 			echo "target-pkgconfig: python sysconfig sanitize failed for ${file#"$destdir"}" >&2
 			status=1
 			continue
@@ -303,7 +303,7 @@ while IFS= read -r file; do
 			else
 				set -f
 				# shellcheck disable=SC2086
-				if ! "$_sc_py" "$_tp_sysconfig_py" --recompile-pyc "$file" --destdir "$destdir" $sys_args; then
+				if ! "$_sc_py" -B "$_tp_sysconfig_py" --recompile-pyc "$file" --destdir "$destdir" $sys_args; then
 					echo "target-pkgconfig: python sysconfig bytecode regenerate failed for ${file#"$destdir"}" >&2
 					status=1
 				fi

@@ -61,7 +61,7 @@ run_hook() {
 	fi
 	EMBERBSD_CROSS_HOST_PREFIX=$hostsdk
 	export EMBERBSD_CROSS_HOST_PREFIX
-	sh "$script" "$dest" "$sysroot" "$wrk" "$tools" "$hostsdk" $extra "$@"
+	PYTHONPYCACHEPREFIX=$work/pycache sh "$script" "$dest" "$sysroot" "$wrk" "$tools" "$hostsdk" $extra "$@"
 }
 
 # --- /private substring must not eat a longer /private/tmp/... sysroot ---
@@ -236,6 +236,9 @@ cp "$dest/usr/pkg/bin/blob-config" "$work/blob.expected"
 
 run_hook > "$work/run1.log" 2> "$work/run1.err" ||
 	fail "suite refused: $(cat "$work/run1.err"; cat "$work/run1.log")"
+if test -d "$work/pycache" && find "$work/pycache" -type f -name 'sdk_source*.pyc' -print | grep -q .; then
+	fail 'target metadata sanitization wrote SDK helper bytecode into the export'
+fi
 
 pc=$dest/usr/pkg/lib/pkgconfig/libqalculate.pc
 grep -q 'Libs.private: -Wl,-R/usr/pkg/lib -L/usr/pkg/lib -lcurl -L/usr/pkg/lib -licuuc' "$pc" || fail '.pc Libs.private not rewritten'
