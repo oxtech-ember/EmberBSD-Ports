@@ -35,5 +35,9 @@ ROS_MODULES+=	ament_cmake_auto
 DEPENDS+=	${PYPKGPREFIX}-ament-package-[0-9]*:../../local-robotics/py-ament-package
 DEPENDS+=	${PYPKGPREFIX}-catkin-pkg-[0-9]*:../../local-robotics/py-catkin-pkg
 
+# The upstream install rule copies the entire cmake directory.
+post-patch:
+	${RM} -f ${WRKSRC}/ament_cmake_core/cmake/environment/ament_cmake_environment_package_hook.cmake.orig
+
 .include "../ros2.mk"
 .include "../../mk/bsd.pkg.mk"
