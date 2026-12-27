@@ -1,0 +1,4 @@
+RTAB-Map ROS 2 C++ components for message exchange, sensor synchronization,
+conversion, odometry, map building and localization. This package builds the
+native headless core path. It does not include Python modules, launch files,
+visualization plugins, or optional Nav2, OctoMap, grid map and fiducial adapters.

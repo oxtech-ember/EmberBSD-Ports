@@ -1,0 +1,41 @@
+--- rtabmap_util/src/MapsManager.cpp.orig
++++ rtabmap_util/src/MapsManager.cpp
+@@ -741,7 +741,7 @@
+ 	{
+ 		std::vector<std::vector<size_t> > kIndices;
+ 		std::vector<std::vector<float> > kDistances;
+-		cv::Mat pt = (cv::Mat_<float>(1, 3) << cloud->at(i).x, cloud->at(i).y, cloud->at(i).z);
++		cv::Mat pt = cv::Mat_<float>({1, 3}, {cloud->at(i).x, cloud->at(i).y, cloud->at(i).z});
+ 		substractCloudIndex.radiusSearch(pt, kIndices, kDistances, radiusSearch, minNeighborsInRadius, 32, 0, false);
+ 		if(kIndices.size() == 1 && int(kIndices[0].size()) < minNeighborsInRadius)
+ 		{
+@@ -851,12 +851,12 @@
+ 							{
+ 								if(tmpGroundPts.empty())
+ 								{
+-									tmpGroundPts = (cv::Mat_<float>(1, 3) << transformed->at(i).x, transformed->at(i).y, transformed->at(i).z);
++									tmpGroundPts = cv::Mat_<float>({1, 3}, {transformed->at(i).x, transformed->at(i).y, transformed->at(i).z});
+ 									tmpGroundPts.reserve(previousIndexedGroundSize>0?previousIndexedGroundSize:100);
+ 								}
+ 								else
+ 								{
+-									cv::Mat pt = (cv::Mat_<float>(1, 3) << transformed->at(i).x, transformed->at(i).y, transformed->at(i).z);
++									cv::Mat pt = cv::Mat_<float>({1, 3}, {transformed->at(i).x, transformed->at(i).y, transformed->at(i).z});
+ 									tmpGroundPts.push_back(pt);
+ 								}
+ 							}
+@@ -879,12 +879,12 @@
+ 							{
+ 								if(tmpObstaclePts.empty())
+ 								{
+-									tmpObstaclePts = (cv::Mat_<float>(1, 3) << transformed->at(i).x, transformed->at(i).y, transformed->at(i).z);
++									tmpObstaclePts = cv::Mat_<float>({1, 3}, {transformed->at(i).x, transformed->at(i).y, transformed->at(i).z});
+ 									tmpObstaclePts.reserve(previousIndexedObstacleSize>0?previousIndexedObstacleSize:100);
+ 								}
+ 								else
+ 								{
+-									cv::Mat pt = (cv::Mat_<float>(1, 3) << transformed->at(i).x, transformed->at(i).y, transformed->at(i).z);
++									cv::Mat pt = cv::Mat_<float>({1, 3}, {transformed->at(i).x, transformed->at(i).y, transformed->at(i).z});
+ 									tmpObstaclePts.push_back(pt);
+ 								}
+ 							}

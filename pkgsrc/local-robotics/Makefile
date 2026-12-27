@@ -67,6 +67,7 @@ SUBDIR+=	rosidl-typesupport
 SUBDIR+=	rsl
 SUBDIR+=	rtabmap
 SUBDIR+=	rtabmap-res-tool
+SUBDIR+=	rtabmap-ros
 SUBDIR+=	ruckig
 SUBDIR+=	stereo-msgs
 SUBDIR+=	tf2

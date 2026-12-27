@@ -1,0 +1,11 @@
+--- rtabmap_slam/src/CoreWrapper.cpp.orig
++++ rtabmap_slam/src/CoreWrapper.cpp
+@@ -1484,7 +1484,7 @@
+ 		cv::Mat leftMono;
+ 		if(rgb.channels() == 3)
+ 		{
+-			cv::cvtColor(rgb, leftMono, CV_BGR2GRAY);
++			cv::cvtColor(rgb, leftMono, cv::COLOR_BGR2GRAY);
+ 		}
+ 		else
+ 		{

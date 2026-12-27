@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (rtabmap_ros-0.23.13.tar.gz) = 42f038f8171d85a3d017d0d5be4dd6718bd301f1b7d9f0622289c45577db43a1
+SHA512 (rtabmap_ros-0.23.13.tar.gz) = 1244401cb8ceff35b0c4abe879bf38c1898a01d7665c861e56c60fd983adafa285ece186adb78f85a2cbc87d9de17cb8330edf299b8426c02b4de8e1795c3ae3
+Size (rtabmap_ros-0.23.13.tar.gz) = 2523901 bytes
+SHA1 (patch-opencv5-color-code) = 6a2cade9d845ae5845158b5f0c0c73f16cccdf59
+SHA1 (patch-opencv5-header) = 59adc6d3ba10cea454ae223094da7dc5500ecaa2
+SHA1 (patch-opencv5-mapsmanager) = 3c120936313f0c5a850d4e62ccd57c13658f5ae7
+SHA1 (patch-ros2-target-cross) = 88b5b9e5c71e6c3cf36095043a936a378969b6ec
