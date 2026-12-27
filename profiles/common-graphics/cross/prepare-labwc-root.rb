@@ -5,18 +5,26 @@ require 'digest'
 require 'fileutils'
 require 'json'
 require 'open3'
-abort 'usage: prepare-labwc-root.rb SYSROOT BASE_ROOT CLIENT READELF LABWC_PACKAGE NEW_WORK' unless ARGV.size == 6
+abort 'usage: prepare-labwc-root.rb SYSROOT BASE_ROOT CLIENT READELF LABWC_PACKAGE NEW_WORK GRAPH_STATE' unless ARGV.size == 7
 sysroot, base, client, readelf, package = ARGV.first(5).map { |p| File.realpath(p) }
-work = File.expand_path(ARGV.last)
-abort 'new absolute work required' unless ARGV.last.start_with?('/') && !File.exist?(work)
+work = File.expand_path(ARGV[5])
+graph_state = File.realpath(ARGV[6])
+abort 'new absolute work required' unless ARGV[5].start_with?('/') && !File.exist?(work)
 abort 'work overlaps input' if [sysroot, base].any? { |p| work == p || work.start_with?(p + '/') }
 FileUtils.mkdir_p(work + '/root')
 root = work + '/root'
+ports = File.expand_path('../../..', __dir__)
+graph_paths = %w[wayland/labwc fonts/nerd-fonts-Hack fonts/fontconfig graphics/librsvg graphics/gdk-pixbuf2 databases/shared-mime-info]
+python = ENV.fetch('PYTHON', 'python3')
+graph_out, graph_err, graph_status = Open3.capture3(python, ports + '/scripts/graph-packages.py', graph_state, *graph_paths)
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+graph_names = graph_out.lines.to_h { |line| path, name = line.split; [path, name] }
+abort 'incomplete package graph result' unless graph_out.lines.length == graph_paths.length && graph_names.keys.sort == graph_paths.sort
 # Preserve rescue hard links; file-by-file copies inflate the synthetic image.
 statuses = Open3.pipeline([{'COPYFILE_DISABLE'=>'1'}, 'tar', '-cf', '-', '-C', base, '.'],
   [{'COPYFILE_DISABLE'=>'1'}, 'tar', '-xpf', '-', '-C', root])
 abort 'base copy failed' unless statuses.all?(&:success?)
-inputs = [__FILE__, client, readelf, package]
+inputs = [__FILE__, ports + '/scripts/graph-packages.py', graph_state + '/packages', client, readelf, package]
 # This checks the known fork shared-libc repair, not the complete base provenance.
 libc = '5dff821f1a1b42845e642cedd16375b310b78d04fa624bb21472d33b0fc14130'
 [base, sysroot].each do |tree|
@@ -31,7 +39,10 @@ listing, status = Open3.capture2('tar', '-tzf', package)
 abort 'unsafe package paths' unless status.success? && listing.lines.all? { |l| !l.start_with?('/') && !l.strip.split('/').include?('..') }
 FileUtils.mkdir_p(work + '/package')
 abort 'extract package' unless system('tar', '-xzf', package, '-C', work + '/package')
-abort 'wrong labwc package' unless File.read(work + '/package/+CONTENTS').include?("@name labwc-0.20.2nb2\n")
+package_contents = File.read(work + '/package/+CONTENTS')
+abort 'wrong labwc package' unless package_contents.lines.grep(/^@name /).map { |line| line.delete_prefix('@name ').strip } == [graph_names.fetch('wayland/labwc')]
+build_info = File.read(work + '/package/+BUILD_INFO')
+abort 'labwc package path does not match graph' unless build_info.lines.grep(/^PKGPATH=/).map { |line| line.delete_prefix('PKGPATH=').strip } == ['wayland/labwc']
 Dir.glob(work + '/package/**/*').each do |p|
   next if File.directory?(p) || File.basename(p).start_with?('+')
   installed = sysroot + '/usr/pkg/' + p.delete_prefix(work + '/package/')
@@ -67,7 +78,7 @@ copy = lambda do |path|
   end
 end
 # Full compositor, SVG/MIME and font payloads; other shared providers follow ELF.
-%w[labwc-0.20.2nb2 nerd-fonts-Hack-3.5.1 fontconfig-2.18.4 librsvg-2.63.5 gdk-pixbuf2-2.44.8nb2 shared-mime-info-2.5.1].each do |pkg|
+graph_names.values.each do |pkg|
   metadata = sysroot + '/usr/pkg/pkgdb/' + pkg + '/+CONTENTS'
   inputs << metadata
   previous = nil

@@ -5,20 +5,36 @@ require 'digest'
 require 'fileutils'
 require 'open3'
 require 'shellwords'
-abort 'usage: prepare-desktop-support.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG TEXT_BUNDLE LIBSFDO_ARCHIVE NEW_WORK' unless ARGV.size == 6
+abort 'usage: prepare-desktop-support.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG TEXT_BUNDLE LIBSFDO_ARCHIVE NEW_WORK GRAPH_STATE' unless ARGV.size == 7
 tools, root, pc, base, archive = ARGV.first(5).map { |p| File.realpath(p) }
 work = File.expand_path(ARGV[5])
+graph_state = File.realpath(ARGV[6])
 abort 'NEW_WORK must be new and absolute' unless ARGV[5].start_with?('/') && !File.exist?(work) && !File.symlink?(work)
-abort 'libsfdo archive mismatch' unless Digest::SHA256.file(archive).hexdigest == '9d74a9bff1f872e38ab662d8e2b5f6ecd404d7f82f84e9c324013f856688fa2d'
 owner = File.dirname(File.realpath(__FILE__))
+ports = File.expand_path('../../..', __dir__)
+required = %w[devel/libsfdo sysutils/dbus]
+python = ENV.fetch('PYTHON', 'python3')
+graph_out, graph_err, graph_status = Open3.capture3(python, ports + '/scripts/graph-packages.py', graph_state, *required)
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+graph_names = graph_out.lines.to_h { |line| path, name = line.split; [path, name] }
+abort 'incomplete package graph result' unless graph_out.lines.length == required.length && graph_names.keys.sort == required.sort
+pin = File.readlines(ports + '/profiles/common-graphics/sources.tsv', chomp: true).map { |line| line.split("\t") }.find do |row|
+  row[0] == 'devel/libsfdo' && row[1] == File.basename(archive)
+end
+abort 'libsfdo archive does not match the canonical recipe pin' unless pin && Digest::SHA256.file(archive).hexdigest == pin[2]
+libsfdo_version = graph_names.fetch('devel/libsfdo').delete_prefix('libsfdo-').sub(/nb[0-9]+\z/, '')
+abort 'invalid libsfdo graph package name' unless libsfdo_version.match?(/\A[0-9]+(?:\.[0-9]+)*\z/)
 cc, elf = %w[gcc readelf].map { |n| tools + '/bin/aarch64--netbsd-' + n }
 helpers = %w[run-desktop-support.sh desktop-session-bus.sh]
-inputs = [__FILE__, archive, cc, elf, pc, base+'/artifacts.sha256', *helpers.map { |n| owner+'/'+n }]
+inputs = [__FILE__, ports + '/scripts/graph-packages.py', graph_state + '/packages',
+          ports + '/profiles/common-graphics/sources.tsv', archive, cc, elf, pc, base+'/artifacts.sha256',
+          *helpers.map { |n| owner+'/'+n }]
 hashes = inputs.to_h { |p| [p, Digest::SHA256.file(p).hexdigest] }
 abort 'base verification failed' unless system('sh', base+'/run-mesa-package-tests.sh', '--verify-sysroot', base, root)
-%w[libsfdo-0.1.4nb1 dbus-1.16.2nb4].each do |name|
+graph_names.values.each do |name|
   metadata = base+'/source/'+name+'.CONTENTS'
-  abort "missing installed package: #{name}" unless File.file?(metadata) && File.read(metadata).include?("@name #{name}\n")
+  contents = File.file?(metadata) ? File.read(metadata) : ''
+  abort "missing installed package: #{name}" unless contents.lines.grep(/^@name /).map { |line| line.delete_prefix('@name ').strip } == [name]
 end
 FileUtils.mkdir_p(work)
 bundle = work+'/bundle'
@@ -29,7 +45,7 @@ source = bundle+'/source/libsfdo'
 FileUtils.mkdir_p(source)
 abort 'source extraction failed' unless system('tar', '-xzf', archive, '--strip-components=1', '-C', source)
 # Keep the full unchanged upstream license, tests, headers and fixture provenance.
-File.write(bundle+'/source/desktop-provenance.txt', "libsfdo 0.1.4: unchanged upstream tests and fixtures\nhttps://gitlab.freedesktop.org/vyivel/libsfdo/-/archive/v0.1.4/libsfdo-v0.1.4.tar.gz\nSHA256: #{Digest::SHA256.file(archive).hexdigest}\n")
+File.write(bundle+'/source/desktop-provenance.txt', "libsfdo #{libsfdo_version}: unchanged upstream tests and fixtures\n#{pin[3]}\nSHA256: #{Digest::SHA256.file(archive).hexdigest}\n")
 def run(log, env, *args)
   File.write(log+'.command', Shellwords.join(args)+"\n")
   out, err, status = Open3.capture3(env, *args)
@@ -42,7 +58,7 @@ prefix = root+'/usr/pkg'
 env = {'PKG_CONFIG_PATH'=>'', 'PKG_CONFIG_LIBDIR'=>prefix+'/lib/pkgconfig:'+prefix+'/share/pkgconfig', 'PKG_CONFIG_SYSROOT_DIR'=>root}
 %w[basedir desktop-file desktop icon].each do |name|
   mod = 'libsfdo-'+name
-  abort 'wrong libsfdo version' unless run(work+'/'+name+'.version', env, pc, '--modversion', mod) == '0.1.4'
+  abort 'wrong libsfdo version' unless run(work+'/'+name+'.version', env, pc, '--modversion', mod) == libsfdo_version
   flags = Shellwords.split(run(work+'/'+name+'.pc', env, pc, '--cflags', '--libs', mod))
   binary = bundle+'/bin/sfdo-'+name
   run(bundle+'/source/sfdo-'+name+'.compile', {}, cc, "--sysroot=#{root}", '-D_NETBSD_SOURCE', '-std=gnu11', '-O2', '-fPIC', '-pie', '-I'+source+'/include',

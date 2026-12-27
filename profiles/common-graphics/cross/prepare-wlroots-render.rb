@@ -9,12 +9,22 @@ require 'shellwords'
 require 'rubygems/package'
 require 'zlib'
 
-abort 'usage: prepare-wlroots-render.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG MESA_BUNDLE NEW_WORK PACKAGE...' unless ARGV.length == 11
+abort 'usage: prepare-wlroots-render.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG MESA_BUNDLE NEW_WORK GRAPH_STATE PACKAGE...' unless ARGV.length == 12
 tools, sysroot, pkgconfig, mesa = ARGV.first(4).map { |p| File.realpath(p) }
 work = File.expand_path(ARGV[4])
+graph_state = File.realpath(ARGV[5])
 abort 'NEW_WORK must be new and absolute' unless ARGV[4].start_with?('/') && !File.exist?(work)
-packages = ARGV.drop(5).map { |p| File.realpath(p) }
-expected = %w[wlroots-0.20.2nb4 input-headers-1.31.3 pixman-0.46.4 libxkbcommon-1.13.2nb1 xkeyboard-config-2.48nb1 wayland-1.26.0nb1]
+packages = ARGV.drop(6).map { |p| File.realpath(p) }
+required = %w[wayland/wlroots devel/input-headers x11/pixman x11/libxkbcommon x11/xkeyboard-config devel/wayland]
+python = ENV.fetch('PYTHON', 'python3')
+graph_out, graph_err, graph_status = Open3.capture3(python, File.expand_path('../../../scripts/graph-packages.py', __dir__), graph_state, *required)
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+graph_names = graph_out.lines.to_h { |line| path, name = line.split; [path, name] }
+abort 'incomplete package graph result' unless graph_out.lines.length == required.length && graph_names.keys.sort == required.sort
+expected = graph_names.values
+wlroots_version = graph_names.fetch('wayland/wlroots').delete_prefix('wlroots-').sub(/nb[0-9]+\z/, '')
+abort 'invalid wlroots package graph name' unless wlroots_version.match?(/\A[0-9]+(?:\.[0-9]+)*\z/)
+wlroots_module = 'wlroots-' + wlroots_version.split('.')[0, 2].join('.')
 abort 'provide the six exact canonical consumer/dependency packages' unless packages.map { |p| File.basename(p, '.tgz') }.sort == expected.sort
 owner = File.dirname(File.realpath(__FILE__))
 cc, readelf = %w[gcc readelf].map { |n| "#{tools}/bin/aarch64--netbsd-#{n}" }
@@ -22,7 +32,8 @@ verify = "#{mesa}/run-mesa-package-tests.sh"
 abort 'accepted Mesa verification failed' unless system('sh', verify, '--verify-sysroot', mesa, sysroot)
 contents = ["#{mesa}/source/MesaLib.CONTENTS", "#{mesa}/MesaLib.CONTENTS"].find { |p| File.file?(p) }
 abort 'need accepted MesaLib-26.2.6nb11' unless contents && File.read(contents).include?("@name MesaLib-26.2.6nb11\n")
-inputs = [__FILE__, "#{owner}/wlroots-render.c", "#{owner}/run-wlroots-render.sh", cc, readelf, pkgconfig, verify,
+inputs = [__FILE__, File.expand_path('../../../scripts/graph-packages.py', __dir__), graph_state + '/packages',
+          "#{owner}/wlroots-render.c", "#{owner}/run-wlroots-render.sh", cc, readelf, pkgconfig, verify,
           "#{mesa}/artifacts.sha256", contents, *packages] +
          %w[mesa-package-files.sha256 mesa-package-links.tsv runtime-libraries.sha256].map { |n| "#{mesa}/#{n}" }
 hashes = inputs.to_h { |p| [p,Digest::SHA256.file(p).hexdigest] }
@@ -37,6 +48,7 @@ runtime = File.readlines("#{mesa}/runtime-libraries.sha256").to_h { |l| h,p=l.ch
 packages.each do |archive|
   identity = File.basename(archive, '.tgz')
   recorded = false
+  package_path = nil
   Zlib::GzipReader.open(archive) do |gzip|
     Gem::Package::TarReader.new(gzip) do |tar|
       tar.each do |entry|
@@ -45,11 +57,15 @@ packages.each do |archive|
         if name.start_with?('+')
           if name == '+CONTENTS'
             text = entry.read
-            abort 'package name mismatch' unless text.include?("@name #{identity}\n")
+            names = text.lines.grep(/^@name /).map { |line| line.delete_prefix('@name ').strip }
+            abort 'package name mismatch' unless names == [identity]
             File.write("#{bundle}/source/#{identity}.CONTENTS", text)
             recorded = true
           elsif name == '+BUILD_INFO'
             text = entry.read
+            paths = text.lines.grep(/^PKGPATH=/).map { |line| line.delete_prefix('PKGPATH=').strip }
+            abort 'package path does not match the selected graph' unless paths.length == 1 && graph_names[paths.first] == identity
+            package_path = paths.first
             abort 'require the explicit minimal wlroots package' if identity.start_with?('wlroots-') && !text.include?("PKG_OPTIONS=glesv2\n")
             File.write("#{bundle}/source/#{identity}.BUILD_INFO", text)
           end
@@ -79,7 +95,7 @@ packages.each do |archive|
       end
     end
   end
-  abort 'missing package identity' unless recorded
+  abort 'missing package identity' unless recorded && package_path
 end
 %w[mesa-package-files.sha256 runtime-libraries.sha256].zip([files,runtime]).each do |name,data|
   File.write("#{bundle}/#{name}",data.sort.map { |p,h| "#{h}  #{p}\n" }.join)
@@ -97,8 +113,8 @@ prefix = sysroot+'/usr/pkg'
 env={'PKG_CONFIG_PATH'=>'','PKG_CONFIG_LIBDIR'=>prefix+'/lib/pkgconfig:'+prefix+'/share/pkgconfig','PKG_CONFIG_SYSROOT_DIR'=>sysroot}
 abort 'wrong target compiler' unless run("#{bundle}/source/target.log",{},cc,'-dumpmachine') == 'aarch64--netbsd'
 run("#{bundle}/source/compiler.log",{},cc,'--version')
-abort 'wrong wlroots version' unless run("#{bundle}/source/version.log",env,pkgconfig,'--modversion','wlroots-0.20') == '0.20.2'
-flags = Shellwords.split(run("#{bundle}/source/pkgconfig.log",env,pkgconfig,'--cflags','--libs','wlroots-0.20','egl','glesv2','wayland-server','xkbcommon','libdrm'))
+abort 'wrong wlroots version' unless run("#{bundle}/source/version.log",env,pkgconfig,'--modversion',wlroots_module) == wlroots_version
+flags = Shellwords.split(run("#{bundle}/source/pkgconfig.log",env,pkgconfig,'--cflags','--libs',wlroots_module,'egl','glesv2','wayland-server','xkbcommon','libdrm'))
 binary="#{bundle}/bin/wlroots-render"
 run("#{bundle}/source/compile.log",{},cc,"--sysroot=#{sysroot}",'-std=c11','-D_NETBSD_SOURCE','-DWLR_USE_UNSTABLE','-O2','-fPIC','-pie','-Wall','-Wextra','-Werror',"#{bundle}/source/wlroots-render.c",*flags,'-pthread',"-Wl,-rpath-link,#{prefix}/lib","-Wl,-rpath-link,#{prefix}/gcc16/lib",'-Wl,-rpath,/usr/pkg/lib','-Wl,-rpath,/usr/pkg/gcc16/lib','-o',binary)
 header=File.binread(binary,20)

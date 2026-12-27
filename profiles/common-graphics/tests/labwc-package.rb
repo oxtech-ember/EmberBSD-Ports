@@ -40,16 +40,25 @@ if ARGV == ['--rpath-regression']
   exit
 end
 
-abort 'Usage: labwc-package.rb PACKAGE SYSROOT READELF BUILT_SOURCE NEW_WORK' unless ARGV.size == 5
+abort 'Usage: labwc-package.rb PACKAGE SYSROOT READELF BUILT_SOURCE NEW_WORK GRAPH_STATE' unless ARGV.size == 6
 package, sysroot, readelf, source = ARGV.first(4).map { |p| File.realpath(p) }
-work = File.expand_path(ARGV.last)
-abort 'new absolute work required' unless ARGV.last.start_with?('/') && !File.exist?(work)
+work = File.expand_path(ARGV[4])
+graph_state = File.realpath(ARGV[5])
+abort 'new absolute work required' unless ARGV[4].start_with?('/') && !File.exist?(work)
+ports = File.expand_path('../../..', __dir__)
+graph_out, graph_err, graph_status = Open3.capture3(ENV.fetch('PYTHON', 'python3'), ports + '/scripts/graph-packages.py', graph_state, 'wayland/labwc')
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+rows = graph_out.lines.map(&:split)
+abort 'incomplete labwc graph result' unless rows.length == 1 && rows[0][0] == 'wayland/labwc'
+expected_name = rows[0][1]
 FileUtils.mkdir_p(work + '/payload')
 listing, status = Open3.capture2('tar', '-tzf', package)
 abort 'unsafe package path' unless status.success? && listing.lines.all? { |l| p = l.strip; !p.start_with?('/') && !p.split('/').include?('..') }
 abort 'extract failed' unless system('tar', '-xzf', package, '-C', work + '/payload')
 contents = File.read(work + '/payload/+CONTENTS')
-abort 'wrong package' unless contents.lines.any? { |l| l.strip == '@name labwc-0.20.2nb2' }
+abort 'wrong package' unless contents.lines.any? { |l| l.strip == '@name ' + expected_name }
+build_info = File.read(work + '/payload/+BUILD_INFO')
+abort 'wrong package recipe' unless build_info.lines.grep(/^PKGPATH=/).map { |line| line.delete_prefix('PKGPATH=').strip } == ['wayland/labwc']
 files = Dir.glob(work + '/payload/**/*').reject { |p| File.directory?(p) || File.basename(p).start_with?('+') }
 manifest = []
 files.each do |p|
@@ -109,7 +118,8 @@ end
 %w[libwlroots-0.20.so librsvg-2.so.2 libinput.so.10 libEGL.so.1 libGLESv2.so.2].each do |name|
   abort "expected shared provider missing: #{name}" unless needed.include?(name)
 end
-manifest += [__FILE__, package, source + '/output/build.ninja', source + '/output/include/config.h'].map { |p| "#{Digest::SHA256.file(p).hexdigest}  #{p}\n" }
+manifest += [__FILE__, ports + '/scripts/graph-packages.py', graph_state + '/packages', package,
+             source + '/output/build.ninja', source + '/output/include/config.h'].map { |p| "#{Digest::SHA256.file(p).hexdigest}  #{p}\n" }
 File.write(work + '/inputs.sha256', manifest.uniq.join)
 File.write(work + '/needed.txt', needed.uniq.sort.join("\n") + "\n")
 puts "PASS: #{files.size} installed payload files/links, complete selected features, native generator rules, #{seen.size} target ELF files inspected"

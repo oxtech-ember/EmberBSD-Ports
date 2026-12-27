@@ -17,20 +17,19 @@ ports = File.expand_path('../../..', __dir__)
 toolkit = ports + '/probes/plasma-mobile/toolkit'
 jobs = Integer(ENV.fetch('JOBS', '2')); abort 'JOBS must be 1..5' unless (1..5).cover?(jobs)
 selected = ENV.fetch('COMPONENTS', 'png,freetype,harfbuzz,qtbase,qtshadertools,qtmultimedia').split(',')
-names = {
-  'png' => 'libpng-1.6.59.tar.xz', 'freetype' => 'freetype-2.14.3.tar.xz',
-  'harfbuzz' => 'harfbuzz-14.6.0.tar.xz', 'pulse' => 'pulseaudio-17.0.tar.xz',
-  'sndfile' => 'libsndfile-1.2.2.tar.xz',
-  'qtbase' => 'qtbase-everywhere-src-6.12.1.tar.xz',
-  'qtshadertools' => 'qtshadertools-everywhere-src-6.12.1.tar.xz',
-  'qtmultimedia' => 'qtmultimedia-everywhere-src-6.12.1.tar.xz'
+recipes = {
+  'png' => 'graphics/png', 'freetype' => 'graphics/freetype2',
+  'harfbuzz' => 'fonts/harfbuzz', 'pulse' => 'audio/pulseaudio',
+  'sndfile' => 'audio/libsndfile', 'qtbase' => 'x11/qt6-qtbase',
+  'qtshadertools' => 'graphics/qt6-qtshadertools', 'qtmultimedia' => 'multimedia/qt6-qtmultimedia'
 }
-abort 'Unknown/duplicate component' unless selected.uniq == selected && selected.all? { |n| names.key?(n) }
+abort 'Unknown/duplicate component' unless selected.uniq == selected && selected.all? { |n| recipes.key?(n) }
 abort 'Pulse component is a native Linux control prerequisite' if mode != 'native' && selected.include?('pulse')
 inputs = %w[profiles/common-graphics/sources.tsv profiles/common-media/sources.tsv probes/plasma-mobile/toolkit/sources.tsv]
   .flat_map { |p| File.readlines(ports + '/' + p, chomp: true).reject { |l| l.start_with?('#') || l.empty? }.map { |l| l.split("\t") } }
 inputs += File.readlines(__dir__ + '/native-sources.tsv', chomp: true).reject { |l| l.start_with?('#') || l.empty? }.map { |l| l.split("\t") }
 FileUtils.mkdir_p([work + '/source', work + '/build-' + mode, prefix])
+pins_by_recipe = inputs.group_by(&:first)
 native = mode == 'native'
 install_prefix = native ? prefix : '/usr/pkg'
 qt_prefix = install_prefix + '/qt6'
@@ -70,7 +69,10 @@ unless native
   CMAKE
 end
 selected.each do |component|
-  archive = distfiles + '/' + names.fetch(component)
+  rows = pins_by_recipe.fetch(recipes.fetch(component), [])
+  abort 'Recipe source pin is missing or ambiguous: ' + component unless rows.length == 1 && rows.first.size >= 4
+  pin = rows.first
+  archive = distfiles + '/' + pin.fetch(1)
   row = inputs.find { |i| i[1] == File.basename(archive) }; abort 'Unpinned archive' unless row
   abort 'Archive digest mismatch' unless File.file?(archive) && Digest::SHA256.file(archive).hexdigest == row[2]
   src = work + '/source/' + File.basename(archive).sub(/\.tar\.(xz|gz)\z/, '')
@@ -85,7 +87,7 @@ selected.each do |component|
            else ports + '/pkgsrc/audio/pulseaudio'
            end
   patches = recipe ? Dir.glob(recipe + '/patches/*').sort : []
-  fingerprint = { archive_sha256: row[2], patches: patches.to_h { |p| [File.basename(p), Digest::SHA256.file(p).hexdigest] } }
+  fingerprint = { recipe: row[0], archive_sha256: row[2], patches: patches.to_h { |p| [File.basename(p), Digest::SHA256.file(p).hexdigest] } }
   source_receipt = work + '/source/' + component + '.json'
   source_refresh = nil
   File.open(work + '/source/.prepare.lock', 'w') do |lock|

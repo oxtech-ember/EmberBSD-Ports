@@ -9,21 +9,47 @@ require 'shellwords'
 require 'rubygems/package'
 require 'zlib'
 
-abort 'usage: prepare-text-render.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG DRM_BUNDLE PANGO_ARCHIVE FONT_LICENSE NEW_WORK PACKAGE...' unless ARGV.size >= 8
+abort 'usage: prepare-text-render.rb CROSS_TOOLS SYSROOT HOST_PKG_CONFIG DRM_BUNDLE PANGO_ARCHIVE FONT_LICENSE NEW_WORK GRAPH_STATE PACKAGE...' unless ARGV.size >= 10
 tools, sysroot, pkgconfig, base, source, license = ARGV.first(6).map { |p| File.realpath(p) }
 work = File.expand_path(ARGV[6])
+graph_state = File.realpath(ARGV[7])
 abort 'NEW_WORK must be new and absolute' unless ARGV[6].start_with?('/') && !File.exist?(work) && !File.symlink?(work)
-packages = ARGV.drop(7).map { |p| File.realpath(p) }
-required = %w[pango-1.58.2nb2 glib2-2.90.2 pcre2-10.49nb1 fribidi-1.0.18 png-1.6.59 freetype2-2.14.3nb1 fontconfig-2.18.4 harfbuzz-14.6.0 cairo-1.18.6]
-names = packages.map { |p| File.basename(p, '.tgz') }
-abort 'missing current text package or duplicate input' unless (required - names).empty? && names.uniq == names
-abort 'Pango fixture source mismatch' unless Digest::SHA256.file(source).hexdigest == '342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a'
+packages = ARGV.drop(8).map { |p| File.realpath(p) }
+ports = File.expand_path('../../..', __dir__)
+required = %w[devel/pango devel/glib2 devel/pcre2 converters/fribidi graphics/png graphics/freetype2 fonts/fontconfig fonts/harfbuzz graphics/cairo]
+python = ENV.fetch('PYTHON', 'python3')
+graph_out, graph_err, graph_status = Open3.capture3(python, ports + '/scripts/graph-packages.py', graph_state, *required)
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+graph_names = graph_out.lines.to_h { |line| path, name = line.split; [path, name] }
+abort 'incomplete package graph result' unless graph_out.lines.length == required.length && graph_names.keys.sort == required.sort
+identities = packages.map do |archive|
+  identity = File.basename(archive, '.tgz')
+  contents = build = nil
+  Zlib::GzipReader.open(archive) do |gzip|
+    Gem::Package::TarReader.new(gzip) do |tar|
+      tar.each do |entry|
+        contents = entry.read if entry.full_name == '+CONTENTS'
+        build = entry.read if entry.full_name == '+BUILD_INFO'
+      end
+    end
+  end
+  abort 'package archive metadata is incomplete: ' + identity unless contents && build
+  names = contents.lines.grep(/^@name /).map { |line| line.delete_prefix('@name ').strip }
+  paths = build.lines.grep(/^PKGPATH=/).map { |line| line.delete_prefix('PKGPATH=').strip }
+  abort 'package archive identity mismatch: ' + identity unless names == [identity] && paths.length == 1 && graph_names[paths.first] == identity
+  [paths.first, identity]
+end.to_h
+abort 'package inputs do not match the selected graph' unless identities.keys.sort == required.sort && packages.length == required.length
+pin = File.readlines(ports + '/profiles/common-graphics/sources.tsv', chomp: true).map { |line| line.split("\t") }.find { |row| row[0] == 'devel/pango' && row[1] == File.basename(source) }
+abort 'Pango fixture source is not the canonical recipe input' unless pin && pin[2] == Digest::SHA256.file(source).hexdigest
+pango_source_name = File.basename(source).sub(/\.tar\.xz\z/, '')
 abort 'DejaVu license mismatch' unless Digest::SHA256.file(license).hexdigest == '7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93'
 owner = File.dirname(File.realpath(__FILE__))
 cc, readelf = %w[gcc readelf].map { |n| tools + '/bin/aarch64--netbsd-' + n }
 verifier = base + '/run-mesa-package-tests.sh'
 abort 'base bundle/sysroot verification failed' unless system('sh', verifier, '--verify-sysroot', base, sysroot)
-inputs = [__FILE__, owner + '/text-render.c', owner + '/run-text-render.sh',
+inputs = [__FILE__, ports + '/scripts/graph-packages.py', graph_state + '/packages', ports + '/profiles/common-graphics/sources.tsv',
+          owner + '/text-render.c', owner + '/run-text-render.sh',
           source, license, cc, readelf, pkgconfig, verifier, base + '/artifacts.sha256',
           *%w[mesa-package-files.sha256 mesa-package-links.tsv runtime-libraries.sha256].map { |n| base + '/' + n }, *packages]
 hashes = inputs.to_h { |p| [p, Digest::SHA256.file(p).hexdigest] }
@@ -33,13 +59,13 @@ FileUtils.cp(verifier, bundle)
 FileUtils.cp(owner + '/run-text-render.sh', bundle)
 FileUtils.cp(owner + '/text-render.c', bundle + '/source')
 FileUtils.cp(license, bundle + '/fixtures/DejaVu-LICENSE')
-font, err, status = Open3.capture3('tar', '-xJOf', source, 'pango-1.58.2/tests/fonts/DejaVuSans.ttf')
+font, err, status = Open3.capture3('tar', '-xJOf', source, pango_source_name + '/tests/fonts/DejaVuSans.ttf')
 abort "font extraction failed: #{err}" unless status.success? && font.bytesize > 100_000
 File.binwrite(bundle + '/fixtures/DejaVuSans.ttf', font)
 File.write(bundle + '/fixtures/fonts.conf', "<?xml version=\"1.0\"?><!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\"><fontconfig></fontconfig>\n")
 File.write(bundle + '/source/fixture-provenance.txt', <<~TEXT)
-  Font: unmodified tests/fonts/DejaVuSans.ttf from Pango 1.58.2 release archive
-  https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz
+  Font: unmodified tests/fonts/DejaVuSans.ttf from #{pango_source_name} release archive
+  #{pin[3]}
   Archive SHA256: #{Digest::SHA256.file(source).hexdigest}
   Font SHA256: #{Digest::SHA256.hexdigest(font)}
   Full unchanged font license:
@@ -122,7 +148,15 @@ end
 File.write(bundle + '/source/recursive-needed.tsv', closure.join("\n") + "\n")
 abort "unrecorded recursive dependencies:\n#{missing.join("\n")}" unless missing.empty?
 abort 'wrong target compiler' unless run(bundle+'/source/compiler-target.log', {}, cc, '-dumpmachine') == 'aarch64--netbsd'
-modules = {'pangocairo'=>'1.58.2', 'pangoft2'=>'1.58.2', 'glib-2.0'=>'2.90.1', 'harfbuzz'=>'14.6.0', 'cairo'=>'1.18.6', 'fontconfig'=>'2.18.4', 'freetype2'=>'26.6.20'}
+package_version = lambda do |path, base_name|
+  name = graph_names.fetch(path)
+  version = name.delete_prefix(base_name + '-').sub(/nb[0-9]+\z/, '')
+  abort 'invalid package version in graph: ' + name unless version.match?(/\A[0-9]+(?:\.[0-9]+)*\z/)
+  version
+end
+modules = {'pangocairo'=>package_version.call('devel/pango', 'pango'), 'pangoft2'=>package_version.call('devel/pango', 'pango'),
+  'glib-2.0'=>package_version.call('devel/glib2', 'glib2'), 'harfbuzz'=>package_version.call('fonts/harfbuzz', 'harfbuzz'),
+  'cairo'=>package_version.call('graphics/cairo', 'cairo'), 'fontconfig'=>package_version.call('fonts/fontconfig', 'fontconfig'), 'freetype2'=>'26.6.20'}
 modules.each do |name,version|
   actual = run(bundle+'/source/version-'+name+'.log', env, pkgconfig, '--modversion', name)
   abort "wrong #{name} version: #{actual}" unless actual == version

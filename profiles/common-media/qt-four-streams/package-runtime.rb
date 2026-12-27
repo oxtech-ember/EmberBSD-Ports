@@ -9,25 +9,29 @@ require 'fileutils'
 require 'open3'
 require 'etc'
 
-work, stage, sysroot, output, pkg_create = ARGV
-abort 'Usage: package-runtime.rb WORK AMD64_STAGE SYSROOT NEW_OUTPUT [HOST_PKG_CREATE]' unless
-  (4..5).cover?(ARGV.length) && ARGV.all? { |path| path.start_with?('/') }
-[work, stage, sysroot].each { |path| abort 'Missing input directory: ' + path unless File.directory?(path) }
-work, stage, sysroot = [work, stage, sysroot].map { |path| File.realpath(path) }
+graph_state, work, stage, sysroot, output, pkg_create = ARGV
+abort 'Usage: package-runtime.rb GRAPH_STATE WORK AMD64_STAGE SYSROOT NEW_OUTPUT [HOST_PKG_CREATE]' unless
+  (5..6).cover?(ARGV.length) && ARGV.all? { |path| path.start_with?('/') }
+[graph_state, work, stage, sysroot].each { |path| abort 'Missing input directory: ' + path unless File.directory?(path) }
+graph_state, work, stage, sysroot = [graph_state, work, stage, sysroot].map { |path| File.realpath(path) }
 output = File.expand_path(output)
 abort 'Output already exists' if File.exist?(output) || File.symlink?(output)
 abort 'Unsafe metadata path' if ARGV.any? { |path| path.match?(/[\r\n]/) }
 ports = File.expand_path('../../..', __dir__)
-graphics = ports + '/pkgsrc/'
-toolkit = ports + '/pkgsrc/'
 config = {
-  'png' => ['png-cpu-runtime-1.6.59', 'libpng-1.6.59', graphics + 'graphics/png', 'png-[0-9]*'],
-  'freetype' => ['freetype2-cpu-runtime-2.14.3nb1', 'freetype-2.14.3', graphics + 'graphics/freetype2', 'freetype2-[0-9]*'],
-  'harfbuzz' => ['harfbuzz-cpu-runtime-14.6.0nb1', 'harfbuzz-14.6.0', graphics + 'fonts/harfbuzz', 'harfbuzz-[0-9]*'],
-  'qtbase' => ['qt6-qtbase-cpu-runtime-6.12.1nb27', 'qtbase-everywhere-src-6.12.1', toolkit + 'x11/qt6-qtbase', 'qt6-qtbase-[0-9]*'],
-  'qtshadertools' => ['qt6-qtshadertools-cpu-runtime-6.12.1nb2', 'qtshadertools-everywhere-src-6.12.1', toolkit + 'graphics/qt6-qtshadertools', 'qt6-qtshadertools-[0-9]*'],
-  'qtmultimedia' => ['qt6-qtmultimedia-cpu-runtime-6.12.1nb3', 'qtmultimedia-everywhere-src-6.12.1', toolkit + 'multimedia/qt6-qtmultimedia', 'qt6-qtmultimedia-[0-9]*']
+  'png' => ['graphics/png', 'png', 'png-cpu-runtime', 'png-[0-9]*'],
+  'freetype' => ['graphics/freetype2', 'freetype2', 'freetype2-cpu-runtime', 'freetype2-[0-9]*'],
+  'harfbuzz' => ['fonts/harfbuzz', 'harfbuzz', 'harfbuzz-cpu-runtime', 'harfbuzz-[0-9]*'],
+  'qtbase' => ['x11/qt6-qtbase', 'qt6-qtbase', 'qt6-qtbase-cpu-runtime', 'qt6-qtbase-[0-9]*'],
+  'qtshadertools' => ['graphics/qt6-qtshadertools', 'qt6-qtshadertools', 'qt6-qtshadertools-cpu-runtime', 'qt6-qtshadertools-[0-9]*'],
+  'qtmultimedia' => ['multimedia/qt6-qtmultimedia', 'qt6-qtmultimedia', 'qt6-qtmultimedia-cpu-runtime', 'qt6-qtmultimedia-[0-9]*']
 }
+graph_paths = config.values.map(&:first) + %w[devel/pcre2 devel/glib2 devel/libffi multimedia/ffmpeg9 multimedia/x265 textproc/libxml2]
+python = ENV.fetch('PYTHON', 'python3')
+graph_out, graph_err, graph_status = Open3.capture3(python, ports + '/scripts/graph-packages.py', graph_state, *graph_paths)
+abort 'package graph lookup failed: ' + graph_err unless graph_status.success?
+graph_names = graph_out.lines.to_h { |line| path, name = line.split; [path, name] }
+abort 'incomplete package graph result' unless graph_out.lines.length == graph_paths.length && graph_names.keys.sort == graph_paths.sort
 sysroot_info = JSON.parse(File.read(sysroot + '/EMBERBSD-PORTS-SYSROOT.json'))
 base_source = sysroot_info.fetch('base_source_revision')
 abort 'Unidentified base or compiler' unless base_source.match?(/\A[0-9a-f]{40}\z/) && sysroot_info.fetch('compiler').include?('GCC16.2.0 x86_64--netbsd')
@@ -57,17 +61,21 @@ safe_relative = lambda do |path|
 end
 
 # Validate complete producer receipts and canonical pins before creating output.
-packages = config.map do |component, (name, source_name, recipe, conflict)|
-  revision = File.read(recipe + '/Makefile')[/^PKGREVISION\s*=\s*([0-9]+)/, 1].to_i
-  expected_suffix = revision.positive? ? 'nb' + revision.to_s : ''
-  abort 'Runtime package revision is stale: ' + component unless name[/nb[0-9]+\z/].to_s == expected_suffix
+packages = config.map do |component, (pkgpath, package_base, runtime_base, conflict)|
+  package_name = graph_names.fetch(pkgpath)
+  package_suffix = package_name.delete_prefix(package_base + '-')
+  abort 'Invalid package name from graph: ' + package_name unless package_suffix.match?(/\A[0-9][A-Za-z0-9.+_-]*\z/)
+  name = runtime_base + '-' + package_suffix
+  recipe = ports + '/pkgsrc/' + pkgpath
+  pin = pins.find { |row| row[0] == pkgpath }
+  abort 'Recipe source pin missing: ' + pkgpath unless pin && pin[1].match?(/\.tar\.xz\z/)
+  source_name = pin[1].sub(/\.tar\.xz\z/, '')
   build = work + '/build-amd64/' + component
   receipt = JSON.parse(File.read(build + '/PASS.json'))
   abort 'Incomplete or foreign producer: ' + component unless receipt.fetch('mode') == 'amd64' &&
     receipt.fetch('component') == component && receipt.fetch('install_prefix') == '/usr/pkg' && File.realpath(receipt.fetch('stage')) == stage
   fingerprint = JSON.parse(File.read(work + '/source/' + component + '.json'))
   patches = Dir[recipe + '/patches/*'].sort.to_h { |path| [File.basename(path), Digest::SHA256.file(path).hexdigest] }
-  pin = pins.find { |row| row[1] == source_name + '.tar.xz' }
   abort 'Producer source inputs changed: ' + component unless pin && fingerprint == receipt.fetch('source') &&
     fingerprint.fetch('archive_sha256') == pin[2] && fingerprint.fetch('patches') == patches
   manifest = component == 'harfbuzz' ? build + '/meson-logs/install-log.txt' : build + '/install_manifest.txt'
@@ -123,11 +131,11 @@ packages.each do |package|
 end
 external = {
   /\Alib(?:stdc\+\+|gcc_s)\.so/ => 'ember-gcc16-cxx-runtime-16.2.0',
-  /\Alibpcre2-/ => 'pcre2-10.49',
-  /\Alib(?:glib|gobject|gio|gmodule|gthread)-2\.0\.so/ => 'glib2-cpu-2.90.2',
-  /\Alibffi\.so/ => 'libffi-3.8.3',
-  /\Alib(?:avcodec|avformat|avutil|avfilter|avdevice|swscale|swresample)\.so/ => 'ffmpeg9-9.1',
-  /\Alibx265\.so/ => 'x265-4.4', /\Alibxml2\.so/ => 'libxml2-2.15.4nb1'
+  /\Alibpcre2-/ => graph_names.fetch('devel/pcre2'),
+  /\Alib(?:glib|gobject|gio|gmodule|gthread)-2\.0\.so/ => graph_names.fetch('devel/glib2'),
+  /\Alibffi\.so/ => graph_names.fetch('devel/libffi'),
+  /\Alib(?:avcodec|avformat|avutil|avfilter|avdevice|swscale|swresample)\.so/ => graph_names.fetch('multimedia/ffmpeg9'),
+  /\Alibx265\.so/ => graph_names.fetch('multimedia/x265'), /\Alibxml2\.so/ => graph_names.fetch('textproc/libxml2')
 }
 providers = {}
 packages.each do |package|
@@ -169,7 +177,11 @@ manifest = { schema: 'emberbsd.qt-four-streams.runtime-packages.v1', status: 'pr
              prefix: '/usr/pkg', os_source: base_source, compiler: sysroot_info.fetch('compiler'),
              selection: 'Shared raster/video runtime and plugins; no headers, build metadata, tools or compiler.',
              archive_ownership: { uid: 0, gid: 0, user: archive_user, group: archive_group },
-             helper_sha256: Digest::SHA256.file(__FILE__).hexdigest, providers: providers, packages: [] }
+             helper_sha256: Digest::SHA256.file(__FILE__).hexdigest,
+             graph: { packages_sha256: Digest::SHA256.file(graph_state + '/packages').hexdigest,
+                      resolver_sha256: Digest::SHA256.file(ports + '/scripts/graph-packages.py').hexdigest,
+                      package_names: graph_names },
+             providers: providers, packages: [] }
 begin
   packages.each do |package|
     root = output + '/' + package[:key]

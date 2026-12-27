@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--cmake', required=True, type=Path)
     parser.add_argument('--packages', required=True, type=Path)
     parser.add_argument('--work', required=True, type=Path)
+    parser.add_argument('--graph-state', required=True, type=Path)
     args = parser.parse_args()
     if sys.version_info[:2] != (3, 15):
         parser.error('use the selected CPython 3.15 host profile')

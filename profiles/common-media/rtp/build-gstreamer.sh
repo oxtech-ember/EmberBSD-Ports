@@ -79,6 +79,11 @@ pins = {}
   end
 end
 ffi_recipe = File.join(pkgsrc, 'devel/libffi')
+archive_for_recipe = lambda do |recipe|
+  matches = pins.select { |_archive, pin| pin['recipe'] == recipe }.keys
+  abort 'Expected one pinned source for ' + recipe unless matches.length == 1
+  matches.first
+end
 
 prepare = lambda do |name, archive, recipe|
   base = File.join(work, name)
@@ -401,8 +406,8 @@ end
 
 components = [
  ['libffi', 'libffi-3.8.3.tar.gz', ffi_recipe, :configure, ['--disable-multi-os-directory', '--includedir=' + prefix + '/include', '--disable-static']],
- ['pcre2', 'pcre2-10.49.tar.gz', pkgsrc + '/devel/pcre2', :configure, ['--enable-pcre2-16', '--enable-pcre2-32', '--disable-jit', '--disable-static', '--enable-pcre2grep-libz', '--enable-pcre2grep-libbz2']],
- ['glib', 'glib-2.90.2.tar.xz', pkgsrc + '/devel/glib2', :meson, ['-Dtests=false', '-Dinstalled_tests=false', '-Dintrospection=disabled', '-Ddtrace=disabled', '-Dglib_debug=disabled', '-Dlibmount=disabled', '-Dsysprof=disabled', '-Dselinux=disabled', '-Dlibelf=disabled', '-Ddocumentation=false', '-Dman-pages=disabled', '-Dnls=enabled', '-Dlocalstatedir=/var', '-Druntime_dir=/var/run']],
+ ['pcre2', archive_for_recipe.call('devel/pcre2'), pkgsrc + '/devel/pcre2', :configure, ['--enable-pcre2-16', '--enable-pcre2-32', '--disable-jit', '--disable-static', '--enable-pcre2grep-libz', '--enable-pcre2grep-libbz2']],
+ ['glib', archive_for_recipe.call('devel/glib2'), pkgsrc + '/devel/glib2', :meson, ['-Dtests=false', '-Dinstalled_tests=false', '-Dintrospection=disabled', '-Ddtrace=disabled', '-Dglib_debug=disabled', '-Dlibmount=disabled', '-Dsysprof=disabled', '-Dselinux=disabled', '-Dlibelf=disabled', '-Ddocumentation=false', '-Dman-pages=disabled', '-Dnls=enabled', '-Dlocalstatedir=/var', '-Druntime_dir=/var/run']],
  ['gstreamer', 'gstreamer-1.28.10.tar.xz', pkgsrc + '/multimedia/gstreamer1', :meson, ['-Dtools=enabled', '-Dcheck=enabled', '-Dtests=disabled', '-Dexamples=disabled', '-Dbenchmarks=disabled', '-Dintrospection=disabled', '-Dptp-helper=disabled', '-Dcoretracers=enabled', '-Dnls=enabled']],
  ['gst-base', 'gst-plugins-base-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-base', :meson, ['-Dapp=enabled', '-Dvideoconvertscale=enabled', '-Dvideotestsrc=enabled', '-Dtypefind=enabled', '-Drawparse=enabled', '-Dgio=enabled', '-Dgio-typefinder=enabled', '-Dintrospection=disabled', '-Dorc=disabled', '-Dtools=enabled']],
  ['gst-good', 'gst-plugins-good-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']],

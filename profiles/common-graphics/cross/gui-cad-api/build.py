@@ -27,6 +27,7 @@ def prepare(args):
     sysroot = args.sysroot.resolve(strict=True)
     tools = args.cross_tools.resolve(strict=True)
     packages = args.packages.resolve(strict=True)
+    graph_state = args.graph_state.resolve(strict=True)
     cmake = args.cmake.resolve(strict=True)
     work = args.work
     if not work.is_absolute() or work.exists() or work.is_symlink():
@@ -75,9 +76,24 @@ def prepare(args):
     for path in source_files:
         shutil.copy2(path, bundle / 'source' / path.name)
 
+    graph_helper = ports / 'scripts/graph-packages.py'
+    graph_paths = ('graphics/glu', 'graphics/cairo', 'math/glm', 'graphics/glew', 'graphics/MesaLib')
+    result = subprocess.run([sys.executable, str(graph_helper), str(graph_state), *graph_paths],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, timeout=60, check=False)
+    if result.returncode:
+        raise RuntimeError('selected package graph lookup failed: ' + result.stderr.decode('utf-8', 'replace'))
+    graph_rows = [line.split() for line in result.stdout.decode('utf-8', 'strict').splitlines()]
+    if len(graph_rows) != len(graph_paths) or any(len(row) != 2 for row in graph_rows):
+        raise RuntimeError('selected package graph output is incomplete')
+    graph_names = dict(graph_rows)
+    if set(graph_names) != set(graph_paths):
+        raise RuntimeError('selected package graph paths changed')
+    inputs['graph'] = {'state_packages': sha256_file(str(graph_state / 'packages')),
+                       'helper': sha256_file(str(graph_helper)), 'names': graph_names}
     selected = {}
-    for name in ('glu-9.0.3', 'cairo-1.18.6', 'glm-1.0.3nb1', 'glew-2.3.1'):
-        # Package names are explicit. Never accept a different installed provider.
+    for pkgpath in graph_paths[:4]:
+        name = graph_names[pkgpath]
         archive = packages / (name + '.tgz')
         catalog = sysroot / 'usr/pkg/pkgdb' / name / '+CONTENTS'
         with tarfile.open(archive, 'r:gz') as package:
@@ -199,11 +215,22 @@ def prepare(args):
             visit(candidates[0])
     visit(sysroot / 'libexec/ld.elf_so')
     # EGL opens the selected software driver. Include its real dependency closure.
-    gallium = sysroot / 'usr/pkg/lib/libgallium-26.2.4.so'
-    if gallium.exists():
-        visit(gallium)
-    else:
-        raise RuntimeError('require the current Mesa 26.2.4 software driver')
+    mesa_name = graph_names['graphics/MesaLib']
+    mesa_catalog = sysroot / 'usr/pkg/pkgdb' / mesa_name / '+CONTENTS'
+    mesa_build = sysroot / 'usr/pkg/pkgdb' / mesa_name / '+BUILD_INFO'
+    mesa_contents = mesa_catalog.read_text(encoding='utf-8').splitlines() if mesa_catalog.is_file() else []
+    mesa_metadata = mesa_build.read_text(encoding='utf-8').splitlines() if mesa_build.is_file() else []
+    if ([line for line in mesa_contents if line.startswith('@name ')] != ['@name ' + mesa_name] or
+            [line for line in mesa_metadata if line.startswith('PKGPATH=')] != ['PKGPATH=graphics/MesaLib']):
+        raise RuntimeError('installed Mesa metadata does not match the selected package graph')
+    mesa_files = [line.strip() for line in mesa_catalog.read_text(encoding='utf-8').splitlines()
+                  if line.strip().startswith('lib/libgallium-') and line.strip().endswith('.so')]
+    if len(mesa_files) != 1:
+        raise RuntimeError('installed Mesa package must declare one versioned libgallium provider')
+    gallium = sysroot / 'usr/pkg' / mesa_files[0]
+    if not gallium.is_file():
+        raise RuntimeError('selected Mesa libgallium provider is missing: ' + str(gallium))
+    visit(gallium)
     # A C-only process follows the fork libm's /lib RPATH. C++ consumers
     # already load the common GCC16 provider before libm. Retain both genuine
     # SDK files, but require exactly the appropriate provider in each process.
