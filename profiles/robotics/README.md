@@ -27,8 +27,15 @@ Select [OpenVINS](../../pkgsrc/local-robotics/openvins/) for standalone visual-i
 It uses the shared Eigen, OpenCV, Ceres and Boost packages.
 
 Select `local-robotics/robot-state-publisher` for URDF transforms and `local-robotics/ros2-control` for controller management.
+For a differential drive, select `local-robotics/ros2-controllers`.
+It adds the joint state broadcaster and the differential drive controller.
+It uses the shared `control-toolbox` and `ros-filters` packages.
+The [wheel and scan checks](tests/ros2-drive/) use simulated wheel feedback
+and a synthetic point cloud. They require no physical drive.
+
 See the [installed extension checks](tests/ros2-extensions/).
-The Nav2 packages provide planning, costmaps, control and behavior trees.
+Nav2 provides map services, AMCL localization, costmaps, planning and control.
+It also includes the behavior server, velocity smoother and collision monitor.
 This configuration disables Groot monitoring. The controller manager uses
 standard mutexes where the target lacks priority inheritance.
 This port makes no hard real-time guarantee.
@@ -50,6 +57,7 @@ Select only the packages that your application uses.
 | Convert ROS images and use the raw image transport | `local-robotics/cv-bridge`, `local-robotics/image-transport` |
 | Use calibrated camera models | `local-robotics/image-geometry` |
 | Rectify images and convert depth to XYZ | `local-robotics/depth-image-proc` |
+| Project a cloud onto a planar scan or convert a scan to a cloud | `local-robotics/pointcloud-to-laserscan` |
 | Convert, transform and filter ROS point clouds | `local-robotics/pcl-ros` |
 | Synchronize sensors, estimate odometry and build a map | `local-robotics/rtabmap-ros` |
 | Record and read MCAP data with ROS 2 C++ | `local-robotics/rosbag2-cpp`, `local-robotics/rosbag2-storage-mcap` |

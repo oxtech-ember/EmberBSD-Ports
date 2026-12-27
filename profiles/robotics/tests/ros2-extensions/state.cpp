@@ -2,14 +2,31 @@
 // Origin: EmberBSD contributors (AI-assisted).
 #include <cmath>
 #include <cstdio>
+#include <string_view>
 
 #include <robot_localization/ekf.hpp>
 #include <robot_localization/filter_common.hpp>
 #include <realtime_tools/realtime_helpers.hpp>
 #include <rcpputils/thread_name.hpp>
 
-int main()
+// The default EmberBSD policy restricts CPU affinity changes.
+static int check_affinity()
 {
+  for (int core : {0, -1}) {
+    const auto result = realtime_tools::set_current_thread_affinity(core);
+    if (!result.first) {
+      std::fprintf(stderr, "Cannot set CPU affinity to %d: %s\n", core, result.second.c_str());
+      return 4;
+    }
+  }
+  std::puts("CHECK-ROS-AFFINITY");
+  return 0;
+}
+
+int main(int argc, char **argv)
+{
+  if (argc == 2 && std::string_view(argv[1]) == "--affinity") return check_affinity();
+  if (argc != 1) return 2;
   using namespace robot_localization;
   Ekf filter;
   Eigen::VectorXd state = Eigen::VectorXd::Zero(STATE_SIZE);
@@ -28,10 +45,5 @@ int main()
   if (realtime_tools::set_current_thread_affinity(1000000).first) {
     return 3;
   }
-  if (!realtime_tools::set_current_thread_affinity(0).first ||
-    !realtime_tools::set_current_thread_affinity(-1).first) {
-    return 4;
-  }
-  std::puts("CHECK-ROS-AFFINITY");
   return 0;
 }
