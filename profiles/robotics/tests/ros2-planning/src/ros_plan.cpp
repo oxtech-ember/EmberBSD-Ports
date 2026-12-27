@@ -14,6 +14,7 @@
 #include <moveit/robot_model/robot_model.hpp>
 #include <moveit/robot_state/robot_state.hpp>
 #include <moveit_msgs/msg/collision_object.hpp>
+#include <rclcpp/utilities.hpp>
 #include <shape_msgs/msg/solid_primitive.hpp>
 #include <srdfdom/model.h>
 #include <urdf_parser/urdf_parser.hpp>
@@ -50,9 +51,8 @@ bool addObstacle(planning_scene::PlanningScene& scene, const std::string& frame)
   object.operation = moveit_msgs::msg::CollisionObject::ADD;
   return scene.processCollisionObjectMsg(object);
 }
-}  // namespace
 
-int main(int argc, char** argv)
+int checkPlan(int argc, char** argv)
 {
   if (argc != 3)
   {
@@ -134,4 +134,13 @@ int main(int argc, char** argv)
   }
 
   return 0;
+}
+}  // namespace
+
+int main(int argc, char** argv)
+{
+  rclcpp::init(argc, argv);
+  const int result = checkPlan(argc, argv);
+  rclcpp::shutdown();
+  return result;
 }
