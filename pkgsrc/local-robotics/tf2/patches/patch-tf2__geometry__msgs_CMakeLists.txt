@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use shared Eigen and install the C++ interfaces independently of rclpy.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- tf2_geometry_msgs/CMakeLists.txt.orig
++++ tf2_geometry_msgs/CMakeLists.txt
+@@ -32,8 +32,6 @@
+ find_package(tf2 REQUIRED)
+ find_package(tf2_ros REQUIRED)
+ 
+-ament_python_install_package(${PROJECT_NAME}
+-  PACKAGE_DIR src/${PROJECT_NAME})
+ 
+ add_library(${PROJECT_NAME} INTERFACE)
+ target_include_directories(${PROJECT_NAME} INTERFACE

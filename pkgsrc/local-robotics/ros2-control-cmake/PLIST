@@ -1,0 +1,20 @@
+@comment $NetBSD$
+share/ament_index/resource_index/package_run_dependencies/ros2_control_cmake
+share/ament_index/resource_index/packages/ros2_control_cmake
+share/ament_index/resource_index/parent_prefix_path/ros2_control_cmake
+share/licenses/ros2-control-cmake/LICENSE
+share/ros2_control_cmake/cmake/ros2_control.cmake
+share/ros2_control_cmake/cmake/ros2_control_cmake-extras.cmake
+share/ros2_control_cmake/cmake/ros2_control_cmakeConfig-version.cmake
+share/ros2_control_cmake/cmake/ros2_control_cmakeConfig.cmake
+share/ros2_control_cmake/environment/ament_prefix_path.dsv
+share/ros2_control_cmake/environment/ament_prefix_path.sh
+share/ros2_control_cmake/environment/path.dsv
+share/ros2_control_cmake/environment/path.sh
+share/ros2_control_cmake/local_setup.bash
+share/ros2_control_cmake/local_setup.dsv
+share/ros2_control_cmake/local_setup.fish
+share/ros2_control_cmake/local_setup.sh
+share/ros2_control_cmake/local_setup.zsh
+share/ros2_control_cmake/package.dsv
+share/ros2_control_cmake/package.xml

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (geographic_info-1.0.6.tar.gz) = 180f9bdc073a14f8702085ae4cb8b0bf7c0b3df4cae15f2ec4594676e5aa5480
+SHA512 (geographic_info-1.0.6.tar.gz) = c6ee32dce3c6166760c2fde66d3c0e8251fe1f8ac9bfc8e1f6c95c6650b9cd9db89b477b40b09ea66fbae897c25a6ebc95cd99dfe7a7d93d214e275bea8b8e7e
+Size (geographic_info-1.0.6.tar.gz) = 29802

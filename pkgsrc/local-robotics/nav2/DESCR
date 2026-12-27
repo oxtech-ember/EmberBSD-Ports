@@ -1,0 +1,17 @@
+Native ROS 2 navigation with NavFn and regulated pure pursuit.
+
+This package installs the following upstream ROS 2 modules.
+  nav2_common
+  nav2_msgs
+  nav2_ros_common
+  nav2_util
+  nav2_voxel_grid
+  nav2_behavior_tree
+  nav2_costmap_2d
+  nav2_core
+  nav2_navfn_planner
+  nav2_planner
+  nav2_controller
+  nav2_regulated_pure_pursuit_controller
+  nav2_lifecycle_manager
+  nav2_bt_navigator

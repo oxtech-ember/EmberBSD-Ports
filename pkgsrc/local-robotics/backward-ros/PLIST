@@ -1,0 +1,8 @@
+@comment $NetBSD$
+include/backward_ros/backward.hpp
+lib/libbackward.so
+share/backward_ros/cmake/BackwardConfig.cmake
+share/backward_ros/cmake/BackwardConfigAment.cmake
+share/backward_ros/cmake/backward_rosConfig.cmake
+share/backward_ros/package.xml
+share/licenses/backward-ros/LICENSE

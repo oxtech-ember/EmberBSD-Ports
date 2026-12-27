@@ -1,0 +1,4 @@
+Publish link transforms from a robot description and joint states.
+
+This package installs the following upstream ROS 2 modules.
+  robot_state_publisher

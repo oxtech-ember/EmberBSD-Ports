@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (control_msgs-6.11.0.tar.gz) = 8d9c8322ab75fd83f3485be0b3ab0e37405640ca35fba8e5ca0e9c5092e3922d
+SHA512 (control_msgs-6.11.0.tar.gz) = 2586b64efcf975d80a0772b8272a253d64681d75182340e6f8c947e8119a10b7c0552ee1d96fb5b6e0138d686e1dac35857882b255436d28245b1bc2af589b09
+Size (control_msgs-6.11.0.tar.gz) = 22032

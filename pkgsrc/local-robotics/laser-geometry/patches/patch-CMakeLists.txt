@@ -1,0 +1,17 @@
+$NetBSD$
+
+Use the Eigen3 CMake package provided by pkgsrc.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -13,8 +13,7 @@
+ find_package(rclcpp REQUIRED)
+ find_package(sensor_msgs REQUIRED)
+ find_package(tf2 REQUIRED)
+-find_package(eigen3_cmake_module REQUIRED)
+-find_package(Eigen3 REQUIRED)
++find_package(Eigen3 CONFIG REQUIRED)
+ 
+ ament_python_install_package(laser_geometry PACKAGE_DIR src/laser_geometry)
+ 

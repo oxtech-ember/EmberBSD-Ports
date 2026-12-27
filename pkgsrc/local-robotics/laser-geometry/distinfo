@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (laser_geometry-2.11.3.tar.gz) = 65dd4c6430a4ce34ce50fca38446883dba54b10c9c5bff8190931b6b79fc8ff2
+SHA512 (laser_geometry-2.11.3.tar.gz) = 9e3ad41cedd5a2a7b1faa6402c9d36e370dc59f52f95f4f19f94b7b379eed6cd7255ee3fda86a6bbb1d73f6bd185e2b6bcd62f6f89ca91addd5e81692446f697
+Size (laser_geometry-2.11.3.tar.gz) = 15882
+SHA1 (patch-CMakeLists.txt) = 031364bd724a242b77758b9de24b34363bde92fc

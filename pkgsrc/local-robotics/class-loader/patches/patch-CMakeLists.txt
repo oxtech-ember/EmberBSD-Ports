@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the shared console_bridge package. Do not request a bundled copy.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -24,7 +24,6 @@
+   set(explicit_library_type "SHARED")
+ endif()
+ 
+-find_package(console_bridge_vendor REQUIRED) # Provides console_bridge 0.4.0 on platforms without it.
+ find_package(console_bridge REQUIRED)
+ 
+ find_package(rcpputils REQUIRED)

@@ -1,0 +1,4 @@
+Scheduling and thread helpers for ROS 2 controllers.
+
+This package installs the following upstream ROS 2 modules.
+  realtime_tools

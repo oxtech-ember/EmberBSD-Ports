@@ -1,0 +1,4 @@
+Load plugins from the ROS 2 resource index.
+
+This package installs the following upstream ROS 2 modules.
+  pluginlib

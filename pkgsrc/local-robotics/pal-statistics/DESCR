@@ -1,0 +1,5 @@
+Publish measurements from ROS 2 controllers.
+
+This package installs the following upstream ROS 2 modules.
+  pal_statistics_msgs
+  pal_statistics

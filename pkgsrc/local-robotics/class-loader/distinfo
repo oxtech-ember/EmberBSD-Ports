@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (class_loader-2.9.5.tar.gz) = 707e7b2ada2dc7e0d4e915bbf9a2238d333b091c1deae33b7a95a18e5d8ce54e
+SHA512 (class_loader-2.9.5.tar.gz) = 194fa41f202441659ef6e9b8d5165f85dc64e9cebe8ded2f27a15df364e434aeda7265d61889fe9bdf7bc6cb5d0f68845be6fc75ba76ee239a5ca451e2723b86
+Size (class_loader-2.9.5.tar.gz) = 44032
+SHA1 (patch-CMakeLists.txt) = 6d60743199e24950f303b6f817bd7f32a14ae856

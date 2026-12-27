@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ros2_control_cmake-0.3.0.tar.gz) = 9e45c90b1395a26c1987235ecfdae1ce320ad1e2781c1286dfc127993c5bd4e1
+SHA512 (ros2_control_cmake-0.3.0.tar.gz) = 9033c451bc25300acffe87b055125b28b0fc78cc88886adee71c6cad7380b4566869229f08edaeeae4a6909052474084c70383686d50f14246a6c26bd981988a
+Size (ros2_control_cmake-0.3.0.tar.gz) = 9792

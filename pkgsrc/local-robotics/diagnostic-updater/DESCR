@@ -1,0 +1,4 @@
+Publish diagnostic data from C++ ROS 2 nodes.
+
+This package installs the following upstream ROS 2 modules.
+  diagnostic_updater

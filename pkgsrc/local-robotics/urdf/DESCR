@@ -1,0 +1,5 @@
+Parse robot descriptions with a shared URDF provider.
+
+This package installs the following upstream ROS 2 modules.
+  urdf_parser_plugin
+  urdf

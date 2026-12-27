@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (kdl_parser-3.0.1.tar.gz) = 773b339206433d4086a0d8eba2596fb335e95a34f535ec180079741805267dd5
+SHA512 (kdl_parser-3.0.1.tar.gz) = b138e3efeee4847f5fbf9564b1e537ece28def64eccbdaf12f3c59a20d4ed52987d8ef25aaf517ae8bd82cb0fe35bb579c3aa9cb4aa4cc74a49b1156d9148b19
+Size (kdl_parser-3.0.1.tar.gz) = 9524
+SHA1 (patch-CMakeLists.txt) = efb6a3c786e25abd7b71f1aaad77c1bf8dc8e306

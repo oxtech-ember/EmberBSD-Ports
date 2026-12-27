@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (backward_ros-1.0.8.tar.gz) = e70ca9db65a76c6a33988d9f15bc18fa65f703157ccc83301847384783e8475b
+SHA512 (backward_ros-1.0.8.tar.gz) = 8b9cc9a8202c8d49dbc9d5bf86b9639248dac18ac7b7815274d407901d5db16f134ee2f2c1db4bdd7870edbe4e1f46174405ac979fc4402ef4189a88457e7400
+Size (backward_ros-1.0.8.tar.gz) = 198265

@@ -1,0 +1,4 @@
+CMake functions for ROS 2 controllers.
+
+This package installs the following upstream ROS 2 modules.
+  ros2_control_cmake

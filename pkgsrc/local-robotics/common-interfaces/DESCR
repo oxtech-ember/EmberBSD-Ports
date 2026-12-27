@@ -3,3 +3,10 @@ Standard and geometry messages for ROS 2.
 This package installs the following upstream ROS 2 modules.
   std_msgs
   geometry_msgs
+  sensor_msgs
+  std_srvs
+  nav_msgs
+  diagnostic_msgs
+  trajectory_msgs
+  shape_msgs
+  visualization_msgs

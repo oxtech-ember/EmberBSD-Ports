@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (robot_localization-3.11.0.tar.gz) = 02a2f00c99d3181077f6f773361737ca5063f3a70347e96228dd887874262120
+SHA512 (robot_localization-3.11.0.tar.gz) = 92a823543dc026f51d19e5268a594e624819a4835f9ad17c404561fa080ea89816d868c8757bf4423f5473dfbf85fd76ad3c5d1c933f6b6cbfac00f33abe7aef
+Size (robot_localization-3.11.0.tar.gz) = 6539287
+SHA1 (patch-CMakeLists.txt) = 3e94d55b15fa6382805e0cf1bd449fde0e46cdca

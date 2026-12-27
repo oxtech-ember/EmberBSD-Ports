@@ -1,0 +1,4 @@
+Construct a KDL kinematic tree from URDF.
+
+This package installs the following upstream ROS 2 modules.
+  kdl_parser

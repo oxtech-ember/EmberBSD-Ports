@@ -1,0 +1,16 @@
+$NetBSD$
+
+Build the C++ library independently of rclpy.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -44,8 +44,6 @@
+   DESTINATION include/${PROJECT_NAME}
+ )
+ 
+-ament_python_install_package(${PROJECT_NAME}
+-  PACKAGE_DIR src/${PROJECT_NAME})
+ 
+ # Export old-style CMake variables
+ ament_export_include_directories("include/${PROJECT_NAME}")

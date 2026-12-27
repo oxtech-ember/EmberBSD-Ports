@@ -1,0 +1,11 @@
+$NetBSD$
+
+BLAKE2s (navigation2-1.5.4.tar.gz) = 1bc6d0b97ee6baec43577aea5bb749082adeeb667c57ba97ca722b11661599b6
+SHA512 (navigation2-1.5.4.tar.gz) = 23a95b02df40908217f8053112bfd7ea9086ee6b2743afd9d9bca4f3ae6600a5c08afa4cc5e125f1e6bf23848869bf5065b5b0cd850204591d4c76997bbe373a
+Size (navigation2-1.5.4.tar.gz) = 66409880
+SHA1 (patch-nav2__behavior__tree_CMakeLists.txt) = da6baa03569efc78f86e660de787a9405f9c6a94
+SHA1 (patch-nav2__behavior__tree_src_behavior__tree__engine.cpp) = c411492cce05233a9b4539f81a2ab9fdbc3c34af
+SHA1 (patch-nav2__costmap__2d_include_nav2__costmap__2d_footprint__subscriber.hpp) = 5b17da58d0bd4a219377602d9f8c17f16470ea48
+SHA1 (patch-nav2__costmap__2d_include_nav2__costmap__2d_layered__costmap.hpp) = 2aead0422946e865702c2a802352f3250fd42a81
+SHA1 (patch-nav2__costmap__2d_src_footprint__subscriber.cpp) = ca91884970e8a65b379196bbce31ab874c6b7d29
+SHA1 (patch-nav2__costmap__2d_src_layered__costmap.cpp) = b88b8c14d727e9e84ae8db01c0e738117b0624d4

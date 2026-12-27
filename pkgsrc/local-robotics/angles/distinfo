@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (angles-1.16.1.tar.gz) = 7bacdb794018a22471e883b559bf334ab1bd05d4cb3049e7c6aafeec9850bd71
+SHA512 (angles-1.16.1.tar.gz) = bb8781dc9e13dba6943bf288b93cc99c5d8616579678fb0cd44ae02a2b93718fa1b12d14c77fb22f4f9bfd9be9abdad725f09f95ce14e5cc0b552453309eac7a
+Size (angles-1.16.1.tar.gz) = 11763

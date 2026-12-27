@@ -1,0 +1,3 @@
+BehaviorTree.CPP runs hierarchical behavior trees in C++ applications.
+This build supplies the shared library and CMake package for Nav2.
+The Groot monitor and SQLite logger are disabled.

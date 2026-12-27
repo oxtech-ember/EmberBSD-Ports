@@ -2,3 +2,6 @@ ROS 2 C++ client and executors.
 
 This package installs the following upstream ROS 2 modules.
   rclcpp
+  rclcpp_action
+  rclcpp_lifecycle
+  rclcpp_components

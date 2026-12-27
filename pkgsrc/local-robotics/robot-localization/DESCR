@@ -1,0 +1,4 @@
+ROS 2 sensor fusion and state estimation.
+
+This package installs the following upstream ROS 2 modules.
+  robot_localization

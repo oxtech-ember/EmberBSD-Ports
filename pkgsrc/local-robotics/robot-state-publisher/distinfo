@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (robot_state_publisher-3.5.6.tar.gz) = 8701b229839c05aae7e16d7eac34675845839b484fcbc36d4196984721e9e16b
+SHA512 (robot_state_publisher-3.5.6.tar.gz) = 39b4c2ea5f086d57c12278a695199489424c828005c5830bf24c08de4748ef6c44d657e412c961067ef5b421d648e0399e138b667cdbe334c441d04a52e2ef2c
+Size (robot_state_publisher-3.5.6.tar.gz) = 19152

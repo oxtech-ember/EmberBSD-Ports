@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (navigation_msgs-2.6.1.tar.gz) = 74550e9c48ea36106f93417e26b86b0bb6ae071b211b5659c60a017432e5d991
+SHA512 (navigation_msgs-2.6.1.tar.gz) = 72a27c03e3e1164bc51cca5b633ab7be432da091cda877294a32aa6f87b89ec97cb820eee83d998077383288054e25b7e6ccd36d32b1ef9dfdf1541e2edd6d23
+Size (navigation_msgs-2.6.1.tar.gz) = 2653

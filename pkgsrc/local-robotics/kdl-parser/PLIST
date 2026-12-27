@@ -1,0 +1,25 @@
+@comment $NetBSD$
+include/kdl_parser/kdl_parser/kdl_parser.hpp
+include/kdl_parser/kdl_parser/visibility_control.hpp
+lib/libkdl_parser.so
+share/ament_index/resource_index/package_run_dependencies/kdl_parser
+share/ament_index/resource_index/packages/kdl_parser
+share/ament_index/resource_index/parent_prefix_path/kdl_parser
+share/kdl_parser/cmake/ament_cmake_export_dependencies-extras.cmake
+share/kdl_parser/cmake/ament_cmake_export_targets-extras.cmake
+share/kdl_parser/cmake/export_kdl_parserExport-release.cmake
+share/kdl_parser/cmake/export_kdl_parserExport.cmake
+share/kdl_parser/cmake/kdl_parserConfig-version.cmake
+share/kdl_parser/cmake/kdl_parserConfig.cmake
+share/kdl_parser/environment/ament_prefix_path.dsv
+share/kdl_parser/environment/ament_prefix_path.sh
+share/kdl_parser/environment/path.dsv
+share/kdl_parser/environment/path.sh
+share/kdl_parser/local_setup.bash
+share/kdl_parser/local_setup.dsv
+share/kdl_parser/local_setup.fish
+share/kdl_parser/local_setup.sh
+share/kdl_parser/local_setup.zsh
+share/kdl_parser/package.dsv
+share/kdl_parser/package.xml
+share/licenses/kdl-parser/LICENSE

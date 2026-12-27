@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (message_filters-7.4.5.tar.gz) = 220ad52e63f967751cf3c55665ade0b6c0a4736be0b92e4d2e7d1ccaadb0f1a2
+SHA512 (message_filters-7.4.5.tar.gz) = a7e9be6cfbbf8b73db67c8b43189bd8ab61467918914f46fb2413ac26564573d04ce54df04f52db61e4cecd25eef04fa34155b5931252dc7c8f5aaff9bf1c1f0
+Size (message_filters-7.4.5.tar.gz) = 114368
+SHA1 (patch-CMakeLists.txt) = 2edeca9ad189720bb79b96e49d56d201077cdac9

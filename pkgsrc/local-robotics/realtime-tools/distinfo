@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (realtime_tools-5.6.1.tar.gz) = 386d52f02d3cdf783aa6d8d57617fed0b30c0721ddfb5368b4f1dc61e9399ae2
+SHA512 (realtime_tools-5.6.1.tar.gz) = e0165d8f81070455e3986d9a0072c9a8e5a903503b6e8a2b4fad65df6e815a3cb673bae95a994e1a6f529a8ab87a458bb15eca0ab234f81e09a86ba245388d21
+Size (realtime_tools-5.6.1.tar.gz) = 62137
+SHA1 (patch-realtime__tools_CMakeLists.txt) = 4a83d35bb7d3b78fd304e975eab0bb2d3791b9c6
+SHA1 (patch-realtime__tools_include_realtime__tools_realtime__server__goal__handle.hpp) = 513c4394f4717b23333d3539e908475b41bf5e45
+SHA1 (patch-realtime__tools_include_realtime__tools_realtime__thread__safe__box.hpp) = d0d703ab0ca4ba939e1cd6c25a1774d33d32ef9b
+SHA1 (patch-realtime__tools_src_realtime__helpers.cpp) = 350ebe92d4ebf61814776ff581cd649064396ce8

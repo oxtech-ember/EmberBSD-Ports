@@ -1,0 +1,4 @@
+Load shared libraries for ROS 2 components.
+
+This package installs the following upstream ROS 2 modules.
+  class_loader

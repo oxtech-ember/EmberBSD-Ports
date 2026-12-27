@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (pluginlib-5.8.6.tar.gz) = 4cf1e113c846ec7f191212b953a4da54354b8eb31ed70c8b5b7f72c57410cd0d
+SHA512 (pluginlib-5.8.6.tar.gz) = bdf9936e72548441cd01d77b83e10c957ba620794de0446163a07d8753fb3d1bfb554134e41f3db6daa5645b5d0c05f34a326e23e10bc63083ff6c53a60ec836
+Size (pluginlib-5.8.6.tar.gz) = 32507

@@ -1,0 +1,19 @@
+$NetBSD$
+
+Use portable atomic operations for shared pointers. Make the Groot monitor optional.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- nav2_behavior_tree/CMakeLists.txt.orig
++++ nav2_behavior_tree/CMakeLists.txt
+@@ -26,6 +26,11 @@
+ add_library(${library_name} SHARED
+   src/behavior_tree_engine.cpp
+ )
++option(NAV2_GROOT_MONITOR "Use the BehaviorTree.CPP Groot2 interface" ON)
++if(NOT NAV2_GROOT_MONITOR)
++  set_property(SOURCE src/behavior_tree_engine.cpp APPEND PROPERTY
++    COMPILE_DEFINITIONS NAV2_WITHOUT_GROOT)
++endif()
+ target_include_directories(${library_name}
+   PUBLIC
+   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"

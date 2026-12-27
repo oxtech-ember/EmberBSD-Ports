@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (point_cloud_transport-5.4.4.tar.gz) = f96f0f7e70ef2e45bdc7520542985477e3c55246ed8a507a166928883c2192da
+SHA512 (point_cloud_transport-5.4.4.tar.gz) = 2d5b178d01bde19cc000622745f3c07cba2399caa4bf2d9a23c94e84ce72d5301485e4119190cd5562e54b681b19648789f9105aef69ae6bb678c1f9e0a65a53
+Size (point_cloud_transport-5.4.4.tar.gz) = 48690

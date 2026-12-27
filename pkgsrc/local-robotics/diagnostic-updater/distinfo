@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (diagnostics-4.4.7.tar.gz) = a7e45c8c0344ad93c2ed17521d0a9f1cd5e95a845bdf9fe637ae80020c2f9bf6
+SHA512 (diagnostics-4.4.7.tar.gz) = 248b9edb8c94814babd234591cf784b7fa1ad6b2bd1279a64c0856c8fb3370cfa4aaf076a7b42175cad8478ad251661299546046efa0ccecb474424016c7df7d
+Size (diagnostics-4.4.7.tar.gz) = 220101
+SHA1 (patch-diagnostic__updater_CMakeLists.txt) = fa59d552f98c7ae4a0a2b9f24989e5168724c313

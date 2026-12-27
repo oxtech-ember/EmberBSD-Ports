@@ -1,0 +1,4 @@
+ROS 2 geographic coordinates and map interfaces.
+
+This package installs the following upstream ROS 2 modules.
+  geographic_msgs

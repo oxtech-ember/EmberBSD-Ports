@@ -1,0 +1,4 @@
+Messages and actions for ROS 2 controllers.
+
+This package installs the following upstream ROS 2 modules.
+  control_msgs

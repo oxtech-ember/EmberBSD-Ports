@@ -1,0 +1,4 @@
+Angle normalization and shortest angular distance for ROS 2.
+
+This package installs the following upstream ROS 2 modules.
+  angles

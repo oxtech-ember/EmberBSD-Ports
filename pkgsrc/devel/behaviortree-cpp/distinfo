@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (behaviortree_cpp_v4-4.11.2.tar.gz) = 8875e6947fd8aca066dfa7b39c4c0451b5c608690ec25da5b3728696911ffd96
+SHA512 (behaviortree_cpp_v4-4.11.2.tar.gz) = 33f8d44e283469ae1a66595cfe0fea0fda803f7c4c1816d864c774a33e3dfe74b4dd34292c7830970f266ed09d3c80fd1972382d14ace9ba7816bfe5a42503ca
+Size (behaviortree_cpp_v4-4.11.2.tar.gz) = 1209287
+SHA1 (patch-ament_build.cmake) = cd9153f0753bf38346fa117726aef2516b89fe6e
+SHA1 (patch-polymorphic_cast_registry.hpp) = a9df0bf147b1edd434039bcc0f507c19a5713b06

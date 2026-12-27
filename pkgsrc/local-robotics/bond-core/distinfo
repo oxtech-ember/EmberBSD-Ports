@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (bond_core-4.4.0.tar.gz) = d8915691b90461f213c49f44e9fcdf426d400e38f3c81358dca52ffe35d5ba88
+SHA512 (bond_core-4.4.0.tar.gz) = f9366b0d8be08aac90cdc9621afc7116c35af469686b30e319293a43590afba196bd797b6eda79f9f3ad7a9850f22fdacb72acd111ebbf6fd04f1bc44fd5e0e1
+Size (bond_core-4.4.0.tar.gz) = 44855
+SHA1 (patch-bondcpp_src_bond.cpp) = 47991c090b319dedbfef827c8ef9302ef51ebaf2
