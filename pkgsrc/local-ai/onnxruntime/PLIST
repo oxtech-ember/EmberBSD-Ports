@@ -32,12 +32,6 @@ lib/pkgconfig/libonnxruntime.pc
 share/doc/onnxruntime/SOURCE
 share/licenses/onnxruntime/LICENSE
 share/licenses/onnxruntime/ThirdPartyNotices.txt
-${PLIST.webgpu}share/licenses/onnxruntime/dawn/LICENSE
-${PLIST.webgpu}share/licenses/onnxruntime/dawn/renderdoc-LICENSE.md
-${PLIST.webgpu}share/licenses/onnxruntime/dawn/spirv-headers-LICENSE
-${PLIST.webgpu}share/licenses/onnxruntime/dawn/vulkan-headers-LICENSE.md
-${PLIST.webgpu}share/licenses/onnxruntime/dawn/vulkan-utility-LICENSE.md
-${PLIST.webgpu}share/licenses/onnxruntime/dawn/webgpu-headers-LICENSE
 share/licenses/onnxruntime/date/LICENSE.txt
 share/licenses/onnxruntime/eigen5/COPYING.APACHE
 share/licenses/onnxruntime/eigen5/COPYING.BSD

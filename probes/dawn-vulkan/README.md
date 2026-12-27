@@ -112,14 +112,14 @@ creates an exclusive new pruned diagnostic graph without modifying the source.
 
 ## Capability restriction checks
 
-Dawn `v20261013.193955` is pinned by `local-ai/onnxruntime` with its `webgpu`
+The [Dawn package](../../pkgsrc/graphics/dawn/) supplies shared libraries for the ONNX Runtime `webgpu`
 option. The adaptation hides `BufferMapExtendedUsages` and
 `BufferMapWriteExtendedUsages` only for NetBSD RADV `1002:15d8`; its mappable
 allocations also avoid device-local memory. Ordinary staging remains available.
 Run the source-level predicate and patch checks from the Ports repository root:
 
 ```sh
-CXX=/path/to/native/clang++ python3 pkgsrc/local-ai/onnxruntime/files/test-dawn-map-features.py
+CXX=/path/to/native/clang++ python3 pkgsrc/graphics/dawn/files/test-dawn-map-features.py
 ```
 
 Run the memory selection regression against the prepared Dawn source using the

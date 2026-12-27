@@ -1,40 +1,21 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 set -eu
-[ "$#" = 4 ] || { echo 'Usage: install-licenses.sh SOURCE BUILD PREFIX RECIPE' >&2; exit 2; }
-source=$1 build=$2 prefix=$3 recipe=$4
+source=$1 deps=$2 prefix=$3 recipe=$4
 licenses=$prefix/share/licenses/onnxruntime
-# Fail if an expected source or its notice is absent. A completed build
-# must preserve the exact internal source set, including header-only inputs.
-for name in date flatbuffers gsl mp11 nlohmann_json onnx re2 safeint; do
-    dependency=$build/_deps/$name-src
-    [ -d "$dependency" ] || { echo "Missing dependency source: $name" >&2; exit 1; }
-    if [ "$name" = mp11 ]; then
-        # The standalone upstream mp11 archive omits LICENSE_1_0.txt.
-        # Its header supplies the original copyright and license reference.
-        [ -f "$dependency/include/boost/mp11.hpp" ] || exit 1
-        continue
-    fi
-    found=no
-    for notice in "$dependency"/LICENSE* "$dependency"/COPYING* "$dependency"/NOTICE*; do
-        [ ! -f "$notice" ] || found=yes
-    done
-    [ "$found" = yes ] || { echo "Missing dependency notice: $name" >&2; exit 1; }
-done
 mkdir -p "$licenses" "$prefix/share/doc/onnxruntime"
-cp "$source/LICENSE" "$licenses/LICENSE"
-cp "$source/ThirdPartyNotices.txt" "$licenses/ThirdPartyNotices.txt"
-cp "$recipe/files/SOURCE" "$prefix/share/doc/onnxruntime/SOURCE"
-mkdir -p "$licenses/eigen5"
-cp "$recipe/licenses/eigen5/"* "$licenses/eigen5/"
-mkdir -p "$licenses/mp11"
-cp "$recipe/licenses/BSL-1.0.txt" "$licenses/mp11/LICENSE_1_0.txt"
-cp "$build/_deps/mp11-src/include/boost/mp11.hpp" "$licenses/mp11/copyright-notice.hpp"
-for name in date flatbuffers gsl nlohmann_json onnx re2 safeint; do
-    dependency=$build/_deps/$name-src
+cp "$source/LICENSE" "$source/ThirdPartyNotices.txt" "$licenses/"
+cp "$recipe/files/SOURCE" "$prefix/share/doc/onnxruntime/"
+for name in eigen5 mp11 date gsl safeint onnx re2 flatbuffers nlohmann_json; do
     mkdir -p "$licenses/$name"
-    for notice in "$dependency"/LICENSE* "$dependency"/COPYING* "$dependency"/NOTICE*; do
-        [ -f "$notice" ] || continue
-        cp "$notice" "$licenses/$name/"
-    done
 done
+cp "$recipe/licenses/eigen5/"* "$licenses/eigen5/"
+cp "$recipe/licenses/BSL-1.0.txt" "$licenses/mp11/LICENSE_1_0.txt"
+cp "$deps/include/boost/mp11.hpp" "$licenses/mp11/copyright-notice.hpp"
+cp "$deps/share/licenses/howardhinnant-date/LICENSE.txt" "$licenses/date/"
+cp "$deps/share/licenses/microsoft-gsl/LICENSE" "$licenses/gsl/"
+cp "$deps/share/licenses/safeint/LICENSE" "$licenses/safeint/"
+cp "$deps/share/licenses/onnx/LICENSE" "$deps/share/licenses/onnx/NOTICE" "$licenses/onnx/"
+cp "$recipe/licenses/re2/LICENSE" "$licenses/re2/"
+cp "$recipe/licenses/flatbuffers/LICENSE" "$licenses/flatbuffers/"
+cp "$recipe/licenses/LICENSE.MIT" "$licenses/nlohmann_json/"

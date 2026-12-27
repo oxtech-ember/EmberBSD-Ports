@@ -3,13 +3,11 @@ Release: v1.32.0 (2026-11-13)
 Revision: fab30a46491a40f5e4c968b80e8a59acbbb91b53
 Archive SHA256: 8bb6dde72d89509b8c014a440bf113505d86af99e8f143da3de1a3feb8132561
 Primary license: MIT, Microsoft Corporation and contributors.
-Internal dependency licenses: copied from the actual _deps sources and
-upstream ThirdPartyNotices.txt. Internal libraries do not publish a second SDK.
+Dependencies use the installed Ports providers. Keep the original notices
+for header code and the upstream ThirdPartyNotices.txt with the library.
+The graphics/dawn package owns WebGPU, its licenses and platform patches.
 Local adaptations: EmberBSD (AI-assisted), not submitted upstream.
 Common Eigen 5.0.1 remains a separate provider.
 Eigen header code is compiled into this library. Its unchanged COPYING files
 and exact current source pin are retained under share/licenses/onnxruntime/eigen5.
 See probes/onnxruntime/PROVENANCE.md for patch origin and validation boundaries.
-On NetBSD RADV 1002:15d8, the Dawn adaptation excludes device-local
-memory for mappable allocations and disables extended mapped buffer usage.
-See probes/dawn-vulkan for target checks and the scope of the GPU results.
