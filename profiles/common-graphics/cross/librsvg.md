@@ -2,7 +2,7 @@
 
 The common graphics profile selects librsvg 2.63.5, including its C library,
 `rsvg-convert`, the dynamic GdkPixbuf SVG loader and Rsvg GIR/typelib.
-Embedded AVIF is enabled through dav1d 1.5.4. xxHash 0.8.4 supplies dav1d's
+The profile uses dav1d for embedded AVIF. xxHash 0.8.4 supplies dav1d's
 build dependency. [GdkPixbuf and shared MIME data](gdk-pixbuf.md),
 [GLib metadata](introspection.md#glib-2901-metadata-package), and the
 [native Rust toolchain with target std](../../common-build-tools/rust-target-std.md)
@@ -30,7 +30,7 @@ The shared string_cache patch selects parking_lot 0.13. The lock must contain
 one version of parking_lot, parking_lot_core and lock_api.
 
 Sources come from [GNOME](https://download.gnome.org/sources/librsvg/2.63/),
-[VideoLAN](https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/) and
+[VideoLAN](https://downloads.videolan.org/pub/videolan/dav1d/) and
 [xxHash upstream](https://github.com/Cyan4973/xxHash/releases/tag/v0.8.4).
 Their versions and SHA256 values are in [sources.tsv](../sources.tsv).
 The upstream Cargo.lock in the release archive remains untouched. The recipe's

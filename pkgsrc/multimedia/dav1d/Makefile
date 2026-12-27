@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.19 2026/07/22 17:33:07 ryoon Exp $
 
-DISTNAME=	dav1d-1.5.5
+DISTNAME=	dav1d-1.6.0
 CATEGORIES=	multimedia
 MASTER_SITES=	https://downloads.videolan.org/pub/videolan/dav1d/${PKGVERSION_NOREV}/
 EXTRACT_SUFX=	.tar.xz
