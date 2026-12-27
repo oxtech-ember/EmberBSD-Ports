@@ -1,0 +1,285 @@
+$NetBSD$
+
+Include the assert declaration in each standalone source and public header that uses it.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- a/ov_core/src/cam/CamBase.h
++++ b/ov_core/src/cam/CamBase.h
+@@ -23,4 +23,5 @@
+ #define OV_CORE_CAM_BASE_H
+ 
++#include <cassert>
+ #include <Eigen/Eigen>
+ #include <unordered_map>
+--- a/ov_core/src/feat/Feature.cpp
++++ b/ov_core/src/feat/Feature.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "Feature.h"
+ 
+--- a/ov_core/src/sim/BsplineSE3.cpp
++++ b/ov_core/src/sim/BsplineSE3.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "BsplineSE3.h"
+ 
+--- a/ov_core/src/test_profile.cpp
++++ b/ov_core/src/test_profile.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include <cmath>
+ #include <sstream>
+--- a/ov_core/src/track/Grider_FAST.h
++++ b/ov_core/src/track/Grider_FAST.h
+@@ -23,4 +23,5 @@
+ #define OV_CORE_GRIDER_FAST_H
+ 
++#include <cassert>
+ #include <Eigen/Eigen>
+ #include <functional>
+--- a/ov_core/src/track/Grider_GRID.h
++++ b/ov_core/src/track/Grider_GRID.h
+@@ -23,4 +23,5 @@
+ #define OV_CORE_GRIDER_GRID_H
+ 
++#include <cassert>
+ #include <Eigen/Eigen>
+ #include <functional>
+--- a/ov_core/src/track/TrackAruco.cpp
++++ b/ov_core/src/track/TrackAruco.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "TrackAruco.h"
+ 
+--- a/ov_core/src/track/TrackDescriptor.cpp
++++ b/ov_core/src/track/TrackDescriptor.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "TrackDescriptor.h"
+ 
+--- a/ov_core/src/track/TrackKLT.cpp
++++ b/ov_core/src/track/TrackKLT.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "TrackKLT.h"
+ 
+--- a/ov_core/src/track/TrackSIM.cpp
++++ b/ov_core/src/track/TrackSIM.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "TrackSIM.h"
+ 
+--- a/ov_core/src/types/IMU.h
++++ b/ov_core/src/types/IMU.h
+@@ -23,4 +23,5 @@
+ #define OV_TYPE_TYPE_IMU_H
+ 
++#include <cassert>
+ #include "PoseJPL.h"
+ #include "utils/quat_ops.h"
+--- a/ov_core/src/types/JPLQuat.h
++++ b/ov_core/src/types/JPLQuat.h
+@@ -23,4 +23,5 @@
+ #define OV_TYPE_TYPE_JPLQUAT_H
+ 
++#include <cassert>
+ #include "Type.h"
+ #include "utils/quat_ops.h"
+--- a/ov_core/src/types/Landmark.cpp
++++ b/ov_core/src/types/Landmark.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "Landmark.h"
+ 
+--- a/ov_core/src/types/Landmark.h
++++ b/ov_core/src/types/Landmark.h
+@@ -23,4 +23,5 @@
+ #define OV_TYPE_TYPE_LANDMARK_H
+ 
++#include <cassert>
+ #include "LandmarkRepresentation.h"
+ #include "Vec.h"
+--- a/ov_core/src/types/PoseJPL.h
++++ b/ov_core/src/types/PoseJPL.h
+@@ -23,4 +23,5 @@
+ #define OV_TYPE_TYPE_POSEJPL_H
+ 
++#include <cassert>
+ #include "JPLQuat.h"
+ #include "Vec.h"
+--- a/ov_core/src/types/Type.h
++++ b/ov_core/src/types/Type.h
+@@ -23,4 +23,5 @@
+ #define OV_TYPE_TYPE_BASE_H
+ 
++#include <cassert>
+ #include <Eigen/Eigen>
+ #include <memory>
+--- a/ov_core/src/types/Vec.h
++++ b/ov_core/src/types/Vec.h
+@@ -23,4 +23,5 @@
+ #define OV_TYPE_TYPE_VEC_H
+ 
++#include <cassert>
+ #include "Type.h"
+ 
+--- a/ov_init/src/ceres/Factor_GenericPrior.cpp
++++ b/ov_init/src/ceres/Factor_GenericPrior.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "Factor_GenericPrior.h"
+ 
+--- a/ov_init/src/dynamic/DynamicInitializer.cpp
++++ b/ov_init/src/dynamic/DynamicInitializer.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "DynamicInitializer.h"
+ 
+--- a/ov_init/src/sim/SimulatorInit.cpp
++++ b/ov_init/src/sim/SimulatorInit.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "SimulatorInit.h"
+ 
+--- a/ov_init/src/static/StaticInitializer.cpp
++++ b/ov_init/src/static/StaticInitializer.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "StaticInitializer.h"
+ 
+--- a/ov_init/src/test_dynamic_init.cpp
++++ b/ov_init/src/test_dynamic_init.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include <cmath>
+ #include <csignal>
+--- a/ov_init/src/test_dynamic_mle.cpp
++++ b/ov_init/src/test_dynamic_mle.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include <cmath>
+ #include <csignal>
+--- a/ov_init/src/utils/helper.h
++++ b/ov_init/src/utils/helper.h
+@@ -23,4 +23,5 @@
+ #define OV_INIT_HELPER
+ 
++#include <cassert>
+ #include "cpi/CpiV1.h"
+ #include "types/IMU.h"
+--- a/ov_msckf/src/core/VioManager.cpp
++++ b/ov_msckf/src/core/VioManager.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "VioManager.h"
+ 
+--- a/ov_msckf/src/core/VioManagerHelper.cpp
++++ b/ov_msckf/src/core/VioManagerHelper.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "VioManager.h"
+ 
+--- a/ov_msckf/src/sim/Simulator.cpp
++++ b/ov_msckf/src/sim/Simulator.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "Simulator.h"
+ 
+--- a/ov_msckf/src/state/Propagator.cpp
++++ b/ov_msckf/src/state/Propagator.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "Propagator.h"
+ 
+--- a/ov_msckf/src/state/State.h
++++ b/ov_msckf/src/state/State.h
+@@ -23,4 +23,5 @@
+ #define OV_MSCKF_STATE_H
+ 
++#include <cassert>
+ #include <map>
+ #include <memory>
+--- a/ov_msckf/src/state/StateHelper.cpp
++++ b/ov_msckf/src/state/StateHelper.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "StateHelper.h"
+ 
+--- a/ov_msckf/src/test_sim_repeat.cpp
++++ b/ov_msckf/src/test_sim_repeat.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include <cmath>
+ #include <csignal>
+--- a/ov_msckf/src/update/UpdaterHelper.cpp
++++ b/ov_msckf/src/update/UpdaterHelper.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "UpdaterHelper.h"
+ 
+--- a/ov_msckf/src/update/UpdaterMSCKF.cpp
++++ b/ov_msckf/src/update/UpdaterMSCKF.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "UpdaterMSCKF.h"
+ 
+--- a/ov_msckf/src/update/UpdaterSLAM.cpp
++++ b/ov_msckf/src/update/UpdaterSLAM.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "UpdaterSLAM.h"
+ 
+--- a/ov_msckf/src/update/UpdaterZeroVelocity.cpp
++++ b/ov_msckf/src/update/UpdaterZeroVelocity.cpp
+@@ -20,4 +20,5 @@
+  */
+ 
++#include <cassert>
+ #include "UpdaterZeroVelocity.h"
+ 

@@ -2,6 +2,7 @@
 # Origin: EmberBSD (AI-assisted), based on OpenVINS.
 
 DISTNAME= openvins-2.7
+PKGREVISION= 1
 CATEGORIES= local-robotics
 PATCH_STRIP= -p1
 MASTER_SITES= -https://codeload.github.com/rpng/open_vins/tar.gz/93adc241390d13e99232652cf05cbe18a93c7bea
@@ -21,7 +22,6 @@ CMAKE_CONFIGURE_ARGS+= -DENABLE_ROS=OFF
 CMAKE_CONFIGURE_ARGS+= -DENABLE_ARUCO_TAGS=OFF
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_catkin=ON
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_ament_cmake=ON
-CXXFLAGS+= -include cassert
 
 # The upstream tarball includes 376 MiB of unused sample datasets.
 EXTRACT_OPTS_TAR.${DISTNAME}${EXTRACT_SUFX}= \
