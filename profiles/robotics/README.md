@@ -1,5 +1,19 @@
 # Robotics on EmberBSD
 
+## Select packages
+
+Use the recipe paths for the components you need. The dependency graph supplies the package names and revisions.
+For example, run this command from the Ports root after you order the selected roots.
+Set `STATE` to the directory that contains the graph's `packages` file.
+
+```sh
+python3 scripts/graph-packages.py "$STATE" local-robotics/openvins local-robotics/rclcpp
+```
+
+For [motion planning](tests/p2-motion/), select `math/eigen3`, `devel/orocos-kdl`,
+`local-robotics/ruckig`, `local-robotics/ompl` and `local-robotics/osqp`.
+Use `local-robotics/fusion` for inertial sensors and `local-robotics/mcap-cpp` for recording.
+
 ## Native ROS 2
 
 Select `local-robotics/rclcpp`, `local-robotics/rclc` and `local-robotics/tf2` for the C++ and C clients and transforms.
@@ -9,14 +23,20 @@ The libraries do not start a daemon.
 
 ## Estimation and control
 
-Select `local-robotics/openvins` for standalone visual-inertial odometry.
+Select [OpenVINS](../../pkgsrc/local-robotics/openvins/) for standalone visual-inertial odometry.
 It uses the shared Eigen, OpenCV, Ceres and Boost packages.
 
-Select only the [ROS 2 extensions](tests/ros2-extensions/) that you need.
+Select `local-robotics/robot-state-publisher` for URDF transforms and `local-robotics/ros2-control` for controller management.
+See the [installed extension checks](tests/ros2-extensions/).
 The Nav2 packages provide planning, costmaps, control and behavior trees.
 This configuration disables Groot monitoring. The controller manager uses
 standard mutexes where the target lacks priority inheritance.
 This port makes no hard real-time guarantee.
+
+Build `local-robotics/robot-localization` and `local-robotics/nav2` locally.
+Their message dependencies include [geographic-msgs](../../pkgsrc/local-robotics/geographic-msgs/)
+or [navigation-msgs](../../pkgsrc/local-robotics/navigation-msgs/).
+The recipes restrict binary distribution until the upstream license texts are available.
 
 ## Zenoh-Pico bridge
 
