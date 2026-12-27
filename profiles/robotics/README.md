@@ -48,7 +48,34 @@ Select only the packages that your application uses.
 | Filter and register point clouds | `graphics/pcl` |
 | Build and reopen an RGB-D map without a desktop | `local-robotics/rtabmap` |
 | Convert ROS images and use the raw image transport | `local-robotics/cv-bridge`, `local-robotics/image-transport` |
+| Use calibrated camera models | `local-robotics/image-geometry` |
+| Rectify images and convert depth to XYZ | `local-robotics/depth-image-proc` |
+| Convert, transform and filter ROS point clouds | `local-robotics/pcl-ros` |
+| Synchronize sensors, estimate odometry and build a map | `local-robotics/rtabmap-ros` |
 | Record and read MCAP data with ROS 2 C++ | `local-robotics/rosbag2-cpp`, `local-robotics/rosbag2-storage-mcap` |
+
+Select `depth-image-proc` and `rtabmap-ros` for the complete perception path.
+Their dependencies supply the camera models, image processing and PCL components.
+Use `image-proc` alone for debayering, rectification, resizing or marker detection.
+Use `pcl-conversions` alone to convert between ROS and PCL data types.
+
+Start native nodes directly or load the components from the ament index.
+For example, start the XYZ node on a target with the default package prefix.
+
+```sh
+export AMENT_PREFIX_PATH=/usr/pkg
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+/usr/pkg/lib/depth_image_proc/point_cloud_xyz_node
+```
+
+Publish rectified depth on `image_rect` and calibration on `camera_info` with matching timestamps.
+Subscribe to `points` to start conversion.
+For scan mapping, feed `scan_cloud` and matching `odom` messages to the SLAM component.
+Provide the transform from the sensor frame to the base frame.
+See the [perception and SLAM checks](tests/perception/) for working examples.
+
+The native RTAB-Map package includes RGB-D, stereo and ICP odometry.
+It has no GUI, Python launcher or Nav2 integration.
 
 RTAB-Map uses GTSAM, PCL and OpenCV from Ports.
 GTSAM uses Spectra and the CCOLAMD subset of SuiteSparse.
