@@ -76,6 +76,10 @@ def stale_consumers(root, nodes, archives, names, state=None):
         if path.name.endswith("validation.md") or path.is_symlink():
             continue
         for number, line in enumerate(path.read_text().splitlines(), 1):
+            # A checksum table is a receipt, even when the archive has left the recipe.
+            if path.suffix == ".md" and re.fullmatch(
+                    r"\s*\|\s*`[^\s`]+\.tgz`\s*\|\s*`[a-fA-F0-9]{64}`\s*\|\s*", line):
+                continue
             if archives and any(archive in line for archive in archives):
                 yield f"{path}:{number}: source archive removed from distinfo"
             if not names or ("pkg_" not in line and ".tgz" not in line):

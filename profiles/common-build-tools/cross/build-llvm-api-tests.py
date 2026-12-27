@@ -31,14 +31,19 @@ def build(args):
         raise ValueError('Require validated staged target prefix and matching sysroot')
     triple = query([config, '--host-target'])
     match = re.fullmatch(r'(aarch64|x86_64)-(?:unknown)?-netbsd(?:[0-9]+(?:\.[0-9]+)*)?', triple)
-    if query([config, '--version']) != '23.1.8' or not match:
-        raise ValueError('Require staged LLVM23.1.8 for supported NetBSD CPU')
+    release = query([config, '--version'])
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', release) or not match:
+        raise ValueError('Require a staged LLVM release for a supported NetBSD CPU')
+    major, minor, patch = release.split('.')
     arch = match[1]
     machine = {'aarch64': 183, 'x86_64': 62}[arch]
     if query([config, '--has-rtti']) != 'YES' or query([config, '--link-shared', '--shared-mode', 'core', 'bitreader', 'bitwriter', 'orcjit', 'native']) != 'shared':
         raise ValueError('LLVM must have shared linkage and RTTI')
     cc, cxx, readelf = [tools + '/bin/' + arch + '--netbsd-' + name for name in ('gcc', 'g++', 'readelf')]
-    if query([cc, '-dumpmachine']) != arch + '--netbsd' or query([cc, '-dumpfullversion']) != '16.2.0':
+    gcc_version = query([cc, '-dumpfullversion'])
+    if (query([cc, '-dumpmachine']) != arch + '--netbsd' or
+            not re.fullmatch(r'16\.\d+\.\d+', gcc_version) or
+            query([cxx, '-dumpfullversion']) != gcc_version):
         raise ValueError('Common GCC16 target compiler required')
     libraries = shlex.split(query([config, '--link-shared', '--libfiles', 'core', 'bitreader', 'bitwriter', 'orcjit', 'native']))
     if len(libraries) != 1 or not libraries[0].startswith(prefix + '/lib/'):
@@ -48,7 +53,7 @@ def build(args):
         raise ValueError('Shared LLVM differs from metadata tool receipt')
     dynamic = read_elf_dynamic(library, machine=machine)
     soname = dynamic['soname']
-    if not soname or not re.fullmatch(r'libLLVM(?:-23)?\.so(?:\.23(?:\.1(?:\.2)?)?)?', soname):
+    if not soname or not re.fullmatch(rf'libLLVM(?:-{major})?\.so(?:\.{major}(?:\.{minor}(?:\.{patch})?)?)?', soname):
         raise ValueError('Unexpected shared LLVM SONAME')
     sources = ['llvm-c-api-test.c', 'llvm-orc-test.cpp', 'run-llvm-api-tests.sh', 'graph-package-name.sh']
     inputs = [str(owner / name) for name in sources] + [__file__, cc, cxx, readelf, config, library, receipt_path]
@@ -72,7 +77,7 @@ def build(args):
             flags.append('-std=c11')
         source = work + '/bundle/source/' + name + ('.c' if is_c else '.cpp')
         binary = work + '/bundle/bin/' + name
-        log_run(work + '/' + name + '.build.log', [cc if is_c else cxx, '--sysroot=' + sysroot, '-B' + sysroot + '/usr/pkg/gcc16/lib/gcc/' + arch + '--netbsd/16.2.0/', '-O2', '-Wall', '-Wextra', '-Werror', *flags, source, *link, '-o', binary])
+        log_run(work + '/' + name + '.build.log', [cc if is_c else cxx, '--sysroot=' + sysroot, '-B' + sysroot + '/usr/pkg/gcc16/lib/gcc/' + arch + '--netbsd/' + gcc_version + '/', '-O2', '-Wall', '-Wextra', '-Werror', *flags, source, *link, '-o', binary])
         log_run(work + '/' + name + '.elf.log', [readelf, '-h', '-d', binary])
         result = read_elf_dynamic(binary, machine=machine)
         if soname not in result['needed'] or any(p in (result['rpath'] or '') + (result['runpath'] or '') for p in (prefix, sysroot, work)):

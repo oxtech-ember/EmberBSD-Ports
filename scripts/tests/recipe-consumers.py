@@ -80,6 +80,13 @@ class Checks(unittest.TestCase):
         script.write_text("pkg_add robot-2.0.tgz\npkg_delete demo-tools-1.2nb1\n")
         self.assertEqual(len(list(guard["stale_consumers"](self.root, nodes, set(), names))), 2)
 
+    def test_checksum_receipt_is_separate_from_install_commands(self):
+        (self.profile / "receipt.md").write_text(
+            "| `demo-1.0.tgz` | `" + "a" * 64 + "` |\npkg_add demo-1.0.tgz\n")
+        errors = list(guard["stale_consumers"](self.root, {"devel/demo"}, set(), {"demo"}))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("receipt.md:2:", errors[0])
+
     def test_changed_inputs(self):
         diff = "-Size (old.tar.gz) = 1\n-Size (same.zip) = 1\n+Size (same.zip) = 2\n"
         self.assertEqual(guard["removed_archives"](diff), {"old.tar.gz"})

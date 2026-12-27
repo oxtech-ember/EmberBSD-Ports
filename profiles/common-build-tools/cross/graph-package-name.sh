@@ -1,14 +1,29 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-# Resolve one exact installed package identity from a graph selection.
+# Check all requested entries before printing names in caller order.
 set -eu
-test "$#" = 2 || { echo 'Usage: graph-package-name.sh SELECTION PKGPATH' >&2; exit 2; }
+[ "$#" -ge 2 ] || { echo 'Usage: graph-package-name.sh SELECTION PKGPATH ...' >&2; exit 2; }
 case "$1" in /*) ;; *) echo 'SELECTION must be an absolute path' >&2; exit 2;; esac
-test -f "$1" || { echo 'SELECTION must be a file' >&2; exit 2; }
-name=$(awk -v node="$2" '
-    $1 == node { count++; name = $2; if (NF != 2) exit 1 }
-    END { if (count != 1) exit 1; print name }
-' "$1") || { echo "No unique graph entry for $2" >&2; exit 1; }
-case "$name" in *[!A-Za-z0-9+_.-]*|'') echo "Invalid package name for $2" >&2; exit 1;; esac
-printf '%s\n' "$name"
+selection=$1
+shift
+awk '
+    BEGIN {
+        for (i = 1; i < ARGC; ++i) {
+            if (ARGV[i] in requested) exit 2
+            requested[ARGV[i]] = i
+            path[i] = ARGV[i]
+            delete ARGV[i]
+        }
+    }
+    $1 in requested {
+        if (NF != 2 || $2 !~ /^[[:alnum:]][[:alnum:]+_.-]*-[0-9][[:alnum:]+_.-]*$/) bad = 1
+        count[$1]++
+        name[$1] = $2
+    }
+    END {
+        for (i = 1; i < ARGC; ++i)
+            if (count[path[i]] != 1 || bad) exit 1
+        for (i = 1; i < ARGC; ++i) print name[path[i]]
+    }
+' "$@" < "$selection"

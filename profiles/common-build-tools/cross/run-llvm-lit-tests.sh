@@ -16,15 +16,19 @@ pkgname=$(sh "$recipe/graph-package-name.sh" "$selection" devel/py-llvm-lit)
 mkdir "$work"
 pkg_info -e "$pkgname"
 pkg_admin check "$pkgname" > "$work/package-integrity.txt"
-metadata=/usr/pkg/lib/python3.15/site-packages/lit-23.1.8.dev0.dist-info
-grep -Fx 'Version: 23.1.8.dev0' "$metadata/METADATA"
+release=${pkgname##*-}
+release=${release%nb*}
+python=${pkgname%%-*}
+case "$python" in py3[0-9]*) python=python3.${python#py3} ;; *) exit 2 ;; esac
+metadata=/usr/pkg/lib/$python/site-packages/lit-$release.dev0.dist-info
+grep -Fx "Version: $release.dev0" "$metadata/METADATA"
 grep -Fx 'Root-Is-Purelib: true' "$metadata/WHEEL"
 grep -Fx 'Tag: py3-none-any' "$metadata/WHEEL"
 test -s "$metadata/licenses/LICENSE.TXT"
 for command in lit llvm-lit; do
-    head -1 "/usr/pkg/bin/$command" | grep -Fx '#!/usr/pkg/bin/python3.15'
+    head -1 "/usr/pkg/bin/$command" | grep -Fx "#!/usr/pkg/bin/$python"
     "$command" --version | tee "$work/$command-version.txt"
-    grep -q '23.1.8dev' "$work/$command-version.txt"
+    grep -Fq "${release}dev" "$work/$command-version.txt"
 done
 mkdir "$work/suite"
 # Use the upstream configuration unchanged; no local Python implementation.

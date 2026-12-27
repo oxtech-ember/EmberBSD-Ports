@@ -14,9 +14,12 @@ export PATH=/usr/pkg/gcc16/bin:/usr/pkg/bin:/usr/pkg/sbin:/bin:/usr/bin:/sbin:/u
 unset LD_LIBRARY_PATH LD_PRELOAD LIBRARY_PATH CPATH CPLUS_INCLUDE_PATH
 unset PYTHONHOME PYTHONPATH CC CXX CFLAGS CXXFLAGS LDFLAGS
 recipe=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-meson_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" devel/meson)
-ninja_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" devel/ninja-build)
-binutils_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" devel/binutils)
+packages=$(sh "$recipe/graph-package-name.sh" "$selection" \
+    devel/meson devel/ninja-build devel/binutils)
+# The selector accepts only package names without shell patterns or whitespace.
+set -- $packages
+[ "$#" = 3 ] || exit 2
+meson_pkg=$1 ninja_pkg=$2 binutils_pkg=$3
 mkdir -p "$work/source"
 cd "$work"
 pkg_info -e "$meson_pkg"
