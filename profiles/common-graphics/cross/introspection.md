@@ -415,8 +415,10 @@ The same bounded load/invoke contract also has separate CM5 acceptance.
 ruby tests/glib-introspection-cross.rb /path/to/built/glib-2.90.2 \
   /path/to/native-host-prefix /path/to/cross-tools/bin/aarch64--netbsd-gcc \
   /path/to/new-selection-check
+python3.15 ../../scripts/graph-packages.py /path/to/graph-state devel/glib2-introspection > /path/to/gi-package.tsv
+GI_PKGNAME=$(awk '$1 == "devel/glib2-introspection" { print $2 }' /path/to/gi-package.tsv)
 ruby tests/prepare-glib-typelib.rb /path/to/cross-tools /path/to/sysroot \
-  /path/to/glib2-introspection-2.90.1nb1.tgz /path/to/work/new-typelib-check
+  "/path/to/packages/$GI_PKGNAME.tgz" /path/to/work/new-typelib-check
 EMBERBSD_SDK_SOURCE=/path/to/EmberBSD-SDK \
 EMBERBSD_GI_QUERY_CONFIG=/path/to/private/query.json /path/to/native/python3.15 \
   ../../pkgsrc/devel/gobject-introspection/files/target-query.py \

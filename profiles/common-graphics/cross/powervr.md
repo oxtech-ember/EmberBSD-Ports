@@ -141,11 +141,15 @@ ruby build-powervr-enumeration.rb /absolute/common-cross-tools \
 ```
 
 After normal candidate package installation on the selected board, transfer
-that consumer and runner. Use the native PowerVR render node:
+that consumer and runner. Resolve the exact installed package names from the
+build state with the graph helper, then transfer the selection file:
 
 ```sh
+python3.15 ../../../scripts/graph-packages.py /absolute/graph-state graphics/MesaLib x11/libdrm > /absolute/powervr-packages.tsv
+MESA_PKGNAME=$(awk '$1 == "graphics/MesaLib" { print $2 }' /absolute/powervr-packages.tsv)
+LIBDRM_PKGNAME=$(awk '$1 == "x11/libdrm" { print $2 }' /absolute/powervr-packages.tsv)
 PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1 sh run-powervr-enumeration.sh \
-    /dev/dri/renderD128 /absolute/new-result
+    /dev/dri/renderD128 /absolute/new-result "$MESA_PKGNAME" "$LIBDRM_PKGNAME"
 ```
 
 This is the upstream experimental opt-in. Mesa 26.2.4's conformant-device
@@ -177,11 +181,15 @@ ruby build-powervr-compute.rb /absolute/common-cross-tools \
 ```
 
 Transfer the built consumer and runner from that output directory.
-After installing the reviewed Mesa package, run:
+After installing the reviewed Mesa package, derive its package names from the
+same graph state, then run:
 
 ```sh
+python3.15 ../../../scripts/graph-packages.py /absolute/graph-state graphics/MesaLib x11/libdrm > /absolute/powervr-packages.tsv
+MESA_PKGNAME=$(awk '$1 == "graphics/MesaLib" { print $2 }' /absolute/powervr-packages.tsv)
+LIBDRM_PKGNAME=$(awk '$1 == "x11/libdrm" { print $2 }' /absolute/powervr-packages.tsv)
 PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1 sh run-powervr-compute.sh \
-    /dev/dri/renderD128 /absolute/new-compute-result
+    /dev/dri/renderD128 /absolute/new-compute-result "$MESA_PKGNAME" "$LIBDRM_PKGNAME"
 ```
 
 The consumer requires the actual PowerVR render node and Mesa driver identity.

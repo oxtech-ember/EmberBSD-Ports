@@ -51,8 +51,11 @@ python3.15 ../tests/mesa-pkgconfig.py /absolute/cross-tools /absolute/sysroot \
     /absolute/host/bin/pkg-config /absolute/new-direct-consumer-work
 python3.15 ../tests/mesa-pkgconfig.py /absolute/cross-tools /absolute/sysroot \
     /absolute/host/bin/pkg-config /absolute/new-epoxy-consumer-work epoxy
+python3.15 ../../../scripts/graph-packages.py /absolute/graph-state graphics/libepoxy > /absolute/epoxy-package.tsv
+EPOXY_PKGNAME=$(awk '$1 == "graphics/libepoxy" { print $2 }' /absolute/epoxy-package.tsv)
+EPOXY_PACKAGE=/absolute/packages/$EPOXY_PKGNAME.tgz
 python3.15 prepare-epoxy-tests.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/libepoxy-1.5.10/output /absolute/libepoxy-1.5.10nb2.tgz \
+    /absolute/libepoxy-1.5.10/output "$EPOXY_PACKAGE" \
     /absolute/accepted-mesa-bundle /absolute/new-epoxy-consumer-work \
     /absolute/new-epoxy-acceptance-work
 python3.15 ../tests/epoxy-bundle.py /absolute/new-epoxy-acceptance-work/bundle \
@@ -60,7 +63,7 @@ python3.15 ../tests/epoxy-bundle.py /absolute/new-epoxy-acceptance-work/bundle \
 python3.15 ../tests/epoxy-loader-callback.py ./mesa-render.c \
     /absolute/new-callback-test-work
 python3.15 ../tests/epoxy-bundle.test.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/libepoxy-1.5.10/output /absolute/libepoxy-1.5.10nb2.tgz \
+    /absolute/libepoxy-1.5.10/output "$EPOXY_PACKAGE" \
     /absolute/accepted-mesa-bundle /absolute/new-epoxy-consumer-work \
     /absolute/new-preparation-regression-work
 ```

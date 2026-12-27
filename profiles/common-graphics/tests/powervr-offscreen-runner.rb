@@ -13,7 +13,12 @@ Dir.mktmpdir('ember-pvr-offscreen-runner-') do |root|
   write.call(bin + '/uname', "#!/bin/sh\ncase \"$1\" in -s) echo NetBSD;; -p) echo aarch64;; *) echo EmberBSD-test;; esac\n")
   write.call(bin + '/pkg_info', <<'SH')
 #!/bin/sh
-case "$2" in MesaLib-*) echo "${TEST_MESA:-MesaLib-26.2.6nb11}";; libdrm-2.4.134nb2) echo libdrm-2.4.134nb2;; *) exit 9;; esac
+test "$1" = -q && test "$2" = -f || exit 9
+case "$3" in
+  MesaLib-*) printf '@name %s\n' "${TEST_MESA:-$3}";;
+  libdrm-*) printf '@name %s\n' "${TEST_LIBDRM:-$3}";;
+  *) exit 9;;
+esac
 SH
   write.call(bin + '/ldd', "#!/bin/sh\nprintf '%s\\n' \"$1: modeled installed closure\"\n")
   write.call(bin + '/timeout', "#!/bin/sh\n[ \"$1\" = 60 ] || exit 8\nshift\nexec \"$@\"\n")
@@ -41,19 +46,21 @@ SH
     'VK_ICD_FILENAMES' => 'unexpected', 'VK_ADD_DRIVER_FILES' => 'unexpected', 'VK_ADDITIONAL_DRIVER_FILES' => 'unexpected'}
   run = lambda do |name, overrides, expected|
     directory = root + '/' + name
-    out, err, status = Open3.capture3(env.merge(overrides), 'sh', runner, '/dev/dri/renderD128', directory)
+    out, err, status = Open3.capture3(env.merge(overrides), 'sh', runner, '/dev/dri/renderD128', directory,
+      'MesaLib-99.0nb7', 'libdrm-99.0nb5')
     abort "#{name}: expected #{expected}, got #{status.exitstatus}: #{out} #{err}" unless status.exitstatus == expected
     [directory, out, err]
   end
   dir, out, = run.call('accepted', {}, 0)
   abort 'Consumer was not called' unless out.include?('MODELED OFFSCREEN RUN')
-  abort 'Wrong recorded identity' unless File.read(dir + '/mesa-package.txt') == "MesaLib-26.2.6nb11\n"
+  abort 'Wrong recorded identity' unless File.read(dir + '/mesa-package.txt') == "MesaLib-99.0nb7\n"
   abort 'Wrong exit record' unless File.read(dir + '/exit-status.txt') == "0\n"
   dir, = run.call('pending', {'TEST_STATUS' => '3'}, 3)
   abort 'Lost uncertain completion status' unless File.read(dir + '/exit-status.txt') == "3\n"
-  _, out, err = run.call('wrong-version', {'TEST_MESA' => 'MesaLib-26.2.5nb10'}, 2)
+  dir, out, err = run.call('wrong-version', {'TEST_MESA' => 'MesaLib-99.0nb6'}, 2)
   abort 'Wrong package was executed' if out.include?('MODELED OFFSCREEN RUN')
-  abort 'Missing version diagnostic' unless err.include?('Require MesaLib-26.2.6nb11')
+  abort 'Missing package identity diagnostic' unless err.include?('Expected installed package MesaLib-99.0nb7')
+  abort 'Rejected package created an output directory' if File.exist?(dir)
   run.call('no-opt-in', {'PVR_I_WANT_A_BROKEN_VULKAN_DRIVER' => nil}, 2)
   File.unlink(manifest)
   _, out, = run.call('missing-manifest', {}, 1)

@@ -33,7 +33,7 @@ The upstream function fails before the repair and passes after it in the VM.
 | Artifact | SHA256 |
 | --- | --- |
 | Upstream `mesa-26.2.4.tar.xz` | `bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9` |
-| `MesaLib-26.2.4nb9.tgz` | `9397e95b569ddf27c3c16a673c081e181937dfab849aa5e40ccb4afcd066026f` |
+| `MesaLib-26.2.4nb9` package | `9397e95b569ddf27c3c16a673c081e181937dfab849aa5e40ccb4afcd066026f` |
 | Prepared target test bundle | `c626be965c44e26b588f771961eb183f01a362abfc15618b62df795d92580f2e` |
 | Installed Mesa `+CONTENTS` | `c8cce19d191d1293736984fe30ea095599e7700c2472929e9829cbc54e79085a` |
 

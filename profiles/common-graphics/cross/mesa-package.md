@@ -93,10 +93,13 @@ is a separate, temporary uninstalled result.
 After installing the real package into the matching sysroot, run:
 
 ```sh
+python3.15 ../../../scripts/graph-packages.py /absolute/graph-state graphics/MesaLib x11/libdrm > /absolute/mesa-packages.tsv
+MESA_PKGNAME=$(awk '$1 == "graphics/MesaLib" { print $2 }' /absolute/mesa-packages.tsv)
+LIBDRM_PKGNAME=$(awk '$1 == "x11/libdrm" { print $2 }' /absolute/mesa-packages.tsv)
 /absolute/native-prefix/bin/python3.15 -B prepare-mesa-package-tests.py /absolute/cross-tools /absolute/sysroot \
-    /absolute/prepared-mesa-26.2.6 /absolute/mesa-build \
-    /absolute/MesaLib-26.2.6nb11.tgz /absolute/new-acceptance-work \
-    /absolute/libdrm-2.4.134nb8.tgz
+    /absolute/prepared-mesa-source /absolute/mesa-build \
+    "/absolute/packages/$MESA_PKGNAME.tgz" /absolute/new-acceptance-work \
+    "/absolute/packages/$LIBDRM_PKGNAME.tgz"
 ```
 
 The helper compiles the existing EGL/GLES pixel consumer against installed

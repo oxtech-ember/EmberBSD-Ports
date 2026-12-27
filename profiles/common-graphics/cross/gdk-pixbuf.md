@@ -98,12 +98,14 @@ complete verified base release or SDK.
 The revision-3 package/install checks pass, including PLIST, interpreters,
 permissions, PIE, RELRO, runtime search paths and work-directory references.
 All 147 GdkPixbuf payload files/links and 84 shared-mime-info payload
-files/links match the installed packages. Accepted package SHA256 values:
+files/links match the installed packages. The accepted package SHA256 values
+below preserve that historical receipt. Current package names come from the
+graph state in the reproduction commands below.
 
 | Package | SHA256 |
 | --- | --- |
-| `gdk-pixbuf2-2.44.8nb3.tgz` | `54263763b6bea137c40361d144e9b69d650c1bdf667521acc68c0e356ce18277` |
-| `shared-mime-info-2.5.1.tgz` | `0cf32ca0e3dce5ad34c510f2c4ff1ed815b155d917ff95e6dca7c913c4a12dbb` |
+| `gdk-pixbuf2-2.44.8nb3` package | `54263763b6bea137c40361d144e9b69d650c1bdf667521acc68c0e356ce18277` |
+| `shared-mime-info-2.5.1` package | `0cf32ca0e3dce5ad34c510f2c4ff1ed815b155d917ff95e6dca7c913c4a12dbb` |
 
 The current normal build completes real AArch64 GType, loader-cache and
 thumbnail MIME queries through the production target transport. Generated
@@ -162,9 +164,12 @@ python3.15 tests/gdk-pixbuf-cross.py --sdk-source /absolute/EmberBSD-SDK /path/t
 python3.15 tests/gdk-pixbuf-guards.py --sdk-source /absolute/EmberBSD-SDK /path/to/BUILT_SOURCE \
   /path/to/native-python /path/to/sysroot \
   /path/to/cross-tools/bin/aarch64--netbsd-readelf /path/to/new-guard-check
+python3.15 ../../scripts/graph-packages.py /path/to/graph-state graphics/gdk-pixbuf2 databases/shared-mime-info > /path/to/graphics-packages.tsv
+GDK_PKGNAME=$(awk '$1 == "graphics/gdk-pixbuf2" { print $2 }' /path/to/graphics-packages.tsv)
+MIME_PKGNAME=$(awk '$1 == "databases/shared-mime-info" { print $2 }' /path/to/graphics-packages.tsv)
 ruby tests/gdk-pixbuf-prepare.rb /path/to/cross-tools /path/to/sysroot \
-  /path/to/BUILT_SOURCE /path/to/gdk-pixbuf2-2.44.8nb2.tgz \
-  /path/to/shared-mime-info-2.5.1.tgz /path/to/work/new-consumer
+  /path/to/BUILT_SOURCE "/path/to/packages/$GDK_PKGNAME.tgz" \
+  "/path/to/packages/$MIME_PKGNAME.tgz" /path/to/work/new-consumer
 EMBERBSD_SDK_SOURCE=/path/to/EmberBSD-SDK \
 EMBERBSD_GI_QUERY_CONFIG=/path/to/private/query.json /path/to/native/python3.15 \
   ../../pkgsrc/devel/gobject-introspection/files/target-query.py \

@@ -34,8 +34,11 @@ The executable contains the validated shaders; it needs no external shader files
 After the kernel and package checks, run:
 
 ```sh
+python3.15 ../../../scripts/graph-packages.py /absolute/graph-state graphics/MesaLib x11/libdrm > /absolute/powervr-packages.tsv
+MESA_PKGNAME=$(awk '$1 == "graphics/MesaLib" { print $2 }' /absolute/powervr-packages.tsv)
+LIBDRM_PKGNAME=$(awk '$1 == "x11/libdrm" { print $2 }' /absolute/powervr-packages.tsv)
 PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1 sh run-powervr-offscreen.sh \
-    /dev/dri/renderD128 /absolute/new-offscreen-result
+    /dev/dri/renderD128 /absolute/new-offscreen-result "$MESA_PKGNAME" "$LIBDRM_PKGNAME"
 ```
 
 The runner selects the installed PowerVR ICD and records its loader dependencies.

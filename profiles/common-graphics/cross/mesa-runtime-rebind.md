@@ -1,23 +1,26 @@
 # Rebind accepted Mesa tests to the common LLVM package revision
 
-`rebind-mesa-runtime.rb` updates an existing accepted Mesa bundle after the
-normal sysroot installation of `llvm-23.1.2nb1`. It preserves the accepted
+`rebind-mesa-runtime.rb` is a historical one-time migration helper for the
+accepted Mesa bundle and the recorded LLVM 23.1.2 package revision. It preserves the accepted
 Mesa payload and test binaries. It does not rebuild Mesa, install packages,
 run target code, or establish ABI or rendering compatibility by itself.
 EmberBSD owns this helper and its fixture regression.
 
 The only supported transition is the accepted `llvm-23.1.2` DSO with SHA256
 `42231ed6dbaf213a3a391dff50eb51986b0c8fbb8cff8821c42fa07fbc84b1e6`
-to the package `llvm-23.1.2nb1.tgz`, SHA256
+to the package `llvm-23.1.2nb1`, SHA256
 `e677db8bb4a579fc697651025ad3cbdcb27345f56a062f64cac88ac3d259397c`.
 Its DSO SHA256 is
 `59486085a768044e0f1940a067f24be4149c420078ae496972bbea303b7b2eb7`.
 These are explicit revision gates, not overrides or a general version policy.
 A later package revision needs a reviewed policy and renewed runtime acceptance.
 
+Set `LLVM_PACKAGE` to the package archive retained with that historical
+acceptance. This command reproduces that recorded migration only.
+
 ```sh
 ruby rebind-mesa-runtime.rb /absolute/accepted-bundle \
-    /absolute/llvm-23.1.2nb1.tgz /absolute/sysroot \
+    "$LLVM_PACKAGE" /absolute/sysroot \
     /absolute/cross-tools/bin/aarch64--netbsd-readelf /absolute/new-work
 ```
 
