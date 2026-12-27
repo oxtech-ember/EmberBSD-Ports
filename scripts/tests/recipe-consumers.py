@@ -86,6 +86,27 @@ class Checks(unittest.TestCase):
         self.assertEqual(guard["changed_nodes"](["pkgsrc/devel/demo/files/SOURCE",
                          "profiles/motion/test.sh", "pkgsrc/devel/Makefile"]), {"devel/demo"})
 
+    def test_ci_checks_literal_release_without_a_graph(self):
+        (self.recipe / "Makefile").write_text("DISTNAME= demo-1.2.0\n")
+        cmake = self.profile / "CMakeLists.txt"
+        cmake.write_text("# find_package(demo 0.5 EXACT)\nfind_package(demo\n  1.1 EXACT)\n"
+                         "find_package(demo 1.2 EXACT)\nfind_package(dem 0.2 EXACT)\n")
+        errors = list(guard["stale_consumers"](self.root, {"devel/demo"}, set(), {"demo"}))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("EXACT demo 1.1 conflicts", errors[0])
+
+    def test_distinguish_host_and_target_constraints(self):
+        self.set_state(["devel/demo demo-1.2", "devel/demo@native demo-1.5",
+                        "local/client@native client-1.0"], ["devel/demo@native local/client@native"])
+        consumer = self.root / "pkgsrc" / "local" / "client"
+        consumer.mkdir(parents=True)
+        (consumer / "Makefile").write_text("DEPENDS+= demo>=1.4:../../devel/demo\n")
+        check = guard["incompatible_direct_constraints"]
+        self.assertEqual(list(check(self.root, {"devel/demo"}, self.state_data())), [])
+        self.set_state(["devel/demo demo-1.2", "devel/demo demo-1.5"], [])
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            self.state_data()
+
     def test_exact_cmake_pin_uses_selected_pkgname(self):
         self.set_state(["math/glm glm-1.2.0nb2"], [])
         cmake = self.profile / "CMakeLists.txt"

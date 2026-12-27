@@ -70,7 +70,11 @@ read -r node name < /absolute/selection
 Before a recipe update, save its base revision. After the update, check the changed
 recipes and the consumers in your graph with
 `python3 scripts/check-recipe-consumers.py --base "$base" --state /absolute/state`.
-CI checks source lists, release metadata and package commands without a local graph.
+CI checks source lists, release metadata, package commands and literal CMake
+`EXACT` requirements without a local graph. With `--state`, the same check uses
+the resolved package names and direct edges to check consumer requirements.
+Host and target packages keep their separate identities. API and ABI minimums
+can differ from a current release.
 Keep hardware acceptance records tied to the exact packages tested.
 
 For a full shell portability audit, set `CHECK_PORTABILITY=yes` in the

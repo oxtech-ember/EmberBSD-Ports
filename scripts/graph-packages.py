@@ -8,25 +8,31 @@ from pathlib import Path
 import re
 
 
-def select(state, roots):
-    """Return the requested graph nodes in caller order. Keep host and target distinct."""
+def load_packages(state, wanted=None):
+    """Read packages once. Target and @native are distinct graph nodes."""
     names = {}
-    wanted = set(roots)
-    if len(wanted) != len(roots):
-        raise ValueError("duplicate graph node in the request")
     with (state / "packages").open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
             fields = line.split()
             if len(fields) != 2:
                 raise ValueError(f"invalid packages row {number}")
             node, name = fields
-            if node not in wanted:
+            if wanted is not None and node not in wanted:
                 continue
             if node in names:
                 raise ValueError(f"ambiguous graph node: {node}")
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9+_.-]*-[0-9][A-Za-z0-9+_.-]*", name):
                 raise ValueError(f"invalid package name for {node}: {name}")
             names[node] = name
+    return names
+
+
+def select(state, roots):
+    """Return only requested nodes, in caller order."""
+    wanted = set(roots)
+    if len(wanted) != len(roots):
+        raise ValueError("duplicate graph node in the request")
+    names = load_packages(state, wanted)
     missing = wanted.difference(names)
     if missing:
         raise ValueError("missing graph nodes: " + ", ".join(sorted(missing)))

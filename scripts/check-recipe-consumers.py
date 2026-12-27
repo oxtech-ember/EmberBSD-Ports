@@ -7,6 +7,7 @@ import argparse
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
@@ -60,8 +61,9 @@ def stale_consumers(root, nodes, archives, names, state=None):
             value = re.search(r"^(?:Version|Release):\s*v?(\d+(?:\.\d+)+)(?=,|\s|$)", source.read_text(), re.M)
             if version and value and version[1] != value[1]:
                 yield f"{source}: release {value[1]} conflicts with DISTNAME {version[1]}"
+    if nodes:
+        yield from stale_exact_cmake(root, nodes, state or (_literal_releases(root, nodes), []))
     if state is not None and nodes:
-        yield from stale_exact_cmake(root, nodes, state)
         yield from incompatible_direct_constraints(root, nodes, state)
     if not names and not archives:
         return
@@ -114,60 +116,68 @@ def _identity(name):
 
 
 def _state(state):
-    packages = {}
-    for line in (state / "packages").read_text().splitlines():
-        fields = line.split()
-        if len(fields) == 2:
-            path, name = fields
-            packages.setdefault(path.removesuffix("@native"), []).append((path.endswith("@native"), name))
-    names = {path: next((name for native, name in choices if not native), choices[0][1])
-             for path, choices in packages.items()}
-    edges = [tuple(part.removesuffix("@native") for part in line.split())
-             for line in (state / "edges").read_text().splitlines() if len(line.split()) == 2]
-    return names, edges  # Edges are dependency first, consumer second.
+    selector = runpy.run_path(str(Path(__file__).with_name("graph-packages.py")))
+    names = selector["load_packages"](state)
+    edges = []
+    with (state / "edges").open() as stream:
+        for number, line in enumerate(stream, 1):
+            fields = line.split()
+            if not fields:
+                continue
+            if len(fields) != 2 or any(key not in names for key in fields):
+                raise ValueError(f"invalid edges row {number}")
+            edges.append(tuple(fields))
+    return names, edges
 
 
-def _cmake_name_matches(name, pkgbase):
-    key = re.sub(r"\W", "", name.lower())
-    base = pkgbase.lower()
-    candidates = {re.sub(r"\W", "", base)}
-    for suffix in ("-libs", "-headers", "-devel", "-dev"):
-        if base.endswith(suffix):
-            candidates.add(re.sub(r"\W", "", base[:-len(suffix)]))
-    return any(key == candidate or (len(key) >= 3 and candidate.startswith(key)) for candidate in candidates)
+def _literal_releases(root, nodes):
+    """CI can compare literal releases without running make or inventing a PKGNAME."""
+    releases = {}
+    for node in nodes:
+        path = root / "pkgsrc" / node / "Makefile"
+        if path.is_file():
+            text = path.read_text()
+            match = re.search(r"^DISTNAME=\s*([\w.+-]+)\s*$", text, re.M)
+            if match and not re.search(r"^PKGNAME\s*[:?+]?=", text, re.M):
+                releases[node] = match[1]
+    return releases
 
 
-def _cmake_paths(root, consumers):
-    paths = {path for area in (root / "profiles", root / "scripts") if area.is_dir()
-             for path in area.rglob("*") if path.is_file()}
-    paths.update(path for consumer in consumers for path in (root / "pkgsrc" / consumer).rglob("*")
-                 if path.is_file())
-    return sorted(path for path in paths if not {"tests", "probes"}.intersection(path.parts)
-                  and (path.name == "CMakeLists.txt" or path.name.endswith(".cmake")
-                       or path.name.endswith(".cmake.in")))
+def _cmake_key(name):
+    return re.sub(r"[-_.]", "", name).lower()
 
 
 def stale_exact_cmake(root, nodes, state):
     names, edges = state
-    consumers = {consumer for dependency, consumer in edges if dependency in nodes}
-    for node in sorted(nodes):
-        identity = _identity(names.get(node, ""))
-        if not identity:
+    versions = {}
+    for node, name in names.items():
+        if node.removesuffix("@native") not in nodes:
             continue
-        pkgbase, release = identity
-        version = _version(re.sub(r"nb\d+$", "", release))
-        if version is None:
-            continue
-        for path in _cmake_paths(root, consumers):
-            try:
-                lines = path.read_text().splitlines()
-            except (OSError, UnicodeError):
+        identity = _identity(name)
+        if identity:
+            base, release = identity
+            version = _version(re.sub(r"nb\d+$", "", release))
+            for alias in {base, re.sub(r"-(libs|headers|devel|dev)$", "", base)}:
+                versions.setdefault(_cmake_key(alias), {})[version] = name
+    if not versions:
+        return
+    consumers = {consumer.removesuffix("@native") for dep, consumer in edges
+                 if dep.removesuffix("@native") in nodes}
+    areas = [root / "profiles", root / "scripts"]
+    areas.extend(root / "pkgsrc" / node for node in sorted(consumers | nodes))
+    for area in areas:
+        for path in area.rglob("*"):
+            if path.name != "CMakeLists.txt" and not path.name.endswith((".cmake", ".cmake.in")):
                 continue
-            for number, line in enumerate(lines, 1):
-                pin = EXACT.search(line)
-                requested = _version(pin[2]) if pin and _cmake_name_matches(pin[1], pkgbase) else None
-                if requested is not None and requested != version:
-                    yield f"{path}:{number}: EXACT {pin[1]} {pin[2]} conflicts with {names[node]}"
+            if path.is_symlink() or not path.is_file() or {"probes", "tests"}.intersection(path.parts):
+                continue
+            text = re.sub(r"#[^\n]*", "", path.read_text())
+            for pin in EXACT.finditer(text):
+                choices = versions.get(_cmake_key(pin[1]), {})
+                if len(choices) == 1 and _version(pin[2]) not in choices:
+                    number = text.count("\n", 0, pin.start()) + 1
+                    supplied = next(iter(choices.values()))
+                    yield f"{path}:{number}: EXACT {pin[1]} {pin[2]} conflicts with {supplied}"
 
 
 def _constraints(path):
@@ -201,14 +211,17 @@ def _constraints(path):
 
 def incompatible_direct_constraints(root, nodes, state):
     names, edges = state
-    incoming = {node: {consumer for dep, consumer in edges if dep == node} for node in nodes}
-    outgoing = {node: {dep for dep, consumer in edges if consumer == node} for node in nodes}
+    incoming, outgoing = {}, {}
+    for dep, consumer in edges:
+        incoming.setdefault(dep, set()).add(consumer)
+        outgoing.setdefault(consumer, set()).add(dep)
 
     def inspect(recipe, providers, check_own_api=False):
-        for path in (root / "pkgsrc" / recipe / "Makefile", root / "pkgsrc" / recipe / "buildlink3.mk"):
+        for path in (root / "pkgsrc" / recipe.removesuffix("@native") / "Makefile",
+                     root / "pkgsrc" / recipe.removesuffix("@native") / "buildlink3.mk"):
             for number, kind, api, target, (base, op, text) in _constraints(path):
                 matches = [provider for provider in providers if
-                           (target == provider if kind == "DEPENDS" and target else
+                           (target == provider.removesuffix("@native") if kind == "DEPENDS" and target else
                             _identity(names.get(provider, "")) and
                             _identity(names[provider])[0].lower() == base.lower())]
                 match = matches[0] if len(matches) == 1 else None
@@ -222,11 +235,11 @@ def incompatible_direct_constraints(root, nodes, state):
                 if floor and supplied and (_less(supplied, floor) or (op == ">" and supplied == floor)):
                     yield f"{path}:{number}: {base}{op}{text} exceeds {names[match]}"
 
-    for node in sorted(nodes):
-        if node not in names:
+    for node in sorted(names):
+        if node.removesuffix("@native") not in nodes:
             continue
-        yield from inspect(node, outgoing[node], check_own_api=True)
-        for consumer in sorted(incoming[node]):
+        yield from inspect(node, outgoing.get(node, set()), check_own_api=True)
+        for consumer in sorted(incoming.get(node, ())):
             yield from inspect(consumer, {node})
 
 
@@ -236,7 +249,7 @@ def affected_names(nodes, state):
         packages, edges = state
         affected = {consumer for dep, consumer in edges if dep.removesuffix("@native") in nodes}
         for key, name in packages.items():
-            if key in nodes or key in affected:
+            if key.removesuffix("@native") in nodes or key in affected:
                 names.add(name.rsplit("-", 1)[0])
     return names
 
@@ -250,7 +263,10 @@ def main():
     paths = git("diff", "--no-renames", "--name-only", "-z", base, "--", "pkgsrc", "profiles").split("\0")
     nodes = changed_nodes(paths)
     diff = git("diff", "--no-renames", "-U0", base, "--", "pkgsrc/*/*/distinfo")
-    state = _state(args.state) if args.state else None
+    try:
+        state = _state(args.state) if args.state else None
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     names = affected_names(nodes, state)
     errors = list(stale_consumers(Path("."), nodes, removed_archives(diff), names, state))
     for error in errors:
