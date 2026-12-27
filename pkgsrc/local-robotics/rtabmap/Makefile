@@ -3,7 +3,7 @@
 
 .include "Makefile.common"
 
-PKGREVISION=	2
+PKGREVISION=	3
 
 COMMENT=	Shared headless recorded-data mapping and localization core
 

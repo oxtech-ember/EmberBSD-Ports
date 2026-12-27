@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-.include "../pcl-conversions/Makefile.common"
+.include "Makefile.common"
 PKGNAME=	pcl-ros-${DISTNAME:C/^.*-//}
+PKGREVISION=	1
 CATEGORIES=	devel
 COMMENT=	ROS 2 nodes and components for PCL point cloud processing
 

@@ -2,9 +2,8 @@
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	perception_pcl-2.11.0
 MASTER_SITES=	-https://codeload.github.com/ros-perception/perception_pcl/tar.gz/refs/tags/${PKGVERSION_NOREV}
-DISTINFO_FILE=	${.CURDIR}/../pcl-conversions/distinfo
-PATCHDIR=	${.CURDIR}/../pcl-conversions/patches
-PCL_LICENSE_FILE=	${.CURDIR}/../pcl-conversions/files/LICENSE
+DISTINFO_FILE=	${.CURDIR}/../pcl-ros/distinfo
+PCL_LICENSE_FILE=	${.CURDIR}/../pcl-ros/files/LICENSE
 
 HOMEPAGE=	https://github.com/ros-perception/perception_pcl
 LICENSE=	modified-bsd

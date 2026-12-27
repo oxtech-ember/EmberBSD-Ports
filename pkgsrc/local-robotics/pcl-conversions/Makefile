@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-.include "Makefile.common"
+.include "../pcl-ros/Makefile.common"
 PKGNAME=	pcl-conversions-${DISTNAME:C/^.*-//}
 CATEGORIES=	devel
 COMMENT=	Conversions between PCL data types and ROS 2 messages
