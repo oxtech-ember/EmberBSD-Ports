@@ -1,0 +1,10 @@
+drive:
+  ros__parameters:
+    left_wheel_names: ["left"]
+    right_wheel_names: ["right"]
+    wheel_separation: 0.4
+    wheel_radius: 0.1
+    position_feedback: false
+    open_loop: false
+    velocity_rolling_window_size: 1
+    cmd_vel_timeout: 0.5
