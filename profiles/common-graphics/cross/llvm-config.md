@@ -57,3 +57,17 @@ normal pkgsrc `pre-configure` path remains the production integration check.
 `adapt-llvm-config.py` is a separate compatibility adapter for an existing
 upstream-built helper; it is not part of this producer or the normal pkgsrc
 path. Its admission checks are covered by the `llvm-admission` tests.
+
+## Record target diagnostics
+
+Read the expected release on the host with
+`sh profiles/common-build-tools/tool-version.sh llvm` from the Ports root.
+Pass that value as `LLVM_RELEASE` in the target command.
+The recorder needs the target executable and a new output directory.
+
+```sh
+sh record-llvm-config.sh --target aarch64 "$LLVM_RELEASE" /usr/pkg/bin/llvm-config /absolute/new-output
+```
+
+The recorder checks the executable, version and target triple before it writes output.
+The diagnostic files do not replace the installed package metadata.

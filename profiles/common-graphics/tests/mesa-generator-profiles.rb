@@ -8,11 +8,14 @@ require 'open3'
 require 'json'
 root = File.expand_path('..', __dir__)
 verifier = root + '/../../pkgsrc/graphics/MesaLib/verify-mesa-generators.sh'
+version, status = Open3.capture2('sh', root + '/../common-build-tools/tool-version.sh', 'mesa')
+abort 'cannot select the Mesa recipe' unless status.success?
+version = version.strip
 checks = 0
 Dir.mktmpdir('mesa-generator-profiles-', '/tmp') do |d|
   tools = d + '/tools'; source = d + '/source'
   FileUtils.mkdir_p([tools + '/bin', source + '/src/compiler/nir', source + '/src/util'])
-  File.write(source + '/VERSION', "26.3.2\n")
+  File.write(source + '/VERSION', "#{version}\n")
   File.write(source + '/src/compiler/nir/nir.h', 'interface fixture')
   File.write(source + '/src/util/u_dynarray.h', 'shared generator interface')
   File.write(tools + '/FORMAT', "ember-mesa-generators-2\n")
@@ -40,7 +43,7 @@ Dir.mktmpdir('mesa-generator-profiles-', '/tmp') do |d|
   check = lambda do |name, profile, valid, fake_host = nil|
     env = {'PATH' => fake_host ? fakebin + ':' + ENV.fetch('PATH') : ENV.fetch('PATH')}
     env['TEST_UNAME_S'], env['TEST_UNAME_M'] = fake_host if fake_host
-    out, status = Open3.capture2e(env, '/bin/sh', verifier, digest, tools, source, profile)
+    out, status = Open3.capture2e(env, '/bin/sh', verifier, digest, tools, source, version, profile)
     abort "FAIL #{name}: #{out}" unless status.success? == valid
     checks += 1
   end
@@ -70,6 +73,7 @@ Dir.mktmpdir('mesa-generator-profiles-', '/tmp') do |d|
       SH=/bin/sh
       WRKDIR=#{d}
       WRKSRC=#{source}
+      MESA_SOURCE_VERSION=#{version}
       TOOLS_DIGEST=#{digest}
       EMBERBSD_MESA_GENERATORS=#{tools}
       _EMBERBSD_MESA_GENERATOR_PROFILES=intel

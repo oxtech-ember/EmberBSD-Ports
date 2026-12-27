@@ -91,6 +91,23 @@ def main():
             else:
                 raise ValueError('Sealer accepted a missing --host-prefix')
         checks += 1
+        from emberbsd_sdk.native_toolset import load_host_prefix
+
+        def fixture_prefix(path):
+            # Mach-O fixtures check SDK path resolution only. Compiler selection needs real tools.
+            return load_host_prefix(path, required_roles=('bsdtar', 'patch', 'otool', 'spirv-val'))
+
+        mesa, llvm = sealer.release('mesa'), sealer.release('llvm')
+        (work / 'VERSION').write_text(mesa + '\n')
+        def versions(project=mesa, compiler=llvm):
+            sealer.verify_versions(work, {'version': project}, 'LLVM-' + compiler, mesa, llvm)
+        success('matching recipe releases', versions)
+        refusal('wrong project release', lambda: versions(project='0'), 'Wrong Mesa build')
+        refusal('LLVM release prefix', lambda: versions(compiler=llvm + '0'), 'selected LLVM')
+        (work / 'VERSION').write_text('0\n')
+        refusal('wrong source release', versions, 'Wrong Mesa source')
+        refusal('wrong archive', lambda: sealer.verify_archive(work / 'VERSION', mesa), 'Wrong Mesa source')
+
         prefix = work / 'prefix'
         (prefix / 'bin').mkdir(parents=True)
         # Native-byte fixtures only. The SDK selector checks them; no fixture
@@ -100,9 +117,9 @@ def main():
             path.write_bytes(struct.pack('<8I', 0xfeedfacf, 0x100000c, 0, 2, 0, 0, 0, 0))
             path.chmod(0o755)
         with patch('emberbsd_sdk.host_prefix.process.capture', side_effect=AssertionError('Unexpected compiler query')):
-            native = success('real SDK prefix selection without compiler queries', lambda: sealer.select_host(prefix))
+            native = success('real SDK prefix selection without compiler queries', lambda: fixture_prefix(prefix))
         require(set(native.tools) == {'bsdtar', 'patch', 'otool', 'spirv-val'} and not native.compiler,
-                'Sealer requested unrelated compiler roles')
+                'Unexpected SDK fixture roles')
         from emberbsd_sdk.process import ContextLocks
         pkgdb, lockdir = work / 'pkgdb', work / 'shared-locks'
         pkgdb.mkdir()
@@ -116,7 +133,7 @@ def main():
                 refusal('writer excluded during seal: ' + resource.name,
                         lambda: ContextLocks([str(resource)], str(lockdir)).acquire(), 'busy')
             with ContextLocks([str(prefix), str(pkgdb)], str(lockdir), shared=True):
-                sealer.select_host(arguments.host_prefix)
+                fixture_prefix(arguments.host_prefix)
             raise ValueError('fixture seal failure')
 
         with patch.object(sealer, 'seal_locked', side_effect=locked_body):
@@ -152,9 +169,9 @@ def main():
                 'Sealer inherited ambient tools or loader overrides')
         checks += 1
         (prefix / 'bin/patch').unlink()
-        refusal('missing prefix tool has no ambient fallback', lambda: sealer.select_host(prefix), 'missing native tool')
+        refusal('missing prefix tool has no ambient fallback', lambda: fixture_prefix(prefix), 'missing native tool')
         (prefix / 'bin/patch').symlink_to('/bin/sh')
-        refusal('external tool symlink', lambda: sealer.select_host(prefix), 'escapes host prefix')
+        refusal('external tool symlink', lambda: fixture_prefix(prefix), 'escapes host prefix')
 
         paths = {name: prefix / relative for name, relative in {
             'LLVM': 'lib/libLLVM.dylib', 'Translator': 'lib/libLLVMSPIRVLib.dylib',
@@ -235,10 +252,16 @@ def main():
         refusal('unknown loader command', lambda: sealer.dependency_metadata(
             *metadata(executable, extra=[('LC_LOAD_UNKNOWN', None)])), 'Unrecognized')
         if args.host_prefix is not None:
-            from emberbsd_sdk.native_toolset import load_host_prefix
             require(args.host_prefix.is_absolute() and args.archive.is_absolute(), 'Use absolute source-check inputs')
-            require(sealer.sha(args.archive) == sealer.MESA_SHA256, 'Wrong original Mesa archive')
-            selected = load_host_prefix(args.host_prefix, required_roles=('bsdtar', 'patch'))
+            version = sealer.release('mesa')
+            sealer.verify_archive(Path(args.archive), version)
+            policy = sealer.mesa_generator_host.host_policy()
+            selected = sealer.select_host(args.host_prefix, policy)
+            llvm = sealer.release('llvm')
+            actual = subprocess.check_output([selected.tool('llvm-config'), '--version'],
+                                             text=True, env={'PATH': selected.path}).strip()
+            require(actual == llvm, 'Wrong native LLVM version')
+            checks += 1
             reference, temporary = work / 'real-source', work / 'real-tmp'
             reference.mkdir()
             temporary.mkdir()
@@ -247,24 +270,35 @@ def main():
                      'src/imagination/common/pvr_device_info.h', 'src/imagination/pco/uscgen/pco_clc.c',
                      'src/imagination/common/pvr_iface.h']
             command = [selected.tool('bsdtar'), '-xf', str(args.archive), '--strip-components=1',
-                       '-C', str(reference), *['mesa-26.3.2/' + name for name in files]]
+                       '-C', str(reference), *[f'mesa-{version}/' + name for name in files]]
             subprocess.run(command, check=True, capture_output=True, env=env, timeout=60)
             original = {name: sealer.sha(reference / name) for name in files}
-            patches = [(PORTS / 'probes/powervr/host-tools/mesa-26.2.4-pco-bvnc.patch', 1, ['2']),
-                       (PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-meson.build-host-objc', 0, ['13', '20']),
-                       (PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-src_imagination_common_pvr__iface.h', 0, ['96'])]
-            for source_patch, strip, offsets in patches:
+            patches = [(PORTS / 'probes/powervr/host-tools/mesa-26.2.4-pco-bvnc.patch', 1),
+                       (PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-meson.build-host-objc', 0),
+                       (PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-src_imagination_common_pvr__iface.h', 0)]
+
+            def apply_patch(source_patch, strip, reverse=False):
                 command = list(map(str, sealer.patch_command(selected, reference, source_patch, strip)))
+                if reverse:
+                    command[command.index('-N')] = '-R'
                 result = subprocess.run(command, capture_output=True, text=True, env=env, timeout=30)
                 output = result.stdout + result.stderr
-                require(result.returncode == 0 and not re.search(r'\bfuzz\b', output, re.I) and
-                        re.findall(r'offset ([+-]?[0-9]+) lines?', output) == offsets, output)
+                require(result.returncode == 0 and not re.search(r'\bfuzz\b', output, re.I), output)
+
+            for source_patch, strip in patches:
+                apply_patch(source_patch, strip)
                 checks += 1
                 print('PASS: real prefix patch with production argv: ' + source_patch.name)
             actual = {str(path.relative_to(reference)) for path in reference.rglob('*') if path.is_file()}
             require(actual == set(files), 'Unexpected source files after patch: ' + str(sorted(actual - set(files))))
             unchanged = [name for name in files if sealer.sha(reference / name) == original[name]]
             require(not unchanged, 'Canonical source patch made no change: ' + str(unchanged))
+            # A release can move an intact hunk. Check the full round trip instead of line offsets.
+            for source_patch, strip in reversed(patches):
+                apply_patch(source_patch, strip, reverse=True)
+            require({name: sealer.sha(reference / name) for name in files} == original,
+                    'Reversing the production patches did not restore the original files')
+            checks += 1
         print('PASS: ' + str(checks) + ' source/fixture policy checks; no generator or compiler execution')
     finally:
         print(subprocess.check_output(['df', '-k', str(work)], text=True), end='')

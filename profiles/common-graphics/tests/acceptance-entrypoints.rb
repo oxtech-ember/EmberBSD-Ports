@@ -7,6 +7,9 @@ require 'open3'
 root = File.expand_path('../../..', __dir__)
 kconfig = root + '/probes/plasma-mobile/toolkit/tests/kconfig-consumer/build.sh'
 capture = root + '/profiles/common-graphics/cross/record-llvm-config.sh'
+release, valid = Open3.capture2('sh', root + '/profiles/common-build-tools/tool-version.sh', 'llvm')
+abort 'Cannot read LLVM release' unless valid.success?
+release = release.strip
 readelf = ENV.fetch('READELF') { abort 'Set READELF to the real host-executable cross readelf' }
 abort 'READELF must be an absolute executable' unless readelf.start_with?('/') && File.executable?(readelf)
 def script(path, text)
@@ -34,8 +37,8 @@ Dir.mktmpdir('ember-acceptance-targets-', '/tmp') do |work|
   # A controlled query script stands in for target llvm-config. The diagnostic
   # boundary reads its companion real ELF header with the selected readelf.
   script(bin + '/readelf', 'exec "$FIXTURE_READELF" "$1" "$2.elf"' + "\n")
-  script(work + '/llvm-config', 'case "$1" in --host-target) echo "$FIXTURE_LLVM_TRIPLE";; --version) echo 23.1.4;; *) echo fixture;; esac' + "\n")
-  env = {'PATH' => bin + ':' + ENV.fetch('PATH'), 'CMAKE' => bin + '/cmake', 'NINJA' => '/usr/bin/true', 'PKG_CONFIG' => '/usr/bin/true', 'FIXTURE_READELF' => readelf, 'READELF' => bin + '/readelf', 'FIXTURE_TRACE' => work + '/cmake.args'}
+  script(work + '/llvm-config', 'case "$1" in --host-target) echo "$FIXTURE_LLVM_TRIPLE";; --version) echo "$FIXTURE_LLVM_RELEASE";; *) echo fixture;; esac' + "\n")
+  env = {'FIXTURE_LLVM_RELEASE' => release, 'PATH' => bin + ':' + ENV.fetch('PATH'), 'CMAKE' => bin + '/cmake', 'NINJA' => '/usr/bin/true', 'PKG_CONFIG' => '/usr/bin/true', 'FIXTURE_READELF' => readelf, 'READELF' => bin + '/readelf', 'FIXTURE_TRACE' => work + '/cmake.args'}
   %w[aarch64 amd64].each do |target|
     cpu, triplet = target == 'amd64' ? ['x86_64', 'x86_64--netbsd'] : ['aarch64', 'aarch64--netbsd']
     selected = env.merge('FIXTURE_ELF' => work + '/' + target + '.elf', 'FIXTURE_CPU' => cpu, 'FIXTURE_LLVM_TRIPLE' => cpu + '-unknown-netbsd')
@@ -75,22 +78,25 @@ Dir.mktmpdir('ember-acceptance-targets-', '/tmp') do |work|
     FileUtils.cp(selected.fetch('FIXTURE_ELF'), seed + '/usr/lib/libc.so.12')
     FileUtils.cp(selected.fetch('FIXTURE_ELF'), work + '/llvm-config.elf')
     output = work + '/reference-' + target
-    check(['sh', capture, '--target', target, work + '/llvm-config', output], selected, true, target + ' target-capture contract')
+    check(['sh', capture, '--target', target, release, work + '/llvm-config', output],
+          selected.merge('FIXTURE_LLVM_RELEASE' => '0.0.0'), false, 'wrong LLVM release')
+    abort 'FAIL: rejected LLVM release created output' if File.exist?(output)
+    check(['sh', capture, '--target', target, release, work + '/llvm-config', output], selected, true, target + ' target-capture contract')
     abort 'FAIL: target capture not complete' unless File.read(output + '/status').strip == 'complete'
     abort 'FAIL: capture target receipt changed' unless File.read(output + '/target.txt').include?("triplet=#{triplet}\n")
     if target == 'aarch64'
-      check(['sh', capture, work + '/llvm-config', work + '/default-reference'], selected, true, 'default AArch64 capture')
+      check(['sh', capture, release, work + '/llvm-config', work + '/default-reference'], selected, true, 'default AArch64 capture')
     end
-    check(['sh', capture, '--target', target, work + '/llvm-config', work + '/gnu-triple-' + target], selected.merge('FIXTURE_LLVM_TRIPLE' => triplet + '11.0'), true, 'selected GNU NetBSD11 triple')
-    check(['sh', capture, '--target', target, work + '/llvm-config', output], selected, false, 'existing reference output')
+    check(['sh', capture, '--target', target, release, work + '/llvm-config', work + '/gnu-triple-' + target], selected.merge('FIXTURE_LLVM_TRIPLE' => triplet + '11.0'), true, 'selected GNU NetBSD11 triple')
+    check(['sh', capture, '--target', target, release, work + '/llvm-config', output], selected, false, 'existing reference output')
     {'foreign uname' => {'FIXTURE_CPU' => foreign == 'amd64' ? 'x86_64' : 'aarch64'}, 'foreign OS' => {'FIXTURE_OS' => 'Darwin'}, 'foreign LLVM triple' => {'FIXTURE_LLVM_TRIPLE' => 'riscv64-unknown-netbsd'}, 'foreign ABI' => {'FIXTURE_LLVM_TRIPLE' => cpu + '-unknown-netbsd10'}, 'malformed ABI' => {'FIXTURE_LLVM_TRIPLE' => cpu + '-unknown-netbsd11.bad'}}.each do |reason, changed|
       refused = work + '/refused-' + target + '-' + reason.tr(' ', '-')
-      check(['sh', capture, '--target', target, work + '/llvm-config', refused], selected.merge(changed), false, reason)
+      check(['sh', capture, '--target', target, release, work + '/llvm-config', refused], selected.merge(changed), false, reason)
       abort 'FAIL: rejected target identity created output' if File.exist?(refused)
     end
     FileUtils.cp(work + '/' + foreign + '.elf', work + '/llvm-config.elf')
     refused = work + '/foreign-llvm-' + target
-    check(['sh', capture, '--target', target, work + '/llvm-config', refused], selected, false, 'foreign LLVM ELF')
+    check(['sh', capture, '--target', target, release, work + '/llvm-config', refused], selected, false, 'foreign LLVM ELF')
     abort 'FAIL: foreign LLVM ELF created output' if File.exist?(refused)
     puts "PASS: #{target} consumer/capture source contracts and foreign input guards"
   end

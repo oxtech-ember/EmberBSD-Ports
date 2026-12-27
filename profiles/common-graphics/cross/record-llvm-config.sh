@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted). Run on the target after staging full LLVM.
 set -eu
-usage() { echo 'usage: record-llvm-config.sh [--target aarch64|amd64] TARGET_LLVM_CONFIG NEW_OUTPUT' >&2; exit 1; }
+usage() { echo 'usage: record-llvm-config.sh [--target aarch64|amd64] LLVM_RELEASE TARGET_LLVM_CONFIG NEW_OUTPUT' >&2; exit 1; }
 # Keep this target-side capture standalone: no Ports checkout is required.
 target=aarch64
 case ${1:-} in
@@ -13,7 +13,10 @@ case "$target" in
     amd64) processor=x86_64; triplet=x86_64--netbsd; machine='Advanced Micro Devices X86-64';;
     *) usage;;
 esac
-[ "$#" -eq 2 ] || usage
+[ "$#" -eq 3 ] || usage
+expected=$1
+shift
+printf '%s\n' "$expected" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+$' || usage
 case "$1" in --*) usage;; esac
 [ "$(uname -s)" = NetBSD ] && [ "$(uname -p)" = "$processor" ] || {
     echo 'capture must execute on the selected NetBSD target' >&2
@@ -34,7 +37,7 @@ printf '%s\n' "$header" | grep -Eq 'Type:[[:space:]]+(EXEC|DYN)' &&
 }
 version=$("$llvm_config" --version)
 host_target=$("$llvm_config" --host-target)
-[ "$version" = 23.1.8 ] && printf '%s\n' "$host_target" | grep -Eq "^$processor-(unknown)?-netbsd(11(\.[0-9]+)*)?$" || {
+[ "$version" = "$expected" ] && printf '%s\n' "$host_target" | grep -Eq "^$processor-(unknown)?-netbsd(11(\.[0-9]+)*)?$" || {
     echo 'llvm-config version/NetBSD target triple mismatch' >&2; exit 1;
 }
 mkdir "$output"

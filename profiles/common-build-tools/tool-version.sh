@@ -6,9 +6,10 @@
 set -eu
 pkgsrc=$(dirname "$0")/../../pkgsrc
 case ${1-} in
+mesa) file=$pkgsrc/graphics/MesaLib/mesa-source.mk key=MESA_SOURCE_VERSION= prefix= ;;
 llvm) file=$pkgsrc/lang/llvm/version.mk key=LLVM_VERSION= prefix= ;;
-meson|cppcheck) file=$pkgsrc/devel/$1/Makefile key=DISTNAME= prefix=$1- ;;
-*) echo "Usage: $0 llvm|meson|cppcheck" >&2; exit 2 ;;
+meson|cppcheck|wayland-protocols) file=$pkgsrc/devel/$1/Makefile key=DISTNAME= prefix=$1- ;;
+*) echo "Usage: $0 llvm|mesa|meson|cppcheck|wayland-protocols" >&2; exit 2 ;;
 esac
 version=
 while read -r field value rest; do

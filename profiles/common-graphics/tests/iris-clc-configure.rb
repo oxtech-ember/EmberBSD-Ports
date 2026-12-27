@@ -6,7 +6,8 @@ require 'fileutils'
 require 'open3'
 abort 'Usage: iris-clc-configure.rb HOST_PYTHON MESON_PY MESA_SOURCE' unless ARGV.length == 3
 python, meson, source = ARGV.map { |p| File.realpath(p) }
-abort 'Expected pinned Mesa 26.3.2 source' unless File.read(source + '/VERSION').strip == '26.3.2'
+version, status = Open3.capture2('sh', File.expand_path('../../common-build-tools/tool-version.sh', __dir__), 'mesa')
+abort 'Expected the selected Mesa source' unless status.success? && File.read(source + '/VERSION').strip == version.strip
 upstream = File.read(source + '/meson.build')
 start = upstream.index("if get_option('precomp-compiler') != 'system'") or abort 'Missing upstream generator selection'
 finish = upstream.index('\nwith_llvm = with_llvm'.gsub('\\n', "\n"), start) or abort 'Missing upstream CLC boundary'

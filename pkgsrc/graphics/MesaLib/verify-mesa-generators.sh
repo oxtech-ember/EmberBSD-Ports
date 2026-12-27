@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted). Check bytes before execution.
 set -eu
-[ "$#" = 3 ] || [ "$#" = 4 ] || { echo 'Usage: verify-mesa-generators.sh DIGEST SEALED_TOOLS MESA_SOURCE [intel|powervr|intel,powervr]' >&2; exit 2; }
-digest=$1 tools=$2 source=$3 requested=${4-powervr}
+[ "$#" = 4 ] || [ "$#" = 5 ] || { echo 'Usage: verify-mesa-generators.sh DIGEST SEALED_TOOLS MESA_SOURCE MESA_VERSION [intel|powervr|intel,powervr]' >&2; exit 2; }
+digest=$1 tools=$2 source=$3 version=$4 requested=${5-powervr}
 fail() { echo "Mesa generator receipt: $*" >&2; exit 1; }
 [ -x "$digest" ] && [ -d "$tools" ] && [ -d "$source" ] || fail 'missing input'
 format=$(cat "$tools/FORMAT")
@@ -23,7 +23,7 @@ case "$format" in
         esac;;
     *) fail 'wrong format';;
 esac
-[ "$(cat "$source/VERSION")" = 26.3.2 ] || fail 'wrong source version'
+[ -n "$version" ] && [ "$(cat "$source/VERSION")" = "$version" ] || fail 'wrong source version'
 case "$requested" in intel|powervr|intel,powervr) ;; *) fail 'unsupported generator profile';; esac
 profiles=powervr
 if [ -f "$tools/PROFILES" ]; then profiles=$(cat "$tools/PROFILES"); fi
@@ -66,4 +66,4 @@ for name in $required; do
 done
 [ "$(awk '$2 == "src/util/u_dynarray.h" { n++ } END { print n+0 }' "$tools/interface.sha256")" = 1 ] || fail 'missing or duplicate shared generator source: src/util/u_dynarray.h'
 verify "$source" "$tools/interface.sha256"
-echo 'PASS: Mesa 26.3.2 native generator bytes and target interfaces'
+echo "PASS: Mesa $version native generator bytes and target interfaces"

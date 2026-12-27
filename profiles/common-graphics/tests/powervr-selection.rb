@@ -29,7 +29,7 @@ run = lambda do |name, *args, valid: true|
     out
 end
 check = lambda { |condition, message| abort "FAIL: #{message}" unless condition; puts "PASS: #{message}" }
-vars = %w[PKG_FAIL_REASON PKGNAME PKG_OPTIONS PKG_SUPPORTED_OPTIONS MESON_ARGS MESON_NATIVE_ARGS _EMBERBSD_MESA_NATIVE PLIST.powervr PLIST.v3d PLIST.full_drivers MESON_BINARIES DEPENDS TOOLS_CMD.awk TOOLS_PATH.awk]
+vars = %w[PKG_FAIL_REASON PKGNAME MESA_SOURCE_VERSION PKGREVISION PKG_OPTIONS PKG_SUPPORTED_OPTIONS MESON_ARGS MESON_NATIVE_ARGS _EMBERBSD_MESA_NATIVE PLIST.powervr PLIST.v3d PLIST.full_drivers MESON_BINARIES DEPENDS TOOLS_CMD.awk TOOLS_PATH.awk]
 query = lambda do |name, options, *overrides|
     text = run.call(name, 'show-vars', 'VARNAMES=' + vars.join(' '), 'PKG_OPTIONS.MesaLib=' + options, *overrides)
     lines = text.lines.map(&:chomp)
@@ -37,7 +37,9 @@ query = lambda do |name, options, *overrides|
     vars.zip(lines).to_h
 end
 pvr = query.call('default', 'llvm x11 wayland')
-check.call(pvr.fetch('PKG_FAIL_REASON').empty? && pvr.fetch('PKGNAME') == 'MesaLib-26.3.2', 'the default AArch64 package selects PowerVR')
+expected = "MesaLib-#{pvr.fetch('MESA_SOURCE_VERSION')}"
+expected += "nb#{pvr.fetch('PKGREVISION')}" if pvr.fetch('PKGREVISION').to_i.positive?
+check.call(pvr.fetch('PKG_FAIL_REASON').empty? && pvr.fetch('PKGNAME') == expected, 'the default AArch64 package selects PowerVR')
 check.call(pvr.fetch('PKG_SUPPORTED_OPTIONS').split.include?('powervr'), 'the small graphics set can select PowerVR')
 %w[-Dgallium-drivers=v3d,virgl,softpipe,llvmpipe,zink -Dplatforms=x11,wayland -Dllvm=enabled -Dshared-llvm=enabled -Dvulkan-drivers=imagination,broadcom -Dmesa-clc=system -Dprecomp-compiler=system -Dimagination-srv=false].each do |option|
     check.call(pvr.fetch('MESON_ARGS').split.include?(option), "keeps #{option}")

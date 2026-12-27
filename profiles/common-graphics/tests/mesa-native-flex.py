@@ -110,11 +110,10 @@ PKG_FAIL_REASON+= "Mesa cross builds require installed native Flex satisfying FL
         if "Mesa cross builds require installed native Flex" not in bad["PKG_FAIL_REASON"]:
             raise AssertionError("Invalid native Flex was accepted: " + label)
 
-    expected = re.search(r"^SHA512 \(" + re.escape(archive.name) + r"\) = ([0-9a-f]{128})$",
-                         (recipe / "distinfo").read_text(), re.MULTILINE)
-    archive_hash = digest(archive, "sha512")
-    if expected is None or archive_hash != expected[1]:
-        raise AssertionError("Pinned Mesa source archive differs")
+    sys.path.insert(0, str(profile / "cross"))
+    import mesa_source
+    version = mesa_source.release("mesa")
+    _, archive_hash = mesa_source.verify_archive(archive, version)
     lexers = []
     source_dir = work / "source"
     with tarfile.open(archive, "r|xz") as bundle:
@@ -122,7 +121,7 @@ PKG_FAIL_REASON+= "Mesa cross builds require installed native Flex satisfying FL
             if not member.isfile() or not member.name.endswith((".l", ".ll")):
                 continue
             relative = Path(member.name)
-            if relative.parts[0] != "mesa-26.3.2" or ".." in relative.parts:
+            if relative.parts[0] != f"mesa-{version}" or ".." in relative.parts:
                 raise AssertionError("Unexpected source member")
             path = source_dir / relative
             path.parent.mkdir(parents=True, exist_ok=True)

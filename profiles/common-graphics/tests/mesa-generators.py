@@ -33,7 +33,8 @@ def test(arguments):
     verifier = PORTS / 'pkgsrc/graphics/MesaLib/verify-mesa-generators.sh'
     source = work / 'source'
     source.mkdir()
-    (source / 'VERSION').write_text('26.3.2\n')
+    version = capture(['sh', str(PORTS / 'profiles/common-build-tools/tool-version.sh'), 'mesa']).stdout.decode('ascii').strip()
+    (source / 'VERSION').write_text(version + '\n')
     origin = Path(json.loads((sealed / 'receipt.json').read_text())['source'])
     for line in (sealed / 'interface.sha256').read_text().splitlines():
         _, name = line.split()
@@ -48,7 +49,7 @@ def test(arguments):
     def run(name, tools, valid, selected='powervr', script=verifier):
         nonlocal checks
         try:
-            result = capture(['sh', str(script), str(hash_tool), str(tools), str(source), selected])
+            result = capture(['sh', str(script), str(hash_tool), str(tools), str(source), version, selected])
             output, status = result.stdout + result.stderr, 0
         except CommandError as error:
             output, status = error.stdout + error.stderr, error.returncode
@@ -116,7 +117,7 @@ def test(arguments):
                 if line.endswith('interface.sha256\n') else line for line in manifest.splitlines(keepends=True)))
             (source / content.splitlines()[-1].split()[-1]).write_text('changed')
         elif name == 'wrong-version':
-            (source / 'VERSION').write_text('26.2.4\n')
+            (source / 'VERSION').write_text('0.0.0\n')
         run(name, fixture, False)
         if name.endswith('no-lf'):
             old = work / 'verifier-old-final-line.sh'

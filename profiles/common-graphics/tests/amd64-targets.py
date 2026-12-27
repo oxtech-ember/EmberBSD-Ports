@@ -15,6 +15,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = ROOT.parents[1]
+MESA = "mesa-" + subprocess.check_output(
+    ["sh", str(ROOT.parent / "common-build-tools/tool-version.sh"), "mesa"], text=True).strip()
 MAKE = shlex.split(os.environ.get("BMAKE", "bmake"))
 
 
@@ -90,7 +92,7 @@ USE_PKGSRC_GCC_RUNTIME=no
 _TOOLS_USE_PKGSRC.flex=no
 PKGPATH?=graphics/MesaLib
 PKG_OPTIONS=llvm x11 wayland
-DISTNAME=mesa-26.3.2
+DISTNAME={MESA}
 PKGREVISION=10
 .if ${{USE_CROSS_COMPILE:Uno:tl}} == "yes"
 EMBERBSD_GRAPHICS_LLVM_CONFIG={work}/helper/bin/llvm-config
@@ -281,18 +283,18 @@ def source_checks(distfiles):
             except (KeyError, AttributeError) as error:
                 raise SystemExit(f"missing source member {member}: {error}") from error
 
-    mesa_top = source_text("mesa-26.3.2.tar.xz", "mesa-26.3.2/meson.build")
+    mesa_top = source_text(f"{MESA}.tar.xz", f"{MESA}/meson.build")
     mesa_dri = source_text(
-        "mesa-26.3.2.tar.xz", "mesa-26.3.2/src/gallium/targets/dril/meson.build"
+        f"{MESA}.tar.xz", f"{MESA}/src/gallium/targets/dril/meson.build"
     )
     mesa_amd = source_text(
-        "mesa-26.3.2.tar.xz", "mesa-26.3.2/src/amd/common/ac_gpu_info.c"
+        f"{MESA}.tar.xz", f"{MESA}/src/amd/common/ac_gpu_info.c"
     )
     mesa_family = source_text(
-        "mesa-26.3.2.tar.xz", "mesa-26.3.2/src/amd/common/amd_family.h"
+        f"{MESA}.tar.xz", f"{MESA}/src/amd/common/amd_family.h"
     )
     mesa_video = source_text(
-        "mesa-26.3.2.tar.xz", "mesa-26.3.2/src/gallium/drivers/radeonsi/mm/si_mm_screen.c"
+        f"{MESA}.tar.xz", f"{MESA}/src/gallium/drivers/radeonsi/mm/si_mm_screen.c"
     )
     drm_amdgpu = source_text(
         "libdrm-2.4.134.tar.xz", "libdrm-2.4.134/amdgpu/meson.build"

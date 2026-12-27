@@ -18,7 +18,8 @@ import tarfile
 
 sys.dont_write_bytecode = True
 PORTS = Path(__file__).resolve().parents[3]
-ARCHIVE_SHA256 = 'a517285df253e605b5f5cb3ed600c2b2d44540e32ce46aa118d244bec89b103d'
+sys.path.insert(0, str(PORTS / 'profiles/common-graphics/cross'))
+import mesa_source
 
 
 def section(source, begin, end):
@@ -47,14 +48,13 @@ def main():
     work = Path(sys.argv[4])
     if not work.is_absolute() or os.path.lexists(work):
         raise ValueError('Use a new absolute work directory')
-    with archive.open('rb') as stream:
-        if hashlib.file_digest(stream, 'sha256').hexdigest() != ARCHIVE_SHA256:
-            raise ValueError('Unexpected Mesa archive')
+    version = mesa_source.release('mesa')
+    mesa_source.verify_archive(archive, version)
     work.mkdir(parents=True)
     source = work / 'source'
     source.mkdir()
     with tarfile.open(archive) as bundle:
-        upstream = bundle.extractfile('mesa-26.3.2/meson.build').read().decode()
+        upstream = bundle.extractfile(f'mesa-{version}/meson.build').read().decode()
     (source / 'meson.build').write_text(upstream)
     shared_patch = PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-meson.build-host-objc'
     patch_data = b''.join(line for line in shared_patch.read_bytes().splitlines(keepends=True)

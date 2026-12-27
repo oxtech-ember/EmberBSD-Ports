@@ -18,8 +18,14 @@ def main():
     args = parser.parse_args()
     if any(not value.is_absolute() for value in vars(args).values()) or args.work.exists():
         parser.error('use absolute inputs and a new work directory')
-    protocols_archive = 'wayland-protocols-1.50.tar.xz'
-    for name in ('mesa-26.3.2.tar.xz', protocols_archive):
+    version_tool = Path(__file__).resolve().parents[2] / 'common-build-tools/tool-version.sh'
+
+    def archive(name):
+        version = subprocess.check_output(['sh', str(version_tool), name], text=True).strip()
+        return f'{name}-{version}.tar.xz'
+
+    protocols_archive = archive('wayland-protocols')
+    for name in (archive('mesa'), protocols_archive):
         if not (args.distdir/name).is_file():
             parser.error('cache the recipe-pinned archive first: '+name)
     args.work.mkdir()

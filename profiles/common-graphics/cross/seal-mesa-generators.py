@@ -19,7 +19,15 @@ sys.path.insert(0, str(PORTS / 'profiles/common-graphics/cross'))
 import sdk_source
 import mesa_generator_host
 
-MESA_SHA256 = 'a517285df253e605b5f5cb3ed600c2b2d44540e32ce46aa118d244bec89b103d'
+import mesa_source
+from mesa_source import LLVM_RECIPE, MESA_RECIPE, RELEASE_TOOL, release, verify_archive
+
+
+def verify_versions(source, project, ninja, mesa, llvm):
+    require((source / 'VERSION').read_text().strip() == mesa, 'Wrong Mesa source version')
+    require(project['version'] == mesa, 'Wrong Mesa build version')
+    require(re.search(r'(?<![0-9])(?<![0-9][.])' + re.escape(llvm) + r'(?![0-9]|[.][0-9])', ninja),
+            'Native build does not use the selected LLVM release')
 
 
 def sha(path):
@@ -351,17 +359,18 @@ def seal_locked(args):
     require(validator == Path(native.tool('spirv-val')).resolve(strict=True),
             'Validator must be the selected host-prefix spirv-val')
     profiles = profiles_for(args.profile)
-    require(sha(archive) == MESA_SHA256, 'Wrong Mesa source archive')
-    require((source / 'VERSION').read_text().strip() == '26.3.2', 'Wrong Mesa source version')
+    mesa, llvm = release('mesa'), release('llvm')
+    archive_state = regular_file(archive)
+    archive_sha256, _ = verify_archive(archive, mesa)
+    verify_stable(archive, archive_state)
     metadata = build / 'meson-info'
     info = json.loads((metadata / 'meson-info.json').read_text())
     require(Path(info['directories']['source']).resolve(strict=True) == source,
             'Native build uses another source tree')
     project = json.loads((metadata / 'intro-projectinfo.json').read_text())
-    require(project['version'] == '26.3.2', 'Wrong Mesa build version')
+    verify_versions(source, project, (build / 'build.ninja').read_text(), mesa, llvm)
     options = {row['name']: row['value'] for row in json.loads((metadata / 'intro-buildoptions.json').read_text())}
     require(options['b_ndebug'] == 'false', 'Native tools must retain assertions')
-    require('23.1.8' in (build / 'build.ninja').read_text(), 'Native tools must use LLVM23')
     tools = {'mesa_clc': 'src/compiler/clc/mesa_clc', 'vtn_bindgen2': 'src/compiler/spirv/vtn_bindgen2'}
     if 'powervr' in profiles:
         tools['pco_clc'] = 'src/imagination/pco/uscgen/pco_clc'
@@ -391,6 +400,9 @@ def seal_locked(args):
                 write_json(work / sdk_source.PRODUCER_QUARANTINE, dict(error=str(error), argv=argv))
                 raise
 
+        llvm_config = Path(native.tool('llvm-config'))
+        require(run([llvm_config, '--version'], 'llvm-version').strip() == llvm,
+                'Native llvm-config differs from the LLVM recipe')
         runtime_inputs = {}
 
         def check_runtime(binary, name):
@@ -434,7 +446,8 @@ def seal_locked(args):
         gtest_provider_patch = PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-src_gtest_meson.build'
         interface_patch = PORTS / 'pkgsrc/graphics/MesaLib/patches/patch-src_imagination_common_pvr__iface.h'
         inputs = [Path(__file__).resolve(), PORTS / 'profiles/common-graphics/cross/mesa_generator_host.py',
-                  archive, validator, build / 'build.ninja',
+                  Path(mesa_source.__file__), RELEASE_TOOL, MESA_RECIPE / 'mesa-source.mk', MESA_RECIPE / 'distinfo',
+                  LLVM_RECIPE, llvm_config, validator, build / 'build.ninja',
                   build / 'compile_commands.json', bvnc_patch, objc_patch, etnaviv_tests_patch,
                   gtest_patch, gtest_provider_patch, interface_patch]
         targets = json.loads((metadata / 'intro-targets.json').read_text())
@@ -447,10 +460,12 @@ def seal_locked(args):
                 inputs.extend((build / arg).resolve(strict=True) for arg in group.get('parameters', []) if arg.endswith(('.a', '.tbd')))
         inputs.extend(metadata.glob('*.json'))
         input_hashes, directory_inputs = input_records(inputs)
+        input_hashes[str(archive)] = archive_sha256
         input_hashes.update(runtime_inputs)
         reference = work / 'reference'
         reference.mkdir()
         run([native.tool('bsdtar'), '-xf', archive, '--strip-components=1', '-C', reference], 'extract')
+        verify_stable(archive, archive_state)
         pco = 'src/imagination/pco/uscgen/pco_clc.c'
         if sha(reference / pco) != sha(source / pco):
             run(patch_command(native, reference, bvnc_patch, 1), 'bvnc-patch')
@@ -543,8 +558,8 @@ def seal_locked(args):
             scope += ' Intel shader interfaces are bound; full Intel shader generation is a separate target build gate.'
         scope += ' No target execution.'
         host_record = '/'.join((host_policy['os'], host_policy['cpu'], host_policy['compiler_family']))
-        write_json(work / 'receipt.json', dict(schema='ember-mesa-generators-2', mesa='26.3.2', llvm='23.1.8',
-                   source=str(source), build=str(build), archive_sha256=MESA_SHA256, profiles=profiles,
+        write_json(work / 'receipt.json', dict(schema='ember-mesa-generators-2', mesa=mesa, llvm=llvm,
+                   source=str(source), build=str(build), archive_sha256=archive_sha256, profiles=profiles,
                    host=host_record, host_prefix=str(prefix),
                    commands=commands, inputs=input_hashes, directory_inputs=directory_inputs,
                    virtual_headers=virtual_headers, scope=scope))
@@ -554,7 +569,7 @@ def seal_locked(args):
         shutil.rmtree(reference)
         files = [path for path in sorted(work.rglob('*')) if path.is_file()]
         (work / 'installed.sha256').write_text(''.join(f'{sha(path)}  {path.relative_to(work)}\n' for path in files))
-    print('PASS: sealed native Mesa 26.3.2 generators: ' + str(work))
+    print(f'PASS: sealed native Mesa {mesa} generators: ' + str(work))
 
 
 if __name__ == '__main__':

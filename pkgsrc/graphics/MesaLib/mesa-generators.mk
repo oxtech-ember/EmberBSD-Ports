@@ -20,7 +20,7 @@ emberbsd-mesa-generators-check:
 	    echo 'External shader tools require an installed.sha256 seal' >&2; exit 1; \
 	}; \
 	${SH} ${.CURDIR}/verify-mesa-generators.sh ${TOOLS_DIGEST:Q} \
-	    "$$ember_mesa_generators" ${WRKSRC:Q} ${_EMBERBSD_MESA_GENERATOR_PROFILES:O:u:ts,:Q}
+	    "$$ember_mesa_generators" ${WRKSRC:Q} ${MESA_SOURCE_VERSION:Q} ${_EMBERBSD_MESA_GENERATOR_PROFILES:O:u:ts,:Q}
 
 .else
 TOOL_DEPENDS+= mesa-generators-${MESA_GENERATORS_VERSION}:../mesa-generators

@@ -7,18 +7,20 @@ require 'json'
 require 'open3'
 require 'shellwords'
 
-abort 'usage: mesa-ssp.rb MESA_26_2_5_ARCHIVE PKGSRC_MESA_BUILD NEW_WORK' unless ARGV.length == 3
+abort 'usage: mesa-ssp.rb MESA_ARCHIVE PKGSRC_MESA_BUILD NEW_WORK' unless ARGV.length == 3
 archive, build = ARGV.first(2).map { |path| File.realpath(path) }
 work = File.expand_path(ARGV.last)
 abort 'NEW_WORK must be new and absolute' unless ARGV.last.start_with?('/') && !File.exist?(work)
-abort 'unexpected Mesa archive' unless Digest::SHA256.file(archive).hexdigest == 'bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9'
+top, status = Open3.capture2(ENV.fetch('PYTHON', 'python3'), File.expand_path('../cross/mesa_source.py', __dir__), archive)
+abort 'unexpected Mesa archive' unless status.success?
+top = top.strip
 Dir.mkdir(work)
 relative = 'src/gallium/auxiliary/vl/vl_csc.c'
 commands = "#{build}/compile_commands.json"
 entry = JSON.parse(File.read(commands)).find { |item| item['file'].end_with?(relative) }
 abort 'missing real Mesa compile command' unless entry
 source = File.expand_path(entry['file'], entry['directory'])
-original, status = Open3.capture2('tar', '-xOf', archive, "mesa-26.3.2/#{relative}")
+original, status = Open3.capture2('tar', '-xOf', archive, "#{top}/#{relative}")
 abort 'archive member extraction failed' unless status.success?
 File.write("#{work}/original.c", original)
 FileUtils.mkdir_p(File.dirname("#{work}/patched/#{relative}"))

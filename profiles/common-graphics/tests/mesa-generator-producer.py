@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -41,13 +42,16 @@ class Native:
         return (self.tool(role),)
 
 
+LLVM_VERSION = subprocess.check_output(
+    ['sh', str(PORTS / 'profiles/common-build-tools/tool-version.sh'), 'llvm'], text=True).strip()
+
+
 class ProducerTests(unittest.TestCase):
     def setUp(self):
         self.native = Native()
 
     def test_generators_accept_the_selected_llvm_release(self):
-        version_mk = (PORTS / 'pkgsrc/lang/llvm/version.mk').read_text()
-        version = re.search(r'^LLVM_VERSION=\s*([0-9.]+)$', version_mk, re.M).group(1)
+        version = LLVM_VERSION
         series, patch = version.rsplit('.', 1)
         recipe = (PORTS / 'pkgsrc/graphics/mesa-generators/Makefile').read_text()
         for name in ('llvm', 'clang'):
@@ -171,7 +175,7 @@ class ProducerTests(unittest.TestCase):
             build = Path(temporary)
             directory = build / 'meson-info'; directory.mkdir()
             metadata = directory / 'intro-compilers.json'
-            for family, version in (('gcc', '16.2.0'), ('clang', '23.1.8')):
+            for family, version in (('gcc', '16.2.0'), ('clang', LLVM_VERSION)):
                 self.native.compiler_family = family
                 self.native.compiler = {'version': version}
                 expected = {'host': {language: {'id': family, 'version': version,
