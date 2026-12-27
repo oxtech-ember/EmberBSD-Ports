@@ -1,9 +1,10 @@
 $NetBSD: distinfo,v 1.5 2026/07/08 07:41:45 wiz Exp $
 
-BLAKE2s (xwayland-24.1.15.tar.xz) = 908629baadcf2db2581f70f12a9384dbf29c9aa99634dabfee9461f99758ed7e
-SHA512 (xwayland-24.1.15.tar.xz) = 15f1d64e1a1f8fb8469f4cea90c696eba19739e29c44edeb44c0052565158e6c5ea51dab6969412257a96f8769e77fd83a369835e00477a52e6ac3745457ac91
-Size (xwayland-24.1.15.tar.xz) = 1307812 bytes
+BLAKE2s (xwayland-26.1.0.tar.xz) = 75e46b20fae76730633a7cece9c87f8b5196c72abb77edb8e776629a342e834b
+SHA512 (xwayland-26.1.0.tar.xz) = fe3a3caedf82d2f7e7f7dc307ea7bb772021f3db5e3d42877839b24c36af4e566bbc79a6aa43c8ec4a01feb2ce29c469f9343beb969a9df4006e22aa3de538f8
+Size (xwayland-26.1.0.tar.xz) = 1391712 bytes
+SHA1 (patch-hw_xwayland_meson.build) = 4bf3ad8a795c5d1e2691f6ccec3b4be67fa911d5
 SHA1 (patch-hw_xwayland_xwayland-input.c) = 7710f1b8eff917a078de31f82c39a7c7a77f5018
 SHA1 (patch-hw_xwayland_xwayland-shm.c) = dbc8025f8f3a1cbdbd466b18493170944635193d
-SHA1 (patch-include_meson.build) = d435c06c65f19f731878daad650e5d534d044d83
+SHA1 (patch-include_meson.build) = 03d709f30a0fb994d4c41a37b306d5b1ca28bba4
 SHA1 (patch-include_misc.h) = 53e9644d007f765ea75cd52b1acedbbf027d9c4d

@@ -152,7 +152,13 @@ Dir.mktmpdir('xwayland-runtime-', ENV.fetch('TMPDIR', '/tmp')) do |work|
   save.call
   runner = "#{work}/run.sh"
   prepare.call(runner_source, runner, false)
-  output = invoke.call(2, runner, "/tmp/xwayland-preflight-#{Process.pid}")
+  # Supply a real character device for the read-only DRM preflight without
+  # opening a GPU. An output beneath /dev/null cannot be created.
+  render_probe = 'for node in /dev/dri/renderD*; do'
+  runner_text = File.read(runner)
+  abort 'missing render device preflight' unless runner_text.include?(render_probe)
+  File.write(runner, runner_text.sub(render_probe, 'for node in /dev/null; do'))
+  output = invoke.call(2, runner, '--renderer', 'radeonsi', "/dev/null/xwayland-preflight-#{Process.pid}")
   abort 'missing service diagnostic' unless output.include?('Missing or unsafe X11 runtime directory:') && output.include?('/etc/rc.d/x11_runtime start')
 
   # Check the actual preflight block separately so an unsafe parent cannot

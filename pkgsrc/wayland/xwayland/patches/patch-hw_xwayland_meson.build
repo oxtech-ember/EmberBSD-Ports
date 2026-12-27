@@ -1,0 +1,16 @@
+$NetBSD$
+
+Origin: EmberBSD (AI-assisted).
+Keep the xwayland.pc path used by pkgsrc buildlink consumers.
+Meson otherwise installs the new data-only file under share/pkgconfig.
+
+--- hw/xwayland/meson.build.orig
++++ hw/xwayland/meson.build
+@@ -193,6 +193,7 @@
+     name: 'Xwayland',
+     description: 'X Server for Wayland',
+     dataonly: true,
++    install_dir: get_option('libdir') / 'pkgconfig',
+     variables: [
+         'exec_prefix=${prefix}',
+         'xwayland=' + xwayland_path / xwayland_server.name(),

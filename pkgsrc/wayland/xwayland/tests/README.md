@@ -7,7 +7,7 @@ Both fields have type `uint32_t`. The shared BUG_WARN diagnostic uses `%d`
 for `__LINE__`. The selected compilers confirm that predefined value has
 signed `int` type. The patches preserve message text, control flow and protocols.
 
-Run the source-expression regression with the common target GCC and sysroot:
+Use the selected target GCC or Clang and its matching sysroot. This example uses GCC.
 
 ```sh
 HOST_CC=/absolute/native/clang \

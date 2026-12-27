@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.5 2026/07/08 07:41:45 wiz Exp $
 
-DISTNAME=	xwayland-24.1.15
+DISTNAME=	xwayland-26.1.0
 CATEGORIES=	wayland
 MASTER_SITES=	${MASTER_SITE_XORG:=xserver/}
 EXTRACT_SUFX=	.tar.xz
@@ -17,7 +17,7 @@ BUILDLINK_API_DEPENDS.xkbcomp+=	xkbcomp>=1.5.0
 BUILDLINK_API_DEPENDS.libei+=	libei>=1.6.0nb1
 
 # Require the accelerated paths instead of accepting an auto-disabled DRI3.
-MESON_ARGS+=	-Dglamor=true -Dglx=true -Ddri3=true -Dxvfb=true
+MESON_ARGS+=	-Dglamor=true -Dglx=true -Dglx_dri=true -Ddri3=true -Dxvfb=true
 # These paths belong to the target, not the pkg-config build sysroot.
 MESON_ARGS+=	-Dxkb_dir=${PREFIX}/share/X11/xkb
 MESON_ARGS+=	-Dxkb_bin_dir=${PREFIX}/bin
@@ -38,7 +38,6 @@ PKG_FAIL_REASON+= "Xwayland requires the common native Wayland scanner"
 .if ${OPSYS} == "NetBSD"
 # Shared root-owned socket directories must survive clear_tmp at boot.
 RCD_SCRIPTS+=	x11_runtime
-MESON_ARGS+=	-Dsecure-rpc=false
 .  if ${OPSYS_VERSION} < 100000
 CPPFLAGS+=	-D_OPENBSD_SOURCE # reallocarray
 .  endif
@@ -76,8 +75,5 @@ post-install:
 .include "../../x11/pixman/buildlink3.mk"
 .include "../../x11/xtrans/buildlink3.mk"
 .include "../../devel/meson/build.mk"
-.if ${OPSYS} == "NetBSD" && ${MACHINE_ARCH} == "aarch64"
-PKGREVISION=	1
-.endif
 
 .include "../../mk/bsd.pkg.mk"

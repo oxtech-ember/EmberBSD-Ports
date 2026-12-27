@@ -11,15 +11,12 @@ libdir of this build, as the XKB paths of this recipe do.
 
 --- include/meson.build.orig
 +++ include/meson.build
-@@ -204,7 +204,10 @@
- conf_data.set('DPMSExtension', build_dpms ? '1' : false)
+@@ -216,7 +216,7 @@
  conf_data.set('DRI3', build_dri3 ? '1' : false)
  if build_glx
--    conf_data.set_quoted('DRI_DRIVER_PATH', dri_dep.get_variable(pkgconfig : 'dridriverdir'))
-+    # dri.pc names an installed target path, but pkg-config prepends
-+    # PKG_CONFIG_SYSROOT_DIR to it, which embeds the build sysroot in the
-+    # binary of a cross build. Use the install location of the target.
-+    conf_data.set_quoted('DRI_DRIVER_PATH', join_paths(get_option('prefix'), get_option('libdir'), 'dri'))
+     if build_glx_dri
+-        conf_data.set_quoted('DRI_DRIVER_PATH', dri_dep.get_variable(pkgconfig : 'dridriverdir'))
++        conf_data.set_quoted('DRI_DRIVER_PATH', join_paths(get_option('prefix'), get_option('libdir'), 'dri'))
+         conf_data.set('BUILD_GLX_DRI', 1)
+     endif
  endif
- conf_data.set('MITSHM', build_mitshm ? '1' : false)
- conf_data.set('PANORAMIX', build_xinerama ? '1' : false)

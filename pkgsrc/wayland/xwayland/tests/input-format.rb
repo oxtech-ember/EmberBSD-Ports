@@ -99,7 +99,8 @@ commands = []
     out, err, status = Open3.capture3(*cross)
     File.write(executable + '-target-compile.log', cross.inspect + "\n" + out + err)
     if index.zero?
-      raise "Original target mismatch was not rejected: #{name}" unless !status.success? && err.include?('-Werror=format=')
+      signedness_diagnostic = err.include?('-Werror=format=') || err.include?('[-Werror,-Wformat-signedness]')
+      raise "Original target mismatch was not rejected: #{name}" unless !status.success? && signedness_diagnostic
     else
       raise "Patched target compile failed: #{err}" unless status.success?
     end
