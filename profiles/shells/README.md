@@ -9,11 +9,11 @@ Ports are checked one shell at a time, with the common GCC16 compiler and
 current shared dependencies. Host controls and EmberBSD acceptance have
 separate evidence.
 
-| Shell | Selected release | Current evidence |
+| Shell | Recipe | Current evidence |
 | --- | --- | --- |
-| dash | 0.5.13.5 | [GCC16 control, libedit and source repairs](dash.md) |
-| mksh | R59c | [GCC16 control, upstream suite and allocation/arithmetic repairs](mksh.md) |
-| zsh | 5.9.2 | Pinned pkgsrc recipe; separate current-dependency control pending |
+| dash | [pkgsrc recipe](../../pkgsrc/shells/dash) | [GCC16 control, libedit and source repairs](dash.md) |
+| mksh | [pkgsrc recipe](../../pkgsrc/shells/mksh) | [GCC16 control, upstream suite and allocation/arithmetic repairs](mksh.md) |
+| zsh | [pkgsrc recipe](../../pkgsrc/shells/zsh) | Separate current-dependency control pending |
 
 The release manifests contain original URLs and SHA256 values. dash's
 release archive from the pkgsrc distfile mirror also matches the original

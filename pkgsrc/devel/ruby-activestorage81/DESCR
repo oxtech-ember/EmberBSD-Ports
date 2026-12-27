@@ -17,4 +17,4 @@ quality, aspect ratio, size, or any other
 [Vips](https://www.rubydoc.info/gems/ruby-vips/Vips/Image) supported
 transformation.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

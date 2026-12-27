@@ -14,4 +14,4 @@ These inbound emails are routed asynchronously using Active Job to one or
 several dedicated mailboxes, which are capable of interacting directly with
 the rest of your domain model.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

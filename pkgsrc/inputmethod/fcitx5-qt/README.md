@@ -1,6 +1,6 @@
 # Fcitx Qt6 adapter
 
-This recipe builds Fcitx5 Qt 5.1.16 with the common Qt 6.12 provider.
+This recipe builds Fcitx5 Qt with the common Qt 6.12 provider. The [Makefile](Makefile) owns the selected release.
 Qt4 and Qt5 are disabled. The Qt6 Wayland integration remains enabled.
 The [Fcitx source record](../fcitx5/README.md) owns release hashes and package boundaries.
 

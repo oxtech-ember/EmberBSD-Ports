@@ -7,18 +7,18 @@ packages or static binaries on the board.
 
 ## Contents
 
-| Tool | Version | Path |
+| Tool | Recipe or source owner |
 |---|---|---|
-| jq | 1.8.2nb2 | pkgsrc devel/jq |
-| SQLite CLI | 3.54.1 | databases/sqlite3 (common-build-tools) |
-| rsync | 3.5.0 | pkgsrc net/rsync |
-| libarchive (bsdtar) | 3.8.9 | pkgsrc archivers/libarchive |
-| git | 2.56.0 | pkgsrc devel/git-base |
-| yq | 4.54.1 | Go cross-build (pkgsrc has 4.1.2 — stale, forward-only rule) |
-| shfmt | 3.14.1 | Go cross-build |
-| miller (mlr) | 6.9.0 | Go cross-build |
-| gh | 2.102.0 | Go cross-build |
-| graphviz | 15.1.1 | pkgsrc graphics/graphviz |
+| jq | pkgsrc `devel/jq` |
+| SQLite CLI | `databases/sqlite3` (common-build-tools) |
+| rsync | pkgsrc `net/rsync` |
+| libarchive (bsdtar) | pkgsrc `archivers/libarchive` |
+| git | pkgsrc `devel/git-base` |
+| yq | Go cross-build; see recipe policy |
+| shfmt | Go cross-build |
+| miller (mlr) | Go cross-build |
+| gh | Go cross-build |
+| graphviz | pkgsrc `graphics/graphviz` |
 
 The Go tools build with the host Go toolchain
 (`CGO_ENABLED=0 GOOS=netbsd GOARCH=arm64 go install ...@version`) —

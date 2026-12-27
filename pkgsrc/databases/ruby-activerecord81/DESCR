@@ -13,4 +13,4 @@ key columns.  Although these mappings can be defined explicitly, it's
 recommended to follow naming conventions, especially when getting started
 with the library.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

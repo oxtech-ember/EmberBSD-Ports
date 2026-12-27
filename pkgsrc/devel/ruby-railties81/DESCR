@@ -8,4 +8,4 @@ Railties is responsible for gluing all frameworks together. Overall, it:
 
 * and provides the Rails generators core.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

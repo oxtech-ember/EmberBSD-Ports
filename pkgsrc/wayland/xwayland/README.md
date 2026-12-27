@@ -1,8 +1,8 @@
 # Xwayland for the complete Plasma session
 
-This recipe updates pkgsrc `wayland/xwayland` to stable Xwayland 24.1.14.
-The [upstream release announcement](https://lists.x.org/archives/xorg-announce/2026-October/003749.html)
-provides the archive SHA256. The release date is 2026-10-07.
+This recipe updates pkgsrc `wayland/xwayland` to the selected stable Xwayland
+release. The [Makefile](Makefile) is the version source.
+The earlier package validation used the archive documented by the [upstream release announcement](https://lists.x.org/archives/xorg-announce/2026-October/003749.html), dated 2026-10-07. The current recipe records its own source URL and checksum.
 The recipe derives from pkgsrc revision
 `fff4deb639a1a640476203c80f752fb77b6cb14b`.
 EmberBSD recipe changes are AI-assisted. Upstream authorship and licenses remain.
@@ -89,10 +89,15 @@ Resolve an unsafe existing path separately before starting a desktop.
 
 pkgsrc installs the example into `share/examples/rc.d/x11_runtime`.
 By default, it does not copy rc.d scripts into `/etc/rc.d` or start them.
-For a native installation, root can select normal pkgsrc script management:
+Set `STATE` to the retained selected-build state and `PACKAGE_SELECTION` to a
+new file path. Use the package name from its graph:
 
 ```sh
-PKG_RCD_SCRIPTS=yes pkg_add -U /absolute/xwayland-24.1.14nb4.tgz
+set -eu
+python3.15 -B /absolute/Ports/scripts/graph-packages.py "$STATE" wayland/xwayland > "$PACKAGE_SELECTION"
+read -r PKGPATH PKGNAME < "$PACKAGE_SELECTION"
+test "$PKGPATH" = wayland/xwayland && test -n "$PKGNAME"
+PKG_RCD_SCRIPTS=yes pkg_add -U "/absolute/packages/$PKGNAME.tgz"
 /etc/rc.d/x11_runtime start
 ```
 
@@ -115,7 +120,14 @@ Run `ruby tests/runtime-service.rb` from this recipe for the service and
 full-session preflight regressions. Host tests use real BSD `stat` formatting,
 controlled ownership and command failures. They reject the previous `%Lp` check. They do not claim a target boot or a Plasma login.
 
-Run `ruby tests/package-lifecycle.rb /absolute/xwayland-24.1.14nb4.tgz /absolute/new-results`
-to test the actual generated package helper. It checks the disabled default,
+Run the package lifecycle check with the same verified package selection:
+
+```sh
+read -r PKGPATH PKGNAME < "$PACKAGE_SELECTION"
+test "$PKGPATH" = wayland/xwayland && test -n "$PKGNAME"
+ruby tests/package-lifecycle.rb "/absolute/packages/$PKGNAME.tgz" /absolute/new-results
+```
+
+It checks the disabled default,
 explicit script management, repeat installation and modified-file preservation.
 Only its configuration data path is redirected into a private test prefix.

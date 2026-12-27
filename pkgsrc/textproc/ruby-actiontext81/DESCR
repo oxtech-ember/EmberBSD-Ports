@@ -9,4 +9,4 @@ the application.  Any embedded images (or other attachments) are
 automatically stored using Active Storage and associated with the included
 RichText model.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

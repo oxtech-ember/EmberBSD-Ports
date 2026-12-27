@@ -1,6 +1,6 @@
 # GTK4 shared toolkit
 
-This recipe owns GTK 4.24.1 and its target dependencies for all Ports consumers.
+This recipe owns GTK and its target dependencies for all Ports consumers. The [Makefile](Makefile) selects the release.
 Backend selection follows the target OPSYS, so a Darwin host can build X11 and
 Wayland for EmberBSD without selecting the host Quartz backend.
 

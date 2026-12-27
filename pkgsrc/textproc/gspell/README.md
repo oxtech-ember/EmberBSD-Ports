@@ -1,10 +1,11 @@
 # gspell current C library and build tools
 
-This recipe uses gspell 1.14.5. The stable release date is 2026-09-26.
+The [recipe](Makefile) selects the gspell release. The [distinfo](distinfo)
+file records its source checksum.
 The source archive and the imported recipe follow GNOME and NetBSD pkgsrc.
 The import preserves the NetBSD recipe notices and the upstream LGPL license.
-The public API floor stays at 1.0.1. The package ABI floor is 1.14.5 for
-native and cross builds. The upstream shared library keeps SONAME 3.
+The public API floor stays at 1.0.1. The package ABI follows the selected
+recipe for native and cross builds. The upstream shared library keeps SONAME 3.
 
 Upstream builds C sources. It does not compile Vala sources or link libvala.
 It generates GObject Introspection data from the target C library. It then

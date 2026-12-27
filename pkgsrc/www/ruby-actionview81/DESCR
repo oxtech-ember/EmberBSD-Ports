@@ -5,4 +5,4 @@ and provides view helpers that assist when building HTML forms, Atom feeds
 and more.  Template formats that Action View handles are ERB (embedded Ruby,
 typically used to inline short Ruby snippets inside HTML), and XML Builder.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

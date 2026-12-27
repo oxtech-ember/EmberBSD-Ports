@@ -1,7 +1,8 @@
 # Local AI CPU packages
 
-This profile provides **llama.cpp 1.1.0** and **whisper.cpp 1.9.6**
-execution tools through ordinary pkgsrc recipes. Models are separate assets.
+This profile provides llama.cpp and whisper.cpp execution tools through the
+[canonical pkgsrc recipes](../../pkgsrc/local-ai). The recipes own release
+versions. Models are separate assets.
 
 The [GCC16 cross profile](cross/README.md) builds llama.cpp on Linux for an
 EmberBSD AArch64 sysroot. The 0.6.0nb1 target passed installation, removal, reinstallation, text
@@ -10,7 +11,7 @@ The package checks two GGML metadata allocations before dereference.
 See the [validation record](cross/validation.md) for source hashes, tests,
 memory checks and the exact VM boundary.
 
-The [Whisper cross path](cross/whisper.md) uses GCC16 and whisper.cpp 1.9.6.
+The [Whisper cross path](cross/whisper.md) uses GCC16 and the canonical whisper.cpp recipe.
 Its [2026-10-15 validation](cross/whisper-validation.md) covers an installed
 tiny-model transcription, parsed JSON timestamps, output failures and the
 package removal/reinstallation cycle in EmberBSD AArch64 QEMU. It includes
@@ -23,8 +24,8 @@ and checked with `pkg_admin`. Those historical releases required no upstream sou
 
 | Package | Executables |
 | --- | --- |
-| `llama-cpp-1.1.0` | `llama-cli`, `llama-completion`, `llama-server`, `llama-bench`, `llama-quantize` |
-| `whisper-cpp-1.9.6` | `whisper-cli`, `whisper-bench`, `whisper-quantize` |
+| `llama-cpp` (name from the recipe build graph) | `llama-cli`, `llama-completion`, `llama-server`, `llama-bench`, `llama-quantize` |
+| `whisper-cpp` (name from the recipe build graph) | `whisper-cli`, `whisper-bench`, `whisper-quantize` |
 
 The initial recipes intentionally install execution tools, not a public C/C++
 development ABI. Each executable contains its engine's bundled GGML. They do
@@ -81,13 +82,20 @@ a separate Python package.
 
 ## Install and remove
 
-For an isolated test installation, use a separate prefix and package database:
+Set `STATE` to the retained SDK selected-build state. It must contain both
+recipes in its package graph. Use a separate prefix and package database:
 
 ```sh
+set -eu
+STATE=/absolute/selected-build-state
 mkdir "$work/runtime" "$work/pkgdb"
+python3.15 -B scripts/graph-packages.py "$STATE" local-ai/llama-cpp local-ai/whisper-cpp > "$work/ai-packages"
+{ read -r LLAMA_PATH LLAMA_PKGNAME; read -r WHISPER_PATH WHISPER_PKGNAME; } < "$work/ai-packages"
+test "$LLAMA_PATH" = local-ai/llama-cpp && test -n "$LLAMA_PKGNAME"
+test "$WHISPER_PATH" = local-ai/whisper-cpp && test -n "$WHISPER_PKGNAME"
 pkg_add -K "$work/pkgdb" -p "$work/runtime" \
-  "$work/packages/All/llama-cpp-1.1.0.tgz" \
-  "$work/packages/All/whisper-cpp-1.9.6.tgz"
+  "$work/packages/All/$LLAMA_PKGNAME.tgz" \
+  "$work/packages/All/$WHISPER_PKGNAME.tgz"
 pkg_admin -K "$work/pkgdb" check llama-cpp whisper-cpp
 ```
 
@@ -96,7 +104,7 @@ Use `$work/runtime/bin` as `AI_BIN` in the
 Remove this installation with:
 
 ```sh
-pkg_delete -K "$work/pkgdb" llama-cpp-1.1.0 whisper-cpp-1.9.6
+pkg_delete -K "$work/pkgdb" "$LLAMA_PKGNAME" "$WHISPER_PKGNAME"
 ```
 
 For a normal system installation, an administrator uses `pkg_add` without
@@ -107,8 +115,7 @@ establish a signed binary release channel.
 
 ## Source and build policy
 
-- llama.cpp revision: `171527522610996f5f0acf12334e185156ca8f44`.
-- The revision is the commit for the upstream `v1.1.0` tag.
+- llama.cpp source identity and checksums are recorded by the [canonical recipe](../../pkgsrc/local-ai/llama-cpp).
 - whisper.cpp revision: `96ec4d9823e9d0211944172da35f9f29134af990`.
 - Upstream GitHub archives are checked by pkgsrc `distinfo`; SHA256 and source
   identity are also recorded in each package's installed `SOURCE` file.

@@ -6,10 +6,9 @@ It does not provide a service, network feed, automatic device selection or web U
 
 ## Sources and dependencies
 
-AIS-catcher v0.70 is pinned to upstream tag commit
-`8833c64b3da0c42e9a724b9bd13eaab2fffadcca`, released on 2026-06-19.
-The [upstream archive](https://github.com/jvde-github/AIS-catcher/archive/refs/tags/v0.70.tar.gz)
-has SHA256 `e74af11d28c2a9739d4dc5de390ca208959171dd729585744864c65eafba85b7`.
+The [AIS-catcher recipe](../../pkgsrc/ham/ais-catcher) owns the selected
+release, source revision and checksum. Use its source record when preparing
+the archive.
 The source permits GPLv3 or later. The package retains `LICENSE`.
 Keep the corresponding source archive and these patches with binary distributions.
 

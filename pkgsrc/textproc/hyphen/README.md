@@ -1,11 +1,10 @@
 # Hyphen
 
-This common recipe selects [Hyphen 2.8.9](https://github.com/hunspell/hyphen/releases/tag/v2.8.9).
-The official release archive SHA256 is
-`783743daf477de8c4d16e3c74b4d2827377017718d8e17e2d9440210246f6abe`.
+This common recipe selects the Hyphen release. The [Makefile](Makefile) and
+[distinfo](distinfo) are the version and source-integrity records.
 The recipe retains the NetBSD pkgsrc attribution and upstream licenses.
 It applies no C implementation patch. The API floor remains 2.8.6.
-The package ABI floor is 2.8.9 for native and cross consumers.
+The package ABI follows the selected recipe for native and cross consumers.
 Upstream adds `hnj_hyphen_load_data` and retains SONAME `libhyphen.so.0`.
 
 Native dictionary generation uses host Gawk, patch and Perl.

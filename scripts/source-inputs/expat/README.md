@@ -5,9 +5,10 @@ OS integration. Select the SDK and native tools. The output is a new absolute
 directory and can be reused with matching source inputs.
 
 ```sh
+ARCHIVE=$(bmake -C "$SHARED_EXPORT/pkgsrc/textproc/expat" show-var VARNAME=DISTFILES)
 "$HOST_PREFIX/bin/python3.15" -B scripts/source-inputs/expat/source.py \
   --sdk-source "$SDK_SOURCE" --git "$GIT" prepare \
-  --archive "$DISTDIR/expat-2.10.0.tar.gz" --patch "$PATCH" \
+  --archive "$DISTDIR/$ARCHIVE" --patch "$PATCH" \
   --output "$WORK/expat-source" --pkgsrc-export "$SHARED_EXPORT"
 ```
 

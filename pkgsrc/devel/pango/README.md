@@ -1,7 +1,7 @@
 # Pango shared recipe
 
-Pango 1.58.2 is the current stable release in the
-[GNOME source index](https://download.gnome.org/sources/pango/1.58/).
+The [Pango recipe](Makefile) selects the release from the GNOME 1.58 source line.
+Keep the recipe as the version source.
 The separately listed [1.90 release](https://download.gnome.org/sources/pango/1.90/pango-1.90.0.news)
 is an experimental, ABI-incompatible Pango 2 development release.
 
@@ -31,8 +31,8 @@ Use the corresponding `.so` library on ELF hosts. The fixture only copies that
 library into a temporary prefix, calls both exported getters, and checks
 defaults, environment overrides and stable cached pointers. Its dependencies
 may still load from the original prefix; full SDK relocation qualification is
-separate. Native Darwin ARM64 1.58.2nb4 compilation, packaging, installation
-and this fixture pass with Clang 23.1.4. The same fixture passes with the changed
+separate. A recorded Darwin ARM64 validation of an earlier recipe revision passed
+compilation, packaging, installation and this fixture with Clang 23.1.4. The same fixture passes with the changed
 `pango-utils.c` instrumented by ASan/UBSan and linked with retained ordinary
 library objects; other units and dependencies were not instrumented. Darwin
 ARM64 is outside the [Valgrind platform list](https://valgrind.org/info/platforms.html).

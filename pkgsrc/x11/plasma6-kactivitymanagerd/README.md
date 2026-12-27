@@ -1,6 +1,6 @@
 # Plasma Activities service
 
-This recipe selects kactivitymanagerd 6.7.5 with the common Plasma 6.7.5 stack.
+This recipe selects kactivitymanagerd with the common Plasma stack. The [Makefile](Makefile) owns the selected release.
 Its source archive comes from the official KDE release directory.
 The SHA256 matches the adjacent upstream `.sha256` file.
 See the toolkit `sources.tsv` for the source URL and hash.

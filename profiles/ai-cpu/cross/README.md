@@ -22,12 +22,12 @@ Use absolute paths without spaces or shell metacharacters. The output path
 must not exist. The source archive and recipe patches are checked before build.
 All five installed programs use `armv8-a` and the GCC16 runtime path.
 
+Use the archive URL, source revision and checksum from the [llama.cpp recipe](../../../pkgsrc/local-ai/llama-cpp). Pass the verified archive to the helper:
+
 ```sh
-curl --fail --location --output /var/tmp/llama.cpp-1.1.0.tar.gz \
-  https://github.com/ggml-org/llama.cpp/archive/171527522610996f5f0acf12334e185156ca8f44.tar.gz
 sh profiles/ai-cpu/cross/build-llama.sh \
   /var/tmp/ember-cross /var/tmp/ember-sysroot \
-  /var/tmp/llama.cpp-1.1.0.tar.gz /var/tmp/llama-cross
+  /var/tmp/llama-archive.tar.gz /var/tmp/llama-cross
 ```
 
 `CROSS_JOBS` sets the build parallelism; the default is four jobs. The output
@@ -38,7 +38,9 @@ ordinary readable data. It rejects host paths in ELF runtime dependencies.
 
 ## Target package and acceptance
 
-Transfer the staging tree and the canonical `llama-cpp` recipe to the target.
+Transfer the staging tree, the canonical `llama-cpp` recipe,
+`cross/run-llama-tests.sh`, and the package list generated from the retained
+selected-build state by `scripts/graph-packages.py` to the target.
 Use the fork's `pkg_create`, `pkg_add`, `pkg_info` and `pkg_admin`. The target
 must already provide the matching GCC16 runtime libraries. Create a build
 information file for the actual target. Repeat `REQUIRES` for each library;
@@ -66,8 +68,11 @@ On the target, create the package with the actual staging prefix and the
 recorded `/usr/pkg` installation prefix:
 
 ```sh
+set -eu
+read -r PKGPATH LLAMA_PKGNAME < /packages/ai-packages
+test "$PKGPATH" = local-ai/llama-cpp && test -n "$LLAMA_PKGNAME"
 sh package-llama.sh /stage/usr/pkg /recipes/llama-cpp \
-  /packages/llama-cpp-1.1.0.tgz /recipes/build-info.txt
+  "/packages/$LLAMA_PKGNAME.tgz" /recipes/build-info.txt
 ```
 
 Fetch the small model with the
@@ -77,8 +82,9 @@ Copy the resulting GGUF file to the target. Run as an administrator in a
 disposable test system with no installed `llama-cpp` and free loopback port 18080:
 
 ```sh
-sh run-llama-tests.sh /packages/llama-cpp-1.1.0.tgz \
-  /models/SmolLM2-135M-Instruct-Q4_K_M.gguf /results/llama
+sh run-llama-tests.sh "/packages/$LLAMA_PKGNAME.tgz" \
+  /models/SmolLM2-135M-Instruct-Q4_K_M.gguf /results/llama \
+  /packages/ai-packages
 ```
 
 This check installs the package, checks integrity and GCC16 linkage, generates

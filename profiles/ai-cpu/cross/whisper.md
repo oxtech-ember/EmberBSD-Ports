@@ -1,17 +1,17 @@
 # GCC16 cross build of whisper.cpp
 
-Build whisper.cpp 1.9.6 CPU tools on Linux, then install and execute them on
-EmberBSD AArch64. The [shared cross prerequisites](README.md#inputs) apply:
+Build the whisper.cpp CPU tools from the [canonical recipe](../../../pkgsrc/local-ai/whisper-cpp)
+on Linux, then install and execute them on EmberBSD AArch64. The [shared cross prerequisites](README.md#inputs) apply:
 GCC/G++ 16.2.0, the fork-derived sysroot, matching GCC16 runtime libraries,
 CMake, Ninja, patch, tar and checksum tools. Use fresh absolute output paths.
 The native and cross recipes share `cpu.cmake` and `whisper-cpp/package.cmake`.
 
+Use the archive URL, source revision and checksum from the [whisper.cpp recipe](../../../pkgsrc/local-ai/whisper-cpp). Pass the verified archive to the helper:
+
 ```sh
-curl --fail --location --output /var/tmp/whisper.cpp-1.9.6.tar.gz \
-  https://github.com/ggml-org/whisper.cpp/archive/96ec4d9823e9d0211944172da35f9f29134af990.tar.gz
 sh profiles/ai-cpu/cross/build-whisper.sh \
   /var/tmp/ember-cross /var/tmp/ember-sysroot \
-  /var/tmp/whisper.cpp-1.9.6.tar.gz /var/tmp/whisper-cross
+  /var/tmp/whisper-archive.tar.gz /var/tmp/whisper-cross
 ```
 
 The helper verifies the archive and every canonical patch before extraction.
@@ -31,21 +31,28 @@ The required base and GCC16 runtime libraries are the same as llama.cpp's.
 Use the fork's actual pkg_tools and an unused package output path:
 
 ```sh
+set -eu
+{ read -r LLAMA_PATH LLAMA_PKGNAME; read -r PKGPATH WHISPER_PKGNAME; } < /packages/ai-packages
+test "$LLAMA_PATH" = local-ai/llama-cpp && test -n "$LLAMA_PKGNAME"
+test "$PKGPATH" = local-ai/whisper-cpp && test -n "$WHISPER_PKGNAME"
 sh /tests/package-cross-stage.sh /stage/usr/pkg /recipes/whisper-cpp \
-  /packages/whisper-cpp-1.9.6.tgz /recipes/whisper-build-info.txt
+  "/packages/$WHISPER_PKGNAME.tgz" /recipes/whisper-build-info.txt
 ```
 
 Fetch `whisper-tiny` and `jfk` with the immutable asset manifest in the
 [model example](https://github.com/oxtech-ember/EmberBSD-Examples/tree/main/ai/local-inference).
 Provide an actual monospace font, such as DejaVu Sans Mono, with its license.
-Transfer the public `cross/run-whisper-target.sh` and `tests/whisper-runtime.sh`
-while retaining their relative `ai-cpu/cross` and `ai-cpu/tests` layout.
+Transfer the public `cross/run-whisper-target.sh`, `tests/whisper-runtime.sh`
+and `ai-packages` generated from the retained selected-build state by
+`scripts/graph-packages.py`. Keep both scripts in their relative `ai-cpu/cross`
+and `ai-cpu/tests` layout.
 On a disposable target with no existing Whisper package, run:
 
 ```sh
 sh /tests/ai-cpu/cross/run-whisper-target.sh \
-  /packages/whisper-cpp-1.9.6.tgz /models/ggml-tiny.bin \
-  /fixtures/jfk.wav /fixtures/DejaVuSansMono.ttf /results/whisper
+  "/packages/$WHISPER_PKGNAME.tgz" /models/ggml-tiny.bin \
+  /fixtures/jfk.wav /fixtures/DejaVuSansMono.ttf /results/whisper \
+  /packages/ai-packages
 ```
 
 The check installs the package, verifies integrity and GCC16 linkage, and

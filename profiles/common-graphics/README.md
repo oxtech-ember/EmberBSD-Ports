@@ -91,7 +91,7 @@ header APIs and examples. Required installed GoogleTest enables strict unit and
 performance builds. Ordinary native/AArch64 packages and all 471 native unit
 tests pass. Strict native Memcheck passes; installed target execution is pending.
 
-[OpenEXR 3.5.2 and OpenJPH 0.32.0](cross/openexr.md) retain shared libraries,
+[OpenEXR and OpenJPH](cross/openexr.md) retain shared libraries,
 tools and current system codecs. Ordinary GCC16 native/AArch64 packages pass
 their static packing-list checks. Native image round trips and focused strict
 memory checks pass, with all 147 native OpenEXR tests. Target codec/API checks
@@ -116,9 +116,7 @@ ordinary GCC16 AArch64 package passes all 613 payload checks. Four native
 and installed EmberBSD numerical checks pass, including normal package
 removal and reinstallation. Companion BLAS/LAPACK runtime coverage remains pending.
 
-This opt-in source profile prepares canonical MesaLib 26.2.6nb11, adapted
-libdrm 2.4.134nb8, Wayland 1.26.0 (native nb1/cross nb2) and
-wayland-protocols 1.49 for EmberBSD/AArch64 and amd64, retaining the NetBSD 11 ABI.
+This opt-in source profile uses the canonical MesaLib, libdrm, Wayland and wayland-protocols recipes for EmberBSD/AArch64 and amd64, retaining the NetBSD 11 ABI. The recipes own their selected versions.
 Mesa nb10 requires target OS headers with the compiler-backed `alloca` fix
 ([OS dbce4900](https://github.com/oxtech-ember/EmberBSD/commit/dbce490059bb2595e3c64acd1c0010026709f8c3)).
 The amd64 profile includes RadeonSI and its drirc defaults. Mesa keeps its
@@ -239,7 +237,7 @@ at 1280x800, with pixel checks and clean shutdown. This requires the paired
 Cocoa context repair and the guest PCI queue teardown fix. The CPU consumer
 still passes on the 2D device; a complete compositor session remains unaccepted.
 The [current text/image closure](cross/labwc-dependencies.md) also cross-builds
-GLib 2.90.1, Pango 1.58.2, HarfBuzz 14.6.0 and Cairo 1.18.6 with normal package
+the current GLib, Pango, HarfBuzz and Cairo recipes with normal package
 checks. Four installed AArch64 VM cycles pass font selection, shaping, CPU
 rasterization and PNG roundtrip with causal negative controls. Installed
 [libsfdo and session D-Bus](cross/desktop-support.md) pass four unchanged upstream
@@ -265,8 +263,7 @@ GLib reachable-allocation and Cppcheck parser limits. The normal native package
 verifies all 180 entries and passes all 64 upstream Meson invocations with the
 current setuptools test mock. Its revision-6 AArch64 SDK package also verifies
 all 180 entries and passes five real GType queries in the E34 VM.
-The matching GLib 2.90.1 metadata
-package supplies all seven GIR/typelib pairs and passes four target load/invoke
+The matching GLib metadata package supplies all seven GIR/typelib pairs and passes four target load/invoke
 cycles in the E34 VM and on CM5. The [complete text/GTK introspection packages](cross/desktop-introspection.md) also cross-build; their real GType queries pass on CM5 with the shared query transport.
 The complete [GdkPixbuf 2.44.8 and shared MIME packages](cross/gdk-pixbuf.md)
 preserve thirteen raster formats, introspection and thumbnailer payload;

@@ -1,13 +1,10 @@
-# dash 0.5.13.5 control and port
+# dash control and port
 
-Version checked on 2026-10-14 against the
-[authoritative tag list](https://git.kernel.org/pub/scm/utils/dash/dash.git/refs/).
-The latest release is `v0.5.13.5`, dated 2026-07-17, at
-`037bbdfd330017c368caf6242f977974123239b5`.
-The release archive SHA256 is
-`40090101a2a491f13e901d3d48e90414f26634628b9bfff35ff540363c227a7d`.
-The author's download server returned HTTP 503 during this check; the
-pkgsrc mirror supplies bytes matching the pinned upstream release SHA512.
+The [dash recipe](../../pkgsrc/shells/dash) owns the selected release,
+revision and checksums. The earlier control used the `v0.5.13.5` source snapshot.
+Its dated source and package evidence remains tied to that revision. The author's
+download server returned HTTP 503 during that check; the pkgsrc mirror supplied
+bytes matching the pinned release SHA512.
 
 ## Configuration and dependencies
 

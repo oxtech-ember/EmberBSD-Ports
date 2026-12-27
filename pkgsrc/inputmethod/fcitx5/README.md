@@ -1,13 +1,12 @@
 # Fcitx5 input framework
 
-These recipes select the official September 23, 2026 releases:
-Fcitx5 5.1.23, Fcitx5 Qt 5.1.16 and Configtool 5.1.16.
+The [core](Makefile), [Qt adapter](../fcitx5-qt/Makefile) and [Configtool](../fcitx5-configtool/Makefile) recipes own their selected releases. The release names and hashes below document an earlier validation set.
 The latter two use the common Qt 6.12 and Frameworks 6.31 providers.
 Configtool retains its KDE control module and standalone configuration UI.
 The core retains Wayland, X11, Enchant, keyboard, emoji, spell and tests.
 The Qt adapter retains its Wayland integration.
 
-Core 5.1.23nb5 has a complete cross package and 445 checked files on CM5.
+The earlier core package has a complete cross package and 445 checked files on CM5.
 The corrected core PLIST matches its staged payload. The Qt6 adapter also has
 a complete cross package and 48 checked files on CM5. Configtool also has a
 [complete cross package](../fcitx5-configtool/tests/runtime.md); target execution is pending.
@@ -24,9 +23,9 @@ The following hashes are local SHA256 records. They are not signature verificati
 
 | Archive | SHA256 |
 | --- | --- |
-| `fcitx5-5.1.23.tar.zst` | `d287119db9dc3113bb3a2b0e78ce8670e064b744c14d3aaec69799374aadb00b` |
-| `fcitx5-qt-5.1.16.tar.zst` | `2d49cb4dfade430e822377beabae5f23da5caf2b2ff49e1eb54213b64dd0840e` |
-| `fcitx5-configtool-5.1.16.tar.zst` | `0d9b9e023d3aa7056ec185ed9e6ccfb94e5a5b930d3dd742dba7f37a49abd61e` |
+| `fcitx5-5.1.23.tar.zst` (historical validation input) | `d287119db9dc3113bb3a2b0e78ce8670e064b744c14d3aaec69799374aadb00b` |
+| `fcitx5-qt-5.1.16.tar.zst` (historical validation input) | `2d49cb4dfade430e822377beabae5f23da5caf2b2ff49e1eb54213b64dd0840e` |
+| `fcitx5-configtool-5.1.16.tar.zst` (historical validation input) | `0d9b9e023d3aa7056ec185ed9e6ccfb94e5a5b930d3dd742dba7f37a49abd61e` |
 | `en_dict-20121020.tar.gz` | `c44a5d7847925eea9e4d2d04748d442cd28dd9299a0b572ef7d91eac4f5a6ceb` |
 
 The spell data version is still selected by current upstream source.

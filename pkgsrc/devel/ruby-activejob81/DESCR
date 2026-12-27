@@ -19,4 +19,4 @@ Resque.  Picking your queuing backend becomes more of an operational
 concern, then.  And you'll be able to switch between them without having to
 rewrite your jobs.
 
-This is for Ruby on Rails 8.0.
+This is for Ruby on Rails 8.1.

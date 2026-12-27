@@ -1,6 +1,7 @@
 # Robotics: native Zenoh-Pico and ROS 2 integration
 
-This profile packages **Zenoh-Pico 1.10.1** for EmberBSD using pkgsrc.
+This profile packages Zenoh-Pico from the [canonical recipe](../../pkgsrc/local-robotics/zenoh-pico).
+The recipe owns the selected release.
 The [independent Examples scenario](https://github.com/oxtech-ember/EmberBSD-Examples/tree/main/robotics/zenoh-ros2)
 connects a simulated C controller to typed ROS 2 Jazzy messages on Ubuntu 24.04.
 ROS 2 itself is not installed on EmberBSD.
@@ -13,17 +14,16 @@ it does not emulate `rmw_zenoh` discovery or serialization.
 
 ## Additional native libraries
 
-[OpenCV 5.0.0, Eigen 5.0.1 and gpsd 3.27.5](../../probes/robotics-foundations/README.md)
-passed native installed-consumer checks for CPU vision, numerical computation
-and a synthetic GNSS stream. These remain source probes, with a local OpenCV
-AArch64 CPU-detection patch; they are not yet pkgsrc packages. Physical camera
+[OpenCV 5.0.0 source probe](../../probes/robotics-foundations/README.md)
+passed native installed-consumer checks for CPU vision. The current OpenCV, Eigen
+and gpsd packages are owned by the `graphics/opencv`, `math/eigen3` and
+`geography/gpsd` recipes. The probe remains a separate historical source check
+with a local AArch64 CPU-detection patch. Physical camera
 and receiver support is not established by these tests.
 
 ## Source and patches
 
-- Upstream: https://github.com/eclipse-zenoh/zenoh-pico, release 1.10.1.
-- Revision: `e1ab223a28aaebb5dec1e70d98eab152332f777a`.
-- Archive SHA256: `b662b7f6b9094684311a22748b3d45a595fad62d2f7793283f43e553b2175ddc`.
+- Upstream source, selected release, revision and checksums are recorded by the [canonical recipe](../../pkgsrc/local-robotics/zenoh-pico).
 - The original tests used pkgsrc `fff4deb639a1a640476203c80f752fb77b6cb14b` (`pkgsrc-2026Q3`).
 - Upstream BSD platform implementation; no new OS abstraction is introduced.
 - The test harness uses explicit build parallelism because BSD make rejects
@@ -79,12 +79,18 @@ suite runs serially because upstream timing assertions have narrow tolerances.
 
 ## Install, check and remove
 
-An isolated installation uses the ordinary package tools:
+Set `STATE` to the retained SDK selected-build state. It must contain this
+recipe in its package graph. An isolated installation uses the ordinary tools:
 
 ```sh
+set -eu
+STATE=/absolute/selected-build-state
 mkdir "$work/runtime" "$work/pkgdb"
+python3.15 -B scripts/graph-packages.py "$STATE" local-robotics/zenoh-pico > "$work/zenoh-packages"
+read -r PKGPATH PKGNAME < "$work/zenoh-packages"
+test "$PKGPATH" = local-robotics/zenoh-pico && test -n "$PKGNAME"
 pkg_add -K "$work/pkgdb" -p "$work/runtime" \
-  "$work/packages/All/zenoh-pico-1.10.1.tgz"
+  "$work/packages/All/$PKGNAME.tgz"
 pkg_admin -K "$work/pkgdb" check zenoh-pico
 ```
 
@@ -92,7 +98,7 @@ Use `$work/runtime` as the example's `CMAKE_PREFIX_PATH` and its `lib` directory
 in `LD_LIBRARY_PATH`. Remove the test installation with:
 
 ```sh
-pkg_delete -K "$work/pkgdb" zenoh-pico-1.10.1
+pkg_delete -K "$work/pkgdb" "$PKGNAME"
 ```
 
 For system installation, an administrator uses `pkg_add` without the private
@@ -102,10 +108,11 @@ channel or install a controller service.
 
 ## Validation boundary
 
-Verified on 2026-10-06: QEMU/HVF AArch64, EmberBSD EMBER64 kernel at
+Historical validation of the then-selected 1.10.1 package on 2026-10-06: QEMU/HVF
+AArch64, EmberBSD EMBER64 kernel at
 `b4f718dabd085ed117a24f84d8558e4a43091dc0`, NetBSD 11.0 userland, one
 virtual CPU and 2 GiB RAM. GCC 12.5.0, CMake 4.3.3 and Ninja 1.13.2.
-The final recipe passed all 42 upstream tests (111.14 seconds). The installed
+That recipe revision passed all 42 upstream tests (111.14 seconds). The installed
 package passed the protocol and both TCP send-timeout tests, removal,
 reinstallation and `pkg_admin check` (188 files). Binary package SHA256:
 `4b61b479310bee4d15526e97b612201dc7ce3d6f7129e52644b156a27c06cabd`.
