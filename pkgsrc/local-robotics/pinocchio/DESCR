@@ -1,0 +1,2 @@
+Pinocchio provides rigid body dynamics algorithms and their analytical
+derivatives. The C++ library reads robot models from URDF files.

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (pinocchio-4.2.0.tar.gz) = cfa8e430d141b929369a764dcab99d0b4db8da05843914c8dbe0405e4b1e577d
+SHA512 (pinocchio-4.2.0.tar.gz) = debf4b5854fecc7d25fd2202a1e5e804f4ae613338090c83bea1e836940f02751f1ef4a780f5ebea8a365de99bc72ae3740c6850cd77b638cc20d8a61ff9f0f1
+Size (pinocchio-4.2.0.tar.gz) = 4540603 bytes
+SHA1 (patch-include_pinocchio_utils_alloca.hpp) = 288b7a3172a71b8d12a5e90384288245590d0f9b

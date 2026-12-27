@@ -1,0 +1,19 @@
+$NetBSD$
+
+BLAKE2s (fcl-0.7.0.tar.gz) = 7b424e079898426f7177b9dcc1e6c78757b8080c92e3fc092d320670e7931ef6
+SHA512 (fcl-0.7.0.tar.gz) = 95612476f4706fcd60812204ec7495a956c4e318cc6ace9526ac93dc765605ddf73b2d0d9ff9f4c9c739e43c5f8e24670113c86e02868a2949ab234c3bf82374
+Size (fcl-0.7.0.tar.gz) = 6231480 bytes
+SHA1 (patch-CMakeLists.txt) = 69b451fbb1f45183d2cce9dceb96ee134a681f58
+SHA1 (patch-CMakeModules_CompilerSettings.cmake) = 68f7797aee0f93a21b15865cf4a3e80d175f0ae7
+SHA1 (patch-include_fcl_broadphase_default__broadphase__callbacks.h) = bc77e45c97207a3ea0f4539010ca7ff2b15f06c5
+SHA1 (patch-include_fcl_geometry_octree_octree-inl.h) = db51cff8c2ec1c732b2a0700e29ecc843d82131e
+SHA1 (patch-include_fcl_geometry_shape_convex-inl.h) = f9a152fdcd7a1edb68fa454b8356a906ebadd609
+SHA1 (patch-include_fcl_math_motion_taylor__model_taylor__model-inl.h) = 8103d909dc0cc31eff6d791fd78c66c7f5b44bbf
+SHA1 (patch-include_fcl_math_rng-inl.h) = 8febe98c31c8e6242efaa10be1f5e800be1662d0
+SHA1 (patch-include_fcl_narrowphase_detail_convexity__based__algorithm_gjk__libccd-inl.h) = 86e4080746db99a9d635dbfbec1c08d5ec0127d5
+SHA1 (patch-include_fcl_narrowphase_detail_primitive__shape__algorithm_capsule__capsule-inl.h) = 96c6b1cefa61e0f50312fadbd8776eacc2a642a0
+SHA1 (patch-include_fcl_narrowphase_detail_primitive__shape__algorithm_plane-inl.h) = cad4beb89fca12c29f3fa63eed1fa6d4e982064d
+SHA1 (patch-include_fcl_narrowphase_detail_primitive__shape__algorithm_sphere__box-inl.h) = 3820ca500ba384d686712545ba39e88df14b6121
+SHA1 (patch-include_fcl_narrowphase_detail_primitive__shape__algorithm_sphere__cylinder-inl.h) = c3b9080535b671777af04cef729015444cd64f26
+SHA1 (patch-include_fcl_narrowphase_detail_traversal_distance_mesh__conservative__advancement__traversal__node-inl.h) = 393443227bfb08e66c02dc2e115ef6c9d4c3a393
+SHA1 (patch-include_fcl_narrowphase_distance-inl.h) = 78adae2004cf1d4aa08079d418a603d8f55b2015

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (resource_retriever-3.10.2.tar.gz) = 088a5c46701fb86233be2ee9ccf303dac33617c1014662c3878a1be8da2bdefa
+SHA512 (resource_retriever-3.10.2.tar.gz) = a273580fbf9644943d840aad20be9632e1ae7fcd4e5cbf3f668484d063f492ac84671f87a9b7887f8f526de69036107e2a78383ab176bb28b5f54e3867079282
+Size (resource_retriever-3.10.2.tar.gz) = 12539 bytes
+SHA1 (patch-resource__retriever_CMakeLists.txt) = 7fc6073c3e16574cc9598dba5df5120021a80426

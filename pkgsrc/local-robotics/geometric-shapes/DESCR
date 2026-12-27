@@ -1,0 +1,2 @@
+This C++ library loads meshes and represents shapes for robot models.
+It converts geometry between ROS messages and native objects.

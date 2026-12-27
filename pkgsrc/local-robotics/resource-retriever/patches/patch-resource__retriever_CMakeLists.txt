@@ -1,0 +1,17 @@
+$NetBSD$
+
+Build the C++ resource loader without a second Python client.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- resource_retriever/CMakeLists.txt.orig
++++ resource_retriever/CMakeLists.txt
+@@ -46,9 +46,6 @@
+ # Export modern CMake targets
+ ament_export_targets(${PROJECT_NAME} HAS_LIBRARY_TARGET)
+ 
+-ament_python_install_package(${PROJECT_NAME}
+-  PACKAGE_DIR src/${PROJECT_NAME})
+-
+ if(BUILD_TESTING)
+   find_package(ament_cmake_gtest REQUIRED)
+   find_package(ament_lint_auto REQUIRED)

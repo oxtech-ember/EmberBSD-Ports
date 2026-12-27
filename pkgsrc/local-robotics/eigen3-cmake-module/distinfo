@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (eigen3_cmake_module-0.6.0.tar.gz) = b96d7a4770d7dbc4a8f4495e8b3c9e0d73ec08e757a89a33df00f11772ea3237
+SHA512 (eigen3_cmake_module-0.6.0.tar.gz) = 27f159248335dc1178f960c947fd18eea644128009821f9cf754ce642119b5fd53093e0d6b7fa327079b23e4501c2ef3bd2345d7c96b01b0b1452912fb64ecb8
+Size (eigen3_cmake_module-0.6.0.tar.gz) = 7093 bytes

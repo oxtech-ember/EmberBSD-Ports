@@ -1,0 +1,20 @@
+@comment $NetBSD$
+share/ament_index/resource_index/package_run_dependencies/eigen3_cmake_module
+share/ament_index/resource_index/packages/eigen3_cmake_module
+share/ament_index/resource_index/parent_prefix_path/eigen3_cmake_module
+share/eigen3_cmake_module/cmake/Modules/FindEigen3.cmake
+share/eigen3_cmake_module/cmake/eigen3_cmake_module-extras.cmake
+share/eigen3_cmake_module/cmake/eigen3_cmake_moduleConfig-version.cmake
+share/eigen3_cmake_module/cmake/eigen3_cmake_moduleConfig.cmake
+share/eigen3_cmake_module/environment/ament_prefix_path.dsv
+share/eigen3_cmake_module/environment/ament_prefix_path.sh
+share/eigen3_cmake_module/environment/path.dsv
+share/eigen3_cmake_module/environment/path.sh
+share/eigen3_cmake_module/local_setup.bash
+share/eigen3_cmake_module/local_setup.dsv
+share/eigen3_cmake_module/local_setup.fish
+share/eigen3_cmake_module/local_setup.sh
+share/eigen3_cmake_module/local_setup.zsh
+share/eigen3_cmake_module/package.dsv
+share/eigen3_cmake_module/package.xml
+share/licenses/eigen3-cmake-module/LICENSE

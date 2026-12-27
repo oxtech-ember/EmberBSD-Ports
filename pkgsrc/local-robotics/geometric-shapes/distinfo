@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (geometric_shapes-2.3.4.tar.gz) = 5729d1739e1d5d819831ed6acce2bb0d70943b9baa97ecafbef21928ca1c81c3
+SHA512 (geometric_shapes-2.3.4.tar.gz) = 38d48e1a5d2c2a72149254d38704860d04b0571cf2c6846715afb8e96d6d89761d22cf9584051af813d897b100171487ff434fd93dd85c918eb3953532676be4
+Size (geometric_shapes-2.3.4.tar.gz) = 91574 bytes
+SHA1 (patch-CMakeLists.txt) = f79793a03a700090534686220a0de60888f9d7f2

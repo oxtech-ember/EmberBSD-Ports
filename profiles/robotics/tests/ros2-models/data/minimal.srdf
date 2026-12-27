@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="ros_models_demo">
+  <group name="arm">
+    <joint name="joint1"/>
+  </group>
+</robot>

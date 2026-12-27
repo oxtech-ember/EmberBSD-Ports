@@ -1,0 +1,3 @@
+CMake helper module for Eigen3 in ROS packages.
+
+This package is part of the ROS 2 MoveIt dependency stack.

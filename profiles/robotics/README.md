@@ -45,6 +45,22 @@ The message packages install their distribution notices in `share/licenses`.
 EmberBSD uses [BSD-3-Clause for geographic_msgs](../../pkgsrc/local-robotics/geographic-msgs/files/LICENSE)
 and [BSD-2-Clause for map_msgs](../../pkgsrc/local-robotics/navigation-msgs/files/LICENSE).
 
+## Manipulation and visual tags
+
+Select only the components that your program uses.
+
+| Task | Recipe | Installed check |
+| --- | --- | --- |
+| Kinematics and inverse dynamics | `local-robotics/pinocchio` | [Prismatic joint](tests/ros2-motion/) |
+| Collision and separation | `local-robotics/fcl` | [Sphere pairs](tests/ros2-motion/) |
+| Geometry, meshes and robot descriptions | `local-robotics/geometric-shapes`, `local-robotics/srdfdom`, `devel/bullet`, `local-robotics/octomap-msgs` | [Model and occupancy map](tests/ros2-models/) |
+| Detection from C | `local-robotics/apriltag` | [Synthetic tag](tests/ros2-apriltag/) |
+| Detection and pose in ROS 2 | `local-robotics/apriltag-ros` | [Image, camera calibration and transforms](tests/ros2-apriltag/) |
+| Behavior tree actions | `local-robotics/behaviortree-ros2` | [Action server and client](tests/ros2-behavior/) |
+
+Use the [ROS 2 middleware setup](tests/ros2/) for the ROS 2 nodes.
+The checks use synthetic data. They do not drive motors or require a camera.
+
 ## Mapping and sensor data
 
 Select only the packages that your application uses.

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (octomap_msgs-2.0.1.tar.gz) = b34359d4e4b0322e9f6c7937562e9896fd07351e025fdc21f5aa4ebbbba5df4e
+SHA512 (octomap_msgs-2.0.1.tar.gz) = 8ccefb553a8a5f9f83e39cc491776707a6d5afc6deebcc4b6677f1d4c947139aeb62009eddd82f52452a4f4f10074d8bda0441f82715e72dad598cbade77eb3a
+Size (octomap_msgs-2.0.1.tar.gz) = 5063 bytes

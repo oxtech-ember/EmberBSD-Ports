@@ -1,0 +1,24 @@
+$NetBSD$
+
+Install the native SRDF library without the optional Python URDF tools.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -44,15 +44,10 @@
+   DESTINATION include/${PROJECT_NAME}
+ )
+ 
+-install(PROGRAMS
+-  scripts/display_srdf
+-  DESTINATION lib/${PROJECT_NAME}
+-)
+-
+ set_target_properties(${PROJECT_NAME} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
+ target_compile_definitions(${PROJECT_NAME} PRIVATE "SRDFDOM_BUILDING_DLL")
+ 
+-ament_python_install_package(${PROJECT_NAME})
++
+ 
+ if(BUILD_TESTING)
+   find_package(ament_cmake_gtest REQUIRED)

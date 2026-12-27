@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+DISTNAME=	bullet-3.25
+CATEGORIES=	devel
+MASTER_SITES=	-https://codeload.github.com/bulletphysics/bullet3/tar.gz/refs/tags/${PKGVERSION_NOREV}
+WRKSRC=		${WRKDIR}/bullet3-${PKGVERSION_NOREV}
+
+MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://github.com/bulletphysics/bullet3
+COMMENT=	Collision detection, soft body and rigid body dynamics library
+LICENSE=	zlib
+LICENSE_FILE=	${WRKSRC}/LICENSE.txt
+
+USE_TOOLS+=	pkg-config
+USE_LANGUAGES=	c c++
+
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_SHARED_LIBS:BOOL=on
+CMAKE_CONFIGURE_ARGS+=	-DINSTALL_LIBS:BOOL=on
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_BULLET2_DEMOS:BOOL=off
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_CPU_DEMOS:BOOL=off
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_OPENGL3_DEMOS:BOOL=off
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_UNIT_TESTS:BOOL=off
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_EXTRAS:BOOL=off
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_BULLET3:BOOL=off
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_POLICY_VERSION_MINIMUM=3.5
+
+PKGCONFIG_OVERRIDE+=	bullet.pc.in
+PLIST_SUBST+=	BULLET_VERSION=${PKGVERSION_NOREV}
+
+post-install:
+	${INSTALL_DATA_DIR} ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}
+	${INSTALL_DATA} ${WRKSRC}/LICENSE.txt \
+		${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/LICENSE.txt
+
+.include "../../devel/cmake/build.mk"
+.include "../../mk/bsd.pkg.mk"

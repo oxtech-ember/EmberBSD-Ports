@@ -1,0 +1,35 @@
+$NetBSD$
+
+Use the Eigen 5 config target. Do not export the build sysroot.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -153,24 +153,9 @@
+ set(PKG_CONFIG_USE_CMAKE_PREFIX_PATH ON)
+ 
+ #===============================================================================
+-# Find required dependency Eigen3 (>= 3.0.5)
+-#
+-# If Eigen3 is not found, manually set the cache variable EIGEN3_INCLUDE_DIR
+-#===============================================================================
+-find_package(Eigen3 3.0.5 QUIET CONFIG)
+-
+-# If Eigen3Config.cmake is not found, use the FindEigen3.cmake module
+-if(NOT Eigen3_FOUND)
+-  find_package(Eigen3 3.0.5 QUIET MODULE)
+-  set(Eigen3_FOUND ON)
+-endif()
+-
+-if(Eigen3_FOUND)
+-  set(FCL_HAVE_EIGEN TRUE)
+-else()
+-  message(SEND_ERROR "EIGEN3 (>= 3.0.5) is required by FCL")
+-  set(FCL_HAVE_EIGEN FALSE)
+-endif()
++# Load the installed Eigen target for the build and for downstream projects.
++find_package(Eigen3 CONFIG REQUIRED)
++set(FCL_HAVE_EIGEN TRUE)
+ 
+ #===============================================================================
+ # Find required dependency libccd

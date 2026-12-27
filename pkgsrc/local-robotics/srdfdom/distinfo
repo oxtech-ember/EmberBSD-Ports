@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (srdfdom-2.0.9.tar.gz) = beddf006eb8927b770542c5885a2b826606aa35414cb4325753414fe562f0d24
+SHA512 (srdfdom-2.0.9.tar.gz) = c2606ca1bfd537c4a6aa6baa19004a826dc464dcd81dd175e5f7b5130f22bd7682e5e144d792a5e885b432d775b8f58be410a8081af31b05d8e659dc5bc47c99
+Size (srdfdom-2.0.9.tar.gz) = 40582 bytes
+SHA1 (patch-CMakeLists.txt) = cea63bcd6359540b63b1a223b19352cfc0c2707f

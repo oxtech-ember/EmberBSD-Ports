@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (bullet-3.25.tar.gz) = a5886b36a0bd903700954032a7a1cf1ea11dbdea959fce12e1c0bb2806a552df
+SHA512 (bullet-3.25.tar.gz) = 7086e5fcf69635801bb311261173cb8d173b712ca1bd78be03df48fad884674e85512861190e45a1a62d5627aaad65cde08c175c44a3be9afa410d3dfd5358d4
+Size (bullet-3.25.tar.gz) = 139789551 bytes
+SHA1 (patch-BulletConfig.cmake.in) = 6bb5c7016afe273b4454d4ca61985c59b27ade80

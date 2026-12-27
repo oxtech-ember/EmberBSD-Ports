@@ -194,6 +194,7 @@ comms/qt6-qtconnectivity
 devel/SDL3
 devel/basu
 devel/boost-build
+devel/bullet
 devel/extra-cmake-modules
 devel/kf6-kbookmarks
 devel/kf6-kcmutils

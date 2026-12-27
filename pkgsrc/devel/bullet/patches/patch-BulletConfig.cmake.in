@@ -1,0 +1,38 @@
+$NetBSD$
+
+Resolve paths at package load time. Export one target for CMake consumers.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- BulletConfig.cmake.in.orig
++++ BulletConfig.cmake.in
+@@ -14,12 +14,20 @@
+ #  BULLET_ROOT_DIR           - The base directory of Bullet
+ #  BULLET_VERSION_STRING     - A human-readable string containing the version
+ 
+-set ( BULLET_FOUND 1 )
+-set ( BULLET_USE_FILE     "@BULLET_USE_FILE@" )
+-set ( BULLET_DEFINITIONS  "@BULLET_DEFINITIONS@" )
+-set ( BULLET_INCLUDE_DIR  "@INCLUDE_INSTALL_DIR@" )
+-set ( BULLET_INCLUDE_DIRS "@INCLUDE_INSTALL_DIR@" )
+-set ( BULLET_LIBRARIES    "@BULLET_LIBRARIES@" )
+-set ( BULLET_LIBRARY_DIRS "@LIB_DESTINATION@" )
+-set ( BULLET_ROOT_DIR     "@CMAKE_INSTALL_PREFIX@" )
+-set ( BULLET_VERSION_STRING "@BULLET_VERSION@" )
+\ No newline at end of file
++get_filename_component(BULLET_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
++set(BULLET_FOUND 1)
++set(BULLET_USE_FILE "${CMAKE_CURRENT_LIST_DIR}/UseBullet.cmake")
++set(BULLET_DEFINITIONS "@BULLET_DEFINITIONS@")
++set(BULLET_INCLUDE_DIR "${BULLET_ROOT_DIR}/include/bullet")
++set(BULLET_INCLUDE_DIRS "${BULLET_INCLUDE_DIR}")
++set(BULLET_LIBRARIES "@BULLET_LIBRARIES@")
++set(BULLET_LIBRARY_DIRS "${BULLET_ROOT_DIR}/lib")
++set(BULLET_VERSION_STRING "@BULLET_VERSION@")
++
++if(NOT TARGET Bullet::Bullet)
++  add_library(Bullet::Bullet INTERFACE IMPORTED)
++  set_target_properties(Bullet::Bullet PROPERTIES
++    INTERFACE_INCLUDE_DIRECTORIES "${BULLET_INCLUDE_DIRS}"
++    INTERFACE_LINK_DIRECTORIES "${BULLET_LIBRARY_DIRS}"
++    INTERFACE_LINK_LIBRARIES "${BULLET_LIBRARIES}")
++endif()

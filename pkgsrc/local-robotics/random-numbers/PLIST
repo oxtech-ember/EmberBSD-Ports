@@ -1,0 +1,26 @@
+@comment $NetBSD$
+include/random_numbers/random_numbers/random_numbers.h
+lib/librandom_numbers.so
+share/ament_index/resource_index/package_run_dependencies/random_numbers
+share/ament_index/resource_index/packages/random_numbers
+share/ament_index/resource_index/parent_prefix_path/random_numbers
+share/licenses/random-numbers/LICENSE
+share/random_numbers/cmake/ConfigExtras.cmake
+share/random_numbers/cmake/ament_cmake_export_targets-extras.cmake
+share/random_numbers/cmake/export_random_numbersExport-release.cmake
+share/random_numbers/cmake/export_random_numbersExport.cmake
+share/random_numbers/cmake/random_numbersConfig-version.cmake
+share/random_numbers/cmake/random_numbersConfig.cmake
+share/random_numbers/environment/ament_prefix_path.dsv
+share/random_numbers/environment/ament_prefix_path.sh
+share/random_numbers/environment/library_path.dsv
+share/random_numbers/environment/library_path.sh
+share/random_numbers/environment/path.dsv
+share/random_numbers/environment/path.sh
+share/random_numbers/local_setup.bash
+share/random_numbers/local_setup.dsv
+share/random_numbers/local_setup.fish
+share/random_numbers/local_setup.sh
+share/random_numbers/local_setup.zsh
+share/random_numbers/package.dsv
+share/random_numbers/package.xml

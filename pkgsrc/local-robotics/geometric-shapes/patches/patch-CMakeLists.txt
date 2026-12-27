@@ -1,0 +1,44 @@
+$NetBSD$
+
+Use the Assimp and console_bridge targets from Ports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -28,11 +28,6 @@
+ 
+ 
+ # find *absolute* paths to ASSIMP_LIBRARIES
+-# Both, pkg-config and assimp's cmake-config don't provide an absolute library path.
+-# For, pkg-config the path is in ASSIMP_PC_LIBRARY_DIRS, for cmake in ASSIMP_LIBRARY_DIRS.
+-find_library(assimp_ABS_LIBRARIES NAMES ${assimp_LIBRARIES} assimp HINTS ${assimp_LIBRARY_DIRS} ${assimp_PC_LIBRARY_DIRS})
+-set(assimp_LIBRARIES "${assimp_ABS_LIBRARIES}")
+-
+ # These need to be in this order to find header files
+ find_package(eigen3_cmake_module REQUIRED)
+ find_package(Eigen3 REQUIRED)
+@@ -40,7 +35,6 @@
+ find_package(ament_cmake REQUIRED)
+ find_package(assimp REQUIRED)
+ find_package(console_bridge REQUIRED)
+-find_package(console_bridge_vendor REQUIRED)
+ find_package(eigen_stl_containers REQUIRED)
+ find_package(geometry_msgs REQUIRED)
+ find_package(QHULL REQUIRED)
+@@ -56,7 +50,6 @@
+   Eigen3
+   Boost
+   console_bridge
+-  console_bridge_vendor
+   eigen_stl_containers
+   geometry_msgs
+   random_numbers
+@@ -95,7 +88,7 @@
+     ${geometry_msgs_TARGETS}
+     ${shape_msgs_TARGETS}
+     ${visualization_msgs_TARGETS}
+-    ${console_bridge_TARGETS}
++    console_bridge::console_bridge
+     eigen_stl_containers::eigen_stl_containers
+     random_numbers::random_numbers
+     rclcpp::rclcpp

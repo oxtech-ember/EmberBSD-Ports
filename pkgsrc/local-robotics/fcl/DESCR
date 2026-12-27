@@ -1,0 +1,3 @@
+FCL (Flexible Collision Library) provides collision detection and distance
+computation for geometric models. It supports primitive shapes, meshes, and
+OctoMap occupancy maps.

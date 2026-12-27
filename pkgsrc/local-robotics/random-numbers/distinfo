@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (random_numbers-2.0.5.tar.gz) = 6b99b3b723c5697efa0c9d64c2657014e855c969160e3185695af1c1b7a9a701
+SHA512 (random_numbers-2.0.5.tar.gz) = 9c48a121d1841d19a73a5efe8df4b781465e2df3b05a44f089a4618586ac6d4acaa14146440c5b90d20bd6d775bd95ba45e8821a65fb81fb24b5fbfc619b4699
+Size (random_numbers-2.0.5.tar.gz) = 9752 bytes
