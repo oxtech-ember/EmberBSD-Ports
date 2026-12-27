@@ -1,0 +1,31 @@
+$NetBSD$
+
+Use yaml-cpp from Ports and keep the target libuuid link directory.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- nav2_map_server/CMakeLists.txt.orig
++++ nav2_map_server/CMakeLists.txt
+@@ -18,13 +18,12 @@
+ find_package(tf2 REQUIRED)
+ find_package(tf2_ros REQUIRED)
+ find_package(nav2_ros_common REQUIRED)
+-find_package(yaml_cpp_vendor REQUIRED)
+ find_package(yaml-cpp REQUIRED)
+ find_package(Eigen3 REQUIRED)
+ 
+ if(UNIX AND NOT APPLE)
+   find_package(PkgConfig REQUIRED)
+-  pkg_search_module(UUID REQUIRED uuid)
++  pkg_search_module(UUID REQUIRED IMPORTED_TARGET uuid)
+ endif()
+ 
+ nav2_package()
+@@ -108,7 +107,7 @@
+   rclcpp_lifecycle::rclcpp_lifecycle
+   rclcpp_components::component
+   tf2_ros::tf2_ros
+-  ${UUID_LIBRARIES}
++  $<TARGET_NAME_IF_EXISTS:PkgConfig::UUID>
+ )
+ 
+ add_executable(${map_server_executable}

@@ -9,3 +9,4 @@ SHA1 (patch-nav2__costmap__2d_include_nav2__costmap__2d_footprint__subscriber.hp
 SHA1 (patch-nav2__costmap__2d_include_nav2__costmap__2d_layered__costmap.hpp) = 2aead0422946e865702c2a802352f3250fd42a81
 SHA1 (patch-nav2__costmap__2d_src_footprint__subscriber.cpp) = ca91884970e8a65b379196bbce31ab874c6b7d29
 SHA1 (patch-nav2__costmap__2d_src_layered__costmap.cpp) = b88b8c14d727e9e84ae8db01c0e738117b0624d4
+SHA1 (patch-nav2__map__server_CMakeLists.txt) = 5b378a4c6185d988b5d21c7c8aec9378e14ef530
