@@ -1,0 +1,12 @@
+$NetBSD$
+
+BLAKE2s (moveit2-2.15.3.tar.gz) = be7be61aeeb4127fe0f39dabeff4ed8fe45b568ff67fb48e465f205764ff7915
+SHA512 (moveit2-2.15.3.tar.gz) = fcb71419a264984b6430620f32c008b8e0d8730bade7f680c99fff9aded719ada8cc3e342f0e4c8a7d041bb4763c5472189ffb16487af80f487024070fbe252f
+Size (moveit2-2.15.3.tar.gz) = 8165539 bytes
+SHA1 (patch-moveit__core_CMakeLists.txt) = 05f9cee7fd512590d8c8e44d80fdccc40fa62910
+SHA1 (patch-moveit__core_ConfigExtras.cmake) = 2232fd923c4c8da0f6cb4a9fc28066acb433f11a
+SHA1 (patch-moveit__core_collision__detection__bullet_CMakeLists.txt) = b75f4a25c3701668881c71790c57c49a415063d2
+SHA1 (patch-moveit__core_collision__detection__bullet_src_collision__env__bullet.cpp) = edcd90e565997d07effba5d3f424d08661a387fb
+SHA1 (patch-moveit__kinematics_CMakeLists.txt) = e22e97961d83702fbef4d65b41f8439f1cc14601
+SHA1 (patch-moveit__planners_ompl_ompl__interface_CMakeLists.txt) = 88bfadaf920c8b326ffc2866b1f0ddcb7bd85ae3
+SHA1 (patch-moveit__ros_move__group_CMakeLists.txt) = ef6fe82fd6843dbe42197469e4cea5422449ef70

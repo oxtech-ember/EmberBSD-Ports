@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (moveit_msgs-2.7.2.tar.gz) = 9dabfd6448ffd3e7ad10eb4776d1fb41831d9b4aa94d43dad3d0b3d285bdf8f0
+SHA512 (moveit_msgs-2.7.2.tar.gz) = b3a809c9737ee8e0e0fda8295e3f7fe899c3ebef2ddb296131044859025d8365e76effa98b2bd16317ba805da34091a6db6daf7b2fb591bd8a5660d5d265bc67
+Size (moveit_msgs-2.7.2.tar.gz) = 26044 bytes

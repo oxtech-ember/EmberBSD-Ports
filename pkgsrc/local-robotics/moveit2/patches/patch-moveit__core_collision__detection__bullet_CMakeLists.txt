@@ -1,0 +1,38 @@
+$NetBSD$
+
+Use relocatable Bullet::Bullet usage requirements for both collision targets.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- moveit_core/collision_detection_bullet/CMakeLists.txt.orig
++++ moveit_core/collision_detection_bullet/CMakeLists.txt
+@@ -18,13 +18,11 @@
+   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
+ set_target_properties(moveit_collision_detection_bullet
+                       PROPERTIES VERSION "${${PROJECT_NAME}_VERSION}")
+-target_include_directories(moveit_collision_detection_bullet SYSTEM
+-                           PUBLIC ${BULLET_INCLUDE_DIRS})
+ target_link_libraries(
+   moveit_collision_detection_bullet
+   moveit_collision_detection
+   moveit_utils
+-  ${BULLET_LIBRARIES}
++  Bullet::Bullet
+   rclcpp::rclcpp
+   urdf::urdf
+   urdfdom::urdf_parser
+@@ -35,14 +33,12 @@
+             src/collision_detector_bullet_plugin_loader.cpp)
+ set_target_properties(collision_detector_bullet_plugin
+                       PROPERTIES VERSION "${${PROJECT_NAME}_VERSION}")
+-target_include_directories(collision_detector_bullet_plugin SYSTEM
+-                           PUBLIC ${BULLET_INCLUDE_DIRS})
+ target_link_libraries(
+   collision_detector_bullet_plugin
+   moveit_collision_detection_bullet
+   moveit_planning_scene
+   moveit_utils
+-  ${BULLET_LIBRARIES}
++  Bullet::Bullet
+   rclcpp::rclcpp
+   urdf::urdf
+   ${visualization_msgs_TARGETS}

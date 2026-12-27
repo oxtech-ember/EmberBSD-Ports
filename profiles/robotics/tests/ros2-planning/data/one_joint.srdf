@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="one_joint_plan_check">
+  <group name="arm">
+    <joint name="joint1"/>
+  </group>
+</robot>

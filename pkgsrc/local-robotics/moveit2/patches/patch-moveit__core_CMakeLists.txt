@@ -1,0 +1,25 @@
+$NetBSD$
+
+Use the relocatable Bullet::Bullet target and individual ROS 2 interface targets.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- moveit_core/CMakeLists.txt.orig
++++ moveit_core/CMakeLists.txt
+@@ -7,8 +7,7 @@
+ 
+ find_package(ament_cmake REQUIRED)
+ find_package(angles REQUIRED)
+-find_package(Bullet 2.87 REQUIRED)
+-find_package(common_interfaces REQUIRED)
++find_package(Bullet CONFIG REQUIRED)
+ find_package(eigen_stl_containers REQUIRED)
+ find_package(Eigen3 REQUIRED)
+ find_package(eigen3_cmake_module REQUIRED)
+@@ -144,7 +143,6 @@
+ ament_export_dependencies(
+   angles
+   Bullet
+-  common_interfaces
+   eigen_stl_containers
+   Eigen3
+   eigen3_cmake_module

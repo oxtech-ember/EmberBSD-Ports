@@ -1,0 +1,3 @@
+MoveIt provides a planning scene, kinematics and collision detection.
+This package includes the OMPL planner and the move_group server.
+It does not install desktop or simulation applications.

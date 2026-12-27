@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (object_recognition_msgs-2.0.0.tar.gz) = 2bcf5638e03ae4ddf749367e240612027f1892ed4d1535d57057c1ab02778a8b
+SHA512 (object_recognition_msgs-2.0.0.tar.gz) = 48e5ebf1d3e39d6ce649fc78056424960f21ec730ecd80e22b98fc3074445934d5644371e812614270f73abad27a40032c25176f5629d19040e8f30cba979c3f
+Size (object_recognition_msgs-2.0.0.tar.gz) = 5274 bytes

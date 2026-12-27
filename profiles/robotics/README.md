@@ -58,6 +58,15 @@ Select only the components that your program uses.
 | Detection and pose in ROS 2 | `local-robotics/apriltag-ros` | [Image, camera calibration and transforms](tests/ros2-apriltag/) |
 | Behavior tree actions | `local-robotics/behaviortree-ros2` | [Action server and client](tests/ros2-behavior/) |
 
+For manipulation, select `local-robotics/moveit2`. It builds the planning scene,
+kinematics, the occupancy map monitor, the OMPL planner and the `move_group` server.
+The [planning check](tests/ros2-planning/) uses an in-process robot model.
+Start the server separately if an application uses its ROS 2 interfaces.
+
+Build this group locally. The [object recognition interfaces](https://github.com/wg-perception/object_recognition_msgs/blob/2.0.0/package.xml)
+declare BSD without a license variant. The recipe includes a [historical notice](../../pkgsrc/local-robotics/object-recognition-msgs/files/LICENSE).
+Binary distribution of the three dependent packages awaits clarification.
+
 Use the [ROS 2 middleware setup](tests/ros2/) for the ROS 2 nodes.
 The checks use synthetic data. They do not drive motors or require a camera.
 
