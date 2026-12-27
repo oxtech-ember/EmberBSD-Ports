@@ -9,6 +9,7 @@ foreach(lib IN LISTS ember_dawn_libs)
 endforeach()
 install(DIRECTORY include/dawn include/webgpu
         "${CMAKE_CURRENT_BINARY_DIR}/gen/include/dawn"
+        "${CMAKE_CURRENT_BINARY_DIR}/gen/include/webgpu"
         DESTINATION include COMPONENT EmberDawn FILES_MATCHING
         PATTERN "*.h" PATTERN "wire" EXCLUDE PATTERN "replay" EXCLUDE)
 install(FILES DawnConfig.cmake DESTINATION lib/cmake/Dawn COMPONENT EmberDawn)

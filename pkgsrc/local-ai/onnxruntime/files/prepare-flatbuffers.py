@@ -12,21 +12,26 @@ if len(sys.argv) != 3:
 source = pathlib.Path(sys.argv[1])
 schema_dir = source / "onnxruntime/core/flatbuffers/schema"
 flatc = pathlib.Path(sys.argv[2]).resolve(strict=True)
-subprocess.run(
-    [
-        sys.executable,
-        str(schema_dir / "compile_schema.py"),
-        "--flatc",
-        str(flatc),
-        "--language",
-        "cpp",
-    ],
-    check=True,
-)
+adapter_dir = source / "onnxruntime/lora/adapter_format"
+for directory in (schema_dir, adapter_dir):
+    subprocess.run(
+        [
+            sys.executable,
+            str(directory / "compile_schema.py"),
+            "--flatc",
+            str(flatc),
+            "--language",
+            "cpp",
+        ],
+        check=True,
+    )
 
 # ORT wraps the FlatBuffers header to apply its compiler diagnostic settings.
-for name in ("ort.fbs.h", "ort_training_checkpoint.fbs.h"):
-    path = schema_dir / name
+for path in (
+    schema_dir / "ort.fbs.h",
+    schema_dir / "ort_training_checkpoint.fbs.h",
+    adapter_dir / "adapter_schema.fbs.h",
+):
     content = path.read_text()
     generated_include = '#include "flatbuffers/flatbuffers.h"'
     wrapped_include = '#include "core/common/flatbuffers.h"'

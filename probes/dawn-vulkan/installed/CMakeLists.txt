@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.26)
+project(InstalledDawn LANGUAGES CXX)
+find_package(Dawn CONFIG REQUIRED)
+add_executable(dawn-consumer instance.cc)
+target_compile_features(dawn-consumer PRIVATE cxx_std_20)
+target_link_libraries(dawn-consumer PRIVATE dawn::dawn_native dawn::dawn_proc)
+install(TARGETS dawn-consumer RUNTIME DESTINATION bin)
+include(CTest)
+add_test(NAME dawn-instance COMMAND dawn-consumer)
