@@ -7,6 +7,9 @@ BUILDLINK_ABI_DEPENDS.pcl+=	pcl-1.15.1nb*
 BUILDLINK_PKGSRCDIR.pcl?=	../../graphics/pcl
 USE_CXX_FEATURES+=	c++17
 .include "../../math/eigen3/buildlink3.mk"
+# Boost.Iostreams exports these link dependencies to PCL clients.
+.include "../../archivers/xz/buildlink3.mk"
+.include "../../archivers/zstd/buildlink3.mk"
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../math/flann-lib/buildlink3.mk"
 .endif

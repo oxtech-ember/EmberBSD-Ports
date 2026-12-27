@@ -498,10 +498,6 @@ lib/libgtsam.so.4.3.0
 share/licenses/gtsam/LICENSE
 share/licenses/gtsam/LICENSE.BSD
 share/licenses/gtsam/SOURCE
-share/licenses/gtsam/Spectra-MPL-2.0.txt
-share/licenses/gtsam/Spectra-SymEigsSolver.h
-share/licenses/gtsam/ccolamd/License.txt
-share/licenses/gtsam/ccolamd/SuiteSparse-README.txt
 share/licenses/gtsam/cephes/LICENSE.txt
 share/licenses/gtsam/cephes/README.md
 share/licenses/gtsam/cephes/igami.c

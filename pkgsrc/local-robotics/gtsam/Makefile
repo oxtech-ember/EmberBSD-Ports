@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official GTSAM release.
 DISTNAME=	gtsam-4.3.0
-PKGREVISION=	3
+PKGREVISION=	4
 CATEGORIES=	math
 MASTER_SITES=	${MASTER_SITE_GITHUB:=borglab/}
 GITHUB_PROJECT=	gtsam
@@ -10,7 +10,7 @@ WRKSRC=		${WRKDIR}/gtsam-${GITHUB_TAG}
 
 HOMEPAGE=	https://gtsam.org/
 COMMENT=	Factor-graph optimization for sensor fusion
-LICENSE=	modified-bsd AND mpl-2.0 AND mit AND boost-license
+LICENSE=	modified-bsd AND mit AND boost-license
 
 USE_LANGUAGES=		c c++
 USE_CXX_FEATURES=	c++17
@@ -28,4 +28,7 @@ post-install:
 # Installed CMake and pkg-config files require the Eigen headers.
 BUILDLINK_DEPMETHOD.eigen3=	full
 .include "../../math/eigen3/buildlink3.mk"
+BUILDLINK_DEPMETHOD.spectra=	full
+.include "../../math/spectra/buildlink3.mk"
+.include "../../math/suitesparse-ccolamd/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

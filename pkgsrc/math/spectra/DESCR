@@ -1,0 +1,2 @@
+Spectra provides header-only eigensolvers for large real and complex matrices.
+It uses the public Eigen headers and exports a CMake interface target.

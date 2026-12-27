@@ -694,3 +694,4 @@ lang/wasi-libcxx
 devel/py-argcomplete
 devel/py-protobuf
 devel/py-typeguard
+math/suitesparse

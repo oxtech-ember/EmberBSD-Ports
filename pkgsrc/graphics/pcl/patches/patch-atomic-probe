@@ -1,0 +1,17 @@
+$NetBSD$
+
+Test word-sized atomic operations. The old probe requires 256-byte
+atomics and links libatomic even on systems without that library.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -74,6 +74,6 @@
+ #include <atomic>
+-struct big { int foo[64]; };
+-std::atomic<big> x;
++std::atomic<int> count{0};
++std::atomic<void*> pointer{nullptr};
+ int main() {
+-   return x.load().foo[13];
++   return count.fetch_add(1) + (pointer.load() != nullptr);
+ }"

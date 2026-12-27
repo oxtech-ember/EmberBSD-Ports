@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Origin: EmberBSD (AI-assisted), based on the official PCL release.
 DISTNAME=	pcl-1.15.1
-PKGREVISION=	3
+PKGREVISION=	4
 CATEGORIES=	graphics
 MASTER_SITES=	${MASTER_SITE_GITHUB:=PointCloudLibrary/}
 GITHUB_PROJECT=	pcl
@@ -31,6 +31,9 @@ post-install:
 # Installed CMake and pkg-config files require the Eigen headers.
 BUILDLINK_DEPMETHOD.eigen3=	full
 .include "../../math/eigen3/buildlink3.mk"
+# Boost.Iostreams exports these link dependencies to PCL clients.
+.include "../../archivers/xz/buildlink3.mk"
+.include "../../archivers/zstd/buildlink3.mk"
 .include "../../devel/boost-libs/buildlink3.mk"
 .include "../../math/flann-lib/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

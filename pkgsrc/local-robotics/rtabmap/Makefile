@@ -3,8 +3,7 @@
 
 .include "Makefile.common"
 
-# Rebuild against the OpenCV 5.1 SONAME.
-PKGREVISION=1
+PKGREVISION=	2
 
 COMMENT=	Shared headless recorded-data mapping and localization core
 

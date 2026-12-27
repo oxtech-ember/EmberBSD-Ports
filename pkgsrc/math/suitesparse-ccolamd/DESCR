@@ -1,0 +1,2 @@
+CCOLAMD computes column permutations for sparse matrix factorization.
+This package also supplies SuiteSparse_config. It needs no BLAS or Fortran.
