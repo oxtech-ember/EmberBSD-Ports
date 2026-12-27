@@ -5,15 +5,15 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- controller_interface/CMakeLists.txt.orig
 +++ controller_interface/CMakeLists.txt
-@@ -30,7 +30,6 @@
+@@ -35,7 +35,6 @@
  target_include_directories(controller_interface PUBLIC
    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
    $<INSTALL_INTERFACE:include/controller_interface>
 -  ${pal_statistics_INCLUDE_DIRS}
  )
  target_link_libraries(controller_interface PUBLIC
-                       hardware_interface::hardware_interface
-@@ -39,7 +38,7 @@
+                       controller_interface_parameters
+@@ -45,7 +44,7 @@
                        rclcpp::rclcpp
                        rclcpp_lifecycle::rclcpp_lifecycle
                        realtime_tools::realtime_tools

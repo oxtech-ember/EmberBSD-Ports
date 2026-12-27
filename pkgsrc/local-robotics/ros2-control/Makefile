@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-DISTNAME=	ros2_control-6.14.0
+DISTNAME=	ros2_control-6.15.0
 PKGNAME=	ros2-control-${DISTNAME:C/^.*-//}
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/ros-controls/ros2_control/tar.gz/refs/tags/${PKGVERSION_NOREV}

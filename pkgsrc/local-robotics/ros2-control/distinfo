@@ -1,10 +1,10 @@
 $NetBSD$
 
-BLAKE2s (ros2_control-6.14.0.tar.gz) = d879157a391bd174032413d33126241484944889c9ff4d66da49156e3b3ea192
-SHA512 (ros2_control-6.14.0.tar.gz) = 256b1568c34b6c7c6429635646eebbacd3d0aa92659d36a42a2e1d1ef2f6cabc4b4155a0ee6f8f2d740380e89f37b3335d3c89c3555913ba3b1f7cf1843e687a
-Size (ros2_control-6.14.0.tar.gz) = 1318830
+BLAKE2s (ros2_control-6.15.0.tar.gz) = 7a76b20f1370ad23c72b75fc5243637f407421c1dbb88fe6f6259d4f05ec025d
+SHA512 (ros2_control-6.15.0.tar.gz) = d260226e9be82867b6f912f7b3df2edee33cc2d9dc50145a06e0d5fe60914eb446ccf1ba53b0a5302d1cfcd2f308caa5f55521948fbd53810bec3b0d2447e5e6
+Size (ros2_control-6.15.0.tar.gz) = 1345194 bytes
 SHA1 (patch-controller__manager_CMakeLists.txt) = c8b2fef46d9926a5ca10ae704cce77c42d8555fc
 SHA1 (patch-controller__manager_include_controller__manager_controller__manager.hpp) = 14fd90801c6a90722fb80460f53251e18fb22542
-SHA1 (patch-controller_interface_CMakeLists.txt) = b3fb389036b51e35690028d26792f71dcf0640c5
-SHA1 (patch-hardware__interface_include_hardware__interface_types_statistics__types.hpp) = 8a1d4cfbf85bbc0abd42ae9f1a78a3ccb3631dcf
+SHA1 (patch-controller_interface_CMakeLists.txt) = 74053be326cb0e7e67fa9dd78a327e39b9e4f89d
+SHA1 (patch-hardware__interface_include_hardware__interface_types_statistics__types.hpp) = e8a6c0923477adf6d9fc3135314f5fa9c6207ca9
 SHA1 (patch-hardware_interface_CMakeLists.txt) = 60ddedd0597111fda0b6129a3cf55481bd0f3996

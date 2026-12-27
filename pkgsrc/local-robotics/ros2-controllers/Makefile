@@ -2,7 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	ros2_controllers-6.11.1
 PKGNAME=	ros2-controllers-${DISTNAME:C/^.*-//}
-PKGREVISION=	1
+PKGREVISION=	2 # Rebuild for the controller interface with remapping.
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/ros-controls/ros2_controllers/tar.gz/refs/tags/${PKGVERSION_NOREV}
 

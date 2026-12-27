@@ -7,6 +7,7 @@ include/controller_interface/controller_interface/helpers.hpp
 include/controller_interface/controller_interface/test_utils.hpp
 include/controller_interface/controller_interface/tf_prefix.hpp
 include/controller_interface/controller_interface/version.h
+include/controller_interface/controller_interface_parameters.hpp
 include/controller_interface/semantic_components/force_torque_sensor.hpp
 include/controller_interface/semantic_components/gps_sensor.hpp
 include/controller_interface/semantic_components/imu_sensor.hpp
@@ -370,6 +371,7 @@ share/controller_interface/local_setup.sh
 share/controller_interface/local_setup.zsh
 share/controller_interface/package.dsv
 share/controller_interface/package.xml
+share/controller_interface/parameter_definitions/controller_interface_parameters.yaml
 share/controller_manager/cmake/ament_cmake_export_dependencies-extras.cmake
 share/controller_manager/cmake/ament_cmake_export_targets-extras.cmake
 share/controller_manager/cmake/controller_managerConfig-version.cmake

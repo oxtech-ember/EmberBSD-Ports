@@ -6,6 +6,7 @@ BUILDLINK_TREE+=	ros2-control
 ROS2_CONTROL_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.ros2-control+=	ros2-control-[0-9]*
+BUILDLINK_ABI_DEPENDS.ros2-control+=	ros2-control>=6.15.0
 BUILDLINK_PKGSRCDIR.ros2-control?=	../../local-robotics/ros2-control
 BUILDLINK_CONTENTS_FILTER.ros2-control=	${EGREP} '^(include|lib|share)/'
 .include "../../local-robotics/realtime-tools/buildlink3.mk"
