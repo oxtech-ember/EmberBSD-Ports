@@ -7,6 +7,7 @@ include/par2/backends.h
 include/par2/cli.h
 include/par2/hasher.h
 include/par2/libpar2.h
+include/par2/md5stream.h
 include/par2/processor.h
 include/par2/types.h
 include/par2/version.h

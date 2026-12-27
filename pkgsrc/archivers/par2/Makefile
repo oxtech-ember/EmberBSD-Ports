@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.41 2026/09/10 09:56:15 adam Exp $
 
-DISTNAME=	par2cmdline-2.0.0
+DISTNAME=	par2cmdline-2.1.0
 PKGNAME=	${DISTNAME:S/cmdline//}
 CATEGORIES=	archivers misc
 MASTER_SITES=	${MASTER_SITE_GITHUB:=Parchive/}
