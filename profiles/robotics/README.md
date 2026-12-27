@@ -40,10 +40,10 @@ This configuration disables Groot monitoring. The controller manager uses
 standard mutexes where the target lacks priority inheritance.
 This port makes no hard real-time guarantee.
 
-Build `local-robotics/robot-localization` and `local-robotics/nav2` locally.
-Their message dependencies include [geographic-msgs](../../pkgsrc/local-robotics/geographic-msgs/)
-or [navigation-msgs](../../pkgsrc/local-robotics/navigation-msgs/).
-The recipes restrict binary distribution until the upstream license texts are available.
+Select `local-robotics/robot-localization` for sensor fusion and `local-robotics/nav2` for navigation.
+The message packages install their distribution notices in `share/licenses`.
+EmberBSD uses [BSD-3-Clause for geographic_msgs](../../pkgsrc/local-robotics/geographic-msgs/files/LICENSE)
+and [BSD-2-Clause for map_msgs](../../pkgsrc/local-robotics/navigation-msgs/files/LICENSE).
 
 ## Mapping and sensor data
 
