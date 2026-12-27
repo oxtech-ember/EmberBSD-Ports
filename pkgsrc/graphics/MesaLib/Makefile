@@ -74,15 +74,10 @@ PLIST.full_drivers= yes
 DEPENDS+= vulkan-loader>=1.4.357.0:../../graphics/vulkan-loader
 .if ${MACHINE_ARCH} == "x86_64"
 MESON_ARGS+=	-Dgallium-drivers=iris,radeonsi,virgl,softpipe,llvmpipe,zink
-# RADV ICD for amdgpu (Dawn/WebGPU and Zink on Nick).  A native build adds
-# NVK for nouveau (see nvk.mk).
+# Keep both Vulkan drivers in the native and cross-built amd64 package.
 MESON_ARGS+=	-Dvulkan-manifest-per-architecture=false
-.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-MESON_ARGS+=	-Dvulkan-drivers=amd
-.  else
 MESON_ARGS+=	-Dvulkan-drivers=amd,nouveau
 .include "nvk.mk"
-.  endif
 PLIST.intel=	yes
 PLIST.radeonsi=	yes
 PLIST.radv=	yes
@@ -141,7 +136,7 @@ BUILDLINK_DEPMETHOD.libva?= build
 .include "../../multimedia/libva/buildlink3.mk"
 MESON_ARGS+= -Dgallium-va=enabled
 _MESA_VIDEO_CODECS= all_free,h264dec,h265dec
-.if ${MACHINE_ARCH} == "x86_64" && ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+.if ${MACHINE_ARCH} == "x86_64"
 # Enable H.264 recording in the amd64 target package.
 _MESA_VIDEO_CODECS:= ${_MESA_VIDEO_CODECS},h264enc
 PKGREVISION=	9

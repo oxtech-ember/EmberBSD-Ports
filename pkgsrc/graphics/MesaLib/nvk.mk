@@ -3,16 +3,14 @@
 #
 # NAK, NIL and parts of NVK are Rust.  Meson takes the crates that
 # subprojects/*.wrap select from subprojects/packagecache, without a download.
-# A cross build needs a Rust cross file and the target headers for bindgen;
-# nobody has checked that yet, so only a native build includes this file.
-
-# The package revision is in the final native amd64 block of the Makefile:
-# profiles/common-build-tools/patches/native-base-floor-libraries.patch.
+# Build proc macros for the host. Generate bindings and libraries for the
+# target. Cross builds use the SDK Rust compiler with the target std package.
 PLIST.nvk=	yes
 
 # Build the package on the supported EmberBSD 11.2 base.  Headers from a
 # newer base can expose APIs that are unavailable on 11.2.
 #
+.if ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 # The channel builds the native amd64 package like its cross-built ones: with
 # pkgsrc expat and the C++ runtime of the pkgsrc LLVM packages.
 USE_BUILTIN.expat=	no
@@ -24,6 +22,21 @@ DEPENDS+=	libcxxabi>=23.1.8:../../lang/libcxxabi
 DEPENDS+=	libunwind>=23.1.8:../../lang/libunwind
 
 TOOL_DEPENDS+=	rust-bin>=1.100.1:../../lang/rust-bin
+.else
+EMBERBSD_NATIVE_RUST_VERSION=	1.100.1
+EMBERBSD_NATIVE_RUST_COMMIT=	20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+EMBERBSD_NATIVE_RUST_TARGET=	x86_64-unknown-netbsd
+.include "../../lang/rust/emberbsd-native-provider.mk"
+TOOL_DEPENDS+=	rust-bin-${EMBERBSD_NATIVE_RUST_VERSION}{,nb[0-9]*}:../../lang/rust-bin
+.if ${EMBERBSD_CROSS_RUST_HOST_STD:Uno} != "yes"
+TOOL_DEPENDS+=	rust-std-x86_64-netbsd-${EMBERBSD_NATIVE_RUST_VERSION}{,nb[0-9]*}:../../lang/rust-std-x86_64-netbsd
+.endif
+
+NVK_CROSS_FILE=	${WRKDIR}/.meson-nvk-cross
+MESON_CROSS_ARGS+=	--cross-file ${NVK_CROSS_FILE:Q}
+MAKE_ENV+=	LIBCLANG_PATH=${TOOLBASE}/lib CLANG_PATH=${TOOLBASE}/bin/clang
+MAKE_ENV+=	RUSTFMT=${TOOLBASE}/bin/rustfmt
+.endif
 TOOL_DEPENDS+=	rust-bindgen>=0.73.2:../../devel/rust-bindgen
 # devel/cbindgen takes lang/rust/cargo.mk.  Set RUST_TYPE=bin in MAKECONF, or
 # it builds Rust from source.
@@ -51,3 +64,12 @@ nvk-pre-configure:
 	${PRINTF} '%s\n' '[binaries]' "rust = '${TOOLBASE}/bin/rustc'" \
 	    "bindgen = '${TOOLBASE}/bin/bindgen'" \
 	    "cbindgen = '${TOOLBASE}/bin/cbindgen'" >${NVK_NATIVE_FILE}
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+	${PRINTF} '%s\n' '[binaries]' \
+	    "rust = ['${TOOLBASE}/bin/rustc', '--target=${EMBERBSD_NATIVE_RUST_TARGET}']" \
+	    "rust_ld = '${WRAPPER_BINDIR}/cc'" \
+	    "bindgen = '${TOOLBASE}/bin/bindgen'" \
+	    '[properties]' \
+	    "bindgen_clang_args = ['--target=${EMBERBSD_NATIVE_RUST_TARGET}', '--sysroot=${CROSS_DESTDIR}']" \
+	    >${NVK_CROSS_FILE:Q}
+.endif
