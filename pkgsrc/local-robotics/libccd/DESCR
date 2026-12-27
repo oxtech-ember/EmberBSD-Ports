@@ -1,0 +1,2 @@
+libccd is a library for collision detection between two convex shapes. It
+implements GJK with EPA and Minkowski Portal Refinement (MPR).

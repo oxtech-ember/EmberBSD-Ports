@@ -1,0 +1,27 @@
+$NetBSD$
+
+Use the OctoMap target in a combined build. Keep build paths out of the export.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- dynamicEDT3D/CMakeLists.txt.orig
++++ dynamicEDT3D/CMakeLists.txt
+@@ -51,12 +51,13 @@
+ 	ARCHIVE DESTINATION lib
+ )
+ 
+-find_package(octomap REQUIRED
+-  HINTS ${CMAKE_SOURCE_DIR}/lib/cmake/octomap
+-   ${CMAKE_SOURCE_DIR}/../octomap/lib/cmake/octomap
+-)
+-MESSAGE(STATUS "Found octomap version: " ${octomap_VERSION})
+-MESSAGE(STATUS "octomap libraries: ${OCTOMAP_LIBRARIES}")
++if(TARGET octomap)
++  set(OCTOMAP_LIBRARIES octomap)
++  get_target_property(OCTOMAP_SOURCE_DIR octomap SOURCE_DIR)
++  set(OCTOMAP_INCLUDE_DIRS "${OCTOMAP_SOURCE_DIR}/../include")
++else()
++  find_package(octomap REQUIRED CONFIG)
++endif()
+ 
+ INCLUDE_DIRECTORIES(BEFORE SYSTEM ${OCTOMAP_INCLUDE_DIRS})
+ 

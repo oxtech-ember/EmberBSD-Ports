@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (octomap-1.10.1.tar.gz) = 64fd44965cb84b171396e64db8852ac6f66b8322824340da3687c309f24f0f5c
+SHA512 (octomap-1.10.1.tar.gz) = 9d204ae1a8f7e01176677503c2b7996e862b993f622a50fcefb99a24dd322027b506490061110198f06fb48337e39056b9eb92efcdc8da8ecef7544842f016ae
+Size (octomap-1.10.1.tar.gz) = 1695237 bytes
+SHA1 (patch-dynamicEDT3D_CMakeLists.txt) = b0e0f676abd2134a7fe2563ea92a40377ac5e69c
+SHA1 (patch-dynamicEDT3D_dynamicEDT3DConfig.cmake.in) = f557755cb63ebaca1060bd1fc97dcd961420f669

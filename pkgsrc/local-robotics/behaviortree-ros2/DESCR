@@ -1,0 +1,4 @@
+BehaviorTree.ROS2 connects BehaviorTree.CPP nodes to ROS 2 actions,
+services and topics. It includes the tree execution server and the
+btcpp_ros2_interfaces messages, service and actions. The server uses the
+shared BehaviorTree.CPP library without the optional Groot monitor.

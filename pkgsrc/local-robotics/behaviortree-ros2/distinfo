@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (BehaviorTree.ROS2-0.3.0.tar.gz) = 5148dd327bdf193fbd124decdd2cc6e3c1230691aaff32f1e1d4e3c92ae5d71d
+SHA512 (BehaviorTree.ROS2-0.3.0.tar.gz) = 1767527b3be3c80bc66485873d0ed9d009841f17666d70ddd7dde0917f9b3786fc70e8fd6f197a46a876c539127f5afc69772261c6b2c9ad012b4c5c9e6d6044
+Size (BehaviorTree.ROS2-0.3.0.tar.gz) = 62735 bytes
+SHA1 (patch-behaviortree__ros2_src_tree__execution__server.cpp) = 717a561eb03270d3bf9e74e6efc2f1b20f15aa4c
+SHA1 (patch-behaviortree__ros2_src_bt__executor__parameters.yaml) = 2e62b67b54d953cff95e44fc0f7e90dc697b31c1
+SHA1 (patch-behaviortree__ros2_include_behaviortree__ros2_tree__execution__server.hpp) = 0caef71214bb020d95a5b30b8c580bf8a6f3d191

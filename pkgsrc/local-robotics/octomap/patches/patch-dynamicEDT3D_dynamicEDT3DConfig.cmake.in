@@ -1,0 +1,14 @@
+$NetBSD$
+
+Load the OctoMap target for installed dynamicEDT3D consumers.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- dynamicEDT3D/dynamicEDT3DConfig.cmake.in.orig
++++ dynamicEDT3D/dynamicEDT3DConfig.cmake.in
+@@ -29,4 +29,6 @@
+ 
+ set(DYNAMICEDT3D_LIBRARIES "@PACKAGE_DYNAMICEDT3D_LIB_DIR@/@DYNAMICEDT3D_LIBRARY@")
+ 
++include(CMakeFindDependencyMacro)
++find_dependency(octomap CONFIG)
+ @DYNAMICEDT3D_INCLUDE_TARGETS@

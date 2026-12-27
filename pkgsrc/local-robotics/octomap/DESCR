@@ -1,0 +1,3 @@
+OctoMap provides probabilistic 3D occupancy mapping based on octrees. The
+package includes the core octomap and octomath libraries and the separate
+dynamicEDT3D library. It does not build the optional octovis GUI.

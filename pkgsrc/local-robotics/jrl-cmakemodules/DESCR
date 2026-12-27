@@ -1,0 +1,2 @@
+JRL CMake Modules provide shared CMake utilities and dependency discovery
+modules used by Pinocchio and related robotics software.
