@@ -47,6 +47,7 @@ GENERATE_PLIST+=	cd ${DESTDIR}${PREFIX}; ${FIND} include lib share \( -type f -o
 .include "../../graphics/vulkan-utility-libraries/buildlink3.mk"
 .include "../../graphics/vulkan-loader/buildlink3.mk"
 .include "../../parallel/spirv-headers/buildlink3.mk"
+BUILDLINK_DEPMETHOD.spirv-tools=	build
 .include "../../parallel/spirv-tools/buildlink3.mk"
 .include "../../lang/python/tool.mk"
 .include "../../devel/cmake/build.mk"

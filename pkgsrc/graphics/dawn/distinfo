@@ -4,3 +4,4 @@ BLAKE2s (dawn-20261225.195847.tar.gz) = ab7c6edb01e5aefa366ef2d6d4210357951e62a5
 SHA512 (dawn-20261225.195847.tar.gz) = 951f91cae46bca7f00a30bc6d0ab4ac922cd6082a4486813b752c56d771a199bccbcb49723a64223706146f91ae25fad128a3d01863b2f5df6f849c5c5400312
 Size (dawn-20261225.195847.tar.gz) = 28090083 bytes
 SHA1 (patch-netbsd-platform-mappable-memory) = 795b88cbf5617564c2149f024ad2a7e8b7dae234
+SHA1 (patch-worker-thread) = 7e2f1a076baeae50b00c2ef81e23bdabe5cc343f
