@@ -1,0 +1,3 @@
+image_transport provides ROS 2 publishers and subscribers for images and
+supports transport plugins. This recipe builds the native library and its
+standard raw transport plugin, list_transports, and republish node.

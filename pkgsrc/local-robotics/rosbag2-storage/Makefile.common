@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+DISTNAME=	rosbag2-0.33.6
+MASTER_SITES=	-https://codeload.github.com/ros2/rosbag2/tar.gz/refs/tags/${PKGVERSION_NOREV}
+WRKSRC=		${WRKDIR}/rosbag2-${PKGVERSION_NOREV}
+DISTINFO_FILE=	${.CURDIR}/../rosbag2-storage/distinfo
+PATCHDIR=	${.CURDIR}/../rosbag2-storage/patches
+
+HOMEPAGE=	https://github.com/ros2/rosbag2
+LICENSE=	apache-2.0
+
+post-install:
+	${INSTALL_DATA} ${WRKSRC}/NOTICE ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/NOTICE

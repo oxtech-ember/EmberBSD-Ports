@@ -1,4 +1,4 @@
-Origin: EmberBSD (AI-assisted). Require the common Eigen 5.0.1 provider.
+Origin: EmberBSD (AI-assisted). Require the common Eigen 5 provider.
 
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
@@ -7,7 +7,7 @@ Origin: EmberBSD (AI-assisted). Require the common Eigen 5.0.1 provider.
  
  # Eigen3 (required)
 -find_package(Eigen3 3.3 REQUIRED NO_MODULE)
-+find_package(Eigen3 5.0.1 EXACT REQUIRED NO_MODULE)
++find_package(Eigen3 5 REQUIRED NO_MODULE)
  if(NOT EIGEN3_FOUND AND Eigen3_FOUND)
      set(EIGEN3_FOUND ${Eigen3_FOUND})
  endif()
@@ -18,7 +18,7 @@ Origin: EmberBSD (AI-assisted). Require the common Eigen 5.0.1 provider.
      set(Eigen3_DIR "${PCL_ROOT}/3rdParty/Eigen3/share/eigen3/cmake/")
    endif()
 -  find_package(Eigen3 3.3 REQUIRED NO_MODULE)
-+  find_package(Eigen3 5.0.1 EXACT REQUIRED NO_MODULE)
++  find_package(Eigen3 5 REQUIRED NO_MODULE)
    if(NOT EIGEN3_FOUND AND Eigen3_FOUND)
      set(EIGEN3_FOUND ${Eigen3_FOUND})
    endif()

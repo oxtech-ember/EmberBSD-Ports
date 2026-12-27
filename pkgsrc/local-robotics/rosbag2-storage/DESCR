@@ -1,0 +1,2 @@
+ROS 2 storage interfaces and metadata support for C++ bag readers and writers.
+Storage backends load through the ROS 2 plugin system.

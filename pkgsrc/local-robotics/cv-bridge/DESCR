@@ -1,0 +1,4 @@
+cv_bridge converts ROS 2 sensor_msgs image messages to and from OpenCV images.
+This recipe builds the native C++ library against the shared OpenCV package.
+The optional Python extension is disabled because Ports has no shared
+Boost.Python recipe.

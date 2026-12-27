@@ -5,3 +5,4 @@ SHA512 (rcpputils-2.14.5.tar.gz) = b9f067d56c48c37e9dc68264ddcffba888bd5ff3f4e3b
 Size (rcpputils-2.14.5.tar.gz) = 59147
 SHA1 (patch-src_thread__name.cpp) = 6f806f7efebe6724beec6cd3e4b1f8f625ae00dd
 SHA1 (patch-CMakeLists.txt) = c8f80db9815e3ad2faef209e8bcea07b16735ed9
+SHA1 (patch-include_rcpputils_endian.hpp) = eedad1cddb7f41f8a284161e88172b616879e866

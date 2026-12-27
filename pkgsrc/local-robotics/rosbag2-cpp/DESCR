@@ -1,0 +1,2 @@
+The rosbag2_cpp library provides C++ Writer and Reader APIs for recording and
+replaying ROS 2 messages through pluggable storage backends.

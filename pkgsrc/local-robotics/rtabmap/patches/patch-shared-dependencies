@@ -17,7 +17,7 @@
  # which breaks toolchain builds that rely on a -DOpenCV_DIR hint (e.g. Android,
  # where CMAKE_FIND_ROOT_PATH restricts the search).
 -FIND_PACKAGE(OpenCV REQUIRED QUIET COMPONENTS core)
-+FIND_PACKAGE(OpenCV 5.1.0 EXACT REQUIRED QUIET COMPONENTS core)
++FIND_PACKAGE(OpenCV 5 REQUIRED QUIET COMPONENTS core)
  IF(OpenCV_VERSION_MAJOR GREATER 4)
    FIND_PACKAGE(OpenCV REQUIRED QUIET COMPONENTS ${RTABMAP_OpenCV_COMPONENTS_5} OPTIONAL_COMPONENTS ${RTABMAP_OpenCV_OPTIONAL_COMPONENTS_5})
  ELSE()
@@ -28,9 +28,9 @@
 -FIND_PACKAGE(PCL 1.7 REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation visualization)
 -ELSE()
 -FIND_PACKAGE(PCL 1.7 REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation )
-+FIND_PACKAGE(PCL 1.15.1 EXACT REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation visualization)
++FIND_PACKAGE(PCL 1.15 REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation visualization)
 +ELSE()
-+FIND_PACKAGE(PCL 1.15.1 EXACT REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation )
++FIND_PACKAGE(PCL 1.15 REQUIRED QUIET COMPONENTS common io kdtree search surface filters registration sample_consensus segmentation )
  ENDIF()
  if(PCL_COMPILE_OPTIONS)
    if("${PCL_COMPILE_OPTIONS}" MATCHES "-march=native")
@@ -48,7 +48,7 @@
  IF(WITH_GTSAM)
      # Force config mode to ignore PCL's findGTSAM.cmake file
 -    FIND_PACKAGE(GTSAM CONFIG QUIET)
-+    FIND_PACKAGE(GTSAM 4.3.0 EXACT CONFIG REQUIRED)
++    FIND_PACKAGE(GTSAM 4.3 CONFIG REQUIRED)
      IF(GTSAM_FOUND)
        INCLUDE(${CMAKE_CURRENT_SOURCE_DIR}/cmake_modules/CheckGTSAMFeatures.cmake)
      ENDIF(GTSAM_FOUND)

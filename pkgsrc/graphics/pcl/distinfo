@@ -6,6 +6,6 @@ Size (pcl-1.15.1-3346843ea6b97697a1577293aa9cdf236b5c7ffb.tar.gz) = 68706780 byt
 SHA1 (patch-PolygonMesh-iterator) = b2073465e3805d296a83ee574b3891646076b7fa
 SHA1 (patch-atomic-probe) = 2c26d55c97179f66db6e996f9d10cdc5a256c9b1
 SHA1 (patch-cmake-rpath) = 151d6011ba3e58c833977526ec0b9fbe18806e10
-SHA1 (patch-eigen5) = 1d9225b16328c45cbd2165d1481ee1f3b2a2e9c1
+SHA1 (patch-eigen5) = dbc531fa80b996e93946e302c2bff214167bba09
 SHA1 (patch-flann-test-ownership) = 893b26c0aac7ff80f25743af338a481f181c1e17
 SHA1 (patch-relocatable-flann) = 2baa3c3e99eb228853a5b712237bc6ab3a6c9468

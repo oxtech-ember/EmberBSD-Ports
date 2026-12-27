@@ -1,0 +1,10 @@
+$NetBSD$
+
+BLAKE2s (rosbag2-0.33.6.tar.gz) = 2d7bb11b0877dca1ee8dabf7dc72d8da7744966affd714041d9eab008284a143
+SHA512 (rosbag2-0.33.6.tar.gz) = 2737d8c253ea1bce655069bde66d9f2adeff7b17c3d24f1d8bb22311dfda93c909ae6f253c9f35d6006e404038ab9a2c828508ed64836d35b3e1e32eea723abb
+Size (rosbag2-0.33.6.tar.gz) = 1675915
+SHA1 (patch-rosbag2__storage_CMakeLists.txt) = c68fed6c9c3015c738026fa0c1525536d857f409
+SHA1 (patch-rosbag2__storage__mcap_CMakeLists.txt) = 02e02b4040f784e8375424b0e2538c7fe2ea9849
+SHA1 (patch-rosbag2__storage__mcap_package.xml) = d531074d07794178a8ffe399668b92cd19891e9f
+SHA1 (patch-rosbag2__storage__mcap_src_mcap_storage.cpp) = 248e82ebc8bc49c26aa930c5fc9ca02091df86e2
+SHA1 (patch-rosbag2__storage_package.xml) = d127f7144a3abb62e65f11e14015e9f2381daca9
