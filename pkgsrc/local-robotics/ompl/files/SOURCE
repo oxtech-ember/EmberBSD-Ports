@@ -10,4 +10,5 @@ No upstream C++ source modification is required by this profile.
 patch-pkgconfig repairs metadata for the selected shared headless profile.
 It preserves upstream metadata behavior for optional or static configurations.
 The metadata patch is AI-assisted and has not been submitted upstream.
-The installed upstream benchmark-statistics utility requires optional Python.
+The Python benchmark tool and its manual require the optional ompl.tools module.
+The packaging patches omit them from this C++ build.

@@ -3,4 +3,6 @@
 BLAKE2s (ompl-2.0.3.tar.gz) = c150e36c78430b22143ccb3b531afd289d60eb231f07516df20971bf24875d91
 SHA512 (ompl-2.0.3.tar.gz) = 8848d6606dc249147b8c3b0c477b193191c8d488ec8b063f0d57ed82032062e80a67cdb790ef86ed26ed67f5cd250d4a1cd99eb41edfe808cbed26561a181bc1
 Size (ompl-2.0.3.tar.gz) = 150009859 bytes
+SHA1 (patch-doc_CMakeLists.txt) = ccfdcda6a85cf52c69546fd994096284f866d53f
 SHA1 (patch-pkgconfig) = 097a02bbf8da26cf4b4c251055983407d9bf38c7
+SHA1 (patch-scripts_CMakeLists.txt) = 4be13180091a59bb86dfdca23444575fb384f31c

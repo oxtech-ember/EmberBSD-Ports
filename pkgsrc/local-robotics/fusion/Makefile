@@ -22,7 +22,7 @@ CMAKE_CONFIGURE_ARGS+= -DBUILD_SHARED_LIBS=ON
 INSTALLATION_DIRS+= share/licenses/fusion
 
 post-install:
-	${INSTALL_DATA} ${WRKSRC}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/fusion/LICENSE
+	${INSTALL_DATA} ${WRKSRC}/LICENSE.md ${DESTDIR}${PREFIX}/share/licenses/fusion/LICENSE
 	${SED} -e 's,@VERSION@,${PKGVERSION_NOREV},g' ${FILESDIR}/SOURCE > ${DESTDIR}${PREFIX}/share/licenses/fusion/SOURCE
 
 .include "../../devel/cmake/build.mk"

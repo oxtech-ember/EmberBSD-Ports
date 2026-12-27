@@ -1,0 +1,16 @@
+$NetBSD$
+
+Install the benchmark command and its manual only with ompl.tools.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- doc/CMakeLists.txt.orig
++++ doc/CMakeLists.txt
+@@ -45,7 +45,7 @@
+ endif()
+ 
+ # man files should not be installed inside python module
+-if(NOT SKBUILD)
++if(NOT SKBUILD AND OMPL_BUILD_PYTHON_BINDINGS)
+     install(FILES man/ompl_benchmark_statistics.1
+         DESTINATION ${CMAKE_INSTALL_MANDIR}/man1 COMPONENT ompl)
+ endif()
