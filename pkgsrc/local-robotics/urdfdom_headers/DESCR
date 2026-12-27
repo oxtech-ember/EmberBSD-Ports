@@ -1,0 +1,3 @@
+urdfdom_headers provides C++ headers and data types for the Unified Robot
+Description Format (URDF). The urdfdom parser and model libraries use these
+interfaces.

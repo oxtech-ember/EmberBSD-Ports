@@ -1,0 +1,3 @@
+urdfdom provides C++ libraries and tools to parse and work with Unified Robot
+Description Format (URDF) documents. It uses urdfdom_headers, console_bridge,
+and tinyxml2.

@@ -1,0 +1,2 @@
+console_bridge is a small, ROS-independent C++ library for logging. It provides
+logging macros and a common interface for applications that need console output.

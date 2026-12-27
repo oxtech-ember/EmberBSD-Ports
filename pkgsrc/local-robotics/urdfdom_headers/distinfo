@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (urdfdom_headers-3.0.1.tar.gz) = 56d0651bc6cc7b7e60f4aca51f3031995b582dff6f9f15eaa8f868f46a8e90ce
+SHA512 (urdfdom_headers-3.0.1.tar.gz) = 185bf3d18d8162930784d121d52d8ae97c3b44d2e06219ce59f493dedcca2ede986ae84c3e68c98e3920f3030950090d5ad06fcb845356987e78e128131ee2e7
+Size (urdfdom_headers-3.0.1.tar.gz) = 18106

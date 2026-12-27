@@ -1,0 +1,13 @@
+$NetBSD$
+
+Use a supported CMake policy level.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -1,4 +1,4 @@
+-cmake_minimum_required(VERSION 3.0.2)
++cmake_minimum_required(VERSION 3.5)
+ project(console_bridge)
+ 
+ set (CONSOLE_BRIDGE_MAJOR_VERSION 1)

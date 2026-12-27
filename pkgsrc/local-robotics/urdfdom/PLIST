@@ -1,0 +1,25 @@
+@comment $NetBSD$
+bin/check_urdf
+bin/urdf_mem_test
+bin/urdf_to_graphviz
+include/urdfdom/urdf_parser/exportdecl.h
+include/urdfdom/urdf_parser/exportdecl.hpp
+include/urdfdom/urdf_parser/urdf_parser.h
+include/urdfdom/urdf_parser/urdf_parser.hpp
+lib/liburdfdom_model.so
+lib/liburdfdom_model.so.6
+lib/liburdfdom_model.so.6.0.1
+lib/liburdfdom_sensor.so
+lib/liburdfdom_sensor.so.6
+lib/liburdfdom_sensor.so.6.0.1
+lib/liburdfdom_world.so
+lib/liburdfdom_world.so.6
+lib/liburdfdom_world.so.6.0.1
+lib/pkgconfig/urdfdom.pc
+lib/urdfdom/cmake/urdfdom-config.cmake
+lib/urdfdom/cmake/urdfdom-configVersion.cmake
+lib/urdfdom/cmake/urdfdomExport-release.cmake
+lib/urdfdom/cmake/urdfdomExport.cmake
+share/licenses/urdfdom/LICENSE
+share/licenses/urdfdom/SOURCE
+share/urdfdom/package.xml

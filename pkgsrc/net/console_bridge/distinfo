@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (console_bridge-1.0.2.tar.gz) = 1fb98dce076187c3ad13ec5e61922a1f31cf7332a0c21c00908414d0c9a9568c
+SHA512 (console_bridge-1.0.2.tar.gz) = ed427da8e59f9629f8d70e0a14415f88177c06fbaf7334bee56135dde91d19a1b54f5c9c668e0fd68314ab8dfd61446a174b9f528304decc5d4626a7c98882cb
+Size (console_bridge-1.0.2.tar.gz) = 259600
+SHA1 (patch-CMakeLists.txt) = 2d501b4e8faec9690456fd11403664def837a6e3

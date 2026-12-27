@@ -38,6 +38,8 @@ SUBDIR+=	ruckig
 SUBDIR+=	tf2
 SUBDIR+=	tracetools
 SUBDIR+=	unique-identifier-msgs
+SUBDIR+=	urdfdom
+SUBDIR+=	urdfdom_headers
 SUBDIR+=	zenoh-pico
 
 .include "../mk/misc/category.mk"

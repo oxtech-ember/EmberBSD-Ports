@@ -1,0 +1,4 @@
+GeographicLib is a C++ library for geodesic and geodetic calculations.
+It provides geodesic, coordinate conversion, projection, gravity, and
+geomagnetic routines. This package installs the shared library, headers,
+CMake package files, and pkg-config metadata.

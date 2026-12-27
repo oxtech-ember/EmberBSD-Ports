@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (urdfdom-6.0.1.tar.gz) = 853f110eba19911d92d34888f57c197b9619a5ac3672dd297578e33d2c04b9ac
+SHA512 (urdfdom-6.0.1.tar.gz) = 531cd78229e6ec1894582b2bfd9cec0b0d0aa86ca184af3b56f9e7319c21e9ddd888ec2cb8001f6e34d0e60a828400f5525343aabd02136179bbc7d33ad0e06c
+Size (urdfdom-6.0.1.tar.gz) = 296038

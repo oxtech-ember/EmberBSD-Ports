@@ -1,0 +1,12 @@
+@comment $NetBSD$
+include/console_bridge/console.h
+include/console_bridge/console_bridge_export.h
+lib/console_bridge/cmake/console_bridge-config-version.cmake
+lib/console_bridge/cmake/console_bridge-config.cmake
+lib/console_bridge/cmake/console_bridge-targets-release.cmake
+lib/console_bridge/cmake/console_bridge-targets.cmake
+lib/libconsole_bridge.so
+lib/libconsole_bridge.so.1.0
+lib/pkgconfig/console_bridge.pc
+share/licenses/console_bridge/LICENSE
+share/licenses/console_bridge/SOURCE

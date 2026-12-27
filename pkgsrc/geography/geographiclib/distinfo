@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (geographiclib/GeographicLib-2.8.tar.gz) = 9bace8f506874ea8626b456b7b0ba41408cf7e5c705812351229386b98e9608c
+SHA512 (geographiclib/GeographicLib-2.8.tar.gz) = 7b82ffe1c31cb7a3f8c12040c5db27c860a38aba8ba25d015e5077593f3e2d9d27dce53e4ff21db93a00a307a11197d0e595b79251ec2a9141348acad73ec574
+Size (geographiclib/GeographicLib-2.8.tar.gz) = 1838432
+SHA1 (patch-include_GeographicLib_Trigfun.hpp) = 0d46c1aeb78073ab55ebbb04ec7ab1ee5d06ab2e
