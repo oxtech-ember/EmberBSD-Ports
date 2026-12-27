@@ -1,0 +1,25 @@
+@comment $NetBSD$
+lib/apriltag_ros/apriltag_node
+lib/libAprilTagNode.so
+share/ament_index/resource_index/package_run_dependencies/apriltag_ros
+share/ament_index/resource_index/packages/apriltag_ros
+share/ament_index/resource_index/parent_prefix_path/apriltag_ros
+share/ament_index/resource_index/rclcpp_components/apriltag_ros
+share/apriltag_ros/cfg/tags_36h11.yaml
+share/apriltag_ros/cmake/apriltag_rosConfig-version.cmake
+share/apriltag_ros/cmake/apriltag_rosConfig.cmake
+share/apriltag_ros/environment/ament_prefix_path.dsv
+share/apriltag_ros/environment/ament_prefix_path.sh
+share/apriltag_ros/environment/library_path.dsv
+share/apriltag_ros/environment/library_path.sh
+share/apriltag_ros/environment/path.dsv
+share/apriltag_ros/environment/path.sh
+share/apriltag_ros/launch/camera_36h11.launch.yml
+share/apriltag_ros/local_setup.bash
+share/apriltag_ros/local_setup.dsv
+share/apriltag_ros/local_setup.fish
+share/apriltag_ros/local_setup.sh
+share/apriltag_ros/local_setup.zsh
+share/apriltag_ros/package.dsv
+share/apriltag_ros/package.xml
+share/licenses/apriltag-ros/LICENSE

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (apriltag_ros-3.4.0.tar.gz) = 77fca8a8593dc4a29077539d981e7cc0ae546d9f2c95575bfb3fe59a60219617
+SHA512 (apriltag_ros-3.4.0.tar.gz) = 51ba4a429042f80f7497f1ed3a06b38e24674b9bc38ef4d620a4ccae52ad3b5f35b85f0d8448962d67d8d6f93a9f8b606592c7e91e7d6e916e204094927682d9
+Size (apriltag_ros-3.4.0.tar.gz) = 11016 bytes
+SHA1 (patch-CMakeLists.txt) = ad395ad4d4c387823b3b2d98684a3dc6588343a8

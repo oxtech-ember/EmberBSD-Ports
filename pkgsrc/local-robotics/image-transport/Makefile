@@ -2,6 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	image_common-6.4.11
 PKGNAME=	image-transport-${DISTNAME:C/^.*-//}
+PKGREVISION=	1
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/ros-perception/image_common/tar.gz/refs/tags/${PKGVERSION_NOREV}
 

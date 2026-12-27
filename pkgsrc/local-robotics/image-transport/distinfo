@@ -1,3 +1,6 @@
 BLAKE2s (image_common-6.4.11.tar.gz) = b89f7cdb5b5a82181239c651cc2f011d61b0e5ebe116f2f8e1580172372c44a1
 SHA512 (image_common-6.4.11.tar.gz) = c787be8b543daef1a9480ee8eb52d3653fe2bc66be04847a2556390a1e212d125c9858d0ab0d0a6d623d080cc7223efa455c371bf62b00aa8a1fbea159914292
 Size (image_common-6.4.11.tar.gz) = 108509 bytes
+SHA1 (patch-image__transport_src_manifest.cpp) = 2a17120351fb47de0c3b358bd4fc379178d481e6
+SHA1 (patch-image__transport_src_publisher.cpp) = 0cd64810765a0cb0a204c2b0ea0256ae1e3d2914
+SHA1 (patch-image__transport_src_subscriber.cpp) = 599bd7f99991b22b7ca1bddd60c144e2de7cb5cc

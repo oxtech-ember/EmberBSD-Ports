@@ -1,0 +1,2 @@
+ROS 2 node and composable component for detecting AprilTags in camera images
+and publishing detections and transforms.

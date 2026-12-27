@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (apriltag-3.4.5.tar.gz) = 8797d7adbd4eeb2028e6e0836dc6c7ac3365e88af173901f6d03a965f82faa37
+SHA512 (apriltag-3.4.5.tar.gz) = f39bcac7b65e09b483f6d8579cdc89ac0162691b5b412454f975f56703b2caa1d005805360a5c8fb1433db83a3ae6a0f7cb1cad9ce5a0373787b79b9f32f983d
+Size (apriltag-3.4.5.tar.gz) = 1853268 bytes
+SHA1 (patch-common_string_util.h) = ee4f02a0b78daea85838b631eab48106435f4396
+SHA1 (patch-common_getopt.c) = b4d7af326fc2f3a00fe3d178adabf7fb3c19f2a7
+SHA1 (patch-common_string_util.c) = f23b37e3ab08e49451663391035dd5182f9c9021

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (apriltag_msgs-2.0.2.tar.gz) = 013de43913b4edffcacd78d74caa8872c47c7ca750bf2fce724c4534dcaadfe1
+SHA512 (apriltag_msgs-2.0.2.tar.gz) = 8376799f4c96323b48a3ae2422c8cff17d9717593416356e9100d692d0185c7e517cf425040b51888e56863a3cf89e1315ac6c6accee94b44bea9b8490669c6a
+Size (apriltag_msgs-2.0.2.tar.gz) = 1786 bytes

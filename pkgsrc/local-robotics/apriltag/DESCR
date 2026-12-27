@@ -1,0 +1,2 @@
+AprilTag is a visual fiducial system. This package provides the C library
+used to detect AprilTags and estimate their image-space geometry.
