@@ -39,6 +39,7 @@ include/ompl-2.0/ompl/base/goals/GoalSpace.h
 include/ompl-2.0/ompl/base/goals/GoalState.h
 include/ompl-2.0/ompl/base/goals/GoalStates.h
 include/ompl-2.0/ompl/base/objectives/ControlDurationObjective.h
+include/ompl-2.0/ompl/base/objectives/FlatEffortObjective.h
 include/ompl-2.0/ompl/base/objectives/MaximizeMinClearanceObjective.h
 include/ompl-2.0/ompl/base/objectives/MechanicalWorkOptimizationObjective.h
 include/ompl-2.0/ompl/base/objectives/MinimaxObjective.h
@@ -89,6 +90,11 @@ include/ompl-2.0/ompl/base/spaces/constraint/AtlasStateSpace.h
 include/ompl-2.0/ompl/base/spaces/constraint/ConstrainedStateSpace.h
 include/ompl-2.0/ompl/base/spaces/constraint/ProjectedStateSpace.h
 include/ompl-2.0/ompl/base/spaces/constraint/TangentBundleStateSpace.h
+include/ompl-2.0/ompl/base/spaces/flat/FlatChart.h
+include/ompl-2.0/ompl/base/spaces/flat/FlatMotion.h
+include/ompl-2.0/ompl/base/spaces/flat/FlatMotionValidator.h
+include/ompl-2.0/ompl/base/spaces/flat/FlatStateSpace.h
+include/ompl-2.0/ompl/base/spaces/flat/FlatTrajectory.h
 include/ompl-2.0/ompl/base/spaces/special/KleinBottleStateSpace.h
 include/ompl-2.0/ompl/base/spaces/special/MobiusStateSpace.h
 include/ompl-2.0/ompl/base/spaces/special/SphereStateSpace.h
@@ -323,6 +329,7 @@ include/ompl-2.0/ompl/util/ProlateHyperspheroid.h
 include/ompl-2.0/ompl/util/RandomNumbers.h
 include/ompl-2.0/ompl/util/String.h
 include/ompl-2.0/ompl/util/Time.h
+include/ompl-2.0/ompl/vamp/FlatVampMotionValidator.h
 include/ompl-2.0/ompl/vamp/Utils.h
 include/ompl-2.0/ompl/vamp/VampMotionValidator.h
 include/ompl-2.0/ompl/vamp/VampStateSpace.h
@@ -427,6 +434,10 @@ share/ompl/demos/constraint/visualization/ConstrainedPlanningImplicitChain.blend
 share/ompl/demos/constraint/visualization/ConstrainedPlanningImplicitParallel.blend
 share/ompl/demos/constraint/visualization/ConstrainedPlanningSphere.blend
 share/ompl/demos/constraint/visualization/ConstrainedPlanningTorus.blend
+share/ompl/demos/flat/FlatManipulatorPlanning.cpp
+share/ompl/demos/flat/FlatManipulatorPlanning.py
+share/ompl/demos/flat/FlatQuadrotorPlanning.cpp
+share/ompl/demos/flat/FlatQuadrotorPlanning.py
 share/ompl/demos/multicopter/CommonMath/ConvexObj.h
 share/ompl/demos/multicopter/CommonMath/RectPrism.h
 share/ompl/demos/multicopter/CommonMath/Rotation.h
