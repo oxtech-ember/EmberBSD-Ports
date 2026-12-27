@@ -215,10 +215,11 @@ def _constraints(path):
 
 def incompatible_direct_constraints(root, nodes, state):
     names, edges = state
-    incoming, outgoing = {}, {}
+    changed = {key for key in names if key.removesuffix("@native") in nodes}
+    affected = {key: set() for key in changed}
     for dep, consumer in edges:
-        incoming.setdefault(dep, set()).add(consumer)
-        outgoing.setdefault(consumer, set()).add(dep)
+        if dep != consumer and (dep in changed or consumer in changed):
+            affected.setdefault(consumer, set()).add(dep)
 
     def inspect(recipe, providers, check_own_api=False):
         for path in (root / "pkgsrc" / recipe.removesuffix("@native") / "Makefile",
@@ -239,12 +240,8 @@ def incompatible_direct_constraints(root, nodes, state):
                 if floor and supplied and (_less(supplied, floor) or (op == ">" and supplied == floor)):
                     yield f"{path}:{number}: {base}{op}{text} exceeds {names[match]}"
 
-    for node in sorted(names):
-        if node.removesuffix("@native") not in nodes:
-            continue
-        yield from inspect(node, outgoing.get(node, set()), check_own_api=True)
-        for consumer in sorted(incoming.get(node, ())):
-            yield from inspect(consumer, {node})
+    for recipe in sorted(affected):
+        yield from inspect(recipe, affected[recipe], check_own_api=recipe in changed)
 
 
 def affected_names(nodes, state):

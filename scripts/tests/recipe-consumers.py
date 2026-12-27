@@ -148,6 +148,20 @@ class Checks(unittest.TestCase):
         self.assertEqual(list(guard["incompatible_direct_constraints"](
             self.root, {"devel/demo"}, self.state_data())), [])
 
+    def test_changed_provider_and_consumer_report_each_constraint_once(self):
+        consumer = self.root / "pkgsrc" / "local" / "consumer"
+        consumer.mkdir(parents=True)
+        (consumer / "Makefile").write_text(
+            "BUILDLINK_API_DEPENDS.demo+= demo>=1.2nb1\n"
+            "DEPENDS+= demo>=1.3:../../devel/demo\n")
+        self.set_state(["devel/demo demo-1.2", "local/consumer consumer-1.0"],
+                       ["devel/demo local/consumer", "local/consumer local/consumer"])
+        errors = list(guard["incompatible_direct_constraints"](
+            self.root, {"devel/demo", "local/consumer"}, self.state_data()))
+        self.assertEqual(len(errors), 2)
+        self.assertIn("demo>=1.2nb1", errors[0])
+        self.assertIn("demo>=1.3", errors[1])
+
     def test_valid_minimum_wildcard_and_unknown_constraint_are_ignored(self):
         consumer = self.root / "pkgsrc" / "local" / "consumer"
         consumer.mkdir(parents=True)
