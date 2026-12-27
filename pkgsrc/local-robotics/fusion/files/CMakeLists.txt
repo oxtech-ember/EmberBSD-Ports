@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.16)
-project(EmberFusion VERSION 1.3.4 LANGUAGES C)
+project(EmberFusion VERSION ${FUSION_VERSION} LANGUAGES C)
 
 if(NOT IS_ABSOLUTE "${FUSION_SOURCE}" OR NOT EXISTS "${FUSION_SOURCE}/Fusion.h")
-  message(FATAL_ERROR "FUSION_SOURCE must name the verified Fusion 1.3.4 source directory")
+  message(FATAL_ERROR "FUSION_SOURCE must name the verified Fusion source directory")
 endif()
 
 include(CMakePackageConfigHelpers)

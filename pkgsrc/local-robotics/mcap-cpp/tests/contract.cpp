@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
     require(argc == 2, "usage: mcap-contract none|lz4|zstd");
     const std::string mode = argv[1];
     require(mode == "none" || mode == "lz4" || mode == "zstd", "unknown compression");
-    require(std::string(mcap::LibraryVersion) == "2.2.0", "MCAP version");
+    require(std::string(mcap::LibraryVersion) == MCAP_EXPECTED_VERSION, "MCAP version");
     require(LZ4_versionNumber() >= 11101, "LZ4 provider version");
     require(ZSTD_versionNumber() >= 10502, "Zstandard provider version");
     Files files;
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
     const auto shortChunk = files.add(path + ".short-chunk");
     save(shortChunk, bytes);
     rejected(shortChunk, false);
-    std::cout << "MCAP 2.2.0 " << mode << ": 12 binary messages, schemas/channels, timestamps, "
+    std::cout << "MCAP " << mcap::LibraryVersion << " " << mode << ": 12 binary messages, schemas/channels, timestamps, "
       << "indexed windows/filters/order and four malformed files passed\n";
     return 0;
   } catch (const std::exception& error) {

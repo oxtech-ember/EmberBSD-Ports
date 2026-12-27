@@ -14,6 +14,6 @@ lib/cmake/Fusion/FusionConfigVersion.cmake
 lib/cmake/Fusion/FusionTargets-release.cmake
 lib/cmake/Fusion/FusionTargets.cmake
 lib/libFusion.so
-lib/libFusion.so.1.3.4
+lib/libFusion.so.${PKGVERSION}
 share/licenses/fusion/LICENSE
 share/licenses/fusion/SOURCE

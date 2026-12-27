@@ -2,10 +2,9 @@
 # Origin: EmberBSD (AI-assisted), based on the Foxglove MCAP C++ release.
 DISTNAME= mcap-cpp-2.2.0
 CATEGORIES= devel
-DISTFILES= mcap-releases-cpp-v2.2.0.tar.gz
-SITES.mcap-releases-cpp-v2.2.0.tar.gz= \
-	-https://codeload.github.com/foxglove/mcap/tar.gz/refs/tags/releases/cpp/v2.2.0
-WRKSRC= ${WRKDIR}/mcap-releases-cpp-v2.2.0/cpp/mcap
+MASTER_SITES= \
+	-https://codeload.github.com/foxglove/mcap/tar.gz/refs/tags/releases/cpp/v${PKGVERSION_NOREV}
+WRKSRC= ${WRKDIR}/mcap-releases-cpp-v${PKGVERSION_NOREV}/cpp/mcap
 
 HOMEPAGE= https://mcap.dev/
 COMMENT= Header-only C++ implementation of the MCAP file format
@@ -24,9 +23,9 @@ do-install:
 	${INSTALL_DATA} ${WRKSRC}/include/mcap/*.hpp ${DESTDIR}${PREFIX}/include/mcap/
 	${INSTALL_DATA} ${WRKSRC}/include/mcap/*.inl ${DESTDIR}${PREFIX}/include/mcap/
 	${INSTALL_DATA} ${WRKSRC}/LICENSE ${DESTDIR}${PREFIX}/share/licenses/mcap-cpp/LICENSE
-	${INSTALL_DATA} ${FILESDIR}/SOURCE ${DESTDIR}${PREFIX}/share/licenses/mcap-cpp/SOURCE
+	${SED} -e 's,@VERSION@,${PKGVERSION_NOREV},g' ${FILESDIR}/SOURCE > ${DESTDIR}${PREFIX}/share/licenses/mcap-cpp/SOURCE
 	${INSTALL_DATA} ${FILESDIR}/mcapConfig.cmake ${DESTDIR}${PREFIX}/lib/cmake/mcap/mcapConfig.cmake
-	${INSTALL_DATA} ${FILESDIR}/mcapConfigVersion.cmake ${DESTDIR}${PREFIX}/lib/cmake/mcap/mcapConfigVersion.cmake
+	${SED} -e 's,@VERSION@,${PKGVERSION_NOREV},g' ${FILESDIR}/mcapConfigVersion.cmake > ${DESTDIR}${PREFIX}/lib/cmake/mcap/mcapConfigVersion.cmake
 	${SED} -e 's,@VERSION@,${PKGVERSION_NOREV},g' \
 	    ${FILESDIR}/mcap-cpp.pc.in > ${DESTDIR}${PREFIX}/lib/pkgconfig/mcap-cpp.pc
 
