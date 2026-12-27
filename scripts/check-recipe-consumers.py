@@ -135,16 +135,52 @@ def _state(state):
 
 
 def _literal_releases(root, nodes):
-    """CI can compare literal releases without running make or inventing a PKGNAME."""
+    """Compare literal releases in CI. Leave other make expressions to the graph."""
     releases = {}
     for node in nodes:
         path = root / "pkgsrc" / node / "Makefile"
-        if path.is_file():
-            text = path.read_text()
-            match = re.search(r"^DISTNAME=\s*([\w.+-]+)\s*$", text, re.M)
-            if match and not re.search(r"^PKGNAME\s*[:?+]?=", text, re.M):
-                releases[node] = match[1]
+        if not path.is_file():
+            continue
+        text = path.read_text()
+        fields = {}
+        for key, value in re.findall(
+                r"^(DISTNAME|PKGNAME|PKGREVISION)[ \t]*[:?+]?=([^#\n]*)", text, re.M):
+            fields[key] = value.strip() if key not in fields else ""
+        identity = _identity(fields.get("DISTNAME", ""))
+        revision = fields.get("PKGREVISION", "0")
+        if not identity or not revision.isdecimal():
+            continue
+        base, release = identity
+        if "PKGNAME" in fields:
+            # This substitution changes the base only. It retains the literal release.
+            rename = re.fullmatch(r"([\w.+-]+)-" + re.escape("${DISTNAME:C/^.*-//}"), fields["PKGNAME"])
+            if not rename:
+                continue
+            base = rename[1]
+        releases[node] = f"{base}-{release}" + (f"nb{revision}" if int(revision) else "")
     return releases
+
+
+def _literal_state(root, nodes):
+    """Follow direct DEPENDS paths in either direction without a pkgsrc export."""
+    if not nodes:
+        return {}, []
+    consumers = set(nodes)
+    # One Git query for all reverse references. Read only the candidate recipes.
+    matches = subprocess.run(
+        ["git", "grep", "-lzF", "-f", "-", "--", "pkgsrc/*/*/Makefile"],
+        cwd=root, input="".join(f"../../{node}\n" for node in sorted(nodes)),
+        stdout=subprocess.PIPE, text=True)
+    if matches.returncode not in (0, 1):
+        matches.check_returncode()
+    consumers.update(str(Path(p).parent.relative_to("pkgsrc"))
+                     for p in matches.stdout.split("\0") if p)
+    edges = set()
+    for consumer in consumers:
+        for _, _, _, provider, _ in _constraints(root / "pkgsrc" / consumer / "Makefile"):
+            if provider and (consumer in nodes or provider in nodes):
+                edges.add((provider, consumer))
+    return _literal_releases(root, nodes | {dep for dep, _ in edges}), edges
 
 
 def _cmake_key(name):
@@ -218,7 +254,7 @@ def incompatible_direct_constraints(root, nodes, state):
     changed = {key for key in names if key.removesuffix("@native") in nodes}
     affected = {key: set() for key in changed}
     for dep, consumer in edges:
-        if dep != consumer and (dep in changed or consumer in changed):
+        if dep != consumer and dep in names and (dep in changed or consumer.removesuffix("@native") in nodes):
             affected.setdefault(consumer, set()).add(dep)
 
     def inspect(recipe, providers, check_own_api=False):
@@ -265,7 +301,7 @@ def main():
     nodes = changed_nodes(paths)
     diff = git("diff", "--no-renames", "-U0", base, "--", "pkgsrc/*/*/distinfo")
     try:
-        state = _state(args.state) if args.state else None
+        state = _state(args.state) if args.state else _literal_state(Path("."), nodes)
     except (ValueError, OSError) as error:
         parser.error(str(error))
     names = affected_names(nodes, state)

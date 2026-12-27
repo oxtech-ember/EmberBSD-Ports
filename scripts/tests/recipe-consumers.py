@@ -102,6 +102,39 @@ class Checks(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("EXACT demo 1.1 conflicts", errors[0])
 
+    def test_ci_checks_a_renamed_provider_and_a_changed_consumer(self):
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.root, text=True)
+
+        def snapshot():
+            git("add", "pkgsrc")
+            return git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                       "commit-tree", git("write-tree").strip(), "-m", "test").strip()
+
+        git("init", "-q")
+        provider = self.recipe / "Makefile"
+        consumer = self.root / "pkgsrc/local/app/Makefile"
+        consumer.parent.mkdir(parents=True)
+        provider.write_text("DISTNAME= demo-source-1.3\nPKGNAME= demo-${DISTNAME:C/^.*-//}\n")
+        consumer.write_text("DEPENDS+= demo>=1.3:../../devel/demo\n")
+        base = snapshot()
+
+        def check():
+            return subprocess.run([sys.executable, "-IBS", SCRIPTS / "check-recipe-consumers.py",
+                                   "--base", base], cwd=self.root, capture_output=True, text=True)
+
+        provider.write_text(provider.read_text().replace("1.3", "1.2") + "PKGREVISION= 2\n")
+        result = check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("demo>=1.3 exceeds demo-1.2nb2", result.stderr)
+        consumer.write_text("DEPENDS+= demo>=1.2nb2:../../devel/demo\n")
+        self.assertEqual(check().returncode, 0)
+        base = snapshot()
+        consumer.write_text("DEPENDS+= demo>=1.2nb3:../../devel/demo\n")
+        self.assertIn("demo>=1.2nb3 exceeds demo-1.2nb2", check().stderr)
+        provider.write_text("DISTNAME= demo-source-1.0\nPKGNAME= demo-${OTHER_VERSION}\n")
+        self.assertEqual(check().returncode, 0)
+
     def test_distinguish_host_and_target_constraints(self):
         self.set_state(["devel/demo demo-1.2", "devel/demo@native demo-1.5",
                         "local/client@native client-1.0"], ["devel/demo@native local/client@native"])
