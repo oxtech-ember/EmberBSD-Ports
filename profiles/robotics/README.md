@@ -38,6 +38,27 @@ Their message dependencies include [geographic-msgs](../../pkgsrc/local-robotics
 or [navigation-msgs](../../pkgsrc/local-robotics/navigation-msgs/).
 The recipes restrict binary distribution until the upstream license texts are available.
 
+## Mapping and sensor data
+
+Select only the packages that your application uses.
+
+| Task | Recipe paths |
+| --- | --- |
+| Estimate poses with a factor graph | `local-robotics/gtsam` |
+| Filter and register point clouds | `graphics/pcl` |
+| Build and reopen an RGB-D map without a desktop | `local-robotics/rtabmap` |
+| Convert ROS images and use the raw image transport | `local-robotics/cv-bridge`, `local-robotics/image-transport` |
+| Record and read MCAP data with ROS 2 C++ | `local-robotics/rosbag2-cpp`, `local-robotics/rosbag2-storage-mcap` |
+
+RTAB-Map uses GTSAM, PCL and OpenCV from Ports.
+GTSAM uses Spectra and the CCOLAMD subset of SuiteSparse.
+See the [mapping checks](tests/mapping/) for installed CMake consumers.
+
+Set `rosbag2_storage::StorageOptions::storage_id` to `mcap`.
+The MCAP plugin uses the shared header package and the LZ4 and Zstandard libraries.
+The [ROS 2 data checks](tests/ros2-data/) use the native C++ API.
+These packages do not install the Python bindings or the `ros2 bag` CLI.
+
 ## Zenoh-Pico bridge
 
 This profile packages Zenoh-Pico from the [canonical recipe](../../pkgsrc/local-robotics/zenoh-pico).
