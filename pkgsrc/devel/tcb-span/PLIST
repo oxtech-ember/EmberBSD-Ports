@@ -1,3 +1,5 @@
 @comment Shared tcb/span header and upstream license
 include/tcb/span.hpp
+include/tcb_span/span.hpp
 share/licenses/tcb-span/LICENSE_1_0.txt
+share/tcb_span/cmake/tcb_spanConfig.cmake

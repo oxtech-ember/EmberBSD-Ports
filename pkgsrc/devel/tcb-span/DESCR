@@ -1,1 +1,3 @@
-A single-header implementation of C++20 std::span for C++11 and later.
+tcb-span provides the single-header C++ span library. It also exports the
+`tcb_span::tcb_span` CMake interface target and include path used by ROS
+packages such as RSL.

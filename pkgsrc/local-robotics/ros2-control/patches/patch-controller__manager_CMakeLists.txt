@@ -1,0 +1,17 @@
+$NetBSD$
+
+Use standard locks on NetBSD. Build the native manager without the rclpy tools.
+Origin: EmberBSD (AI-assisted). Not submitted upstream.
+
+--- controller_manager/CMakeLists.txt.orig
++++ controller_manager/CMakeLists.txt
+@@ -340,9 +340,6 @@
+   RUNTIME DESTINATION lib/controller_manager
+ )
+ 
+-ament_python_install_package(controller_manager
+-  SCRIPTS_DESTINATION lib/controller_manager
+-)
+ ament_export_targets(export_controller_manager HAS_LIBRARY_TARGET)
+ ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ ament_package()

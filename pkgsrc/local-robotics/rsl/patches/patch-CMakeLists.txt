@@ -1,0 +1,14 @@
+$NetBSD$
+
+Use the version from the upstream manifest.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1,5 +1,5 @@
+ cmake_minimum_required(VERSION 3.22)
+-project(rsl VERSION 1.2.0 LANGUAGES CXX DESCRIPTION "ROS Support Library")
++project(rsl VERSION ${RSL_PACKAGE_VERSION} LANGUAGES CXX DESCRIPTION "ROS Support Library")
+ 
+ set(CMAKE_CXX_EXTENSIONS OFF)
+ 

@@ -1,0 +1,3 @@
+RSL is the ROS Support Library. It provides parameter validators, fixed-capacity
+strings and vectors, and other C++ utilities used by ROS packages such as
+generate_parameter_library.

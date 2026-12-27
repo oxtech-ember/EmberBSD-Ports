@@ -1,0 +1,19 @@
+@comment $NetBSD$
+include/rsl/rsl/algorithm.hpp
+include/rsl/rsl/export.hpp
+include/rsl/rsl/monad.hpp
+include/rsl/rsl/no_discard.hpp
+include/rsl/rsl/overload.hpp
+include/rsl/rsl/parameter_validators.hpp
+include/rsl/rsl/queue.hpp
+include/rsl/rsl/random.hpp
+include/rsl/rsl/static_string.hpp
+include/rsl/rsl/static_vector.hpp
+include/rsl/rsl/strong_type.hpp
+include/rsl/rsl/try.hpp
+lib/librsl.so
+share/licenses/rsl/LICENSE
+share/rsl/cmake/rsl-config-version.cmake
+share/rsl/cmake/rsl-config.cmake
+share/rsl/cmake/rsl-targets-release.cmake
+share/rsl/cmake/rsl-targets.cmake

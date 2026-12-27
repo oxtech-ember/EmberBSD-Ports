@@ -7,6 +7,17 @@ The recipes use the Lyrical distribution and Cyclone DDS. They install modules u
 The [installed consumer](tests/ros2/) checks utilities, C interfaces, transforms and a C++ topic.
 The libraries do not start a daemon.
 
+## Estimation and control
+
+Select `local-robotics/openvins` for standalone visual-inertial odometry.
+It uses the shared Eigen, OpenCV, Ceres and Boost packages.
+
+Select only the [ROS 2 extensions](tests/ros2-extensions/) that you need.
+The Nav2 packages provide planning, costmaps, control and behavior trees.
+This configuration disables Groot monitoring. The controller manager uses
+standard mutexes where the target lacks priority inheritance.
+This port makes no hard real-time guarantee.
+
 ## Zenoh-Pico bridge
 
 This profile packages Zenoh-Pico from the [canonical recipe](../../pkgsrc/local-robotics/zenoh-pico).

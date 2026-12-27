@@ -1,0 +1,15 @@
+$NetBSD$
+
+Use the host interpreter for the C++ generator and omit Python target bindings.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- generate_parameter_library_py/package.xml.orig
++++ generate_parameter_library_py/package.xml
+@@ -17,7 +17,6 @@
+   <depend>python3-typeguard</depend>
+   <depend>python3-yaml</depend>
+ 
+-  <exec_depend>generate_parameter_library_runtime_py</exec_depend>
+ 
+   <test_depend>ament_index_python</test_depend>
+   <test_depend>generate_parameter_library_runtime_py</test_depend>

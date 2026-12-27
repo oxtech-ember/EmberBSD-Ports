@@ -1,0 +1,4 @@
+generate_parameter_library provides CMake macros and a Python command-line
+generator for C++ ROS parameter libraries. This package includes the C++
+generator and C++ runtime metadata. It omits Python runtime modules that depend
+on rclpy.

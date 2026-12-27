@@ -1,0 +1,8 @@
+ROS 2 controller manager and hardware interfaces.
+
+This package installs the following upstream ROS 2 modules.
+  controller_manager_msgs
+  joint_limits
+  hardware_interface
+  controller_interface
+  controller_manager
