@@ -20,16 +20,20 @@ Use shared MCAP, omit the Python-only helper, and install the public header.
  
  add_library(${PROJECT_NAME} SHARED
    src/mcap_storage.cpp
-@@ -41,7 +39,7 @@
+@@ -40,8 +38,11 @@
+ )
  target_compile_features(${PROJECT_NAME} PUBLIC c_std_99 cxx_std_17)
  target_compile_definitions(${PROJECT_NAME} PRIVATE "ROSBAG2_STORAGE_MCAP_BUILDING_DLL")
++# The installed MCAP headers need one implementation translation unit.
++set_source_files_properties(src/mcap_storage.cpp PROPERTIES
++  COMPILE_DEFINITIONS MCAP_IMPLEMENTATION)
  target_link_libraries(${PROJECT_NAME} PRIVATE
 -  mcap_vendor::mcap
 +  mcap::mcap
    pluginlib::pluginlib
    rcutils::rcutils
    rosbag2_storage::rosbag2_storage
-@@ -74,6 +72,8 @@
+@@ -74,6 +75,8 @@
  target_compile_definitions(${PROJECT_NAME} PRIVATE "ROSBAG2_STORAGE_MCAP_BUILDING_LIBRARY")
  
  pluginlib_export_plugin_description_file(rosbag2_storage plugin_description.xml)

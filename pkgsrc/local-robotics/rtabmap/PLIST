@@ -27,6 +27,7 @@ include/rtabmap-0.24/rtabmap/core/IMU.h
 include/rtabmap-0.24/rtabmap/core/IMUFilter.h
 include/rtabmap-0.24/rtabmap/core/IMUThread.h
 include/rtabmap-0.24/rtabmap/core/Image.h
+include/rtabmap-0.24/rtabmap/core/ImuMotionPredictor.h
 include/rtabmap-0.24/rtabmap/core/LASWriter.h
 include/rtabmap-0.24/rtabmap/core/Landmark.h
 include/rtabmap-0.24/rtabmap/core/LaserScan.h
