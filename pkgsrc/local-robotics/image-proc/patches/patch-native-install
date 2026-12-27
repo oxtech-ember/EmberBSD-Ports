@@ -1,0 +1,15 @@
+$NetBSD$
+
+Install the native components and nodes without Python launch scripts.
+
+--- image_proc/CMakeLists.txt.orig
++++ image_proc/CMakeLists.txt
+@@ -123 +123 @@
+-ament_auto_package(INSTALL_TO_SHARE launch)
++ament_auto_package()
+
+--- depth_image_proc/CMakeLists.txt.orig
++++ depth_image_proc/CMakeLists.txt
+@@ -94 +94 @@
+-ament_auto_package(INSTALL_TO_SHARE launch)
++ament_auto_package()

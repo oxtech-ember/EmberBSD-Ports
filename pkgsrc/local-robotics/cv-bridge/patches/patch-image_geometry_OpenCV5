@@ -1,0 +1,17 @@
+$NetBSD$
+
+Use OpenCV 5 split calibration components and compatibility headers.
+
+--- image_geometry/CMakeLists.txt.orig
++++ image_geometry/CMakeLists.txt
+@@ -15 +15 @@
+-find_package(OpenCV REQUIRED COMPONENTS calib3d core highgui imgproc)
++find_package(OpenCV REQUIRED COMPONENTS calib core highgui imgproc)
+@@ -26 +26 @@
+-  opencv_calib3d
++  opencv_calib
+--- image_geometry/include/image_geometry/pinhole_camera_model.hpp.orig
++++ image_geometry/include/image_geometry/pinhole_camera_model.hpp
+@@ -9 +9 @@
+-#include <opencv2/calib3d/calib3d.hpp>
++#include <opencv2/calib3d.hpp>

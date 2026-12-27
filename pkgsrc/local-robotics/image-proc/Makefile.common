@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+DISTNAME=	image_pipeline-7.1.7
+MASTER_SITES=	-https://codeload.github.com/ros-perception/image_pipeline/tar.gz/refs/tags/${PKGVERSION_NOREV}
+PATCHDIR=	${.CURDIR}/../image-proc/patches
+DISTINFO_FILE=	${.CURDIR}/../image-proc/distinfo
+HOMEPAGE=	https://github.com/ros-perception/image_pipeline
+LICENSE=	modified-bsd

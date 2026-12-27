@@ -1,0 +1,17 @@
+$NetBSD$
+
+Build the native C++ library without the upstream Python package.
+
+--- image_geometry/CMakeLists.txt.orig
++++ image_geometry/CMakeLists.txt
+@@ -1,10 +1,7 @@
+ cmake_minimum_required(VERSION 3.5)
+ project(image_geometry)
+ 
+-find_package(ament_cmake_python REQUIRED)
+ find_package(ament_cmake_ros REQUIRED)
+-
+-ament_python_install_package(${PROJECT_NAME})
+ 
+ # Default to C++17
+ if(NOT CMAKE_CXX_STANDARD)

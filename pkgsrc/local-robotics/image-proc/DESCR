@@ -1,0 +1,2 @@
+Rectify and resize ROS 2 images. Detect markers with OpenCV.
+Use the standalone nodes or load the C++ components into a process.

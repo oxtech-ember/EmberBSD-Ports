@@ -1,0 +1,9 @@
+$NetBSD$
+
+Keep a test-only camera parser dependency out of the native library graph.
+
+--- image_proc/package.xml.orig
++++ image_proc/package.xml
+@@ -22 +22 @@
+-  <depend>camera_calibration_parsers</depend>
++  <test_depend>camera_calibration_parsers</test_depend>

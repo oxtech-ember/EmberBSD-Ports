@@ -1,0 +1,27 @@
+@comment $NetBSD$
+include/image_geometry/image_geometry/pinhole_camera_model.hpp
+include/image_geometry/image_geometry/stereo_camera_model.hpp
+include/image_geometry/image_geometry/visibility_control.hpp
+lib/libimage_geometry.so
+share/ament_index/resource_index/package_run_dependencies/image_geometry
+share/ament_index/resource_index/packages/image_geometry
+share/ament_index/resource_index/parent_prefix_path/image_geometry
+share/image_geometry/cmake/ament_cmake_export_dependencies-extras.cmake
+share/image_geometry/cmake/ament_cmake_export_targets-extras.cmake
+share/image_geometry/cmake/export_image_geometryExport-release.cmake
+share/image_geometry/cmake/export_image_geometryExport.cmake
+share/image_geometry/cmake/image_geometryConfig-version.cmake
+share/image_geometry/cmake/image_geometryConfig.cmake
+share/image_geometry/environment/ament_prefix_path.dsv
+share/image_geometry/environment/ament_prefix_path.sh
+share/image_geometry/environment/path.dsv
+share/image_geometry/environment/path.sh
+share/image_geometry/local_setup.bash
+share/image_geometry/local_setup.dsv
+share/image_geometry/local_setup.fish
+share/image_geometry/local_setup.sh
+share/image_geometry/local_setup.zsh
+share/image_geometry/package.dsv
+share/image_geometry/package.xml
+share/licenses/image-geometry/LICENSE
+share/licenses/image-geometry/LICENSE-Apache

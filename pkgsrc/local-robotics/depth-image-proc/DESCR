@@ -1,0 +1,2 @@
+Convert registered depth images to metric point clouds in ROS 2.
+The package includes standalone nodes and loadable C++ components.

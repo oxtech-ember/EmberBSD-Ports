@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+DISTNAME=	vision_opencv-4.1.0
+MASTER_SITES=	-https://codeload.github.com/ros-perception/vision_opencv/tar.gz/refs/tags/${PKGVERSION_NOREV}
+PATCHDIR=	${.CURDIR}/../cv-bridge/patches
+DISTINFO_FILE=	${.CURDIR}/../cv-bridge/distinfo
+HOMEPAGE=	https://github.com/ros-perception/vision_opencv
+LICENSE=	apache-2.0 AND modified-bsd

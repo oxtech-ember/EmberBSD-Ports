@@ -1,0 +1,139 @@
+$NetBSD$
+
+Use OpenCV 5 detector APIs and link OpenCV component libraries.
+
+--- image_proc/CMakeLists.txt.orig
++++ image_proc/CMakeLists.txt
+@@ -81,6 +81,7 @@
+ target_compile_definitions(crop_non_zero
+   PRIVATE "COMPOSITION_BUILDING_DLL"
+ )
++target_link_libraries(crop_non_zero ${OpenCV_LIBRARIES})
+ rclcpp_components_register_node(crop_non_zero
+   PLUGIN "image_proc::CropNonZeroNode"
+   EXECUTABLE crop_non_zero_node
+@@ -93,6 +94,7 @@
+ target_compile_definitions(track_marker
+   PRIVATE "COMPOSITION_BUILDING_DLL"
+ )
++target_link_libraries(track_marker ${OpenCV_LIBRARIES})
+ rclcpp_components_register_node(track_marker
+   PLUGIN "image_proc::TrackMarkerNode"
+   EXECUTABLE track_marker_node
+--- image_proc/include/image_proc/track_marker.hpp.orig
++++ image_proc/include/image_proc/track_marker.hpp
+@@ -36,7 +36,7 @@
+ 
+ #include <geometry_msgs/msg/pose_stamped.hpp>
+ #include <image_transport/image_transport.hpp>
+-#include <opencv2/aruco.hpp>
++#include <opencv2/objdetect/aruco_detector.hpp>
+ #include <sensor_msgs/msg/camera_info.hpp>
+ #include <sensor_msgs/msg/image.hpp>
+ #include <rclcpp/rclcpp.hpp>
+@@ -57,8 +57,7 @@
+   std::string image_topic_;
+   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pub_;
+ 
+-  cv::Ptr<cv::aruco::DetectorParameters> detector_params_;
+-  cv::Ptr<cv::aruco::Dictionary> dictionary_;
++  std::unique_ptr<cv::aruco::ArucoDetector> detector_;
+ 
+   void imageCb(
+     const sensor_msgs::msg::Image::ConstSharedPtr & image_msg,
+--- image_proc/src/track_marker.cpp.orig
++++ image_proc/src/track_marker.cpp
+@@ -40,6 +40,7 @@
+ #include <rclcpp/qos.hpp>
+ #include <rclcpp/rclcpp.hpp>
+ #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
++#include <opencv2/geometry.hpp>
+ #include <tf2/LinearMath/Quaternion.hpp>
+ 
+ namespace image_proc
+@@ -62,17 +63,8 @@
+   // Default dictionary is cv::aruco::DICT_6X6_250
+   int dict_id = this->declare_parameter("dictionary", 10);
+ 
+-  #if CV_VERSION_MAJOR > 4 || CV_VERSION_MAJOR == 4 && CV_VERSION_MINOR >= 7
+-  detector_params_ = cv::makePtr<cv::aruco::DetectorParameters>();
+-  #else
+-  detector_params_ = cv::aruco::DetectorParameters::create();
+-  #endif
+-
+-  #if CV_VERSION_MAJOR > 4 || CV_VERSION_MAJOR == 4 && CV_VERSION_MINOR >= 7
+-  dictionary_ = cv::makePtr<cv::aruco::Dictionary>(cv::aruco::getPredefinedDictionary(dict_id));
+-  #else
+-  dictionary_ = cv::aruco::getPredefinedDictionary(dict_id);
+-  #endif
++  detector_ = std::make_unique<cv::aruco::ArucoDetector>(
++    cv::aruco::getPredefinedDictionary(dict_id));
+ 
+   // Setup lazy subscriber using publisher connection callback
+   rclcpp::PublisherOptions pub_options;
+@@ -113,7 +105,7 @@
+ 
+   std::vector<int> marker_ids;
+   std::vector<std::vector<cv::Point2f>> marker_corners;
+-  cv::aruco::detectMarkers(cv_ptr->image, dictionary_, marker_corners, marker_ids);
++  detector_->detectMarkers(cv_ptr->image, marker_corners, marker_ids);
+ 
+   for (size_t i = 0; i < marker_ids.size(); ++i) {
+     if (marker_ids[i] == marker_id_) {
+@@ -129,21 +121,28 @@
+       cv::Mat intrinsics(3, 3, CV_64FC1, reinterpret_cast<void *>(k.data()));
+       cv::Mat dist_coeffs(info_msg->d.size(), 1, CV_64FC1, reinterpret_cast<void *>(d.data()));
+ 
+-      // Estimate pose
+-      std::vector<cv::Vec3d> rvecs, tvecs;
+-      cv::aruco::estimatePoseSingleMarkers(
+-        corners, marker_size_, intrinsics, dist_coeffs, rvecs, tvecs);
++      // Estimate pose from the four corners of the square marker.
++      const float half_size = static_cast<float>(marker_size_ * 0.5);
++      const std::vector<cv::Point3f> object_points{
++        {-half_size, half_size, 0.0F},
++        {half_size, half_size, 0.0F},
++        {half_size, -half_size, 0.0F},
++        {-half_size, -half_size, 0.0F}};
++      cv::Mat rvec, tvec;
++      if (!cv::solvePnP(object_points, marker_corners[i], intrinsics, dist_coeffs, rvec, tvec)) {
++        continue;
++      }
+ 
+       // Publish pose of marker
+       geometry_msgs::msg::PoseStamped pose;
+       pose.header = image_msg->header;
+       // Fill in pose
+-      pose.pose.position.x = tvecs[0][0];
+-      pose.pose.position.y = tvecs[0][1];
+-      pose.pose.position.z = tvecs[0][2];
++      pose.pose.position.x = tvec.at<double>(0);
++      pose.pose.position.y = tvec.at<double>(1);
++      pose.pose.position.z = tvec.at<double>(2);
+       // Convert angle-axis to quaternion
+-      const tf2::Vector3 rvec(rvecs[0][0], rvecs[0][1], rvecs[0][2]);
+-      const tf2::Quaternion q(rvec.normalized(), rvec.length());
++      const tf2::Vector3 rvec_tf(rvec.at<double>(0), rvec.at<double>(1), rvec.at<double>(2));
++      const tf2::Quaternion q(rvec_tf.normalized(), rvec_tf.length());
+       tf2::convert(q, pose.pose.orientation);
+       pub_->publish(pose);
+     }
+--- image_proc/src/crop_non_zero.cpp.orig
++++ image_proc/src/crop_non_zero.cpp
+@@ -39,6 +39,7 @@
+ #include <image_proc/utils.hpp>
+ 
+ #include <image_transport/image_transport.hpp>
++#include <opencv2/geometry.hpp>
+ #include <opencv2/imgproc.hpp>
+ #include <rclcpp/rclcpp.hpp>
+ #include <sensor_msgs/image_encodings.hpp>
+@@ -113,7 +114,7 @@
+     cv_ptr->image.convertTo(m, CV_8U, 255. / ra, -minVal * 255. / ra);
+   }
+ 
+-  cv::findContours(m, cnt, CV_RETR_EXTERNAL, CV_CHAIN_APPROX_NONE);
++  cv::findContours(m, cnt, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_NONE);
+ 
+   if (cnt.empty()) {
+     RCLCPP_WARN(

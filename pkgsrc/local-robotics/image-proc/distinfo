@@ -1,0 +1,10 @@
+$NetBSD$
+
+BLAKE2s (image_pipeline-7.1.7.tar.gz) = 0b61b7bfe3e5de9c465ea0b9ebf5c2e24a37b03efec9662817927598e03f7b67
+SHA512 (image_pipeline-7.1.7.tar.gz) = 6f0b1eafb0cde0a81ba7ed259add3e46bb98ba73958cf5b1f560a58ab323fa52723cfed7a45de37c46ca16819f8c94903ab43c9e6e5288e283e0aee0fa823116
+Size (image_pipeline-7.1.7.tar.gz) = 7587596 bytes
+SHA1 (patch-depth_image_proc_Eigen3) = 59491eff323ef0a99a62165e811de1ea0c66ba6c
+SHA1 (patch-depth_image_proc_OpenCV5) = ea1dc93042ff371997b32b99f676794ce2b14a47
+SHA1 (patch-image_proc_OpenCV5) = 14e69f87d5c0af3ac9f81b5a3ec068d9726e9c8e
+SHA1 (patch-image_proc_package.xml) = 6ea520101f61786b2fda045918bab891657d1578
+SHA1 (patch-native-install) = 57d0e62b27328c6b22af97f313010a8dce05dc7d

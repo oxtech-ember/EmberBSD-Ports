@@ -3,3 +3,5 @@ SHA512 (vision_opencv-4.1.0.tar.gz) = e3380b143f425af257c928a04abc52ac5e0f0bca74
 Size (vision_opencv-4.1.0.tar.gz) = 91711 bytes
 SHA1 (patch-cv_bridge_CMakeLists.txt) = 91662b430b5a458c1edd08b379131654cf57c2ad
 SHA1 (patch-cv_bridge_cv_bridge.hpp) = 566659e1059d39f2722f9eb400555b91329beef1
+SHA1 (patch-image_geometry_CMakeLists.txt) = 49421fcad6a144883afaecc55f11926220904327
+SHA1 (patch-image_geometry_OpenCV5) = da32ce74ba32a12c4653f1b6a50b0e5c7dd4467c

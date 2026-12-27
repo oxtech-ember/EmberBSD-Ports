@@ -1,0 +1,28 @@
+$NetBSD$
+
+Use the exported Eigen CMake target instead of the stale KDL module finder.
+
+--- depth_image_proc/CMakeLists.txt.orig
++++ depth_image_proc/CMakeLists.txt
+@@ -13,12 +13,7 @@
+ find_package(ament_cmake_auto REQUIRED)
+ ament_auto_find_build_dependencies()
+ 
+-find_package(Eigen3 QUIET)
+-if(NOT EIGEN3_FOUND)
+-  find_package(Eigen REQUIRED)
+-  set(EIGEN3_INCLUDE_DIRS ${EIGEN_INCLUDE_DIRS})
+-  include_directories(include ${EIGEN3_INCLUDE_DIRS})
+-endif()
++find_package(Eigen3 CONFIG REQUIRED)
+ 
+ find_package(OpenCV REQUIRED)
+ 
+@@ -35,6 +30,7 @@
+   src/point_cloud_xyzrgb_radial.cpp
+   src/register.cpp
+ )
++target_link_libraries(${PROJECT_NAME} Eigen3::Eigen)
+ 
+ # Register individual components and also build standalone nodes for each
+ rclcpp_components_register_node(${PROJECT_NAME}
