@@ -1,0 +1,3 @@
+The date library provides a set of date and time types and algorithms for C++.
+Its core date interface is header-only and exports the CMake target date::date.
+This package does not build the optional timezone library.

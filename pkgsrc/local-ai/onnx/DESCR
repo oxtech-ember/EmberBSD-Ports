@@ -1,0 +1,3 @@
+ONNX is an open format for representing machine learning models. This package
+provides the shared C++ libraries, headers, and CMake targets for ONNX 1.24.0.
+The libraries use the shared Ports Protobuf package.

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (onnx-1.24.0.tar.gz) = 66152e56fd957bcbbc543188202214379eade8ffe563f03a4f587ec6bc96222a
+SHA512 (onnx-1.24.0.tar.gz) = c0d1d1db27e2e5f0c8b178e3a06ce4bb246cbb2aa98c46347dde96a0236a422ddbfffa7753e14e915e9613d01671f0fe3245f803df21be8bc55cc7125d62e39b
+Size (onnx-1.24.0.tar.gz) = 3409619 bytes

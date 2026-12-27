@@ -1,0 +1,10 @@
+@comment $NetBSD$
+include/date/date.h
+include/date/islamic.h
+include/date/iso_week.h
+include/date/julian.h
+include/date/solar_hijri.h
+lib/cmake/date/dateConfig.cmake
+lib/cmake/date/dateConfigVersion.cmake
+lib/cmake/date/dateTargets.cmake
+share/licenses/howardhinnant-date/LICENSE.txt
