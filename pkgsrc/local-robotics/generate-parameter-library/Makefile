@@ -9,6 +9,11 @@ HOMEPAGE=	https://github.com/ros-tooling/generate_parameter_library
 COMMENT=	CMake macros and Python CLI for generated C++ ROS parameter libraries
 LICENSE=	modified-bsd
 
+# Native consumers run the installed generator with their Python interpreter.
+DEPENDS+=	${PYPKGPREFIX}-typeguard-[0-9]*:../../devel/py-typeguard
+DEPENDS+=	${PYPKGPREFIX}-jinja2-[0-9]*:../../textproc/py-jinja2
+DEPENDS+=	${PYPKGPREFIX}-yaml-[0-9]*:../../textproc/py-yaml
+
 ROS_MODULES+=	generate_parameter_library
 ROS_MODULES+=	generate_parameter_library_runtime_cpp
 ROS_PYTHON_MODULES+=	generate_parameter_library_py

@@ -85,6 +85,7 @@ share/pal_statistics/cmake/ament_cmake_export_dependencies-extras.cmake
 share/pal_statistics/cmake/ament_cmake_export_include_directories-extras.cmake
 share/pal_statistics/cmake/ament_cmake_export_libraries-extras.cmake
 share/pal_statistics/cmake/pal_statisticsConfig-version.cmake
+share/pal_statistics/cmake/pal_statistics-target.cmake
 share/pal_statistics/cmake/pal_statisticsConfig.cmake
 share/pal_statistics/environment/ament_prefix_path.dsv
 share/pal_statistics/environment/ament_prefix_path.sh

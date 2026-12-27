@@ -1,7 +1,6 @@
 @comment $NetBSD$
 bin/generate_parameter_library_cpp
 bin/generate_parameter_library_markdown
-bin/generate_parameter_library_validate
 lib/python${ROS_PYVER}/site-packages/generate_parameter_library_py-${PKGVERSION}.dist-info/METADATA
 lib/python${ROS_PYVER}/site-packages/generate_parameter_library_py-${PKGVERSION}.dist-info/RECORD
 lib/python${ROS_PYVER}/site-packages/generate_parameter_library_py-${PKGVERSION}.dist-info/WHEEL

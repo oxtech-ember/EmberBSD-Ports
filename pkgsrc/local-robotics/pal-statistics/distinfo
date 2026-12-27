@@ -3,4 +3,4 @@ $NetBSD$
 BLAKE2s (pal_statistics-2.8.2.tar.gz) = 35e956197388246fd8ac03d8c464cf7135b98e20b849386aa11de0fc5becdbba
 SHA512 (pal_statistics-2.8.2.tar.gz) = fd848414ad6b6c325477adda3475fe0b5c42700180daec8b2d905b209cc3482db0866f29a40932b57a42b7ee7cac3cb67a13ed24eb108ee70f3b89eda7639a64
 Size (pal_statistics-2.8.2.tar.gz) = 335387
-SHA1 (patch-pal__statistics_CMakeLists.txt) = 6afa88b6c4924fc7dfead4336e4a48b80152b23b
+SHA1 (patch-pal__statistics_CMakeLists.txt) = e7c787efccd9be40bf1f211b1148af9c2e77ebaf

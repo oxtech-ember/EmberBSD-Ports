@@ -3,7 +3,7 @@ $NetBSD$
 BLAKE2s (generate_parameter_library-1.5.0.tar.gz) = 596689cb21dc1dfb46975d95f3f606887b2383f4c71eb22fad89305df9add4cf
 SHA512 (generate_parameter_library-1.5.0.tar.gz) = 9f68fc5f243281088635c4a85f4e7d91e1ae3a3f5fa4d22d9e1e7abea77994a1a18d9155bd9531cee84e9f19d186659997c60aebd9f49554200314ee0db1ff3c
 Size (generate_parameter_library-1.5.0.tar.gz) = 144224
-SHA1 (patch-generate_parameter_library_py_package.xml) = f8be930eececc6ce3f747e88b3ca93be8c5d8c7a
-SHA1 (patch-generate_parameter_library_py_setup.py) = c1cc2e3a2efaaaa2416741073eff988ca905b98e
 SHA1 (patch-generate_parameter_library_cmake_generate_parameter_library.cmake) = f3fbeba4fed8ab709d9e37d1ee1804c567d830e9
 SHA1 (patch-generate_parameter_library_package.xml) = bd0f644d251cbf409ce51922cb9213b0ef9652df
+SHA1 (patch-generate_parameter_library_py_package.xml) = f8be930eececc6ce3f747e88b3ca93be8c5d8c7a
+SHA1 (patch-generate_parameter_library_py_setup.py) = c799d3d0ce89534387970d7056ef5cdf35120e76

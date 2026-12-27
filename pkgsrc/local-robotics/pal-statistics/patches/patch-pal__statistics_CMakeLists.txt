@@ -28,7 +28,7 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
  
  include(CheckCXXSourceCompiles)
  # simulate a boost::lockfree::detail::tagged_ptr
-@@ -64,12 +57,8 @@
+@@ -64,12 +57,9 @@
  endif()
  
  
@@ -39,6 +39,7 @@ Origin: EmberBSD (AI-assisted). Not submitted upstream.
 -  ament_export_dependencies(Boost)
 -endif()
 +ament_export_dependencies(Boost)
++list(APPEND pal_statistics_CONFIG_EXTRAS_POST "pal_statistics-target.cmake")
  
  if(ament_cmake_auto_VERSION VERSION_LESS "2.6.0")
    ament_auto_package(USE_SCOPED_HEADER_INSTALL_DIR)

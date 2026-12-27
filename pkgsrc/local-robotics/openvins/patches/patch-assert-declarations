@@ -59,14 +59,6 @@ Origin: EmberBSD contributors (AI-assisted).
 +#include <cassert>
  #include "TrackAruco.h"
  
---- a/ov_core/src/track/TrackDescriptor.cpp
-+++ b/ov_core/src/track/TrackDescriptor.cpp
-@@ -20,4 +20,5 @@
-  */
- 
-+#include <cassert>
- #include "TrackDescriptor.h"
- 
 --- a/ov_core/src/track/TrackKLT.cpp
 +++ b/ov_core/src/track/TrackKLT.cpp
 @@ -20,4 +20,5 @@

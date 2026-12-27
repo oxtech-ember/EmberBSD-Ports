@@ -18,6 +18,7 @@ ROS_MODULES+=	controller_manager
 
 .include "../../local-robotics/realtime-tools/buildlink3.mk"
 .include "../../local-robotics/control-msgs/buildlink3.mk"
+BUILDLINK_API_DEPENDS.pal-statistics+=	pal-statistics>=2.8.2nb1
 .include "../../local-robotics/pal-statistics/buildlink3.mk"
 .include "../../local-robotics/backward-ros/buildlink3.mk"
 .include "../../local-robotics/pluginlib/buildlink3.mk"

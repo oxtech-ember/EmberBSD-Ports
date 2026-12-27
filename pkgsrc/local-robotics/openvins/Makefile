@@ -24,8 +24,8 @@ CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_catkin=ON
 CMAKE_CONFIGURE_ARGS+= -DCMAKE_DISABLE_FIND_PACKAGE_ament_cmake=ON
 
 # The upstream tarball includes 376 MiB of unused sample datasets.
-EXTRACT_OPTS_TAR.${DISTNAME}${EXTRACT_SUFX}= \
-	--exclude=open_vins-*/ov_data/*
+EXTRACT_OPTS+= -x
+EXTRACT_ELEMENTS+= */ov_data */ov_data/*
 
 INSTALLATION_DIRS+= lib/cmake/OpenVINS share/licenses/openvins
 

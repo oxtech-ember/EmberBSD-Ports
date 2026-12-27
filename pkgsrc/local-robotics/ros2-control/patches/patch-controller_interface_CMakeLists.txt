@@ -1,0 +1,24 @@
+$NetBSD$
+
+Use the imported PAL target. Keep build paths out of the installed CMake interface.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- controller_interface/CMakeLists.txt.orig
++++ controller_interface/CMakeLists.txt
+@@ -30,7 +30,6 @@
+ target_include_directories(controller_interface PUBLIC
+   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+   $<INSTALL_INTERFACE:include/controller_interface>
+-  ${pal_statistics_INCLUDE_DIRS}
+ )
+ target_link_libraries(controller_interface PUBLIC
+                       hardware_interface::hardware_interface
+@@ -39,7 +38,7 @@
+                       rclcpp::rclcpp
+                       rclcpp_lifecycle::rclcpp_lifecycle
+                       realtime_tools::realtime_tools
+-                      ${pal_statistics_LIBRARIES}
++                      pal_statistics::pal_statistics
+                       fmt::fmt)
+ 
+ if(BUILD_TESTING)

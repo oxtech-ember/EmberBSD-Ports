@@ -2,6 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	bond_core-4.4.0
 PKGNAME=	bond-core-${DISTNAME:C/^.*-//}
+PKGREVISION=	1
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/ros/bond_core/tar.gz/refs/tags/${PKGVERSION_NOREV}
 
@@ -14,7 +15,6 @@ ROS_MODULES+=	bond
 ROS_MODULES+=	smclib
 ROS_MODULES+=	bondcpp
 ROS_LICENSE=	bond/LICENSE
-USE_TOOLS+=	pkg-config
 
 post-install:
 	${INSTALL_DATA} ${WRKSRC}/smclib/LICENSE ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/MPL-1.1
