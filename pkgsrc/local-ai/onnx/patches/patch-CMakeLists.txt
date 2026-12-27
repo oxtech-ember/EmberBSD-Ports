@@ -1,0 +1,18 @@
+$NetBSD$
+
+ORT also uses C++ schema and shape inference entry points outside ONNX_API.
+Keep one shared implementation. Bind both libraries to the exact upstream
+release because upstream does not guarantee this extended C++ ABI.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -647,7 +647,8 @@
+ add_subdirectory(onnx)
+ target_link_libraries(onnx PUBLIC onnx_proto)
+ add_dependencies(onnx onnx_proto)
+-set_target_properties(onnx PROPERTIES CXX_VISIBILITY_PRESET hidden)
++set_target_properties(onnx PROPERTIES CXX_VISIBILITY_PRESET default)
++set_target_properties(onnx onnx_proto PROPERTIES SOVERSION "${ONNX_VERSION}")
+ add_onnx_global_defines(onnx)
+ if(BUILD_SHARED_LIBS)
+   # A shared onnx needs the shared onnx_proto, which is installed next to it.
