@@ -1,0 +1,61 @@
+--- a/pcl_ros/CMakeLists.txt
++++ b/pcl_ros/CMakeLists.txt
+@@ -12,6 +12,7 @@
+ ## Find system dependencies
+ find_package(Eigen3 REQUIRED)
+ find_package(PCL REQUIRED QUIET COMPONENTS common features filters io segmentation surface)
++link_directories(${PCL_LIBRARY_DIRS})
+ 
+ ## Find ROS package dependencies
+ find_package(ament_cmake REQUIRED)
+@@ -26,7 +27,7 @@
+ find_package(tf2_geometry_msgs REQUIRED)
+ find_package(tf2_ros REQUIRED)
+ find_package(visualization_msgs REQUIRED)
+-find_package(rosbag2_transport REQUIRED)
++find_package(rosbag2_cpp REQUIRED)
+ 
+ ## Declare the pcl_ros_tf library
+ add_library(pcl_ros_tf src/transforms.cpp)
+@@ -227,7 +228,7 @@
+   pcl_conversions::pcl_conversions
+   rclcpp::rclcpp
+   rclcpp_components::component
+-  rosbag2_transport::rosbag2_transport
++  rosbag2_cpp::rosbag2_cpp
+ )
+ rclcpp_components_register_node(bag_to_pcd_lib
+   PLUGIN "pcl_ros::BagToPCD"
+--- a/pcl_ros/package.xml
++++ b/pcl_ros/package.xml
+@@ -44,7 +44,8 @@
+   <depend>tf2_eigen</depend>
+   <depend>tf2_ros</depend>
+   <depend>visualization_msgs</depend>
+-  <depend>rosbag2_transport</depend>
++  <depend>rosbag2_cpp</depend>
++  <depend>rosbag2_storage</depend>
+ 
+   <exec_depend>libpcl-common</exec_depend>
+   <exec_depend>libpcl-features</exec_depend>
+--- a/pcl_ros/tools/bag_to_pcd.cpp
++++ b/pcl_ros/tools/bag_to_pcd.cpp
+@@ -53,7 +53,7 @@
+ #include <rclcpp/rclcpp.hpp>
+ #include <rclcpp/serialization.hpp>
+ #include <rclcpp_components/register_node_macro.hpp>
+-#include <rosbag2_transport/reader_writer_factory.hpp>
++#include <rosbag2_cpp/reader.hpp>
+ #include <sensor_msgs/msg/point_cloud2.hpp>
+ 
+ 
+@@ -85,7 +85,8 @@
+ 
+     rosbag2_storage::StorageOptions storage_options;
+     storage_options.uri = bag_path_;
+-    reader_ = rosbag2_transport::ReaderWriterFactory::make_reader(storage_options);
++    storage_options.storage_id = "mcap";
++    reader_ = std::make_unique<rosbag2_cpp::Reader>();
+     reader_->open(storage_options);
+   }
+ 

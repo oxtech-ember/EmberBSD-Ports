@@ -1,0 +1,2 @@
+Transform and filter ROS 2 point clouds with PCL.
+Read recorded clouds from MCAP files and write PCD files.

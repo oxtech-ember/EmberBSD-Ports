@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (perception_pcl-2.11.0.tar.gz) = bdd26dcbfa83d60b88ab1e8cb1249af81ee8a1f3f0ad2a13a59ea7debc171397
+SHA512 (perception_pcl-2.11.0.tar.gz) = 211b1fcd8c256bbb976482ac4768b760d84f07a5cb8423c7bb8521c297a405c0e540cccbf788fee91c44881bd3c633803bdc5925b77d7351ef325b44eae6d920
+Size (perception_pcl-2.11.0.tar.gz) = 2195035
+SHA1 (patch-perception_pcl) = a15c6aa0521eec04348ce6a01401b50a391e20aa
