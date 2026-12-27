@@ -3,14 +3,12 @@ Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 
 --- a/pkgtools/bootstrap-mk-files/Makefile
 +++ b/pkgtools/bootstrap-mk-files/Makefile
-@@ -69,4 +69,10 @@
+@@ -71,4 +71,8 @@
  		${DESTDIR}${PREFIX}/libexec/emberbsd-darwin-builtin.sh
  .endif
  
-+.include "../../mk/bsd.prefs.mk"
-+
 +.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
-+PKGREVISION=	7	# Rebuild with public host metadata.
++PKGREVISION=	8	# Keep the Darwin archive commands after an SDK update.
 +.endif
 +
  .include "../../mk/bsd.pkg.mk"

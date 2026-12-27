@@ -4,8 +4,8 @@ bsd.lib.mk builds static libraries with
 Darwin bootstrap keeps lorder(1) off the tool PATH, so the command
 substitution was empty, the archive had no members, and pkg_install
 failed to link against libfetch.a. llvm-ranlib writes the archive symbol
-index, so member order does not matter. With EMBERBSD_DARWIN_BOOTSTRAP,
-the installed sys.mk defaults to LORDER=echo and TSORT=cat.
+index, so member order does not matter. Use the same defaults for a native Darwin
+rebuild. Otherwise an SDK update restores the unavailable lorder tool.
 Not submitted upstream.
 
 --- a/pkgtools/bootstrap-mk-files/Makefile
@@ -19,11 +19,20 @@ Not submitted upstream.
  CATEGORIES=	pkgtools
  
  CONFLICTS+=	mk-files-[0-9]*
-@@ -49,6 +49,14 @@
+@@ -22,6 +22,8 @@
+ 
+ INSTALLATION_DIRS=	share/mk
+ 
++.include "../../mk/bsd.prefs.mk"
++
+ # Native Darwin and NetBSD bootstraps run shell builtins through this helper.
+ # Recipes after the make handoff use the installed copy, so their
+ # installed files never name the exported pkgsrc tree.
+@@ -50,6 +52,14 @@
  		-e 's|@ROOT_USER@|'${REAL_ROOT_USER}'|g'			\
  		-e 's|@SYSCONFDIR@|'${PKG_SYSCONFDIR}'|g'		\
  		$$own_mk > bsd.own.mk
-+.if ${EMBERBSD_DARWIN_BOOTSTRAP:Uno} == "yes"
++.if ${OPSYS} == "Darwin" && ${USE_CROSS_COMPILE:Uno:tl} != "yes"
 +# The native Darwin bootstrap has no lorder(1) on the tool PATH.
 +# llvm-ranlib writes the archive symbol index, so the linker finds every
 +# member regardless of order: list the objects as they are.
