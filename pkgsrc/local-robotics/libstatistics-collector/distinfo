@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libstatistics_collector-2.1.2.tar.gz) = 4d70d7e3ed10a89c7f575174659da9cb6a2de2c5a139c2d16456d4c975705ead
+SHA512 (libstatistics_collector-2.1.2.tar.gz) = 48597cc8b6d0a817c870fe63a23a43b289e3c1c15bc39dcd1cb9a55e51a87f2d7755897a71e708ded47d9b4eca8d785bea99696ccc0b950b56002c15a8d58142
+Size (libstatistics_collector-2.1.2.tar.gz) = 24513

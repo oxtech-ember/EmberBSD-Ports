@@ -1,0 +1,7 @@
+ROS 2 C client, parameter parser, actions and lifecycle.
+
+This package installs the following upstream ROS 2 modules.
+  rcl_yaml_param_parser
+  rcl
+  rcl_action
+  rcl_lifecycle

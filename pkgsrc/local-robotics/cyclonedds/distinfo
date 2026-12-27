@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (cyclonedds-11.1.1.tar.gz) = 02cd1a48ff31b9d484f2a013a5aec8e2f9079c43084bf8ea087d5a7023b41064
+SHA512 (cyclonedds-11.1.1.tar.gz) = be9da9e5474530404fde886ce50c7306eabf7135dedae6d2e24046e5941b4805c77d536e4d649a7155f0712394f8d708d5d16b8d7b5c4b5a8522888c0e1b5e4c
+Size (cyclonedds-11.1.1.tar.gz) = 8238626

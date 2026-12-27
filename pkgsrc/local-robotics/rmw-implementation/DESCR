@@ -1,0 +1,4 @@
+ROS 2 middleware selection and dispatch.
+
+This package installs the following upstream ROS 2 modules.
+  rmw_implementation

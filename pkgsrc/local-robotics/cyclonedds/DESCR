@@ -1,0 +1,2 @@
+Eclipse Cyclone DDS implements the DDS wire protocol.
+This package includes the runtime library, security plugins and headers.

@@ -1,0 +1,4 @@
+ROS 2 tracing interface.
+
+This package installs the following upstream ROS 2 modules.
+  tracetools

@@ -1,0 +1,4 @@
+ROS 2 middleware implementation for Eclipse Cyclone DDS.
+
+This package installs the following upstream ROS 2 modules.
+  rmw_cyclonedds_cpp

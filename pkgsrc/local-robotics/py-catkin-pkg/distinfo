@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (catkin_pkg-1.1.1.tar.gz) = 08c154867f56a52fc9fc98cafe37918539c6b3983803c3b6c4000f71115b7861
+SHA512 (catkin_pkg-1.1.1.tar.gz) = b9f84476167c52e6ebcb5f1b75a9a93b8f353a7ed8072deee82ee1f1cdc7bc52f7c54265064cd248f848538b7d83b0ec1056f4071e27c79f5814abbc8a5b8c3b
+Size (catkin_pkg-1.1.1.tar.gz) = 65679 bytes

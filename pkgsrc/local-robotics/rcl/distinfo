@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (rcl-10.4.7.tar.gz) = 51c265817cae0821efae8f2d869b6d15d1aa65dc40e613a9e4590564f1281c4f
+SHA512 (rcl-10.4.7.tar.gz) = 7f7284c90e62b6f523e8b7b3ef182fc73d02affbeb61b1d15ee24685ec5e4abe22495833372c6a24ae52dd112b72840ce3ae4b92676ca735dd63f21398029fdf
+Size (rcl-10.4.7.tar.gz) = 458375
+SHA1 (patch-rcl__yaml__param__parser_src_parse.c) = 7cbf2e3ddb9dd08ce40898b490e5b9584af4f4bc

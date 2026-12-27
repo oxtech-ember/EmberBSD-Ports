@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (rcutils-7.1.5.tar.gz) = 4a0563d1469beb81fb4ea04a149be02c5a58cfbb2a9fb6f91505bdf51fe2e41b
+SHA512 (rcutils-7.1.5.tar.gz) = 1a529d6da0b5c49be6e32980427c0d668f46d8451cef3393d1bc157854e389b08c75a74a59249e26da83ce3e5d0bb586df736eac1a38c8ff13635dcbcb3f285a
+Size (rcutils-7.1.5.tar.gz) = 164229
+SHA1 (patch-cmake_check__c__compiler__uses__glibc.cmake) = 7dc58fd59b3d736bf116b4a9435d274b17f2f68d
+SHA1 (patch-src_process.c) = 8cd4354bb5e8a59c6d2fd59081c139f70479847b
+SHA1 (patch-src_shared__library.c) = 2c3f0a49ee0c85a1d75636bc92101666307defdc

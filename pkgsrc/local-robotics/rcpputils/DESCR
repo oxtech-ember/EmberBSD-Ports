@@ -1,0 +1,4 @@
+C++ utilities for ROS 2 shared libraries, files and threads.
+
+This package installs the following upstream ROS 2 modules.
+  rcpputils

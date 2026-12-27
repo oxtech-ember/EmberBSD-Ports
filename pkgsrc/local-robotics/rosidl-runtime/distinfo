@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (rosidl-5.2.4.tar.gz) = 1f58716a791e999789ebc487e478ed19d670e42f65e5d6f385022ad47fdc8687
+SHA512 (rosidl-5.2.4.tar.gz) = 0a0bf2ed0d2f65c7fe604d0a0d4b1f536ff5357dbb8af94f89588189c0f29b982f32a3d0f58c022cb6e40de0b2b8f6945ef8de1287669b899f68f0df8a0fd70e
+Size (rosidl-5.2.4.tar.gz) = 330731
+SHA1 (patch-rosidl__runtime__cpp_include_rosidl__runtime__cpp_traits.hpp) = 4bca1c228e35cbb19c9490eb45d9751f3f6b1c99

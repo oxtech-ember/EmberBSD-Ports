@@ -1,0 +1,5 @@
+Default ROS 2 generator and runtime interfaces.
+
+This package installs the following upstream ROS 2 modules.
+  rosidl_default_runtime
+  rosidl_default_generators

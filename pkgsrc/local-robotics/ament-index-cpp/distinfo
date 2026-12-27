@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ament_index-1.13.3.tar.gz) = b1ccfbda4b7dfae621295016f5f86a40316185d1b69796ecac425109d0af7753
+SHA512 (ament_index-1.13.3.tar.gz) = 2d4f722874e980a9d8bbeb9c0dbd137a50ffca099f9cd2e1750560f8be4509d3debe2f8b9d64f5105964bbc1e524b7a82bf0f182a4c3cd375bd92114bbc28895
+Size (ament_index-1.13.3.tar.gz) = 34500

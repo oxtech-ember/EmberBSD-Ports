@@ -1,0 +1,15 @@
+C and C++ ROS 2 interface runtimes and introspection.
+
+This package installs the following upstream ROS 2 modules.
+  rosidl_buffer
+  rosidl_typesupport_interface
+  rosidl_runtime_c
+  rosidl_runtime_cpp
+  rosidl_typesupport_introspection_c
+  rosidl_typesupport_introspection_cpp
+  rosidl_adapter
+  rosidl_parser
+  rosidl_cmake
+  rosidl_generator_type_description
+  rosidl_generator_c
+  rosidl_generator_cpp

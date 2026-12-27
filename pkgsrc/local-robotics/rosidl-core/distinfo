@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rosidl_core-0.4.3.tar.gz) = 17eb8b1a3e9800849d88429e91531b99fe6d3fdd22ab3ef93c4e3ae267945934
+SHA512 (rosidl_core-0.4.3.tar.gz) = 722a00ccda922ebf4105a5f97893b7d9bb0d72b183775b0d8de7ea043f5ef57d14ab0c3267dbd3d3d4811b21db4c00068df4bffce1b2aded6c295e7a5a2a1ec3
+Size (rosidl_core-0.4.3.tar.gz) = 8636

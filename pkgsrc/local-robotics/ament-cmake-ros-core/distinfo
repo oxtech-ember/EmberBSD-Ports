@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ament_cmake_ros-0.15.8.tar.gz) = f71be3739da5bb78a94fde13c39bcaab3b8652e3e69872f2ff7bc63ead8dcf07
+SHA512 (ament_cmake_ros-0.15.8.tar.gz) = 26ed4f3939503df9b7117d4343387928fbbdbaf53f8c874b54b5fffaa7b9a0221bbb3f4f78d85fdb807a89b68d5f1fbf61026be67ab44ae733c7e16cca17eb0b
+Size (ament_cmake_ros-0.15.8.tar.gz) = 21399

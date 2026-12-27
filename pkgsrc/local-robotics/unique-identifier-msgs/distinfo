@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (unique_identifier_msgs-2.8.1.tar.gz) = 96ce886d31e704ba6d5af6592013e65c2588d751e999499a8632ab8da40f57ad
+SHA512 (unique_identifier_msgs-2.8.1.tar.gz) = 6ef88449b2110c03f71bf150bf8953586d6e758d18e38e53359a1965238bd0b01fa2a466ceb3e811552317bec15f5edf24aca2a878cd9905dae4abefec0c250b
+Size (unique_identifier_msgs-2.8.1.tar.gz) = 5666

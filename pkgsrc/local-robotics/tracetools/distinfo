@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ros2_tracing-8.10.3.tar.gz) = 453f9e6b6930694df6e696382ed51cd5e14ed01c5ebb21a9922e4de87c53296d
+SHA512 (ros2_tracing-8.10.3.tar.gz) = 73e135350193918d8a1adbc8e8ad548611baf35f034d0319acfc3cc63d0cbfd4f11dced20127ddf41841e6b8dc4a9ec6c98993246bc0526bb8a68e14494ab255
+Size (ros2_tracing-8.10.3.tar.gz) = 2308926

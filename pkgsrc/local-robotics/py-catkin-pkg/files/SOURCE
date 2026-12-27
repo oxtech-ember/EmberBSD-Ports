@@ -1,0 +1,5 @@
+Project: catkin-pkg
+Origin: https://pypi.org/project/catkin-pkg/
+License: BSD-3-Clause
+Packaging: EmberBSD Ports, wheel.mk; no upstream source changes.
+Source and release: see the package Makefile and distinfo.

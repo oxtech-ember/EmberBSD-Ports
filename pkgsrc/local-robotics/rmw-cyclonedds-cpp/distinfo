@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rmw_cyclonedds-4.1.7.tar.gz) = 0a472ffe0eefbbf2bccd2e1b197f3967b6c469d89977b7770f4f84f7f7322c89
+SHA512 (rmw_cyclonedds-4.1.7.tar.gz) = f939e1119c758a850e05e21f015a1f727431f4a0d9516ea10493bb15a0db79277fcf3f15c0b576ad239396a458a97950da952e9429dadc3e9512af10547fc40c
+Size (rmw_cyclonedds-4.1.7.tar.gz) = 93226

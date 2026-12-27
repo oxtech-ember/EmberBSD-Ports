@@ -1,0 +1,4 @@
+ROS 2 unique identifier message.
+
+This package installs the following upstream ROS 2 modules.
+  unique_identifier_msgs

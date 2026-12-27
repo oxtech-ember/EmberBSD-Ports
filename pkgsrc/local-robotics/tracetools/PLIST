@@ -1,0 +1,25 @@
+@comment $NetBSD$
+include/tracetools/tracetools/config.h
+include/tracetools/tracetools/tracetools.h
+include/tracetools/tracetools/utils.hpp
+include/tracetools/tracetools/visibility_control.h
+share/ament_index/resource_index/package_run_dependencies/tracetools
+share/ament_index/resource_index/packages/tracetools
+share/ament_index/resource_index/parent_prefix_path/tracetools
+share/licenses/tracetools/LICENSE
+share/tracetools/cmake/ament_cmake_export_include_directories-extras.cmake
+share/tracetools/cmake/ament_cmake_export_targets-extras.cmake
+share/tracetools/cmake/tracetoolsConfig-version.cmake
+share/tracetools/cmake/tracetoolsConfig.cmake
+share/tracetools/cmake/tracetools_exportExport.cmake
+share/tracetools/environment/ament_prefix_path.dsv
+share/tracetools/environment/ament_prefix_path.sh
+share/tracetools/environment/path.dsv
+share/tracetools/environment/path.sh
+share/tracetools/local_setup.bash
+share/tracetools/local_setup.dsv
+share/tracetools/local_setup.fish
+share/tracetools/local_setup.sh
+share/tracetools/local_setup.zsh
+share/tracetools/package.dsv
+share/tracetools/package.xml

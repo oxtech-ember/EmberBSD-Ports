@@ -1,0 +1,11 @@
+ROS 2 builtin, parameter, action and lifecycle interfaces.
+
+This package installs the following upstream ROS 2 modules.
+  builtin_interfaces
+  service_msgs
+  rcl_interfaces
+  statistics_msgs
+  rosgraph_msgs
+  type_description_interfaces
+  lifecycle_msgs
+  action_msgs

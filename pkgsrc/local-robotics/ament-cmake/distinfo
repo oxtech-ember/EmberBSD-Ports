@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ament_cmake-2.8.10.tar.gz) = f94e6d6c2ee37b5b4c73c5172d7a3cbdadb0002c7705895faf2e5f14a1634de5
+SHA512 (ament_cmake-2.8.10.tar.gz) = 15a5c425a67f75716418abc8392d5e5c6b6bcfb2e8862da94fb8693c8eda3aa9854d945db8f31fe5adffb85c78a44cd79a686cb48af1f0b21ef41d18ca3e2fb1
+Size (ament_cmake-2.8.10.tar.gz) = 116427

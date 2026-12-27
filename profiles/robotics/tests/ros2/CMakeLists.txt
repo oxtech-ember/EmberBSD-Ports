@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+cmake_minimum_required(VERSION 3.20)
+project(ros_installed LANGUAGES C CXX)
+find_package(rclcpp REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(rosnode rosnode.cpp)
+target_compile_features(rosnode PRIVATE cxx_std_20)
+target_link_libraries(rosnode PRIVATE rclcpp::rclcpp tf2::tf2 ${std_msgs_TARGETS})
+install(TARGETS rosnode RUNTIME DESTINATION bin)
+find_package(rcutils REQUIRED)
+find_package(rcpputils REQUIRED)
+find_package(rosidl_runtime_c REQUIRED)
+find_package(rmw REQUIRED)
+add_executable(roscheck runtime.cpp)
+target_compile_features(roscheck PRIVATE cxx_std_17)
+target_link_libraries(roscheck PRIVATE rcutils::rcutils rcpputils::rcpputils
+  rosidl_runtime_c::rosidl_runtime_c rmw::rmw)
+install(TARGETS roscheck RUNTIME DESTINATION bin)

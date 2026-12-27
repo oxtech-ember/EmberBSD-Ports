@@ -182,6 +182,7 @@ multimedia/py-gstreamer1
 multimedia/x265
 net/gst-rtsp-server
 textproc/libxml2
+textproc/py-empy
 
 # Plasma toolkit recipes.
 archivers/kf6-karchive

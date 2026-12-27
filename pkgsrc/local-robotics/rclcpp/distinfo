@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rclcpp-32.0.8.tar.gz) = 429712394aa503fa464e4b0bb307eb92a6ba70fa88678cfc1bebdac0bbdb16f2
+SHA512 (rclcpp-32.0.8.tar.gz) = 9e331679fa7faf1107464e671e3c06ae4f6f0b9448093767478a7d44ac5fe9af8c96d42b521a5624a4f3ef32e2a439eda9f24779e4df87e8932caa638bf4f591
+Size (rclcpp-32.0.8.tar.gz) = 928758

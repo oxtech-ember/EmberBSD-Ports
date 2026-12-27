@@ -1,0 +1,4 @@
+CMake discovery of shared YAML for ROS 2.
+
+This package installs the following upstream ROS 2 modules.
+  libyaml_vendor

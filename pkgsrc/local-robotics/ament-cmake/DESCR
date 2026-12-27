@@ -1,0 +1,25 @@
+Build ROS 2 packages with the upstream ament CMake modules.
+
+This package installs the following upstream ROS 2 modules.
+  ament_cmake_core
+  ament_cmake_export_definitions
+  ament_cmake_export_include_directories
+  ament_cmake_export_libraries
+  ament_cmake_export_link_flags
+  ament_cmake_gen_version_h
+  ament_cmake_include_directories
+  ament_cmake_libraries
+  ament_cmake_python
+  ament_cmake_version
+  ament_cmake_export_targets
+  ament_cmake_export_dependencies
+  ament_cmake_target_dependencies
+  ament_cmake_test
+  ament_cmake
+  ament_cmake_vendor_package
+  ament_cmake_google_benchmark
+  ament_cmake_gtest
+  ament_cmake_pytest
+  ament_cmake_gmock
+  ament_cmake_python_test
+  ament_cmake_auto

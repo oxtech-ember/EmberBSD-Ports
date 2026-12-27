@@ -1,15 +1,43 @@
 COMMENT=	Local EmberBSD robotics packages
 
+SUBDIR+=	ament-cmake
+SUBDIR+=	ament-cmake-ros-core
+SUBDIR+=	ament-index-cpp
+SUBDIR+=	common-interfaces
+SUBDIR+=	cyclonedds
+SUBDIR+=	fusion
 SUBDIR+=	gtsam
+SUBDIR+=	libstatistics-collector
+SUBDIR+=	libyaml-vendor
+SUBDIR+=	mcap-cpp
 SUBDIR+=	ompl
 SUBDIR+=	openvins
-SUBDIR+=	qgroundcontrol
 SUBDIR+=	osqp
-SUBDIR+=	ruckig
+SUBDIR+=	py-ament-package
+SUBDIR+=	py-catkin-pkg
+SUBDIR+=	qgroundcontrol
+SUBDIR+=	rcl
+SUBDIR+=	rcl-interfaces
+SUBDIR+=	rcl-logging
+SUBDIR+=	rclc
+SUBDIR+=	rclcpp
+SUBDIR+=	rcpputils
+SUBDIR+=	rcutils
+SUBDIR+=	rmw
+SUBDIR+=	rmw-cyclonedds-cpp
+SUBDIR+=	rmw-dds-common
+SUBDIR+=	rmw-implementation
+SUBDIR+=	rosidl-core
+SUBDIR+=	rosidl-defaults
+SUBDIR+=	rosidl-dynamic-typesupport
+SUBDIR+=	rosidl-runtime
+SUBDIR+=	rosidl-typesupport
 SUBDIR+=	rtabmap
 SUBDIR+=	rtabmap-res-tool
-SUBDIR+=	fusion
-SUBDIR+=	mcap-cpp
+SUBDIR+=	ruckig
+SUBDIR+=	tf2
+SUBDIR+=	tracetools
+SUBDIR+=	unique-identifier-msgs
 SUBDIR+=	zenoh-pico
 
 .include "../mk/misc/category.mk"

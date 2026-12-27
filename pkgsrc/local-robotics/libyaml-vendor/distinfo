@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libyaml_vendor-1.8.1.tar.gz) = bf96a650e2a4abe49f6860499408c7d64b121a55e0dcb37610a3267555403993
+SHA512 (libyaml_vendor-1.8.1.tar.gz) = 1f98d38c9049259170971d3ac922d7f5b72c016dfa7200160b6a5ef0e3cd6b62b6e7baae99b9b7a25dea6ee6150dfe0afbec9b41d72a245c81617156592f5c39
+Size (libyaml_vendor-1.8.1.tar.gz) = 13377

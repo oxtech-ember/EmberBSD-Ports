@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (empy-4.2.1.tar.gz) = fde095bb58d606c4c2b273d8edc44e51fb23e88b10a4daec11871fd494b3c703
+SHA512 (empy-4.2.1.tar.gz) = 614acfedb864ace5f41da215282dbce432d547d169f4857f77f899b4e46baf69a87995a469461200a6919ab4c81cf6ef530a789616d9df673e3318c87763f347
+Size (empy-4.2.1.tar.gz) = 174979 bytes

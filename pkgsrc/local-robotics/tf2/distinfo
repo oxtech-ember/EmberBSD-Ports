@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (geometry2-0.45.13.tar.gz) = c3e1842e5259358b5c451e62aeda06abb76bcabb081ff4e973100b01a0abd162
+SHA512 (geometry2-0.45.13.tar.gz) = 7a8c8e6a1a5b4b6a62d5a0d4ec219eb2e126dabc9f497c101668a58e050b460d7f63955d0bff31d213bf3437119ad540adeb0558a4d5c3ed5ae1a5f0c4097df3
+Size (geometry2-0.45.13.tar.gz) = 887222

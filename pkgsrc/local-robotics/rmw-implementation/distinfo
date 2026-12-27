@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rmw_implementation-3.1.8.tar.gz) = cad665900cff04ffd0c948c8387214cc8d17d08fc602d64a34636f0e20bbdae1
+SHA512 (rmw_implementation-3.1.8.tar.gz) = 5363c158b45bae453ffd904719331d43eef00fc0a33297e99dd850143bc1aaafe172698f9e8d46bc945ff7fb2b55214a95a56e6c55aa6f7eb3c8979d67e1714d
+Size (rmw_implementation-3.1.8.tar.gz) = 56017

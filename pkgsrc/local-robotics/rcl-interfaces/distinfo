@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rcl_interfaces-2.4.5.tar.gz) = ee4ada69b5676dd53ba44cbf6a1c016e74063f8bd2759c6bfb52115fce9f583a
+SHA512 (rcl_interfaces-2.4.5.tar.gz) = 7384e42582b434a8aac445951210acfbfa946b419d923f8d7f5f5d48dd3d24ca3da1e32f5815e7c8702a2e9909d1769907538ecad346c20d3e1a537571dec3ef
+Size (rcl_interfaces-2.4.5.tar.gz) = 49668

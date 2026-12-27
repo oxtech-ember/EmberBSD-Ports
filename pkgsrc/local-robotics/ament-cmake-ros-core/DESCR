@@ -1,0 +1,5 @@
+ROS 2 defaults and export targets for ament.
+
+This package installs the following upstream ROS 2 modules.
+  ament_cmake_ros_core
+  ament_cmake_ros

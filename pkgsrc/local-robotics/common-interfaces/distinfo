@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (common_interfaces-5.9.5.tar.gz) = 52eef678e3d6912c78b8f2cb924883fd6986adf31119e9706df07c7321490e4c
+SHA512 (common_interfaces-5.9.5.tar.gz) = 7de43a4de50a8574bfadc35e015f93b9d95b024d7080ea9e13252c2a4e2acadcb43fcf6e1255a7a5a043c3bd6bc295984e6bfb7cad5467840b4b404f872d97e4
+Size (common_interfaces-5.9.5.tar.gz) = 156276

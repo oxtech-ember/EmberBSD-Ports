@@ -1,0 +1,20 @@
+@comment $NetBSD$
+share/ament_index/resource_index/package_run_dependencies/libyaml_vendor
+share/ament_index/resource_index/packages/libyaml_vendor
+share/ament_index/resource_index/parent_prefix_path/libyaml_vendor
+share/libyaml_vendor/cmake/Modules/Findyaml.cmake
+share/libyaml_vendor/cmake/libyaml_vendor-extras.cmake
+share/libyaml_vendor/cmake/libyaml_vendorConfig-version.cmake
+share/libyaml_vendor/cmake/libyaml_vendorConfig.cmake
+share/libyaml_vendor/environment/ament_prefix_path.dsv
+share/libyaml_vendor/environment/ament_prefix_path.sh
+share/libyaml_vendor/environment/path.dsv
+share/libyaml_vendor/environment/path.sh
+share/libyaml_vendor/local_setup.bash
+share/libyaml_vendor/local_setup.dsv
+share/libyaml_vendor/local_setup.fish
+share/libyaml_vendor/local_setup.sh
+share/libyaml_vendor/local_setup.zsh
+share/libyaml_vendor/package.dsv
+share/libyaml_vendor/package.xml
+share/licenses/libyaml-vendor/LICENSE

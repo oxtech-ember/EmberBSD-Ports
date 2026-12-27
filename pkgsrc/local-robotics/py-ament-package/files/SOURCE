@@ -1,0 +1,5 @@
+Project: ament-package
+Origin: https://github.com/ament/ament_package
+License: Apache-2.0
+Packaging: EmberBSD Ports, wheel.mk; no upstream source changes.
+Source and release: see the package Makefile and distinfo.

@@ -1,0 +1,5 @@
+ROS 2 C and C++ type support dispatch libraries.
+
+This package installs the following upstream ROS 2 modules.
+  rosidl_typesupport_c
+  rosidl_typesupport_cpp

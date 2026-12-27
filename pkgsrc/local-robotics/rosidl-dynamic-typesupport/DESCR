@@ -1,0 +1,4 @@
+Dynamic message type support for ROS 2.
+
+This package installs the following upstream ROS 2 modules.
+  rosidl_dynamic_typesupport

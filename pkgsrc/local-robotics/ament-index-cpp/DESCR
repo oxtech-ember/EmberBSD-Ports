@@ -1,0 +1,4 @@
+C++ access to the ROS 2 ament resource index.
+
+This package installs the following upstream ROS 2 modules.
+  ament_index_cpp

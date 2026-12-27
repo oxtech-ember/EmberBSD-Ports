@@ -1,0 +1,1 @@
+Ament package provides Python metadata and resource-index helpers used by the ROS 2 build system. It installs the upstream Python modules and package resource records. It does not build or install ROS middleware.

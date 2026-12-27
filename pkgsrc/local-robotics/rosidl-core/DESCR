@@ -1,0 +1,5 @@
+C and C++ ROS 2 interface generation and runtime discovery.
+
+This package installs the following upstream ROS 2 modules.
+  rosidl_core_runtime
+  rosidl_core_generators

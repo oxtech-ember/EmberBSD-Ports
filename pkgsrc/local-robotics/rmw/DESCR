@@ -1,0 +1,6 @@
+ROS 2 middleware interface and provider selection modules.
+
+This package installs the following upstream ROS 2 modules.
+  rmw
+  rmw_implementation_cmake
+  rmw_security_common

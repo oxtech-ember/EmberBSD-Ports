@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (rcpputils-2.14.5.tar.gz) = 9a46cc3fedece2cc853abc229ee56b8addd3104e817f93e84c01f2a996e9262e
+SHA512 (rcpputils-2.14.5.tar.gz) = b9f067d56c48c37e9dc68264ddcffba888bd5ff3f4e3ba3f6292735d42d094821f65ef9da745e421b2039d1f4b229164ad7bd6cfcbed0073cb940ffd7dc5a719
+Size (rcpputils-2.14.5.tar.gz) = 59147
+SHA1 (patch-src_thread__name.cpp) = 6f806f7efebe6724beec6cd3e4b1f8f625ae00dd
+SHA1 (patch-CMakeLists.txt) = c8f80db9815e3ad2faef209e8bcea07b16735ed9

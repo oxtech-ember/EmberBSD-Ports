@@ -1,0 +1,1 @@
+catkin_pkg provides Python APIs and command line tools to inspect, validate, and manage catkin package metadata and workspaces. It does not install a ROS runtime.

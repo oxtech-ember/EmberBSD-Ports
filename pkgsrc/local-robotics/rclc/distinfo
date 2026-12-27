@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rclc-6.3.0.tar.gz) = ad210f3dbb3a03e7a5b24c019f61d94f69338637de091d3222fe3d0cce10f829
+SHA512 (rclc-6.3.0.tar.gz) = a6408dc8139a7ef87dc26ea2ff3ff5f7410fd4faeb5007d06ed132a479e4679d81758adad52d32635193cfce040f043d5a16932b7e296f282f6291d3cfeaf2c7
+Size (rclc-6.3.0.tar.gz) = 917173

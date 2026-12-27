@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (rcl_logging-3.4.1.tar.gz) = 5c279ad9f361b86e9a0839b2fc578def2c72eaf65825e0375e502df3a4733d00
+SHA512 (rcl_logging-3.4.1.tar.gz) = fba2b86bd51581f42eaced189ce77e024bdeb604f930d7128181ec0086d2ab514a724b44baee8fa79aca31b05721a1657200254551f5776211bb96937ea254ad
+Size (rcl_logging-3.4.1.tar.gz) = 150103
