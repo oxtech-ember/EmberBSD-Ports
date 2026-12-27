@@ -8,41 +8,18 @@ archive SHA256 is
 The primary source license is MIT, Microsoft Corporation and contributors.
 The installed `ThirdPartyNotices.txt` preserves the upstream third-party
 attribution. Original source copyright and SPDX identifiers are unchanged.
-The historical patch tests below used version 1.31.0. On amd64 with version
-1.32.0, the CPU and RADV WebGPU providers both passed two runs of a
-fixed-shape Add model. Each run returned 921,600 expected values. The CPU
-model compiler propagated the output callback error and completed its retry.
+The [package recipe](../../pkgsrc/local-ai/onnxruntime) owns source selection,
+checksums, options, local patches, schema generation and license installation.
+The [ONNX package](../../pkgsrc/local-ai/onnx) uses the native Protobuf
+compiler to generate model types. It exports shared ONNX and ONNX Proto
+libraries that use the full Protobuf runtime. The host FlatBuffers compiler
+generates the runtime, training checkpoint and LoRA adapter headers.
 
-[sources.tsv](sources.tsv) pins the runtime archive.
-[dependencies.tsv](dependencies.tsv) adds SHA256 checks to the selected
-upstream `cmake/deps.txt` archives. Upstream CMake verifies their SHA1 pins
-again when populating its local dependency mirror. Abseil and protobuf use
-the common Ports providers; protobuf's native generator is a build tool.
-
-| Internal source | Upstream pin | Principal license |
-|---|---|---|
-| date | 3.0.1 | MIT |
-| FlatBuffers | 23.5.26 | Apache-2.0 |
-| nlohmann JSON | 3.11.3 | MIT |
-| Microsoft GSL | 4.2.1 | MIT |
-| Boost mp11 | 1.82.0 | BSL-1.0 |
-| ONNX | 1.23.2 | Apache-2.0 |
-| RE2 | 2024-07-02 | BSD-3-Clause |
-| SafeInt | 3.0.28 | MIT |
-
-These are private source inputs for this runtime, not separate installed
-application ABIs. This port does not claim that every internal upstream pin
-is independently the latest release. Upstream dependency compatibility
-patches remain in their original source paths. The installation copies
-`LICENSE*`, `COPYING*` and `NOTICE*` files from the actual populated sources.
-The standalone mp11 archive omits `LICENSE_1_0.txt`. Its original header
-copyright notice and the unchanged Boost Software License 1.0 text are
-installed explicitly. The same license is retained in `ThirdPartyNotices.txt`.
-Eigen uses the separate common **5.0.1** provider, with its own MPL-2.0 notices.
-Common Abseil and protobuf carry their licenses in their own packages.
-Eigen template code is compiled into the runtime. Its current `COPYING*`
-files and exact source pin are also installed under `licenses/onnxruntime/eigen5`.
-These identify the current provider without changing the upstream notices.
+The [Dawn package](../../pkgsrc/graphics/dawn) owns the Vulkan backend and
+its platform changes. The WebGPU plugin uses its C++ headers and shared
+libraries. Ports also provides Eigen, Abseil, RE2, date, Boost.Mp11, SafeInt,
+Microsoft GSL and JSON for Modern C++. The installed notices cover header
+code and retain the original licenses and upstream attributions.
 
 ## Existing model compatibility fixture
 
@@ -85,11 +62,10 @@ NetBSD CPU helper is MIT.
   The public logging API and other platforms keep their existing behavior.
 - `patch-netbsd-cpu-id` reads NetBSD's `_lwp_ctl()` communication area.
   Failure reports the existing unknown/error value, `-1`.
-- `patch-installed-eigen` makes the upstream preinstalled-Eigen option
-  select `find_package(Eigen3)`. It avoids another downloaded Eigen version.
-- `patch-common-providers` selects the common Ports Abseil and protobuf CMake
-  packages while retaining upstream's Abseil target list. Source fallback is
-  disabled, and the matching native protobuf generator is selected explicitly.
+- `patch-common-providers` requires installed CMake targets and the common
+  SafeInt header. Missing dependencies stop configuration.
+- `patch-protobuf-36` adapts the runtime to the current Protobuf API.
+- `patch-netbsd-device-discovery-cmake` selects the NetBSD device helper.
 - `patch-cpu-fused-helper` retains the existing CPU FP16 Conv activation
   helper when contrib operators are disabled. It does not register contrib
   operators. Strict final linking remains enabled.
@@ -108,15 +84,5 @@ NetBSD CPU helper is MIT.
   translation unit reports `maybe-uninitialized` before the patch and
   compiles after it.
   This corrects a construction-phase defect.
-  The selected profile disables contrib kernels; this compilation control
-  does not claim runtime MatMulNBits numerical validation.
 
-The earlier source profile's GCC12 single-pointer assignment and BFloat16
-`isnan` adaptations are not applied to the GCC16/1.31.1 profile. The previous
-1.31.0 check compiled the unchanged original BFloat16 source with GCC16 target headers. Older patches and numerical
-measurements under `ai-engines` are historical artifacts. Current builders
-consume the canonical package patches and feature file.
-
-Original release code, local portability changes, installed API contracts,
-native analysis and target VM execution have separate validation boundaries.
-See [VALIDATION.md](VALIDATION.md) for the accepted evidence.
+See [validation](VALIDATION.md) for the scope of the installed API checks.

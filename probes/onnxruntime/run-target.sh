@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# Origin: EmberBSD (AI-assisted). Installed GCC16 CPU inference acceptance.
+# Origin: EmberBSD (AI-assisted). Installed libc++ CPU inference acceptance.
 set -eu
 [ "$#" = 3 ] || { echo 'Usage: run-target.sh PACKAGES TESTS NEW_RESULTS' >&2; exit 2; }
 packages=$1 tests=$2 out=$3
@@ -19,7 +19,10 @@ LC_ALL=C; export LC_ALL
 unset LD_LIBRARY_PATH LD_PRELOAD
 if pkg_info -e onnxruntime >/dev/null 2>&1; then echo 'Preserve the installed runtime.' >&2; exit 2; fi
 mkdir -p "$out/first" "$out/reinstalled" "$out/controls" "$out/upstream"
-pkg_add "$packages/onnxruntime-1.32.0.tgz" > "$out/install.log" 2>&1
+set -- "$packages"/onnxruntime-[0-9]*.tgz
+[ "$#" = 1 ] && [ -f "$1" ] || { echo 'Select exactly one runtime archive.' >&2; exit 2; }
+archive=$1
+pkg_add "$archive" > "$out/install.log" 2>&1
 pkg_admin check onnxruntime > "$out/integrity.log" 2>&1
 pkg_info -B onnxruntime > "$out/build-info.txt"
 for program in onnx-cpu-c onnx-cpu-cxx onnx-pkgconfig-c onnx-contract onnx-thread-lifecycle onnx-affinity-contract silero-contract; do
@@ -27,8 +30,8 @@ for program in onnx-cpu-c onnx-cpu-cxx onnx-pkgconfig-c onnx-contract onnx-threa
     case "$program" in onnx-cpu-c|onnx-cpu-cxx) executable=$app_prefix/bin/$program;; esac
     ldd "$executable" > "$out/$program-linkage.txt"
     grep -E '/usr/pkg/(bin/\.\./)?lib/libonnxruntime\.so\.1([[:space:]]|$)' "$out/$program-linkage.txt" >/dev/null
-    grep -F '/usr/pkg/gcc16/lib/libstdc++.so.7' "$out/$program-linkage.txt" >/dev/null
-    if grep -E 'not found|/workspace/|libgomp|libpython|libc\+\+' "$out/$program-linkage.txt"; then exit 1; fi
+    grep -F 'libc++.so.1' "$out/$program-linkage.txt" >/dev/null
+    if grep -E 'not found|/workspace/|libgomp|libpython|libstdc\+\+' "$out/$program-linkage.txt"; then exit 1; fi
 done
 ldd "$tests/check-onnx-csv" > "$out/checker-linkage.txt"
 if grep -E 'libonnxruntime|not found' "$out/checker-linkage.txt"; then exit 1; fi
@@ -129,7 +132,7 @@ if pkg_info -e onnxruntime >/dev/null 2>&1; then exit 1; fi
 for path in lib/libonnxruntime.so lib/libonnxruntime.so.1 include/onnxruntime/onnxruntime_c_api.h; do
     [ ! -e "/usr/pkg/$path" ] && [ ! -L "/usr/pkg/$path" ]
 done
-pkg_add "$packages/onnxruntime-1.32.0.tgz" > "$out/reinstall.log" 2>&1
+pkg_add "$archive" > "$out/reinstall.log" 2>&1
 inference reinstalled
 for language in c cxx; do
     for batch in 1 3 32; do cmp "$out/first/$language-$batch.csv" "$out/reinstalled/$language-$batch.csv"; done

@@ -1,58 +1,22 @@
-# ONNX Runtime installed CPU inference API
+# ONNX Runtime for EmberBSD
 
-The [canonical ONNX Runtime 1.32.0 package](../../pkgsrc/local-ai/onnxruntime)
-provides a shared C API and the upstream C++ wrappers. The CPU execution
-provider uses standard ONNX operators and baseline AArch64 NEON.
-See [provenance](PROVENANCE.md), [validation](VALIDATION.md),
-[source pins](sources.tsv) and [internal dependency pins](dependencies.tsv).
-
-The CPU profile uses C++20 and the common Eigen, protobuf and Abseil providers.
-The CPU profile disables training, Python bindings, contrib operators,
-traditional ML operators, telemetry, cpuinfo, XNNPACK, KleidiAI, SVE and
-GPU/NPU providers. The package also offers the separate `webgpu` option.
-It is not a reduced-operator or minimal ONNX build. Upstream Python code
-generators are a build dependency. No EmberBSD helper uses Python.
-
-## Cross build
-
-The source helper below uses a Linux x86-64 build host.
-Use the coherent EmberBSD AArch64 sysroot and GCC16 runtime. The compiler,
-libc, headers and runtime must come from the same accepted fork build.
-Install the common Eigen, protobuf runtime/devel and Abseil providers into the sysroot.
-Select the matching native Ports protobuf 36.2 generator via `PROTOC_FOR_BUILD`.
-The build verifies every archive and applies the canonical patches without
-fuzz. It records the actual CMake cache and compilation database.
+Install the [runtime package](../../pkgsrc/local-ai/onnxruntime) in the selected
+SDK target. The package includes a CPU provider and enables WebGPU by default.
+The WebGPU plugin uses [Dawn](../../pkgsrc/graphics/dawn) with Vulkan.
+The CPU-only option removes that dependency.
 
 ```sh
-sh probes/onnxruntime/fetch.sh /absolute/archive-cache
-JOBS=2 sh probes/onnxruntime/build-runtime.sh cross /absolute/gcc-prefix \
-  /absolute/emberbsd-sysroot /absolute/archive-cache /absolute/new-cross-work
+ember-sdk --config "$SDK_CONFIG" install --target aarch64 --package local-ai/onnxruntime
 ```
 
-The staged installation is `NEW_CROSS_WORK/stage/usr/pkg`. It contains the
-runtime's shared libraries, public headers, CMake exports, pkg-config file
-and original notices. Internal dependency sources are linked privately.
-FlatBuffers is not installed as a competing public provider. Eigen, Abseil and
-protobuf remain separately owned common packages.
+Use the same Ports recipe for source builds on native and cross hosts.
+The [build guide](../../README.md) describes the shared pkgsrc export.
+The native compiler for ONNX schemas belongs to [ONNX](../../pkgsrc/local-ai/onnx).
+The runtime regenerates its FlatBuffers headers with the SDK host tool.
+The build requires Python. The installed C and C++ APIs run without it.
+See [source and patch provenance](PROVENANCE.md).
 
-Protobuf's 36.2 compiler runs on the build host from the selected Ports prefix.
-The pkgsrc recipe uses `devel/protobuf/host-protoc.mk` for that selection and
-version check. Do not run a target AArch64 generator on the build host.
-
-## Native package and installed consumers
-
-Export the pinned pkgsrc base with the EmberBSD recipes:
-
-```sh
-# Provide a verified source-data export at /absolute/new-pkgsrc. See the root README.
-```
-
-The [toolchain profile](../../profiles/development-toolchain/README.md)
-supplies the current GCC 16.2.0 recipe and its prerequisites. The exporter
-automatically includes `local-ai/onnxruntime`; no separate package manager
-or private source repository is needed. Its recipe declares GCC16, CMake,
-upstream Python generators, GNU patch and common Eigen, Abseil and protobuf providers.
-The runtime does not require Python at execution time.
+## Installed clients
 
 Installed consumers use `find_package(onnxruntime 1.32.0 EXACT CONFIG REQUIRED)`
 or `pkg-config libonnxruntime`. The installed file is `libonnxruntime.pc`;
@@ -63,9 +27,9 @@ headers and shared library. The build tree is not a supported application SDK.
 The standalone [C/C++ CPU example](https://github.com/oxtech-ember/EmberBSD-Examples/tree/main/ai/onnx-cpu)
 uses these interfaces with a small independently generated ONNX graph.
 
-The [AI/audio source profile](../ai-engines/README.md) uses this same version,
-feature file and patches for its ORT and Silero consumers. Its older native
-1.30.0 record remains historical evidence and is not a 1.32.0 acceptance claim.
+The [AI/audio consumers](../ai-engines/README.md) use the installed package.
+See [validation](VALIDATION.md) for the model producer, C and C++ clients,
+and WebGPU loader test.
 
 The installed contracts build independently from the runtime build tree:
 
@@ -106,9 +70,9 @@ construction and compilation; it does not execute MatMulNBits inference.
 ## Target acceptance driver
 
 `run-target.sh PACKAGES TESTS NEW_RESULTS` runs on AArch64 EmberBSD with
-pkgtools and the coherent GCC16 runtime already present. It requires a fresh
+pkgtools and the matching libc++ runtime already present. It requires a fresh
 results directory and no installed ONNX Runtime package. It installs the
-actual `onnxruntime-1.32.0.tgz`, checks inference and errors, removes the
+selected runtime archive, checks inference and errors, removes the
 package, reinstalls it and compares the results. Preserve its output.
 
 Install the example's C and C++ programs under `/usr/pkg/bin` first. Their
@@ -130,7 +94,7 @@ Prepare `TESTS` from the public sources and the same compiler/sysroot:
 | `float16-baseline`, `netbsd-cpu-source-contract` | The existing AI-engine source controls, with pristine BFloat16 and patched NetBSD CPU headers |
 | `silero/silero_vad.onnx`, `silero/test.wav` | The verified optional MIT fixture described above |
 
-Give test-only target programs an explicit `/usr/pkg/lib` and GCC16 runtime
+Give test-only target programs an explicit `/usr/pkg/lib` and libc++ runtime
 search path when copying them out of their build directories. Keep the
 independent CSV checker free of an ONNX Runtime dependency. The driver checks
 the real loaded libraries before inference and rejects build-host paths.
