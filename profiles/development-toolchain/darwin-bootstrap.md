@@ -83,6 +83,9 @@ prefix, the concrete sequence is:
 PKGSRC_MAKE=/absolute/host-prefix/bin/bmake
 PKGSRC_MKCONF=/absolute/bootstrap-work/mk.conf
 PKGSRC_ADD=/absolute/selected-pkg-add
+GETTEXT_PKGNAME=$("$PKGSRC_MAKE" -m /absolute/host-prefix/share/mk \
+  MAKECONF="$PKGSRC_MKCONF" EMBERBSD_DARWIN_BOOTSTRAP=yes \
+  -C /absolute/pkgsrc/devel/gettext-tools show-var VARNAME=PKGNAME)
 "$PKGSRC_MAKE" -m /absolute/host-prefix/share/mk \
   MAKECONF="$PKGSRC_MKCONF" EMBERBSD_DARWIN_BOOTSTRAP=yes \
   -C /absolute/pkgsrc/devel/gettext-tools \
@@ -90,7 +93,7 @@ PKGSRC_ADD=/absolute/selected-pkg-add
   PACKAGES=/absolute/common-objects/gettext-plain-packages \
   PKG_OPTIONS.gettext-tools=-style package
 "$PKGSRC_ADD" -K /absolute/host-prefix/pkgdb -u \
-  /absolute/common-objects/gettext-plain-packages/All/gettext-tools-1.0nb9.tgz
+  "/absolute/common-objects/gettext-plain-packages/All/$GETTEXT_PKGNAME.tgz"
 "$PKGSRC_MAKE" -m /absolute/host-prefix/share/mk \
   MAKECONF="$PKGSRC_MKCONF" EMBERBSD_DARWIN_BOOTSTRAP=yes \
   -C /absolute/pkgsrc/devel/glib2 \
@@ -110,7 +113,7 @@ PKGSRC_ADD=/absolute/selected-pkg-add
   TOOLS_PLATFORM.xgettext=/absolute/host-prefix/bin/xgettext \
   PKG_OPTIONS.gettext-tools=style package
 "$PKGSRC_ADD" -K /absolute/host-prefix/pkgdb -U \
-  /absolute/common-objects/gettext-full-packages/All/gettext-tools-1.0nb9.tgz
+  "/absolute/common-objects/gettext-full-packages/All/$GETTEXT_PKGNAME.tgz"
 ```
 
 The selected `PKGSRC_ADD` is the explicit `pkg_add` tool supplied to the SDK
@@ -170,8 +173,9 @@ directory. GNU `libtool-reloc` runs `install_name_tool` by name after a
 relocatable shared library link. The utility PATH does not include
 `/usr/bin`, so the tools directory must provide that name. An unset
 `EMBERBSD_DARWIN_INSTALL_NAME_TOOL` selects `/usr/bin/install_name_tool`.
-The gettext-tools recipe stays `gettext-tools-1.0nb9` and keeps
-`--enable-relocatable`; this profile change does not publish a new package.
+The gettext-tools recipe keeps `--enable-relocatable`; query its exact package
+identity with the selected `bmake` when locating the built archive. This profile
+change does not publish a new package.
 The profile selects the ordinary unprivileged pkgsrc install policy.
 It does not modify system users or `/etc/shells`. Native package checks,
 checksums, and required-library checks remain enabled.

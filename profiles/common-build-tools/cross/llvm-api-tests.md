@@ -4,7 +4,9 @@ These consumers test the installed common LLVM package on EmberBSD/AArch64
 or amd64. The builder selects the exact CPU from the checked metadata,
 records it in the hashed bundle and uses the selected GCC16 startup objects.
 The runner rejects a different target CPU.
-Current probes select 23.1.4; the earlier runtime receipts remain historical.
+The current builder requires LLVM 23.1.8. Target package checks resolve the
+exact `lang/llvm` identity from the retained graph; earlier runtime receipts
+remain historical.
 They do not install another runtime or build LLVM. Cross compilation requires
 the accepted GCC16 cross tools, the target sysroot with LLVM's dependencies,
 and the [host metadata tool](../../common-graphics/cross/llvm-config.md)
@@ -24,13 +26,22 @@ records commands and input hashes, and rejects build paths in the consumers'
 dynamic metadata. The archive contains the two executables, sources and runner.
 It records the expected hash of the installed `/usr/pkg/lib` LLVM DSO.
 Copy the archive to the target and verify its printed SHA256 before extraction.
-The target must have this same package and its dependencies installed normally.
+Create and transfer the exact LLVM package selection with the bundle:
+
+```sh
+python3 scripts/graph-packages.py /absolute/target-state lang/llvm \
+    > /absolute/llvm-selection
+```
+
+The target must have this selected package and its dependencies installed
+normally. The runner checks the exact package identity before checking the
+installed shared library.
 
 ```sh
 mkdir llvm-api-tests
 tar -xzf llvm-api-tests.tar.gz -C llvm-api-tests
 sh llvm-api-tests/run-llvm-api-tests.sh "$PWD/llvm-api-tests" \
-    "$PWD/llvm-api-logs"
+    "$PWD/llvm-api-logs" "$PWD/llvm-selection"
 ```
 
 The runner verifies all bundle files and the installed shared LLVM before

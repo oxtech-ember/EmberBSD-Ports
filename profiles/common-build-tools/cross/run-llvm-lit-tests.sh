@@ -2,18 +2,20 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted), installed upstream lit package acceptance.
 set -eu
-[ "$#" = 2 ] || { echo "Usage: $0 UPSTREAM_LIT_TESTS NEW_OUTPUT" >&2; exit 2; }
+[ "$#" = 3 ] || { echo "Usage: $0 UPSTREAM_LIT_TESTS NEW_OUTPUT SELECTION" >&2; exit 2; }
 [ "$(uname -s)" = NetBSD ] || exit 2
-tests=$1 work=$2
+tests=$1 work=$2 selection=$3
 for path do
     case "$path" in /*) ;; *) exit 2;; esac
     case "$path" in *[!a-zA-Z0-9_./-]*) exit 2;; esac
 done
 export PATH=/usr/pkg/gcc16/bin:/usr/pkg/bin:/usr/pkg/sbin:/bin:/usr/bin:/sbin:/usr/sbin
 unset PYTHONHOME PYTHONPATH LD_LIBRARY_PATH LD_PRELOAD
+recipe=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+pkgname=$(sh "$recipe/graph-package-name.sh" "$selection" devel/py-llvm-lit)
 mkdir "$work"
-pkg_info -e py315-llvm-lit-23.1.8
-pkg_admin check py315-llvm-lit > "$work/package-integrity.txt"
+pkg_info -e "$pkgname"
+pkg_admin check "$pkgname" > "$work/package-integrity.txt"
 metadata=/usr/pkg/lib/python3.15/site-packages/lit-23.1.8.dev0.dist-info
 grep -Fx 'Version: 23.1.8.dev0' "$metadata/METADATA"
 grep -Fx 'Root-Is-Purelib: true' "$metadata/WHEEL"

@@ -50,7 +50,7 @@ def build(args):
     soname = dynamic['soname']
     if not soname or not re.fullmatch(r'libLLVM(?:-23)?\.so(?:\.23(?:\.1(?:\.2)?)?)?', soname):
         raise ValueError('Unexpected shared LLVM SONAME')
-    sources = ['llvm-c-api-test.c', 'llvm-orc-test.cpp', 'run-llvm-api-tests.sh']
+    sources = ['llvm-c-api-test.c', 'llvm-orc-test.cpp', 'run-llvm-api-tests.sh', 'graph-package-name.sh']
     inputs = [str(owner / name) for name in sources] + [__file__, cc, cxx, readelf, config, library, receipt_path]
     initial = {p: sha256_file(os.path.realpath(p)) for p in inputs}
     Path(work, 'bundle/bin').mkdir(parents=True)
@@ -58,8 +58,9 @@ def build(args):
     Path(work, 'bundle/target-arch.txt').write_text(arch + '\n')
     for name in sources[:2]:
         shutil.copyfile(owner / name, Path(work, 'bundle/source', name))
-    shutil.copyfile(owner / sources[2], Path(work, 'bundle', sources[2]))
-    Path(work, 'bundle', sources[2]).chmod(0o755)
+    for name in sources[2:]:
+        shutil.copyfile(owner / name, Path(work, 'bundle', name))
+        Path(work, 'bundle', name).chmod(0o755)
     link = shlex.split(query([config, '--ldflags'])) + shlex.split(query([config, '--link-shared', '--libs', '--system-libs', 'core', 'bitreader', 'bitwriter', 'orcjit', 'native']))
     link += ['-Wl,-rpath-link,' + p for p in (prefix + '/lib', sysroot + '/usr/pkg/lib', sysroot + '/usr/pkg/gcc16/lib')] + ['-Wl,-rpath,/usr/pkg/lib', '-Wl,-rpath,/usr/pkg/gcc16/lib']
     for name in ('llvm-c-api-test', 'llvm-orc-test'):

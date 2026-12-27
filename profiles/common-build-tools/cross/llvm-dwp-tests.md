@@ -1,6 +1,6 @@
 # LLVM DWP package-index acceptance
 
-The common `llvm-23.1.2nb1` package owns the DWP repair. Its shared LLVM
+The common LLVM package owns the DWP repair. Its shared LLVM
 library, static `LLVMDWP` archive and ordinary `llvm-dwp` tool use the same
 source. There is no separate GDB packager dependency. These local fixes and
 fixtures are AI-assisted EmberBSD work, not submitted or accepted upstream.
@@ -38,9 +38,17 @@ absolute build directory must not exist on the target.
 
 Run with the ordinary installed packages on NetBSD 11/AArch64:
 
+Create an exact package selection from the retained target graph and transfer
+it with the fixtures:
+
+```sh
+python3 scripts/graph-packages.py /absolute/target-state lang/llvm \
+    > /absolute/llvm-selection
+```
+
 ```sh
 sh run-llvm-dwp-tests.sh /usr/pkg/bin/llvm-dwp /usr/pkg/bin/gdb \
-    /absolute/fixtures /absolute/new-results
+    /absolute/fixtures /absolute/new-results /absolute/llvm-selection
 ```
 
 The runner also forces DWARF5 string-offset promotion during repackaging.

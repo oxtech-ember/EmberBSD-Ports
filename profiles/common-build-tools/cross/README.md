@@ -60,6 +60,10 @@ prerequisites needed by other nodes and preserves existing leaf installations.
 
 Use the same state to select exact names, including package revisions.
 The command prints one `PKGPATH PKGNAME` row per request, in request order.
+Target acceptance runners use `graph-package-name.sh` to resolve and check the
+exact installed name from a transferred selection file. For native packages
+outside that graph, obtain `PKGNAME` with the selected host `bmake` and add its
+`PKGPATH PKGNAME` row to the same file.
 Add `@native` to a host node. Missing or duplicate rows stop the command.
 
 ```sh

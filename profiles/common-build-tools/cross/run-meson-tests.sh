@@ -2,21 +2,27 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted), installed Meson/Ninja C/C++ consumer acceptance.
 set -eu
-[ "$#" = 1 ] || { echo "Usage: $0 NEW_OUTPUT" >&2; exit 2; }
+[ "$#" = 2 ] || { echo "Usage: $0 NEW_OUTPUT SELECTION" >&2; exit 2; }
 [ "$(uname -s)" = NetBSD ] || exit 2
-case "$1" in /*) ;; *) exit 2;; esac
-case "$1" in *[!a-zA-Z0-9_./-]*) exit 2;; esac
-[ ! -e "$1" ] && [ ! -L "$1" ] || exit 2
+for path do
+    case "$path" in /*) ;; *) exit 2;; esac
+    case "$path" in *[!a-zA-Z0-9_./-]*) exit 2;; esac
+done
+work=$1 selection=$2
+[ ! -e "$work" ] && [ ! -L "$work" ] || exit 2
 export PATH=/usr/pkg/gcc16/bin:/usr/pkg/bin:/usr/pkg/sbin:/bin:/usr/bin:/sbin:/usr/sbin
 unset LD_LIBRARY_PATH LD_PRELOAD LIBRARY_PATH CPATH CPLUS_INCLUDE_PATH
 unset PYTHONHOME PYTHONPATH CC CXX CFLAGS CXXFLAGS LDFLAGS
-work=$1
+recipe=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+meson_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" devel/meson)
+ninja_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" devel/ninja-build)
+binutils_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" devel/binutils)
 mkdir -p "$work/source"
 cd "$work"
-pkg_info -e meson-1.13.0
-pkg_info -e ninja-build-1.13.2
-pkg_info -e binutils-2.47nb2
-pkg_admin check meson ninja-build binutils > package-integrity.txt
+pkg_info -e "$meson_pkg"
+pkg_info -e "$ninja_pkg"
+pkg_info -e "$binutils_pkg"
+pkg_admin check "$meson_pkg" "$ninja_pkg" "$binutils_pkg" > package-integrity.txt
 uname -a > platform.txt
 meson --version > meson-version.txt
 ninja --version > ninja-version.txt

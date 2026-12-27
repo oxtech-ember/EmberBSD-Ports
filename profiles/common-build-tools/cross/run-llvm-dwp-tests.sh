@@ -2,9 +2,15 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD (AI-assisted), bounded package-index and live debugger checks.
 set -eu
-[ "$#" = 4 ] || { echo "Usage: $0 LLVM_DWP GDB FIXTURES NEW_RESULTS" >&2; exit 2; }
-dwp=$1 gdb=$2 fixtures=$3 results=$4
+[ "$#" = 5 ] || { echo "Usage: $0 LLVM_DWP GDB FIXTURES NEW_RESULTS SELECTION" >&2; exit 2; }
+dwp=$1 gdb=$2 fixtures=$3 results=$4 selection=$5
 readelf=${READELF:-/usr/pkg/bin/greadelf}
+case "$selection" in /*) ;; *) echo 'SELECTION must be an absolute path' >&2; exit 2;; esac
+test -f "$selection" || { echo 'SELECTION must be a file' >&2; exit 2; }
+recipe=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+llvm_pkg=$(sh "$recipe/graph-package-name.sh" "$selection" lang/llvm)
+pkg_info -e "$llvm_pkg"
+pkg_admin check "$llvm_pkg"
 fixtures=$(CDPATH= cd -- "$fixtures" && pwd)
 mkdir "$results"
 results=$(CDPATH= cd -- "$results" && pwd)

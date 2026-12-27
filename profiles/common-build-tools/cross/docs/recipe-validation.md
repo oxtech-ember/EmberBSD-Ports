@@ -132,8 +132,26 @@ Target acceptance scripts in this directory require a new output directory:
 - `run-python-tests.sh`: installed C/C++ consumers, extension loading,
   build-details agreement and focused upstream Python suites.
 - `run-meson-tests.sh`: installed Meson/Ninja with Python314, explicit GCC16
-  and Binutils 2.47; C/C++ shared/static libraries, Python embedding,
+  and Binutils; C/C++ shared/static libraries, Python embedding,
   incremental builds, error propagation, browse interpreter and installed RPATH.
+  Pass exact `devel/meson`, `devel/ninja-build` and `devel/binutils` names.
+  These target-native packages are absent from the retained ROS target graph,
+  so query their names with the selected host `bmake` under NetBSD target
+  settings. The runner checks all three exact installed package names.
+
+Prepare that file from the retained state and selected tools:
+
+```sh
+: > /absolute/tool-selection
+for PKGPATH in devel/meson devel/ninja-build devel/binutils; do
+  PKGNAME=$("$BMAKE" -m "$HOST_PREFIX/share/mk" \
+    MAKECONF="$MAKECONF" OPSYS=NetBSD USE_CROSS_COMPILE=no MACHINE_ARCH=aarch64 \
+    -C "$PKGSRC/$PKGPATH" show-var VARNAME=PKGNAME)
+  printf '%s %s\n' "$PKGPATH" "$PKGNAME" >> /absolute/tool-selection
+done
+sh profiles/common-build-tools/cross/run-meson-tests.sh \
+  /absolute/new-results /absolute/tool-selection
+```
 
 The Meson check retains `werror=true`. Base ld 2.42 emits compatibility
 warnings for unused libc/libm symbols and fails the shared-library link;

@@ -43,7 +43,16 @@ packages with host Python 3.15. The original Clang package must fail the same
 check. Run upstream `clang/tools/scan-build-py` unit tests with Python 3.15,
 then run the existing [lit source check](../tests/llvm-lit.sh). The separate
 [installed lit check](run-llvm-lit-tests.sh) verifies target launchers, wheel
-metadata and real passing, expected-failure and failing shell tests.
+metadata and real passing, expected-failure and failing shell tests. Select the
+target `devel/py-llvm-lit` package from the retained graph, transfer its
+selection file, and pass it as the third runner argument:
+
+```sh
+python3 scripts/graph-packages.py /absolute/target-state devel/py-llvm-lit \
+    > /absolute/lit-selection
+sh run-llvm-lit-tests.sh /absolute/upstream-lit-tests /absolute/new-results \
+    /absolute/lit-selection
+```
 
 ## Replace one provider
 
