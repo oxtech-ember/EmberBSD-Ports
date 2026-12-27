@@ -16,10 +16,5 @@ ROS_MODULES+=	realtime_tools
 .include "../../textproc/fmtlib/buildlink3.mk"
 .include "../../devel/boost-headers/buildlink3.mk"
 
-# The upstream install rules copy entire header directories.
-post-patch:
-	${RM} -f ${WRKSRC}/realtime_tools/include/realtime_tools/realtime_server_goal_handle.hpp.orig
-	${RM} -f ${WRKSRC}/realtime_tools/include/realtime_tools/realtime_thread_safe_box.hpp.orig
-
 .include "../ros2.mk"
 .include "../../mk/bsd.pkg.mk"

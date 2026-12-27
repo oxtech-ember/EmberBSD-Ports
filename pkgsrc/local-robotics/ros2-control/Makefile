@@ -27,10 +27,5 @@ ROS_MODULES+=	controller_manager
 .include "../../textproc/tinyxml2/buildlink3.mk"
 .include "../../textproc/fmtlib/buildlink3.mk"
 
-# The upstream install rules copy entire header directories.
-post-patch:
-	${RM} -f ${WRKSRC}/controller_manager/include/controller_manager/controller_manager.hpp.orig
-	${RM} -f ${WRKSRC}/hardware_interface/include/hardware_interface/types/statistics_types.hpp.orig
-
 .include "../ros2.mk"
 .include "../../mk/bsd.pkg.mk"

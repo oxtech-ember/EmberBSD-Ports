@@ -66,8 +66,9 @@ do-build:
 	    ${SETENV} ${INSTALL_ENV} ${ROS_ENV} DESTDIR=${ROS_STAGE} cmake --install .
 .endfor
 
+# Upstream install rules can copy source directories with patch backups.
 do-install:
-	cd ${ROS_PREFIX} && ${PAX} -rw -pp -s '|.*/__pycache__.*||' . ${DESTDIR}${PREFIX}
+	cd ${ROS_PREFIX} && ${PAX} -rw -pp -s '|.*/__pycache__.*||' -s '|.*[.]orig$$||' . ${DESTDIR}${PREFIX}
 	${INSTALL_DATA} ${WRKSRC}/${ROS_LICENSE} ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/LICENSE
 
 .include "../../lang/python/tool.mk"

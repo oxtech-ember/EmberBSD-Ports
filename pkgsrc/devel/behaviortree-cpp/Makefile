@@ -27,10 +27,6 @@ CMAKE_CONFIGURE_ARGS+=	-DUSE_VENDORED_MAGIC_ENUM=OFF
 CMAKE_CONFIGURE_ARGS+=	-DUSE_VENDORED_MINICORO=ON
 CMAKE_CONFIGURE_ARGS+=	-DUSE_VENDORED_MINITRACE=ON
 
-# The upstream install rule copies all public headers.
-post-patch:
-	${RM} -f ${WRKSRC}/include/behaviortree_cpp/utils/polymorphic_cast_registry.hpp.orig
-
 .include "../../devel/flatbuffers/buildlink3.mk"
 .include "../../devel/magic_enum/buildlink3.mk"
 .include "../../local-robotics/ament-index-cpp/buildlink3.mk"

@@ -39,10 +39,5 @@ ROS_MODULES+=	nav2_bt_navigator
 .include "../../math/eigen3/buildlink3.mk"
 CMAKE_CONFIGURE_ARGS+=	-DNAV2_GROOT_MONITOR=OFF
 
-# The upstream install rules copy entire header directories.
-post-patch:
-	${RM} -f ${WRKSRC}/nav2_costmap_2d/include/nav2_costmap_2d/footprint_subscriber.hpp.orig
-	${RM} -f ${WRKSRC}/nav2_costmap_2d/include/nav2_costmap_2d/layered_costmap.hpp.orig
-
 .include "../ros2.mk"
 .include "../../mk/bsd.pkg.mk"
