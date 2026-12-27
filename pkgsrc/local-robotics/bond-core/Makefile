@@ -14,7 +14,7 @@ ROS_MODULES+=	bond
 ROS_MODULES+=	smclib
 ROS_MODULES+=	bondcpp
 ROS_LICENSE=	bond/LICENSE
-TOOL_DEPENDS+=	pkg-config-[0-9]*:../../devel/pkg-config
+USE_TOOLS+=	pkg-config
 
 post-install:
 	${INSTALL_DATA} ${WRKSRC}/smclib/LICENSE ${DESTDIR}${PREFIX}/share/licenses/${PKGBASE}/MPL-1.1

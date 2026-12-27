@@ -8,7 +8,7 @@ HOMEPAGE=	https://github.com/ros/console_bridge
 COMMENT=	ROS-independent logging library
 LICENSE=	modified-bsd
 
-USE_LANGUAGES=		c++
+USE_LANGUAGES=		c c++
 USE_CXX_FEATURES=	c++11
 USE_TOOLS+=		printf
 CMAKE_REQD+=		3.5

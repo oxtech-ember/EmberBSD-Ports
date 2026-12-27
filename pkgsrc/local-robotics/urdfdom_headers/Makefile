@@ -8,7 +8,7 @@ HOMEPAGE=	https://github.com/ros/urdfdom_headers
 COMMENT=	C++ headers for the Unified Robot Description Format
 LICENSE=	modified-bsd
 
-USE_LANGUAGES=		c++
+USE_LANGUAGES=		c c++
 USE_TOOLS+=		printf
 CMAKE_REQD+=		3.20
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
