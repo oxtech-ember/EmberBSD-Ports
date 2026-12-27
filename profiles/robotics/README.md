@@ -1,10 +1,19 @@
-# Robotics: native Zenoh-Pico and ROS 2 integration
+# Robotics on EmberBSD
+
+## Native ROS 2
+
+Select `local-robotics/rclcpp`, `local-robotics/rclc` and `local-robotics/tf2` for the C++ and C clients and transforms.
+The recipes use the Lyrical distribution and Cyclone DDS. They install modules under one target prefix.
+The [installed consumer](tests/ros2/) checks utilities, C interfaces, transforms and a C++ topic.
+The libraries do not start a daemon.
+
+## Zenoh-Pico bridge
 
 This profile packages Zenoh-Pico from the [canonical recipe](../../pkgsrc/local-robotics/zenoh-pico).
 The recipe owns the selected release.
 The [independent Examples scenario](https://github.com/oxtech-ember/EmberBSD-Examples/tree/main/robotics/zenoh-ros2)
 connects a simulated C controller to typed ROS 2 Jazzy messages on Ubuntu 24.04.
-ROS 2 itself is not installed on EmberBSD.
+This bridge scenario uses only Zenoh-Pico on the EmberBSD controller.
 
 The package provides the shared C library, headers, CMake and pkg-config
 metadata, upstream license/notice and an installed provenance file. It does
@@ -14,7 +23,7 @@ it does not emulate `rmw_zenoh` discovery or serialization.
 
 ## Additional native libraries
 
-[OpenCV 5.0.0 source probe](../../probes/robotics-foundations/README.md)
+[OpenCV source probe](../../probes/robotics-foundations/README.md)
 passed native installed-consumer checks for CPU vision. The current OpenCV, Eigen
 and gpsd packages are owned by the `graphics/opencv`, `math/eigen3` and
 `geography/gpsd` recipes. The probe remains a separate historical source check
