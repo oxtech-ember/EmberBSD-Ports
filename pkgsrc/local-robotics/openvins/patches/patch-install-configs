@@ -1,0 +1,9 @@
+--- a/ov_msckf/cmake/ROS1.cmake
++++ b/ov_msckf/cmake/ROS1.cmake
+@@ -159,3 +159,6 @@
+         RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+ )
++
++install(DIRECTORY ${CMAKE_SOURCE_DIR}/../config/
++        DESTINATION ${CMAKE_INSTALL_DATADIR}/openvins/config)
+ 

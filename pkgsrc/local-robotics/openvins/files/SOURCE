@@ -1,0 +1,7 @@
+Project: https://github.com/rpng/open_vins
+Revision: 93adc241390d13e99232652cf05cbe18a93c7bea
+Archive: https://codeload.github.com/rpng/open_vins/tar.gz/93adc241390d13e99232652cf05cbe18a93c7bea
+SHA256: aa7be7b18824dc53af4ae79ca3c771c721b7b0951a0cd9ee874f04034358033e
+Packaging: EmberBSD Ports, AI-assisted; not an upstream submission.
+Dependencies: Eigen, OpenCV, Boost and Ceres from Ports.
+Patches: Ceres 2.2 Manifold compatibility, OpenCV 5 headers and CMake dependency targets.

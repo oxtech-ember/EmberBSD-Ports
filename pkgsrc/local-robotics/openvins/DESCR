@@ -1,0 +1,3 @@
+OpenVINS is a research-grade visual-inertial estimator. This package builds
+the ROS-free MSCKF shared library, its public headers, simulation tools, and
+calibration configurations. It uses shared Eigen, OpenCV, Boost, and Ceres.

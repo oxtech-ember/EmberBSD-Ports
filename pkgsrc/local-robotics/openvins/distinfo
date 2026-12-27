@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (openvins-2.7.tar.gz) = ff0dbee78c26091c8eeee69fe29affeaa4e4b9f7ab5a5410e518155a2e40116c
+SHA512 (openvins-2.7.tar.gz) = d06ec3dcd326cfe1f244141b63d347c4cdc9a2c4f00fd1c196bc42f80173e2b39a450a299fc0c5924f82c6a847805ce383dc12d7a6ee688480051b9a4886c018
+Size (openvins-2.7.tar.gz) = 142632081 bytes
+SHA1 (patch-install-configs) = 8ecf69a618e84576811d5b178d6db04530bed545
+SHA1 (patch-openvins-shared-dependencies) = d9a5de27279a5273f3ca467bbdfa53bac473a19e
+SHA1 (patch-ov_core__src__cam__CamBase.h) = f2111270763b6f5f95b62cffc71e5cab56a9639a
+SHA1 (patch-ov_init__ceres-manifold-upstream) = 61454e2da2e8be621d57a43bbce2476096fbbaff
