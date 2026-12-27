@@ -11,7 +11,7 @@ HOMEPAGE=	https://github.com/HowardHinnant/date
 COMMENT=	C++ date and time library by Howard Hinnant
 LICENSE=	mit
 
-USE_LANGUAGES=	c++
+USE_LANGUAGES=		c c++
 
 # date is a header-only library. Do not build the optional timezone library.
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TZ_LIB=OFF

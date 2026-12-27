@@ -1,0 +1,3 @@
+Dawn implements the WebGPU API. This package provides the shared native
+libraries, platform callbacks and dispatch API for Vulkan applications.
+It includes the Tint WGSL reader and SPIR-V writer.

@@ -1,0 +1,287 @@
+--- a/src/utils/platform.h
++++ b/src/utils/platform.h
+@@ -94,6 +94,11 @@
+ #define DAWN_PLATFORM_IS_EMSCRIPTEN 1
+ #define DAWN_PLATFORM_IS_POSIX 1
+ #include <emscripten/emscripten.h>
++
++#elif defined(__NetBSD__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
++// EmberBSD/NetBSD: POSIX + Linux-like for Vulkan loader; no LINUX_DESKTOP.
++#define DAWN_PLATFORM_IS_LINUX 1
++#define DAWN_PLATFORM_IS_POSIX 1
+ 
+ #else
+ #error "Unsupported platform."
+--- a/src/dawn/common/DRMUtils.cpp
++++ b/src/dawn/common/DRMUtils.cpp
+@@ -30,7 +30,11 @@
+ #include <dirent.h>
+ #include <fcntl.h>
+ #include <sys/stat.h>
++#if defined(__linux__)
+ #include <sys/sysmacros.h>
++#else
++#include <sys/types.h> /* major()/minor() on NetBSD */
++#endif
+ 
+ #include <algorithm>
+ #include <cctype>
+--- a/third_party/renderdoc/renderdoc/api/app/renderdoc_app.h
++++ b/third_party/renderdoc/renderdoc/api/app/renderdoc_app.h
+@@ -35,7 +35,7 @@
+ 
+ #if defined(WIN32) || defined(__WIN32__) || defined(_WIN32) || defined(_MSC_VER)
+ #define RENDERDOC_CC __cdecl
+-#elif defined(__linux__) || defined(__FreeBSD__) || defined(__sun__) || defined(__OpenBSD__)
++#elif defined(__linux__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__sun__) || defined(__OpenBSD__)
+ #define RENDERDOC_CC
+ #elif defined(__APPLE__)
+ #define RENDERDOC_CC
+--- a/src/dawn/native/CMakeLists.txt
++++ b/src/dawn/native/CMakeLists.txt
+@@ -894,7 +894,7 @@
+             "vulkan/external_memory/MemoryServiceImplementationAHardwareBuffer.cpp"
+             "vulkan/external_semaphore/SemaphoreServiceImplementationFD.cpp"
+         )
+-    elseif (UNIX AND NOT APPLE)
++    elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+         list(APPEND private_headers
+             "vulkan/external_memory/MemoryServiceImplementationDmaBuf.h"
+             "vulkan/external_memory/MemoryServiceImplementationOpaqueFD.h"
+--- a/src/dawn/native/vulkan/VulkanBackend.cpp
++++ b/src/dawn/native/vulkan/VulkanBackend.cpp
+@@ -71,7 +71,7 @@
+     sType = wgpu::SType::AdapterPropertiesVulkanUUIDs;
+ }
+ 
+-#if DAWN_PLATFORM_IS(LINUX)
++#if defined(__linux__)
+ ExternalImageDescriptorOpaqueFD::ExternalImageDescriptorOpaqueFD()
+     : ExternalImageDescriptorFD(ExternalImageType::OpaqueFD) {}
+ 
+@@ -83,7 +83,7 @@
+ 
+ ExternalImageExportInfoDmaBuf::ExternalImageExportInfoDmaBuf()
+     : ExternalImageExportInfoFD(ExternalImageType::DmaBuf) {}
+-#endif  // DAWN_PLATFORM_IS(LINUX)
++#endif  // defined(__linux__)
+ 
+ #if DAWN_PLATFORM_IS(ANDROID)
+ ExternalImageDescriptorAHardwareBuffer::ExternalImageDescriptorAHardwareBuffer()
+@@ -93,7 +93,7 @@
+     : ExternalImageExportInfoFD(ExternalImageType::AHardwareBuffer) {}
+ #endif
+ 
+-#if DAWN_PLATFORM_IS(ANDROID) || DAWN_PLATFORM_IS(LINUX)
++#if DAWN_PLATFORM_IS(ANDROID) || defined(__linux__)
+ WGPUTexture WrapVulkanImage(WGPUDevice device, const ExternalImageDescriptorVk* descriptor) {
+     Device* backendDevice = ToBackend(FromAPI(device));
+     auto deviceGuard = backendDevice->GetGuard();
+@@ -111,7 +111,7 @@
+             waitHandles = &(ahbDescriptor->waitFDs);
+             break;
+         }
+-#elif DAWN_PLATFORM_IS(LINUX)
++#elif defined(__linux__)
+         case ExternalImageType::OpaqueFD:
+         case ExternalImageType::DmaBuf: {
+             const ExternalImageDescriptorFD* fdDescriptor =
+@@ -121,7 +121,7 @@
+             waitHandles = &(fdDescriptor->waitFDs);
+             break;
+         }
+-#endif  // DAWN_PLATFORM_IS(LINUX)
++#endif  // defined(__linux__)
+ 
+         default:
+             DAWN_UNREACHABLE();
+@@ -141,11 +141,11 @@
+ 
+     return ToAPI(ReturnToAPI(std::move(texture)));
+ }
+-#else   // DAWN_PLATFORM_IS(ANDROID) || DAWN_PLATFORM_IS(LINUX)
++#else   // DAWN_PLATFORM_IS(ANDROID) || defined(__linux__)
+ WGPUTexture WrapVulkanImage(WGPUDevice device, const ExternalImageDescriptorVk* descriptor) {
+     return nullptr;
+ }
+-#endif  // DAWN_PLATFORM_IS(ANDROID) || DAWN_PLATFORM_IS(LINUX)
++#endif  // DAWN_PLATFORM_IS(ANDROID) || defined(__linux__)
+ 
+ bool ExportVulkanImage(WGPUTexture texture,
+                        VkImageLayout desiredLayout,
+@@ -156,7 +156,7 @@
+     Texture* backendTexture = ToBackend(FromAPI(texture));
+     Device* device = ToBackend(backendTexture->GetDevice());
+     auto deviceGuard = device->GetGuard();
+-#if DAWN_PLATFORM_IS(ANDROID) || DAWN_PLATFORM_IS(LINUX)
++#if DAWN_PLATFORM_IS(ANDROID) || defined(__linux__)
+     switch (info->GetType()) {
+         case ExternalImageType::AHardwareBuffer:
+         case ExternalImageType::OpaqueFD:
+@@ -171,7 +171,7 @@
+     }
+ #else
+     return false;
+-#endif  // DAWN_PLATFORM_IS(LINUX)
++#endif  // defined(__linux__)
+ }
+ 
+ bool ExportVulkanImage(WGPUTexture texture, ExternalImageExportInfoVk* info) {
+--- a/src/dawn/native/vulkan/external_semaphore/SemaphoreService.cpp
++++ b/src/dawn/native/vulkan/external_semaphore/SemaphoreService.cpp
+@@ -36,9 +36,9 @@
+ #endif  // DAWN_PLATFORM_IS(FUCHSIA)
+ 
+ // Android, ChromeOS and Linux
+-#if DAWN_PLATFORM_IS(LINUX)
++#if defined(__linux__)
+ #include "src/dawn/native/vulkan/external_semaphore/SemaphoreServiceImplementationFD.h"
+-#endif  // DAWN_PLATFORM_IS(LINUX)
++#endif  // defined(__linux__)
+ 
+ namespace dawn::native::vulkan::external_semaphore {
+ // static
+@@ -47,7 +47,7 @@
+                            const VulkanFunctions& fn) {
+ #if DAWN_PLATFORM_IS(FUCHSIA)
+     return CheckZirconHandleSupport(deviceInfo, physicalDevice, fn);
+-#elif DAWN_PLATFORM_IS(LINUX)  // Android, ChromeOS and Linux
++#elif defined(__linux__)  // Android, ChromeOS and Linux
+     return CheckFDSupport(deviceInfo, physicalDevice, fn);
+ #else
+     return false;
+@@ -58,7 +58,7 @@
+ #if DAWN_PLATFORM_IS(FUCHSIA)  // Fuchsia
+     DAWN_ASSERT(handleType == VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_ZIRCON_EVENT_BIT_FUCHSIA);
+     mServiceImpl = CreateZirconHandleService(device);
+-#elif DAWN_PLATFORM_IS(LINUX) || DAWN_PLATFORM_IS(CHROMEOS)  // Android, ChromeOS and Linux
++#elif defined(__linux__) || DAWN_PLATFORM_IS(CHROMEOS)  // Android, ChromeOS and Linux
+     mServiceImpl = CreateFDService(device, handleType);
+ #endif
+ }
+--- a/src/dawn/native/vulkan/PhysicalDeviceVk.cpp
++++ b/src/dawn/native/vulkan/PhysicalDeviceVk.cpp
+@@ -619,7 +619,15 @@
+     // Using mappable buffers on NVIDIA was found to be significantly slower in some tests. The
+     // memory heap size is also small (~250MB) on many devices which leads to OOMs when allocating
+     // large mappable buffers, see https://crbug.com/432044227 for details.
+-    if (!gpu_info::IsNvidia(GetVendorId()) && SupportsBufferMapExtendedUsages(mDeviceInfo)) {
++    // NetBSD RADV Raven2: direct host-mapped storage reads are unreliable.
++#if defined(__NetBSD__)
++    const bool netbsdRaven2MapStorageBroken =
++        IsAmdMesa() && GetVendorId() == 0x1002 && GetDeviceId() == 0x15d8;
++#else
++    constexpr bool netbsdRaven2MapStorageBroken = false;
++#endif
++    if (!netbsdRaven2MapStorageBroken &&
++        !gpu_info::IsNvidia(GetVendorId()) && SupportsBufferMapExtendedUsages(mDeviceInfo)) {
+         EnableFeature(Feature::BufferMapExtendedUsages);
+         // Now `kMapExtendedUsageMemoryPropertyFlags` contains exactly the flags that are required
+         // for `BufferMapWriteExtendedUsages`.
+@@ -1073,6 +1081,13 @@
+ void PhysicalDevice::SetupBackendDeviceToggles(dawn::platform::Platform* platform,
+                                                const FeaturesSet& requiredFeatures,
+                                                TogglesState* deviceToggles) const {
++    deviceToggles->Default(Toggle::VulkanUseHostMemoryForMappableBuffers, false);
++#if defined(__NetBSD__)
++    // Direct CPU-mapped device-local memory is unreliable on this adapter.
++    if (IsAmdMesa() && GetVendorId() == 0x1002 && GetDeviceId() == 0x15d8) {
++        deviceToggles->ForceSet(Toggle::VulkanUseHostMemoryForMappableBuffers, true);
++    }
++#endif
+     // TODO(crbug.com/dawn/857): tighten this workaround when this issue is fixed in both
+     // Vulkan SPEC and drivers.
+     deviceToggles->Default(Toggle::UseTemporaryBufferInCompressedTextureToTextureCopy, true);
+--- a/src/dawn/native/vulkan/MemoryTypeSelector.h
++++ b/src/dawn/native/vulkan/MemoryTypeSelector.h
+@@ -57,9 +57,10 @@
+ // Encapsulates logic to select best memory type based on VkMemoryRequirements plus MemoryKind.
+ class MemoryTypeSelector {
+   public:
+-    explicit MemoryTypeSelector(const VulkanDeviceInfo& info);
++    explicit MemoryTypeSelector(const VulkanDeviceInfo& info, bool avoidDeviceLocalForMappable = false);
+     MemoryTypeSelector(std::vector<VkMemoryType> memoryTypes,
+-                       std::vector<VkMemoryHeap> memoryHeaps);
++                       std::vector<VkMemoryHeap> memoryHeaps,
++                       bool avoidDeviceLocalForMappable = false);
+ 
+     uint32_t FindBestTypeIndex(VkMemoryRequirements requirements, MemoryKind kind);
+ 
+@@ -68,6 +69,7 @@
+ 
+     const std::vector<VkMemoryType> mMemoryTypes;
+     const std::vector<VkMemoryHeap> mMemoryHeaps;
++    const bool mAvoidDeviceLocalForMappable;
+ };
+ 
+ }  // namespace dawn::native::vulkan
+--- a/src/dawn/native/vulkan/MemoryTypeSelector.cpp
++++ b/src/dawn/native/vulkan/MemoryTypeSelector.cpp
+@@ -62,12 +62,15 @@
+     return HasMemoryTypeWithFlags(deviceInfo.memoryTypes, kMapExtendedUsageMemoryPropertyFlags);
+ }
+ 
+-MemoryTypeSelector::MemoryTypeSelector(const VulkanDeviceInfo& info)
+-    : MemoryTypeSelector(info.memoryTypes, info.memoryHeaps) {}
++MemoryTypeSelector::MemoryTypeSelector(const VulkanDeviceInfo& info, bool avoidDeviceLocalForMappable)
++    : MemoryTypeSelector(info.memoryTypes, info.memoryHeaps, avoidDeviceLocalForMappable) {}
+ 
+ MemoryTypeSelector::MemoryTypeSelector(std::vector<VkMemoryType> memoryTypes,
+-                                       std::vector<VkMemoryHeap> memoryHeaps)
+-    : mMemoryTypes(std::move(memoryTypes)), mMemoryHeaps(std::move(memoryHeaps)) {}
++                                       std::vector<VkMemoryHeap> memoryHeaps,
++                                       bool avoidDeviceLocalForMappable)
++    : mMemoryTypes(std::move(memoryTypes)),
++      mMemoryHeaps(std::move(memoryHeaps)),
++      mAvoidDeviceLocalForMappable(avoidDeviceLocalForMappable) {}
+ 
+ uint32_t MemoryTypeSelector::FindBestTypeIndex(VkMemoryRequirements requirements, MemoryKind kind) {
+     bool mappable = IsMemoryKindMappable(kind);
+@@ -83,6 +86,12 @@
+ 
+         // Memory type must have all the required memory properties.
+         if ((mMemoryTypes[i].propertyFlags & vkRequiredFlags) != vkRequiredFlags) {
++            continue;
++        }
++
++        // Some devices cannot reliably access directly mapped device-local memory.
++        if (mAvoidDeviceLocalForMappable && mappable &&
++            (mMemoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)) {
+             continue;
+         }
+ 
+--- a/src/dawn/native/vulkan/ResourceMemoryAllocatorVk.cpp
++++ b/src/dawn/native/vulkan/ResourceMemoryAllocatorVk.cpp
+@@ -152,7 +152,8 @@
+                                                  QueueBase* queue)
+     : mDevice(device),
+       mMaxSizeForSuballocation(GetMaxSuballocationSize(heapBlockSize)),
+-      mMemoryTypeSelector(mDevice->GetDeviceInfo()) {
++      mMemoryTypeSelector(mDevice->GetDeviceInfo(),
++                          mDevice->IsToggleEnabled(Toggle::VulkanUseHostMemoryForMappableBuffers)) {
+     const VulkanDeviceInfo& info = mDevice->GetDeviceInfo();
+ 
+     mAllocatorsPerType.reserve(info.memoryTypes.size());
+--- a/src/dawn/native/Toggles.h
++++ b/src/dawn/native/Toggles.h
+@@ -89,6 +89,7 @@
+     DisableTimestampQueryConversion,
+     TimestampQuantization,
+     ClearBufferBeforeResolveQueries,
++    VulkanUseHostMemoryForMappableBuffers,
+     VulkanUseZeroInitializeWorkgroupMemoryExtension,
+     MetalRenderR8RG8UnormSmallMipToTempTexture,
+     DisableBlobCache,
+--- a/src/dawn/native/Toggles.cpp
++++ b/src/dawn/native/Toggles.cpp
+@@ -286,6 +286,10 @@
+       "clear destination buffer to zero before resolving queries. This toggle is enabled on Intel "
+       "Gen12 GPUs due to driver issue.",
+       "https://crbug.com/dawn/1823", ToggleStage::Device}},
++    {Toggle::VulkanUseHostMemoryForMappableBuffers,
++     {"vulkan_use_host_memory_for_mappable_buffers",
++      "Avoid device-local memory types for mappable Vulkan buffers.",
++      "https://github.com/oxtech-ember/EmberBSD-Ports/tree/main/probes/dawn-vulkan", ToggleStage::Device}},
+     {Toggle::VulkanUseZeroInitializeWorkgroupMemoryExtension,
+      {"use_vulkan_zero_initialize_workgroup_memory_extension",
+       "Initialize workgroup memory with OpConstantNull on Vulkan when the Vulkan extension "

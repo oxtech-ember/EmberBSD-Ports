@@ -1,0 +1,13 @@
+# Use the common target libraries. No Dawn submodules are required.
+find_package(absl CONFIG REQUIRED)
+find_package(VulkanHeaders CONFIG REQUIRED)
+find_package(VulkanUtilityLibraries CONFIG REQUIRED)
+find_package(SPIRV-Headers CONFIG REQUIRED)
+find_package(SPIRV-Tools CONFIG REQUIRED)
+find_package(SPIRV-Tools-opt CONFIG REQUIRED)
+if(NOT TARGET SPIRV-Headers)
+  add_library(SPIRV-Headers ALIAS SPIRV-Headers::SPIRV-Headers)
+endif()
+if(NOT TARGET SPIRV-Tools)
+  add_library(SPIRV-Tools ALIAS SPIRV-Tools-shared)
+endif()
