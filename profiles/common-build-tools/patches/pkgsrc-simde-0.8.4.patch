@@ -1,0 +1,57 @@
+Origin: https://github.com/simd-everywhere/simde/releases/tag/v0.8.4
+Update the source and the headers listed by the upstream Meson install rules.
+
+--- a/devel/simde/Makefile
++++ b/devel/simde/Makefile
+@@ -1,6 +1,6 @@
+ # $NetBSD: Makefile,v 1.2 2024/05/31 17:28:58 ktnb Exp $
+ 
+-DISTNAME=		simde-0.8.2
++DISTNAME=		simde-0.8.4
+ CATEGORIES=		devel
+ MASTER_SITES=		${MASTER_SITE_GITHUB:=simd-everywhere/}
+ GITHUB_TAG=		v${PKGVERSION_NOREV}
+--- a/devel/simde/distinfo
++++ b/devel/simde/distinfo
+@@ -3,6 +3,6 @@
+ BLAKE2s (nemequ-munit-da8f73412998e4f1adf1100dc187533a51af77fd.tar.gz) = 35b0f19230c325017c920ed5235f8b578033ff56a74b2d7b9fdca3070ad6b093
+ SHA512 (nemequ-munit-da8f73412998e4f1adf1100dc187533a51af77fd.tar.gz) = cd08c1291a73487f15fdba7bf8675fea9177f0ec9766900f65efb5f00c662532a16499447e9087d304de34ff9138f47d04ebf18713f5aa8aacede22c5e23b98b
+ Size (nemequ-munit-da8f73412998e4f1adf1100dc187533a51af77fd.tar.gz) = 27727 bytes
+-BLAKE2s (simde-0.8.2.tar.gz) = 70f048cceb570b85c4f4040db566c12a0ce33b07f4420b02dd88223fcf6d32ce
+-SHA512 (simde-0.8.2.tar.gz) = 4e42d7140c0afae507773527c6c0c07e6f0cdad59a1d42ebcf4bd223fc9f71e91a2e3db7746aca3c0c5ad2a13333c2322ce1e384c7d699ddfe33bed6f107aec5
+-Size (simde-0.8.2.tar.gz) = 7468969 bytes
++BLAKE2s (simde-0.8.4.tar.gz) = 7e06e49422c913e954b0e1f5484072b12c8b3063bf9514deedc03461aa6698c6
++SHA512 (simde-0.8.4.tar.gz) = 8e2021cc33058e086523799230d0cd6d51d48d08c89c972d51d8726cda0d916c8dca2581ca6e8a9219925197c797b55a3419099f06368816178848604fb030ae
++Size (simde-0.8.4.tar.gz) = 8198221 bytes
+--- a/devel/simde/PLIST
++++ b/devel/simde/PLIST
+@@ -373,11 +373,13 @@
+ include/simde/x86/avx512/dpwssd.h
+ include/simde/x86/avx512/dpwssds.h
+ include/simde/x86/avx512/expand.h
++include/simde/x86/avx512/expandloadu.h
+ include/simde/x86/avx512/extract.h
+ include/simde/x86/avx512/fixupimm.h
+ include/simde/x86/avx512/fixupimm_round.h
+ include/simde/x86/avx512/flushsubnormal.h
+ include/simde/x86/avx512/fmadd.h
++include/simde/x86/avx512/fmaddsub.h
+ include/simde/x86/avx512/fmsub.h
+ include/simde/x86/avx512/fnmadd.h
+ include/simde/x86/avx512/fnmsub.h
+@@ -445,6 +447,7 @@
+ include/simde/x86/avx512/srlv.h
+ include/simde/x86/avx512/store.h
+ include/simde/x86/avx512/storeu.h
++include/simde/x86/avx512/stream.h
+ include/simde/x86/avx512/sub.h
+ include/simde/x86/avx512/subs.h
+ include/simde/x86/avx512/ternarylogic.h
+@@ -455,6 +458,7 @@
+ include/simde/x86/avx512/unpacklo.h
+ include/simde/x86/avx512/xor.h
+ include/simde/x86/avx512/xorsign.h
++include/simde/x86/bmi.h
+ include/simde/x86/clmul.h
+ include/simde/x86/f16c.h
+ include/simde/x86/fma.h
