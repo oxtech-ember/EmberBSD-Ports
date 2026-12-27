@@ -157,10 +157,10 @@ metadata and GCC16. It requires the explicit `PKG_OPTIONS=glesv2` package:
 ```sh
 ruby prepare-wlroots-render.rb /absolute/cross-tools /absolute/sysroot \
     /absolute/host/bin/pkg-config /absolute/accepted-mesa-nb2-bundle \
-    /absolute/new-wlroots-acceptance \
-    /absolute/wlroots-0.20.2nb4.tgz /absolute/input-headers-1.31.3.tgz \
-    /absolute/pixman-0.46.4.tgz /absolute/libxkbcommon-1.13.2nb1.tgz \
-    /absolute/xkeyboard-config-2.48nb1.tgz /absolute/wayland-1.26.0nb1.tgz
+    /absolute/new-wlroots-acceptance /absolute/graph-state \
+    /absolute/packages/wlroots.tgz /absolute/packages/input-headers.tgz \
+    /absolute/packages/pixman.tgz /absolute/packages/libxkbcommon.tgz \
+    /absolute/packages/xkeyboard-config.tgz /absolute/packages/wayland.tgz
 ruby ../tests/wlroots-bundle.rb /absolute/new-wlroots-acceptance/bundle \
     /absolute/sysroot /absolute/new-bundle-guards
 ```

@@ -171,7 +171,7 @@ end
 
 configure_installed_test_data = lambda do |base, source|
   next unless mode == 'cross' && File.basename(base) == 'gst-tests'
-  archive = 'gst-plugins-good-1.28.10.tar.xz'
+  archive = archive_for_recipe.call('multimedia/gst-plugins1-good')
   relative = 'tests/check/meson.build'
   original = dependency_notice.call(archive, relative).b
   old = %q{  '-DGST_TEST_FILES_PATH="' + fsmod.as_posix(meson.current_source_dir()) + '/../files"',}
@@ -211,6 +211,10 @@ install_notices = lambda do |base, source_base, payload|
   FileUtils.mkdir_p(directory)
   File.chmod(0755, payload + '/share/licenses', directory)
   copied = []
+  x265_archive = archive_for_recipe.call('multimedia/x265')
+  ffmpeg_archive = archive_for_recipe.call('multimedia/ffmpeg9')
+  x265_version = File.basename(x265_archive).sub(/\Ax265_/, '').sub(/\.tar\.(?:gz|xz)\z/, '')
+  ffmpeg_version = File.basename(ffmpeg_archive).sub(/\Affmpeg-/, '').sub(/\.tar\.(?:gz|xz)\z/, '')
   copy = lambda do |relative, text|
     path = directory + '/' + relative
     FileUtils.mkdir_p(File.dirname(path))
@@ -230,19 +234,19 @@ install_notices = lambda do |base, source_base, payload|
   end
   dependencies = []
   if %w[gst-bad gst-libav].include?(name)
-    copy.call('dependencies/x265/COPYING', dependency_notice.call('x265_4.4.tar.gz', 'COPYING'))
-    dependencies << {'archive' => 'x265_4.4.tar.gz', 'sha256' => pins.fetch('x265_4.4.tar.gz').fetch('sha256'), 'url' => pins.fetch('x265_4.4.tar.gz').fetch('url')}
+    copy.call('dependencies/x265/COPYING', dependency_notice.call(x265_archive, 'COPYING'))
+    dependencies << {'archive' => x265_archive, 'sha256' => pins.fetch(x265_archive).fetch('sha256'), 'url' => pins.fetch(x265_archive).fetch('url')}
   end
   if name == 'gst-libav'
     %w[COPYING.GPLv2 COPYING.GPLv3 COPYING.LGPLv2.1 COPYING.LGPLv3 LICENSE.md].each do |file|
-      copy.call('dependencies/ffmpeg9/' + file, dependency_notice.call('ffmpeg-9.1.tar.xz', file))
+      copy.call('dependencies/ffmpeg9/' + file, dependency_notice.call(ffmpeg_archive, file))
     end
-    dependencies << {'archive' => 'ffmpeg-9.1.tar.xz', 'sha256' => pins.fetch('ffmpeg-9.1.tar.xz').fetch('sha256'), 'url' => pins.fetch('ffmpeg-9.1.tar.xz').fetch('url')}
+    dependencies << {'archive' => ffmpeg_archive, 'sha256' => pins.fetch(ffmpeg_archive).fetch('sha256'), 'url' => pins.fetch(ffmpeg_archive).fetch('url')}
   end
   notice = "Original source copyrights and licence texts are retained.\nSOURCE records the verified archive and selected patch inputs.\n"
-  notice += "The selected x265 module links x265 4.4 under GPL-2.0-or-later.\nThe upstream x265 plugin reports GPL for this linked module.\n" if name == 'gst-bad'
+  notice += "The selected x265 module links x265 #{x265_version} under GPL-2.0-or-later.\nThe upstream x265 plugin reports GPL for this linked module.\n" if name == 'gst-bad'
   if name == 'gst-libav'
-    notice += "The wrapper retains its upstream LGPL COPYING text.\nThis profile links FFmpeg 9.1 built with --enable-gpl, --enable-version3 and x265.\nThe selected FFmpeg libraries are GPL-3.0-or-later; x265 is GPL-2.0-or-later.\nGST_LIBAV_ENABLE_GPL makes this linked plugin report GPL.\nThe upstream wrapper licence does not describe the complete linked profile.\nDependency COPYING texts are retained below dependencies/.\n"
+    notice += "The wrapper retains its upstream LGPL COPYING text.\nThis profile links FFmpeg #{ffmpeg_version} built with --enable-gpl, --enable-version3 and x265.\nThe selected FFmpeg libraries are GPL-3.0-or-later; x265 is GPL-2.0-or-later.\nGST_LIBAV_ENABLE_GPL makes this linked plugin report GPL.\nThe upstream wrapper licence does not describe the complete linked profile.\nDependency COPYING texts are retained below dependencies/.\n"
   end
   copy.call('NOTICE.emberbsd', notice)
   manifest = inputs.merge('component' => name, 'url' => pin.fetch('url'),
@@ -405,17 +409,17 @@ record_make_commands = lambda do |base|
 end
 
 components = [
- ['libffi', 'libffi-3.8.3.tar.gz', ffi_recipe, :configure, ['--disable-multi-os-directory', '--includedir=' + prefix + '/include', '--disable-static']],
+ ['libffi', archive_for_recipe.call('devel/libffi'), ffi_recipe, :configure, ['--disable-multi-os-directory', '--includedir=' + prefix + '/include', '--disable-static']],
  ['pcre2', archive_for_recipe.call('devel/pcre2'), pkgsrc + '/devel/pcre2', :configure, ['--enable-pcre2-16', '--enable-pcre2-32', '--disable-jit', '--disable-static', '--enable-pcre2grep-libz', '--enable-pcre2grep-libbz2']],
  ['glib', archive_for_recipe.call('devel/glib2'), pkgsrc + '/devel/glib2', :meson, ['-Dtests=false', '-Dinstalled_tests=false', '-Dintrospection=disabled', '-Ddtrace=disabled', '-Dglib_debug=disabled', '-Dlibmount=disabled', '-Dsysprof=disabled', '-Dselinux=disabled', '-Dlibelf=disabled', '-Ddocumentation=false', '-Dman-pages=disabled', '-Dnls=enabled', '-Dlocalstatedir=/var', '-Druntime_dir=/var/run']],
- ['gstreamer', 'gstreamer-1.28.10.tar.xz', pkgsrc + '/multimedia/gstreamer1', :meson, ['-Dtools=enabled', '-Dcheck=enabled', '-Dtests=disabled', '-Dexamples=disabled', '-Dbenchmarks=disabled', '-Dintrospection=disabled', '-Dptp-helper=disabled', '-Dcoretracers=enabled', '-Dnls=enabled']],
- ['gst-base', 'gst-plugins-base-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-base', :meson, ['-Dapp=enabled', '-Dvideoconvertscale=enabled', '-Dvideotestsrc=enabled', '-Dtypefind=enabled', '-Drawparse=enabled', '-Dgio=enabled', '-Dgio-typefinder=enabled', '-Dintrospection=disabled', '-Dorc=disabled', '-Dtools=enabled']],
- ['gst-good', 'gst-plugins-good-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']],
- ['gst-bad', 'gst-plugins-bad-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-bad', :meson, ['-Dvideoparsers=enabled', '-Dx265=enabled', '-Dgpl=enabled', '-Dintrospection=disabled', '-Dorc=disabled']],
- ['gst-libav', 'gst-libav-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-libav', :meson, []],
+ ['gstreamer', archive_for_recipe.call('multimedia/gstreamer1'), pkgsrc + '/multimedia/gstreamer1', :meson, ['-Dtools=enabled', '-Dcheck=enabled', '-Dtests=disabled', '-Dexamples=disabled', '-Dbenchmarks=disabled', '-Dintrospection=disabled', '-Dptp-helper=disabled', '-Dcoretracers=enabled', '-Dnls=enabled']],
+ ['gst-base', archive_for_recipe.call('multimedia/gst-plugins1-base'), pkgsrc + '/multimedia/gst-plugins1-base', :meson, ['-Dapp=enabled', '-Dvideoconvertscale=enabled', '-Dvideotestsrc=enabled', '-Dtypefind=enabled', '-Drawparse=enabled', '-Dgio=enabled', '-Dgio-typefinder=enabled', '-Dintrospection=disabled', '-Dorc=disabled', '-Dtools=enabled']],
+ ['gst-good', archive_for_recipe.call('multimedia/gst-plugins1-good'), pkgsrc + '/multimedia/gst-plugins1-good', :meson, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']],
+ ['gst-bad', archive_for_recipe.call('multimedia/gst-plugins1-bad'), pkgsrc + '/multimedia/gst-plugins1-bad', :meson, ['-Dvideoparsers=enabled', '-Dx265=enabled', '-Dgpl=enabled', '-Dintrospection=disabled', '-Dorc=disabled']],
+ ['gst-libav', archive_for_recipe.call('multimedia/gst-plugins1-libav'), pkgsrc + '/multimedia/gst-plugins1-libav', :meson, []],
  # Select this component explicitly. Build the unchanged upstream test units
  # against the installed SDK. Do not rebuild or install another plugin copy.
- ['gst-tests', 'gst-plugins-good-1.28.10.tar.xz', pkgsrc + '/multimedia/gst-plugins1-good', :meson_tests, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']]
+ ['gst-tests', archive_for_recipe.call('multimedia/gst-plugins1-good'), pkgsrc + '/multimedia/gst-plugins1-good', :meson_tests, ['-Drtp=enabled', '-Drtpmanager=enabled', '-Dudp=enabled']]
 ]
 if ENV['COMPONENTS']
   selected = ENV['COMPONENTS'].split(',')

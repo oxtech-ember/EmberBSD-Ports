@@ -138,8 +138,10 @@ and installing the new archive normally preserved package guards; no force
 or unchecked replacement option was used.
 
 [prepare-wlroots-drm.rb](prepare-wlroots-drm.rb) accepts the same tools/sysroot,
-an accepted current Mesa bundle, a new work directory and seventeen exact
-package archives. It verifies every supplied installed payload and link.
+an accepted current Mesa bundle, a new work directory, the matching package
+graph state, and seventeen package archives. Resolve package names from that
+state and pass only those archives; the helper checks their PKGPATH and
+installed payloads and links.
 The set includes libudev-bsd 0.7.0.1 and libxcb 1.17.0: checking only the
 consumer's direct ELF dependencies missed libudev and xkbcommon-x11's
 libxcb-xkb provider. The builder now checks every unique recorded ELF's

@@ -5,7 +5,7 @@ This profile builds the installed FFmpeg/GStreamer C SDK used by the
 Use [results.md](results.md) for platform acceptance and recorded limitations.
 A successful cross-build alone does not establish target execution.
 
-The profile uses the FFmpeg, GStreamer, GLib, PCRE2, libffi, x265 and libxml2 recipes. Recipes own package versions and source checksums. The helper and source manifests still pin their own inputs, so this direct-build path needs reconciliation with the recipes before it can claim current package inputs.
+The profile uses the FFmpeg, GStreamer, GLib, PCRE2, libffi, x265 and libxml2 recipes. The helper selects each source archive from `sources.tsv` by recipe PKGPATH and verifies its recorded SHA256 before use. The manifest keeps the archive name, URL and checksum as the reviewed source provenance; it must follow the recipe and its verified `distinfo` when an upstream source changes.
 
 This is an explicit CPU selection. GStreamer enables app/video conversion,
 typefinding/raw parsing, RTP, jitter buffering, UDP, H.265 parsing, x265 and

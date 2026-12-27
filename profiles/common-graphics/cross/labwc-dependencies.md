@@ -182,7 +182,12 @@ the unmodified DejaVu font from Pango's release archive and its full license.
 ruby prepare-text-render.rb /path/to/cross-tools /path/to/sysroot \
   /path/to/host/bin/pkg-config /path/to/accepted-drm-bundle \
   /path/to/pango-1.58.2.tar.xz /path/to/DejaVu-LICENSE \
-  /path/to/new-text-work /path/to/packages/*.tgz
+  /path/to/new-text-work /path/to/graph-state \
+  /path/to/packages/pango.tgz /path/to/packages/glib2.tgz \
+  /path/to/packages/pcre2.tgz /path/to/packages/fribidi.tgz \
+  /path/to/packages/png.tgz /path/to/packages/freetype2.tgz \
+  /path/to/packages/fontconfig.tgz /path/to/packages/harfbuzz.tgz \
+  /path/to/packages/cairo.tgz
 # On the matching target, with those packages installed under /usr/pkg:
 mkdir /absolute/private/text-bundle
 tar -xzf text-render.tar.gz -C /absolute/private/text-bundle

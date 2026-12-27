@@ -20,10 +20,11 @@ the raster VNC QPA plugin. It requires no target audio server or GPU.
 Matching native Qt generators run on the Linux build host.
 
 This profile is separate from the full desktop Qt package selection.
-`package-runtime.rb WORK STAGE SYSROOT NEW_OUTPUT` prepares six runtime-only
+`package-runtime.rb GRAPH_STATE WORK STAGE SYSROOT NEW_OUTPUT` prepares six runtime-only
 payloads and exact dependency metadata from completed producer receipts.
 It checks ELF architecture, library ownership, RPATHs and SONAME closure.
-Pass an explicit native `pkg_create` as its optional fifth argument, or
+Pass the selected `GRAPH_STATE` from the package graph as the first argument.
+Pass an explicit native `pkg_create` as its optional sixth argument, or
 create the packages with target `pkg_create` from the prepared inputs.
 The target needs package tools, not a compiler or build dependencies.
 

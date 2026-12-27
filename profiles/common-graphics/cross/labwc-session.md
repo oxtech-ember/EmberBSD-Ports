@@ -32,7 +32,7 @@ ruby cross/build-labwc-client.rb /path/to/cross-tools /path/to/sysroot \
   /path/to/new-client
 ruby cross/prepare-labwc-root.rb /path/to/sysroot /path/to/recorded-base-root \
   /path/to/new-client/labwc-session /path/to/cross-tools/bin/aarch64--netbsd-readelf \
-  /path/to/labwc-0.20.2nb2.tgz /path/to/new-root
+  /path/to/labwc-package.tgz /path/to/new-root /path/to/graph-state
 /path/to/nbmakefs -t ffs -s 768m -F cross/labwc-root.mtree \
   /path/to/new-root/root.ffs /path/to/new-root/root
 ruby cross/run-labwc-session.rb /path/to/accepted-qemu-work \

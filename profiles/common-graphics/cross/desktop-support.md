@@ -64,7 +64,8 @@ system bus is required.
 ```sh
 ruby prepare-desktop-support.rb /path/to/cross-tools /path/to/sysroot \
   /path/to/host/bin/pkg-config /path/to/extended-text-bundle \
-  /path/to/libsfdo-0.1.4.tar.gz /path/to/new-desktop-work
+  /path/to/libsfdo-source.tar.gz /path/to/new-desktop-work \
+  /path/to/graph-state
 # On the matching AArch64 target:
 mkdir /absolute/private/desktop-bundle
 tar -xzf desktop-support.tar.gz -C /absolute/private/desktop-bundle

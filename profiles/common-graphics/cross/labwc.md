@@ -80,9 +80,9 @@ ruby tests/labwc-cross.rb /path/to/labwc-0.20.2.tar.gz \
 BMAKE=/path/to/native-prefix/bin/bmake ruby tests/labwc-options.rb \
   /path/to/exported-pkgsrc /path/to/private/mk.conf /path/to/new-options-check
 ruby tests/labwc-package.rb --rpath-regression
-ruby tests/labwc-package.rb /path/to/labwc-0.20.2nb2.tgz \
+ruby tests/labwc-package.rb /path/to/labwc-package.tgz \
   /path/to/sysroot /path/to/cross-tools/bin/aarch64--netbsd-readelf \
-  /path/to/built/labwc-0.20.2 /path/to/new-package-check
+  /path/to/built/labwc-source /path/to/new-package-check /path/to/graph-state
 ```
 
 The feature regression checks the archive and patch hashes, applies the
