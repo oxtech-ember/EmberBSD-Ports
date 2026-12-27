@@ -1,0 +1,9 @@
+prefix=${pcfiledir}/../..
+exec_prefix=${prefix}
+includedir=${prefix}/include
+
+Name: mcap-cpp
+Description: Header-only C++ implementation of the MCAP file format
+Version: @VERSION@
+Requires: liblz4, libzstd
+Cflags: -I${includedir}

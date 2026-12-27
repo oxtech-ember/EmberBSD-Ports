@@ -1,0 +1,19 @@
+@comment $NetBSD$
+include/mcap/crc32.hpp
+include/mcap/errors.hpp
+include/mcap/internal.hpp
+include/mcap/intervaltree.hpp
+include/mcap/mcap.hpp
+include/mcap/read_job_queue.hpp
+include/mcap/reader.hpp
+include/mcap/reader.inl
+include/mcap/types.hpp
+include/mcap/types.inl
+include/mcap/visibility.hpp
+include/mcap/writer.hpp
+include/mcap/writer.inl
+lib/cmake/mcap/mcapConfig.cmake
+lib/cmake/mcap/mcapConfigVersion.cmake
+lib/pkgconfig/mcap-cpp.pc
+share/licenses/mcap-cpp/LICENSE
+share/licenses/mcap-cpp/SOURCE

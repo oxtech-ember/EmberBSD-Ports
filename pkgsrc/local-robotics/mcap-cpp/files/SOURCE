@@ -1,0 +1,8 @@
+Project: https://github.com/foxglove/mcap
+Package: C++ release
+Version: 2.2.0
+Revision: 9b4d3e36c7f7742541df33e0cff35c95de6af2a1
+Archive: https://codeload.github.com/foxglove/mcap/tar.gz/refs/tags/releases/cpp/v2.2.0
+SHA256: 68d9b81b1c0454b139d1e7adaa572d415525edc6ee9c57c7bae2dd4eaa4a42b0
+Packaging: EmberBSD Ports, AI-assisted; not an upstream submission.
+Patch: local pkg-config and CMake interface metadata; upstream headers are unchanged.

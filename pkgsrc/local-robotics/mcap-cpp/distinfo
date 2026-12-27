@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (mcap-cpp-2.2.0.tar.gz) = 2d27c5020e51e83828c0f95e03eb89ad0f2de728355347b568bb055fdeff6380
+SHA512 (mcap-cpp-2.2.0.tar.gz) = cbd518e10b9a276b2a46eafe02e2693328555605cb8d21f7db8263b69a85c0d0062d2d77b759aba2d8dfcf41d571744cc34f0193dc47987b512cd021e2ab2650
+Size (mcap-cpp-2.2.0.tar.gz) = 2061689 bytes

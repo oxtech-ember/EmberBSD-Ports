@@ -1,0 +1,3 @@
+Fusion is a lightweight C library for orientation estimation from gyroscope,
+accelerometer and magnetometer measurements. The package provides its upstream
+library, headers and an exact-version CMake target for installed consumers.

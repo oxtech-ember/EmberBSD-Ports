@@ -7,6 +7,8 @@ SUBDIR+=	osqp
 SUBDIR+=	ruckig
 SUBDIR+=	rtabmap
 SUBDIR+=	rtabmap-res-tool
+SUBDIR+=	fusion
+SUBDIR+=	mcap-cpp
 SUBDIR+=	zenoh-pico
 
 .include "../mk/misc/category.mk"

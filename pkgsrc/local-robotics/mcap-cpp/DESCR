@@ -1,0 +1,4 @@
+MCAP is a modular, serialization-agnostic container format for robotics data.
+This package installs the upstream C++17 header-only reader and writer. A
+consumer defines MCAP_IMPLEMENTATION in one translation unit and links the
+shared LZ4 and Zstandard providers selected by pkgsrc.

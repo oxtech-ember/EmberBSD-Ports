@@ -1,0 +1,19 @@
+@comment $NetBSD$
+include/Fusion/Fusion.h
+include/Fusion/FusionAhrs.h
+include/Fusion/FusionBias.h
+include/Fusion/FusionCompass.h
+include/Fusion/FusionConfig.h
+include/Fusion/FusionConvention.h
+include/Fusion/FusionInline.h
+include/Fusion/FusionMath.h
+include/Fusion/FusionModel.h
+include/Fusion/FusionRemap.h
+lib/cmake/Fusion/FusionConfig.cmake
+lib/cmake/Fusion/FusionConfigVersion.cmake
+lib/cmake/Fusion/FusionTargets-release.cmake
+lib/cmake/Fusion/FusionTargets.cmake
+lib/libFusion.so
+lib/libFusion.so.1.3.4
+share/licenses/fusion/LICENSE
+share/licenses/fusion/SOURCE
