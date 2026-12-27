@@ -3,10 +3,14 @@
 Install the [runtime package](../../pkgsrc/local-ai/onnxruntime) in the selected
 SDK target. The package includes a CPU provider and enables WebGPU by default.
 The WebGPU plugin uses [Dawn](../../pkgsrc/graphics/dawn) with Vulkan.
-The CPU-only option removes that dependency.
+Disable the `webgpu` package option to build the CPU-only package.
+
+Use the configuration for the existing target sysroot. The package
+selection below leaves that sysroot in place. The separate `--target`
+option also requests installation of a sysroot.
 
 ```sh
-ember-sdk --config "$SDK_CONFIG" install --target aarch64 --package local-ai/onnxruntime
+ember-sdk --config "$SDK_CONFIG" install --package local-ai/onnxruntime
 ```
 
 Use the same Ports recipe for source builds on native and cross hosts.

@@ -1,32 +1,33 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
+# Build native consumers against one installed Ports prefix.
 set -eu
 [ "$#" = 1 ] || { echo 'Usage: test.sh WORK' >&2; exit 2; }
 work=$1
-case "$work" in /*) ;; *) echo 'Use an absolute work path.' >&2; exit 2 ;; esac
-recipe=$(CDPATH= cd "$(dirname "$0")" && pwd)
-CC=${CC:-gcc}
-CXX=${CXX:-g++}
-export CC CXX
-for compiler in "$CC" "$CXX"; do
-    [ "$("$compiler" -dumpfullversion)" = 16.2.0 ] || {
-        echo 'The current profile requires GCC 16.2.0.' >&2; exit 2;
-    }
+recipe=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
+common=${COMMON_PREFIX:-/usr/pkg}
+case "$work" in /*) ;; *) exit 2;; esac
+case "$common" in /*) ;; *) exit 2;; esac
+: "${CC:?Set CC to the SDK C compiler.}"
+: "${CXX:?Set CXX to the SDK C++ compiler.}"
+[ -f "$work/fixtures/silero_vad.onnx" ] && [ -f "$work/fixtures/test.wav" ] || exit 2
+export PKG_CONFIG_LIBDIR="$common/lib/pkgconfig:$common/share/pkgconfig"
+unset PKG_CONFIG_PATH LD_LIBRARY_PATH LD_PRELOAD
+build=$work/test-build
+cmake -S "$recipe/tests" -B "$build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$common" \
+    -Donnxruntime_DIR="$common/lib/cmake/onnxruntime" -DAI_DATA="$work/fixtures"
+cmake --build "$build"
+ctest --test-dir "$build" --output-on-failure
+for client in onnx-contract silero-contract; do
+    output=$work/logs/$client.linkage
+    ldd "$build/runtime/$client" > "$output"
+    if grep -q 'not found' "$output" || ! grep -F "$common/lib/libonnxruntime.so" "$output" >/dev/null; then
+        echo "Check the shared libraries of $client." >&2
+        exit 1
+    fi
 done
-prefix=$work/install
-export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$prefix/share/pkgconfig"
-export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export ORT_DISABLE_TELEMETRY=1
-cmake -S "$recipe/tests" -B "$work/test-build" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$prefix" -DAI_DATA="$prefix/share/ai-engines"
-cmake --build "$work/test-build" --parallel 1
-ctest --test-dir "$work/test-build" --output-on-failure
-for program in onnx-contract ncnn-contract rnnoise-contract silero-contract; do
-    ldd "$work/test-build/$program"
-done > "$work/logs/installed-linkage.txt"
-if grep -q 'not found' "$work/logs/installed-linkage.txt"; then
-    echo 'Missing runtime library.' >&2; exit 1
+if [ -n "${PORTS_ORT_SOURCE:-}" ]; then
+    COMMON_PREFIX="$common" sh "$recipe/tests/check-float16-source.sh" "$work" "$PORTS_ORT_SOURCE"
+    sh "$recipe/tests/check-netbsd-cpu-source.sh" "$work" "$PORTS_ORT_SOURCE"
 fi
-for library in libonnxruntime.so libncnn.so librnnoise.so; do
-    grep -F "$prefix/lib/$library" "$work/logs/installed-linkage.txt" >/dev/null || { echo "Wrong installed linkage: $library" >&2; exit 1; }
-done
