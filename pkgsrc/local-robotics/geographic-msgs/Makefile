@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-DISTNAME=	geographic_info-1.0.6
+DISTNAME=	geographic_info-1.0.7
 PKGNAME=	geographic-msgs-${DISTNAME:C/^.*-//}
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/ros-geographic-info/geographic_info/tar.gz/refs/tags/${PKGVERSION_NOREV}
