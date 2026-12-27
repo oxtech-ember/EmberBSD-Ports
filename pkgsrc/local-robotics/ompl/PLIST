@@ -1,4 +1,4 @@
-@comment EmberBSD: OMPL2.0.3 shared headless package
+@comment EmberBSD: OMPL shared headless package
 bin/ompl_benchmark_statistics.py
 include/ompl-2.0/ompl/base/ConstrainedSpaceInformation.h
 include/ompl-2.0/ompl/base/Constraint.h
@@ -329,7 +329,7 @@ include/ompl-2.0/ompl/vamp/VampStateSpace.h
 include/ompl-2.0/ompl/vamp/VampStateValidityChecker.h
 lib/libompl.so
 lib/libompl.so.19
-lib/libompl.so.2.0.2
+lib/libompl.so.${PKGVERSION}
 lib/pkgconfig/ompl.pc
 man/man1/ompl_benchmark_statistics.1
 share/ament_index/resource_index/packages/ompl
