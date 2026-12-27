@@ -7,6 +7,7 @@ SHA1 (patch-compression-alignment-rvl) = bb3e2975e9cf588d3b0e1f293fdd6d905f7a263
 SHA1 (patch-gtsam-optional) = 17cdf37bf8936adcef0f2ae90114e3a9ef84e7e3
 SHA1 (patch-gtsam4-dependencies) = 8d47361cd8ba8b1c7fe335e168a3a1eb8d022efc
 SHA1 (patch-lifecycle-ownership) = 50ddc69cd364491892be4d57a201837fff0822a1
+SHA1 (patch-opencv5-matrices) = 5a181d81372e712bf6f582f95cda3cc73a9d0adb
 SHA1 (patch-private-kdtree-initialization) = 3f419f9d703ae2006b3ec59ba2bdcadfd781d640
 SHA1 (patch-private-lz4-symbols) = c37fd2b565452923fa78f794de8ea3954f85347d
 SHA1 (patch-relocatable-exports) = c5e54582eeac16aa42a7129ae657f347c36ecb6e
