@@ -37,7 +37,8 @@ DEPENDS+=	${PYPKGPREFIX}-catkin-pkg-[0-9]*:../../local-robotics/py-catkin-pkg
 
 # The upstream install rule copies the entire cmake directory.
 post-patch:
-	${RM} -f ${WRKSRC}/ament_cmake_core/cmake/environment/ament_cmake_environment_package_hook.cmake.orig
+	${RM} -f ${WRKSRC}/ament_cmake_core/cmake/environment/ament_cmake_environment_package_hook.cmake.orig \
+	    ${WRKSRC}/ament_cmake_core/cmake/environment_hooks/ament_environment_hooks.cmake.orig
 
 .include "../ros2.mk"
 .include "../../mk/bsd.pkg.mk"
