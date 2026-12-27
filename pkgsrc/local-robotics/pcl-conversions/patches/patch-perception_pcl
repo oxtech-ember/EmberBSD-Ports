@@ -1,5 +1,9 @@
---- a/pcl_ros/CMakeLists.txt
-+++ b/pcl_ros/CMakeLists.txt
+$NetBSD$
+
+Use the PCL link directory and read MCAP through the ROS 2 C++ API.
+
+--- pcl_ros/CMakeLists.txt.orig
++++ pcl_ros/CMakeLists.txt
 @@ -12,6 +12,7 @@
  ## Find system dependencies
  find_package(Eigen3 REQUIRED)
@@ -26,8 +30,8 @@
  )
  rclcpp_components_register_node(bag_to_pcd_lib
    PLUGIN "pcl_ros::BagToPCD"
---- a/pcl_ros/package.xml
-+++ b/pcl_ros/package.xml
+--- pcl_ros/package.xml.orig
++++ pcl_ros/package.xml
 @@ -44,7 +44,8 @@
    <depend>tf2_eigen</depend>
    <depend>tf2_ros</depend>
@@ -38,8 +42,8 @@
  
    <exec_depend>libpcl-common</exec_depend>
    <exec_depend>libpcl-features</exec_depend>
---- a/pcl_ros/tools/bag_to_pcd.cpp
-+++ b/pcl_ros/tools/bag_to_pcd.cpp
+--- pcl_ros/tools/bag_to_pcd.cpp.orig
++++ pcl_ros/tools/bag_to_pcd.cpp
 @@ -53,7 +53,7 @@
  #include <rclcpp/rclcpp.hpp>
  #include <rclcpp/serialization.hpp>

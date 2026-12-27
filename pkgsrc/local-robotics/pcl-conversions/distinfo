@@ -3,4 +3,4 @@ $NetBSD$
 BLAKE2s (perception_pcl-2.11.0.tar.gz) = d275c46892b59bb3f52495b67c1b0f69842c081cd58f185960f7ceedae0ba46e
 SHA512 (perception_pcl-2.11.0.tar.gz) = 211b1fcd8c256bbb976482ac4768b760d84f07a5cb8423c7bb8521c297a405c0e540cccbf788fee91c44881bd3c633803bdc5925b77d7351ef325b44eae6d920
 Size (perception_pcl-2.11.0.tar.gz) = 2195035 bytes
-SHA1 (patch-perception_pcl) = a15c6aa0521eec04348ce6a01401b50a391e20aa
+SHA1 (patch-perception_pcl) = 6e14ea33e6714364f979da1b88507b58f3819dc3
