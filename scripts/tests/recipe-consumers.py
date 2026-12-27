@@ -60,6 +60,17 @@ class Checks(unittest.TestCase):
         (self.profile / "validation.md").write_text("Tested demo-1.1nb3.tgz\n")
         self.assertEqual(list(check(self.root, {"devel/demo"}, set(), {"demo"})), [])
 
+    def test_graph_alias_and_reverse_dependency(self):
+        self.packages.write_text("devel/demo demo-tools-1.2nb2\ncustom/consumer robot-2.1\n")
+        (self.root / "edges").write_text("devel/demo custom/consumer\n")
+        nodes = {"devel/demo"}
+        names = guard["affected_names"](nodes, self.root)
+        self.assertEqual(names, {"demo", "demo-tools", "robot"})
+        (self.root / "scripts").mkdir()
+        script = self.root / "scripts" / "prepare.sh"
+        script.write_text("pkg_add robot-2.0.tgz\npkg_delete demo-tools-1.2nb1\n")
+        self.assertEqual(len(list(guard["stale_consumers"](self.root, nodes, set(), names))), 2)
+
     def test_changed_inputs(self):
         diff = "-Size (old.tar.gz) = 1\n-Size (same.zip) = 1\n+Size (same.zip) = 2\n"
         self.assertEqual(guard["removed_archives"](diff), {"old.tar.gz"})

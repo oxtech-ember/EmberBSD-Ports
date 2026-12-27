@@ -59,21 +59,37 @@ def stale_consumers(root, nodes, archives, names):
             value = re.search(r"^(?:Version|Release):\s*v?(\d+(?:\.\d+)+)(?=,|\s|$)", source.read_text(), re.M)
             if version and value and version[1] != value[1]:
                 yield f"{source}: release {value[1]} conflicts with DISTNAME {version[1]}"
-    if not names:
+    if not names and not archives:
         return
     # Match package operands, not ABI numbers or CMake minimum versions.
     bases = "|".join(re.escape(s) for s in sorted(names))
     pin = re.compile(rf"(?<![\w.+-])(?:{bases})-\d[\w.+-]*")
-    for path in sorted((root / "profiles").rglob("*")):
+    for path in sorted(p for base in ("profiles", "scripts") for p in (root / base).rglob("*")):
         if path.suffix not in {".sh", ".py", ".rb", ".md"} or "tests" in path.parts:
             continue
+        if path.name.endswith("validation.md") or path.is_symlink():
+            continue
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            if "pkg_" not in line and ".tgz" not in line:
+            if archives and any(archive in line for archive in archives):
+                yield f"{path}:{number}: source archive removed from distinfo"
+            if not names or ("pkg_" not in line and ".tgz" not in line):
                 continue
             if not re.search(r"\bpkg_(?:add|delete|info)\b|\.tgz\b", line):
                 continue
-            if pin.search(line) and not path.name.endswith("validation.md"):
+            if pin.search(line):
                 yield f"{path}:{number}: use the package name from STATE/packages"
+
+
+def affected_names(nodes, state):
+    names = {key.split("/")[1] for key in nodes}
+    if state:
+        edges = [line.split() for line in (state / "edges").read_text().splitlines()]
+        affected = {consumer for dep, consumer in edges if dep.removesuffix("@native") in nodes}
+        for row in (state / "packages").read_text().splitlines():
+            key, name = row.split()
+            if key.removesuffix("@native") in nodes or key in affected:
+                names.add(name.rsplit("-", 1)[0])
+    return names
 
 
 def main():
@@ -85,14 +101,7 @@ def main():
     paths = git("diff", "--no-renames", "--name-only", "-z", base, "--", "pkgsrc", "profiles").split("\0")
     nodes = changed_nodes(paths)
     diff = git("diff", "--no-renames", "-U0", base, "--", "pkgsrc/*/*/distinfo")
-    names = {key.split("/")[1] for key in nodes}
-    if args.state:
-        edges = [line.split() for line in (args.state / "edges").read_text().splitlines()]
-        affected = {consumer for dep, consumer in edges if dep.removesuffix("@native") in nodes}
-        for row in (args.state / "packages").read_text().splitlines():
-            key, name = row.split()
-            if key.removesuffix("@native") in nodes or key in affected:
-                names.add(name.rsplit("-", 1)[0])
+    names = affected_names(nodes, args.state)
     errors = list(stale_consumers(Path("."), nodes, removed_archives(diff), names))
     for error in errors:
         print(error, file=sys.stderr)

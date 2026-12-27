@@ -23,6 +23,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           python3 -IBS scripts/tests/recipe-consumers.py
+          python3 -IBS profiles/common-graphics/tests/recipe-graph-consistency.py
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             git fetch --no-tags --depth=1 origin "$BASE"
           fi
