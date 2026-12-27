@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ros2_controllers-6.11.1.tar.gz) = c2618e3b9037a6676df9f7994cfa18576d401f49d3ea787154e86603bee111b0
+SHA512 (ros2_controllers-6.11.1.tar.gz) = c6e3825d6114832ef4c4e37a3cba7d1fab05ea028911b44356ae5f0cb2cf0a60d65761a7e47ade9eaf1f03d36ae8191a86e21a2807fe54fb892df5c149b3dafe
+Size (ros2_controllers-6.11.1.tar.gz) = 6151325 bytes

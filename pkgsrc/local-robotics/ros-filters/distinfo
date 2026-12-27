@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (filters-2.2.2.tar.gz) = 33af7e147b62d1a34a834737a971c356e9761d46c49ae6ae5fba298faaa32f12
+SHA512 (filters-2.2.2.tar.gz) = 6b2f37bb9d1517bfce92da37a452ad4fdde82a13059220a6b14677f037e8af8483e6fecdb07862eb41ec8b37cfbc66df94a57d61d49cefe1898cabbd74beedbc
+Size (filters-2.2.2.tar.gz) = 22865 bytes

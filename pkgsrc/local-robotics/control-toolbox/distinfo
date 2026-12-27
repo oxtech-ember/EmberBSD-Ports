@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (control_toolbox-6.6.0.tar.gz) = 5da54f1c46f149ca7eef229bbc3939eb4f9eff1621171e876480d509e6602ce7
+SHA512 (control_toolbox-6.6.0.tar.gz) = fb0a68aa5dbec10a68259a9bdb2357a2957c8194234848aa0cd3ae3c7606b87e73273b9e67fc0e22ae872727a5ad0f07caa5c4ea2821a27c4941742b513b82e9
+Size (control_toolbox-6.6.0.tar.gz) = 77513 bytes

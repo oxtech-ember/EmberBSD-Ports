@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (pointcloud_to_laserscan-2.1.1.tar.gz) = c3d4623bb47287c66644d11f786ebad655ae7382f1e13f5fe0e856dcbe625506
+SHA512 (pointcloud_to_laserscan-2.1.1.tar.gz) = 6f96aa1e6c0800934e86d019de803a37805288d4769bf1edf579a69a611f45d32d56d4cd5b5e9bc183aac6e5638347781422ab6064a68a0dfd18b2a39af1cb21
+Size (pointcloud_to_laserscan-2.1.1.tar.gz) = 9712 bytes
+SHA1 (patch-CMakeLists.txt) = 639cb6636630df78f0fd6b77f155c3242479fe2f

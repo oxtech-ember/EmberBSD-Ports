@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Origin: EmberBSD contributors (AI-assisted).
+DISTNAME=	ros2_controllers-6.11.1
+PKGNAME=	ros2-controllers-${DISTNAME:C/^.*-//}
+CATEGORIES=	devel
+MASTER_SITES=	-https://codeload.github.com/ros-controls/ros2_controllers/tar.gz/refs/tags/${PKGVERSION_NOREV}
+
+HOMEPAGE=	https://github.com/ros-controls/ros2_controllers
+COMMENT=	Joint state and differential drive plugins for ROS 2 control
+LICENSE=	apache-2.0
+
+ROS_MODULES+=	joint_state_broadcaster
+ROS_MODULES+=	diff_drive_controller
+
+.include "../../local-robotics/ros2-control/buildlink3.mk"
+.include "../../local-robotics/control-toolbox/buildlink3.mk"
+.include "../../local-robotics/tf2/buildlink3.mk"
+
+.include "../ros2.mk"
+.include "../../mk/bsd.pkg.mk"

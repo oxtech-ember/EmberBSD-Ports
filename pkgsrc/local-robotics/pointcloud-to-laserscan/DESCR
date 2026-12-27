@@ -1,0 +1,3 @@
+These components project PointCloud2 messages onto a planar LaserScan
+and convert scans to point clouds. Use the nodes directly or load
+the components into a ROS 2 process.

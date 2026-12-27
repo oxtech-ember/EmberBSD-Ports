@@ -1,0 +1,2 @@
+ROS filters provides reusable C++ filter chains for ROS 2.
+The plugins include mean, median and transfer function filters.

@@ -1,0 +1,25 @@
+$NetBSD$
+
+Install the public headers at the exported include path.
+Expose both conversion libraries to installed CMake consumers.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -75,7 +75,7 @@
+   DESTINATION lib/${PROJECT_NAME}
+ )
+ 
+-install(DIRECTORY include
++install(DIRECTORY include/
+   DESTINATION include/${PROJECT_NAME}
+ )
+ 
+@@ -88,6 +88,7 @@
+   ament_lint_auto_find_test_dependencies()
+ endif()
+ 
++ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
+ ament_export_dependencies(
+   laser_geometry
+   message_filters
