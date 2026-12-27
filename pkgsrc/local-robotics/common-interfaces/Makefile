@@ -1,14 +1,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-DISTNAME=	common_interfaces-5.9.5
+.include "../common-interfaces/Makefile.common"
 PKGNAME=	common-interfaces-${DISTNAME:C/^.*-//}
 PKGREVISION=	1
-CATEGORIES=	devel
-MASTER_SITES=	-https://codeload.github.com/ros2/common_interfaces/tar.gz/refs/tags/${PKGVERSION_NOREV}
 
-HOMEPAGE=	https://github.com/ros2/common_interfaces
 COMMENT=	Standard and geometry messages for ROS 2
-LICENSE=	apache-2.0
 
 ROS_GENERATES_IDL=	yes
 ROS_MODULES+=	std_msgs

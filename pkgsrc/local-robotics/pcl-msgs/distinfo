@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (pcl_msgs-1.0.0.tar.gz) = 6dcf0ce41766305f39bb21339c2bd4a906aaa691996ae09cf77a06d84a255873
+SHA512 (pcl_msgs-1.0.0.tar.gz) = 06755cf1782a12b6fa2383b92ea8ba31a489fd1b653322f3f91ee8439dfc525c5887ab80a03126b30f2bbc3f377dd4e5329ba39e10aab70a663840e9e0cffe74
+Size (pcl_msgs-1.0.0.tar.gz) = 2127
