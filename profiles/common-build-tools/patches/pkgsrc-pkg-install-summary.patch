@@ -1,0 +1,30 @@
+Keep signature diagnostics out of pkg_info -X and other machine output.
+Keep the signer report on standard error. Do not change verification.
+
+Origin: EmberBSD contributors (AI-assisted). Not submitted upstream.
+
+--- a/pkgtools/pkg_install/Makefile
++++ b/pkgtools/pkg_install/Makefile
+@@ -8,5 +8,5 @@
+ 
+ PKGNAME=		pkg_install-${VERSION}
+-PKGREVISION=		28	# Meet REQUIRES of a library by its SONAME and minor.
++PKGREVISION=		29	# Keep signature reports out of package metadata.
+ CATEGORIES=		pkgtools
+ 
+--- a/pkgtools/pkg_install/files/lib/pkcs7.c
++++ b/pkgtools/pkg_install/files/lib/pkcs7.c
+@@ -187,5 +187,5 @@
+ 	}
+ 
+-	printf("Sigature ok, signed by:\n");
++	fprintf(stderr, "Signature ok, signed by:\n");
+ 
+ 	for (i = 0; i < sk_X509_num(signers); i++) {
+@@ -193,5 +193,5 @@
+ 		subject = X509_NAME_oneline(name, NULL, 0);
+ 
+-		printf("\t%s\n", subject);
++		fprintf(stderr, "\t%s\n", subject);
+ 
+ 		OPENSSL_free(subject);
