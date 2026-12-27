@@ -139,7 +139,14 @@ BUILDLINK_DEPMETHOD.spirv-llvm-translator=	build
 .if empty(PKG_OPTIONS:Msoftpipe-only)
 BUILDLINK_DEPMETHOD.libva?= build
 .include "../../multimedia/libva/buildlink3.mk"
-MESON_ARGS+= -Dgallium-va=enabled -Dvideo-codecs=all_free,h264dec,h265dec
+MESON_ARGS+= -Dgallium-va=enabled
+_MESA_VIDEO_CODECS= all_free,h264dec,h265dec
+.if ${MACHINE_ARCH} == "x86_64" && ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# Enable H.264 recording in the amd64 target package.
+_MESA_VIDEO_CODECS:= ${_MESA_VIDEO_CODECS},h264enc
+PKGREVISION=	9
+.endif
+MESON_ARGS+= -Dvideo-codecs=${_MESA_VIDEO_CODECS}
 PLIST.vaapi= yes
 .else
 MESON_ARGS+= -Dgallium-va=disabled
