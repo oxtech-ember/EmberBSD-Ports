@@ -1,0 +1,24 @@
+@comment $NetBSD$
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/haffmpeg/__init__.py
+${PYSITELIB}/haffmpeg/__init__.pyc
+${PYSITELIB}/haffmpeg/__init__.pyo
+${PYSITELIB}/haffmpeg/camera.py
+${PYSITELIB}/haffmpeg/camera.pyc
+${PYSITELIB}/haffmpeg/camera.pyo
+${PYSITELIB}/haffmpeg/core.py
+${PYSITELIB}/haffmpeg/core.pyc
+${PYSITELIB}/haffmpeg/core.pyo
+${PYSITELIB}/haffmpeg/sensor.py
+${PYSITELIB}/haffmpeg/sensor.pyc
+${PYSITELIB}/haffmpeg/sensor.pyo
+${PYSITELIB}/haffmpeg/timeout.py
+${PYSITELIB}/haffmpeg/timeout.pyc
+${PYSITELIB}/haffmpeg/timeout.pyo
+${PYSITELIB}/haffmpeg/tools.py
+${PYSITELIB}/haffmpeg/tools.pyc
+${PYSITELIB}/haffmpeg/tools.pyo

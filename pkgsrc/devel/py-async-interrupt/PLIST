@@ -1,0 +1,9 @@
+@comment $NetBSD$
+${PYSITELIB}/${WHEEL_INFODIR}/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/async_interrupt/__init__.py
+${PYSITELIB}/async_interrupt/__init__.pyc
+${PYSITELIB}/async_interrupt/__init__.pyo
+${PYSITELIB}/async_interrupt/py.typed

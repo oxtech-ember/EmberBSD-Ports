@@ -1,0 +1,4 @@
+BLAKE2s (async_interrupt-1.2.2.tar.gz) = e30b834260d61246af28e42016dca0f7a912ddfc36179710dbb1b2a1b0c66496
+SHA512 (async_interrupt-1.2.2.tar.gz) = 511fe5cb24ae9e30c99190dd238a1fcc6e195ce2bade811122e3220cc2f3d30b81f0cea8471ac7c10cca11b8d8422ec9bfaf0e85a47127c334939c8c1d80e7c0
+Size (async_interrupt-1.2.2.tar.gz) = 8484 bytes
+SHA1 (patch-pyproject.toml) = f65e199993eba2244892e85e934652d00befb69a
