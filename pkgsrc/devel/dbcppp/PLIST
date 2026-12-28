@@ -1,0 +1,25 @@
+@comment $NetBSD$
+bin/dbcppp
+include/dbcppp/Attribute.h
+include/dbcppp/AttributeDefinition.h
+include/dbcppp/BitTiming.h
+include/dbcppp/CApi.h
+include/dbcppp/EnvironmentVariable.h
+include/dbcppp/Export.h
+include/dbcppp/Iterator.h
+include/dbcppp/Message.h
+include/dbcppp/Network.h
+include/dbcppp/Network2Functions.h
+include/dbcppp/Node.h
+include/dbcppp/Signal.h
+include/dbcppp/SignalGroup.h
+include/dbcppp/SignalMultiplexerValue.h
+include/dbcppp/SignalType.h
+include/dbcppp/ValueEncodingDescription.h
+include/dbcppp/ValueTable.h
+lib/cmake/libdbcppp/libdbcpppConfig.cmake
+lib/cmake/libdbcppp/libdbcpppConfigVersion.cmake
+lib/cmake/libdbcppp/libdbcpppTargets-release.cmake
+lib/cmake/libdbcppp/libdbcpppTargets.cmake
+lib/libdbcppp.so
+share/licenses/dbcppp/LICENSE

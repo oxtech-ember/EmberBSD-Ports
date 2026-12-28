@@ -1,0 +1,15 @@
+$NetBSD$
+
+The standalone build needs GNUInstallDirs before the install destinations
+are evaluated. dbcppp's vendored build used this indirectly via libxml2.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -2,6 +2,8 @@
+ 
+ project(libxmlmm VERSION 1.0.0)
+ 
++include(GNUInstallDirs)
++
+ set(CMAKE_STATIC_LIBRARY_PREFIX "")
+ set(CMAKE_SHARED_LIBRARY_PREFIX "")

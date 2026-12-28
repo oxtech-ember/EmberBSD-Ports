@@ -1,0 +1,72 @@
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1,7 +1,8 @@
+ 
+ cmake_minimum_required(VERSION 3.12)
+ 
+-project("libdbcppp" VERSION 0.1.0)
++project("libdbcppp" VERSION 3.2.6)
++set(Upstream_VERSION "${PROJECT_VERSION}")
+ 
+ option(build_tests "Build tests" ON)
+ option(build_examples "Build examples" ON)
+@@ -15,43 +16,26 @@
+ 	add_definitions("/bigobj")
+ endif()
+ 
+-include_directories("include")
+-include_directories("third-party/libxml2/include")
+-include_directories("third-party/libxmlmm/libxmlmm")
+-include_directories("third-party/boost")
+-include_directories("third-party/cxxopts/include")
++find_package(Boost REQUIRED)
++find_package(LibXml2 REQUIRED)
++find_package(cxxopts CONFIG REQUIRED)
+ 
+-set(LIBXML2_WITH_ICONV OFF)
+-set(LIBXML2_WITH_LZMA OFF)
+-set(LIBXML2_WITH_PYTHON OFF)
+-set(LIBXML2_WITH_ZLIB OFF)
+-set(LIBXML2_WITH_TESTS OFF)
++set(LIBXMLMM_PREFIX "" CACHE PATH "Prefix of the libxmlmm package")
++find_path(LIBXMLMM_INCLUDE_DIR libxmlmm.h
++    HINTS "${LIBXMLMM_PREFIX}/include/libxmlmm/libxmlmm")
++find_library(LIBXMLMM_LIBRARY NAMES xmlmm
++    HINTS "${LIBXMLMM_PREFIX}/lib")
++if(NOT LIBXMLMM_INCLUDE_DIR OR NOT LIBXMLMM_LIBRARY)
++    message(FATAL_ERROR "libxmlmm headers and library are required")
++endif()
+ 
+-add_subdirectory(third-party/libxml2)
++add_library(libxmlmm UNKNOWN IMPORTED)
++set_target_properties(libxmlmm PROPERTIES
++    IMPORTED_LOCATION "${LIBXMLMM_LIBRARY}"
++    INTERFACE_INCLUDE_DIRECTORIES "${LIBXMLMM_INCLUDE_DIR}")
+ 
+-file(GLOB libxmlmm_header
+-    "third-party/libxmlmm/libxmlmm/*.h"
+-)
+-file(GLOB libxmlmm_src
+-    "third-party/libxmlmm/libxmlmm/*.cpp"
+-)
++include_directories("include" ${Boost_INCLUDE_DIRS})
+ 
+-add_library(libxmlmm SHARED "")
+-target_link_libraries(libxmlmm LibXml2)
+-
+-target_sources("libxmlmm"
+-    PRIVATE ${libxmlmm_header}
+-    PRIVATE ${libxmlmm_src}
+-)
+-
+-install(
+-    TARGETS "libxmlmm" "LibXml2" EXPORT ${PROJECT_NAME}Targets
+-    DESTINATION ${CMAKE_INSTALL_LIBDIR})
+-install(
+-    DIRECTORY "libxmlmm"
+-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libxmlmm
+-    FILES_MATCHING PATTERN "*.h")
+-    
+ add_subdirectory(src)
+ if (build_tests)
+   add_subdirectory(tests)

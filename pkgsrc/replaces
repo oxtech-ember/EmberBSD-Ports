@@ -732,3 +732,4 @@ textproc/py-JWT
 devel/yyjson
 devel/py-frozenlist
 geography/gpsd
+devel/cxxopts

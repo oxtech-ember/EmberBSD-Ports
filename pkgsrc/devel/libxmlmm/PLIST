@@ -1,0 +1,17 @@
+@comment $NetBSD$
+include/libxmlmm/libxmlmm/Attribute.h
+include/libxmlmm/libxmlmm/CData.h
+include/libxmlmm/libxmlmm/Comment.h
+include/libxmlmm/libxmlmm/Content.h
+include/libxmlmm/libxmlmm/Document.h
+include/libxmlmm/libxmlmm/Element.h
+include/libxmlmm/libxmlmm/LibXmlSentry.h
+include/libxmlmm/libxmlmm/Node.h
+include/libxmlmm/libxmlmm/ProcessingInstruction.h
+include/libxmlmm/libxmlmm/Text.h
+include/libxmlmm/libxmlmm/defines.h
+include/libxmlmm/libxmlmm/exceptions.h
+include/libxmlmm/libxmlmm/libxmlmm.h
+include/libxmlmm/libxmlmm/utils.h
+lib/libxmlmm.so
+share/licenses/libxmlmm/README.md

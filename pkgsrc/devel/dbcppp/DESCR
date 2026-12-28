@@ -1,0 +1,2 @@
+dbcppp parses DBC and KCD CAN network-description files and provides a C++
+library plus a command-line tool for inspection, conversion, and decoding.

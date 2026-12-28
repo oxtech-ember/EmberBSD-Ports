@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (dbcppp-3.2.6.tar.gz) = 2c48f57a762178f59ed2f7ea8c032dbd5703ff75c926e375ed3cf664d21cecd8
+SHA512 (dbcppp-3.2.6.tar.gz) = 1493d7b37dba4add9826dbb0307fed93ff229dd149fd87befb3ee203ce4fb5999729c65b600679a3d2f680e496779b52b8a6a5cd46b316203decb1708001232b
+Size (dbcppp-3.2.6.tar.gz) = 2261236 bytes
+SHA1 (patch-CMakeLists.txt) = fd20a804a3fca8e3e58b20f0247201198e3bc7a7
+SHA1 (patch-src_dbcppp_CMakeLists.txt) = 7482aa1bc3e16999002c33455daeb1c4afa32f6c
+SHA1 (patch-src_libdbcppp_CMakeLists.txt) = 749b521b7d09b139e6e194565a16166138fee27e
+SHA1 (patch-src_libdbcppp_cmake_libdbcpppConfig.cmake) = 58f839d8921410384039ebbfaf0d6a4aa7a048bc

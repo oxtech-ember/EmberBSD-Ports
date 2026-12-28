@@ -1,0 +1,2 @@
+libxmlmm is a small C++ wrapper around libxml2. dbcppp uses it for KCD
+network-description parsing. It has no standalone tool dependencies.
