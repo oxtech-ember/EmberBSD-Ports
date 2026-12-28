@@ -977,3 +977,210 @@
 + }
 + 
 + void KWQCardModel::edit(const int row, const QString &question, const QString &answer)
+--- a/games/bomber/distinfo
++++ b/games/bomber/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:46 markd Exp $
+ 
+-BLAKE2s (bomber-26.08.3.tar.xz) = f37043cdebf6cc096005f62bbdd01467321a8b1a14b060c596b2cc30a93e4f66
+-SHA512 (bomber-26.08.3.tar.xz) = 3a7c5daf5183f6663dc6de6b322a8bd38790895cfa62eb81e2df1621a0289ce59337b9db608c55eaaa4d1f9fb3dbdfbcfde9d488dde333d993ff54a5291e381c
+-Size (bomber-26.08.3.tar.xz) = 841776 bytes
++BLAKE2s (bomber-26.12.0.tar.xz) = f8181cfa9bd79a1f1e6abc9d0e14bdef18c65b950937f4e7a837b8032e766788
++SHA512 (bomber-26.12.0.tar.xz) = 959ea1d8d54a02f560aa012e0ec072c92e58d2b58ccc1d958d446e6cb300afeafa913887400d468176b0cd18df5ed76e75340157415a0553eaf467ff4504fe42
++Size (bomber-26.12.0.tar.xz) = 842616 bytes
+--- a/games/bomber/Makefile
++++ b/games/bomber/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/bomber/PLIST
++++ b/games/bomber/PLIST
+@@ -10,6 +10,8 @@
+ share/bomber/themes/kbomber.svgz
+ share/bomber/themes/lava-Island.png
+ share/config.kcfg/bomber.kcfg
++share/doc/HTML/ar/bomber/index.cache.bz2
++share/doc/HTML/ar/bomber/index.docbook
+ share/doc/HTML/ca/bomber/index.cache.bz2
+ share/doc/HTML/ca/bomber/index.docbook
+ share/doc/HTML/cs/bomber/index.cache.bz2
+--- a/games/katomic/distinfo
++++ b/games/katomic/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.18 2026/09/06 11:02:46 markd Exp $
+ 
+-BLAKE2s (katomic-26.08.3.tar.xz) = 9418b78c060e890cadab1867a90644bf2bf677b908b779b085d6d3e07c0513c1
+-SHA512 (katomic-26.08.3.tar.xz) = b0d150cba22b1346fb03b888e33ce2270bc090f577f66b03e0bf671fc0f624df68b6c12d1b42a4512ee88117d336e9d0af0cf4e4f92f6426b761323da1ed4d6a
+-Size (katomic-26.08.3.tar.xz) = 1449412 bytes
++BLAKE2s (katomic-26.12.0.tar.xz) = 0e9c627c71562dca38cb72b4fc0030e95d1321cea2b344685418b98d7e213124
++SHA512 (katomic-26.12.0.tar.xz) = df1314aaba85516a8099de8ce25028885041c76b8d13b09d13169399900a5956c4e297b152e5195792a0d505775cfe62de64f3fe8a2c5b5ba27b48077913308f
++Size (katomic-26.12.0.tar.xz) = 1453236 bytes
+--- a/games/katomic/Makefile
++++ b/games/katomic/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/katomic/PLIST
++++ b/games/katomic/PLIST
+@@ -1,6 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.8 2025/12/21 11:01:01 markd Exp $
+ bin/katomic
+ share/applications/org.kde.katomic.desktop
++share/doc/HTML/ar/katomic/index.cache.bz2
++share/doc/HTML/ar/katomic/index.docbook
+ share/doc/HTML/ca/katomic/index.cache.bz2
+ share/doc/HTML/ca/katomic/index.docbook
+ share/doc/HTML/de/katomic/index.cache.bz2
+--- a/games/kdiamond/distinfo
++++ b/games/kdiamond/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:47 markd Exp $
+ 
+-BLAKE2s (kdiamond-26.08.3.tar.xz) = 3d14f535e1c5cb86550603db10c7ef2dddf752aa53f37128591c7a114775cd17
+-SHA512 (kdiamond-26.08.3.tar.xz) = 30b33a226443830a161a3a39e162cc3046bee37544da4b02b210af517599267fc2fb3bc596ad8816013d5f8f62767f14bed9c80f7761b91fbf22110f6a64e4b2
+-Size (kdiamond-26.08.3.tar.xz) = 4677216 bytes
++BLAKE2s (kdiamond-26.12.0.tar.xz) = d1c393d35ca76e19d6045ed6d8db5703769b5bf38ff3c9bb2981ca42dbb5bff1
++SHA512 (kdiamond-26.12.0.tar.xz) = 6ddddffde0f1d672305b886a866fae17b08be09b3de5ea7e60f8fb7ff650046cf3c88649bcafd921313537dc3aaaef13e2b2396a4a3bc06e4f95afaa04e0fee6
++Size (kdiamond-26.12.0.tar.xz) = 4678680 bytes
+--- a/games/kdiamond/Makefile
++++ b/games/kdiamond/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/kdiamond/PLIST
++++ b/games/kdiamond/PLIST
+@@ -1,6 +1,9 @@
+ @comment $NetBSD: PLIST,v 1.9 2026/09/06 11:02:47 markd Exp $
+ bin/kdiamond
+ share/applications/org.kde.kdiamond.desktop
++share/config.kcfg/kdiamond.kcfg
++share/doc/HTML/ar/kdiamond/index.cache.bz2
++share/doc/HTML/ar/kdiamond/index.docbook
+ share/doc/HTML/ca/kdiamond/index.cache.bz2
+ share/doc/HTML/ca/kdiamond/index.docbook
+ share/doc/HTML/de/kdiamond/index.cache.bz2
+@@ -41,7 +44,6 @@
+ share/icons/hicolor/32x32/apps/kdiamond.png
+ share/icons/hicolor/48x48/apps/kdiamond.png
+ share/icons/hicolor/64x64/apps/kdiamond.png
+-share/kdiamond/kdiamond.kcfg
+ share/kdiamond/themes/default.desktop
+ share/kdiamond/themes/diamonds.desktop
+ share/kdiamond/themes/diamonds.png
+--- a/games/klines/distinfo
++++ b/games/klines/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:49 markd Exp $
+ 
+-BLAKE2s (klines-26.08.3.tar.xz) = 5f94b4162b89cbac6469b93319f129ded595e35f5777741eb61f75a4ddfef65c
+-SHA512 (klines-26.08.3.tar.xz) = a0f054a2bd0e30325b5635c6d5141a0f38962c019720ff71411305c7d08ad962859a7c803db1ecee5559d6432e4e842a49a3bb6ea438af2e9a8912ad4b226258
+-Size (klines-26.08.3.tar.xz) = 1678800 bytes
++BLAKE2s (klines-26.12.0.tar.xz) = 932f7fcd9664c09d916f97edb853905939076601a2a78b1f4f96282adfc819bf
++SHA512 (klines-26.12.0.tar.xz) = bdd3e78ca568ba090764db5418fea3186487d943131e98d4d9df856bfc6d6bcfe6cd955a7f32d4dde3856fde22df298226fb42b583d174f135990a31cf36d33f
++Size (klines-26.12.0.tar.xz) = 1682304 bytes
+--- a/games/klines/Makefile
++++ b/games/klines/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/klines/PLIST
++++ b/games/klines/PLIST
+@@ -2,6 +2,8 @@
+ bin/klines
+ share/applications/org.kde.klines.desktop
+ share/config.kcfg/klines.kcfg
++share/doc/HTML/ar/klines/index.cache.bz2
++share/doc/HTML/ar/klines/index.docbook
+ share/doc/HTML/ca/klines/gamescreen.png
+ share/doc/HTML/ca/klines/index.cache.bz2
+ share/doc/HTML/ca/klines/index.docbook
+--- a/games/ksquares/distinfo
++++ b/games/ksquares/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:51 markd Exp $
+ 
+-BLAKE2s (ksquares-26.08.3.tar.xz) = 2e76e7bfa9560145c7145565ae20d821078fe4ca8c22f29f38ad50c60370eb7b
+-SHA512 (ksquares-26.08.3.tar.xz) = e0fb5032b6fd6f13f1d3b074d0e00882a4f5d42607f3d81a17fa5cf3cd7b6387969cb87ff4aedbdbd775e35f619137b9fbd3354c0ed8303f0133fc75dd1a6984
+-Size (ksquares-26.08.3.tar.xz) = 326828 bytes
++BLAKE2s (ksquares-26.12.0.tar.xz) = 6f5fca994a897c35ddefc5fdd7ae791b56c1289b24d7d33f3ed918ab93b71762
++SHA512 (ksquares-26.12.0.tar.xz) = 009a76e34e88c60fee5c1c0ef2b3b5c2c7a16e1f5935e57ba2e07d7df71da6001ba0288482d62ca5fe13be594a0df50737dcaadb700701e3e92a2a657329fb65
++Size (ksquares-26.12.0.tar.xz) = 329580 bytes
+--- a/games/ksquares/Makefile
++++ b/games/ksquares/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/ksquares/PLIST
++++ b/games/ksquares/PLIST
+@@ -2,6 +2,8 @@
+ bin/ksquares
+ share/applications/org.kde.ksquares.desktop
+ share/config.kcfg/ksquares.kcfg
++share/doc/HTML/ar/ksquares/index.cache.bz2
++share/doc/HTML/ar/ksquares/index.docbook
+ share/doc/HTML/ca/ksquares/configure-display.png
+ share/doc/HTML/ca/ksquares/gameboard.png
+ share/doc/HTML/ca/ksquares/index.cache.bz2
+--- a/games/kubrick/distinfo
++++ b/games/kubrick/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.17 2026/09/06 11:02:51 markd Exp $
+ 
+-BLAKE2s (kubrick-26.08.3.tar.xz) = a1c3f5bbd59a05544fb2555cf63ab55d7adeb2c318a44cb2bd731ab25820824d
+-SHA512 (kubrick-26.08.3.tar.xz) = a3f8323ca9a4474c098985ea16bf80a44638b4c66c97a1f1c3902eec6aba4573e400574ed21846a26ee9290cf71d05b212be4fd82c741ac25e0b897006f4672d
+-Size (kubrick-26.08.3.tar.xz) = 393144 bytes
++BLAKE2s (kubrick-26.12.0.tar.xz) = 91dde89fb28ea41bcffdc5953b17cb47a6c22ed6ccb9c7ac4b61f17661c90d2b
++SHA512 (kubrick-26.12.0.tar.xz) = 077687e57b0017fa18e7cfcafe7924eac3fac5b703d0310e9552dbec677786f75947a1271e179f967c108fde811d0b04a714cb2387bd7120b82b917ecf510559
++Size (kubrick-26.12.0.tar.xz) = 401200 bytes
+--- a/games/kubrick/Makefile
++++ b/games/kubrick/Makefile
+@@ -9,7 +9,7 @@
+ 
+ .include "../../meta-pkgs/kde/applications.mk"
+ 
+-TOOL_DEPENDS+=	kf6-kdoctools>=6.18.0:../../devel/kf6-kdoctools
++.include "../../devel/kf6-kdoctools/tools.mk"
+ 
+ USE_TOOLS+=	msgmerge
+ 
+--- a/games/kubrick/PLIST
++++ b/games/kubrick/PLIST
+@@ -1,6 +1,8 @@
+ @comment $NetBSD: PLIST,v 1.9 2026/09/06 11:02:51 markd Exp $
+ bin/kubrick
+ share/applications/org.kde.kubrick.desktop
++share/doc/HTML/ar/kubrick/index.cache.bz2
++share/doc/HTML/ar/kubrick/index.docbook
+ share/doc/HTML/ca/kubrick/index.cache.bz2
+ share/doc/HTML/ca/kubrick/index.docbook
+ share/doc/HTML/de/kubrick/index.cache.bz2
