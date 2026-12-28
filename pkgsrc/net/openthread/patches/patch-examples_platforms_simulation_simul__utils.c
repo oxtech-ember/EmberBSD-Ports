@@ -1,10 +1,22 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
-Use the BSD IPv4 membership request structure on non-Linux systems.
+Use the BSD IPv4 membership request. Keep the default receive buffer
+if the requested size exceeds the NetBSD socket limit.
 
 --- examples/platforms/simulation/simul_utils.c.orig
 +++ examples/platforms/simulation/simul_utils.c
-@@ -107,5 +107,9 @@ InitRxSocket(utilsSocket           *aSocket,
+@@ -103,11 +103,22 @@
+     ExpectOrExitWithErrorMsg(rval != -1, "setsockopt(RxFd, SO_REUSEPORT)");
+ 
+     rval = setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &rcvBufSize, sizeof(rcvBufSize));
++#if defined(__NetBSD__)
++    if (rval == -1 && errno == ENOBUFS)
++    {
++        // Keep the system default when the requested buffer exceeds sb_max.
++        rval = 0;
++    }
++#endif
+     ExpectOrExitWithErrorMsg(rval != -1, "setsockopt(RxFd, SO_RCVBUF)");
  
      if (aIp4Address)
      {
@@ -14,7 +26,9 @@ Use the BSD IPv4 membership request structure on non-Linux systems.
 +        struct ip_mreq      mreq;
 +#endif
          struct sockaddr_in *sockaddr = &aSocket->mGroupAddr.mSockAddr4;
-@@ -121,6 +125,10 @@ InitRxSocket(utilsSocket           *aSocket,
+ 
+         rval = setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, aIp4Address, sizeof(*aIp4Address));
+@@ -121,7 +132,11 @@
  
          memset(&mreq, 0, sizeof(mreq));
          mreq.imr_multiaddr = sockaddr->sin_addr;
@@ -25,3 +39,4 @@ Use the BSD IPv4 membership request structure on non-Linux systems.
 +#endif
  
          rval = setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof(mreq));
+         ExpectOrExitWithErrorMsg(rval != -1, "setsockopt(RxFd, IP_ADD_MEMBERSHIP)");

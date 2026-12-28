@@ -3,11 +3,12 @@ $NetBSD$
 BLAKE2s (openthread-2026.12.0.tar.gz) = 63da50516bf884911c7449b6baa1e7f39e0a56524c95fa0b69e204aeb0063bbf
 SHA512 (openthread-2026.12.0.tar.gz) = b1dc5a2120ac0dabe9f841d259a7de736a18c0715a1b75118167d0604c20c58c1ed8e56326ce8ec12708355060253bd1185f893f86bec3125aaa3b2631f87356
 Size (openthread-2026.12.0.tar.gz) = 4935261 bytes
-SHA1 (patch-examples_platforms_simulation_simul__utils.c) = ede887bea7e3bbe20ae02764cd5c9ad7ff5687fe
+SHA1 (patch-examples_platforms_simulation_simul__utils.c) = 52ab1cca800cfecbc7b42801347f9d2447f75c0f
 SHA1 (patch-src_lib_platform_reset__util.h) = 9b0c22aa3574f721a8c4c95151db1239ecadda23
 SHA1 (patch-src_posix_CMakeLists.txt) = 11de7cb41a0e3d4b524e6183d315a9e2cea38a73
 SHA1 (patch-src_posix_platform_CMakeLists.txt) = f0ea0345e7d72340743d07da30507ebf0b26989c
 SHA1 (patch-src_posix_platform_backtrace.cpp) = 6901c93aba54f5e37d60d04e42d20fad12e58dd7
+SHA1 (patch-src_posix_platform_hdlc__interface.cpp) = db3ee50ee21d382540111eb1140383da5e488942
 SHA1 (patch-src_posix_platform_infra__if.cpp) = f039da39b719492c9f3659327647109e89d19804
 SHA1 (patch-src_posix_platform_mdns__socket.cpp) = b8af31e163279ae24d9e47e5e3e62b9fb92d2e4c
 SHA1 (patch-src_posix_platform_netif.cpp) = 6b50e36e040a797a3f4867ef8543d58989926e1e
