@@ -4,4 +4,4 @@ BLAKE2s (smartmontools-7.5.tar.gz) = f873db22656b42b8395e14a2d23755db341d25327e7
 SHA512 (smartmontools-7.5.tar.gz) = 2e4a6d712f33f3efff34184686b893f0205728d4a267fb88a833de7159170a6072b94744c1ae8c6694c99940d9ecaec164e3bd713e49476930dc2144c04b3f8c
 Size (smartmontools-7.5.tar.gz) = 1122317 bytes
 SHA1 (patch-aa) = c74f808d5e5d7530d7dda1871df70b46a3503ae3
-SHA1 (patch-ag) = 739b13b7d48ede65e4da2c498b18f3fd542481bd
+SHA1 (patch-ag) = 1e8f5b12120f26468a671b2b51eeb36a255e3819

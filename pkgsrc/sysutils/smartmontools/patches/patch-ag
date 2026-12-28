@@ -1,5 +1,6 @@
 $NetBSD: patch-ag,v 1.10 2025/04/17 14:12:43 nonaka Exp $
 
+Keep local configure arguments out of installed diagnostics.
 Remove os_solaris=yes to avoid special man page section handling (PR 38199).
 
 --- configure.orig	2023-08-01 11:00:34.000000000 +0000
@@ -7,7 +8,7 @@ Remove os_solaris=yes to avoid special man page section handling (PR 38199).
 @@ -3648,3 +3648,3 @@ smartmontools_cvs_tag=`echo '$Id: config
  
 -printf "%s\n" "#define SMARTMONTOOLS_CONFIGURE_ARGS \"$ac_configure_args\"" >>confdefs.h
-+printf "%s\n" "#define SMARTMONTOOLS_CONFIGURE_ARGS \"$(echo $ac_configure_args | sed -e "s/ 'PKG_CONFIG[_A-Z]*=[^']*'//g")\"" >>confdefs.h
++printf "%s\n" '#define SMARTMONTOOLS_CONFIGURE_ARGS "EmberBSD Ports"' >>confdefs.h
  
 @@ -7759,3 +7759,2 @@ fi
      os_mailer='mailx'
