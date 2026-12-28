@@ -17,6 +17,7 @@ USE_TOOLS+=	find sort
 
 # Include only the web assets, their Python locator and the wheel metadata.
 GENERATE_PLIST+=	cd ${DESTDIR:Q}${PREFIX:Q}; ${FIND} ${PYSITELIB}/hass_frontend \
-			${PYSITELIB}/${_WHEEL_INFODIR} -type f -print | ${SORT};
+			${PYSITELIB}/${_WHEEL_INFODIR} -type f -print | \
+			${AWK} '${EARLY_PRINT_PLIST_AWK} { print $$0 }' | ${SORT};
 
 .include "../../mk/bsd.pkg.mk"

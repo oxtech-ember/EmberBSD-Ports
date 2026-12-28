@@ -69,6 +69,7 @@ USE_TOOLS+=	find sort
 # Track all Python modules, translations, integration schemas and wheel metadata.
 GENERATE_PLIST+=	${ECHO} bin/hass; cd ${DESTDIR:Q}${PREFIX:Q}; \
 			${FIND} ${PYSITELIB}/homeassistant ${PYSITELIB}/${_WHEEL_INFODIR} \
-			-type f -print | ${SORT};
+			-type f -print | \
+			${AWK} '${EARLY_PRINT_PLIST_AWK} { print $$0 }' | ${SORT};
 
 .include "../../mk/bsd.pkg.mk"
