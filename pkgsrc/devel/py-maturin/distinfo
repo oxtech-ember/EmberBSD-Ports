@@ -1259,3 +1259,4 @@ SHA512 (zstd-sys-2.2.0+zstd.1.6.0.crate) = 534d66daf36eb301275b0cd67877dda26db17
 Size (zstd-sys-2.2.0+zstd.1.6.0.crate) = 809185 bytes
 SHA1 (patch-maturin_____init____.py) = 5f5ee190bb92647d9e9554f3fd3d293a7b91c6e7
 SHA1 (patch-maturin_____main____.py) = 5099b707113866d6b95571a4eda4d7312fe41aa6
+SHA1 (patch-src_python__interpreter_resolver.rs) = a378ec61ce337163796fab38f0d9208e6dbe5a2a

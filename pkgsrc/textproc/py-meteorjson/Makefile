@@ -19,5 +19,4 @@ BUILDLINK_API_DEPENDS.yyjson+=	yyjson>=0.13.0nb1
 .include "cargo-depends.mk"
 .include "../../devel/py-maturin/tool.mk"
 .include "../../lang/python/emberbsd-pyo3-cargo.mk"
-.include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.pkg.mk"

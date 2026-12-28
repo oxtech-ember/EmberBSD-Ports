@@ -8,9 +8,10 @@ EMBERBSD_PYTHON_PYO3_CARGO_MK:=
 # native tool dependency for cross builds; wheel.mk still runs TOOL_PYTHONBIN.
 PYTHON_VERSIONS_ACCEPTED=315
 PYTHON_FOR_BUILD_ONLY=no
-.include "../../lang/python/pyversion.mk"
+# Define the Python build and install targets before Cargo sets its defaults.
+.include "../../lang/python/wheel.mk"
 .include "../../lang/rust/emberbsd-cargo.mk"
-# The base include has already parsed pyversion.mk; keep its runtime role clear.
+# Keep the runtime role after the Cargo helper adds the build interpreter.
 PYTHON_FOR_BUILD_ONLY=no
 
 # Both Maturin 1.17 and setuptools-rust 1.14 call Cargo through their backend.
@@ -34,12 +35,13 @@ MAKE_ENV+=	PYO3_CROSS_PYTHON_IMPLEMENTATION=CPython
 MAKE_ENV+=	PYO3_CROSS_LIB_DIR=${_CROSS_DESTDIR:Q}${LOCALBASE:Q}/lib/python${PYVERSSUFFIX}
 .endif
 
+# Keep the caller directory. Python backends can pass relative manifest paths.
 pre-configure: emberbsd-pyo3-cargo-wrapper
 .PHONY: emberbsd-pyo3-cargo-wrapper
 emberbsd-pyo3-cargo-wrapper: ember-cargo-configure
 	${RUN} ${MKDIR} ${_EMBER_PYO3_CARGO_BIN:Q}
 	${RUN} ${PRINTF} '%s\n' '#!${SH}' \
-	    'exec ${TOOL_PYTHONBIN:Q} -B -I -S ${_EMBER_CARGO_HELPER:Q} run --cargo ${EMBER_CARGO_PREFIX:Q}/bin/cargo --config ${EMBER_CARGO_CONFIG:Q} --source ${CARGO_WRKSRC:Q} -- "$$@"' \
+	    'exec ${TOOL_PYTHONBIN:Q} -B -I -S ${_EMBER_CARGO_HELPER:Q} run --cargo ${EMBER_CARGO_PREFIX:Q}/bin/cargo --config ${EMBER_CARGO_CONFIG:Q} --source . -- "$$@"' \
 	    >${_EMBER_PYO3_CARGO:Q}
 	${RUN} ${CHMOD} 755 ${_EMBER_PYO3_CARGO:Q}
 

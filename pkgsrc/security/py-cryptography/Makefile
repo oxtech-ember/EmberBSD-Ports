@@ -21,14 +21,13 @@ TEST_DEPENDS+=	${PYPKGPREFIX}-test-cov-[0-9]*:../../devel/py-test-cov
 TEST_DEPENDS+=	${PYPKGPREFIX}-test-xdist-[0-9]*:../../devel/py-test-xdist
 
 USE_TOOLS+=	pkg-config
-MAKE_ENV+=	OPENSSL_DIR=${BUILDLINK_PREFIX.openssl}
+MAKE_ENV+=	OPENSSL_DIR=${_CROSS_DESTDIR}${BUILDLINK_PREFIX.openssl}
 RUSTFLAGS+=	-C link-arg=${COMPILER_RPATH_FLAG}${BUILDLINK_PREFIX.openssl}/lib
 
 .include "cargo-depends.mk"
 
 .include "../../devel/py-maturin/tool.mk"
 .include "../../lang/python/emberbsd-pyo3-cargo.mk"
-.include "../../lang/python/wheel.mk"
 BUILDLINK_API_DEPENDS.openssl+=	openssl>=3.0
 .include "../../security/openssl/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"

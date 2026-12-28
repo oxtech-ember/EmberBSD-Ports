@@ -18,5 +18,4 @@ CARGO_WRKSRC=	${WRKSRC}/src/_bcrypt/
 .include "cargo-depends.mk"
 
 .include "../../lang/python/emberbsd-pyo3-cargo.mk"
-.include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.pkg.mk"
