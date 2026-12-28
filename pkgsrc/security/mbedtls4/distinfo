@@ -3,4 +3,6 @@ $NetBSD$
 BLAKE2s (mbedtls-4.3.0.tar.bz2) = 382a6ff614ce9a2b3e75049096e7cc96b42ead8a8d9053740e6c0d46e22fdcc1
 SHA512 (mbedtls-4.3.0.tar.bz2) = f77461973f34bdcd933493d796ce35acdd678d190d2eec8a90363f5e8eeb2aaac33a247a879bd9f3977baa1e5ef6018e359ea9b7d951d60dcf2604e134e7637b
 Size (mbedtls-4.3.0.tar.bz2) = 7554982 bytes
+SHA1 (patch-include_mbedtls_mbedtls__config.h) = 94ad8821a95c859d04acffa2c87eec0d5830486c
 SHA1 (patch-library_CMakeLists.txt) = d68fe6390ebca68e9ee05c03f30a077f3d1c6ea4
+SHA1 (patch-library_ssl__ciphersuites.c) = 9726adef69898c0b4900381f18e92a4d19db2e88
