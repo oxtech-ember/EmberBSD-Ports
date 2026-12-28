@@ -1,3 +1,4 @@
 MoveIt provides a planning scene, kinematics and collision detection.
 This package includes the OMPL planner and the move_group server.
-It does not install desktop or simulation applications.
+It also supplies controller plugins, the C++ planning interface, servo
+control and storage interfaces. Select a warehouse backend separately.

@@ -1,0 +1,33 @@
+$NetBSD$
+
+Build the storage interface without the test executable or duplicate header install.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -41,25 +41,12 @@
+   PUBLIC $<INSTALL_INTERFACE:include>
+ )
+ 
+-add_executable(warehouse_test_dbloader src/test_dbloader.cpp)
+-target_link_libraries(warehouse_test_dbloader PUBLIC warehouse_ros)
+-
+ install(
+   TARGETS warehouse_ros
+   EXPORT export_${PROJECT_NAME}
+   LIBRARY DESTINATION lib
+   ARCHIVE DESTINATION lib
+   RUNTIME DESTINATION bin
+-)
+-
+-install(
+-  TARGETS warehouse_test_dbloader
+-  DESTINATION lib/${PROJECT_NAME}
+-)
+-
+-install(
+-  DIRECTORY include/
+-  DESTINATION include
+ )
+ 
+ install(DIRECTORY include/ DESTINATION include)

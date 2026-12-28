@@ -99,6 +99,8 @@ SUBDIR+=	unique-identifier-msgs
 SUBDIR+=	urdf
 SUBDIR+=	urdfdom
 SUBDIR+=	urdfdom_headers
+SUBDIR+=	warehouse-ros
+SUBDIR+=	warehouse-ros-sqlite
 SUBDIR+=	zenoh-pico
 
 .include "../mk/misc/category.mk"

@@ -1,3 +1,3 @@
 The joint state broadcaster publishes joint feedback. The differential
-drive controller converts velocity commands to wheel commands and
-computes odometry from the wheel state. Load both with ros2_control.
+drive controller handles wheel commands and odometry. The trajectory
+and parallel gripper controllers accept ROS 2 actions for manipulators.

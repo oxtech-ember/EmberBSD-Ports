@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (warehouse_ros-2.0.9.tar.gz) = 7c19077f1daf8f60d06a86fda91e04f14da0f6872d2fd9cf9f0cbf0bbc208dba
+SHA512 (warehouse_ros-2.0.9.tar.gz) = e43fde8e313bd1c9f87bf78ad8a142b90adfc33ac9166e148506a811b33589b9ddf0023be93d48106bc977ec838fc17c49683abc2357ca9ebcfdc4d6f872b628
+Size (warehouse_ros-2.0.9.tar.gz) = 16860 bytes
+SHA1 (patch-CMakeLists.txt) = c4dd43affd57751487ad817d29dc6f6446aa38e7

@@ -10,3 +10,4 @@ SHA1 (patch-moveit__core_collision__detection__bullet_src_collision__env__bullet
 SHA1 (patch-moveit__kinematics_CMakeLists.txt) = e22e97961d83702fbef4d65b41f8439f1cc14601
 SHA1 (patch-moveit__planners_ompl_ompl__interface_CMakeLists.txt) = 88bfadaf920c8b326ffc2866b1f0ddcb7bd85ae3
 SHA1 (patch-moveit__ros_move__group_CMakeLists.txt) = ef6fe82fd6843dbe42197469e4cea5422449ef70
+SHA1 (patch-moveit__ros_moveit__servo_CMakeLists.txt) = 471e35c8c564febf00c8328a4d789f88220ed54f

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	moveit2-2.15.3
+PKGREVISION=	1
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/moveit/moveit2/tar.gz/refs/tags/${PKGVERSION_NOREV}
 
@@ -16,6 +17,11 @@ ROS_MODULES+=	moveit_ros/planning
 ROS_MODULES+=	moveit_planners/ompl
 ROS_MODULES+=	moveit_kinematics
 ROS_MODULES+=	moveit_ros/move_group
+ROS_MODULES+=	moveit_plugins/moveit_simple_controller_manager
+ROS_MODULES+=	moveit_plugins/moveit_ros_control_interface
+ROS_MODULES+=	moveit_ros/warehouse
+ROS_MODULES+=	moveit_ros/planning_interface
+ROS_MODULES+=	moveit_ros/moveit_servo
 
 .include "../../local-robotics/ament-cmake/buildlink3.mk"
 .include "../../local-robotics/angles/buildlink3.mk"
@@ -30,6 +36,10 @@ ROS_MODULES+=	moveit_ros/move_group
 .include "../../local-robotics/geometric-shapes/buildlink3.mk"
 .include "../../local-robotics/kdl-parser/buildlink3.mk"
 .include "../../local-robotics/moveit-msgs/buildlink3.mk"
+.include "../../local-robotics/control-msgs/buildlink3.mk"
+.include "../../local-robotics/realtime-tools/buildlink3.mk"
+.include "../../local-robotics/ros2-control/buildlink3.mk"
+.include "../../local-robotics/warehouse-ros/buildlink3.mk"
 .include "../../local-robotics/octomap/buildlink3.mk"
 .include "../../local-robotics/octomap-msgs/buildlink3.mk"
 .include "../../devel/orocos-kdl/buildlink3.mk"
