@@ -3,3 +3,8 @@ $NetBSD$
 BLAKE2s (readable-stream-4.8.0.tgz) = bca4fd8c7ed850be5bacbc919220eb38be434c0f03ee63d287cf4929e9ba9e63
 SHA512 (readable-stream-4.8.0.tgz) = da38534d4dc48a5a7fd83313ef581b728a82df97901dab0c247d111e4631c25c48bf7f8547a639c401592301062f12a48d9604165b2230d21dc14aa32b694b1d
 Size (readable-stream-4.8.0.tgz) = 55130 bytes
+SHA1 (patch-lib_internal_streams_duplexify.js) = cea58e9bee1145719beb26c4e7e5c488d1fceabd
+SHA1 (patch-lib_internal_streams_operators.js) = 02afc18b44454ce6cedb6d628fd7777fc033f122
+SHA1 (patch-lib_internal_streams_pipeline.js) = de559871e7301a887d2e0643b25811292eec18fe
+SHA1 (patch-lib_ours_util.js) = d5e650f0d7772e431e5597b29fb0453d63151134
+SHA1 (patch-package.json) = e2ec964eb4d98df0ebeb81b5a76f229abe0bfcb3

@@ -3,3 +3,4 @@ $NetBSD$
 BLAKE2s (worker-timers-8.0.36.tgz) = 639bfc8e1d5d25741a0c5aac3bc5e38299c9f00e3b7235c6355607e805a3f042
 SHA512 (worker-timers-8.0.36.tgz) = c08b58454b763209218b2daeb10ef609d84f848b68cca549a43e409592e2ea4398835164c2e0f0a177a8e2bf2c685a8151f217550fab60157354e27658a7d1b4
 Size (worker-timers-8.0.36.tgz) = 11895 bytes
+SHA1 (patch-package.json) = f8d43b9b4bfa749037374a9e4bfb2a3d7a228835

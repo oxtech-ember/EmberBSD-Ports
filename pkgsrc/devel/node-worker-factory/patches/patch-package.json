@@ -1,0 +1,28 @@
+$NetBSD$
+
+Use the native Node module loader and the current exports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- package.json.orig
++++ package.json
+@@ -9,8 +9,8 @@
+         }
+     },
+     "dependencies": {
+-        "@babel/runtime": "^7.29.7",
+-        "fast-unique-numbers": "^9.0.27",
++        "@babel/runtime": "^8.1.8",
++        "fast-unique-numbers": "^10.0.2",
+         "tslib": "^2.9.1"
+     },
+     "description": "A little factory function to create a JSON-RPC based Web Worker implementation.",
+@@ -47,7 +47,8 @@
+     ],
+     "homepage": "https://github.com/chrisguttandin/worker-factory",
+     "license": "MIT",
+-    "main": "build/es5/bundle.js",
++    "type": "module",
++    "main": "build/es2019/module.js",
+     "module": "build/es2019/module.js",
+     "name": "worker-factory",
+     "packageManager": "npm@12",

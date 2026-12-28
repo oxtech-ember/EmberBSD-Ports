@@ -3,3 +3,7 @@ $NetBSD$
 BLAKE2s (worker-timers-worker-9.0.16.tgz) = dff17b37dbe80f881b881f7c4b87d064ad74e42467ac0c685ecfa6fbe0780f9e
 SHA512 (worker-timers-worker-9.0.16.tgz) = 1ad535fee21a478fb82f8bc416a45858c79253e2f1a24e6ef087babe707b47db8ec66dad29a8c6d7d085a8d297c78eaa48deb9e0181b61266238b635ac883dc9
 Size (worker-timers-worker-9.0.16.tgz) = 7874 bytes
+SHA1 (patch-build_es2019_interfaces_index.js) = b05c6e095f224bcc7c5323ec7a4fedba6e149f40
+SHA1 (patch-build_es2019_module.js) = 18ad9e72f4733b606eea0b5542f4a51c7be086e7
+SHA1 (patch-build_es2019_types_index.js) = c73dbfc6686ece4cdc87d64e46c80634a6088841
+SHA1 (patch-package.json) = af1b300cba3154123664099205e2b18e55ab94a4

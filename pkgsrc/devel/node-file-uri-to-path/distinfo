@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (file-uri-to-path-1.0.0.tgz) = d4e8b70e015dbe1539dea6a95c09d7417d502be9bec6434f4f26f46f003db03d
-SHA512 (file-uri-to-path-1.0.0.tgz) = d19b7eb372fb55fd5b8b0599dbd6804625582f1ee23069c4525f71df77db07f8f78d1f35bbf3b62dba8af819b508348d0ca56d27f623c18ed351de5291e2d02f
-Size (file-uri-to-path-1.0.0.tgz) = 3549 bytes
+BLAKE2s (file-uri-to-path-2.0.0.tgz) = 51017942de931569760b2e158da8d8c5e0710d59c885dec9c52c7e6b0e0e8fae
+SHA512 (file-uri-to-path-2.0.0.tgz) = 8633c523ca04ff68903d57b881bac9ef73e9f977ee6f6f962362e55c36ec6890704f9c2e321df958d5956184e99f3f3de6c86dc1fcaeb4c14b172c2940015d2e
+Size (file-uri-to-path-2.0.0.tgz) = 3189 bytes

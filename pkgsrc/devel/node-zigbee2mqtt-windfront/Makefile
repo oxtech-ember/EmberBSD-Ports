@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= zigbee2mqtt-windfront-2.15.5
-PKGNAME= node-zigbee2mqtt-windfront-2.15.5
+DISTNAME= zigbee2mqtt-windfront-2.15.6
+PKGNAME= node-zigbee2mqtt-windfront-2.15.6
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/zigbee2mqtt-windfront/-/
 EXTRACT_SUFX= .tgz

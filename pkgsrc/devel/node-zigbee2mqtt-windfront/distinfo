@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (zigbee2mqtt-windfront-2.15.5.tgz) = 5358398996c5ae765d067aa3914316ba43e6577c7eb91fd178a7e7dda1b82a0e
-SHA512 (zigbee2mqtt-windfront-2.15.5.tgz) = f60916c794eacf08efd43aca03ab03fcc7f1b793846663545583f44d6bd9647d842e77f827ad27700eb4c6d4777b558d3de56ba04af28b1e25b20f6b04411964
-Size (zigbee2mqtt-windfront-2.15.5.tgz) = 2862074 bytes
+BLAKE2s (zigbee2mqtt-windfront-2.15.6.tgz) = fe8639018a3d28df5049a6d31c1c7aee09095796ddad92b9799867b128ea98b2
+SHA512 (zigbee2mqtt-windfront-2.15.6.tgz) = a1aec48af2b7df665ea513b80250e6e7c4a6a6b293797bde51a2bd2cecdd41df47fd5d5ea57ae0f84184e942f821e47f7991064039c6c54364beb75646dddd9f
+Size (zigbee2mqtt-windfront-2.15.6.tgz) = 2886353 bytes

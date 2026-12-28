@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= typedarray-0.0.6
-PKGNAME= node-typedarray-0.0.6
+DISTNAME= typedarray-0.0.7
+PKGNAME= node-typedarray-0.0.7
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/typedarray/-/
 EXTRACT_SUFX= .tgz

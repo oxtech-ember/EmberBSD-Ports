@@ -3,3 +3,4 @@ $NetBSD$
 BLAKE2s (ajv-8.21.0.tgz) = 3ac04f07657c82da11b3b1bb24c8e4adb1971a850ecb5fae80393e4dd38fe8f4
 SHA512 (ajv-8.21.0.tgz) = 132974bf94cf1b4dc2f3abd1d73099d055b35648272c12a18d1730f5481ab41e272a042d8ddc8991fcf6659b442dcafc322ffc85881a1ecf1d0cde6f464c204c
 Size (ajv-8.21.0.tgz) = 219687 bytes
+SHA1 (patch-package.json) = db7f50d716bfc37a20b9377bc692a2e8d42a1152

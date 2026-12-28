@@ -3,3 +3,7 @@ $NetBSD$
 BLAKE2s (broker-factory-3.1.16.tgz) = 9cc60944afecc842095649ddc129512a4efaf657c7871370247d03dd9ffb92e3
 SHA512 (broker-factory-3.1.16.tgz) = 661e0a2feee3ca4c178bd8fd241e2fda5f06665619ba252fc8755016c78fd66d32617554c2cf5bdddda7ea4cb829d3d9b9b1ba6bbb67ac4e8b09046befc8eb73
 Size (broker-factory-3.1.16.tgz) = 10197 bytes
+SHA1 (patch-build_es2019_interfaces_index.js) = d6dd85873ee7e9b793e3663b221ed46d55422fcd
+SHA1 (patch-build_es2019_module.js) = a0c37cd4180a1366dac75f0c1f4301ecf8b30f1d
+SHA1 (patch-build_es2019_types_index.js) = 0d5b15c283718c78470bbea0f0550d93678f8afb
+SHA1 (patch-package.json) = cbf76a55481b7c772f9ec59b9cd55a98bd51d75c

@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= runtime-7.29.7
-PKGNAME= node-babel-runtime-7.29.7
+DISTNAME= runtime-8.1.8
+PKGNAME= node-babel-runtime-8.1.8
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/@babel/runtime/-/
 DIST_SUBDIR= nodejs/node-babel-runtime

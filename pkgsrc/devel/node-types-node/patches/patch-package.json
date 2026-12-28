@@ -1,6 +1,7 @@
 $NetBSD$
 
-Use the undici-types package from Ports.
+Select the common dependency versions from Ports.
+Origin: EmberBSD contributors (AI-assisted).
 
 --- package.json.orig
 +++ package.json
@@ -9,7 +10,7 @@ Use the undici-types package from Ports.
      "scripts": {},
      "dependencies": {
 -        "undici-types": "~8.9.0"
-+        "undici-types": "~8.14.0"
++        "undici-types": "^8.14.1"
      },
      "peerDependencies": {},
-     "typesPublisherContentHash": "ae5bd19278a6588dac6eadc769d888f78e71e8f057d6568fca42469ffce0d070",
+     "typesPublisherContentHash": "9deb2b70ef27d6fb0d001881ae4f8b7b9de046019848aabc194fc5d824ea3c95",

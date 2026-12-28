@@ -10,7 +10,7 @@ HOMEPAGE= https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/r
 COMMENT= TypeScript declarations for readable-stream
 LICENSE= mit
 JS_MODULE_NAME= @types/readable-stream
-JS_MODULE_DEPENDS+= @types/node=node-types-node>=26.6.11:../../devel/node-types-node
+JS_MODULE_DEPENDS+= @types/node=node-types-node>=26.6.12:../../devel/node-types-node
 
 .include "../../mk/emberbsd-javascript.mk"
 .include "../../mk/bsd.pkg.mk"

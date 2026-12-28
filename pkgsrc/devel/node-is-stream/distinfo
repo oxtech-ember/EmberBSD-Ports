@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (is-stream-2.0.1.tgz) = 861193eaffd78f3a8c48479fac90920a27a3dd793153e593cd8947d057ead692
-SHA512 (is-stream-2.0.1.tgz) = 845a222624e5eb79e7fa4b2d1c606d7b05922a740ba726f5e7928785e035977f6ebed3bd9d6228a75a77b9da8f71477fc5b17554b30ee27ece23aa7b45b9e00e
-Size (is-stream-2.0.1.tgz) = 2222 bytes
+BLAKE2s (is-stream-4.0.1.tgz) = 34a2ddbbe8df7acb5d558df0a4e68440ed7841d2044f01c8802407ddd5999805
+SHA512 (is-stream-4.0.1.tgz) = 0e7cfdd8d2270ea61c90611426febcf516d18934841c243bc0e55e00b6e43b3f7df58a6a4f8eb2311206b52365da208bd70680652c78d3e879f4d57f130cd5fc
+Size (is-stream-4.0.1.tgz) = 2349 bytes

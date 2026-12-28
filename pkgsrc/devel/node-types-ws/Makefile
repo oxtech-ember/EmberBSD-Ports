@@ -10,7 +10,7 @@ HOMEPAGE= https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/w
 COMMENT= TypeScript declarations for ws
 LICENSE= mit
 JS_MODULE_NAME= @types/ws
-JS_MODULE_DEPENDS+= @types/node=node-types-node>=26.6.11:../../devel/node-types-node
+JS_MODULE_DEPENDS+= @types/node=node-types-node>=26.6.12:../../devel/node-types-node
 
 .include "../../mk/emberbsd-javascript.mk"
 .include "../../mk/bsd.pkg.mk"

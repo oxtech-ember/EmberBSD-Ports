@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (nodejs/node-colors-colors/colors-1.6.0.tgz) = 1f29e5bfbca3e5cd45b98be93bfec42ac9dd720d5f1f1a9c2e405db7f1a0e69c
-SHA512 (nodejs/node-colors-colors/colors-1.6.0.tgz) = 22bf803a26eaceb22c2fa6a3b77473dcbb2407b3a23151ea96d666b296d6fd326e4d5bb238c8ab56a0248df63a2484a22c783236a89c002f00c871c6ccd77f74
-Size (nodejs/node-colors-colors/colors-1.6.0.tgz) = 11365 bytes
+BLAKE2s (nodejs/node-colors-colors/colors-1.6.1.tgz) = db2e99121b5660c9f96a5ef6ce260697010e528a66f56fa96abeb272ad8fe1ff
+SHA512 (nodejs/node-colors-colors/colors-1.6.1.tgz) = 7539942735d2b9ac812be859c9d11a5ddda6871eb5a96430930681058e8bc84395c7f2fd69053969cf1e14d12c77d9eb0f5fb36fdcef0c2a612d27bc83517843
+Size (nodejs/node-colors-colors/colors-1.6.1.tgz) = 11773 bytes

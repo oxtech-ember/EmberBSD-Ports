@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= stack-trace-0.0.10
-PKGNAME= node-stack-trace-0.0.10
+DISTNAME= stack-trace-1.0.0
+PKGNAME= node-stack-trace-1.0.0
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/stack-trace/-/
 EXTRACT_SUFX= .tgz

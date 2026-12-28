@@ -1,6 +1,6 @@
 $NetBSD$
 
-Use the shared readable-stream module from Ports.
+Select the common dependency versions from Ports.
 Origin: EmberBSD contributors (AI-assisted).
 
 --- package.json.orig

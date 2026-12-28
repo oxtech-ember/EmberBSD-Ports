@@ -3,3 +3,9 @@ $NetBSD$
 BLAKE2s (worker-factory-7.0.51.tgz) = cb5174a25637cbe0893a7f06713380f5078876db22461f7f12079413fea37c8c
 SHA512 (worker-factory-7.0.51.tgz) = 4e80e716443259f3339995f6f9b15de429232038d3de2dff2547b2d6204ffcf3678469f9d5e307acdfa2396ce0b0a51b06bb94f8730d6c7965d09ca37e3a9a6b
 Size (worker-factory-7.0.51.tgz) = 15852 bytes
+SHA1 (patch-build_es2019_helpers_create-message-handler.js) = e38e33d779696a176bcc4457dbec91099634b85a
+SHA1 (patch-build_es2019_helpers_extend-worker-implementation.js) = 7d25f50cfbdde57a86d063cf009c3b73a9d86d00
+SHA1 (patch-build_es2019_interfaces_index.js) = 69af2df9e66d80c03f8dab2eabbe18c443be0323
+SHA1 (patch-build_es2019_module.js) = 8760441778206854c04ef9eac8d505b3298dc30c
+SHA1 (patch-build_es2019_types_index.js) = d02589e431d24162d33f8bc6a2419fed7f8ea8a8
+SHA1 (patch-package.json) = ae510b02b98138b89bfc92f4489d4acc8b343e9d

@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (nodejs/node-babel-runtime/runtime-7.29.7.tgz) = 4c45b155d824f5eb00a36c2384470b36e9b411bea196d2851962b274f0987484
-SHA512 (nodejs/node-babel-runtime/runtime-7.29.7.tgz) = 36af0e8465a264864657a84b1e8c8028b2dc26284fff115e04c189a14af14d7da9b08f1d0a27f32e16484856fe5564b7c053110e6086c3947e74ec920aa3cb87
-Size (nodejs/node-babel-runtime/runtime-7.29.7.tgz) = 55313 bytes
+BLAKE2s (nodejs/node-babel-runtime/runtime-8.1.8.tgz) = 00fcddfcd42a0a7f71f558d4f98aa26e43d2692a0dc4a262bdd5a84dc7c2a9e2
+SHA512 (nodejs/node-babel-runtime/runtime-8.1.8.tgz) = 21cefab83a78481a8469296d8bb459c640bb9dcac1cd8952554dd9b92bef0ea93654a323601bc53ee01854b0bc817724cbd6381012ba6cbc9ee1c84fc0b23259
+Size (nodejs/node-babel-runtime/runtime-8.1.8.tgz) = 34761 bytes

@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (stack-trace-0.0.10.tgz) = bbaee6e5872e6b42a0963cace70c9fb9ad8c89b0823a386006cfabc7adee5d5a
-SHA512 (stack-trace-0.0.10.tgz) = 286cda85cee9b942a4cf232df88a807a9f9354d6ca3fe9362e6c21b9bdfd9b502c4d291a0eeb71e7a6830a8f872c3cdffc3dba0481d32563624c6d4a0098900a
-Size (stack-trace-0.0.10.tgz) = 3596 bytes
+BLAKE2s (stack-trace-1.0.0.tgz) = 445fa9393611d036c2bbe9db46e10b312de8c9d87797e7b8a26c3f69df6f119e
+SHA512 (stack-trace-1.0.0.tgz) = 1fa0fbd77e318baa8e36f87b6472a0be25dffab777be11814af79b3d909a52477ccef43eecfb43c3a0a58cf4dee1c5d635fd8829918dab0e9525749bf48801a4
+Size (stack-trace-1.0.0.tgz) = 4084 bytes

@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= file-uri-to-path-1.0.0
-PKGNAME= node-file-uri-to-path-1.0.0
+DISTNAME= file-uri-to-path-2.0.0
+PKGNAME= node-file-uri-to-path-2.0.0
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/file-uri-to-path/-/
 EXTRACT_SUFX= .tgz

@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= fast-uri-3.1.9
-PKGNAME= node-fast-uri-3.1.9
+DISTNAME= fast-uri-4.2.4
+PKGNAME= node-fast-uri-4.2.4
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/fast-uri/-/
 EXTRACT_SUFX= .tgz

@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (mqtt-packet-9.0.2.tgz) = 2b297494e3eb15ce371b749ebaa05538a90d854b79e2edbd78bedfec55001147
-SHA512 (mqtt-packet-9.0.2.tgz) = 32f218d01f3faa3abb6cac5d375783fa7ae58e879a6a2faa8cb2607d19f74e232ecf4a5a9ac2166366c53833d931236669bb0b00d5ec2e5e043285af95a4d958
-Size (mqtt-packet-9.0.2.tgz) = 31293 bytes
+BLAKE2s (mqtt-packet-10.0.0.tgz) = d1a428f743e9a7ce02713770892d6245c35f3c19f9aca86c286b0559dfac4323
+SHA512 (mqtt-packet-10.0.0.tgz) = 73b39fa1022dd5f6133e4ed651fe760f34bdafd5a9733d1d8cf1a670e7d0caf380b339b4bd32ce00fed706eddb83b46de41043ef8ffbd9338eeca97ba6936a4a
+Size (mqtt-packet-10.0.0.tgz) = 40417 bytes

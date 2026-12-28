@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted).
-DISTNAME= safe-stable-stringify-2.5.0
-PKGNAME= node-safe-stable-stringify-2.5.0
+DISTNAME= safe-stable-stringify-3.0.1
+PKGNAME= node-safe-stable-stringify-3.0.1
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/safe-stable-stringify/-/
 EXTRACT_SUFX= .tgz

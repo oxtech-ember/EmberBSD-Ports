@@ -1,6 +1,6 @@
 $NetBSD$
 
-BLAKE2s (node-26.6.11.tgz) = 8e60722b615b8cbf9b539a7df2824d573abbc94d87e90c78580ad3a0a46ab6e8
-SHA512 (node-26.6.11.tgz) = b94c90d972c4cfe117877e25992dc684aae4aa7ffc154eca522291a64df8ec0b766e69cc556b2ce39cb3f1be051bfb54b66575b55ffe4d59084c8b4f44ec9e79
-Size (node-26.6.11.tgz) = 480430 bytes
-SHA1 (patch-package.json) = d4df05f027d53019457d7307d94c252f76ec9aef
+BLAKE2s (node-26.6.12.tgz) = 26896f88fa9e5bc4afab5d63c4b584093db32afae2aee0114c0e60449b521978
+SHA512 (node-26.6.12.tgz) = 87aeacd1e04e5377edd74887e38e6fcf9c6420dafba714ada98530aca0ec4cf952157f1ca6bf7936f3cbefffc45d1652587012e65850329fac4563b96b7b5e5e
+Size (node-26.6.12.tgz) = 480435 bytes
+SHA1 (patch-package.json) = d2f877afe4f73dabd6b726e64c2694c39015875d

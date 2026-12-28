@@ -3,4 +3,4 @@ $NetBSD$
 BLAKE2s (concat-stream-2.0.0.tgz) = debc8d7c1e2e21673a1f3be83be06fd7260f35d76474bf61fe4342f1862fc0e6
 SHA512 (concat-stream-2.0.0.tgz) = 316b9f61d170e7771c1a3080f8e97b5c96290255bafe9ad2333b8f393467246706cee84b9f849caf3eea7faa3c6d1399e75e25b5acdc2052597af71f6e8d31ec
 Size (concat-stream-2.0.0.tgz) = 3791 bytes
-SHA1 (patch-package.json) = e18e6097783dfc83d8752738447904248853be8a
+SHA1 (patch-package.json) = b0868e2cb36e6f541e32117ab7e05eece29bc19e

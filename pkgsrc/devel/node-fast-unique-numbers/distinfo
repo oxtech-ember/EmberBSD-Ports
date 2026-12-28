@@ -1,5 +1,6 @@
 $NetBSD$
 
-BLAKE2s (fast-unique-numbers-9.0.27.tgz) = a0024ce978266bbae8dc4f5231198190caf230c76f51c7fe99101fe814771b4a
-SHA512 (fast-unique-numbers-9.0.27.tgz) = 9c303d00378834df12036bb6c02b54fac8961534c3a90477ed7be03c80c399ba1641e131cfb5f49889b1b9a37e90975d96222acb61695519a7bd167e8fc8b5fc
-Size (fast-unique-numbers-9.0.27.tgz) = 6460 bytes
+BLAKE2s (fast-unique-numbers-10.0.2.tgz) = 6b7dd0dea8a6f76b4776c08f706e0be119aff591a24cb402565b3c81afe2a9db
+SHA512 (fast-unique-numbers-10.0.2.tgz) = ffbacce4c65da6803d6df1fa855dd4a6257cf0a720b269685e13d442f4702a2dc42892ff410719d6ee20c9732fe054405fadd8048ced01fe96d46edb71bd7f3b
+Size (fast-unique-numbers-10.0.2.tgz) = 6560 bytes
+SHA1 (patch-package.json) = 9ce26bcf4a0e8fe50bca29e3ea55a633c786a51d

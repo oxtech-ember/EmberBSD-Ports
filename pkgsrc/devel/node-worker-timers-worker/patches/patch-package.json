@@ -1,0 +1,26 @@
+$NetBSD$
+
+Use the native Node module loader and the current exports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- package.json.orig
++++ package.json
+@@ -15,7 +15,7 @@
+         }
+     ],
+     "dependencies": {
+-        "@babel/runtime": "^7.29.7",
++        "@babel/runtime": "^8.1.8",
+         "tslib": "^2.9.1",
+         "worker-factory": "^7.0.51"
+     },
+@@ -52,7 +52,8 @@
+     ],
+     "homepage": "https://github.com/chrisguttandin/worker-timers-worker",
+     "license": "MIT",
+-    "main": "build/es5/bundle.js",
++    "type": "module",
++    "main": "build/es2019/module.js",
+     "module": "build/es2019/module.js",
+     "name": "worker-timers-worker",
+     "packageManager": "npm@12",

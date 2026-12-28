@@ -3,4 +3,4 @@ $NetBSD$
 BLAKE2s (winston-transport-4.9.0.tgz) = c0c0b164e0e3673420fa22316d25e9484cdceccb4c5f546f465c19424b45e64a
 SHA512 (winston-transport-4.9.0.tgz) = f1dacc278ae481a3e8d4c7b8cc3ff758b7c8ff33dd03da36222a4a383ba79c60dcbaa6c7c23b1b07bf7296fd382c2186cd4d3143abd3ce738ca5019a2e1866e8
 Size (winston-transport-4.9.0.tgz) = 11865 bytes
-SHA1 (patch-package.json) = ebc7f7e0165bd4e31c2eba959a6cbf0921e48878
+SHA1 (patch-package.json) = 129ea51b5d228617580fde263fdac6650a1fb2ef
