@@ -1,20 +1,18 @@
-# The upstream single-file release embeds isotp-c. Replace that block with
-# the shared isotp-c package header and omit its implementation from the UDS
-# archive. Keep iso14229's transport adapter, which calls the shared API.
-mode == "header" && /^#line 1 "src\/tp\/isotp-c\/isotp_config.h"$/ {
-    print "#include <isotp/isotp.h>"
-    skipping = 1
+# The release amalgamation puts one complete ISO-TP block in each file.
+# Match its outer guards. The #line directives are optional under UDS_LINES.
+# Transport ABI definitions come from the installed isotp_config.h.
+!skip && mode == "header" && /^#ifdef ISO_TP_USER_SEND_CAN_ARG$/ { flags = 1 }
+flags { if ($0 == "#define ISO_TP_NO_FORMATTED_ERRORS 1") flags = 0; next }
+/^#if defined\(UDS_TP_ISOTP_C\)$/ {
+    if (++blocks != 1) exit 1
+    skip = 1
+    if (mode == "header") {
+        print
+        print "#include <isotp/isotp.h>"
+        print "#endif"
+    }
     next
 }
-mode == "header" && skipping && /^#line 1 "src\/tp\/isotp_c.h"$/ {
-    print "#endif // if defined(UDS_TP_ISOTP_C)"
-    skipping = 0
-}
-mode == "header" && skipping { next }
-mode == "source" && /^#line 1 "src\/tp\/isotp-c\/isotp.c"$/ {
-    print "#endif // if defined(UDS_TP_ISOTP_C)"
-    skipping = 1
-    next
-}
-mode == "source" && skipping { next }
-{ print }
+skip && /^#endif \/\/ if defined\(UDS_TP_ISOTP_C\)$/ { skip = 0; next }
+!skip { print }
+END { if (blocks != 1 || flags || skip) exit 1 }

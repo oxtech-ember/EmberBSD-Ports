@@ -8,7 +8,8 @@ find_package(isotp CONFIG REQUIRED)
 add_library(iso14229 STATIC iso14229.c)
 target_compile_features(iso14229 PUBLIC c_std_11)
 target_compile_definitions(iso14229 PUBLIC
-    UDS_SYS=UDS_SYS_CUSTOM
+    UDS_SYS=UDS_SYS_UNIX
+    UDS_AUTOSELECT_TP=0
     UDS_TP_ISOTP_C)
 target_include_directories(iso14229 PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>

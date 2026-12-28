@@ -4,3 +4,4 @@ BLAKE2s (isotp-c-1.9.6.tar.gz) = 701a467a9a21d7525468e49a0ab0a0a5043b8401a69309a
 SHA512 (isotp-c-1.9.6.tar.gz) = 00edda636dcc70ad9af075aaf9a5acb72cba130c9be4d17272e4485725651c566cf5d79ede14d878e58928f1c4c7085e6015a9dd9c17fa29c3a490c229d2551e
 Size (isotp-c-1.9.6.tar.gz) = 83822 bytes
 SHA1 (patch-CMakeLists.txt) = f39830727107c735c5db7ed2f46203a34453bd55
+SHA1 (patch-isotp__config.h) = 64c44f8407cdc972a447d95ff058f782baf9fcfb
