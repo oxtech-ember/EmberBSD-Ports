@@ -1,0 +1,6 @@
+# Optional home automation controllers, broker and radio bridges.
+net/mosquitto
+local-homeautomation/domoticz
+local-homeautomation/home-assistant
+local-homeautomation/zigbee2mqtt
+net/ot-br-posix

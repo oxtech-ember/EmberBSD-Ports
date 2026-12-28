@@ -34,6 +34,10 @@ graph adds native tools and target dependencies. A package set is a list of
 roots, not a second recipe catalog or dependency resolver. An empty selection
 does no work.
 
+For a home automation controller, select the optional
+[smart-home set](probes/smart-home/README.md). It keeps the controllers,
+broker and radio bridges out of the default SDK.
+
 ## Host prerequisites
 
 The SDK selects native tools from the chosen host prefix. Clang cross builds

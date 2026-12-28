@@ -11,7 +11,11 @@ BIN=$PREFIX/bin/domoticz
 PORT=${DOMOTICZ_TEST_PORT:-18080}
 BASE=http://127.0.0.1:$PORT
 TEST_MQTT_HOST=127.0.0.1
-MQTT_PORT=18883
+case $#:${1-} in
+0:) MQTT_PORT=18883 ;;
+2:--home-assistant) MQTT_PORT=$2 ;;
+*) echo "usage: $0 [--home-assistant MQTT_PORT]" >&2; exit 2 ;;
+esac
 
 case $PORT in ''|*[!0-9]*) echo "invalid DOMOTICZ_TEST_PORT" >&2; exit 2 ;; esac
 if [ "$PORT" -lt 1024 ] || [ "$PORT" -gt 49151 ]; then
@@ -25,10 +29,11 @@ fi
 unset PYTHONOPTIMIZE PYTHONPATH PYTHONHOME
 export NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
 # Refuse to configure a service that is already using the test port.
-"$PYTHON" -I - "$PORT" "$MQTT_PORT" <<'PYTHON'
+"$PYTHON" -I - "$PORT" "$MQTT_PORT" "${1-}" <<'PYTHON'
 import socket, sys
-with socket.socket() as http, socket.socket() as mqtt:
-    for sock, port in zip((http, mqtt), sys.argv[1:]):
+ports = sys.argv[1:3] if not sys.argv[3] else sys.argv[1:2]
+for port in ports:
+    with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", int(port)))
         sock.listen(1)
@@ -166,13 +171,15 @@ login
 assert_device
 echo "PASS: virtual sensor persisted across restart"
 
-"$PREFIX/sbin/mosquitto" -p "$MQTT_PORT" -v >"$TMP/broker" 2>&1 &
-BROKER=$!
-sleep 1
-kill -0 "$BROKER"
+if [ "$#" -eq 0 ]; then
+	"$PREFIX/sbin/mosquitto" -p "$MQTT_PORT" -v >"$TMP/broker" 2>&1 &
+	BROKER=$!
+	sleep 1
+	kill -0 "$BROKER"
+fi
 MQ=$($CURL --silent --show-error --fail --cookie "$AUTH" --get "$BASE/json.htm" \
 		--data-urlencode 'type=command' --data-urlencode 'param=addhardware' \
-		--data-urlencode 'htype=43' --data-urlencode 'Mode1=0' --data-urlencode 'Mode2=0' \
+		--data-urlencode 'htype=43' --data-urlencode 'Mode1=1' --data-urlencode 'Mode2=0' \
 		--data-urlencode 'extra=;domoticz/in;domoticz/out' --data-urlencode 'name=Test MQTT gateway' \
 		--data-urlencode 'enabled=true' --data-urlencode "address=$TEST_MQTT_HOST" \
 		--data-urlencode "port=$MQTT_PORT" --data-urlencode 'datatimeout=0')
@@ -186,6 +193,9 @@ while [ "$i" -lt 30 ]; do
     sleep 1
     if api "type=command&param=getdevices&rid=$DEV" | "$PYTHON" -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["result"][0].get("Temp")==23.4 else 1)'; then
         echo 'PASS: MQTT update reached the sensor API'
+        if [ "${1-}" = --home-assistant ]; then
+            "$PYTHON" -IB "$(dirname "$0")/sensor-route.py" "$MQTT_PORT" "$DEV" "$BASE" "$AUTH" "$CURL"
+        fi
         exit 0
     fi
     i=$((i+1))

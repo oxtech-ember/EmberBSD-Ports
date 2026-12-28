@@ -1,8 +1,24 @@
 # Smart home on EmberBSD
 
-Install the applications and their dependencies from the same target catalog.
-The package recipes select the source versions. Run the following checks in
-an isolated EmberBSD 11.2 AArch64 guest. Use a new data directory for each test.
+The optional [smart-home set](../../profiles/package-sets/smart-home.txt)
+selects five applications. The target catalog supplies their dependencies.
+The recipes select the versions. The default SDK does not select this set.
+
+## Select the set
+
+Use a client configured for the AArch64 target. Inspect the plan before installation.
+
+```sh
+ember-sdk show --target aarch64 --set smart-home
+ember-sdk plan --target aarch64 --set smart-home
+ember-sdk install --target aarch64 --set smart-home
+```
+
+The SDK installs packages in the target sysroot. It does not start services
+or deploy the sysroot to a board. For one application, use its package root
+instead, for example `--package net/mosquitto` in place of `--set smart-home`.
+For source builds, use the same set with the
+[Ports package workflow](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/package-selection.md).
 
 | Application | Recipe | Test |
 | --- | --- | --- |
@@ -12,7 +28,35 @@ an isolated EmberBSD 11.2 AArch64 guest. Use a new data directory for each test.
 | OpenThread Border Router | [Agent and control client](../../pkgsrc/net/ot-br-posix/) | [IPv6 multicast](test-otbr-multicast.c) and [simulated radio](openthread/README.md) |
 | Home Assistant Core | [Controller](../../pkgsrc/local-homeautomation/home-assistant/) | [Setup, authentication, MQTT and history](home-assistant/README.md) |
 
-## Test the installation
+## Check the complete set in one VM
+
+Install the set and its dependencies from one signed catalog in a fresh
+EmberBSD 11.2 AArch64 VM. Use a guest with no physical radios or external network.
+Build the [Thread simulator](openthread/README.md) and copy it to `/ot-rcp`.
+Copy this probe directory to a location readable by `nobody`.
+Bring up IPv4 loopback. Run the [suite](test-smart-home.sh) as root from this directory.
+
+```sh
+sh test-smart-home.sh
+```
+
+Only the Thread check needs root. It creates a temporary interface, forms
+a single-node network and checks route and service registration after restart.
+The Zigbee2MQTT check uses pseudo-terminals. Neither check validates physical radios.
+
+The controller checks use a temporary Mosquitto broker on loopback port 18883.
+Leave ports 8123 and 18080 free for Home Assistant and Domoticz.
+The suite configures MQTT in Home Assistant and restarts it with an MQTT rule.
+It creates a virtual temperature sensor in Domoticz and checks an inbound MQTT update.
+
+The [observer](sensor-route.py) then changes the temperature through the
+authenticated Domoticz API. Domoticz publishes the reading on `domoticz/out`.
+The Home Assistant rule publishes the sensor ID and reading on `emberbsd/temperature`.
+The observer only subscribes. It rejects retained messages and requires the
+same new ID and temperature pair on both topics.
+Look for `CHECK-OK-SENSOR-ROUTE` and the final `CHECK-OK-SMART-HOME` marker.
+
+## Check individual components
 
 Run the [Node.js check](test-node.cjs) with the target runtime and headers.
 It checks the target architecture, the module ABI, public configuration and zlib.

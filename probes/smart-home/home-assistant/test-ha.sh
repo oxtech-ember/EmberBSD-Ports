@@ -4,6 +4,11 @@
 # Run after package installation as an unprivileged user. Uses loopback only.
 set -eu
 
+case $#:${1-} in
+0:|1:--smart-home) ;;
+*) echo "usage: $0 [--smart-home]" >&2; exit 2 ;;
+esac
+
 PREFIX=${PREFIX:-/usr/pkg}
 HASS=${HASS:-$PREFIX/bin/hass}
 PYTHON=${PYTHON:-$PREFIX/bin/python3.15}
@@ -179,8 +184,29 @@ if ! kill -0 "$PID" 2>/dev/null; then
 fi
 stop_homeassistant
 "$PYTHON" -B "$(dirname "$0")/ha_probe.py" database
+# Load the MQTT rule only after the integration has a broker entry.
+if [ "${1-}" = --smart-home ]; then
+	cat >>"$CONFIG/automations.yaml" <<'YAML'
+- id: emberbsd_temperature
+  alias: EmberBSD temperature
+  triggers:
+    - trigger: mqtt
+      topic: domoticz/out
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.payload_json.name == 'Test virtual sensor' }}"
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: emberbsd/temperature
+        payload: "{{ trigger.payload_json.idx }}:{{ trigger.payload_json.svalue1 }}"
+YAML
+fi
 start_homeassistant
 "$PYTHON" -B "$(dirname "$0")/ha_probe.py" restart
+if [ "${1-}" = --smart-home ]; then
+	/bin/sh "$(dirname "$0")/../test-domoticz.sh" --home-assistant "$MQTT_PORT"
+fi
 stop_homeassistant
 "$PYTHON" -B "$(dirname "$0")/ha_probe.py" database
 echo "CHECK-OK-HOMEASSISTANT"
