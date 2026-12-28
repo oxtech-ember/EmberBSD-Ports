@@ -47,9 +47,9 @@ GCC_REQD+=		14
 .if defined(NODE_HOST_RUNTIME_VIEW) && !empty(NODE_HOST_RUNTIME_VIEW)
 CONFIGURE_ENV+= EMBERBSD_NODE_HOST_RUNTIME_LAUNCHER=${EMBERBSD_SDK_SOURCE:Q}/scripts/run-darwin-with-runtime.py \
     EMBERBSD_NODE_HOST_RUNTIME_VIEW=${NODE_HOST_RUNTIME_VIEW:Q}
-BUILD_DEFS+= NODE_HOST_RUNTIME_VIEW
 .endif
 
+# Keep host paths in the work marker. BUILD_DEFS is public package metadata.
 # Verify the complete identity as well as the short directory hash.
 .if (defined(NODE_HOST_PROVIDER_PREFIX) && !defined(NODE_HOST_ICU_PREFIX)) || (!defined(NODE_HOST_PROVIDER_PREFIX) && defined(NODE_HOST_ICU_PREFIX))
 .error Select both NODE_HOST_PROVIDER_PREFIX and NODE_HOST_ICU_PREFIX together
@@ -121,7 +121,6 @@ CONFIGURE_ARGS+= -Dember_v8_target_binding_record=${EMBERBSD_NATIVE_CXX_BINDING_
 .endif
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 NODE_HOST_INCLUDES= ${WRKDIR}/ember-host-common-includes
-BUILD_DEFS+= NODE_HOST_PROVIDER_PREFIX NODE_HOST_ICU_PREFIX
 .if ${NATIVE_OPSYS} == "Darwin"
 _NODE_HOST_OS= mac
 .elif ${NATIVE_OPSYS} == "Linux"

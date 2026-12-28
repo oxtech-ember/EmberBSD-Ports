@@ -9,7 +9,7 @@ HOMEPAGE= https://www.npmjs.com/package/node-addon-api
 COMMENT= Common node-addon-api JavaScript module
 LICENSE= mit
 JS_MODULE_NAME= node-addon-api
-REPLACE_NODEJS+= tools/clang-format.js
+REPLACE_NODEJS+= tools/clang-format.js tools/conversion.js
 
 .include "../../mk/emberbsd-javascript.mk"
 .include "../../mk/bsd.pkg.mk"

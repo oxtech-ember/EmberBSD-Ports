@@ -21,14 +21,16 @@ cmd = [str(paths['bmake']), '-m', str(paths['make_module_dir']),
        '-C', str(paths['pkgsrc'] / 'lang/nodejs')]
 variables = ['NODE_HOST_PROVIDER_PREFIX', 'NODE_HOST_ICU_PREFIX',
              'WRKDIR_BASENAME', '_NODE_HOST_SELECTION_MARKER', '_NODE_HOST_SELECTION_SHA',
-             'NODE_COMMON_INCLUDES', 'CPPFLAGS']
+             'NODE_COMMON_INCLUDES', 'CPPFLAGS', '_BUILD_DEFS']
 for var in variables:
     cmd += ['-V', '${' + var + '}']
 p = subprocess.run(cmd, env=env, text=True, capture_output=True, check=True)
 values = p.stdout.splitlines()
 assert len(values) == len(variables), values
-provider, icu, work, marker, digest, includes, flags = values
+provider, icu, work, marker, digest, includes, flags, build_defs = values
 assert provider and icu == provider, values
+private = {'NODE_HOST_PROVIDER_PREFIX', 'NODE_HOST_ICU_PREFIX', 'NODE_HOST_RUNTIME_VIEW'}
+assert private.isdisjoint(build_defs.split()), build_defs
 assert re.fullmatch(r'[0-9a-f]{64}', digest), values
 assert re.search(r'-[0-9A-Fa-f]+$', work), values
 assert marker.endswith('/' + work + '/.node-host-selection'), values
