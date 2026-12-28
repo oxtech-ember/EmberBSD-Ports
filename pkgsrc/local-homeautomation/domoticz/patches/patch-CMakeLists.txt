@@ -1,0 +1,129 @@
+$NetBSD$
+
+Use installed dependencies, link the Python runtime and install only application data.
+Leave the server certificate to the operator.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -441,39 +441,17 @@
+ tinyxpath/xpath_syntax.cpp
+ )
+ 
+-# Create dependency targets BEFORE libwebem so it finds them via parent scope
+-# (jsoncpp, minizip, jwt-cpp are also linked to domoticz later in this file)
+-IF(USE_BUILTIN_JSONCPP)
+-  set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build jsoncpp_lib as a shared library." FORCE)
+-  set(BUILD_STATIC_LIBS ON CACHE BOOL "Build jsoncpp_lib as a static library." FORCE)
+-  set(BUILD_OBJECT_LIBS OFF CACHE BOOL "Build jsoncpp_lib as an object library." FORCE)
+-  set(JSONCPP_WITH_TESTS OFF CACHE BOOL "Enable jsoncpp tests" FORCE)
+-  set(JSONCPP_WITH_POST_BUILD_UNITTEST OFF CACHE BOOL "Enable jsoncpp post build unit tests" FORCE)
+-  set(JSONCPP_WITH_PKGCONFIG_SUPPORT OFF CACHE BOOL "Enable jsoncpp pkgconfig support" FORCE)
+-  set(JSONCPP_WITH_CMAKE_PACKAGE OFF CACHE BOOL "Generate and install cmake package files" FORCE)
+-  set(JSONCPP_WITH_INSTALL OFF CACHE BOOL "Include JsonCpp in the install target" FORCE)
+-  add_subdirectory(extern/jsoncpp ${CMAKE_CURRENT_BINARY_DIR}/jsoncpp_build EXCLUDE_FROM_ALL)
+-  if(NOT MSVC)
+-    target_compile_options(jsoncpp_static PRIVATE -Wno-deprecated-declarations)
+-  endif()
+-  INCLUDE_DIRECTORIES(${CMAKE_SOURCE_DIR}/extern/jsoncpp/include)
+-ENDIF()
+-IF(USE_BUILTIN_MINIZIP)
+-  add_subdirectory(extern/minizip EXCLUDE_FROM_ALL)
+-  INCLUDE_DIRECTORIES(${CMAKE_SOURCE_DIR}/extern/minizip)
+-ENDIF()
+-IF(USE_BUILTIN_JWTCPP)
+-  if(NOT TARGET jwt-cpp::jwt-cpp)
+-    add_library(jwt-cpp_bundled INTERFACE)
+-    target_include_directories(jwt-cpp_bundled INTERFACE ${CMAKE_SOURCE_DIR}/extern/jwtcpp/include)
+-    add_library(jwt-cpp::jwt-cpp ALIAS jwt-cpp_bundled)
+-  endif()
+-ENDIF()
+-
+-add_subdirectory(extern/libwebem)
++# Find shared SDK package targets before importing libwebem.
++find_package(Boost CONFIG REQUIRED COMPONENTS thread)
++find_package(ZLIB REQUIRED)
++find_package(OpenSSL REQUIRED)
++find_package(jsoncpp CONFIG REQUIRED)
++find_package(minizip CONFIG REQUIRED)
++find_package(jwt-cpp CONFIG REQUIRED)
++find_package(webem CONFIG REQUIRED)
+ 
+ add_executable(domoticz ${domoticz_SRCS})
+-target_link_libraries(domoticz webem)
++target_link_libraries(domoticz webem::webem)
+ set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR})
+ #SET(EXECUTABLE_OUTPUT_PATH "" CACHE INTERNAL "Where to put the executables for Domoticz")
+ 
+@@ -483,26 +461,26 @@
+ # LUA
+ #
+ IF(USE_LUA_STATIC)
+-  # Debian/Ubuntu: liblua5.3.a ; Alpine: liblua-5.3.a
+-  find_library(LUA_LIBRARIES NAMES liblua5.3.a liblua-5.3.a)
++  # Debian/Ubuntu: liblua5.5.a ; Alpine: liblua-5.5.a
++  find_library(LUA_LIBRARIES NAMES liblua5.5.a liblua-5.5.a)
+ ELSE(USE_LUA_STATIC)
+-  # Debian/Ubuntu provide the unversioned "liblua5.3.so" symlink via the -dev
+-  # package, while Alpine ships the versioned "liblua-5.3.so.0" soname.
+-  find_library(LUA_LIBRARIES NAMES liblua5.3.so liblua-5.3.so.0 liblua5.3.so.0 liblua-5.3.so)
++  # Debian/Ubuntu provide the unversioned "liblua5.5.so" symlink via the -dev
++  # package, while Alpine ships the versioned "liblua-5.5.so.0" soname.
++  find_library(LUA_LIBRARIES NAMES liblua5.5.so liblua-5.5.so.0 liblua5.5.so.0 liblua-5.5.so)
+ ENDIF(USE_LUA_STATIC)
+-find_path(LUA_INCLUDE_DIRS NAMES lua5.3/lua.h)
++find_path(LUA_INCLUDE_DIRS NAMES lua-5.5/lua.h)
+ IF(LUA_LIBRARIES AND LUA_INCLUDE_DIRS)
+   MESSAGE(STATUS "LUA library found at: ${LUA_LIBRARIES}")
+-  INCLUDE_DIRECTORIES(${LUA_INCLUDE_DIRS}/lua5.3)
++  INCLUDE_DIRECTORIES(${LUA_INCLUDE_DIRS}/lua-5.5)
+ ELSE(LUA_LIBRARIES AND LUA_INCLUDE_DIRS)
+   # try using find_package()
+-  find_package(Lua "5.3" REQUIRED)
++  find_package(Lua "5.5" REQUIRED)
+   IF(LUA_FOUND)
+     MESSAGE(STATUS "LUA library found at  : ${LUA_LIBRARIES}")
+     MESSAGE(STATUS "LUA includes found at : ${LUA_INCLUDE_DIR}")
+     INCLUDE_DIRECTORIES(${LUA_INCLUDE_DIR})
+   ELSE(LUA_FOUND)
+-    MESSAGE(FATAL_ERROR "LUA 5.3 not found! use sudo apt-get install liblua5.3-dev")
++    MESSAGE(FATAL_ERROR "Lua 5.5 is required")
+   ENDIF(LUA_FOUND)
+ ENDIF(LUA_LIBRARIES AND LUA_INCLUDE_DIRS)
+ 
+@@ -511,6 +489,7 @@
+   IF(Python3_Development_FOUND)
+     MESSAGE(STATUS "Python3 version ${Python3_VERSION} includes found at: ${Python3_INCLUDE_DIRS}")
+     INCLUDE_DIRECTORIES(${Python3_INCLUDE_DIRS})
++    target_link_libraries(domoticz Python3::Python)
+     add_definitions(-DENABLE_PYTHON)
+   ELSE(Python3_Development_FOUND)
+     MESSAGE(FATAL_ERROR "Python3 not found on your system, use USE_PYTHON=NO or sudo apt-get install python3-dev)")
+@@ -882,22 +861,15 @@
+ ENDIF(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+ 
+ install(TARGETS domoticz DESTINATION ${CMAKE_INSTALL_PREFIX})
+-# When libwebem is built as a shared library (BUILD_SHARED_LIBS=ON, the case on
+-# some distros such as Alpine) the domoticz binary links against it dynamically,
+-# so the versioned .so (and its symlinks) must be installed alongside the
+-# executable. For a static webem (the default) it is baked into the binary and
+-# there is nothing to install.
+-get_target_property(_webem_type webem TYPE)
+-IF(_webem_type STREQUAL "SHARED_LIBRARY")
+-  install(TARGETS webem LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX})
+-ENDIF()
+ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/www DESTINATION ${CMAKE_INSTALL_PREFIX})
+ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/License.txt DESTINATION ${CMAKE_INSTALL_PREFIX})
+ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/History.txt DESTINATION ${CMAKE_INSTALL_PREFIX})
+-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/server_cert.pem DESTINATION ${CMAKE_INSTALL_PREFIX})
+-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/scripts DESTINATION ${CMAKE_INSTALL_PREFIX} USE_SOURCE_PERMISSIONS)
++foreach(script_dir IN ITEMS dzVents lua lua_parsers python templates)
++  install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/scripts/${script_dir}
++    DESTINATION ${CMAKE_INSTALL_PREFIX}/scripts PATTERN ".git*" EXCLUDE)
++endforeach()
+ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/plugins DESTINATION ${CMAKE_INSTALL_PREFIX})
+-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/dzVents DESTINATION ${CMAKE_INSTALL_PREFIX})
++install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/dzVents DESTINATION ${CMAKE_INSTALL_PREFIX} PATTERN ".git*" EXCLUDE)
+ IF(OpenZWave)
+   install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/Config DESTINATION ${CMAKE_INSTALL_PREFIX})
+ ENDIF()

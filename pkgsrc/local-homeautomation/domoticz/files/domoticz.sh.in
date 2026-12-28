@@ -1,0 +1,9 @@
+#!/bin/sh
+# Launch the package-managed Domoticz runtime.
+set -eu
+prefix='@PREFIX@'
+app_root="$prefix/lib/domoticz"
+user_data=${DOMOTICZ_USERDATA:-"${HOME:?set DOMOTICZ_USERDATA for a service account}/.domoticz"}
+umask 077
+mkdir -p "$user_data"
+exec "$app_root/domoticz" -approot "$app_root" -wwwroot "$app_root/www" -userdata "$user_data" -noupdates "$@"
