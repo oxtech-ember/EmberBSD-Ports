@@ -19,7 +19,7 @@ include/dbcppp/ValueEncodingDescription.h
 include/dbcppp/ValueTable.h
 lib/cmake/libdbcppp/libdbcpppConfig.cmake
 lib/cmake/libdbcppp/libdbcpppConfigVersion.cmake
-lib/cmake/libdbcppp/libdbcpppTargets-release.cmake
+lib/cmake/libdbcppp/libdbcpppTargets-noconfig.cmake
 lib/cmake/libdbcppp/libdbcpppTargets.cmake
 lib/libdbcppp.so
 share/licenses/dbcppp/LICENSE
