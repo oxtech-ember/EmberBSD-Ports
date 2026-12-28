@@ -9,6 +9,9 @@ PKG_SUGGESTED_OPTIONS=	openssl
 .if !empty(PKG_OPTIONS:Mopenssl)
 .include "../../security/openssl/buildlink3.mk"
 CONFIGURE_ARGS+=	--shared-openssl
+.  if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+TOOL_DEPENDS+=	openssl-[0-9]*:../../security/openssl
+.  endif
 _WRAP_EXTRA_ARGS.CXX+=	${COMPILER_RPATH_FLAG}${BUILDLINK_PREFIX.openssl}/lib
 CWRAPPERS_APPEND.cxx+=	${COMPILER_RPATH_FLAG}${BUILDLINK_PREFIX.openssl}/lib
 .else

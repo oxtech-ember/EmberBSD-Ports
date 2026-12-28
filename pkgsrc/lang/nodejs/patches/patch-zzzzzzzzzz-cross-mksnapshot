@@ -1,0 +1,49 @@
+# Origin: EmberBSD (AI-assisted). Select V8 trap handlers for the
+# system that runs each tool. Link the host OpenSSL provider for mksnapshot.
+
+--- configure.py.orig
++++ configure.py
+@@ -2491,7 +2491,7 @@
+   if options.openssl_is_fips and not options.shared_openssl:
+     variables['node_fipsinstall'] = b(True)
+ 
+-  configure_library('openssl', o, with_separate_include_var=True)
++  configure_library('openssl', o, with_separate_include_var=True, host_required=True)
+ 
+   o['variables']['openssl_version'] = get_openssl_version(o)
+   o['variables']['openssl_is_boringssl'] = get_openssl_is_boringssl(o)
+--- tools/v8_gypfiles/v8.gyp.orig
++++ tools/v8_gypfiles/v8.gyp
+@@ -828,12 +828,12 @@
+               }],
+               ['v8_enable_webassembly==1', {
+                 'conditions': [
+-                  ['((_toolset=="host" and host_arch=="arm64" or _toolset=="target" and target_arch=="arm64") and (OS in "linux mac openharmony")) or ((_toolset=="host" and host_arch=="x64" or _toolset=="target" and target_arch=="x64") and (OS in "linux mac openharmony"))', {
++                  ['(_toolset=="host" and (host_arch=="arm64" or host_arch=="x64") and host_os in "linux mac") or (_toolset=="target" and ((target_arch=="arm64" and OS in "linux mac ios openharmony") or (target_arch=="x64" and OS in "linux mac openharmony")))', {
+                     'sources': [
+                       '<(V8_ROOT)/src/trap-handler/handler-inside-posix.h',
+                     ],
+                   }],
+-                  ['(_toolset=="host" and host_arch=="x64" or _toolset=="target" and target_arch=="x64") and (OS in "linux mac win openharmony")', {
++                  ['(_toolset=="host" and host_arch=="x64" and host_os in "linux mac win") or (_toolset=="target" and target_arch=="x64" and OS in "linux mac win openharmony")', {
+                     'sources': [
+                       '<(V8_ROOT)/src/trap-handler/trap-handler-simulator.h',
+                     ],
+@@ -1346,7 +1346,7 @@
+           'conditions': [
+             ['v8_enable_webassembly==1', {
+               'conditions': [
+-                ['((_toolset=="host" and host_arch=="arm64" or _toolset=="target" and target_arch=="arm64") and (OS in "linux mac ios openharmony")) or ((_toolset=="host" and host_arch=="x64" or _toolset=="target" and target_arch=="x64") and (OS in "linux mac openharmony"))', {
++                ['(_toolset=="host" and (host_arch=="arm64" or host_arch=="x64") and host_os in "linux mac") or (_toolset=="target" and ((target_arch=="arm64" and OS in "linux mac ios openharmony") or (target_arch=="x64" and OS in "linux mac openharmony")))', {
+                   'sources': [
+                     '<(V8_ROOT)/src/trap-handler/handler-inside-posix.cc',
+                     '<(V8_ROOT)/src/trap-handler/handler-outside-posix.cc',
+@@ -1358,7 +1358,7 @@
+                     '<(V8_ROOT)/src/trap-handler/handler-outside-win.cc',
+                   ],
+                 }],
+-                ['(_toolset=="host" and host_arch=="x64" or _toolset=="target" and target_arch=="x64") and (OS in "linux mac win openharmony")', {
++                ['(_toolset=="host" and host_arch=="x64" and host_os in "linux mac win") or (_toolset=="target" and target_arch=="x64" and OS in "linux mac win openharmony")', {
+                   'sources': [
+                     '<(V8_ROOT)/src/trap-handler/handler-outside-simulator.cc',
+                   ],
