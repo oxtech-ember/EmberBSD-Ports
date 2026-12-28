@@ -11,4 +11,4 @@ SHA1 (patch-src_rest_CMakeLists.txt) = 4ad0a4d4471ec280ff7981b5f0f721da6c31c47f
 SHA1 (patch-src_rest_timestamp.cpp) = bb75b7d1bb43bd0074da5389907ba283190c0f6d
 SHA1 (patch-src_utils_CMakeLists.txt) = 19e7eb25fde205662c5f7f1f82138bffc00c3dca
 SHA1 (patch-third__party_CMakeLists.txt) = b8ea2c5125171828f3aa28a354bf14387283475b
-SHA1 (patch-third__party_openthread_CMakeLists.txt) = 14ebe2bbbf959d9e2465a3c52a112a60732cecba
+SHA1 (patch-third__party_openthread_CMakeLists.txt) = dcf7630d1b5634ad4b0a88bc80aa8b7933b9913a

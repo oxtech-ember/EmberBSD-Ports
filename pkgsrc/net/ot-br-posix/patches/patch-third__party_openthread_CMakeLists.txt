@@ -1,11 +1,11 @@
-$NetBSD$
+# Origin: EmberBSD contributors (AI-assisted).
 
-Build the NetBSD platform with common Ports dependencies.
-Origin: EmberBSD contributors (AI-assisted).
+Enable export of the MAC key trio required by the serial RCP transport.
+Keep PSA key references enabled for other Thread keys.
 
 --- third_party/openthread/CMakeLists.txt.orig
 +++ third_party/openthread/CMakeLists.txt
-@@ -149,7 +149,9 @@
+@@ -149,7 +149,11 @@
      set(OT_POSIX_SETTINGS_PATH "\"/var/lib/thread\"" CACHE STRING "set the directory to store Thread data" FORCE)
  endif()
  
@@ -13,6 +13,8 @@ Origin: EmberBSD contributors (AI-assisted).
 +find_package(MbedTLS 4 CONFIG REQUIRED)
 +set(OT_EXTERNAL_MBEDTLS "MbedTLS::mbedtls;MbedTLS::mbedx509;MbedTLS::tfpsacrypto" CACHE STRING "System Mbed TLS" FORCE)
 +add_compile_definitions(OPENTHREAD_CONFIG_CRYPTO_LIB=OPENTHREAD_CONFIG_CRYPTO_LIB_PSA)
++# Serial RCP transport requires the host to export its MAC key trio.
++add_compile_definitions(OPENTHREAD_CONFIG_PLATFORM_MAC_KEYS_EXPORTABLE_ENABLE=1)
  
  add_subdirectory(repo EXCLUDE_FROM_ALL)
  
