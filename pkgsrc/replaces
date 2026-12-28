@@ -740,3 +740,4 @@ net/rclone
 audio/libmpdclient
 audio/musicpd
 multimedia/minidlna
+net/syncthing
