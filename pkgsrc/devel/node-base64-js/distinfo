@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (base64-js-1.5.1.tgz) = fe469e28bbe0949ed5cdbaadd18e73b26c1024a72c22713f866a52db080816e2
+SHA512 (base64-js-1.5.1.tgz) = 00aa5a6251e7f2de1255b3870b2f9be7e28a82f478bebb03f2f6efadb890269b3b7ca0d3923903af2ea38b4ad42630b49336cd78f2f0cf1abc8b2a68e35a9e58
+Size (base64-js-1.5.1.tgz) = 4109 bytes

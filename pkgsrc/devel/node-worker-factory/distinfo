@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (worker-factory-7.0.51.tgz) = cb5174a25637cbe0893a7f06713380f5078876db22461f7f12079413fea37c8c
+SHA512 (worker-factory-7.0.51.tgz) = 4e80e716443259f3339995f6f9b15de429232038d3de2dff2547b2d6204ffcf3678469f9d5e307acdfa2396ce0b0a51b06bb94f8730d6c7965d09ca37e3a9a6b
+Size (worker-factory-7.0.51.tgz) = 15852 bytes

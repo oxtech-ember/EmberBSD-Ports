@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (buffer-6.0.3.tgz) = d077d4e1f9ec10076020cc4dda4a7853f80a7747a84fe49264575e1f0f6e90bf
+SHA512 (buffer-6.0.3.tgz) = 153882a4dc6dc226591c465b71b4c87198c44552029fdcaafe90c591397de7f031cc3d6768172d37b60eebcae233f80b48363bb1dacc6f2f21a1f00362ebaa38
+Size (buffer-6.0.3.tgz) = 23108 bytes

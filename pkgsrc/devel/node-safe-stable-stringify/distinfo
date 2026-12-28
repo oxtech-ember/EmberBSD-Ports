@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (safe-stable-stringify-2.5.0.tgz) = ed1c93fd089de51e27f2a9772917e083d8fa83113b09db4000783f06e7588d21
+SHA512 (safe-stable-stringify-2.5.0.tgz) = 6f7ae9a532a6f53f8fb1508110e511e3a19623b7dd3acd3454a675fbd7351160da0ccbe341cead530b85c88a6b806813716a151d22ab53c1f7d591c0d9ed111c
+Size (safe-stable-stringify-2.5.0.tgz) = 7286 bytes

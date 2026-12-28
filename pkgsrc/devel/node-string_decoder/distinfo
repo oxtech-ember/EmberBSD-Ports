@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (string_decoder-1.4.0.tgz) = bff56117fd5b3f3be63b8482902c0600ae0e3d421027ed83cc201b554dbe9f2e
+SHA512 (string_decoder-1.4.0.tgz) = afc6b3836d58ebb724466786d211e897909e0d732ce19164153e9e5cc3b7f615fb921bc9728a417184c2796674ad05e43283e1f2555d6e39ac38c18bf24af145
+Size (string_decoder-1.4.0.tgz) = 4574 bytes

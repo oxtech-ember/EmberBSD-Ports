@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (nodejs/node-serialport-bindings-interface/bindings-interface-1.2.2.tgz) = 405676bde3822e23243dc0676f49289bf4a01b838d5e82e7c06d7ca94fcd2095
+SHA512 (nodejs/node-serialport-bindings-interface/bindings-interface-1.2.2.tgz) = 0896947796cbbed33d7397663bdacf0473d74daf51d94c29909d30761f4909871bacf5ac2b3f84aef4748412dea3b34f7a215d8c53b8b289d19638b0e1dd9788
+Size (nodejs/node-serialport-bindings-interface/bindings-interface-1.2.2.tgz) = 4143 bytes

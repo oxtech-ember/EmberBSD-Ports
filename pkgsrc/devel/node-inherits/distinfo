@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (inherits-2.0.4.tgz) = bac265a356d70ba0b1bb54c1e3fe73fdd4b2be8b211287bf6366205f500191ae
+SHA512 (inherits-2.0.4.tgz) = 93fbc6697e3f6256b75b3c8c0af4d039761e207bea38ab67a8176ecd31e9ce9419cc0b2428c859d8af849c189233dcc64a820578ca572b16b8758799210a9ec1
+Size (inherits-2.0.4.tgz) = 2030 bytes

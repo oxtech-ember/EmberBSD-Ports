@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (fflate-0.8.4.tgz) = 12ce33f4c2e0ab2d06aebff3b5c058aeeab2e23c19d60e800085c678e1cfdb80
+SHA512 (fflate-0.8.4.tgz) = df5ccb8ce79426ab0fbc56de1f8d87b496d6b03d72ba8aa6c7caa406bdf8ac2ec56d66cdf11f30745c9da172dc4f6cccf8b8ce757671510e9eee572e6f9beea1
+Size (fflate-0.8.4.tgz) = 184029 bytes

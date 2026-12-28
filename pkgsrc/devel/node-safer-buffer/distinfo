@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (safer-buffer-2.1.2.tgz) = a54f58d31f49d0ae81f5ed603833509491c5055d81f16909e65158b47cea5c8b
+SHA512 (safer-buffer-2.1.2.tgz) = 619a372bcd920fb462ca2d04d4440fa232f3ee4a5ea6749023d2323db1c78355d75debdbe5d248eeda72376003c467106c71bbbdcc911e4d1c6f0a9c42b894b6
+Size (safer-buffer-2.1.2.tgz) = 12035 bytes

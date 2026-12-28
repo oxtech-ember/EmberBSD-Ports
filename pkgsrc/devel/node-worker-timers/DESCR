@@ -1,0 +1,1 @@
+A replacement for setInterval() and setTimeout() which works in unfocused windows.

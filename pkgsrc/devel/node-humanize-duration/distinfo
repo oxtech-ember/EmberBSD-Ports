@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (humanize-duration-3.36.1.tgz) = 9f2edc0539fd7549bea6033d81e0feccaada917b117070990e07c3bd441425be
+SHA512 (humanize-duration-3.36.1.tgz) = 6db6e8a6e4e74ef38d52dde315c624c4e9cc9902f75e56298b5cc213d8771a08ebc2fa186771461394f40539a9f903cdbdf54e83fae645f53ea1336bd9e41f85
+Size (humanize-duration-3.36.1.tgz) = 19430 bytes

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (smart-buffer-4.2.0.tgz) = f280b60d2a94a8cf85a45e02f8c743720bfcdde7c232446e4d362fac27bc334e
+SHA512 (smart-buffer-4.2.0.tgz) = f7884ad0787cacfa90976c577371ec681a0e5ca576d0c4e83e4717bf06c84962c4b3eeb8b01ab9905827da42431dbd4faf2f72acfd1dc6b088f5145c8bb4572a
+Size (smart-buffer-4.2.0.tgz) = 21539 bytes

@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the shared readable-stream module from Ports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- package.json.orig
++++ package.json
+@@ -30,7 +30,7 @@
+   "dependencies": {
+     "buffer-from": "^1.0.0",
+     "inherits": "^2.0.3",
+-    "readable-stream": "^3.0.2",
++    "readable-stream": "^4.8.0",
+     "typedarray": "^0.0.6"
+   },
+   "devDependencies": {

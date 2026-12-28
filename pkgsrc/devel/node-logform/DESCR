@@ -1,0 +1,1 @@
+An mutable object-based log format designed for chaining & objectMode streams.

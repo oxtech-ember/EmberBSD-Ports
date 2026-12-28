@@ -1,0 +1,1 @@
+Read/write IEEE754 floating point numbers from/to a Buffer or array-like object.

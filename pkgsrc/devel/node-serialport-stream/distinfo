@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (nodejs/node-serialport-stream/stream-13.0.0.tgz) = 6d973bd1871d122b3e0a3b732912d7b2163ac40cf65d93f99ea63ceee4688c44
+SHA512 (nodejs/node-serialport-stream/stream-13.0.0.tgz) = 17bc4b24ab231a8d96b8458c4843b54a299170e03e5ad5880ac635debd1a871f2cd9279c3d01f4eb7dfc836f0e4fb716eee45723ba0440093adaa879807256de
+Size (nodejs/node-serialport-stream/stream-13.0.0.tgz) = 7539 bytes
+SHA1 (patch-package.json) = 2407ccdb1d3faab9a86064aad3956067cf14fcd2

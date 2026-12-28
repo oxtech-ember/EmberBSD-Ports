@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (winston-3.19.0.tgz) = 0698e70b0702a806c7f624e3edb9afd5c685ca9fff719123eb73c090ea3e8fe3
+SHA512 (winston-3.19.0.tgz) = 2d934980fcdf291fbf2777079317291caa4a2af19f0d954f4b885f2427387021b40a0633be50fac84fd2dc220bfd8b7dd5a937dbb602a6217fd0cc9e64710728
+Size (winston-3.19.0.tgz) = 51363 bytes
+SHA1 (patch-package.json) = fb3954d1391f9f5259019fd958ab03ee944e5263

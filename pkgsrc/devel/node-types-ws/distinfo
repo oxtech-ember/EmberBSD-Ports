@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (nodejs/node-types-ws/ws-8.18.2.tgz) = 59e995f5dda1fcface11a789e0d3302a8baa72126da9c9c896e2a8e757c68ce9
+SHA512 (nodejs/node-types-ws/ws-8.18.2.tgz) = ebb31097e7e958a5534f53587679a8dd4e2c73fc4fa3fcd00677159c8ef8aa641ad33fdbfb583a898a8d98608f6f13becf3d9a9256f4f1ad281df7a0895774ff
+Size (nodejs/node-types-ws/ws-8.18.2.tgz) = 6029 bytes

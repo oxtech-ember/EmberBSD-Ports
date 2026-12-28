@@ -1,6 +1,6 @@
 # Origin: EmberBSD (AI-assisted); common upstream argparse module.
-DISTNAME= argparse-3.0.4
-PKGNAME= node-argparse-3.0.4
+DISTNAME= argparse-3.0.5
+PKGNAME= node-argparse-3.0.5
 CATEGORIES= devel
 MASTER_SITES= https://registry.npmjs.org/argparse/-/
 EXTRACT_SUFX= .tgz

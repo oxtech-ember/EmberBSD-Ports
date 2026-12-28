@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (bindings-1.5.0.tgz) = a377f3b0f62e904a73beb1ce7f97dcabc40f56d129bc47bfe5c2509b3606f906
+SHA512 (bindings-1.5.0.tgz) = a76abfb7f9a1bee3a3fd478b955eb9eba183fe0ba8c25af4847c42948d16f66ecc59890bd45d212e8fb401ec6cf4748f0ad4754974344c3dcc30aad765a8db89
+Size (bindings-1.5.0.tgz) = 4174 bytes

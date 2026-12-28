@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (require-from-string-2.0.2.tgz) = 18e6c5ae8069b5e3db5b38a6375785e3ce9c349fef091aee4f83616daa928e37
+SHA512 (require-from-string-2.0.2.tgz) = 5dfd2759ee91b1ece214cbbe029f5b8a251b9a996ae92f7fa7eef0ed85cffc904786b5030d48706bebc0372b9bbaa7d9593bde53ffc36151ac0c6ed128bfef13
+Size (require-from-string-2.0.2.tgz) = 1816 bytes

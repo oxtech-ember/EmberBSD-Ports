@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the shared debug module from Ports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- package.json.orig
++++ package.json
+@@ -8,7 +8,7 @@
+   },
+   "dependencies": {
+     "@serialport/bindings-interface": "1.2.2",
+-    "debug": "4.4.0"
++    "debug": "^4.4.3"
+   },
+   "devDependencies": {
+     "@serialport/binding-mock": "^10.2.2",

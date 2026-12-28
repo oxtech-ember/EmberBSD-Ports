@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (json-schema-traverse-1.0.0.tgz) = 96939926eb8f097ecb9fb7e3d3020b758398ca7e00063a4a5c194a9f8d639e7d
+SHA512 (json-schema-traverse-1.0.0.tgz) = 34cf3f3fd9f75e35e12199f594b86415a0024ce5114178d6855e0103f4673aff31be0aadaa9017f483b89914314b1d51968e2dab37aa6f4b0e96bb9a3b2dddba
+Size (json-schema-traverse-1.0.0.tgz) = 6074 bytes

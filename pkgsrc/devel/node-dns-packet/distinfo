@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (dns-packet-5.6.1.tgz) = 166180ea0d46fe6fca32a2ac5c525331862cec9d34d8efa5587ecc5dccd7d2f8
+SHA512 (dns-packet-5.6.1.tgz) = 97881c4a8ba172020a46fcb2f7d44d54e8315e289c13eda366836668d999e895e219a8c138901eb24d4e06526e33993673e7ae74674bc43a97b8f08a223ea4a7
+Size (dns-packet-5.6.1.tgz) = 13581 bytes
