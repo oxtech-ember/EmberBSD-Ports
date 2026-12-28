@@ -35,7 +35,14 @@ SCONS_BUILD_ARGS+=	mandir=${PKGMANDIR}
 SCONS_BUILD_ARGS+=	docdir=share/doc/gpsd
 # Use the python chosen by pkgsrc, not "/usr/bin/env python"
 SCONS_BUILD_ARGS+=	python_shebang=${PYTHONBIN}
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# Run SCons probes with the build Python and install for the target interpreter.
+SCONS_BUILD_ARGS+=	target_platform=${LOWER_OPSYS}
+SCONS_BUILD_ARGS+=	target_python=${TOOL_PYTHONBIN}
+SCONS_BUILD_ARGS+=	python_libdir=${PREFIX}/${PYSITELIB}
+.else
 SCONS_BUILD_ARGS+=	target_python=${PYTHONBIN}
+.endif
 # The source archive contains the manual pages.
 SCONS_BUILD_ARGS+=	manbuild=no
 # gpsd calls pthread_create, which NetBSD keeps in libpthread.

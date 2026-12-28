@@ -7,6 +7,24 @@ gpspipe requires libgpsd for serial.c cfmakeraw() compat.
 
 --- SConscript.orig	2025-05-16 04:18:05.000000000 +0000
 +++ SConscript
+@@ -514,9 +514,16 @@
+ for var in import_env:
+     if var in os.environ:
+         envs[var] = os.environ[var]
++# pkgsrc selects its target compiler through ccache's search path.
++envs.update((k, v) for k, v in os.environ.items() if k.startswith("CCACHE_"))
+ envs["GPSD_HOME"] = os.getcwd() + os.sep + 'gpsd'
+ 
+-env = Environment(tools=["default", "tar", "textfile"], options=opts, ENV=envs)
++# SCons normally chooses its linker and shared library suffix from the host.
++platform_args = {}
++if ARGUMENTS.get("target_platform", "").startswith("netbsd"):
++    platform_args["platform"] = "posix"
++env = Environment(tools=["default", "tar", "textfile"], options=opts,
++                  ENV=envs, **platform_args)
+ 
+ # Release identification begins here.
+ #
 @@ -1535,7 +1535,7 @@ if not cleaning and not helping:
          have_canplayer = config.CheckProg('canplayer')
          have_coverage = config.CheckProg('coverage')
