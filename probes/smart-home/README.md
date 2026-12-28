@@ -1,24 +1,25 @@
-# Smart-home source ports
+# Smart home on EmberBSD
 
-EmberBSD Ports owns these original-source preparations, local portability
-patches and checks. The intended workflow connects sensors through MQTT,
-Zigbee and Thread to an automation controller. These are source probes,
-not a finished installable smart-home image.
+Install the applications and their dependencies from the same target catalog.
+The package recipes select the source versions. Run the following checks in
+an isolated EmberBSD 11.2 AArch64 guest. Use a new data directory for each test.
 
-## Current evidence
-
-An archive preparation
-or a host test does not establish native EmberBSD runtime support.
-
-| Project | Selected release | Verified boundary |
+| Application | Recipe | Test |
 | --- | --- | --- |
-| [Eclipse Mosquitto](../mosquitto/README.md) | [Ports recipe](../../pkgsrc/net/mosquitto/) | AArch64 on EmberBSD 11.2. The installed package passes the client checks, service restart, reinstallation and startup at boot. |
-| [Zigbee2MQTT](ZIGBEE2MQTT.md) | 2.14.2 | Frozen dependency installation, build, 842 upstream tests, 5 serial-list contracts and real onboarding HTTP/API pass on macOS/arm64 with Node 24.21.0. Native Node/addons and radios remain unverified. |
-| [OpenThread Border Router](OTBR.md) | v2026.10.0 | Native REST/RCP configuration, adapted infra_if object and a real NetBSD ICMPv6 socket contract pass. netif multicast API, agent build, launch, ingress filtering and routing remain unverified. |
-| [Domoticz](../../pkgsrc/local-homeautomation/domoticz/) | [Ports recipe](../../pkgsrc/local-homeautomation/domoticz/Makefile) | The installed AArch64 package passes HTTP, MQTT, scripting and restart checks on EmberBSD 11.2. |
-| [Home Assistant Core](HOME-ASSISTANT.md) | 2026.9.4 | Source/dependency inventory prepared. Host UI starts, but shutdown crashes during Python finalization; runtime check is not accepted. Native Python/Rust closure and startup remain unverified. |
+| Mosquitto | [Broker and clients](../../pkgsrc/net/mosquitto/) | [MQTT, authentication, TLS, persistence and boot](../mosquitto/README.md) |
+| Domoticz | [Controller](../../pkgsrc/local-homeautomation/domoticz/) | [Web UI, sensor, automation and restart](test-domoticz.sh) |
+| Zigbee2MQTT | [Bridge](../../pkgsrc/local-homeautomation/zigbee2mqtt/) | [Node.js, MQTT, serial ports and onboarding](zigbee2mqtt/README.md) |
+| OpenThread Border Router | [Agent and control client](../../pkgsrc/net/ot-br-posix/) | [IPv6 multicast](test-otbr-multicast.c) and [simulated radio](openthread/README.md) |
+| Home Assistant Core | [Controller](../../pkgsrc/local-homeautomation/home-assistant/) | [Setup, authentication, MQTT and history](home-assistant/README.md) |
 
-## Installed packages
+## Test the installation
+
+Run the [Node.js check](test-node.cjs) with the target runtime and headers.
+It checks the target architecture, the module ABI, public configuration and zlib.
+
+Build the [yyjson test](test-yyjson-reader.c) with the target compiler and
+link it with `-lyyjson` from the target sysroot. Run it in the guest.
+It checks the shared reader, an allocation pool and the nesting limit.
 
 On an isolated test system, install Domoticz, Mosquitto with its clients,
 Python and curl. Run `sh test-domoticz.sh` as an unprivileged user.
@@ -30,13 +31,35 @@ Compile `test-otbr-multicast.c` with the target C compiler. Run the program
 as an unprivileged user on the target. It checks IPv6 multicast membership
 on the loopback interface. A radio is not required for this check.
 
-## Original sources
+Use a trusted, locally attached Thread radio. The host sends the MAC keys to
+the coprocessor over Spinel. Keep the radio transport private.
+When the device requires calibration, supply `openthread-factory.conf` and
+`openthread.conf` in the package configuration directory.
+Use data from the device manufacturer. The example values are not calibration data.
 
-The [source manifests](sources) record upstream URLs, exact versions and
-SHA256. Preparation rejects an existing work directory and verifies every
-archive for a component before extracting any, including OTBR submodules.
-It preserves upstream source and license files. No downloaded archive or
-binary is stored in this repository.
+## Shared dependencies
+
+Use the SDK Clang toolchain and the C++ runtime from the target sysroot.
+The [Node.js recipe](../../pkgsrc/lang/nodejs/) supplies the runtime and headers
+for the serial port and Unix datagram modules. Ports installs the JavaScript
+modules. You can start the bridge without running npm or pnpm.
+
+Mosquitto and OTBR use [cJSON](../../pkgsrc/textproc/cJSON/). Domoticz uses
+the shared web server library, SQLite, Lua and Python. Use the same
+[Python](../../pkgsrc/lang/python315/) for Home Assistant. Its Rust extensions
+use the SDK Cargo configuration and the Python headers from the target sysroot.
+
+A serial port list and a pseudo-terminal test check the driver interface.
+Use a known coordinator and a device to verify Zigbee pairing. Use a Thread
+radio or the upstream simulator to verify network formation. Check IPv6
+forwarding and the ingress policy separately.
+
+## Reproduce the source probes
+
+The [source manifests](sources) pin the inputs for standalone probes.
+Their versions apply only to those probes. Use the recipes above for package builds.
+The preparation script verifies each archive before extraction.
+Keep downloaded files outside this repository.
 
 ```sh
 sh prepare.sh domoticz /absolute/new-domoticz /absolute/archive-cache
@@ -44,60 +67,6 @@ sh prepare.sh home-assistant /absolute/new-ha /absolute/archive-cache
 sh test-prepare.sh /absolute/archive-cache /absolute/new-contract-work
 ```
 
-Omit the final cache argument to download directly from the recorded upstream
-locations. The work directory must be absolute, new, and use letters,
-digits, `_`, `.`, `/` or `-`. Its parent must exist. The source contract
-checks existing-work preservation and a corrupted last nested archive.
-Checksums are provenance pins, not independent author signatures.
-
-Local helpers and patches are AI-assisted EmberBSD adaptations. Patch headers
-state their original source and submission status; none is claimed accepted
-upstream. pnpm remains the upstream Zigbee2MQTT dependency installer, not a
-new EmberBSD package manager. Installable recipes should follow pkgsrc after
-the native workflows are validated.
-
-## Common dependencies
-
-Use one selected version of each shared dependency. Do not install an old
-interpreter alongside the common stack to make an application build.
-
-- GCC 16.2 is the current C/C++ compiler candidate. C++ dependencies must use
-  its runtime; the existing VM's older Boost build cannot silently be mixed
-  into a GCC 16 Domoticz executable.
-- Node 26.13.0 is the common `lang/nodejs` selection. Zigbee2MQTT 2.14.2
-  declares Node `^22.2.0 || ^24 || <=26.2`, so its upstream startup warning
-  remains visible on Node 26.13.0. This is not a claim of upstream support.
-- Python 3.14.8 comes from the [common build tools](../../profiles/common-build-tools/README.md)
-  selection. Home Assistant requires at least 3.14.2. The VM's current 3.13
-  is not an acceptable application runtime. Upstream Python build generators
-  remain actual dependencies; no project-owned helper is written in Python.
-- Mosquitto uses [cJSON](../../pkgsrc/textproc/cJSON/) and SQLite from Ports.
-  Use the same cJSON provider for OTBR.
-- Domoticz needs current Boost::thread, curl, OpenSSL, Lua and Python
-  development files. Its upstream Lua search prefers 5.3; migration must select
-  the common Lua 5.5.1 candidate and validate existing awesome/EFL consumers.
-  A private, permanent Lua 5.3 workaround is not accepted.
-
-## Remaining application gates
-
-Domoticz must retain Lua/dzVents and Python scripting, use the shared database
-and MQTT client, and disable its binary self-updater in a package-managed
-installation. Its release archive includes the bundled subprojects, so
-Git submodule updating is unnecessary. Linux I2C/SPI code must not be
-represented as a working NetBSD hardware backend. Acceptance needs the real
-HTTP interface, a virtual device, an automation/MQTT exchange and persistence
-after restart.
-
-Home Assistant is a maintained Core source port under EmberBSD's
-responsibility; it is not an upstream Home Assistant OS/container installation.
-Core currently rejects NetBSD in `validate_os()`. Simply removing that guard
-is insufficient: its pinned native Python/Rust packages, including `uv`,
-`cryptography`, `orjson` and `psutil-home-assistant`, need native verification.
-The initial useful profile includes the UI/API, MQTT, automation, recorder
-and the OTBR REST client. Linux Bluetooth or Supervisor behavior must not be
-silently stubbed. Acceptance requires actual onboarding, MQTT automation and
-state recovery with the common Python runtime.
-
-Zigbee pairing and Thread routing additionally require identified real radios
-or a separately documented upstream radio simulation. Device-node enumeration,
-a running HTTP page or an `otbr-agent` process alone does not establish them.
+Use a new absolute work directory. Supply the archive cache as the final
+argument to reuse local downloads. See the [Zigbee2MQTT](ZIGBEE2MQTT.md),
+[Home Assistant](HOME-ASSISTANT.md) and [OTBR](OTBR.md) source probes.
