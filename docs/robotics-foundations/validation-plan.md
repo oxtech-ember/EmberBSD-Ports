@@ -9,7 +9,7 @@
 
 ## Global Constraints
 
-- OpenCV 5.0.0, Eigen 5.0.1, gpsd 3.27.5; verify SHA256 before extraction.
+- Verify all OpenCV, Eigen and gpsd archives against the [manifest](../../probes/robotics-foundations/sources.tsv) before extraction.
 - No project-owned Python; no shared VM changes; no hardware support claims.
 - English public files, private build products, preserved upstream licensing.
 - Remove the task's temporary VM and unneeded caches after exporting results.

@@ -24,7 +24,7 @@ int main()
         ~ThreadCleanup() { cv::setNumThreads(1); }
     } thread_cleanup;
     try {
-        require(cv::getVersionString() == "5.0.0", "runtime version");
+        require(cv::getVersionString() == CV_VERSION, "runtime version");
         std::cout << cv::getBuildInformation() << '\n';
 #if defined(__NetBSD__) && defined(__aarch64__)
         require(cv::checkHardwareSupport(CV_CPU_NEON), "AArch64 NEON detection");
@@ -86,7 +86,7 @@ int main()
         try { cv::cvtColor(cv::Mat(), gray, cv::COLOR_BGR2GRAY); }
         catch (const cv::Exception &) { rejected = true; }
         require(rejected, "empty image rejected");
-        std::cout << "PASS OpenCV 5.0.0: PPM, segmentation, edges, ORB, pose, Eigen, invalid inputs\n";
+        std::cout << "PASS OpenCV " CV_VERSION ": PPM, segmentation, edges, ORB, pose, Eigen, invalid inputs\n";
     } catch (const std::exception &e) {
         std::cerr << "FAIL OpenCV: " << e.what() << '\n';
         return 1;

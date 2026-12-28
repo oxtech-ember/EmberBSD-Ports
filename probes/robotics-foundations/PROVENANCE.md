@@ -1,17 +1,16 @@
 # Source and patch provenance
 
-Release metadata checked 2026-10-06:
+Source references:
 
-| Component | Tag | Commit |
+| Component | Release | Source |
 |---|---|---|
 | OpenCV | 5.0.0 | 40738fb16ceddb5fb3fea747585f7ce6abb0605b |
 | Eigen | 5.0.1 | bc3b39870ecb690a623a3f49149a358b95c5781d |
-| gpsd | release-3.27.5 | 1d622f5b2c7bf79fc117185be10048e7d4e73c66 |
+| gpsd | gpsd-3.28 | [release archive](https://download-mirror.savannah.gnu.org/releases/gpsd/gpsd-3.28.tar.gz) |
 
 Archive origins and SHA256 values are in [sources.tsv](sources.tsv).
 Upstream references: [OpenCV release](https://github.com/opencv/opencv/releases/tag/5.0.0),
-[Eigen release](https://gitlab.com/libeigen/eigen/-/releases/5.0.1),
-[gpsd tag](https://gitlab.com/gpsd/gpsd/-/tags/release-3.27.5).
+[Eigen release](https://gitlab.com/libeigen/eigen/-/releases/5.0.1).
 
 ## OpenCV NetBSD AArch64 CPU baseline
 

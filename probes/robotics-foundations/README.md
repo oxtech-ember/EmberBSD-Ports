@@ -1,12 +1,9 @@
 # OpenCV, Eigen and gpsd native probe
 
-Validate current stable robotics dependencies on EmberBSD/NetBSD AArch64:
-**OpenCV 5.0.0, Eigen 5.0.1 and gpsd 3.27.5**. Upstream release metadata was
-checked on 2026-10-06. The pinned pkgsrc base has older OpenCV and Eigen;
-this probe deliberately verifies the selected upstream versions.
-
-This is an experimental source probe with a private install prefix. It is
-not a pkgsrc binary package, SDK ABI promise or signed distribution channel.
+Use the [installed package checks](../field-libs.md) to test gpsd in an SDK
+sysroot. This standalone native probe builds OpenCV, Eigen and gpsd from the
+archives pinned in [sources.tsv](sources.tsv). Its installation is private
+to the probe. The native gpsd build exercises the C API only.
 
 ## Sources and dependencies
 
@@ -17,12 +14,10 @@ The build preserves their license files. Our probe and tests are MIT-licensed
 and AI-assisted. [PROVENANCE.md](PROVENANCE.md) describes the local OpenCV
 NetBSD AArch64 CPU-detection patch and its regression test.
 
-Requirements: native C/C++ compiler, CMake, Ninja, curl, pkg-config, SCons 4
-and its Python interpreter. The tested build-tool package is `py313-scons`,
-whose executable is `scons-3.13`; override with `SCONS` if appropriate.
-No project-owned Python is used. Python is required by upstream gpsd/SCons
-at build time; the selected runtime excludes Python bindings, GUI clients and
-shared-memory position export.
+The native build uses a C/C++ compiler, CMake, Ninja, curl, pkg-config and
+SCons 4 with Python. Set `SCONS` if the executable is named differently from
+`scons-3.15`. The standalone build excludes Python bindings, GUI clients and
+shared-memory position export. The packaged gpsd includes the Python bindings.
 
 OpenCV includes `core`, `imgproc`, `imgcodecs`, `features`, `geometry`, `calib`
 and their required dependencies. It uses Eigen 5.0.1 and the native CPU path.
@@ -77,18 +72,9 @@ regression needs a separate CAN environment and is not established here.
 
 ## Validation boundary
 
-Verified on 2026-10-06 in QEMU 11.1.2/HVF AArch64: one vCPU, 2 GiB RAM,
-NetBSD 11.0 userland and the EmberBSD EMBER64 kernel from
-`b4f718dabd085ed117a24f84d8558e4a43091dc0`. GCC 12.5.0, CMake 4.3.3,
-Ninja 1.13.2, SCons 4.10.1 and upstream Python 3.13.14.
-
-All three source builds and private installations completed. The final
-installed suite passed **6/6 tests in 24.33 seconds**, including both expected
-failure cases and the build guards. gpsd's configured upstream `check` also
-passed; it warns about the missing `__STDC_IEC_559__` macro while the floating
-point tests pass. Python replay, NMEA2000 and optional tool-dependent checks
-are excluded as described above. The full upstream Eigen/OpenCV suites were
-not run; the selected installed workflows are the runtime evidence.
+The source probe exercises selected installed workflows only. Run the native
+suite again when changing its source pins. A successful check of the packaged
+gpsd daemon and clients does not qualify the standalone three-library build.
 
 The initial unpatched OpenCV library aborted at startup. The local CPU-baseline
 patch fixed that regression without disabling NEON or the baseline guard.
@@ -106,10 +92,9 @@ The general design and validation plan are in
 
 ## Reuse the shared media OpenCV provider
 
-The expanded [media recipe](../media/README.md) prepares the union of robotics
-and video modules at the same OpenCV 5.0.0 version. Its native build has not
-been run. After that profile passes
-its native tests, this consumer can select it explicitly:
+Use a single OpenCV 5 installation for robotics and media on the same target.
+The consumer compares the runtime version with its headers. For a native
+[media build](../media/README.md), select its installation explicitly.
 
 ```sh
 OPENCV_PREFIX=/var/tmp/ember-media/install \
@@ -119,8 +104,4 @@ sh probes/robotics-foundations/test.sh "$work"
 
 Use a fresh `TEST_BUILD` for the dependency transition. The test records the
 selected prefix and requires its OpenCV runtime linkage. Eigen and gpsd still
-come from `WORK/install`. This source preparation is not evidence that the
-expanded provider has passed the foundations contract; the result above belongs
-to the original configuration. Do not keep two installed OpenCV providers after
-the coordinated transition. Preserve existing Eigen/gpsd files when retiring
-only the old OpenCV installation.
+come from `WORK/install`. Keep those files when retiring the old OpenCV installation.

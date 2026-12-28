@@ -1,8 +1,8 @@
 # Current robotics libraries: native validation
 
-Validate OpenCV 5.0.0, Eigen 5.0.1 and gpsd 3.27.5 on EmberBSD AArch64.
-These are upstream stable releases checked on 2026-10-06, not the older
-OpenCV/Eigen versions in the pinned pkgsrc base.
+The [source manifest](../../probes/robotics-foundations/sources.tsv) selects
+the OpenCV, Eigen and gpsd releases for the native AArch64 probe. For an
+SDK sysroot use the [installed package tests](../../probes/field-libs.md).
 
 The deliverable is a reproducible source probe in `probes/robotics-foundations`.
 It pins source archives and SHA256 hashes, installs into an unused private

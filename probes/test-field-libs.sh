@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Build one consumer against an installed target package.
 set -eu
-test "$#" -eq 3 || { echo "usage: $0 dbcppp|iso14229|libmodbus TARGET_PREFIX OUTPUT" >&2; exit 2; }
+test "$#" -eq 3 || { echo "usage: $0 dbcppp|iso14229|libmodbus|gpsd TARGET_PREFIX OUTPUT" >&2; exit 2; }
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 prefix=$2
 out=$3
@@ -29,6 +29,15 @@ iso14229)
         -DUDS_TP_ISOTP_C -I"$prefix/include/iso14229" -I"$prefix/include/isotp" \
         -I"$prefix/include" "$src/consumer.c" -L"$prefix/lib" \
         -liso14229 -lisotp -o "$out/uds"
+    ;;
+gpsd)
+    : "${PKG_CONFIG:?select the SDK pkg-config}"
+    cp "$src/gpsd-serial.py" "$out/"
+    release=$(PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" \
+        "$PKG_CONFIG" --modversion libgps)
+    "$CC" -Wall -Wextra -Werror -DEXPECTED_GPSD_RELEASE=\"$release\" \
+        -I"$prefix/include" "$here/robotics-foundations/tests/gpsd.c" \
+        -L"$prefix/lib" -Wl,-rpath,/usr/pkg/lib -lgps -lutil -lm -o "$out/gpsd-contract"
     ;;
 libmodbus)
     "$CC" -I"$prefix/include" "$src/consumer.c" -L"$prefix/lib" \

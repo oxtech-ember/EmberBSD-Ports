@@ -12,7 +12,7 @@ jobs=${JOBS:-1}
 case "$jobs" in ''|0|*[!0-9]*) echo 'JOBS must be positive.' >&2; exit 2 ;; esac
 [ "$jobs" -gt 0 ] 2>/dev/null || { echo 'JOBS must be positive.' >&2; exit 2; }
 recipe=$(CDPATH= cd "$(dirname "$0")" && pwd)
-scons=${SCONS:-scons-3.13}
+scons=${SCONS:-scons-3.15}
 for tool in cc c++ cmake ninja "$scons" sha256 curl tar patch; do
     command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
@@ -39,6 +39,7 @@ while read -r name expected url; do
     else
         curl -fLsS --connect-timeout 20 --max-time 900 "$url" -o "$work/archives/$name"
     fi
+    case "$name" in gpsd-*.tar.gz) gpsd_src=$work/src/${name%.tar.gz} ;; esac
     actual=$(sha256 -q "$work/archives/$name")
     [ "$actual" = "$expected" ] || { echo "Checksum mismatch: $name" >&2; exit 2; }
     printf '%s %s %s\n' "$name" "$actual" "$url" >> "$work/logs/sources.txt"
@@ -75,7 +76,7 @@ run opencv-configure cmake -S "$work/src/opencv-5.0.0" -B "$work/opencv-build" -
 run opencv-build cmake --build "$work/opencv-build" --parallel "$jobs"
 run opencv-install cmake --install "$work/opencv-build"
 # Python runs upstream SCons; Python bindings and GUI clients are excluded.
-cd "$work/src/gpsd-release-3.27.5"
+cd "$gpsd_src"
 run gpsd-build "$scons" -j "$jobs" prefix="$prefix" shared=yes python=no \
     qt=no xgps=no ncurses=no dbus_export=no shm_export=no bluez=no usb=no \
     systemd=no manbuild=no
@@ -86,5 +87,5 @@ cp "$recipe/sources.tsv" "$recipe/PROVENANCE.md" "$prefix/share/robotics-foundat
 cp -R "$recipe/patches" "$prefix/share/robotics-foundations/"
 cp "$work/src/opencv-5.0.0/LICENSE" "$prefix/share/robotics-foundations/licenses/OpenCV-LICENSE"
 cp "$work/src/eigen-5.0.1"/COPYING* "$prefix/share/robotics-foundations/licenses/eigen/"
-cp "$work/src/gpsd-release-3.27.5/COPYING" "$prefix/share/robotics-foundations/licenses/gpsd-COPYING"
+cp "$gpsd_src/COPYING" "$prefix/share/robotics-foundations/licenses/gpsd-COPYING"
 echo "Built and installed in $prefix; run test.sh to verify installed consumers."

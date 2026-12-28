@@ -195,7 +195,7 @@ main(int argc, char **argv)
 		if (gps_read(&gps, NULL, 0) < 0)
 			goto done;
 		if (gps.set & VERSION_SET)
-			version = strcmp(gps.version.release, "3.27.5") == 0;
+			version = strcmp(gps.version.release, EXPECTED_GPSD_RELEASE) == 0;
 		if ((gps.set & LATLON_SET) && isfinite(gps.fix.latitude) &&
 		    fabs(gps.fix.latitude - 30) < 1e-6)
 			bad = true;
@@ -211,8 +211,8 @@ main(int argc, char **argv)
 		    fabs(gps.fix.longitude - 11.5166666667) < 1e-6)
 			recovered = true;
 	}
-	printf("gpsd 3.27.5: version=%d fix=%d bad_checksum_accepted=%d loss=%d recovery=%d\n",
-	    version, first, bad, lost, recovered);
+	printf("gpsd %s: version=%d fix=%d bad_checksum_accepted=%d loss=%d recovery=%d\n",
+	    EXPECTED_GPSD_RELEASE, version, first, bad, lost, recovered);
 	if (!interrupted && version && first && !bad && lost && recovered)
 		rc = 0;
 done:

@@ -1,3 +1,3 @@
 opencv-5.0.0.tar.gz b0528f5a1d379d59d4701cb28c36e22214cc51cf64594e5b56f2d3e6c0233095 https://github.com/opencv/opencv/archive/refs/tags/5.0.0.tar.gz
 eigen-5.0.1.tar.gz e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz
-gpsd-release-3.27.5.tar.gz e0e64783dc5a271eacdaff060b488125705420d64be9de706c7b5813ae3f085c https://gitlab.com/gpsd/gpsd/-/archive/release-3.27.5/gpsd-release-3.27.5.tar.gz
+gpsd-3.28.tar.gz 72f7937f36d98fb348e9fa044ad1e72955982ec5938609b18e4ee7c9e04f83f2 https://download-mirror.savannah.gnu.org/releases/gpsd/gpsd-3.28.tar.gz
