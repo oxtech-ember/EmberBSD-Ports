@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (jwt-cpp-v0.7.3.tar.gz) = 67c0799b3947256296d8fe8d836042f951c94472461a7590ee9ef1440ddd999a
+SHA512 (jwt-cpp-v0.7.3.tar.gz) = ee39f1000f5ce13f05d06a3e735aa10a74aac230ea2a3878511b8b765cad9070976c7a92ca7e8cdcc48e53cfd6c90a99764ae8f0bc400a2c42d484c2cfdcac2c
+Size (jwt-cpp-v0.7.3.tar.gz) = 168039 bytes

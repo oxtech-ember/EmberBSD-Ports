@@ -1,0 +1,2 @@
+Header-only C++ library for JSON Web Tokens. Applications select their
+JSON provider through traits. The CMake target exports the OpenSSL dependency.
