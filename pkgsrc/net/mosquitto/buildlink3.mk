@@ -6,6 +6,7 @@ BUILDLINK_TREE+=	mosquitto
 MOSQUITTO_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.mosquitto+=	mosquitto>=2.1.4
 BUILDLINK_PKGSRCDIR.mosquitto?=	../../net/mosquitto
+.include "../../textproc/cJSON/buildlink3.mk"
 .endif
 
 BUILDLINK_TREE+=	-mosquitto
