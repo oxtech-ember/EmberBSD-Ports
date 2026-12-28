@@ -1,11 +1,12 @@
-The package.xml of object_recognition_msgs 2.0.0 specifies BSD.
-It does not specify a variant or reproduce the notice.
+object_recognition_msgs
+SPDX-License-Identifier: BSD-3-Clause
 
-Historical source attribution follows the package.xml of version 0.3.9.
-The notice below comes from include/object_recognition_msgs/shape_conversion.h
-in that release. It describes that header. The current release does not
-state that this text covers all of its interfaces.
+The upstream manifest declares BSD. EmberBSD uses BSD-3-Clause for this
+distribution. The manifest does not specify the number of clauses.
+https://github.com/wg-perception/object_recognition_msgs/blob/2.0.0/package.xml
 
+The attribution follows the manifest of version 0.3.9. The notice below
+comes from include/object_recognition_msgs/shape_conversion.h in that release.
 https://github.com/wg-perception/object_recognition_msgs/tree/44e59ed24b5a5025b26050ee4e64978b85e5eeea
 
 Software License Agreement (BSD License)

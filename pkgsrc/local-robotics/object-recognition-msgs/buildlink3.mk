@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-# LOCAL-ONLY REVIEW: license attribution unresolved.
 BUILDLINK_TREE+=	object-recognition-msgs
 
 .if !defined(OBJECT_RECOGNITION_MSGS_BUILDLINK3_MK)

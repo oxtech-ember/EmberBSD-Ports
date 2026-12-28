@@ -8,9 +8,6 @@ HOMEPAGE=	https://github.com/moveit/moveit2
 COMMENT=	ROS 2 motion planning for robot manipulators
 LICENSE=	modified-bsd
 
-NO_BIN_ON_FTP=	Unconfirmed BSD variant for object_recognition_msgs
-NO_BIN_ON_CDROM=	${NO_BIN_ON_FTP}
-
 ROS_LICENSE=	LICENSE.txt
 ROS_MODULES+=	moveit_common
 ROS_MODULES+=	moveit_core

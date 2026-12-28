@@ -7,9 +7,6 @@ MASTER_SITES=	-https://codeload.github.com/ros-planning/moveit_msgs/tar.gz/refs/
 
 HOMEPAGE=	https://github.com/ros-planning/moveit_msgs
 COMMENT=	ROS 2 interfaces for MoveIt motion planning
-# Keep the packages local until the BSD terms for the interfaces are resolved.
-NO_BIN_ON_FTP=	Unconfirmed BSD variant for object_recognition_msgs
-NO_BIN_ON_CDROM=	${NO_BIN_ON_FTP}
 LICENSE=	modified-bsd
 
 ROS_GENERATES_IDL=	yes

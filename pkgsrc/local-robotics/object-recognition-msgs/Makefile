@@ -7,9 +7,6 @@ MASTER_SITES=	-https://codeload.github.com/wg-perception/object_recognition_msgs
 
 HOMEPAGE=	https://github.com/wg-perception/object_recognition_msgs
 COMMENT=	ROS 2 object recognition messages
-# Keep the packages local until the BSD terms for the interfaces are resolved.
-NO_BIN_ON_FTP=	Unconfirmed BSD variant for object_recognition_msgs
-NO_BIN_ON_CDROM=	${NO_BIN_ON_FTP}
 LICENSE=	modified-bsd
 
 post-extract:

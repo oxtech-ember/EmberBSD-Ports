@@ -63,9 +63,9 @@ kinematics, the occupancy map monitor, the OMPL planner and the `move_group` ser
 The [planning check](tests/ros2-planning/) uses an in-process robot model.
 Start the server separately if an application uses its ROS 2 interfaces.
 
-Build this group locally. The [object recognition interfaces](https://github.com/wg-perception/object_recognition_msgs/blob/2.0.0/package.xml)
-declare BSD without a license variant. The recipe includes a [historical notice](../../pkgsrc/local-robotics/object-recognition-msgs/files/LICENSE).
-Binary distribution of the three dependent packages awaits clarification.
+The [upstream manifest](https://github.com/wg-perception/object_recognition_msgs/blob/2.0.0/package.xml)
+declares BSD. EmberBSD distributes the object recognition interfaces under
+[BSD-3-Clause](../../pkgsrc/local-robotics/object-recognition-msgs/files/LICENSE).
 
 Use the [ROS 2 middleware setup](tests/ros2/) for the ROS 2 nodes.
 The checks use synthetic data. They do not drive motors or require a camera.
