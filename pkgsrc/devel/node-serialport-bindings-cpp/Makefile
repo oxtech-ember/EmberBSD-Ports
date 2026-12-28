@@ -12,6 +12,7 @@ LICENSE= mit
 
 JS_MODULE_NAME= @serialport/bindings-cpp
 JS_MODULE_PATCH_BACKUPS+= package.json.orig dist/index.js.orig dist/netbsd-list.js.orig
+JS_MODULE_PATCH_BACKUPS+= dist/poller.js.orig dist/unix-read.js.orig
 JS_MODULE_DEPENDS+= @serialport/bindings-interface=node-serialport-bindings-interface>=1.2.2:../../devel/node-serialport-bindings-interface
 JS_MODULE_DEPENDS+= @serialport/parser-readline=node-serialport-parser-readline>=13.0.0:../../devel/node-serialport-parser-readline
 JS_MODULE_DEPENDS+= debug=node-debug>=4.4.3:../../devel/node-debug
