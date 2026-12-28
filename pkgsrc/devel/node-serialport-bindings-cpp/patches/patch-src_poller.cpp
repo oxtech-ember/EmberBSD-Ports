@@ -1,11 +1,21 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
 Use the Node.js environment loop. Preserve pending events when another
-listener starts. Remove each event from the mask after delivery.
+listener starts. Run the JavaScript promise queue after each libuv event.
 
 --- src/poller.cpp.orig
 +++ src/poller.cpp
-@@ -19,10 +19,15 @@
+@@ -2,7 +2,8 @@
+ #include <uv.h>
+ #include "./poller.h"
+ 
+-Poller::Poller (const Napi::CallbackInfo &info) : Napi::ObjectWrap<Poller>(info)
++Poller::Poller (const Napi::CallbackInfo &info) : Napi::ObjectWrap<Poller>(info),
++    context(info.Env(), "serialport.poll")
+   {
+   Napi::Env env = info.Env();
+   Napi::HandleScope scope(env);
+@@ -19,10 +20,15 @@
    }
    this->callback = Napi::Persistent(info[1].As<Napi::Function>());
  
@@ -22,7 +32,7 @@ listener starts. Remove each event from the mask after delivery.
    if (0 != status) {
      Napi::Error::New(env, uv_strerror(status)).ThrowAsJavaScriptException();
      return;
-@@ -51,8 +56,14 @@
+@@ -51,8 +57,14 @@
  void Poller::poll(Napi::Env env, int events) {
    Napi::HandleScope scope(env);
    // fprintf(stdout, "Poller:poll for %d\n", events);
@@ -39,7 +49,7 @@ listener starts. Remove each event from the mask after delivery.
    if (0 != status) {
      Napi::Error::New(env, uv_strerror(status)).ThrowAsJavaScriptException();
    }
-@@ -62,6 +73,7 @@
+@@ -62,6 +74,7 @@
  void Poller::stop(Napi::Env env) {
    Napi::HandleScope scope(env);
    int status = uv_poll_stop(this->poll_handle);
@@ -47,23 +57,29 @@ listener starts. Remove each event from the mask after delivery.
    if (0 != status) {
      Napi::Error::New(env, uv_strerror(status)).ThrowAsJavaScriptException();
    }
-@@ -81,12 +93,17 @@
+@@ -81,13 +94,21 @@
    if (0 != status) {
      // fprintf(stdout, "OnData Error status=%s events=%d\n", uv_strerror(status), events);
      obj->_stop(); // doesn't matter if this errors
+-    obj->callback.Call({Napi::Error::New(env, uv_strerror(status)).Value(), env.Undefined()});
 +    obj->events = 0;
-     obj->callback.Call({Napi::Error::New(env, uv_strerror(status)).Value(), env.Undefined()});
++    obj->callback.MakeCallback(obj->Value(),
++        {Napi::Error::New(env, uv_strerror(status)).Value(), env.Undefined()}, obj->context);
    } else {
      // fprintf(stdout, "OnData status=%d events=%d subscribed=%d\n", status, events, obj->events);
      // remove triggered events from the poll
 -    int newEvents = obj->events & ~events;
 -    obj->poll(env, newEvents);
+-    obj->callback.Call({env.Null(), Napi::Number::New(env, events)});
 +    obj->events &= ~events;
 +    if (obj->events == 0) {
 +      obj->_stop();
 +    } else {
 +      obj->poll(env, obj->events);
 +    }
-     obj->callback.Call({env.Null(), Napi::Number::New(env, events)});
++    // Run the promise continuations before libuv waits for another event.
++    obj->callback.MakeCallback(obj->Value(),
++        {env.Null(), Napi::Number::New(env, events)}, obj->context);
    }
  
+ }

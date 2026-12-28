@@ -6,4 +6,5 @@ Size (nodejs/node-serialport-bindings-cpp/bindings-cpp-13.0.1.tgz) = 868902 byte
 SHA1 (patch-dist_index.js) = cecada7edb57d9110b84421dbf9ea4a4394d6f7a
 SHA1 (patch-dist_unix-read.js) = b6481e9da69c37e49b51f9125af417b58211bb28
 SHA1 (patch-package.json) = e301d6bd678cf88ba523f94cd8fc132727f030d1
-SHA1 (patch-src_poller.cpp) = feefdc60699c3546f32f7b2c699751dd7519285b
+SHA1 (patch-src_poller.cpp) = 19dd988f7eb3e88fb7f13e41ed23abd036f67f32
+SHA1 (patch-src_poller.h) = 974ab54f05c4ee7ace7694e61afdd954e8931be3
