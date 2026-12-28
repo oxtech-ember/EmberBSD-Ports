@@ -2,7 +2,7 @@
 # Origin: NetBSD pkgsrc, adapted for EmberBSD ports.
 
 DISTNAME=	gpsd-3.28
-PKGREVISION=	2
+PKGREVISION=	3
 CATEGORIES=	geography
 MASTER_SITES=	https://download-mirror.savannah.gnu.org/releases/gpsd/
 
