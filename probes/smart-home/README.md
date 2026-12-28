@@ -6,12 +6,23 @@ The recipes select the versions. The default SDK does not select this set.
 
 ## Select the set
 
-Use a client configured for the AArch64 target. Inspect the plan before installation.
+Use the [current SDK bootstrap](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/bootstrap-client.md).
+For a fresh AArch64 sysroot, select the target and the set together.
+Inspect the plan before installation.
 
 ```sh
 ember-sdk show --target aarch64 --set smart-home
 ember-sdk plan --target aarch64 --set smart-home
 ember-sdk install --target aarch64 --set smart-home
+```
+
+If you use an [explicit AArch64 configuration](https://github.com/oxtech-ember/EmberBSD-SDK/blob/main/docs/sdk-client-target-packages.md#target-packages)
+with a prepared sysroot, omit `--target` to keep that base. Set `config` to
+your client configuration file.
+
+```sh
+ember-sdk --config "$config" plan --set smart-home
+ember-sdk --config "$config" install --if-missing --set smart-home
 ```
 
 The SDK installs packages in the target sysroot. It does not start services
