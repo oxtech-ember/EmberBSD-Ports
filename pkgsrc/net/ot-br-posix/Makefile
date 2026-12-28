@@ -10,7 +10,7 @@ HOMEPAGE=	https://github.com/openthread/ot-br-posix/
 COMMENT=	OpenThread border router agent and control client
 LICENSE=	modified-bsd
 
-TOOL_DEPENDS+=	openthread-source>=2026.12.0:../../net/openthread
+TOOL_DEPENDS+=	openthread-source>=2026.12.0nb1:../../net/openthread
 USE_LANGUAGES=	c c++
 USE_CXX_FEATURES=	c++17
 USE_TOOLS+=	pkg-config
