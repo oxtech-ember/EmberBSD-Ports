@@ -722,3 +722,11 @@ www/py-aiohttp-cors
 www/py-httpcore2
 www/py-httpx2
 www/py-yarl
+devel/py-maturin
+devel/py-setuptools-rust
+security/py-bcrypt
+security/py-cryptography
+security/py-cryptography_vectors
+textproc/py-JWT
+devel/yyjson
+devel/py-frozenlist

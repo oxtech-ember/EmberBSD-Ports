@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (securetar-2026.12.2.tar.gz) = 4c0e99a1afacc38283fa85ee405d73900c120cb5d407a5885fb0b77bcfe09d84
+SHA512 (securetar-2026.12.2.tar.gz) = e9fbb5c5bb3b189542c04d2aec118a4a33d81b8c8021b00ab88962951300a4822608d930bf5090b9e42dde3695f0c9da9da6e4fe54067b8b1edb0a9c28bcc169
+Size (securetar-2026.12.2.tar.gz) = 39764 bytes

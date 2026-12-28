@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (setuptools_rust-1.14.0.tar.gz) = 1714610ec8dab0a2fc6789a0353434e48f2a836712e243f08b45dd42b49c962b
+SHA512 (setuptools_rust-1.14.0.tar.gz) = ad91c9b8ea82e1c639e2de0d7259094b502674a42e2993ec024bc9c4d52771c74afcb7be9f94c3800823cc153a36b61e544f22879fab6722d7dfd20716696168
+Size (setuptools_rust-1.14.0.tar.gz) = 370273 bytes

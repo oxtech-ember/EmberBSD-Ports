@@ -1,0 +1,30 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+Keep a depth limit of 1024 for consumers that require a bounded reader.
+Use the same source and ABI as the general library.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -54,6 +54,14 @@
+ # ------------------------------------------------------------------------------
+ # Library
+ add_library(yyjson src/yyjson.h src/yyjson.c)
++
++# A bounded parser for extension modules. Keep the general API unchanged.
++add_library(yyjson-reader STATIC src/yyjson.c)
++set_target_properties(yyjson-reader PROPERTIES POSITION_INDEPENDENT_CODE ON)
++target_compile_definitions(yyjson-reader PRIVATE
++    YYJSON_READER_DEPTH_LIMIT=1024 YYJSON_DISABLE_WRITER=1
++    YYJSON_DISABLE_INCR_READER=1 YYJSON_DISABLE_UTILS=1
++    YYJSON_DISABLE_NON_STANDARD=1)
+ target_include_directories(yyjson PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
+ set_target_properties(yyjson PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${YYJSON_SOVERSION})
+ 
+@@ -180,6 +188,7 @@
+ if (YYJSON_INSTALL)
+     include(GNUInstallDirs)
+ 
++    install(TARGETS yyjson-reader ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+     install(TARGETS yyjson
+             EXPORT yyjson-targets
+             ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"

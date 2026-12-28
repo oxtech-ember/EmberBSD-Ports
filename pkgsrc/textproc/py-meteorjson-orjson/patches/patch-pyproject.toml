@@ -1,0 +1,23 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+Install the opt-in adapter. Keep interpreter startup files out of the shared prefix.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -7,12 +7,8 @@
+ dependencies = ["meteorjson>=3.12,<4"]
+ 
+ [build-system]
+-build-backend = "uv_build"
+-requires = ["uv_build>=0.13.13,<0.14"]
++build-backend = "setuptools.build_meta"
++requires = ["setuptools>=78"]
+ 
+-[tool.uv.build-backend]
+-module-name = "_meteorjson_orjson"
+-module-root = ""
+-
+-[tool.uv.build-backend.data]
+-purelib = "startup"
++[tool.setuptools]
++packages = ["_meteorjson_orjson", "_meteorjson_orjson.orjson"]

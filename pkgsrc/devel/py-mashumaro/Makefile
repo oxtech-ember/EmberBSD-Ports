@@ -1,6 +1,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
 DISTNAME=	mashumaro-3.23
+PKGREVISION=	1
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
 CATEGORIES=	devel python
 MASTER_SITES=	${MASTER_SITE_PYPI:=m/mashumaro/}

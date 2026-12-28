@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (cryptography_vectors-51.0.1.tar.gz) = 24091645a40baccfec24c0e55595e05048b3a14d402c12de8c759299e5649937
+SHA512 (cryptography_vectors-51.0.1.tar.gz) = 23ecccecbf6023286cfdc4750f04e38a3bf1b54b9e9345e123a7f0926e97dddfc305a1969fac9c5ebde405cba8beb21986d8a39c2eb2f1efb6520ee6429016ea
+Size (cryptography_vectors-51.0.1.tar.gz) = 55026759 bytes

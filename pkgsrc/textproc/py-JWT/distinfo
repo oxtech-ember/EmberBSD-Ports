@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (pyjwt-2.15.1.tar.gz) = 2431a272e58d24b5ce842cf46995259d58eb0cc820df6754db1ab3c53be793de
+SHA512 (pyjwt-2.15.1.tar.gz) = 261b07563f1a290f71c6b14806cd92c5b32cf85d3e9d2b96997825ac214546eba61a24c0f1aeaa6ccc5d554135f5870de97565bd2c44aaa36adc00cc08ffcb2e
+Size (pyjwt-2.15.1.tar.gz) = 121252 bytes

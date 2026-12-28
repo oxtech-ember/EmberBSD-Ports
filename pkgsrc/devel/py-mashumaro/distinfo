@@ -1,3 +1,7 @@
 BLAKE2s (mashumaro-3.23.tar.gz) = d35472880e79e946028e1a129abbad0c6adb3430ca3610c8e20bab640080cc21
 SHA512 (mashumaro-3.23.tar.gz) = 5d9c29907bec46a649e17049108219693e352fb71ca9f53b339c0a939a939256e0bab5a40a51688d90758afac6118f9cef6027ba335e2a4ac75c00467382eaea
 Size (mashumaro-3.23.tar.gz) = 141901 bytes
+SHA1 (patch-mashumaro_codecs_orjson.py) = 6582bb36dc1a68cdf56779a124d9616e8744e5d5
+SHA1 (patch-mashumaro_mixins_orjson.py) = da1d1a6a5986a5047f6bd5f5fdaec4ed2d974114
+SHA1 (patch-mashumaro_mixins_orjson.pyi) = 07d4ffbe228a60ae74e308827afa4442155d2fbc
+SHA1 (patch-pyproject.toml) = 424a90f9712051766733f4df7e0e6ef61174401a

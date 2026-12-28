@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (home_assistant_frontend-20261223.0.tar.gz) = 2bbd3d04797878dde4efb60cf62d418fabc9a148093fcd1a6c432dc8c591f822
+SHA512 (home_assistant_frontend-20261223.0.tar.gz) = 762b9225348048e11fa745c7fce0b09375ca75c60a2dd867d67bdd0fdd09ff477c38eba60c46f447a871471d79673c27e32122fdbfb70e1f5a74ab7246fe6897
+Size (home_assistant_frontend-20261223.0.tar.gz) = 137324847 bytes
+SHA1 (patch-pyproject.toml) = 4ed6fd2c6e136b3c284b3fb139b9b23e0aeec099

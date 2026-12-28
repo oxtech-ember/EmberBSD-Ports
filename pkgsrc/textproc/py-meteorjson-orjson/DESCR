@@ -1,0 +1,2 @@
+Applications call _meteorjson_orjson.install() to use MeteorJSON for
+orjson imports in their own process. This package installs no global hook.

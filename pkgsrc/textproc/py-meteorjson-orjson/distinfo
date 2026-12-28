@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (meteorjson_orjson-0.1.0.tar.gz) = 0520840bea45d82c75b6cdbacac994b81a36101b0648a9d5df363b3df6adcea7
+SHA512 (meteorjson_orjson-0.1.0.tar.gz) = 71194cdbada74e577460eb647e4fc10a0c14bdfcd3ab8c8b7a6e00f01b4246482035b61683e0f857e40b59433f9ff3062317a65f317b3ac3538533cc4ff19aaf
+Size (meteorjson_orjson-0.1.0.tar.gz) = 1594 bytes
+SHA1 (patch-pyproject.toml) = 81a06530673ca0b562345322a84fc4b229237432

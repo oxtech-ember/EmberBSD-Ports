@@ -1,0 +1,18 @@
+@comment $NetBSD$
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt
+${PYSITELIB}/fnvhash/__init__.py
+${PYSITELIB}/fnvhash/__init__.pyc
+${PYSITELIB}/fnvhash/__init__.pyo
+${PYSITELIB}/fnvhash/test/__init__.py
+${PYSITELIB}/fnvhash/test/__init__.pyc
+${PYSITELIB}/fnvhash/test/__init__.pyo
+${PYSITELIB}/fnvhash/test/test_fnv.py
+${PYSITELIB}/fnvhash/test/test_fnv.pyc
+${PYSITELIB}/fnvhash/test/test_fnv.pyo
+${PYSITELIB}/fnvhash/test/vector.py
+${PYSITELIB}/fnvhash/test/vector.pyc
+${PYSITELIB}/fnvhash/test/vector.pyo

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (fnv_hash_fast-2.0.3.tar.gz) = f432307747a6f76c984e76b6742739b447cea7665bb77fba172f74b2cbb658e4
+SHA512 (fnv_hash_fast-2.0.3.tar.gz) = 1ff236e415fd3ebd2059304a904006133d5fba7da99c98f95d217b12ac7e72f667f9abbfd1bcda7c33b737c41ee9df4d0b48aebaf07499e5980ff04a685bc4c0
+Size (fnv_hash_fast-2.0.3.tar.gz) = 5765 bytes

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (aiohasupervisor-0.11.0.tar.gz) = 2405b6b27295076e3be19da9ea0c7e8718d5980e5d35b5e7f43e5893be1361f4
+SHA512 (aiohasupervisor-0.11.0.tar.gz) = 41a66f70124933287cb50ce87271099ff845b3414f17db457996d3902d52e2e6a231d4e899c8a544ca05feaa72d80fefbbb41ea8068a52f60058406c5232bc54
+Size (aiohasupervisor-0.11.0.tar.gz) = 75426 bytes
+SHA1 (patch-pyproject.toml) = cafc6d2f0c1e157e47e8ec6f32c252311fd9abf8

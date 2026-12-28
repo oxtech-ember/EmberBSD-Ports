@@ -20,5 +20,12 @@ TEST_DEPENDS+=	${PYPKGPREFIX}-test-xdist-[0-9]*:../../devel/py-test-xdist
 
 PYTHON_VERSIONS_INCOMPATIBLE=	310 311
 
+# Keep the Cython worker under WRKDIR. Its current directory is <tmp>/src.
+# Map relative Python header names in Clang diagnostics and assertions.
+MAKE_ENV+=	TMPDIR=${WRKDIR}
+.if ${USE_CROSS_COMPILE:U:tl} == "yes"
+CPPFLAGS+=	-fmacro-prefix-map=../../.buildlink=${PREFIX}
+.endif
+
 .include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.pkg.mk"

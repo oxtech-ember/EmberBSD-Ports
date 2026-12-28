@@ -1,0 +1,9 @@
+@comment $NetBSD$
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/webrtc_models/__init__.py
+${PYSITELIB}/webrtc_models/__init__.pyc
+${PYSITELIB}/webrtc_models/__init__.pyo
+${PYSITELIB}/webrtc_models/py.typed

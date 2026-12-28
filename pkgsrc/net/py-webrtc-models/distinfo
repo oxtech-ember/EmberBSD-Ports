@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (webrtc_models-0.3.0.tar.gz) = f8b5927bd8471a38e17a6899ee3a15ef9c45365c5d8f492c7572a04933450277
+SHA512 (webrtc_models-0.3.0.tar.gz) = 532dfc409c771746ddbc93966108e3101fe0a4e8a7b43c991301b5171df02ad1072ac847428245f1f88c50203212ff78afb27c13eba07c782604ac7e289830f2
+Size (webrtc_models-0.3.0.tar.gz) = 9411 bytes
+SHA1 (patch-pyproject.toml) = 968647adf6224602ef2c0e406621a119f588e623

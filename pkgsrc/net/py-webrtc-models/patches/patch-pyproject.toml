@@ -1,0 +1,15 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+Use the shared provider for the Mashumaro JSON mixin.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -19,7 +19,7 @@
+ requires-python = ">=3.12.0"
+ dependencies = [
+     "mashumaro~=3.13",
+-    "orjson>=3.10.7",
++    "meteorjson>=3.13.0",
+ ]
+ version = "0.3.0"
+ 
