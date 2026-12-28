@@ -5,7 +5,7 @@ Origin: EmberBSD (AI-assisted).
 
 --- /dev/null
 +++ tools/v8_gypfiles/ember_metagen.py
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,126 @@
 +# SPDX-License-Identifier: BSD-2-Clause
 +# Origin: EmberBSD (AI-assisted).
 +"""Run upstream V8 metagen using the selected compiler's effective argv."""
@@ -32,6 +32,18 @@ Origin: EmberBSD (AI-assisted).
 +            '__init__.py', 'compiler_bindings.py', 'elf.py', 'errors.py',
 +            'jsonio.py', 'paths.py', 'publication.py')])
 +    raise ValueError('expected binding-input or sdk-inputs')
++
++
++def compiler_path(command):
++    """Resolve the pkgsrc ccache alias with the same search path as ccache."""
++    search = os.environ.get('CCACHE_PATH')
++    cache = shutil.which('ccache') if search else None
++    if cache and os.path.samefile(command, cache):
++        driver = shutil.which(Path(command).name, path=search)
++        if not driver or os.path.samefile(driver, cache):
++            raise RuntimeError('ccache did not resolve a compiler in CCACHE_PATH')
++        return driver
++    return command
 +
 +
 +def main(args):
@@ -64,6 +76,7 @@ Origin: EmberBSD (AI-assisted).
 +        arguments = [selected, *wrapper[1:], *flags, '-c', driver]
 +    else:
 +        raise RuntimeError('target C++ compiler is not the qualified cwrappers provider')
++    arguments[0] = compiler_path(arguments[0])
 +    if not host_record.startswith('host=') or not target_record.startswith('target='):
 +        raise ValueError('invalid SDK binding selectors')
 +    binding_record = target_record[7:] if toolset == 'target' else host_record[5:]
