@@ -15,8 +15,20 @@ or a host test does not establish native EmberBSD runtime support.
 | [Eclipse Mosquitto](../mosquitto/README.md) | [Ports recipe](../../pkgsrc/net/mosquitto/) | AArch64 on EmberBSD 11.2. The installed package passes the client checks, service restart, reinstallation and startup at boot. |
 | [Zigbee2MQTT](ZIGBEE2MQTT.md) | 2.14.2 | Frozen dependency installation, build, 842 upstream tests, 5 serial-list contracts and real onboarding HTTP/API pass on macOS/arm64 with Node 24.21.0. Native Node/addons and radios remain unverified. |
 | [OpenThread Border Router](OTBR.md) | v2026.10.0 | Native REST/RCP configuration, adapted infra_if object and a real NetBSD ICMPv6 socket contract pass. netif multicast API, agent build, launch, ingress filtering and routing remain unverified. |
-| Domoticz | 2026.4 (source build 2026.18387) | Original complete release archive verifies and extracts. Native build and HTTP/MQTT/automation workflow remain unverified. |
+| [Domoticz](../../pkgsrc/local-homeautomation/domoticz/) | [Ports recipe](../../pkgsrc/local-homeautomation/domoticz/Makefile) | The installed AArch64 package passes HTTP, MQTT, scripting and restart checks on EmberBSD 11.2. |
 | [Home Assistant Core](HOME-ASSISTANT.md) | 2026.9.4 | Source/dependency inventory prepared. Host UI starts, but shutdown crashes during Python finalization; runtime check is not accepted. Native Python/Rust closure and startup remain unverified. |
+
+## Installed packages
+
+On an isolated test system, install Domoticz, Mosquitto with its clients,
+Python and curl. Run `sh test-domoticz.sh` as an unprivileged user.
+The test uses temporary data, local ports 18080 and 18883, and the normal
+first-run setup. It checks a virtual sensor, Lua and Python automation,
+an MQTT update and persistence across a restart.
+
+Compile `test-otbr-multicast.c` with the target C compiler. Run the program
+as an unprivileged user on the target. It checks IPv6 multicast membership
+on the loopback interface. A radio is not required for this check.
 
 ## Original sources
 
