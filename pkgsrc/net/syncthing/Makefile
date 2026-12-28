@@ -15,6 +15,8 @@ LICENSE=	mpl-2.0
 # github.com/shirou/gopsutil/v4/disk lacks NetBSD support for these CPUs.
 
 # The 'zillode' dependency calls the compiler on certain archs.
+# Go does not support -buildmode=pie on NetBSD. Do not append -pie to cgo's -no-pie.
+MKPIE_SUPPORTED=	no
 USE_LANGUAGES=		c
 
 # Otherwise binary fails to start with "Cannot write-enable text segment"

@@ -12,6 +12,8 @@ LICENSE=	gnu-gpl-v3
 
 DEPENDS+=	ffmpeg9-[0-9]*:../../multimedia/ffmpeg9
 # Use the shared SQLite library and FFmpeg probe instead of embedded WASM.
+# Go does not support -buildmode=pie on NetBSD. Do not append -pie to cgo's -no-pie.
+MKPIE_SUPPORTED=	no
 USE_LANGUAGES=	c
 MAKE_ENV+=	CGO_ENABLED=1
 GOFLAGS+=	-tags=nowasm,libsqlite3
