@@ -11,6 +11,8 @@ COMMENT=	Subsonic-compatible personal music server
 LICENSE=	gnu-gpl-v3
 
 DEPENDS+=	ffmpeg9-[0-9]*:../../multimedia/ffmpeg9
+DEPENDS+=	daemonize-[0-9]*:../../sysutils/daemonize
+
 # Use the shared SQLite library and FFmpeg probe instead of embedded WASM.
 .include "../../databases/sqlite3/go.mk"
 GOFLAGS+=	-tags=nowasm,libsqlite3
@@ -41,6 +43,14 @@ OWN_DIRS_PERMS+=	${VARBASE}/lib/gonic/music ${GONIC_USER} ${GONIC_GROUP} 0750
 OWN_DIRS_PERMS+=	${VARBASE}/lib/gonic/podcasts ${GONIC_USER} ${GONIC_GROUP} 0750
 OWN_DIRS_PERMS+=	${VARBASE}/lib/gonic/playlists ${GONIC_USER} ${GONIC_GROUP} 0750
 OWN_DIRS_PERMS+=	${VARBASE}/cache/gonic ${GONIC_USER} ${GONIC_GROUP} 0750
+
+# The common FFmpeg package installs versioned commands.
+SUBST_CLASSES+=		ffmpeg
+SUBST_STAGE.ffmpeg=	pre-configure
+SUBST_FILES.ffmpeg=	tags/ffprobe/ffprobe.go transcode/transcode.go
+SUBST_SED.ffmpeg+=	-e 's|exec.Command("ffprobe"|exec.Command("${PREFIX}/bin/ffprobe9"|g'
+SUBST_SED.ffmpeg+=	-e 's|exec.Command("ffmpeg"|exec.Command("${PREFIX}/bin/ffmpeg9"|g'
+SUBST_SED.ffmpeg+=	-e 's|`ffmpeg |`${PREFIX}/bin/ffmpeg9 |g'
 
 SUBST_CLASSES+=	paths
 SUBST_STAGE.paths=	pre-configure

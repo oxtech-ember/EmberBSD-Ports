@@ -11,8 +11,10 @@ load_rc_config ${name}
 
 : ${gonic_user:=@GONIC_USER@}
 : ${gonic_group:=@GONIC_GROUP@}
-command="@PREFIX@/bin/gonic"
-command_args="-config-path @PKG_SYSCONFDIR@/config"
+pidfile="@VARBASE@/lib/gonic/gonic.pid"
+procname="@PREFIX@/bin/gonic"
+command="@PREFIX@/sbin/daemonize"
+command_args="-p ${pidfile} ${procname} -config-path @PKG_SYSCONFDIR@/config"
 required_files="@PKG_SYSCONFDIR@/config"
 
 run_rc_command "$1"
