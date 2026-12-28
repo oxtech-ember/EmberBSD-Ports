@@ -1,0 +1,16 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+Use the supported pure-Python ULID implementation.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -27,9 +27,6 @@
+     { path = "src/ulid_transform/*.so", format = "wheel" },
+     { path = "src/ulid_transform/*.pyd", format = "wheel" },
+ ]
+-
+-[tool.poetry.build]
+-generate-setup-file = false
+ script = "build_ext.py"
+ 
+ [tool.poetry.dependencies]

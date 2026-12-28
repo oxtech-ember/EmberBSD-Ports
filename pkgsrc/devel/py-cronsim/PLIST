@@ -1,0 +1,16 @@
+@comment $NetBSD$
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt
+${PYSITELIB}/cronsim/__init__.py
+${PYSITELIB}/cronsim/__init__.pyc
+${PYSITELIB}/cronsim/__init__.pyo
+${PYSITELIB}/cronsim/cronsim.py
+${PYSITELIB}/cronsim/cronsim.pyc
+${PYSITELIB}/cronsim/cronsim.pyo
+${PYSITELIB}/cronsim/explain.py
+${PYSITELIB}/cronsim/explain.pyc
+${PYSITELIB}/cronsim/explain.pyo
+${PYSITELIB}/cronsim/py.typed

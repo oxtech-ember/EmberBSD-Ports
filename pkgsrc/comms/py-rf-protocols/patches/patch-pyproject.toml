@@ -1,0 +1,14 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+Use the common EmberBSD setuptools version. The upstream upper bound excludes
+the required 84.2.1 release. Use this backend to build the wheel.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools>=78.1.1,<83.0"]
++requires = ["setuptools>=84.2.1"]
+ build-backend = "setuptools.build_meta"
+ 
+ [project]

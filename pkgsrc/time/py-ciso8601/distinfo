@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (ciso8601-2.4.1.tar.gz) = 4ba917a7f03b8006dffa1feef84cc488dc3832b874fe8fc3234d053c9bcf85b8
+SHA512 (ciso8601-2.4.1.tar.gz) = bb5398a57f6398e53c4095457ed6d8d6d15312f4b9d448da9c2b2ec6bcdb4422db1afba3c3ce0e6838990e7dbe657d368c4c8749abdb9c41d58fa3515fccceba
+Size (ciso8601-2.4.1.tar.gz) = 28067 bytes

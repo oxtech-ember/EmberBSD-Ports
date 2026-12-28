@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (paho_mqtt-2.2.0.tar.gz) = e8d47571b7ad441e2fb1718e1e41e1449af8b5d5e1fc4133e892561f2b6f5b13
+SHA512 (paho_mqtt-2.2.0.tar.gz) = 37079899ca6596bcde719c4f2f48726308a9dc30ba3baebb278b48d18ac6623972a82c4629e61aa91f7db23f0b6012f950a88f039d560aadd3b49152aa62a26a
+Size (paho_mqtt-2.2.0.tar.gz) = 133751 bytes

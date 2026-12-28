@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (aiohttp_cors-0.8.1.tar.gz) = 62f27e6e3678c9db44708ff0c35601cc95400fde2d89e8784beccf4b2cde5634
+SHA512 (aiohttp_cors-0.8.1.tar.gz) = 27f5c9a7c00dfe47050b8583ff429d42745e9f12ffdfe033a2f3f3d65257797b0704f798bab1543ee94be7753cb50cc16dac11d337d81f5e3ba8a21ead371fa3
+Size (aiohttp_cors-0.8.1.tar.gz) = 38626 bytes

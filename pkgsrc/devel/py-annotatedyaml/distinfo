@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (annotatedyaml-1.0.2.tar.gz) = 8f007535ad7b4ddf2f2e16ed6f577785d17e57d57c0b460fa01600fd8ec07980
+SHA512 (annotatedyaml-1.0.2.tar.gz) = cb96ba9fb10d9030759d296ab4f54991ab4b0cc0f7a636d2ab46b416d36e113a8986d3efdc36cae215d4c0c9329ecc5b455e216d6fe81420f33d6f17d3105459
+Size (annotatedyaml-1.0.2.tar.gz) = 15366 bytes
+SHA1 (patch-pyproject.toml) = a8d3e61fbc80ad7f280d67a259dfdf2b673139a2

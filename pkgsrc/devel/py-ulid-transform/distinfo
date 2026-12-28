@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (ulid_transform-2.2.9.tar.gz) = b18926b55ab738055d320bed2fe60c64563fbfb3cfa1ac267bf0f3a064d5ff0c
+SHA512 (ulid_transform-2.2.9.tar.gz) = 04ef69b1735064ddb512868c5619a156e7fe35fc0446f3d01d30c3c625cf92d87e9566f95afa86a28fc2f306457617e34da9dc6a8cdd4891b13ff93d1fdea156
+Size (ulid_transform-2.2.9.tar.gz) = 17886 bytes
+SHA1 (patch-pyproject.toml) = db49d5b1c4d240e4e710f163ceee7a88b94933cc

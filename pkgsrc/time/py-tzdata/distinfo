@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (tzdata-2026.6.tar.gz) = d84ccebb5ccd64aa51cde8f39eb534889e72cd84b4a5c851d8afdda0560e99cd
+SHA512 (tzdata-2026.6.tar.gz) = 7fd9177af9481511a169ac521c763fccd89c19613c810b1569bbcb7a2a1f7256cdab3bfa1df582e3ec7e3c547dbbf1be1693184f2e9cbc3dff107b7fd5daade1
+Size (tzdata-2026.6.tar.gz) = 201017 bytes

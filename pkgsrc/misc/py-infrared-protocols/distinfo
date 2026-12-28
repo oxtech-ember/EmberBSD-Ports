@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (infrared_protocols-10.11.0.tar.gz) = 6df214f988e96232a222165efbea2ce021cb560788eb3ca57ecfcaa29a5c67b2
+SHA512 (infrared_protocols-10.11.0.tar.gz) = 8ce728805c49083b0408e0d04139b60f25b962ffd19447e88f36d4f55a2b8ed2326851e7790def06eebf0ab6acfc4cad29161835298e893146304f9de65af233
+Size (infrared_protocols-10.11.0.tar.gz) = 129152 bytes
+SHA1 (patch-pyproject.toml) = 7e7b596190019f77ed04a1d30915ff3001376e9f

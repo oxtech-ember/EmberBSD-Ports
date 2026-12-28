@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (audioop_lts-0.3.1.tar.gz) = d6a9c236531691b103316fc4382a296f5cbe6224d6c293ca828b29189a48f8fd
+SHA512 (audioop_lts-0.3.1.tar.gz) = 687714d2113a0d23b06d313f9722023d6dfd6a992743e2cf24a8005bbffc088ccf92051619660d248498e901e82b562aab3f469ea0a6e44bceadd60f50d20d2f
+Size (audioop_lts-0.3.1.tar.gz) = 31372 bytes

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (truststore-0.10.5.tar.gz) = 4c1101dfbdc8f4a54dc34d1e11e5a314e7a889d837027a26805c0054d036e643
+SHA512 (truststore-0.10.5.tar.gz) = 789d1c66c38a26c587c13aa71972cf494da8e0d9ad06735b75134ea6b35bf0885c6e7a6d44a87ff61568f58e8591856a3c7a4faa61f3e9e4a1f8c2480d3d5f51
+Size (truststore-0.10.5.tar.gz) = 28091 bytes

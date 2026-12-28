@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (dunamai-1.26.5.tar.gz) = 1b28298971d7757f614d06f096c91e77abd6a223eb3ee5bd7e714c185e9383c0
+SHA512 (dunamai-1.26.5.tar.gz) = 9da5dd146dbe0717467ec67b77c2b3ba981e4f64574b0851af45cd0db82b5e664358ccb42426f78aa3f0651c616d96bddb25ca1b95a2f580123ee3805fa76f3d
+Size (dunamai-1.26.5.tar.gz) = 47730 bytes

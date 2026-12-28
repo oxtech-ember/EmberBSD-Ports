@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (aiohttp_asyncmdnsresolver-0.2.0.tar.gz) = 74068e2e99fafbee566dbcf327787808a46a680ffa3cabd08d290f5142557f1a
+SHA512 (aiohttp_asyncmdnsresolver-0.2.0.tar.gz) = 281185e267fd882c26811056a9cd88215550643b052bd48283e2779ef34cf05287c2c2695efce4b16005199d4d16ff5a59d5312946ec43c4d728a4834d5c480b
+Size (aiohttp_asyncmdnsresolver-0.2.0.tar.gz) = 37744 bytes

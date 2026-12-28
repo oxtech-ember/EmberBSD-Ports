@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (pycares-5.2.1.tar.gz) = 7b8ecdb5517209892d267a55f611bc9113542b2bf08f63a89ca8f5d11c126ffd
+SHA512 (pycares-5.2.1.tar.gz) = 4e7d6969525cea436798cd0e003eb0fe7cc649e827feffab1b51035ef4a65e78e094117d991c31c2a0716f239d14ce3a00a426d2394fa22d75864a564235698c
+Size (pycares-5.2.1.tar.gz) = 723791 bytes

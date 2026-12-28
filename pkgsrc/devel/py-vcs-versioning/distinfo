@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (vcs_versioning-2.6.0.tar.gz) = fc0dec8f1a0067d03374dac21ad3c772c483e4b816f649ff4b2b236ea3bd1195
+SHA512 (vcs_versioning-2.6.0.tar.gz) = dcae42cc2daa2918096c100d17dd2a9de7f83e79db98194bbc7ed4508dc9f90ab2ac26d8164f8ae0cd0b69ef0879e12d243b479ebe15338ad4ea872d4182a0d2
+Size (vcs_versioning-2.6.0.tar.gz) = 166800 bytes

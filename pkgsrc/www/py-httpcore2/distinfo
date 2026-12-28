@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (httpcore2-2.18.2.tar.gz) = dd6d9570b21e5dff963affa776c2c95301767167b9b761e43e26ef283f58c702
+SHA512 (httpcore2-2.18.2.tar.gz) = b8387c83d473d189ddaccd6339c9110625ddf0806cb4b3ea214acf622107de5f3755254c8eb2e72579bebf2f8c9936e5120392dffeb4a1da5fd38d7115cab202
+Size (httpcore2-2.18.2.tar.gz) = 72949 bytes

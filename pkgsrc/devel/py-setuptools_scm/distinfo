@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (setuptools_scm-10.3.4.tar.gz) = 2f708fbe021d75f1ea93f50e124444647f17bc4afc9c2668752a3c505edbb94d
+SHA512 (setuptools_scm-10.3.4.tar.gz) = e78e0563aec6b9ae5b1f445cee5515c4db85d9533d720d04a68edb3d1f0399c79ccefff0338a026ca0fb4bc6d4a57d7e22074a4560c875a64ec67f0369f527a0
+Size (setuptools_scm-10.3.4.tar.gz) = 78410 bytes

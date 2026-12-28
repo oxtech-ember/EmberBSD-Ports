@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (rf_protocols-4.3.0.tar.gz) = 73f877830247d1cd0d678526aa82ca082d411eaee94574fcb7b47c21c14bbb75
+SHA512 (rf_protocols-4.3.0.tar.gz) = 1f577c752c4e3f2ca261325f91a9e60902eff559c8838753e3bb81664c86ee1367a8279a3e68ea53170c1dc3dcaffd8d12a06feed89f9493f23165852feddb1d
+Size (rf_protocols-4.3.0.tar.gz) = 15900 bytes
+SHA1 (patch-pyproject.toml) = 7e7b596190019f77ed04a1d30915ff3001376e9f

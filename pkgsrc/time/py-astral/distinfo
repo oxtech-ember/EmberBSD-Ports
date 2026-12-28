@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (astral-3.2.tar.gz) = 7617cb3a7b84e98fd8b509596713c5fab126e8b82eed9b6fe67bd63aaacbafe6
+SHA512 (astral-3.2.tar.gz) = f6030b53690fa860c610b69f9255857403e036ccf432aac3c914e62565de79ca99171aecb3653aa8971bc47a3d68caf9d04dfb9d063193c2de70885afda0387d
+Size (astral-3.2.tar.gz) = 48075 bytes

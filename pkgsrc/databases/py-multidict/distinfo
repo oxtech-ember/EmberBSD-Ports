@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (multidict-7.3.0.tar.gz) = ad422596051bcc3d13de7c9bbd276a845ad64ba0890b00e86a4bd1e2be185865
+SHA512 (multidict-7.3.0.tar.gz) = a2f7516fdacbed2711be6c11b428b4cd03d346ae57ec66f7d0adbdf9a3660089ea0a89528d16005d7000d4e2b420b21b08253e9f7530601b959bd1d7d23989de
+Size (multidict-7.3.0.tar.gz) = 391753 bytes
+SHA1 (patch-setup.py) = f21941b6ce89be53c656f9e9b6074ff46127afa6

@@ -1,0 +1,9 @@
+@comment $NetBSD$
+${PYSITELIB}/aiozoneinfo/__init__.py
+${PYSITELIB}/aiozoneinfo/__init__.pyc
+${PYSITELIB}/aiozoneinfo/__init__.pyo
+${PYSITELIB}/aiozoneinfo/py.typed
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD

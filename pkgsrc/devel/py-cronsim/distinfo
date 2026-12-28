@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (cronsim-2.9.tar.gz) = 0b1edccc7a5f6da4afdde64be15fdc51284e6f94702127ba5c84f04795e1dba2
+SHA512 (cronsim-2.9.tar.gz) = b3e0ac414caa5e11fc8afbcf4045d57398b730a261c0ee62330fd991f60668a7a4b10efc72a154fdcd0a1d28c8b03edf9c394ca632c7ee53e05334c04cdf71c5
+Size (cronsim-2.9.tar.gz) = 19094 bytes

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (zeroconf-0.154.1.tar.gz) = 92a80ee92973bde76584a7b5c3a13bce0104393e8ce2b3431271c0b20fca81bf
+SHA512 (zeroconf-0.154.1.tar.gz) = 25cbdf28b996f4c2d702a1e3f48b0dcf7e79a6e049156a6b2602f3b695e297d0e02a85a9e104e0618572709d22ddb6036e72eb2ff447225a62b5439418becd40
+Size (zeroconf-0.154.1.tar.gz) = 234922 bytes
+SHA1 (patch-build__ext.py) = ff556d0c880f6f11123e8737713db75c80c9a3ff

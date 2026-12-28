@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (aiohttp_fast_zlib-0.3.0.tar.gz) = e540bae36aedb514a463b3514b18ba6fc5b690a824e89a4a662cab4724c68ce3
+SHA512 (aiohttp_fast_zlib-0.3.0.tar.gz) = b912b9aa74ce495e6584a661e7fd2b9c8733d481c13140e18b1ceed8d6ee66343844651f68e57f78c57469f44bbf5d1ed5731075008750487b8d2bec40782d8c
+Size (aiohttp_fast_zlib-0.3.0.tar.gz) = 8770 bytes
