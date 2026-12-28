@@ -4,7 +4,10 @@ Enable the existing reset jump setup on NetBSD POSIX platforms.
 
 --- src/lib/platform/reset_util.h.orig
 +++ src/lib/platform/reset_util.h
-@@ -50,6 +50,6 @@
+@@ -47,11 +47,11 @@
+                              (!defined(__APPLE__) && (__clang_major__ >= 12))) */
+ #else
+ #define flush_gcov()
  #endif // defined(OPENTHREAD_ENABLE_COVERAGE) && OPENTHREAD_ENABLE_COVERAGE && defined(__GNUC__)
  
 -#if defined(__linux__) || defined(__APPLE__)
@@ -12,9 +15,14 @@ Enable the existing reset jump setup on NetBSD POSIX platforms.
  #include <setjmp.h>
  #include <unistd.h>
  jmp_buf gResetJump;
-@@ -65,5 +65,5 @@
+ 
+ #define OT_SETUP_RESET_JUMP(kArgv) \
+@@ -62,8 +62,8 @@
+         execvp(kArgv[0], kArgv);   \
      }
  
+ #else
+ #define OT_SETUP_RESET_JUMP(ARGV)
 -#endif // defined(__linux__) || defined(__APPLE__)
 +#endif // defined(__linux__) || defined(__APPLE__) || defined(__NetBSD__)
  
