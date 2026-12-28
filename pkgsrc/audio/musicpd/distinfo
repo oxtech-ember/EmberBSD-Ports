@@ -4,15 +4,5 @@ SHA512 (mpd-0.25.3.tar.xz) = f9f218bf8bd678c19dc068a777868cb3bcec8fcf43d62bfa91b
 Size (mpd-0.25.3.tar.xz) = 1113544 bytes
 
 SHA1 (patch-doc_mpd.conf.5.rst) = c6ea2852d864613a9e1f074c57af3e161227cef0
-SHA1 (patch-src_input_plugins_QobuzClient.cxx) = cc7b9db51488d462e3cac53d41a0666969abb5ed
-SHA1 (patch-src_input_plugins_QobuzLoginRequest.cxx) = 2e4d20547f2ee16ca4556b264beebe2934f2eb52
-SHA1 (patch-src_input_plugins_QobuzTrackRequest.cxx) = e02182af45664e377e1eaeef95e0f508002aad46
-SHA1 (patch-src_lib_avahi_Publisher.cxx) = e1f6e0c16f5e749eb70b16aa91cda91f7eab5b59
 SHA1 (patch-src_net_IPv6Address.hxx) = f89b838ad5e946c5db8d95a6dd560e02bdccae29
-SHA1 (patch-src_output_plugins_httpd_HttpdClient.cxx) = d7f179a7a962516c10d213a372eac3ae1284eede
-SHA1 (patch-src_output_plugins_httpd_IcyMetaDataServer.cxx) = 479b71103b487c74c5784f1bb68278297ed1ea1e
-SHA1 (patch-src_song_AddedSinceSongFilter.cxx) = e8e5393caf5c3af69dada9a288a313a79b50d84f
-SHA1 (patch-src_song_AudioFormatSongFilter.cxx) = 72f64cd8a65559b043f404854b8ed6c092d6a0d1
-SHA1 (patch-src_song_ModifiedSinceSongFilter.cxx) = c982a28c6066076fee59dbbd4050ca72bfb43f40
-SHA1 (patch-src_storage_plugins_NfsStorage.cxx) = 268a55dd422b12a079a34b1d885c901cee4a533f
 SHA1 (patch-src_util_WStringAPI.hxx) = 92f39096770943c26d8aaae8a7581d4daca2d233

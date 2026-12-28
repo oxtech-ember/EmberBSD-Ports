@@ -18,6 +18,26 @@ CONF_FILES=	${EGDIR}/minidlna.conf \
 		${PKG_SYSCONFDIR}/minidlna.conf
 RCD_SCRIPTS=	minidlna
 
+MINIDLNA_USER?=		minidlna
+MINIDLNA_GROUP?=	minidlna
+PKG_GROUPS=		${MINIDLNA_GROUP}
+PKG_USERS=		${MINIDLNA_USER}:${MINIDLNA_GROUP}
+PKG_USERS_VARS=		MINIDLNA_USER
+PKG_GROUPS_VARS=	MINIDLNA_GROUP
+BUILD_DEFS+=		VARBASE
+MAKE_DIRS+=		${VARBASE}/media/minidlna
+OWN_DIRS_PERMS+=	${VARBASE}/db/minidlna ${MINIDLNA_USER} ${MINIDLNA_GROUP} 0750
+OWN_DIRS_PERMS+=	${VARBASE}/log/minidlna ${MINIDLNA_USER} ${MINIDLNA_GROUP} 0750
+
+# Drop privileges before serving files and share only the media directory.
+SUBST_CLASSES+=		defaults
+SUBST_STAGE.defaults=	pre-configure
+SUBST_FILES.defaults=	minidlna.conf
+SUBST_SED.defaults+=	-e 's,^.[ ]*user=.*,user=${MINIDLNA_USER},'
+SUBST_SED.defaults+=	-e 's,^media_dir=.*,media_dir=${VARBASE}/media/minidlna,'
+SUBST_SED.defaults+=	-e 's,^.[ ]*db_dir=.*,db_dir=${VARBASE}/db/minidlna,'
+SUBST_SED.defaults+=	-e 's,^.[ ]*log_dir=.*,log_dir=${VARBASE}/log/minidlna,'
+
 INSTALLATION_DIRS=	share/examples/minidlna ${PKGMANDIR}/man5 ${PKGMANDIR}/man8
 
 pre-install:
