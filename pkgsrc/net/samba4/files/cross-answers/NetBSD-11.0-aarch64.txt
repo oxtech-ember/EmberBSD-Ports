@@ -2,7 +2,7 @@
 # platform: NetBSD-11.0-aarch64
 # recipe: net/samba4
 # package: samba-4.25.4
-# answers-sha256: 43b2c30ede666d10fe4919e32d46f36b27afc97ba1ff3c58c3834114dc1e0e8a
+# answers-sha256: 2e75743c96131dfc753a713911ddb7cc9060a5ad22fc5adbcca1da431d26ce90
 Checking uname sysname type: "NetBSD"
 rpath library support: OK
 Checking getconf LFS_CFLAGS: NO
@@ -24,6 +24,8 @@ Checking if can we convert from CP850 to UCS-2LE: OK
 Checking if can we convert from UTF-8 to UCS-2LE: OK
 Checking whether setreuid is available: "OK"
 Checking whether fcntl locking is available: OK
+Checking whether fcntl lock supports open file description locks: OK
+Checking whether fcntl supports flags to send direct I/O availability signals: OK
 Checking for the maximum value of the 'time_t' type: OK
 Checking whether the realpath function allows a NULL argument: OK
 Checking for ftruncate extend: OK
