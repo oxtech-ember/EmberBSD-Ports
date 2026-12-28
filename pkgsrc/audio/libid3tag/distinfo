@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libid3tag/0.16.4.tar.gz) = bfd72f548da7044ce97b8557d80bf284bd9f6ad9f60c98241b4543f037f2404f
+SHA512 (libid3tag/0.16.4.tar.gz) = 7ea09cc9a2047799d3f8a0dceebc9822ea1625f045c637a65dfa85364b17556b5dccb8b6cc9a8991e45f2b8d35d2b4f0fd084144afb40738d99bc0a60479223c
+Size (libid3tag/0.16.4.tar.gz) = 49058 bytes

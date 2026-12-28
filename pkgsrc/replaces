@@ -741,3 +741,4 @@ audio/libmpdclient
 audio/musicpd
 multimedia/minidlna
 net/syncthing
+audio/libid3tag
