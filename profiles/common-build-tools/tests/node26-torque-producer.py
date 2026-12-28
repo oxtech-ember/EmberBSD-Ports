@@ -20,8 +20,11 @@ def main():
     node_gyp = ast.literal_eval((source / 'tools/v8_gypfiles/v8.gyp').read_text())
     target = next(t for t in node_gyp['targets'] if t.get('target_name') == 'run_torque')
     target.pop('direct_dependent_settings', None)
-    condition = next(c for c in target['conditions'] if 'actions' in c[1])
-    action = condition[1]['actions'][0]
+    # Node generates shared sources once. Only the torque executable
+    # switches to the host toolset in a cross build.
+    assert target['toolsets'] == ['target']
+    action, = target['actions']
+    assert action['action_name'] == 'run_torque_action'
     action.pop('variables', None)
     action['inputs'] = []
     action['outputs'] = ['<(SHARED_INTERMEDIATE_DIR)/result']

@@ -63,7 +63,6 @@ SHA1 (patch-zzz-node-embedder-code-cache) = d210281648709748d17226a6fc62aca6f830
 SHA1 (patch-zzzz-node-embedder-builtins-cctest) = 153a0a12a3c99752296a1484f4078e218aef5b27
 SHA1 (patch-zzzz-node__hostgen__runtime) = 65d126c4065dfbb31c4371ac2a630590ac1be4ca
 SHA1 (patch-zzzzz-node-embedder-code-cache-cctest) = 5e95dca12f1013ab96135e0c1f1ce189c4341e89
-SHA1 (patch-zzzzz-node__torque__producer) = 24d5361e23eb76e4aad94e68073455db98bc9da4
 SHA1 (patch-zzzzzz-ember-module-abi) = 54c70ca681d84f71e6b5bbf33f093f0540f69610
 SHA1 (patch-zzzzzz-node-inspector-shared-traits) = 5a7a7934b710e44b0dec75c76380ce702b1f4f57
 SHA1 (patch-zzzzzzz-node-shared-builtin-path) = 53a2daf3a28fbdb17765d0e6c4906b2fa20a61bc
