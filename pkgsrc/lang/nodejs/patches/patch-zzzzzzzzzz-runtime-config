@@ -1,0 +1,90 @@
+# Origin: EmberBSD (AI-assisted).
+
+Keep the GYP host toolchain private. Embed and install one target
+configuration for process.config and native add-ons.
+
+--- configure.py.orig
++++ configure.py
+@@ -3253,9 +3253,52 @@
+ 
+ print_verbose(output)
+ 
+-# Dump as JSON to allow js2c.cc read it as a simple json file.
++def target_config(config, sysroot):
++  """Return the target settings for process.config and native add-ons."""
++  import copy
++  import re
++
++  if not os.path.isabs(sysroot) or sysroot == '/':
++    raise ValueError('expected an absolute cross sysroot')
++  public = copy.deepcopy(config)
++  public.pop('make_global_settings', None)
++  defaults = public['target_defaults']
++  # configure.py appends the selected target and host providers as a pair.
++  condition, target, _host = defaults['target_conditions'].pop()
++  if condition != '_toolset=="target"':
++    raise ValueError('unexpected provider condition')
++  if not defaults['target_conditions']:
++    del defaults['target_conditions']
++  for key, flags in target.items():
++    defaults.setdefault(key, []).extend(flags)
++  for key in ('ember_host_runtime_inputs', 'ember_host_runtime_prefix'):
++    public['variables'].pop(key, None)
++
++  # Keep target flags, including search paths for shared libraries.
++  prefix = re.compile(r'^(-I|-L|-isystem|-Wl,-rpath,)?' +
++                      re.escape(sysroot.rstrip('/')) + r'(?=/)')
++  def relocate(value):
++    if isinstance(value, dict):
++      return {key: relocate(v) for key, v in value.items()}
++    if isinstance(value, list):
++      return [relocate(v) for v in value]
++    if isinstance(value, str):
++      return prefix.sub(r'\1', value)
++    return value
++
++  return relocate(public)
++
++
++gyp_config = 'config.gypi'
++runtime_config = output
++if _cross_host_requested:
++  gyp_config = 'config.build.gypi'
++  write(gyp_config, do_not_edit + json.dumps(output, indent=2) + '\n')
++  runtime_config = target_config(output, os.environ['EMBERBSD_NODE_TARGET_SYSROOT'])
++
++# js2c and tools/install.py both consume this file.
+ write('config.gypi', do_not_edit +
+-      json.dumps(output, indent=2) + '\n')
++      json.dumps(runtime_config, indent=2) + '\n')
+ 
+ write('config.status', '#!/bin/sh\nset -x\nexec ./configure ' +
+       ' '.join([shlex.quote(arg) for arg in original_argv]) + '\n')
+@@ -3342,7 +3385,7 @@
+   warn('warnings were emitted in the configure phase')
+ 
+ print_verbose("running: \n    " + " ".join(['python', 'tools/gyp_node.py'] + gyp_args))
+-run_gyp(gyp_args)
++run_gyp(gyp_args, gyp_config)
+ if options.compile_commands_json and sys.platform == 'win32':
+   os.path.isfile('./compile_commands.json') and os.unlink('./compile_commands.json')
+   shutil.copy2('./out/' + config['BUILDTYPE'] + '/compile_commands.json', './compile_commands.json')
+--- tools/gyp_node.py.orig
++++ tools/gyp_node.py
+@@ -26,14 +26,14 @@
+ # to be written.
+ output_dir = os.path.join(os.path.abspath(node_root), 'out')
+ 
+-def run_gyp(args):
++def run_gyp(args, config='config.gypi'):
+   # GYP bug.
+   # On msvs it will crash if it gets an absolute path.
+   # On Mac/make it will crash if it doesn't get an absolute path.
+   a_path = node_root if sys.platform == 'win32' else os.path.abspath(node_root)
+   args.append(os.path.join(a_path, 'node.gyp'))
+   common_fn = os.path.join(a_path, 'common.gypi')
+-  options_fn = os.path.join(a_path, 'config.gypi')
++  options_fn = os.path.join(a_path, config)
+ 
+   if os.path.exists(common_fn):
+     args.extend(['-I', common_fn])

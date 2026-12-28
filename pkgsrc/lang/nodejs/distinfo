@@ -73,4 +73,5 @@ SHA1 (patch-zzzzzzzzz-node-no-exit-time-destructors) = 1d00c4b819bd9c3f5e340a8be
 SHA1 (patch-zzzzzzzzz-v8-gyp-bsd-trap-handler) = 9b07be75288260d57307d74b114b34b0b0fac182
 SHA1 (patch-zzzzzzzzzy-node-emudhra-rsa-blocklist) = 9652b96f9e9598b59cf6d877871d4fd9c72b0189
 SHA1 (patch-zzzzzzzzzz-cross-mksnapshot) = a1306ed917952dc1d093f81602ac4b2653700c36
+SHA1 (patch-zzzzzzzzzz-runtime-config) = aedc96c9797ac0e494c04153afa0534fbb4cd09e
 SHA1 (patch-zzzzzzzzzzzzzzzzzzzzzzzzzz-all-rebased) = 5ae28754adc617445db400ba22a99be30327ea34
