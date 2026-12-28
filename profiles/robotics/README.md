@@ -63,6 +63,17 @@ kinematics, the occupancy map monitor, the OMPL planner and the `move_group` ser
 The [planning check](tests/ros2-planning/) uses an in-process robot model.
 Start the server separately if an application uses its ROS 2 interfaces.
 
+For execution, add `local-robotics/ros2-controllers`. The package provides
+joint trajectory and parallel gripper controllers. MoveIt provides the simple
+controller manager, ros2_control integration, the planning interface and Servo.
+The [execution check](tests/ros2-execution/) plans a path, executes it through
+the trajectory action and cancels a return motion after it receives feedback.
+
+For persistent scenes, add `local-robotics/warehouse-ros-sqlite`.
+Set `warehouse_plugin` to `warehouse_ros_sqlite::DatabaseConnection` and
+`warehouse_host` to a writable database file. The [storage check](tests/ros2-warehouse/)
+reopens the file and retrieves a planning scene. The backend is optional.
+
 The [upstream manifest](https://github.com/wg-perception/object_recognition_msgs/blob/2.0.0/package.xml)
 declares BSD. EmberBSD distributes the object recognition interfaces under
 [BSD-3-Clause](../../pkgsrc/local-robotics/object-recognition-msgs/files/LICENSE).

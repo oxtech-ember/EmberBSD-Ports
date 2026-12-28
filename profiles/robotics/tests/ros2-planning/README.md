@@ -1,12 +1,14 @@
 # Plan a motion with MoveIt and OMPL
 
-Build and install this CMake project in the target prefix. Run the check as a regular user.
+This project keeps the standalone `ros_plan MODEL.urdf MODEL.srdf` interface.
+It also builds `ros_plan_core`, which returns the collision-checked 31-state
+route for the shared one-joint fixture. The execution check uses this same
+library and the fixture files installed below `share/ros_plan/data`.
 
 ```sh
 cd /usr/pkg/share/ros_plan/data
 ros_plan one_joint.urdf one_joint.srdf
 ```
 
-The check uses RRTConnect and the MoveIt planning scene to plan a collision-free path.
-It verifies at least 31 states and requires a collision at the blocked joint angle.
-It does not command hardware.
+The positive route runs from joint1=0.4 to joint1=1.0. The planner checks the
+route against a synthetic obstacle and verifies collision at joint1=0.

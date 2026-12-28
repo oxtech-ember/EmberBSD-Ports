@@ -1,0 +1,14 @@
+joint_trajectory_controller:
+  ros__parameters:
+    joints: [joint1]
+    command_interfaces: [position]
+    state_interfaces: [position]
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    constraints:
+      goal_time: 5.0
+      stopped_velocity_tolerance: 0.0
+      joint1:
+        trajectory: 0.1
+        goal: 0.01
