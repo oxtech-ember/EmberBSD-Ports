@@ -13,7 +13,7 @@ sh configure-otbr.sh /absolute/new-otbr-work \
 Run on NetBSD/EmberBSD with the common GCC 16.2 candidate, CMake, Ninja,
 pkg-config, readline and Curses development files. The second argument is
 the shared candidate prefix containing cJSON 1.7.19 from the
-[Mosquitto recipe](../mosquitto/README.md). The version check rejects a
+[cJSON recipe](../../pkgsrc/textproc/cJSON/). The version check rejects a
 missing/different shared cJSON rather than falling back to OTBR's old copy.
 
 ## Profile

@@ -7,12 +7,12 @@ not a finished installable smart-home image.
 
 ## Current evidence
 
-The stable releases below were checked on 2026-10-07. An archive preparation
+An archive preparation
 or a host test does not establish native EmberBSD runtime support.
 
 | Project | Selected release | Verified boundary |
 | --- | --- | --- |
-| [Eclipse Mosquitto](../mosquitto/README.md) | 2.1.2 | Installed AArch64/NetBSD VM candidate passes 12 MQTT/TLS/authentication/ACL/persistence checks. Separate owner recipe. |
+| [Eclipse Mosquitto](../mosquitto/README.md) | [Ports recipe](../../pkgsrc/net/mosquitto/) | AArch64 on EmberBSD 11.2. The installed package passes the client checks, service restart, reinstallation and startup at boot. |
 | [Zigbee2MQTT](ZIGBEE2MQTT.md) | 2.14.2 | Frozen dependency installation, build, 842 upstream tests, 5 serial-list contracts and real onboarding HTTP/API pass on macOS/arm64 with Node 24.21.0. Native Node/addons and radios remain unverified. |
 | [OpenThread Border Router](OTBR.md) | v2026.10.0 | Native REST/RCP configuration, adapted infra_if object and a real NetBSD ICMPv6 socket contract pass. netif multicast API, agent build, launch, ingress filtering and routing remain unverified. |
 | Domoticz | 2026.4 (source build 2026.18387) | Original complete release archive verifies and extracts. Native build and HTTP/MQTT/automation workflow remain unverified. |
@@ -59,8 +59,8 @@ interpreter alongside the common stack to make an application build.
   selection. Home Assistant requires at least 3.14.2. The VM's current 3.13
   is not an acceptable application runtime. Upstream Python build generators
   remain actual dependencies; no project-owned helper is written in Python.
-- Mosquitto's cJSON 1.7.19 and the [shared SQLite 3.53.4 selection](../sqlite/README.md)
-  are reused. OTBR uses this cJSON rather than building its older submodule.
+- Mosquitto uses [cJSON](../../pkgsrc/textproc/cJSON/) and SQLite from Ports.
+  Use the same cJSON provider for OTBR.
 - Domoticz needs current Boost::thread, curl, OpenSSL, Lua and Python
   development files. Its upstream Lua search prefers 5.3; migration must select
   the common Lua 5.5.1 candidate and validate existing awesome/EFL consumers.
