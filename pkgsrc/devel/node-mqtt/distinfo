@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (mqtt-5.18.1.tgz) = a00d62c0b71110600484e918a320fc59a2936fc8107f4631a9452e55d2d6d0c6
+SHA512 (mqtt-5.18.1.tgz) = 4ced4f8cda415d3c8e228ae2c46958df6ef20690a74fbdc5cfaf05b884bc7713ccca9a09ee0a97cf8b21246d3974dad3a129c024542d3e2e523717aebed3096e
+Size (mqtt-5.18.1.tgz) = 461379 bytes
+SHA1 (patch-package.json) = 8739b7b01dec9b073b5aa684600a0fd76facb751

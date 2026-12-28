@@ -1,0 +1,1 @@
+Native N-API binding for the serialport package, built from source for the selected Node 26 target. The NetBSD patch selects safe dial-out device listing.

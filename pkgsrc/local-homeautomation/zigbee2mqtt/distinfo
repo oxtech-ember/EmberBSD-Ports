@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (zigbee2mqtt-2.14.4.tgz) = 6cc14ca4cf9ef78e84cce1e8b8812ade72951ad453d5ee250fd8e78b71683ff0
+SHA512 (zigbee2mqtt-2.14.4.tgz) = d7a92e2fda9b0d6ea2916d5b27ea56a79e457485ff0f2194332f1ddeab448b90d504298e7bf96f9ac516da4e096face7f85f1400b2da103425a65ee8327e4c2b
+Size (zigbee2mqtt-2.14.4.tgz) = 358341 bytes
+SHA1 (patch-package.json) = 8a77d0ed0d078b954f74f2264a34fbda79644b1e

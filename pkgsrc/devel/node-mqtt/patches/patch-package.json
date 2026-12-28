@@ -1,0 +1,19 @@
+$NetBSD$
+
+Select the common dependency versions from Ports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- package.json.orig
++++ package.json
+@@ -95,9 +95,9 @@
+     "concat-stream": "^2.0.0",
+     "debug": "^4.4.1",
+     "help-me": "^5.0.0",
+-    "lru-cache": "^10.4.3",
++    "lru-cache": "^11.6.8",
+     "minimist": "^1.2.8",
+-    "mqtt-packet": "^9.0.2",
++    "mqtt-packet": "^10.0.0",
+     "readable-stream": "^4.7.0",
+     "rfdc": "^1.4.1",
+     "socks": "^2.8.6",

@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (winston-syslog-2.7.1.tgz) = 4a4023e6f706536dd55d371f1e6d5f74fd3d490e6548aa91e6dd5c0ea97e46be
+SHA512 (winston-syslog-2.7.1.tgz) = 32b539812c178046c7c33e701619f5ad9b5209b45c3f53c407ccd4e3db60b1f8d0eb71232150244295e632871d6d32e74c9d9c5b780b5ba826a0e38e87225982
+Size (winston-syslog-2.7.1.tgz) = 10878 bytes
+SHA1 (patch-package.json) = 405380ca552a43bea48e2d096ae95d2ce4b83382

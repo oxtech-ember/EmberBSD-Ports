@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (nodejs/node-serialport-bindings-cpp/bindings-cpp-13.0.1.tgz) = 30c1357cd620ddd9cd5d361ff205cff4075c998d133dca3e85d6783361d10e15
+SHA512 (nodejs/node-serialport-bindings-cpp/bindings-cpp-13.0.1.tgz) = 8fc9c3e4e9b931a430ce9b6770e89a8c82a3e51b8ccbb462adeb596265b866969a2c17395eb6a97688e32fa015c21a4c59aa3c892b2d970131fe1a53200a7a9b
+Size (nodejs/node-serialport-bindings-cpp/bindings-cpp-13.0.1.tgz) = 868902 bytes
+SHA1 (patch-dist_index.js) = cecada7edb57d9110b84421dbf9ea4a4394d6f7a
+SHA1 (patch-package.json) = e301d6bd678cf88ba523f94cd8fc132727f030d1

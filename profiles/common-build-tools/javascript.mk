@@ -1,4 +1,4 @@
-# Shared source-only Node module installation; each package owns its version,
+# Shared Node module installation; each package owns its version,
 # archive, checksums, patches and pkgsrc dependency declarations.
 # Executable scripts need a fixed interpreter in the selected package prefix.
 .if !empty(REPLACE_NODEJS:U)
@@ -9,8 +9,19 @@ do-configure:
 .else
 NO_CONFIGURE= yes
 .endif
+.if defined(JS_NATIVE_ADDON)
+USE_LANGUAGES= c++
+USE_CXX_FEATURES+= c++20
+BUILDLINK_API_DEPENDS.nodejs+= nodejs>=26<27
+.include "../../lang/nodejs/buildlink3.mk"
+_JS_ADDON_FLAGS= -shared
+.if ${OPSYS} == "Darwin"
+_JS_ADDON_FLAGS= -bundle -undefined dynamic_lookup
+.endif
+.else
 NO_ARCH= yes
 USE_LANGUAGES= # JavaScript source
+.endif
 USE_TOOLS+= find sort
 PYTHON_FOR_BUILD_ONLY= tool
 # Explicit patch-created backups only; upstream .orig files are not blanket exclusions.
@@ -36,9 +47,20 @@ do-build:
 	${TOOL_PYTHONBIN:Q} -B -I -S ${_PKGSRCDIR:Q}/mk/emberbsd-js-validate.py \
 	    --source ${WRKSRC:Q} --name ${JS_MODULE_NAME:Q} --version ${PKGVERSION_NOREV:Q} ${_JS_MODULE_ARGS}
 
+.if defined(JS_NATIVE_ADDON)
+# The source tree has no prebuilt binaries. Build for the target Node ABI.
+	cd ${WRKSRC:Q} && ${CXX} ${CPPFLAGS} ${CXXFLAGS} -std=c++20 -fPIC \
+	    -I${BUILDLINK_DIR:Q}/include/node ${JS_NATIVE_SOURCES} \
+	    ${_JS_ADDON_FLAGS} ${LDFLAGS} ${LIBS} -o ${WRKDIR:Q}/${JS_NATIVE_ADDON:Q}.node
+.endif
+
 do-install:
 	${INSTALL_DATA_DIR} ${DESTDIR:Q}${_JS_MODULE_DIR:H:Q}
 	${CP} -R ${WRKSRC:Q} ${DESTDIR:Q}${_JS_MODULE_DIR:Q}
+.if defined(JS_NATIVE_ADDON)
+	${INSTALL_LIB_DIR} ${DESTDIR:Q}${_JS_MODULE_DIR:Q}/build/Release
+	${INSTALL_LIB} ${WRKDIR:Q}/${JS_NATIVE_ADDON:Q}.node ${DESTDIR:Q}${_JS_MODULE_DIR:Q}/build/Release/
+.endif
 .for _js_backup in ${JS_MODULE_PATCH_BACKUPS}
 	@case ${_js_backup:Q} in /*|..|../*|*/..|*/../*|./*|*/./*|*/.) ${ECHO} "Invalid JS patch backup" >&2; exit 1 ;; esac
 	@case ${_js_backup:Q} in *.orig) ;; *) ${ECHO} "Invalid JS patch backup" >&2; exit 1 ;; esac

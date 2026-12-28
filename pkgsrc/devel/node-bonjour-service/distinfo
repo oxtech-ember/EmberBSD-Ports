@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (bonjour-service-1.4.4.tgz) = 7639b962ebce7a673c3eb8051574e4ad51bdc68a1dbb2dc4fc17f628d32ea1b0
+SHA512 (bonjour-service-1.4.4.tgz) = 8c265c56fedea1ce107ac46c730119b5244e05e9fee8ba4a026048b10610aec01e5472f2317597fede9e215e4a891658354065f1e56a226104310f0be7e73f2b
+Size (bonjour-service-1.4.4.tgz) = 18947 bytes

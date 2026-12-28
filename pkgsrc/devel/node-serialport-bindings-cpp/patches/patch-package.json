@@ -1,0 +1,18 @@
+$NetBSD$
+
+Use the latest common headers and debug provider. The Node 26 N-API API remains
+source-compatible with the upstream binding.
+
+--- package.json.orig
++++ package.json
+@@ -19,8 +19,8 @@
+   "dependencies": {
+     "@serialport/bindings-interface": "1.2.2",
+     "@serialport/parser-readline": "13.0.0",
+-    "debug": "4.4.0",
+-    "node-addon-api": "8.3.0",
++    "debug": "^4.4.3",
++    "node-addon-api": "^8.9.2",
+     "node-gyp-build": "4.8.4"
+   },
+   "devDependencies": {

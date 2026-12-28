@@ -1,0 +1,16 @@
+$NetBSD$
+
+Select the common dependency versions from Ports.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- package.json.orig
++++ package.json
+@@ -34,7 +34,7 @@
+     "winston-transport": "^4.5.0"
+   },
+   "optionalDependencies": {
+-    "unix-dgram": "2.0.6"
++    "unix-dgram": "^2.0.7"
+   },
+   "peerDependencies": {
+     "winston": "^3.8.2"

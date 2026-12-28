@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (multicast-dns-7.2.5.tgz) = 01d691926b9d445e95ac2d10a703546dfe222ca00d72257490aada21da0537ef
+SHA512 (multicast-dns-7.2.5.tgz) = d9ece73c93fccf60452d7e74b5fd0bb8e0eba4836a3f5455226fc239b6d37014484d08260bf4e3711105d4d79307321c4795cefee916a3e6073a305b17022ea6
+Size (multicast-dns-7.2.5.tgz) = 6116 bytes

@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (srvx-1.0.11.tgz) = d86aaa7dee15168a6b79ad45197ed7591388d060b54eb3bc60a3946127805614
+SHA512 (srvx-1.0.11.tgz) = 12243d068ae91dbcbe729dea8d8850ff3215e13616eccac5aa3db473ae2792949c3a9482e55c7aea4be6a279bad6ae285a6ddd964f782a95859ed6e8f6c2d59a
+Size (srvx-1.0.11.tgz) = 57839 bytes
