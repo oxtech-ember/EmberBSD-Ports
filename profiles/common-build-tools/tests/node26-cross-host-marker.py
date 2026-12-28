@@ -20,17 +20,21 @@ env = dict(os.environ, MAKECONF=str(paths['makeconf']))
 cmd = [str(paths['bmake']), '-m', str(paths['make_module_dir']),
        '-C', str(paths['pkgsrc'] / 'lang/nodejs')]
 variables = ['NODE_HOST_PROVIDER_PREFIX', 'NODE_HOST_ICU_PREFIX',
-             'WRKDIR_BASENAME', '_NODE_HOST_SELECTION_MARKER', '_NODE_HOST_SELECTION_SHA']
+             'WRKDIR_BASENAME', '_NODE_HOST_SELECTION_MARKER', '_NODE_HOST_SELECTION_SHA',
+             'NODE_COMMON_INCLUDES', 'CPPFLAGS']
 for var in variables:
     cmd += ['-V', '${' + var + '}']
 p = subprocess.run(cmd, env=env, text=True, capture_output=True, check=True)
 values = p.stdout.splitlines()
 assert len(values) == len(variables), values
-provider, icu, work, marker, digest = values
+provider, icu, work, marker, digest, includes, flags = values
 assert provider and icu == provider, values
 assert re.fullmatch(r'[0-9a-f]{64}', digest), values
 assert re.search(r'-[0-9A-Fa-f]+$', work), values
 assert marker.endswith('/' + work + '/.node-host-selection'), values
+
+assert includes == str(Path(marker).parent / 'ember-common-includes'), values
+assert '-I' + includes in flags.split(), flags
 
 # Run the real pkgsrc tool override and phase-cache target in an isolated
 # object tree. This catches a stale, unkeyed .tools_makevars.mk path.
