@@ -1,5 +1,8 @@
 # iso14229 UDS and user-space ISO-TP probe
 
+For an installed target package, use the [package consumer test](../field-libs.md)
+with the [iso14229 recipe](../../pkgsrc/comms/iso14229/). The source probe below has its own build configuration.
+
 Build **iso14229 0.11.0** for UDS client/server workflows with its included
 `isotp-c` transport. EmberBSD Ports owns the build recipe and installed-consumer
 contract. Upstream's major-zero API is unstable; applications must target the

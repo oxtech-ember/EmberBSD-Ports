@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NetworkDefinition>
+  <Node id="1" name="ECU"/>
+  <Node id="2" name="Tester"/>
+  <Bus name="KCD CAN" baudrate="500000">
+    <Message id="0x64" name="KCDSample" length="8">
+      <Producer><NodeRef id="1"/></Producer>
+      <Signal name="KcdValue" offset="0" length="16" endianess="little">
+        <Consumer><NodeRef id="2"/></Consumer>
+        <Value slope="1" intercept="0" unit="count"/>
+      </Signal>
+    </Message>
+  </Bus>
+</NetworkDefinition>

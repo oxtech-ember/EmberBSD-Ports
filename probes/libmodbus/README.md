@@ -1,5 +1,8 @@
 # libmodbus TCP and RTU source probe
 
+For an installed target package, use the [package consumer test](../field-libs.md)
+with the [libmodbus recipe](../../pkgsrc/comms/libmodbus/). The source probe below has its own build configuration.
+
 Use current **libmodbus 3.2.0** for Modbus TCP and RTU applications on EmberBSD.
 EmberBSD Ports owns this independent source recipe and its installed C contract.
 The upstream LGPL-2.1-or-later library is unmodified; exact release provenance

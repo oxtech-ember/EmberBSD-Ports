@@ -13,7 +13,7 @@ unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH LD_LIBRARY_PATH
 [ -d "$work/install" ] && [ -d "$work/logs" ] || exit 2
 mkdir -p "$work/tests"
 # Exact installed archive paths prevent silently using a system library.
-"$CXX" -std=c++17 -O2 -Wall -Wextra -I"$work/install/include" \
+"$CXX" -DDBCPPP_PROBE_DBC_ONLY -std=c++17 -O2 -Wall -Wextra -I"$work/install/include" \
     "$here/tests/consumer.cpp" "$work/install/lib/libdbcppp.a" -o "$work/tests/consumer"
 "$CC" -std=c11 -O2 -Wall -Wextra -I"$work/install/include" \
     -c "$here/tests/c-api.c" -o "$work/tests/c-api.o"

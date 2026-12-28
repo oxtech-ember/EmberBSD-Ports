@@ -1,5 +1,8 @@
 # dbcppp DBC source probe
 
+For an installed target package, use the [package consumer test](../field-libs.md)
+with the [dbcppp recipe](../../pkgsrc/devel/dbcppp/). The source probe below has its own build configuration.
+
 Parse DBC files and encode/decode CAN payloads through dbcppp **3.2.6**'s
 installed C++ and C interfaces. EmberBSD Ports owns this source probe and its
 installed-consumer contract. Release selection, hashes and the local patch are

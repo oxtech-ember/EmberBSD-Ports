@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 {
     alarm(15);
     try {
-        check(argc == 4, "valid/malformed fixtures and temporary KCD path required");
+        check(argc == 4, "expected DBC, KCD and malformed DBC paths");
         auto networks = dbcppp::INetwork::LoadNetworkFromFile(argv[1]);
         check(networks.size() == 1, "one parsed network");
         const auto &network = *networks.begin()->second;
@@ -61,6 +61,7 @@ int main(int argc, char **argv)
             check(!dbcppp::INetwork::LoadDBCFromIs(input), "malformed DBC accepted");
         }
         check(dbcppp::INetwork::LoadNetworkFromFile(argv[3]).empty(), "malformed file accepted");
+#ifdef DBCPPP_PROBE_DBC_ONLY
         { std::ofstream unsupported(argv[2]); unsupported << "<NetworkDefinition/>"; }
         bool refused = false;
         try { (void)dbcppp::INetwork::LoadNetworkFromFile(argv[2]); }
@@ -68,6 +69,21 @@ int main(int argc, char **argv)
         unlink(argv[2]);
         check(refused, "KCD must fail explicitly");
         std::cout << "PASS dbcppp DBC little/big endian signed/scaled encode/decode multiplexing malformed input KCD rejection\n";
+#else
+        auto kcd_networks = dbcppp::INetwork::LoadNetworkFromFile(argv[2]);
+        check(kcd_networks.size() == 1, "one KCD network parsed");
+        check(kcd_networks.begin()->first == "KCD CAN", "KCD bus name");
+        const auto &kcd_network = *kcd_networks.begin()->second;
+        check(kcd_network.Messages_Size() == 1, "one KCD message parsed");
+        const auto &kcd_message = kcd_network.Messages_Get(0);
+        check(kcd_message.Id() == 100 && kcd_message.MessageSize() == 8,
+            "KCD message metadata");
+        check(kcd_message.Signals_Size() == 1, "one KCD signal parsed");
+        const auto &kcd_signal = kcd_message.Signals_Get(0);
+        check(kcd_signal.Name() == "KcdValue", "KCD signal name");
+        check(kcd_signal.Decode(frame.data()) == 0x1234, "KCD signal decode");
+        std::cout << "PASS dbcppp DBC and KCD parse, decode, malformed input\n";
+#endif
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n'; return 1;
     }
