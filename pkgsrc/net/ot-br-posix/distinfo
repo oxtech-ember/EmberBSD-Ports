@@ -3,9 +3,12 @@ $NetBSD$
 BLAKE2s (ot-br-posix-2026.12.0.tar.gz) = 405000a7ec40f5cdffa8a82f9d24a2a1d76bb1716244b07dcce59efd54a562c9
 SHA512 (ot-br-posix-2026.12.0.tar.gz) = 4b3766aee0134c9bb9f2b8cb39d23a42e08db128734238c7e592e26c716a34795d90c1f77bc8207becfe63d9634c315450d0f4bddd5281d703c08083c71cde73
 Size (ot-br-posix-2026.12.0.tar.gz) = 1185418 bytes
+SHA1 (patch-CMakeLists.txt) = 204814001d4513eea41d007d8087a550e2199406
+SHA1 (patch-src_border__agent_border__agent.cpp) = c88e81dd52c87bf4f1f376f997bd50c36ec7c329
 SHA1 (patch-src_common_byteswap.hpp) = ea6ead3e996a95898af86ee2c4b6b9f001427367
 SHA1 (patch-src_host_posix_infra__if.cpp) = 3111c0f47735e2080875bd5d03bb4c83d87ab4bb
-SHA1 (patch-src_rest_CMakeLists.txt) = 37d811301a7c68fa9512ed9c23b535df30896c8e
+SHA1 (patch-src_rest_CMakeLists.txt) = 4ad0a4d4471ec280ff7981b5f0f721da6c31c47f
 SHA1 (patch-src_rest_timestamp.cpp) = bb75b7d1bb43bd0074da5389907ba283190c0f6d
+SHA1 (patch-src_utils_CMakeLists.txt) = 19e7eb25fde205662c5f7f1f82138bffc00c3dca
 SHA1 (patch-third__party_CMakeLists.txt) = b8ea2c5125171828f3aa28a354bf14387283475b
 SHA1 (patch-third__party_openthread_CMakeLists.txt) = 14ebe2bbbf959d9e2465a3c52a112a60732cecba

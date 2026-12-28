@@ -5,7 +5,7 @@ Origin: EmberBSD contributors (AI-assisted).
 
 --- src/rest/CMakeLists.txt.orig
 +++ src/rest/CMakeLists.txt
-@@ -49,22 +49,16 @@
+@@ -49,22 +49,17 @@
      uuid.cpp
  )
  
@@ -22,6 +22,7 @@ Origin: EmberBSD contributors (AI-assisted).
 -    PRIVATE
 -        ${CJSON_INCLUDE_DIRS}
 +        ${CPP_HTTPLIB_INCLUDE_DIR}
++        "${CJSON_INCLUDE_DIR}/cjson"
  )
  
  target_link_libraries(otbr-rest

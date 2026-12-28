@@ -6,6 +6,7 @@ Size (openthread-2026.12.0.tar.gz) = 4935261 bytes
 SHA1 (patch-examples_platforms_simulation_simul__utils.c) = ede887bea7e3bbe20ae02764cd5c9ad7ff5687fe
 SHA1 (patch-src_lib_platform_reset__util.h) = 9b0c22aa3574f721a8c4c95151db1239ecadda23
 SHA1 (patch-src_posix_CMakeLists.txt) = 11de7cb41a0e3d4b524e6183d315a9e2cea38a73
+SHA1 (patch-src_posix_platform_CMakeLists.txt) = f0ea0345e7d72340743d07da30507ebf0b26989c
 SHA1 (patch-src_posix_platform_backtrace.cpp) = 6901c93aba54f5e37d60d04e42d20fad12e58dd7
 SHA1 (patch-src_posix_platform_infra__if.cpp) = f039da39b719492c9f3659327647109e89d19804
 SHA1 (patch-src_posix_platform_mdns__socket.cpp) = b8af31e163279ae24d9e47e5e3e62b9fb92d2e4c

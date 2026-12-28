@@ -1,0 +1,19 @@
+# Origin: EmberBSD (AI-assisted).
+
+Let a border router build omit the standalone command-line tools.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -146,8 +146,11 @@
+ set(OTBR_PROJECT_DIRECTORY ${PROJECT_SOURCE_DIR})
+ 
+ add_subdirectory(third_party EXCLUDE_FROM_ALL)
++option(OTBR_TOOLS "Build the standalone PSKc and steering data tools" ON)
+ add_subdirectory(src)
+-add_subdirectory(tools)
++if(OTBR_TOOLS)
++    add_subdirectory(tools)
++endif()
+ 
+ 
+ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)

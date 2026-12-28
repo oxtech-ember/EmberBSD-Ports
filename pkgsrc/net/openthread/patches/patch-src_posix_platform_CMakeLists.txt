@@ -1,0 +1,18 @@
+# Origin: EmberBSD (AI-assisted).
+
+Honor BUILD_TESTING for the POSIX test programs. A production source
+provider does not install the OpenThread test suite.
+
+--- src/posix/platform/CMakeLists.txt.orig
++++ src/posix/platform/CMakeLists.txt
+@@ -212,6 +212,10 @@
+         ${PROJECT_SOURCE_DIR}/src/posix/platform/include
+ )
+ 
++if(NOT BUILD_TESTING)
++    return()
++endif()
++
+ add_executable(ot-posix-test-settings
+     settings.cpp
+     settings_file.cpp

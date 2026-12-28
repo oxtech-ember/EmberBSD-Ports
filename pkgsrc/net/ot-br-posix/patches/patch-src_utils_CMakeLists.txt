@@ -1,0 +1,40 @@
+# Origin: EmberBSD (AI-assisted).
+
+Compile optional helpers only for their consumers. The agent uses
+the OpenThread random API and its selected provider.
+
+--- src/utils/CMakeLists.txt.orig
++++ src/utils/CMakeLists.txt
+@@ -28,14 +28,10 @@
+ 
+ add_library(otbr-utils
+     crc16.cpp
+-    csprng.cpp
+     dns_utils.cpp
+     hex.cpp
+     infra_link_selector.cpp
+-    pskc.cpp
+-    sha256.cpp
+     socket_utils.cpp
+-    steering_data.cpp
+     string_utils.cpp
+     system_utils.cpp
+ )
+@@ -43,5 +39,16 @@
+ target_link_libraries(otbr-utils PUBLIC
+     otbr-common
+     otbr-posix
+-    mbedtls
+ )
++if(OTBR_TOOLS OR OTBR_WEB OR BUILD_TESTING)
++    target_sources(otbr-utils PRIVATE pskc.cpp)
++endif()
++if(OTBR_TOOLS)
++    target_sources(otbr-utils PRIVATE steering_data.cpp)
++endif()
++if(OTBR_TELEMETRY_DATA_API)
++    target_sources(otbr-utils PRIVATE sha256.cpp)
++endif()
++if(OTBR_TOOLS OR OTBR_WEB OR BUILD_TESTING OR OTBR_TELEMETRY_DATA_API)
++    target_link_libraries(otbr-utils PUBLIC mbedtls)
++endif()
