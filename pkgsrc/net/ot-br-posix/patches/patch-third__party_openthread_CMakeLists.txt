@@ -1,0 +1,18 @@
+$NetBSD$
+
+Build the NetBSD platform with common Ports dependencies.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- third_party/openthread/CMakeLists.txt.orig
++++ third_party/openthread/CMakeLists.txt
+@@ -149,7 +149,9 @@
+     set(OT_POSIX_SETTINGS_PATH "\"/var/lib/thread\"" CACHE STRING "set the directory to store Thread data" FORCE)
+ endif()
+ 
+-set(OT_MBEDTLS_CONFIG_FILE "\"${PROJECT_SOURCE_DIR}/third_party/openthread/mbedtls-config.h\"" CACHE STRING "use mbedtls-config.h of this project" FORCE)
++find_package(MbedTLS 4 CONFIG REQUIRED)
++set(OT_EXTERNAL_MBEDTLS "MbedTLS::mbedtls;MbedTLS::mbedx509;MbedTLS::tfpsacrypto" CACHE STRING "System Mbed TLS" FORCE)
++add_compile_definitions(OPENTHREAD_CONFIG_CRYPTO_LIB=OPENTHREAD_CONFIG_CRYPTO_LIB_PSA)
+ 
+ add_subdirectory(repo EXCLUDE_FROM_ALL)
+ 

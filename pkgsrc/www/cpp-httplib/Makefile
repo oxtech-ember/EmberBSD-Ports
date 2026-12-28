@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.10 2025/05/06 12:12:04 wiz Exp $
 
-DISTNAME=	cpp-httplib-0.72.0
+DISTNAME=	cpp-httplib-0.73.0
 CATEGORIES=	www
 MASTER_SITES=	${MASTER_SITE_GITHUB:=yhirose/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}

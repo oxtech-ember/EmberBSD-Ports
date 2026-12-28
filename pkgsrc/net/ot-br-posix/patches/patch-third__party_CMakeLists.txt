@@ -1,0 +1,25 @@
+$NetBSD$
+
+Build the NetBSD platform with common Ports dependencies.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- third_party/CMakeLists.txt.orig
++++ third_party/CMakeLists.txt
+@@ -28,12 +28,10 @@
+ 
+ add_subdirectory(openthread)
+ if(OTBR_REST)
+-    pkg_check_modules(CJSON libcjson)
+-    if (CJSON_FOUND)
+-        set(CJSON_FOUND ${CJSON_FOUND} PARENT_SCOPE)
+-        set(CJSON_INCLUDE_DIRS ${CJSON_INCLUDE_DIRS} PARENT_SCOPE)
+-        set(CJSON_LINK_LIBRARIES ${CJSON_LINK_LIBRARIES} PARENT_SCOPE)
+-    else()
+-        add_subdirectory(cJSON)
++    find_path(CPP_HTTPLIB_INCLUDE_DIR httplib.h)
++    if(NOT CPP_HTTPLIB_INCLUDE_DIR)
++        message(FATAL_ERROR "cpp-httplib headers are required for OTBR_REST")
+     endif()
++    set(CPP_HTTPLIB_INCLUDE_DIR ${CPP_HTTPLIB_INCLUDE_DIR} PARENT_SCOPE)
++
+ endif()

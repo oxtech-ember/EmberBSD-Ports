@@ -1,0 +1,33 @@
+$NetBSD$
+
+Build the NetBSD platform with common Ports dependencies.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- src/rest/CMakeLists.txt.orig
++++ src/rest/CMakeLists.txt
+@@ -49,22 +49,16 @@
+     uuid.cpp
+ )
+ 
+-if (CJSON_FOUND)
+-    set(CJSON_LIB_TARGETS ${CJSON_LINK_LIBRARIES})
+-else()
+-    set(CJSON_LIB_TARGETS cjson)
+-endif()
++find_package(cJSON CONFIG REQUIRED)
+ 
+ target_include_directories(otbr-rest
+     PUBLIC
+-        ${PROJECT_SOURCE_DIR}/third_party/cpp-httplib/repo
+-    PRIVATE
+-        ${CJSON_INCLUDE_DIRS}
++        ${CPP_HTTPLIB_INCLUDE_DIR}
+ )
+ 
+ target_link_libraries(otbr-rest
+     PRIVATE
+-        ${CJSON_LIB_TARGETS}
++        cjson
+         otbr-config
+         otbr-utils
+         openthread-ftd

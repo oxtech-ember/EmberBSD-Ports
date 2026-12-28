@@ -1,0 +1,21 @@
+$NetBSD$
+
+Build the NetBSD platform with common Ports dependencies.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- src/posix/CMakeLists.txt.orig
++++ src/posix/CMakeLists.txt
+@@ -63,7 +63,12 @@
+ if (READLINE)
+     message(STATUS "Readline: ${OT_READLINE}")
+ 
+-    find_library(NCURSES ncurses)
++    if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
++        find_package(Curses REQUIRED)
++        set(NCURSES ${CURSES_LIBRARIES})
++    else()
++        find_library(NCURSES ncurses)
++    endif()
+     if (NOT NCURSES)
+         message(FATAL_ERROR "Failed to find ncurses")
+     endif()

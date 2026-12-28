@@ -1,0 +1,5 @@
+@comment $NetBSD$
+sbin/ot-ctl
+sbin/otbr-agent
+share/licenses/ot-br-posix/LICENSE
+share/licenses/ot-br-posix/OpenThread
