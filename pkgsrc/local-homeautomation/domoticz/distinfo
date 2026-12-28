@@ -3,7 +3,7 @@ $NetBSD$
 BLAKE2s (domoticz_src_2026.18387.tar.gz) = fc22b92a3b8827cca793f4a3b2571386301881552701195b4f103c8f235686c6
 SHA512 (domoticz_src_2026.18387.tar.gz) = 1e426da211bf93dfedc237edbc754321f68c10b4a9e780b05eac99f21b653cb5f7f506a0a1983e2478501454f5c6071e0cd09d63deeec497fd311814c6b6bbad
 Size (domoticz_src_2026.18387.tar.gz) = 17390176 bytes
-SHA1 (patch-CMakeLists.txt) = 8517c2921712470552da9167e15d6126e797dce5
+SHA1 (patch-CMakeLists.txt) = 6e6fcf776f893181a3d24746709bf7bf1ef6bd9d
 SHA1 (patch-getgit.cmake) = 7516640701cfd71f80fa91e6f669bba0cb8fb984
 SHA1 (patch-hardware_ASyncWebsocket.cpp) = 1ef58874c9b12aa5c1876f6cb718f1e415e62903
 SHA1 (patch-main_clx__unzip.h) = 7d5a2cb3cc5a131a1b044e443572913f798e13b6

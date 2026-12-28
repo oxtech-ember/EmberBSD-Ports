@@ -1,7 +1,6 @@
 $NetBSD$
 
-Use installed dependencies, link the Python runtime and install only application data.
-Leave the server certificate to the operator.
+Link common CMake targets and install only the application runtime.
 Origin: EmberBSD contributors (AI-assisted).
 
 --- CMakeLists.txt.orig
@@ -99,7 +98,76 @@ Origin: EmberBSD contributors (AI-assisted).
      add_definitions(-DENABLE_PYTHON)
    ELSE(Python3_Development_FOUND)
      MESSAGE(FATAL_ERROR "Python3 not found on your system, use USE_PYTHON=NO or sudo apt-get install python3-dev)")
-@@ -882,22 +861,15 @@
+@@ -590,23 +569,8 @@
+ 
+ ## Link libraries
+ 
+-# jsoncpp
+-IF(USE_BUILTIN_JSONCPP)
+-  MESSAGE(STATUS "Using builtin jsoncpp library")
+-  # add_subdirectory already called above (before libwebem)
+-  target_link_libraries(domoticz jsoncpp_static)
+-ELSE(USE_BUILTIN_JSONCPP)
+-  find_package(PkgConfig)
+-  pkg_check_modules(JSONCPP REQUIRED jsoncpp)
+-  IF(JSONCPP_FOUND)
+-    MESSAGE(STATUS "JSONCPP includes found at: ${JSONCPP_INCLUDE_DIRS}")
+-    target_include_directories(domoticz PRIVATE ${JSONCPP_INCLUDE_DIRS})
+-    target_link_directories(domoticz PRIVATE ${JSONCPP_LIBRARY_DIRS})
+-    target_link_libraries(domoticz ${JSONCPP_LIBRARIES})
+-  ELSE(JSONCPP_FOUND)
+-    MESSAGE(FATAL_ERROR "JSONCPP not found on your system! try 'sudo apt-get install jsoncpp-dev'")
+-  ENDIF(JSONCPP_FOUND)
+-ENDIF(USE_BUILTIN_JSONCPP)
++# Use the same CMake target as libwebem.
++target_link_libraries(domoticz jsoncpp_lib)
+ 
+ # mosquitto
+ find_library(MQTT_LIBRARIES NAMES libmosquitto.so)
+@@ -638,22 +602,7 @@
+   ENDIF(SQLite3_FOUND)
+ ENDIF(USE_BUILTIN_SQLITE)
+ 
+-# minizip
+-IF(USE_BUILTIN_MINIZIP)
+-  # add_subdirectory already called above (before libwebem)
+-  target_link_libraries(domoticz minizip)
+-ELSE(USE_BUILTIN_MINIZIP)
+-  find_package(PkgConfig)
+-  pkg_check_modules(MINIZIP REQUIRED minizip)
+-  IF(MINIZIP_FOUND)
+-    MESSAGE(STATUS "MINIZIP includes found at: ${MINIZIP_INCLUDE_DIRS}")
+-    target_include_directories(domoticz PRIVATE ${MINIZIP_INCLUDE_DIRS})
+-    target_link_directories(domoticz PRIVATE ${MINIZIP_LIBRARY_DIRS})
+-    target_link_libraries(domoticz ${MINIZIP_LIBRARIES})
+-  ELSE(MINIZIP_FOUND)
+-    MESSAGE(FATAL_ERROR "MINIZIP not found on your system! try 'sudo apt-get install minizip-dev'")
+-  ENDIF(MINIZIP_FOUND)
+-ENDIF(USE_BUILTIN_MINIZIP)
++target_link_libraries(domoticz MINIZIP::minizip)
+ 
+ # jwtcpp - target already created above (before libwebem)
+ # domoticz also needs jwt-cpp includes directly (NotificationFCM.cpp)
+@@ -769,7 +718,8 @@
+   get_filename_component(OpenZWave_dir ${OpenZWave} DIRECTORY)
+   find_path(OPENZWAVE_INCLUDE_DIRS NAMES OZWException.h HINTS "${OpenZWave_dir}/cpp/src")
+   set(OPENZWAVE_LIB ${OpenZWave})
+-ELSE()
++ELSEIF(WITH_OPENZWAVE)
++  find_package(PkgConfig REQUIRED)
+   pkg_check_modules(OPENZWAVE libopenzwave)
+   IF(OPENZWAVE_FOUND)
+     MESSAGE(STATUS "==== OpenZWave package found!")
+@@ -822,7 +772,7 @@
+   set(RESOLV_LIBRARIES -lresolv)
+ endif()
+ 
+-target_link_libraries(domoticz ${Boost_LIBRARIES} ${ZLIB_LIBRARIES} ${MINIZIP_LIBRARIES} ${RESOLV_LIBRARIES} ${CURL_LIBRARIES} pthread ${MQTT_LIBRARIES} ${LUA_LIBRARIES} ${CMAKE_DL_LIBS} ${TELLDUS_LIBRARIES})
++target_link_libraries(domoticz ${Boost_LIBRARIES} ${ZLIB_LIBRARIES} ${RESOLV_LIBRARIES} ${CURL_LIBRARIES} pthread ${MQTT_LIBRARIES} ${LUA_LIBRARIES} ${CMAKE_DL_LIBS} ${TELLDUS_LIBRARIES})
+ 
+ IF(EXECINFO_LIBRARIES)
+   target_link_libraries(domoticz ${EXECINFO_LIBRARIES})
+@@ -882,22 +832,15 @@
  ENDIF(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
  
  install(TARGETS domoticz DESTINATION ${CMAKE_INSTALL_PREFIX})
