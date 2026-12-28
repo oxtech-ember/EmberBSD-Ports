@@ -2,7 +2,7 @@
 include/iso14229/iso14229.h
 lib/cmake/iso14229/iso14229Config.cmake
 lib/cmake/iso14229/iso14229ConfigVersion.cmake
-lib/cmake/iso14229/iso14229Targets-release.cmake
+lib/cmake/iso14229/iso14229Targets-noconfig.cmake
 lib/cmake/iso14229/iso14229Targets.cmake
 lib/libiso14229.a
 share/licenses/iso14229/LICENSE
