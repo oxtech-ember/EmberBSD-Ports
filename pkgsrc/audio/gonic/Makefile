@@ -12,10 +12,7 @@ LICENSE=	gnu-gpl-v3
 
 DEPENDS+=	ffmpeg9-[0-9]*:../../multimedia/ffmpeg9
 # Use the shared SQLite library and FFmpeg probe instead of embedded WASM.
-# Go does not support -buildmode=pie on NetBSD. Do not append -pie to cgo's -no-pie.
-MKPIE_SUPPORTED=	no
-USE_LANGUAGES=	c
-MAKE_ENV+=	CGO_ENABLED=1
+.include "../../databases/sqlite3/go.mk"
 GOFLAGS+=	-tags=nowasm,libsqlite3
 GO_BUILD_PATTERN=	./cmd/gonic
 INSTALLATION_DIRS+=	bin share/examples/gonic
@@ -59,6 +56,5 @@ post-extract:
 post-install:
 	${INSTALL_DATA} ${WRKSRC}/gonic.conf ${DESTDIR}${EGDIR}/config
 
-.include "../../databases/sqlite3/buildlink3.mk"
 .include "../../lang/go/go-module.mk"
 .include "../../mk/bsd.pkg.mk"

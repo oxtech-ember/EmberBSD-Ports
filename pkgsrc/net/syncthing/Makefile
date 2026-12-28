@@ -15,9 +15,7 @@ LICENSE=	mpl-2.0
 # github.com/shirou/gopsutil/v4/disk lacks NetBSD support for these CPUs.
 
 # The 'zillode' dependency calls the compiler on certain archs.
-# Go does not support -buildmode=pie on NetBSD. Do not append -pie to cgo's -no-pie.
-MKPIE_SUPPORTED=	no
-USE_LANGUAGES=		c
+.include "../../databases/sqlite3/go.mk"
 
 # Otherwise binary fails to start with "Cannot write-enable text segment"
 MKPIE_SUPPORTED=	no
@@ -30,9 +28,6 @@ CHECK_RELRO_SKIP+=	bin/syncthing
 
 GOFLAGS+=		-mod=mod
 MAKE_ENV+=		GOFLAGS=${GOFLAGS:Q}
-MAKE_ENV+=		CGO_ENABLED=1
-MAKE_ENV+=		CGO_CFLAGS="-I${BUILDLINK_DIR}/include"
-MAKE_ENV+=		CGO_LDFLAGS="-L${BUILDLINK_DIR}/lib -lsqlite3"
 
 .include "../../mk/bsd.prefs.mk"
 
@@ -81,7 +76,6 @@ do-install:
 .include "go-modules.mk"
 
 .include "../../lang/go/go-module.mk"
-.include "../../databases/sqlite3/buildlink3.mk"
 .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"
 .include "../../mk/bsd.pkg.mk"
