@@ -1,7 +1,6 @@
 # $NetBSD: Makefile,v 1.360.2.1 2026/10/25 09:16:50 bsiegert Exp $
 
 DISTNAME=	node-v26.15.1
-.include "../../mk/bsd.prefs.mk"
 EXTRACT_SUFX=	.tar.xz
 
 USE_CXX_FEATURES=	c++20 charconv
