@@ -27,6 +27,8 @@ FAKE_NCURSES=	yes
 # gpsd uses syncok.  Insist on an implementation that provides it.
 USE_CURSES=	syncok
 
+# gpsd defines _POSIX_C_SOURCE, which hides daemon(3) on NetBSD.
+CPPFLAGS.NetBSD+=	-D_NETBSD_SOURCE
 CFLAGS.SunOS=	-DLOG_PERROR=0
 
 ## scons arguments
@@ -38,7 +40,7 @@ SCONS_BUILD_ARGS+=	python_shebang=${PYTHONBIN}
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # Run SCons probes with the build Python and install for the target interpreter.
 SCONS_BUILD_ARGS+=	target_platform=${LOWER_OPSYS}
-SCONS_BUILD_ARGS+=	target_python=${TOOL_PYTHONBIN}
+SCONS_BUILD_ARGS+=	target_python=${EMBERBSD_HOST_PYTHON}
 SCONS_BUILD_ARGS+=	python_libdir=${PREFIX}/${PYSITELIB}
 .else
 SCONS_BUILD_ARGS+=	target_python=${PYTHONBIN}
