@@ -1,0 +1,10 @@
+@comment $NetBSD: PLIST,v 1.22 2026/01/30 08:58:13 wiz Exp $
+bin/mpd
+share/doc/mpd/AUTHORS
+share/doc/mpd/COPYING
+share/doc/mpd/NEWS
+share/doc/mpd/README.md
+share/examples/mpd/logrotate.d/mpd
+share/examples/mpd/mpd.conf
+share/examples/mpd/mpdconf.example
+share/icons/hicolor/scalable/apps/mpd.svg

@@ -737,3 +737,6 @@ net/rsync
 sysutils/smartmontools
 sysutils/restic
 net/rclone
+audio/libmpdclient
+audio/musicpd
+multimedia/minidlna

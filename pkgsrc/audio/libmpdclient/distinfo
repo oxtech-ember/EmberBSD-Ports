@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libmpdclient-2.28.tar.xz) = 78c6e9f0f7befeec639caf73ba7ee0fdbd9dead4e485a621a430b2e5b9a5cfe1
+SHA512 (libmpdclient-2.28.tar.xz) = cacbcfbf35e34b610321e74db9df46c0a20cfcce37af36dcb0d5aec1fe4c4bc612614646806d1518c98b29d4696c429c3c8d81e158fbec99a334070df3a5f09b
+Size (libmpdclient-2.28.tar.xz) = 82816 bytes

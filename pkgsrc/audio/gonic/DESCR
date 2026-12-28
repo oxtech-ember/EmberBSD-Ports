@@ -1,0 +1,3 @@
+gonic implements the Subsonic server API for personal music libraries. It embeds its administration web interface in the Go binary and uses a cgo-free WebAssembly SQLite and tag-reading backend by default. FFmpeg is optional and is used for audio transcoding.
+
+The installed sample configuration listens on loopback because upstream initializes with the known admin/admin credentials. Change that password through the web UI before changing listen-addr to a LAN interface.
