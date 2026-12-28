@@ -733,3 +733,7 @@ devel/yyjson
 devel/py-frozenlist
 geography/gpsd
 devel/cxxopts
+net/rsync
+sysutils/smartmontools
+sysutils/restic
+net/rclone
