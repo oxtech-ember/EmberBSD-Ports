@@ -697,3 +697,5 @@ devel/py-argcomplete
 devel/py-protobuf
 devel/py-typeguard
 math/suitesparse
+net/mosquitto
+textproc/cJSON

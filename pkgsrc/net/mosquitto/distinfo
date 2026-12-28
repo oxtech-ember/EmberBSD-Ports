@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (mosquitto-2.1.4.tar.gz) = 1cc5d59178fce00eca682ac9e571d7c6805797308196f24ac6e0b5055a26575c
+SHA512 (mosquitto-2.1.4.tar.gz) = 310a8b7a69a8bd2fee1ff4d58302203b3b5765cc1aa1948dd423cb367ee66314ab683b92cfde67454bc66fd193ba2bc8875136218f63b130ecf6790f4f20bed3
+Size (mosquitto-2.1.4.tar.gz) = 2909253 bytes
+SHA1 (patch-mosquitto.conf) = 2de20afc7f932aacae0d771b80d5ab7d6687e997
+SHA1 (patch-src_CMakeLists.txt) = b193269fad5d3dace6a874d410e4f8f3a56c5e38
