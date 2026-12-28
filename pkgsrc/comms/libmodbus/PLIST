@@ -5,3 +5,6 @@ include/modbus/modbus-version.h
 include/modbus/modbus.h
 lib/libmodbus.la
 lib/pkgconfig/libmodbus.pc
+share/doc/libmodbus/AUTHORS
+share/doc/libmodbus/NEWS.md
+share/doc/libmodbus/README.md
