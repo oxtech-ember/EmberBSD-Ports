@@ -1,0 +1,7 @@
+# Optional file sharing, backups, synchronization and disk monitoring.
+net/samba4
+net/rclone
+sysutils/restic
+net/syncthing
+net/rsync
+sysutils/smartmontools

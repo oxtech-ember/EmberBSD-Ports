@@ -1,0 +1,6 @@
+# Optional playback, browser, DLNA, WebDAV and Subsonic services.
+audio/musicpd
+audio/ympd
+multimedia/minidlna
+net/rclone
+audio/gonic

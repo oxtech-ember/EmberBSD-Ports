@@ -38,6 +38,9 @@ For a home automation controller, select the optional
 [smart-home set](probes/smart-home/README.md). It keeps the controllers,
 broker and radio bridges out of the default SDK.
 
+For music, DLNA and network storage, select [media-server or nas](probes/home-server/README.md).
+The two optional sets share the WebDAV provider.
+
 ## Host prerequisites
 
 The SDK selects native tools from the chosen host prefix. Clang cross builds
