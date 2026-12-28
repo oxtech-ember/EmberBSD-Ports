@@ -21,7 +21,7 @@ include/libwebem/session_store.h
 include/libwebem/upload_file.h
 include/libwebem/webem_utils.h
 include/libwebem/webem_version.h
-lib/cmake/webem/webemConfig-release.cmake
+lib/cmake/webem/webemConfig-noconfig.cmake
 lib/cmake/webem/webemConfig.cmake
 lib/libwebem.so
 lib/libwebem.so.1
