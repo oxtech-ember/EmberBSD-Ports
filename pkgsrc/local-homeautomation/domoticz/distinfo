@@ -6,4 +6,7 @@ Size (domoticz_src_2026.18387.tar.gz) = 17390176 bytes
 SHA1 (patch-CMakeLists.txt) = 8517c2921712470552da9167e15d6126e797dce5
 SHA1 (patch-getgit.cmake) = 7516640701cfd71f80fa91e6f669bba0cb8fb984
 SHA1 (patch-hardware_ASyncWebsocket.cpp) = 1ef58874c9b12aa5c1876f6cb718f1e415e62903
+SHA1 (patch-main_clx__unzip.h) = 7d5a2cb3cc5a131a1b044e443572913f798e13b6
+SHA1 (patch-main_unzip__iterator.h) = 45fd0cc87a33888380a0e1e0c0e8a932383971fb
+SHA1 (patch-main_unzip__stream.h) = 6c0c421ae2fda6ca900b657710a2252ff5f76f79
 SHA1 (patch-mcpserver_McpSseSession.h) = faba8bead6253ab4232b46307aa832011c0ea09b

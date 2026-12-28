@@ -4,3 +4,5 @@ BLAKE2s (libwebem-64a5a035e443f38adc3922260d4dfb51914982e5.tar.gz) = 82e7df4ba38
 SHA512 (libwebem-64a5a035e443f38adc3922260d4dfb51914982e5.tar.gz) = 94121d78c066d73361c37f807b434a9b0b1fc1a3ac1de20f6b6c6ab0000df316a5168536b1313363382999e96b3e2ec78efeb84f7c19c8170d75045c778f4468
 Size (libwebem-64a5a035e443f38adc3922260d4dfb51914982e5.tar.gz) = 316179 bytes
 SHA1 (patch-CMakeLists.txt) = 16bad187674ac34ff953a79d52ca25b6759222f1
+SHA1 (patch-include_libwebem_request__handler.h) = 4b5b1c9cc988698d69541fa277c03ade550a46f0
+SHA1 (patch-src_request__handler.cpp) = 1e948a81dd9635afe029177e048075f42b7506c8
