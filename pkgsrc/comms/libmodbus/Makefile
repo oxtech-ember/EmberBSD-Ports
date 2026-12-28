@@ -15,6 +15,8 @@ USE_LIBTOOL=	yes
 USE_TOOLS+=	pkg-config
 
 CONFIGURE_ARGS+=	--disable-static --disable-tests
+# Do not pass GNU make display options to recursive BSD make.
+MAKE_FLAGS+=	AM_MAKEFLAGS=
 PKGCONFIG_OVERRIDE+=	libmodbus.pc.in
 
 .include "../../mk/bsd.pkg.mk"
