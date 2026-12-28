@@ -31,6 +31,8 @@ USE_CURSES=	syncok
 CPPFLAGS.NetBSD+=	-D_NETBSD_SOURCE
 CFLAGS.SunOS=	-DLOG_PERROR=0
 
+.include "../../mk/bsd.prefs.mk"
+
 ## scons arguments
 SCONS_BUILD_ARGS+=	prefix=${PREFIX}
 SCONS_BUILD_ARGS+=	mandir=${PKGMANDIR}
@@ -40,7 +42,7 @@ SCONS_BUILD_ARGS+=	python_shebang=${PYTHONBIN}
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 # Run SCons probes with the build Python and install for the target interpreter.
 SCONS_BUILD_ARGS+=	target_platform=${LOWER_OPSYS}
-SCONS_BUILD_ARGS+=	target_python=${EMBERBSD_HOST_PYTHON}
+SCONS_BUILD_ARGS+=	target_python=${TOOL_PYTHONBIN}
 SCONS_BUILD_ARGS+=	python_libdir=${PREFIX}/${PYSITELIB}
 .else
 SCONS_BUILD_ARGS+=	target_python=${PYTHONBIN}
@@ -66,8 +68,6 @@ REPLACE_PYTHON+=	tests/test_misc.py
 
 # \todo Separate upstream's build into configure and build.
 do-configure:
-
-.include "../../mk/bsd.prefs.mk"
 
 # \todo Redo this with the new SHLIB_EXT, after someone answers
 # https://mail-index.netbsd.org/tech-pkg/2025/05/14/msg031158.html
