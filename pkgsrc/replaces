@@ -50,6 +50,7 @@ devel/py-iniconfig
 devel/py-mako
 devel/py-pip
 devel/py-setuptools
+devel/py-slugify
 devel/py-cparser
 devel/py-urwid
 devel/py-wcwidth
