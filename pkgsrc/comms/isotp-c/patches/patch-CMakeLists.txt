@@ -1,0 +1,56 @@
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -4,6 +4,8 @@
+ # Project definition
+ ###
+ project(isotp LANGUAGES C VERSION 1.9.6 DESCRIPTION "A platform-agnostic ISOTP implementation in C for embedded devices.")
++
++include(GNUInstallDirs)
+ 
+ option(isotpc_USE_INCLUDE_DIR "Copy header files to separate include directory in current binary dir for better separation of header files to combat potential naming conflicts." OFF)
+ option(isotpc_STATIC_LIBRARY "Compile libisotpc as a static library, instead of a shared library." OFF)
+@@ -99,14 +101,14 @@
+ # Include additional arg in isotp_user_send_can if required
+ ###
+ if (isotpc_ENABLE_CAN_SEND_ARG)
+-    target_compile_options(isotp PRIVATE -DISO_TP_USER_SEND_CAN_ARG)
++    target_compile_options(isotp PRIVATE -DISO_TP_USER_SEND_CAN_ARG)
+ endif()
+ 
+ ###
+ # Drop the two formatted error messages, and with them the snprintf dependency
+ ###
+ if (isotpc_NO_FORMATTED_ERRORS)
+-    target_compile_options(isotp PRIVATE -DISO_TP_NO_FORMATTED_ERRORS)
++    target_compile_options(isotp PRIVATE -DISO_TP_NO_FORMATTED_ERRORS)
+ endif()
+ 
+ ###
+@@ -168,7 +170,9 @@
+     )
+ 
+ else()
+-    target_include_directories(isotp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
++    target_include_directories(isotp PUBLIC
++        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
++        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+ endif()
+ 
+ ###
+@@ -202,3 +206,16 @@
+ if (isotpc_BUILD_EXAMPLES)
+     add_subdirectory(examples)
+ endif()
++
++
++install(TARGETS isotp EXPORT isotpTargets
++    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
++    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
++install(FILES isotp.h isotp_config.h isotp_defines.h isotp_user.h
++    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/isotp)
++install(EXPORT isotpTargets FILE isotpTargets.cmake NAMESPACE isotp::
++    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/isotp)
++file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/isotpConfig.cmake"
++    "include(\"\${CMAKE_CURRENT_LIST_DIR}/isotpTargets.cmake\")\n")
++install(FILES "${CMAKE_CURRENT_BINARY_DIR}/isotpConfig.cmake"
++    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/isotp)

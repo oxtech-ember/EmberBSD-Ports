@@ -1,0 +1,3 @@
+isotp-c implements ISO 15765-2 transport over CAN with caller-provided CAN
+send, time, and logging callbacks. It is independent of a CAN device driver
+and can be used by UDS implementations such as iso14229.

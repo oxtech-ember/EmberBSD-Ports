@@ -1,0 +1,12 @@
+BUILDLINK_TREE+=	iso14229
+
+.if !defined(ISO14229_BUILDLINK3_MK)
+ISO14229_BUILDLINK3_MK:=
+
+BUILDLINK_API_DEPENDS.iso14229+=	iso14229>=0.11.0
+BUILDLINK_PKGSRCDIR.iso14229?=	../../comms/iso14229
+
+.include "../../comms/isotp-c/buildlink3.mk"
+.endif
+
+BUILDLINK_TREE+=	-iso14229

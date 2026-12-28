@@ -1,0 +1,3 @@
+iso14229 implements UDS client and server services defined by ISO 14229.
+This package builds its static library with the portable isotp-c transport;
+applications provide the CAN send and monotonic-time callbacks.
