@@ -11,7 +11,7 @@ LICENSE=	apache-2.0
 
 TOOL_DEPENDS+=	${PYPKGPREFIX}-hatchling>=1.27:../../devel/py-hatchling
 DEPENDS+=	${PYPKGPREFIX}-mashumaro>=3.23nb1:../../devel/py-mashumaro
-DEPENDS+=	${PYPKGPREFIX}-meteorjson>=3.13.0:../../textproc/py-meteorjson
+DEPENDS+=	${PYPKGPREFIX}-meteorjson>=3.13.0nb1:../../textproc/py-meteorjson
 USE_LANGUAGES=	# none
 
 .include "../../lang/python/wheel.mk"

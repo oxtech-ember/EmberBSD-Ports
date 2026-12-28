@@ -39,7 +39,7 @@ DEPENDS+=	${PYPKGPREFIX}-ifaddr>=0.2.0:../../net/py-ifaddr
 DEPENDS+=	${PYPKGPREFIX}-jinja2>=3.1.6:../../textproc/py-jinja2
 DEPENDS+=	${PYPKGPREFIX}-lru-dict>=1.4.1:../../devel/py-lru-dict
 DEPENDS+=	${PYPKGPREFIX}-meteorjson-orjson>=0.1.0:../../textproc/py-meteorjson-orjson
-DEPENDS+=	${PYPKGPREFIX}-meteorjson>=3.13.0:../../textproc/py-meteorjson
+DEPENDS+=	${PYPKGPREFIX}-meteorjson>=3.13.0nb1:../../textproc/py-meteorjson
 DEPENDS+=	${PYPKGPREFIX}-packaging>=23.1:../../devel/py-packaging
 DEPENDS+=	${PYPKGPREFIX}-paho-mqtt>=2.2.0:../../net/py-paho-mqtt
 DEPENDS+=	${PYPKGPREFIX}-probatio>=0.13.0:../../devel/py-probatio

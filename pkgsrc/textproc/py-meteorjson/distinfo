@@ -89,4 +89,4 @@ SHA512 (zmij-1.0.23.crate) = 12f8d9726b232b6be68cefbe294505debb7a98715c11b95d896
 Size (zmij-1.0.23.crate) = 28612 bytes
 SHA1 (patch-build.rs) = 93f65d19198f6ce0da834728bd6df88b9c2c534b
 SHA1 (patch-src_deserialize_backend_ffi.rs) = 098c12d66afd4b6b67f475b508cb8a447e4715de
-SHA1 (patch-src_deserialize_backend_yyjson.rs) = 3e0fabd396619f9bb5f896c2f4e5cba10356ca01
+SHA1 (patch-src_deserialize_backend_yyjson.rs) = 8c05d33ca0b4d82f3b34c961d3e3be537e1de4c0

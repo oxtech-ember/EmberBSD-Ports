@@ -13,7 +13,7 @@ LICENSE=	apache-2.0
 TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=68:../../devel/py-setuptools
 DEPENDS+=	${PYPKGPREFIX}-aiohttp>=3.3:../../www/py-aiohttp
 DEPENDS+=	${PYPKGPREFIX}-mashumaro>=3.23nb1:../../devel/py-mashumaro
-DEPENDS+=	${PYPKGPREFIX}-meteorjson>=3.13.0:../../textproc/py-meteorjson
+DEPENDS+=	${PYPKGPREFIX}-meteorjson>=3.13.0nb1:../../textproc/py-meteorjson
 
 USE_LANGUAGES=	# none
 USE_PYTEST=	no

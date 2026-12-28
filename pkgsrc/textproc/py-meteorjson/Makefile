@@ -1,6 +1,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	meteorjson-3.13.0
 PKGNAME=	${PYPKGPREFIX}-${DISTNAME}
+PKGREVISION=	1
 CATEGORIES=	textproc python
 MASTER_SITES=	${MASTER_SITE_PYPI:=m/meteorjson/}
 
