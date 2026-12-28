@@ -1,0 +1,3 @@
+Home Assistant automates local devices and records events.
+This package provides the web interface, MQTT and the SQLite recorder.
+Use Ports to install the dependencies for other integrations.

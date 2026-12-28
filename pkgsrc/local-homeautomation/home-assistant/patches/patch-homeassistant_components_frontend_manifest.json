@@ -1,0 +1,13 @@
+# Origin: EmberBSD contributors (AI-assisted).
+
+Use the shared providers selected by the Ports application profile.
+
+--- homeassistant/components/frontend/manifest.json.orig
++++ homeassistant/components/frontend/manifest.json
+@@ -22,5 +22,5 @@
+   "integration_type": "system",
+   "preview_features": { "winter_mode": {} },
+   "quality_scale": "internal",
+-  "requirements": ["home-assistant-frontend==20261125.7"]
++  "requirements": ["home-assistant-frontend>=20261223.0"]
+ }

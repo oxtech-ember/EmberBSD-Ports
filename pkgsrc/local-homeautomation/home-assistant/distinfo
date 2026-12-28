@@ -1,0 +1,20 @@
+$NetBSD$
+
+BLAKE2s (homeassistant-2026.12.3.tar.gz) = 5388435989d8fcf3b6c888cd82e63d5d391825526925d73ce336bcafc2e7ef5d
+SHA512 (homeassistant-2026.12.3.tar.gz) = b07ed727b634daa3cbebaf0d0d0d564be4a266c61b86294964b4bbf39cdfa1f1c93466237f3307335ea95ef19cec602d6f20c848972c51e4ea776bd540c0f01b
+Size (homeassistant-2026.12.3.tar.gz) = 45310920 bytes
+SHA1 (patch-homeassistant_____init____.py) = e364246e5404cdc0746306e72609404ba397d24e
+SHA1 (patch-homeassistant_____main____.py) = 9ec27fba42612f47c409a1adc776f96e871d9180
+SHA1 (patch-homeassistant_bootstrap.py) = 77d9d8f02664958195b2f06c44c8950336877001
+SHA1 (patch-homeassistant_components_backup_manifest.json) = 47aafd3e8c2d338067d0327f4a4a08f8e9ae66a4
+SHA1 (patch-homeassistant_components_cloud_manifest.json) = 6e0d9ec3ebffeed1c197823446a375f2887ac2ea
+SHA1 (patch-homeassistant_components_frontend_manifest.json) = 7e164f2db4551c4d125e762a2cee143ed3abfdd8
+SHA1 (patch-homeassistant_components_http_forwarded.py) = 6b0ec5a39da63c4dfe48168225a70dc65ba1276b
+SHA1 (patch-homeassistant_components_mqtt_manifest.json) = d76ccdfe98c4ba127672a12eb889264d751b5775
+SHA1 (patch-homeassistant_components_recorder_manifest.json) = 34f9c11449871218bcb96ef8923e4cb6a898e143
+SHA1 (patch-homeassistant_config.py) = 8984ae404f6a06b5085bbdfbe803bb7962c4bcc7
+SHA1 (patch-homeassistant_helpers_config__entry__oauth2__flow.py) = 818544f854b1721e5ff8bf0051c7e02783eb290a
+SHA1 (patch-homeassistant_helpers_network.py) = 68d12b6cdae7a0a5dc01ef3663b6d73ed42e2553
+SHA1 (patch-homeassistant_package__constraints.txt) = 74c1f741a2f3f6a3a493146fe00e5b8ecc26db12
+SHA1 (patch-homeassistant_util_package.py) = 4e3324c6aa7722f7d62101ae367ab48db620741c
+SHA1 (patch-pyproject.toml) = 0bfe0d6944b7191bd05d282b34428663a414e9af
