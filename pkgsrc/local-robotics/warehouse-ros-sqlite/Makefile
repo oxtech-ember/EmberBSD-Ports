@@ -2,6 +2,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 DISTNAME=	warehouse_ros_sqlite-1.0.9
 PKGNAME=	warehouse-ros-sqlite-${DISTNAME:C/^.*-//}
+PKGREVISION=	1
 CATEGORIES=	devel
 MASTER_SITES=	-https://codeload.github.com/ros-planning/warehouse_ros_sqlite/tar.gz/refs/tags/${PKGVERSION_NOREV}
 

@@ -1,0 +1,19 @@
+$NetBSD$
+
+Export the plugin factory RTTI for the class_loader dynamic cast across DSOs.
+Keep the remaining SQLite implementation hidden.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -22,6 +22,10 @@
+ )
+ set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_VISIBILITY_PRESET hidden)
+ set_property(TARGET ${PROJECT_NAME} PROPERTY VISIBILITY_INLINES_HIDDEN ON)
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD" AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
++  set_source_files_properties(src/database_connection.cpp PROPERTIES
++    COMPILE_OPTIONS "-fvisibility=default")
++endif()
+ target_include_directories(${PROJECT_NAME} PUBLIC
+   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+   "$<INSTALL_INTERFACE:include>"

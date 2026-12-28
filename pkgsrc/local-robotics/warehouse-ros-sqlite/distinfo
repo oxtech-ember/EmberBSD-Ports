@@ -3,3 +3,4 @@ $NetBSD$
 BLAKE2s (warehouse_ros_sqlite-1.0.9.tar.gz) = ee741137c61bfeed588e9eeedf774a99c74721f2098b402055a1b81e1de1de6c
 SHA512 (warehouse_ros_sqlite-1.0.9.tar.gz) = 2eb192273c17123882dc6327fb1412ef6fa5fc87aeb1a2af04f95d88f1f41fd52cf07f1e7499953f55438efdd7334aa516895f82c264ca52d45349e7a623f0bc
 Size (warehouse_ros_sqlite-1.0.9.tar.gz) = 24232 bytes
+SHA1 (patch-CMakeLists.txt) = ea169a7de3a95636694799d981326c8e709d9d1c
