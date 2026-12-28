@@ -1,0 +1,2 @@
+libwebem provides HTTP, HTTPS and WebSocket services to C++ applications.
+It supports embedded web interfaces and event streams.

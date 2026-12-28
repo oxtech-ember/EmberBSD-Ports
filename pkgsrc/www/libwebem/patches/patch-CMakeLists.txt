@@ -1,0 +1,115 @@
+$NetBSD$
+
+Use shared Ports dependencies; disable FetchContent.
+Origin: EmberBSD contributors (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -158,41 +158,12 @@
+     target_compile_definitions(webem PUBLIC WEBEM_NO_FASTCGI)
+ endif()
+ 
+-# jsoncpp - 3-tier: parent target → find_package → FetchContent
+-#
+-# PUBLIC, not PRIVATE: include/libwebem/cWebem.h includes <json/json.h>, so
+-# anything that consumes that header needs jsoncpp's include directories too.
+-# With PRIVATE they do not propagate, and every target linking webem fails to
+-# compile unless jsoncpp happens to sit somewhere already searched (a system
+-# install under /usr/include). That masked the breakage until the test targets
+-# were added and CI, which has no libjsoncpp-dev, fell through to FetchContent.
+-if(TARGET jsoncpp_static)
+-    message(STATUS "webem: using parent-provided jsoncpp_static target")
+-    target_link_libraries(webem PUBLIC jsoncpp_static)
+-elseif(TARGET jsoncpp_lib)
+-    message(STATUS "webem: using parent-provided jsoncpp_lib target")
++# Use the shared jsoncpp package.
++find_package(jsoncpp CONFIG REQUIRED)
++if(TARGET jsoncpp_lib)
+     target_link_libraries(webem PUBLIC jsoncpp_lib)
+ else()
+-    find_package(jsoncpp QUIET)
+-    if(jsoncpp_FOUND)
+-        message(STATUS "webem: using system jsoncpp")
+-        target_link_libraries(webem PUBLIC jsoncpp_lib)
+-    else()
+-        message(STATUS "webem: fetching jsoncpp 1.9.6 via FetchContent")
+-        set(JSONCPP_WITH_TESTS              OFF CACHE BOOL "" FORCE)
+-        set(JSONCPP_WITH_POST_BUILD_UNITTEST OFF CACHE BOOL "" FORCE)
+-        set(BUILD_OBJECT_LIBS               OFF CACHE BOOL "" FORCE)
+-        set(BUILD_SHARED_LIBS               OFF CACHE BOOL "" FORCE)
+-        set(BUILD_STATIC_LIBS               ON  CACHE BOOL "" FORCE)
+-        FetchContent_Declare(
+-            jsoncpp
+-            GIT_REPOSITORY https://github.com/open-source-parsers/jsoncpp.git
+-            GIT_TAG        1.9.6
+-            GIT_SHALLOW    TRUE
+-        )
+-        FetchContent_MakeAvailable(jsoncpp)
+-        target_link_libraries(webem PUBLIC jsoncpp_static)
+-    endif()
++    message(FATAL_ERROR "The jsoncpp package did not define jsoncpp_lib")
+ endif()
+ 
+ # OpenSSL is always required (jwt-cpp depends on it for JWT signing)
+@@ -204,53 +175,22 @@
+ endif()
+ 
+ if(WEBEM_ENABLE_ZIP)
+-    # Prefer parent-provided target, then find_package; warn and disable if not found
+-    if(TARGET minizip)
+-        message(STATUS "webem: using parent-provided minizip target")
+-        target_link_libraries(webem PRIVATE minizip)
++    find_package(minizip CONFIG REQUIRED)
++    if(TARGET MINIZIP::minizip)
++        target_link_libraries(webem PRIVATE MINIZIP::minizip)
+     elseif(TARGET minizip::minizip)
+         target_link_libraries(webem PRIVATE minizip::minizip)
+     else()
+-        find_package(minizip QUIET)
+-        if(minizip_FOUND)
+-            target_link_libraries(webem PRIVATE minizip::minizip)
+-        else()
+-            message(WARNING "minizip not found - disabling ZIP support. Install minizip to enable it.")
+-            target_compile_definitions(webem PUBLIC WEBSERVER_DONT_USE_ZIP)
+-        endif()
++        message(FATAL_ERROR "The minizip package did not define an imported library target")
+     endif()
+ else()
+     target_compile_definitions(webem PUBLIC WEBSERVER_DONT_USE_ZIP)
+ endif()
+ 
+-# jwt-cpp - 3-tier: parent target → find_package → FetchContent (header-only)
+-if(TARGET jwt-cpp::jwt-cpp)
+-    message(STATUS "webem: using parent-provided jwt-cpp::jwt-cpp target")
+-else()
+-    find_package(jwt-cpp QUIET)
+-    if(jwt-cpp_FOUND)
+-        message(STATUS "webem: using system jwt-cpp")
+-    else()
+-        message(STATUS "webem: fetching jwt-cpp v0.7.2 via FetchContent (header-only)")
+-        FetchContent_Declare(
+-            jwt-cpp
+-            GIT_REPOSITORY https://github.com/Thalhammer/jwt-cpp.git
+-            GIT_TAG        v0.7.2
+-            GIT_SHALLOW    TRUE
+-        )
+-        FetchContent_GetProperties(jwt-cpp)
+-        if(NOT jwt-cpp_POPULATED)
+-            FetchContent_Populate(jwt-cpp)
+-        endif()
+-        # jwt-cpp is header-only; create a simple INTERFACE target
+-        # (avoids running jwt-cpp's own CMakeLists.txt which has extra dependencies)
+-        add_library(jwt-cpp_header_only INTERFACE)
+-        target_include_directories(jwt-cpp_header_only INTERFACE
+-            $<BUILD_INTERFACE:${jwt-cpp_SOURCE_DIR}/include>
+-            $<INSTALL_INTERFACE:include>
+-        )
+-        add_library(jwt-cpp::jwt-cpp ALIAS jwt-cpp_header_only)
+-    endif()
++# Use the shared jwt-cpp package.
++find_package(jwt-cpp CONFIG REQUIRED)
++if(NOT TARGET jwt-cpp::jwt-cpp)
++    message(FATAL_ERROR "The jwt-cpp package did not define jwt-cpp::jwt-cpp")
+ endif()
+ target_link_libraries(webem PRIVATE jwt-cpp::jwt-cpp)
+ 
