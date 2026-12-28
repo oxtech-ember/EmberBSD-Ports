@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (libmodbus-3.2.0.tar.gz) = bc505af619d79718e9e04f3f27789f80cf2869c1aaa1571059b35d8fd3e04b02
+SHA512 (libmodbus-3.2.0.tar.gz) = b7aea2ff5c87f971abf2711df90b2e1eb6fae9be43468d976a707735b8daffdb7714fbbce092b88ab675634a3228ca7d541ce3d612ee9394a0183dbdb061ff44
+Size (libmodbus-3.2.0.tar.gz) = 491480 bytes

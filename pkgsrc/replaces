@@ -731,3 +731,4 @@ security/py-cryptography_vectors
 textproc/py-JWT
 devel/yyjson
 devel/py-frozenlist
+geography/gpsd
