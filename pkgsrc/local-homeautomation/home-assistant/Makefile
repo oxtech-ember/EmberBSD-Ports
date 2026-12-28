@@ -15,6 +15,7 @@ DEPENDS+=	${PYPKGPREFIX}-OpenSSL>=26.5.1:../../security/py-OpenSSL
 DEPENDS+=	${PYPKGPREFIX}-Pillow>=13.0.0:../../graphics/py-Pillow
 DEPENDS+=	${PYPKGPREFIX}-aiodns>=4.0.4:../../net/py-aiodns
 DEPENDS+=	${PYPKGPREFIX}-aiogithubapi>=26.0.0:../../devel/py-aiogithubapi
+DEPENDS+=	${PYPKGPREFIX}-aiohasupervisor>=0.11.0:../../devel/py-aiohasupervisor
 DEPENDS+=	${PYPKGPREFIX}-aiohttp-asyncmdnsresolver>=0.2.0:../../net/py-aiohttp-asyncmdnsresolver
 DEPENDS+=	${PYPKGPREFIX}-aiohttp-cors>=0.8.1:../../www/py-aiohttp-cors
 DEPENDS+=	${PYPKGPREFIX}-aiohttp-fast-zlib>=0.3.0:../../www/py-aiohttp-fast-zlib
@@ -30,6 +31,7 @@ DEPENDS+=	${PYPKGPREFIX}-awesomeversion>=25.8.0:../../devel/py-awesomeversion
 DEPENDS+=	${PYPKGPREFIX}-bcrypt>=5.1.0:../../security/py-bcrypt
 DEPENDS+=	${PYPKGPREFIX}-certifi>=2021.5.30:../../security/py-certifi
 DEPENDS+=	${PYPKGPREFIX}-ciso8601>=2.4.1:../../time/py-ciso8601
+DEPENDS+=	${PYPKGPREFIX}-dateutil>=4.0.0:../../time/py-dateutil
 DEPENDS+=	${PYPKGPREFIX}-cronsim>=2.9:../../devel/py-cronsim
 DEPENDS+=	${PYPKGPREFIX}-cryptography>=51.0.1:../../security/py-cryptography
 DEPENDS+=	${PYPKGPREFIX}-fnv-hash-fast>=2.0.3:../../devel/py-fnv-hash-fast

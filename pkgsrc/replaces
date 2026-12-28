@@ -716,6 +716,7 @@ net/py-paho-mqtt
 net/py-zeroconf
 security/py-truststore
 time/py-ciso8601
+time/py-dateutil
 time/py-tzdata
 www/py-aiohttp
 www/py-aiohttp-cors
