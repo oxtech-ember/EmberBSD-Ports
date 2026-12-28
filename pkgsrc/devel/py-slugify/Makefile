@@ -1,7 +1,7 @@
 # Origin: EmberBSD contributors (AI-assisted).
 
-DISTNAME=	python-slugify-10.0.1
-PKGNAME=	${PYPKGPREFIX}-${DISTNAME:S/^python-//}
+DISTNAME=	python_slugify-10.0.1
+PKGNAME=	${PYPKGPREFIX}-${DISTNAME:S/^python_//}
 CATEGORIES=	devel python
 MASTER_SITES=	${MASTER_SITE_PYPI:=p/python-slugify/}
 
