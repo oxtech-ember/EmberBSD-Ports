@@ -1,0 +1,2 @@
+VideoLAN's libudfread provides read-only access to files and directories
+on UDF media, disk images and application-supplied block devices.
