@@ -415,4 +415,3 @@ $NetBSD$
  #elif defined(TARGET_LINUX)
    EXPECT_EQ(g_sysinfo.GetUserAgent().find('('), g_sysinfo.GetUserAgent().find("(X11; Linux ")) << "Second parameter in 'GetUserAgent()' string must start from 'X11; Linux '";
  #endif // defined(TARGET_LINUX)
-
