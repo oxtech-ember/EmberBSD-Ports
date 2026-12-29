@@ -10,7 +10,7 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
 - "syn 3.0.3",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -32,7 +32,7 @@ Origin: EmberBSD (AI-assisted).
   "quote",
   "strsim",
 - "syn 2.0.119",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -41,7 +41,16 @@ Origin: EmberBSD (AI-assisted).
   "darling_core",
   "quote",
 - "syn 2.0.119",
-+ "syn 3.0.9",
++ "syn 3.0.10",
+ ]
+ 
+ [[package]]
+@@ -701,7 +701,7 @@
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn 2.0.119",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -99,7 +108,7 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
 - "syn 2.0.119",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -147,7 +156,7 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
 - "syn 3.0.3",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -156,7 +165,7 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
 - "syn 3.0.3",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -180,9 +189,9 @@ Origin: EmberBSD (AI-assisted).
 -version = "3.0.3"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
 -checksum = "53e9bae58849f64dfa4f5d5ae372c8341f7305f82a3868709269343628b659a3"
-+version = "3.0.9"
++version = "3.0.10"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
++checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
  dependencies = [
   "proc-macro2",
   "quote",
@@ -191,7 +200,7 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
 - "syn 3.0.3",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
@@ -200,7 +209,7 @@ Origin: EmberBSD (AI-assisted).
   "proc-macro2",
   "quote",
 - "syn 2.0.119",
-+ "syn 3.0.9",
++ "syn 3.0.10",
  ]
  
  [[package]]
