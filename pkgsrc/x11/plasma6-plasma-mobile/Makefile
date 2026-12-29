@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-mobile-${PLASMAVER}
-PKGREVISION=	4
+PKGREVISION=	5
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-mobile.org/
@@ -32,6 +32,8 @@ DEPENDS+=	plasma6-qqc2-breeze-style>=${PLASMAVER}:../../graphics/plasma6-qqc2-br
 DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano
 DEPENDS+=	plasma6-powerdevil>=${PLASMAVER}:../../sysutils/plasma6-powerdevil
 DEPENDS+=	plasma6-plasma-pa>=${PLASMAVER}:../../audio/plasma6-plasma-pa
+# BluetoothInfo is a QML singleton created even with no Bluetooth adapter.
+DEPENDS+=	kf6-bluez-qt-[0-9]*:../../net/kf6-bluez-qt
 DEPENDS+=	ember-wifi>=0.1.0:../../net/ember-wifi
 
 # Plasma installs these QML directories verbatim.
