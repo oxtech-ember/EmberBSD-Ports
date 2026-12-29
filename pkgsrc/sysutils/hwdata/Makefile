@@ -1,6 +1,8 @@
 # $NetBSD: Makefile,v 1.21 2026/09/12 20:28:26 wiz Exp $
 
-DISTNAME=	hwdata-0.414
+.include "version.mk"
+
+DISTNAME=	hwdata-${HWDATA_VERSION}
 CATEGORIES=	sysutils
 MASTER_SITES=	${MASTER_SITE_GITHUB:=vcrhonek/}
 GITHUB_TAG=	v${PKGVERSION_NOREV}
