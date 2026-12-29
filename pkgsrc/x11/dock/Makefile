@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	dock-9.1.0
-PKGREVISION=	1
+PKGREVISION=	2
 CATEGORIES=	x11
 MASTER_SITES=	${MASTER_SITE_GITHUB:=elementary/}
 GITHUB_TAG=	${PKGVERSION_NOREV}
@@ -10,6 +10,8 @@ MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://github.com/elementary/dock
 COMMENT=	Elementary dock and applications launcher
 LICENSE=	gnu-gpl-v3
+
+DEPENDS+=	gala-schemas>=9.0.0:../../x11/gala-schemas
 
 USE_TOOLS+=	pkg-config msgfmt
 MESON_ARGS+=	-Dworkspace-switcher=true

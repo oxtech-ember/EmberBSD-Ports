@@ -13,7 +13,6 @@ share/applications/gala-other.desktop
 share/applications/gala-wayland.desktop
 share/applications/gala.desktop
 share/glib-2.0/schemas/20_elementary.pantheon.wm.gschema.override
-share/glib-2.0/schemas/org.pantheon.desktop.gala.gschema.xml
 share/locale/aa/LC_MESSAGES/gala.mo
 share/locale/ab/LC_MESSAGES/gala.mo
 share/locale/ace/LC_MESSAGES/gala.mo

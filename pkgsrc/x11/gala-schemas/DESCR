@@ -1,0 +1,2 @@
+GSettings describes Pantheon keyboard shortcuts, behaviour and gestures.
+Both the Gala window manager and applications such as Dock read these keys.

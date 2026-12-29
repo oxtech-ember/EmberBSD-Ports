@@ -1,16 +1,16 @@
 # $NetBSD$
 
-DISTNAME=	gala-9.0.0
-CATEGORIES=	x11
-MASTER_SITES=	${MASTER_SITE_GITHUB:=elementary/}
-GITHUB_TAG=	${PKGVERSION_NOREV}
+.include "Makefile.common"
 
-HOMEPAGE=	https://github.com/elementary/gala
 COMMENT=	Pantheon window and compositing manager on libmutter
-LICENSE=	gnu-gpl-v3
+DEPENDS+=	gala-schemas-${PKGVERSION_NOREV}{,nb*}:../../x11/gala-schemas
 
 USE_TOOLS+=	pkg-config msgfmt
 MESON_ARGS+=	-Dsystemd=false
+
+# The schema also serves clients that do not run the compositor.
+post-install:
+	${RM} ${DESTDIR}${PREFIX}/share/glib-2.0/schemas/org.pantheon.desktop.gala.gschema.xml
 
 .include "../../lang/vala/meson.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
