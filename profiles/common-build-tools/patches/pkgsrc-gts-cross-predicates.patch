@@ -11,13 +11,14 @@ Test: profiles/common-build-tools/tests/gts-cross-predicates.sh
 
 --- a/graphics/gts/Makefile
 +++ b/graphics/gts/Makefile
-@@ -18,6 +18,15 @@
+@@ -18,6 +18,16 @@
  
  CPPFLAGS+=	-I${BUILDLINK_PREFIX.netpbm}/include/netpbm
  
 +# predicates_init prints the floating-point error bounds for the generated
 +# predicates_init.h. Build and run it for the build host when cross
 +# compiling; the make rule then finds both files up to date.
++.include "../../mk/bsd.prefs.mk"
 +.if ${USE_CROSS_COMPILE:U:tl} == yes
 +pre-build:
 +	cd ${WRKSRC}/src && ${NATIVE_CC} -I. -I.. -o predicates_init \

@@ -1,0 +1,63 @@
+Make optional GUsb introspection explicit and allow C-only consumers.
+Origin: EmberBSD (AI-assisted).
+
+--- a/devel/libgusb/options.mk
++++ b/devel/libgusb/options.mk
+@@ -2,10 +2,19 @@
+ 
+ PKG_OPTIONS_VAR=	PKG_OPTIONS.libgusb
+-PKG_SUPPORTED_OPTIONS=	doc vapi
++PKG_SUPPORTED_OPTIONS=	doc introspection vapi
+ PKG_SUGGESTED_OPTIONS=	${PKG_SUPPORTED_OPTIONS}
+ 
+ .include "../../mk/bsd.options.mk"
+ 
+-PLIST_VARS+=		doc vapi
++PLIST_VARS+=		doc introspection vapi
++
++.if !empty(PKG_OPTIONS:Mintrospection) || !empty(PKG_OPTIONS:Mvapi) || !empty(PKG_OPTIONS:Mdoc)
++MESON_ARGS+=	-Dintrospection=true
++TOOL_DEPENDS+=	glib2-introspection-[0-9]*:../../devel/glib2-introspection
++.  include "../../devel/gobject-introspection/buildlink3.mk"
++PLIST.introspection=	yes
++.else
++MESON_ARGS+=	-Dintrospection=false
++.endif
+ 
+ #
+--- a/devel/libgusb/Makefile
++++ b/devel/libgusb/Makefile
+@@ -14,10 +14,9 @@
+ USE_TOOLS+=	pkg-config tar
+ 
+-TOOL_DEPENDS+=	glib2-introspection-[0-9]*:../../devel/glib2-introspection
+ TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools-[0-9]*:../../devel/py-setuptools
+ 
+ PYTHON_FOR_BUILD_ONLY=	tool
+ 
+-MESON_ARGS+=		-Dumockdev=disabled \
++MESON_ARGS+=		-Dumockdev=disabled -Dtests=false \
+ 			-Dusb_ids=${PREFIX}/share/hwdata/usb.ids
+ 
+@@ -25,5 +24,4 @@
+ 
+ .include "../../devel/glib2/buildlink3.mk"
+-.include "../../devel/gobject-introspection/buildlink3.mk"
+ .include "../../devel/libusb1/buildlink3.mk"
+ .include "../../textproc/json-glib/buildlink3.mk"
+--- a/devel/libgusb/PLIST
++++ b/devel/libgusb/PLIST
+@@ -17,5 +17,5 @@
+ include/gusb-1/gusb/gusb-util.h
+ include/gusb-1/gusb/gusb-version.h
+-lib/girepository-1.0/GUsb-1.0.typelib
++${PLIST.introspection}lib/girepository-1.0/GUsb-1.0.typelib
+ lib/libgusb.so
+ lib/libgusb.so.2
+@@ -215,5 +215,5 @@
+ ${PLIST.doc}share/doc/libgusb/vfunc.DeviceList.device_added.html
+ ${PLIST.doc}share/doc/libgusb/vfunc.DeviceList.device_removed.html
+-share/gir-1.0/GUsb-1.0.gir
++${PLIST.introspection}share/gir-1.0/GUsb-1.0.gir
+ ${PLIST.vapi}share/vala/vapi/gusb.deps
+ ${PLIST.vapi}share/vala/vapi/gusb.vapi

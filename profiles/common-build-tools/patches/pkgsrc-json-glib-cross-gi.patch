@@ -34,3 +34,49 @@ Origin: EmberBSD (AI-assisted).
 +BLAKE2s (json-glib-1.10.8.tar.xz) = f8685fc31647d92a5082fe3f6d4b65ea0197975ce26920e5a0fb82895cb96473
 +SHA512 (json-glib-1.10.8.tar.xz) = f4ba8660b586a4e738803e4dbfdfcd34fa7ceba9189e7bf3f2b50e21f4d4886f99535ceb3453c89b1d1ae8d96bf4168a135b73b7e1a2dbc46b19e9b710ad56a1
 +Size (json-glib-1.10.8.tar.xz) = 1294096 bytes
+--- a/textproc/json-glib/PLIST
++++ b/textproc/json-glib/PLIST
+@@ -19,21 +19,4 @@
+ lib/libjson-glib-1.0.so.0
+-lib/libjson-glib-1.0.so.0.1000.6
++lib/libjson-glib-1.0.so.0.1000.8
+ lib/pkgconfig/json-glib-1.0.pc
+-libexec/installed-tests/json-glib-1.0/array
+-libexec/installed-tests/json-glib-1.0/boxed
+-libexec/installed-tests/json-glib-1.0/builder
+-libexec/installed-tests/json-glib-1.0/generator
+-libexec/installed-tests/json-glib-1.0/gvariant
+-libexec/installed-tests/json-glib-1.0/invalid
+-libexec/installed-tests/json-glib-1.0/invalid.json
+-libexec/installed-tests/json-glib-1.0/node
+-libexec/installed-tests/json-glib-1.0/object
+-libexec/installed-tests/json-glib-1.0/parser
+-libexec/installed-tests/json-glib-1.0/path
+-libexec/installed-tests/json-glib-1.0/reader
+-libexec/installed-tests/json-glib-1.0/serialize-complex
+-libexec/installed-tests/json-glib-1.0/serialize-full
+-libexec/installed-tests/json-glib-1.0/serialize-simple
+-libexec/installed-tests/json-glib-1.0/skip-bom.json
+-libexec/installed-tests/json-glib-1.0/stream-load.json
+ man/man1/json-glib-format.1
+@@ -41,16 +24,2 @@
+ share/gir-1.0/Json-1.0.gir
+-share/installed-tests/json-glib-1.0/array.test
+-share/installed-tests/json-glib-1.0/boxed.test
+-share/installed-tests/json-glib-1.0/builder.test
+-share/installed-tests/json-glib-1.0/generator.test
+-share/installed-tests/json-glib-1.0/gvariant.test
+-share/installed-tests/json-glib-1.0/invalid.test
+-share/installed-tests/json-glib-1.0/node.test
+-share/installed-tests/json-glib-1.0/object.test
+-share/installed-tests/json-glib-1.0/parser.test
+-share/installed-tests/json-glib-1.0/path.test
+-share/installed-tests/json-glib-1.0/reader.test
+-share/installed-tests/json-glib-1.0/serialize-complex.test
+-share/installed-tests/json-glib-1.0/serialize-full.test
+-share/installed-tests/json-glib-1.0/serialize-simple.test
+ share/locale/ab/LC_MESSAGES/json-glib-1.0.mo
+@@ -113,2 +82,3 @@
+ share/locale/uk/LC_MESSAGES/json-glib-1.0.mo
++share/locale/uz/LC_MESSAGES/json-glib-1.0.mo
+ share/locale/vi/LC_MESSAGES/json-glib-1.0.mo

@@ -1,0 +1,12 @@
+List the installed Gwenview settings and Arabic handbook.
+Origin: EmberBSD (AI-assisted).
+
+--- a/graphics/gwenview/PLIST
++++ b/graphics/gwenview/PLIST
+@@ -9,2 +9,6 @@
+ share/applications/org.kde.gwenview_importer.desktop
++share/config.kcfg/gwenview-importer.kcfg
++share/config.kcfg/gwenviewconfig.kcfg
++share/doc/HTML/ar/gwenview/index.cache.bz2
++share/doc/HTML/ar/gwenview/index.docbook
+ share/doc/HTML/ca/gwenview/browse_mode.png

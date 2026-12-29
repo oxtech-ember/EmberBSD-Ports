@@ -1,0 +1,17 @@
+Generate C and the typelib with build-host Vala and g-ir-compiler.
+Origin: EmberBSD (AI-assisted).
+
+--- a/devel/libgee/Makefile
++++ b/devel/libgee/Makefile
+@@ -30,4 +30,11 @@
+ BUILDLINK_API_DEPENDS.glib2+=	glib2>=2.36
+ .include "../../devel/glib2/buildlink3.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++TOOL_DEPENDS+=	vala-[0-9]*:../../lang/vala
++CONFIGURE_ENV+=	VALAC=${TOOLBASE}/bin/valac
++MAKE_FLAGS+=	VALAC=${TOOLBASE}/bin/valac
++.include "../../devel/gobject-introspection/autotools.mk"
++.else
+ .include "../../lang/vala/buildlink3.mk"
++.endif
+ .include "../../mk/bsd.pkg.mk"
