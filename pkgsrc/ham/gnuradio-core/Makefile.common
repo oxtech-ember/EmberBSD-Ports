@@ -1,0 +1,111 @@
+# $NetBSD: Makefile.common,v 1.67 2026/10/16 19:44:00 adam Exp $
+# used by ham/gnuradio-channels/Makefile
+# used by ham/gnuradio-companion/Makefile
+# used by ham/gnuradio-core/Makefile
+# used by ham/gnuradio-network/Makefile
+# used by ham/gnuradio-digital/Makefile
+# used by ham/gnuradio-doxygen/Makefile
+# used by ham/gnuradio-dtv/Makefile
+# used by ham/gnuradio-fec/Makefile
+# used by ham/gnuradio-qtgui/Makefile
+# used by ham/gnuradio-soapy-sdr/Makefile
+# used by ham/gnuradio-trellis/Makefile
+# used by ham/gnuradio-uhd/Makefile
+# used by ham/gnuradio-utils/Makefile
+# used by ham/gnuradio-video-sdl/Makefile
+# used by ham/gnuradio-vocoder/Makefile
+# used by ham/gnuradio-wavelet/Makefile
+# used by ham/gnuradio-zeromq/Makefile
+
+# How to configure gnuradio modules to use a separate packages:
+# * gnuradio-core registers and install these modules:
+#   - ENABLE_GNURADIO_RUNTIME
+#   - ENABLE_GR_ANALOG
+#   - ENABLE_GR_BLOCKS
+#   - ENABLE_GR_FFT
+#   - ENABLE_GR_FILTER
+# * In gr-<module>/CMakeLists.txt:
+#   - remove above components in gr_register_component()
+#   - remove 'if(ENABLE_GRC)' and 'endif(ENABLE_GRC)'
+# * In gr-<module>/lib/CMakeLists.txt:
+#   - add missing libraries in target_link_libraries (PRIVATE)
+
+.include "../../ham/gnuradio-core/version.mk"
+
+DISTNAME?=	gnuradio-${VERSION}
+CATEGORIES+=	ham
+MASTER_SITES=	${MASTER_SITE_GITHUB:=gnuradio/}
+GITHUB_PROJECT=	gnuradio
+GITHUB_TAG=	v${VERSION}
+
+MAINTAINER?=	pkgsrc-users@NetBSD.org
+HOMEPAGE?=	https://www.gnuradio.org/
+LICENSE=	gnu-gpl-v3
+
+# These are safely = rather than += because they are only included
+# by split package Makefiles, none of which set the variables.
+USE_LANGUAGES=		c c++
+# Upstream has well-hidden cmake settings to require C11 and C++17.
+USE_CC_FEATURES=	c11
+# Experimentally, FORCE_CXX_STD=c++11 fails and =c++17 succeeds, for
+# building gnuradio-core and gr-osmosdr (with gcc10).
+USE_CXX_FEATURES=	c++17 filesystem
+FORCE_CXX_STD=		c++17
+
+USE_TOOLS=	gmake perl pkg-config
+
+.include "../../mk/bsd.prefs.mk"
+
+.if ${OPSYS} == "NetBSD" && ${OPSYS_VERSION} < 099915
+USE_PKGSRC_GCC=		yes
+USE_PKGSRC_GCC_RUNTIME=	yes
+.endif
+
+# Python is used only by upstream build-time Mako generators. The installed
+# profile is C++-only and has no Python bindings, Companion or GUI.
+.include "../../lang/python/tool.mk"
+TOOL_DEPENDS+=	${PYPKGPREFIX}-mako-[0-9]*:../../devel/py-mako
+TOOL_DEPENDS+=	${PYPKGPREFIX}-packaging-[0-9]*:../../devel/py-packaging
+
+DISTINFO_FILE=	${.CURDIR}/../../ham/gnuradio-core/distinfo
+PATCHDIR=	${.CURDIR}/../../ham/gnuradio-core/patches
+
+# three digit version number for shared library ex 3.10.2.0 -> 3.10.2
+PKGVER_MICRO=	${PKGVERSION_NOREV:R}
+PLIST_SUBST+=	PKGVER_MICRO=${PKGVER_MICRO}
+
+CXXFLAGS+=	-pthread
+CFLAGS+=	-pthread
+LDFLAGS.NetBSD+=	-lrt
+
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_PYTHON=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_GRC=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_DEFAULT=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_TESTING=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_EXAMPLES=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_POSTINSTALL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_BASH_COMPLETIONS=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_ZSH_COMPLETIONS=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_FISH_COMPLETIONS=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_COMMON_PCH=OFF
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_SNDFILE=ON
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Doxygen=ON
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH=${PREFIX}/lib
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=TRUE
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
+CMAKE_CONFIGURE_ARGS+=	-DGR_LIBRARY_DIR=${PREFIX}/lib
+
+USE_TOOLS+=	gmake perl pkg-config
+
+
+.include "../../devel/boost-headers/buildlink3.mk"
+.include "../../devel/boost-libs/buildlink3.mk"
+.include "../../devel/cmake/build.mk"
+.include "../../devel/gmp/buildlink3.mk"
+.include "../../devel/spdlog/buildlink3.mk"
+.include "../../lang/libunwind/buildlink3.mk"
+.include "../../math/fftw/buildlink3.mk"
+.include "../../math/volk/buildlink3.mk"
+.include "../../textproc/fmtlib/buildlink3.mk"

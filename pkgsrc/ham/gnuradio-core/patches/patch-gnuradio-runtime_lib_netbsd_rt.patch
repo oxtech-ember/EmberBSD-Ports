@@ -1,0 +1,16 @@
+Add the NetBSD POSIX shared memory library to the runtime itself.
+
+--- gnuradio-runtime/lib/CMakeLists.txt.orig
++++ gnuradio-runtime/lib/CMakeLists.txt
+@@ -131,6 +131,11 @@
+         Boost::program_options
+         libunwind::libunwind)
+ 
++# NetBSD supplies POSIX shared memory through librt, not libc.
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
++    target_link_libraries(gnuradio-runtime PRIVATE rt)
++endif()
++
+ # Address linker issues with std::filesystem on Centos 8 and Debian
+ target_link_libraries(
+     gnuradio-runtime

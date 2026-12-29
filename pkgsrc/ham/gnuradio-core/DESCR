@@ -1,0 +1,4 @@
+GNU Radio is a signal processing framework. This C++-only core package
+provides the runtime, analog, blocks, FFT and filter libraries for the
+separately packaged digital and channel components. Python bindings, Companion,
+GUI, audio and controlport are not built.
