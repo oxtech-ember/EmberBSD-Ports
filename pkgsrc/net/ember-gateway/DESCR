@@ -1,0 +1,3 @@
+Generate reviewable NPF, dhcpd and Unbound files for two wired networks
+and an optional WireGuard peer. Installing the examples does not configure
+interfaces, enable IP forwarding or start network services.

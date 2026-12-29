@@ -1,0 +1,4 @@
+@comment $NetBSD$
+bin/ember-panel
+share/applications/ember-panel.desktop
+share/examples/ember-panel/autostart/ember-panel-autostart.desktop

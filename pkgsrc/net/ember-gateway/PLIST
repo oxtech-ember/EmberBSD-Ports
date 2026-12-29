@@ -1,0 +1,4 @@
+@comment $NetBSD$
+share/examples/ember-gateway/LICENSE
+share/examples/ember-gateway/README.md
+share/examples/ember-gateway/prepare.sh

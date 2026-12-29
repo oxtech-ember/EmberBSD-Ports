@@ -1,0 +1,5 @@
+@comment $NetBSD$
+bin/ember-voice
+share/examples/ember-voice/LICENSE
+share/examples/ember-voice/README.md
+share/examples/ember-voice/vm.test

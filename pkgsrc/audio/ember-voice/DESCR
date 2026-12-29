@@ -1,0 +1,6 @@
+Ember Voice is a small offline speech workflow for EmberBSD. It performs
+energy-based voice activity detection, transcribes a local mono PCM WAV or
+bounded recording with the installed Whisper.cpp CLI, maps recognized speech
+to a local response, and produces Russian speech with eSpeak NG. Audio capture
+and playback use the base OS utilities. Models are supplied separately and no
+network service is contacted at runtime.

@@ -1,0 +1,3 @@
+Ember Panel is a full-screen Qt 6 home display with a local clock, retained
+weather and home status received over MQTT, and a touch action that requests
+a weather refresh. It keeps the last values visible while offline.
