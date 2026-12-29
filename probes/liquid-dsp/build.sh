@@ -50,8 +50,8 @@ while read -r name expected url; do
     [ "$(digest "$work/archives/$name")" = "$expected" ] || { echo "Checksum mismatch: $name" >&2; exit 2; }
     printf '%s %s %s\n' "$name" "$expected" "$url" >> "$work/logs/sources.txt"
 done < "$recipe/sources.tsv"
-tar -xf "$work/archives/liquid-dsp-1.8.3.tar.gz" -C "$work/src"
-source=$work/src/liquid-dsp-1.8.3
+tar -xf "$work/archives/liquid-dsp-1.8.4.tar.gz" -C "$work/src"
+source=$work/src/liquid-dsp-1.8.4
 { uname -a; "${CC:-cc}" --version; cmake --version; ninja --version; } > "$work/logs/tools.txt"
 configure()
 {

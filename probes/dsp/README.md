@@ -9,7 +9,7 @@ the original projects own their algorithms and retain their licenses.
 | Profile | Version | Verified application workflow |
 |---|---|---|
 | [FFTW](../fftw/README.md) | 3.3.11 | Float/double spectra, real/complex inverse transforms, prime-length inputs and pthread plans |
-| [liquid-dsp](../liquid-dsp/README.md) | 1.8.3 | Filter tones, resample a stream, recover QPSK symbols and measure a spectrum through the common FFTW |
+| [liquid-dsp](../liquid-dsp/README.md) | 1.8.4 | Filter tones, resample a stream, recover QPSK symbols and measure a spectrum through the common FFTW |
 | [VOLK](../volk/README.md) | 3.3.0 | Dot products, multiplication and complex magnitude through generic and ARMv8 NEON kernels |
 | [Fusion](../fusion/README.md) | 1.3.3 | Estimate orientation, compensate stationary gyro bias and restart the estimator on synthetic IMU data |
 | [GNU Radio](../gnuradio/README.md) | 3.10.12.0 | Process tagged streams, compute FFTs, restart a flowgraph and recover a packet through a software radio channel |
@@ -55,7 +55,7 @@ from local EmberBSD adaptations.
 
 ## ARMv7 GCC16 cross build
 
-The [ARMv7 builder](cross-armv7.py) stages FFTW 3.3.11 and liquid-dsp 1.8.3
+The [ARMv7 builder](cross-armv7.py) stages FFTW 3.3.11 and liquid-dsp 1.8.4
 for EmberBSD `earmv7hf`. Both FFTW precisions use shared libraries and pthreads.
 liquid-dsp uses the common float FFTW library and the existing CMake patch.
 This is an image staging probe, not a pkgsrc package with uninstall support.

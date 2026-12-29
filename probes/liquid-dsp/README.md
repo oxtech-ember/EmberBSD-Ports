@@ -1,7 +1,7 @@
 # liquid-dsp source probe
 
 Filter sampled signals, change sample rates, inspect spectra and recover
-QPSK symbols with liquid-dsp 1.8.3 on EmberBSD. This Ports-owned probe
+QPSK symbols with [liquid-dsp](../../pkgsrc/ham/liquid-dsp/Makefile) on EmberBSD. This Ports-owned probe
 installs the shared C library and uses the common FFTW 3.3.11 float library.
 The independent installed consumer needs no radio, audio device or Python.
 This is a source profile, not an installable package or SDR hardware stack.
@@ -40,7 +40,7 @@ has no Python dependency. No system packages or session settings are changed.
 
 ## FFTW integration regression
 
-Upstream 1.8.3 CMake can report FFTW as found while its configured internal
+Upstream CMake can report FFTW as found while its configured internal
 API still selects the bundled FFT. Its imported target also uses the library
 file as an include path; object targets lack that dependency, and final
 linkage uses a bare library name. The small

@@ -14,7 +14,7 @@ case "$fftw_prefix" in *[!a-zA-Z0-9_./-]*) exit 2 ;; esac
 LD_LIBRARY_PATH="$prefix/lib:$fftw_prefix/lib"
 export LD_LIBRARY_PATH
 cmake -S "$recipe/tests" -B "$work/test-build" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DPROBE_PREFIX="$prefix" \
+    -DCMAKE_BUILD_TYPE=Release -Dliquid_DIR="$prefix/lib/cmake/liquid" \
     -DCMAKE_BUILD_RPATH="$prefix/lib;$fftw_prefix/lib"
 cmake --build "$work/test-build" --parallel 1
 status=0

@@ -167,7 +167,7 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 ''')
-    liquid = work / "src/liquid-dsp-1.8.3"
+    liquid = work / "src/liquid-dsp-1.8.4"
 
     def configure(directory):
         return ["cmake", "-S", liquid, "-B", directory,

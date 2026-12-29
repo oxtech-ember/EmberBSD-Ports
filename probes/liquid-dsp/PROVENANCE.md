@@ -1,8 +1,6 @@
 # liquid-dsp provenance
 
-[liquid-dsp 1.8.3](https://github.com/jgaeddert/liquid-dsp/releases/tag/v1.8.3)
-was the latest official stable release checked on 2026-10-07, published
-2026-09-26. [sources.tsv](sources.tsv) pins the original tag archive and SHA256.
+[sources.tsv](sources.tsv) pins the official [liquid-dsp release archive](https://github.com/jgaeddert/liquid-dsp/releases) and its SHA256.
 The upstream MIT license and Joseph Gaeddert's copyright are preserved;
 LICENSE is copied into install/share/ember-liquid-dsp/licenses.
 
@@ -35,8 +33,5 @@ Original shell, CMake and consumer tests are AI-assisted EmberBSD work
 under [MIT](LICENSE). Test signals are generated analytically; no radio
 capture, third-party fixture or trained data is used.
 
-Tag v1.8.3 resolves to commit
-`10041f70cebbe3b97887e75bb41e48b73dda1b23`; its annotated tag object is
-`6470d5cdba3d2713e452a96109fe07fa970cad90`.
 The local patch SHA256 is
 `319226bf9468366108a1762cc74c321522bda5170bd77c74bd62e5294f3bd151`.

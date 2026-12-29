@@ -135,7 +135,7 @@ static void spectrum_case(void)
 int main(int argc, char **argv)
 {
     check(argc == 2, "one case name required");
-    check(strcmp(liquid_libversion(), "1.8.3") == 0, "installed runtime version");
+    check(strcmp(liquid_libversion(), LIQUID_VERSION) == 0, "installed runtime version");
     check(liquid_libversion_number() == LIQUID_VERSION_NUMBER, "header/runtime ABI version");
     if (!strcmp(argv[1], "filter")) filter_case();
     else if (!strcmp(argv[1], "resample")) resample_case();
