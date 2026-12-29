@@ -395,14 +395,12 @@ lib/pkgconfig/gnuradio-runtime.pc
 share/doc/gnuradio-${PKGVERSION}/CHANGELOG.md
 share/doc/gnuradio-${PKGVERSION}/CONTRIBUTING.md
 share/doc/gnuradio-${PKGVERSION}/README.analog
-share/doc/gnuradio-${PKGVERSION}/README.blocks
 share/doc/gnuradio-${PKGVERSION}/README.fft
 share/doc/gnuradio-${PKGVERSION}/README.filter
 share/doc/gnuradio-${PKGVERSION}/README.md
+share/examples/gnuradio/gnuradio-runtime.conf
 share/gnuradio/.cmake-format.py
 share/gnuradio/clang-format.conf
-share/gnuradio/grc/blocks/audio_sink.block.yml
-share/gnuradio/grc/blocks/audio_source.block.yml
 share/gnuradio/grc/blocks/blocks.tree.yml
 share/gnuradio/grc/blocks/blocks_abs_xx.block.yml
 share/gnuradio/grc/blocks/blocks_add_const_vxx.block.yml
