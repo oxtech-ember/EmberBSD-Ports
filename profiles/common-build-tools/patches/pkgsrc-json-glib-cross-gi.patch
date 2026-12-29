@@ -9,7 +9,11 @@ Origin: EmberBSD (AI-assisted).
 -PKGREVISION=	3
 +DISTNAME=	json-glib-1.10.8
  CATEGORIES=	textproc gnome
-@@ -22,3 +21,4 @@
+@@ -15,2 +14,3 @@
+ TOOL_DEPENDS+=	glib2-introspection-[0-9]*:../../devel/glib2-introspection
++DEPENDS+=	glib2-introspection-[0-9]*:../../devel/glib2-introspection
+ TOOL_DEPENDS+=	libxslt-[0-9]*:../../textproc/libxslt
+@@ -22,3 +22,4 @@
  MESON_ARGS+=	-Dman=true
 -MESON_ARGS+=	-Dgtk_doc=disabled
 +MESON_ARGS+=	-Ddocumentation=disabled

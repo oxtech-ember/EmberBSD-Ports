@@ -3,13 +3,16 @@ Origin: EmberBSD (AI-assisted).
 
 --- a/devel/libgee/Makefile
 +++ b/devel/libgee/Makefile
-@@ -30,4 +30,11 @@
+@@ -30,4 +30,14 @@
  BUILDLINK_API_DEPENDS.glib2+=	glib2>=2.36
  .include "../../devel/glib2/buildlink3.mk"
++DEPENDS+=	glib2-introspection-[0-9]*:../../devel/glib2-introspection
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 +TOOL_DEPENDS+=	vala-[0-9]*:../../lang/vala
 +CONFIGURE_ENV+=	VALAC=${TOOLBASE}/bin/valac
 +MAKE_FLAGS+=	VALAC=${TOOLBASE}/bin/valac
++# pkg-config reports sysroot-prefixed paths, but install already uses DESTDIR.
++MAKE_FLAGS+=	girdir=${PREFIX}/share/gir-1.0 typelibdir=${PREFIX}/lib/girepository-1.0
 +.include "../../devel/gobject-introspection/autotools.mk"
 +.else
  .include "../../lang/vala/buildlink3.mk"
