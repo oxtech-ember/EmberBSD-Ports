@@ -25,7 +25,7 @@ Origin: EmberBSD (AI-assisted).
  .include "../../x11/kf6-kguiaddons/buildlink3.mk"
 --- /dev/null
 +++ b/misc/marble/options.mk
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,18 @@
 +# $NetBSD$
 +
 +PKG_OPTIONS_VAR=		PKG_OPTIONS.marble
@@ -33,24 +33,37 @@ Origin: EmberBSD (AI-assisted).
 +
 +.include "../../mk/bsd.options.mk"
 +
-+PLIST_VARS+=	webengine
++PLIST_VARS+=	webengine nullwebengine
 +.if !empty(PKG_OPTIONS:Mwebengine)
 +PLIST.webengine=	yes
 +.include "../../www/qt6-qtwebchannel/buildlink3.mk"
 +.include "../../www/qt6-qtwebengine/buildlink3.mk"
 +.else
++PLIST.nullwebengine=	yes
 +CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebChannel=ON
 +CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebEngineWidgets=ON
 +CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebEngineQuick=ON
 +.endif
 --- a/misc/marble/PLIST
 +++ b/misc/marble/PLIST
-@@ -221,3 +221,3 @@
+@@ -110,3 +110,4 @@
+ include/marble/MarbleNavigator.h
+-include/marble/MarbleWebView.h
++${PLIST.webengine}include/marble/MarbleWebView.h
++${PLIST.nullwebengine}include/marble/NullMarbleWebView.h
+ include/marble/MarbleWidget.h
+@@ -158,3 +159,4 @@
+ include/marble/TileLevelRangeWidget.h
+-include/marble/TinyWebBrowser.h
++${PLIST.webengine}include/marble/TinyWebBrowser.h
++${PLIST.nullwebengine}include/marble/NullTinyWebBrowser.h
+ include/marble/TourControlEditWidget.h
+@@ -221,3 +223,3 @@
  lib/marble/plugins/OSRMPlugin.so
 -lib/marble/plugins/OpenDesktopPlugin.so
 +${PLIST.webengine}lib/marble/plugins/OpenDesktopPlugin.so
  lib/marble/plugins/OpenLocationCodeSearchPlugin.so
-@@ -226,3 +226,3 @@
+@@ -226,3 +228,3 @@
  lib/marble/plugins/OverviewMap.so
 -lib/marble/plugins/Photo.so
 +${PLIST.webengine}lib/marble/plugins/Photo.so
