@@ -53,3 +53,4 @@ SHA1 (patch-gr-zeromq_lib_CMakeLists.txt) = 18d85bd856e3809c563116f5ff378753943a
 SHA1 (patch-grc_CMakeLists.txt) = 525c167657fc8c54aa47b10644f18eaf0bc40ea2
 SHA1 (patch-gnuradio-runtime_lib_netbsd_rt.patch) = 9c8bd2b10e1d35ee0a33104049cd6eb35200afd2
 SHA1 (patch-cmake_Modules_FindGMP.cmake) = aa3adf963656a7fd82aa0565c8c14467d6d76d3d
+SHA1 (patch-zz-portable-build-metadata) = 61e3fd76d486433193007096d3e1fc8ea8fb3221

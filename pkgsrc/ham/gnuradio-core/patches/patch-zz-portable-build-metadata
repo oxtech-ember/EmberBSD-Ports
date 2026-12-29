@@ -1,0 +1,34 @@
+$NetBSD$
+
+Do not install producer paths as GNU Radio compiler metadata.
+Origin: EmberBSD (AI-assisted).
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -109,13 +109,11 @@
+     set(cmake_c_compiler_version ${MSVC_VERSION})
+     set(cmake_cxx_compiler_version ${MSVC_VERSION})
+ else()
+-    execute_process(COMMAND ${CMAKE_C_COMPILER} --version
+-                    OUTPUT_VARIABLE cmake_c_compiler_version)
+-    execute_process(COMMAND ${CMAKE_CXX_COMPILER} --version
+-                    OUTPUT_VARIABLE cmake_cxx_compiler_version)
++    set(cmake_c_compiler_version "${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
++    set(cmake_cxx_compiler_version "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
+ endif(MSVC)
+ set(COMPILER_INFO
+-    "${CMAKE_C_COMPILER}:::${CMAKE_C_FLAGS_${GRCBTU}} ${CMAKE_C_FLAGS}\n${CMAKE_CXX_COMPILER}:::${CMAKE_CXX_FLAGS_${GRCBTU}} ${CMAKE_CXX_FLAGS}\n"
++    "${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}:::${CMAKE_BUILD_TYPE}\n${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}:::${CMAKE_BUILD_TYPE}\n"
+ )
+ 
+ # Convert to a C string to compile and display properly
+--- cmake/Modules/GnuradioConfig.cmake.in.orig
++++ cmake/Modules/GnuradioConfig.cmake.in
+@@ -33,7 +33,6 @@
+     @ENABLE_PYTHON@
+     CACHE BOOL "Enable Python & pybind11 Bindings")
+ if(${ENABLE_PYTHON})
+-    set(PYTHON_EXECUTABLE @PYTHON_EXECUTABLE@)
+     include(GrPython)
+ endif()
+ 
