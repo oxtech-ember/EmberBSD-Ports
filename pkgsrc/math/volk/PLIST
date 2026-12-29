@@ -184,3 +184,4 @@ lib/libvolk.so
 lib/libvolk.so.${PKGVERSION}
 lib/libvolk.so.3.3
 lib/pkgconfig/volk.pc
+share/licenses/volk/COPYING

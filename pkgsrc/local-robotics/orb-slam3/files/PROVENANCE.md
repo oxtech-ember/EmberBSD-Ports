@@ -13,6 +13,9 @@ it has no version or build-prefix pin. The private shared libraries use
 The source is GPL-3.0. ORB-SLAM3's forked DBoW2 and g2o and bundled Sophus
 notices are installed separately with the source license. DBoW2 and DLib
 notices are fetched from pinned upstream revisions and checked by `distinfo`.
-The bundled forked DBoW2/g2o code is retained because it is the implementation
+The DBoW2/DLib license adds a requirement to notify the original author of
+redistribution; the full notices are installed verbatim and that obligation is
+not represented by the generic `modified-bsd` identifier alone. The bundled
+forked DBoW2/g2o code is retained because it is the implementation
 used by this ORB-SLAM3 release; OpenCV, Eigen, Boost and OpenSSL use the
 existing common Ports packages.

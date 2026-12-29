@@ -1,7 +1,7 @@
 # ORB-SLAM3 Ports overlay
 
-Package source: upstream `v1.0-release`; shared dependency baseline OpenCV
-5.1.0, Eigen 5.0.1, Boost and OpenSSL. The recipe extracts only
+Package source: upstream `v1.0-release`; OpenCV, Eigen, Boost and OpenSSL are
+resolved through the common Ports dependencies. The recipe extracts only
 source, public headers, the vocabulary and the RGB-D calibration example from
 the large release archive. It does not carry a copied source tree.
 
