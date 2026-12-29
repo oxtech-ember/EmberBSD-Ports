@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-mobile-${PLASMAVER}
-PKGREVISION=	3
+PKGREVISION=	4
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-mobile.org/
@@ -27,6 +27,8 @@ DEPENDS+=	kf6-kpackage>=6.31.0:../../devel/kf6-kpackage
 BUILDLINK_API_DEPENDS.plasma6-plasma-workspace+=	plasma6-plasma-workspace>=${PLASMAVER}nb1
 
 # QML imports loaded by the shell at runtime.
+# startplasmamobile sets QT_QUICK_CONTROLS_STYLE=org.kde.breeze.
+DEPENDS+=	plasma6-qqc2-breeze-style>=${PLASMAVER}:../../graphics/plasma6-qqc2-breeze-style
 DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano
 DEPENDS+=	plasma6-powerdevil>=${PLASMAVER}:../../sysutils/plasma6-powerdevil
 DEPENDS+=	plasma6-plasma-pa>=${PLASMAVER}:../../audio/plasma6-plasma-pa
