@@ -1,0 +1,36 @@
+Update JSON-GLib and use the target GI scanner wrapper for Json-1.0.
+Origin: EmberBSD (AI-assisted).
+
+--- a/textproc/json-glib/Makefile
++++ b/textproc/json-glib/Makefile
+@@ -2,4 +2,3 @@
+ 
+-DISTNAME=	json-glib-1.10.6
+-PKGREVISION=	3
++DISTNAME=	json-glib-1.10.8
+ CATEGORIES=	textproc gnome
+@@ -22,3 +21,4 @@
+ MESON_ARGS+=	-Dman=true
+-MESON_ARGS+=	-Dgtk_doc=disabled
++MESON_ARGS+=	-Ddocumentation=disabled
++MESON_ARGS+=	-Dtests=false -Dinstalled_tests=false -Dconformance=false
+ MESON_ARGS+=	-Dintrospection=enabled
+@@ -31,2 +31,8 @@
+ SUBST_SED.rst2man+=	-e "s,'rst2html5','rst2html5-${PYVERSSUFFIX}',g"
++
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++EMBERBSD_GI_MESON_OPTIONS=	no
++.include "../../devel/gobject-introspection/cross.mk"
++.endif
+ 
+--- a/textproc/json-glib/distinfo
++++ b/textproc/json-glib/distinfo
+@@ -2,4 +2,4 @@
+ 
+-BLAKE2s (json-glib-1.10.6.tar.xz) = bb322e55cc7132f67703511a3e5297342466fcc22e2e22c967f967323aba392b
+-SHA512 (json-glib-1.10.6.tar.xz) = e1c0e33b17333cf94beb381f505c1819090a11b616dcc23a883f231029dff277c2482823278cbf7b8a07e237d45cbfc7b05f132e1234beff609a739fd5704c6e
+-Size (json-glib-1.10.6.tar.xz) = 253324 bytes
++BLAKE2s (json-glib-1.10.8.tar.xz) = f8685fc31647d92a5082fe3f6d4b65ea0197975ce26920e5a0fb82895cb96473
++SHA512 (json-glib-1.10.8.tar.xz) = f4ba8660b586a4e738803e4dbfdfcd34fa7ceba9189e7bf3f2b50e21f4d4886f99535ceb3453c89b1d1ae8d96bf4168a135b73b7e1a2dbc46b19e9b710ad56a1
++Size (json-glib-1.10.8.tar.xz) = 1294096 bytes
