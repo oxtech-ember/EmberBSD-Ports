@@ -1,0 +1,41 @@
+--- a/cmake/modules/FindLibDvdRead.cmake
++++ b/cmake/modules/FindLibDvdRead.cmake
+@@ -7,6 +7,17 @@
+ #
+ #   LibDvdRead::LibDvdRead   - The LibDvdRead library
+ 
++# Use the shared pkgsrc library; Kodi builds have no network fallback for DVD libs.
++find_path(LIBDVDREAD_INCLUDE_DIR NAMES dvd_reader.h PATH_SUFFIXES dvdread)
++find_library(LIBDVDREAD_LIBRARY NAMES dvdread)
++if(NOT LIBDVDREAD_INCLUDE_DIR OR NOT LIBDVDREAD_LIBRARY)
++  message(FATAL_ERROR "The shared dvdread package is required")
++endif()
++add_library(LibDvdRead::LibDvdRead UNKNOWN IMPORTED)
++set_target_properties(LibDvdRead::LibDvdRead PROPERTIES
++                      IMPORTED_LOCATION "${LIBDVDREAD_LIBRARY}"
++                      INTERFACE_INCLUDE_DIRECTORIES "${LIBDVDREAD_INCLUDE_DIR}")
++
+ if(NOT TARGET LibDvdRead::LibDvdRead)
+ 
+   if(ENABLE_DVDCSS)
+--- a/cmake/modules/FindLibDvdNav.cmake
++++ b/cmake/modules/FindLibDvdNav.cmake
+@@ -7,6 +7,18 @@
+ #
+ #   LibDvdNav::LibDvdNav   - The LibDvdNav library
+ 
++# Use the shared pkgsrc library; Kodi builds have no network fallback for DVD libs.
++find_package(LibDvdRead MODULE REQUIRED)
++find_path(LIBDVDNAV_INCLUDE_DIR NAMES dvdnav.h PATH_SUFFIXES dvdnav)
++find_library(LIBDVDNAV_LIBRARY NAMES dvdnav)
++if(NOT LIBDVDNAV_INCLUDE_DIR OR NOT LIBDVDNAV_LIBRARY)
++  message(FATAL_ERROR "The shared dvdnav package is required")
++endif()
++add_library(LibDvdNav::LibDvdNav UNKNOWN IMPORTED)
++set_target_properties(LibDvdNav::LibDvdNav PROPERTIES
++                      IMPORTED_LOCATION "${LIBDVDNAV_LIBRARY}"
++                      INTERFACE_INCLUDE_DIRECTORIES "${LIBDVDNAV_INCLUDE_DIR}")
++
+ if(NOT TARGET LibDvdNav::LibDvdNav)
+ 
+   # Check for existing LibDvdRead.

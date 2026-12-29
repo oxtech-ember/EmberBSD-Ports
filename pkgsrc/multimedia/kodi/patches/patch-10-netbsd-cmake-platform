@@ -1,0 +1,103 @@
+$NetBSD$
+
+--- a/cmake/scripts/common/Platform.cmake
++++ b/cmake/scripts/common/Platform.cmake
+@@ -2,7 +2,7 @@
+   string(TOLOWER ${CMAKE_SYSTEM_NAME} CORE_SYSTEM_NAME)
+ endif()
+ 
+-if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd)
++if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL netbsd)
+   # Set default CORE_PLATFORM_NAME to X11 WAYLAND GBM
+   # This is overridden by user setting -DCORE_PLATFORM_NAME=<platform>
+   set(_DEFAULT_PLATFORM X11 WAYLAND GBM)
+@@ -35,7 +35,7 @@
+ string(REPLACE ";" " " CORE_PLATFORM_STRING "${CORE_PLATFORM_NAME_LC}")
+ list(APPEND final_message "Platforms: ${CORE_PLATFORM_STRING}")
+ 
+-if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd)
++if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL netbsd)
+   list(LENGTH CORE_PLATFORM_NAME_LC PLATFORM_COUNT)
+   if(PLATFORM_COUNT EQUAL 1)
+     option(ENABLE_APP_AUTONAME "Enable renaming the binary according to windowing?" ON)
+
+--- /dev/null
++++ b/cmake/platform/netbsd/x11.cmake
+@@ -0,0 +1,3 @@
++# NetBSD desktop GL/X11 capabilities use the shared BSD dependency set.
++list(APPEND PLATFORM_REQUIRED_DEPS OpenGl EGL X XRandR LibDRM)
++list(APPEND PLATFORM_OPTIONAL_DEPS VAAPI VDPAU GLX)
+
+--- /dev/null
++++ b/cmake/platform/netbsd/wayland.cmake
+@@ -0,0 +1,2 @@
++# Wayland protocol and EGL setup is shared with the BSD/Linux client code.
++include(cmake/platform/linux/wayland.cmake)
+
+--- /dev/null
++++ b/cmake/platform/netbsd/gbm.cmake
+@@ -0,0 +1,3 @@
++# GBM renderer; NetBSD uses the BSD epoll compatibility provider.
++include(cmake/platform/linux/gbm.cmake)
++list(APPEND PLATFORM_REQUIRED_DEPS EpollShim)
+
+--- /dev/null
++++ b/cmake/scripts/netbsd/ArchSetup.cmake
+@@ -0,0 +1,35 @@
++# Main program uses Kodi's POSIX entry point.
++set(CORE_MAIN_SOURCE ${CMAKE_SOURCE_DIR}/xbmc/platform/posix/main.cpp)
++list(APPEND ARCH_DEFINES -DTARGET_POSIX -DTARGET_NETBSD)
++set(SYSTEM_DEFINES -D__STDC_CONSTANT_MACROS -D_FILE_OFFSET_BITS=64)
++set(PLATFORM_DIR platform/linux)
++set(PLATFORMDEFS_DIR platform/posix)
++
++if(WITH_ARCH)
++  set(ARCH ${WITH_ARCH})
++elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
++  set(ARCH aarch64-netbsd)
++  set(NEON True)
++elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL x86_64 OR CMAKE_SYSTEM_PROCESSOR STREQUAL amd64)
++  set(ARCH x86_64-netbsd)
++  set(NEON False)
++elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^i.86$")
++  set(ARCH x86-netbsd)
++  set(NEON False)
++else()
++  message(FATAL_ERROR "Kodi NetBSD platform does not support processor ${CMAKE_SYSTEM_PROCESSOR}")
++endif()
++
++list(APPEND SYSTEM_DEFINES -DHAS_POSIX_NETWORK)
++list(APPEND PLATFORM_REQUIRED_DEPS Atomic)
++
++# Kodi has no NetBSD optical-media ioctl backend yet.
++set(ENABLE_OPTICAL OFF CACHE BOOL "NetBSD optical-media backend is not implemented" FORCE)
++
++if(NOT USE_INTERNAL_LIBS)
++  if(KODI_DEPENDSBUILD)
++    set(USE_INTERNAL_LIBS ON)
++  else()
++    set(USE_INTERNAL_LIBS OFF)
++  endif()
++endif()
+
+--- /dev/null
++++ b/cmake/scripts/netbsd/PathSetup.cmake
+@@ -0,0 +1 @@
++include(cmake/scripts/linux/PathSetup.cmake)
+
+--- /dev/null
++++ b/cmake/scripts/netbsd/Install.cmake
+@@ -0,0 +1 @@
++include(cmake/scripts/linux/Install.cmake)
+
+--- /dev/null
++++ b/cmake/scripts/netbsd/Macros.cmake
+@@ -0,0 +1,2 @@
++# Reuse Kodi's ELF module wrapper implementation from the BSD build rules.
++include(cmake/scripts/freebsd/Macros.cmake)
+
+--- /dev/null
++++ b/cmake/scripts/netbsd/ExtraTargets.cmake
+@@ -0,0 +1 @@
++include(cmake/scripts/linux/ExtraTargets.cmake)
+

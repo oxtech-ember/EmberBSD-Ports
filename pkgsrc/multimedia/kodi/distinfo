@@ -1,0 +1,17 @@
+$NetBSD$
+
+BLAKE2s (xbmc-21.3-Omega.tar.gz) = bc21687889e7d91515b4555b1b340c26e6efc1738803ba16f6b7a2d6057fab6e
+SHA512 (xbmc-21.3-Omega.tar.gz) = 4e344f7de95e7f47da413f7aeeef0656837befa89ef8924edf5409ac1c0c8c49e4023682ed236d19c3413e2ca5af8457899fdb13781f19a6208bfeddc69d7602
+Size (xbmc-21.3-Omega.tar.gz) = 41309420 bytes
+
+SHA1 (patch-01-pcre2-upstream) = 6c78105b44666e6d3eaf19cc5b19cc09a735247e
+SHA1 (patch-02-pcre2-match-lifetime) = b28510a2f1f979543260757eec4c49dae4e506ae
+SHA1 (patch-03-pcre2-named-captures) = 764ae234e45a712141f0b4177577da7c18c0085c
+SHA1 (patch-04-pcre2-owned-captures) = a126733099076a25b852b8b2c48622e1b5ac3123
+SHA1 (patch-05-pcre2-cmake-provider) = 013266dd2ac75e42dceb163a066422ad489b2b35
+SHA1 (patch-06-pcre2-allocation-failures) = bd18cca440055e68b0e4e3e2c8873dbc6b7e4e96
+SHA1 (patch-07-pcre2-named-failure-state) = 710a984b5206f532b6814cc17ada0bcdd1e854dd
+SHA1 (patch-08-pcre2-utf-error-offset) = 394e35ce92d596be62afb16acb8c8ae2ecb584ba
+SHA1 (patch-10-netbsd-cmake-platform) = 2e1c2f3b3fdfcc960e35eacd4619928220c4538d
+SHA1 (patch-11-netbsd-posix-platform) = 2c8b75174f55c407f69029f883a0e27a57819401
+SHA1 (patch-12-external-dvd-libs) = 7d1d707732c8994d30ea48ccc37928cd95959872

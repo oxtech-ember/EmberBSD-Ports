@@ -1,0 +1,418 @@
+$NetBSD$
+
+--- a/cmake/scripts/common/Platform.cmake
++++ b/cmake/scripts/common/Platform.cmake
+@@ -2,7 +2,7 @@
+   string(TOLOWER ${CMAKE_SYSTEM_NAME} CORE_SYSTEM_NAME)
+ endif()
+ 
+-if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd)
++if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL netbsd)
+   # Set default CORE_PLATFORM_NAME to X11 WAYLAND GBM
+   # This is overridden by user setting -DCORE_PLATFORM_NAME=<platform>
+   set(_DEFAULT_PLATFORM X11 WAYLAND GBM)
+@@ -35,7 +35,7 @@
+ string(REPLACE ";" " " CORE_PLATFORM_STRING "${CORE_PLATFORM_NAME_LC}")
+ list(APPEND final_message "Platforms: ${CORE_PLATFORM_STRING}")
+ 
+-if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd)
++if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd OR CORE_SYSTEM_NAME STREQUAL netbsd)
+   list(LENGTH CORE_PLATFORM_NAME_LC PLATFORM_COUNT)
+   if(PLATFORM_COUNT EQUAL 1)
+     option(ENABLE_APP_AUTONAME "Enable renaming the binary according to windowing?" ON)
+
+--- a/xbmc/platform/posix/PlatformDefs.h
++++ b/xbmc/platform/posix/PlatformDefs.h
+@@ -29,6 +29,10 @@
+ 
+ #elif defined(TARGET_FREEBSD)
+ #include <stdio.h>
++#include <sys/sysctl.h>
++#elif defined(TARGET_NETBSD)
++#include <stdio.h>
++#include <sys/param.h>
+ #include <sys/sysctl.h>
+ #else
+ #include <sys/sysinfo.h>
+@@ -105,12 +109,12 @@
+ #define _O_RDONLY O_RDONLY
+ #define _O_WRONLY O_WRONLY
+ 
+-#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
++#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+   #define stat64 stat
+   #define __stat64 stat
+   #define fstat64 fstat
+   typedef int64_t off64_t;
+-  #if defined(TARGET_FREEBSD)
++  #if defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+     #define statfs64 statfs
+   #endif
+ #else
+
+--- a/xbmc/platform/posix/Filesystem.cpp
++++ b/xbmc/platform/posix/Filesystem.cpp
+@@ -12,7 +12,7 @@
+ 
+ #if defined(TARGET_LINUX)
+ #include <sys/statvfs.h>
+-#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
++#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ #include <sys/param.h>
+ #include <sys/mount.h>
+ #elif defined(TARGET_ANDROID)
+
+--- a/xbmc/Util.cpp
++++ b/xbmc/Util.cpp
+@@ -12,7 +12,7 @@
+ #include <mach-o/dyld.h>
+ #endif
+ 
+-#if defined(TARGET_FREEBSD)
++#if defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ #include <sys/param.h>
+ #include <sys/sysctl.h>
+ #endif
+@@ -1849,15 +1849,19 @@
+ #elif defined(TARGET_FREEBSD)
+   char buf[PATH_MAX];
+   size_t buflen;
+-  int mib[4];
+-
+-  mib[0] = CTL_KERN;
+-  mib[1] = KERN_PROC;
+-  mib[2] = KERN_PROC_PATHNAME;
+-  mib[3] = getpid();
++  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, getpid()};
+ 
+   buflen = sizeof(buf) - 1;
+   if(sysctl(mib, 4, buf, &buflen, NULL, 0) < 0)
++    strExecutablePath = "";
++  else
++    strExecutablePath = buf;
++#elif defined(TARGET_NETBSD)
++  char buf[PATH_MAX];
++  size_t buflen = sizeof(buf);
++  int mib[4] = {CTL_KERN, KERN_PROC_ARGS, -1, KERN_PROC_PATHNAME};
++
++  if (sysctl(mib, 4, buf, &buflen, NULL, 0) < 0)
+     strExecutablePath = "";
+   else
+     strExecutablePath = buf;
+
+--- a/xbmc/addons/addoninfo/AddonInfoBuilder.cpp
++++ b/xbmc/addons/addoninfo/AddonInfoBuilder.cpp
+@@ -780,6 +780,8 @@
+   if (libraryName == nullptr)
+ #endif
+   libraryName = element->Attribute("library_linux");
++#elif defined(TARGET_NETBSD)
++  libraryName = element->Attribute("library_netbsd");
+ #elif defined(TARGET_WINDOWS_DESKTOP)
+   libraryName = element->Attribute("library_windx");
+   if (libraryName == nullptr)
+@@ -819,6 +821,13 @@
+ #endif
+ #elif defined(TARGET_FREEBSD)
+     "freebsd",
++#elif defined(TARGET_NETBSD)
++    "netbsd",
++#if defined(__aarch64__)
++    "netbsd-aarch64",
++#elif defined(__x86_64__)
++    "netbsd-x86_64",
++#endif
+ #elif defined(TARGET_LINUX)
+     "linux",
+ #if defined(__ARM_ARCH_7A__)
+
+--- a/xbmc/utils/SystemInfo.cpp
++++ b/xbmc/utils/SystemInfo.cpp
+@@ -66,6 +66,8 @@
+ #include <android/api-level.h>
+ #include <sys/system_properties.h>
+ #elif defined(TARGET_FREEBSD)
++#include <sys/param.h>
++#elif defined(TARGET_NETBSD)
+ #include <sys/param.h>
+ #elif defined(TARGET_LINUX)
+ #include "platform/linux/SysfsPath.h"
+@@ -669,6 +671,8 @@
+     osName = GetKernelName() + "-based OS";
+ #elif defined(TARGET_FREEBSD)
+     osName = GetKernelName(true); // FIXME: for FreeBSD OS name is a kernel name
++#elif defined(TARGET_NETBSD)
++    osName = "NetBSD";
+ #elif defined(TARGET_DARWIN_IOS)
+     osName = "iOS";
+ #elif defined(TARGET_DARWIN_TVOS)
+@@ -706,8 +710,8 @@
+   if (!osVersion.empty())
+     return osVersion;
+ 
+-#if defined(TARGET_WINDOWS) || defined(TARGET_FREEBSD)
+-  osVersion = GetKernelVersion(); // FIXME: for Win32 and FreeBSD OS version is a kernel version
++#if defined(TARGET_WINDOWS) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
++  osVersion = GetKernelVersion(); // Kernel release is the portable BSD version source
+ #elif defined(TARGET_DARWIN)
+   osVersion = CDarwinUtils::GetVersionString();
+ #elif defined(TARGET_ANDROID)
+@@ -804,7 +808,7 @@
+     osNameVer.append(" unknown");
+ #elif defined(TARGET_WINDOWS_STORE)
+   osNameVer = GetKernelName() + " " + GetOsVersion();
+-#elif defined(TARGET_FREEBSD)
++#elif defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+   osNameVer = GetOsName() + " " + GetOsVersion();
+ #elif defined(TARGET_DARWIN)
+   osNameVer = StringUtils::Format("{} {} ({})", GetOsName(), GetOsVersion(),
+@@ -1379,6 +1383,8 @@
+   return "tvOS";
+ #elif defined(TARGET_FREEBSD)
+   return "FreeBSD";
++#elif defined(TARGET_NETBSD)
++  return "NetBSD";
+ #elif defined(TARGET_ANDROID)
+   return "Android";
+ #elif defined(TARGET_WEBOS)
+@@ -1406,6 +1412,8 @@
+   return XSTR_MACRO(__TV_OS_VERSION_MIN_REQUIRED);
+ #elif defined(TARGET_FREEBSD)
+   return XSTR_MACRO(__FreeBSD_version);
++#elif defined(TARGET_NETBSD)
++  return XSTR_MACRO(__NetBSD_Version__);
+ #elif defined(TARGET_ANDROID)
+   return "API level " XSTR_MACRO(__ANDROID_API__);
+ #elif defined(TARGET_LINUX)
+
+--- a/xbmc/platform/posix/main.cpp
++++ b/xbmc/platform/posix/main.cpp
+@@ -11,7 +11,7 @@
+ #include "application/AppParamParser.h"
+ #include "platform/xbmc.h"
+ 
+-#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD)
++#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ #include "platform/linux/AppParamParserLinux.h"
+ #endif
+ 
+@@ -59,7 +59,7 @@
+ 
+ #ifdef TARGET_WEBOS
+   CAppParamParserWebOS appParamParser;
+-#elif defined(TARGET_LINUX) || defined(TARGET_FREEBSD)
++#elif defined(TARGET_LINUX) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+   CAppParamParserLinux appParamParser;
+ #else
+   CAppParamParser appParamParser;
+
+--- a/xbmc/system_egl.h
++++ b/xbmc/system_egl.h
+@@ -8,7 +8,7 @@
+ 
+ #pragma once
+ 
+-#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD)
++#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ 
+ #if defined(WL_EGL_PLATFORM)
+ #undef WL_EGL_PLATFORM
+@@ -31,7 +31,7 @@
+ 
+ #include <EGL/egl.h>
+ 
+-#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD)
++#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ 
+ #if defined(KODI_WL_EGL_PLATFORM)
+ #undef KODI_WL_EGL_PLATFORM
+
+--- a/xbmc/system_gl.h
++++ b/xbmc/system_gl.h
+@@ -16,7 +16,7 @@
+ #if defined(TARGET_LINUX)
+ #include <GL/gl.h>
+ #include <GL/glext.h>
+-#elif defined(TARGET_FREEBSD)
++#elif defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ #include <GL/gl.h>
+ #elif defined(TARGET_DARWIN)
+ #include <OpenGL/gl.h>
+
+--- a/xbmc/addons/kodi-dev-kit/include/kodi/gui/gl/GL.h
++++ b/xbmc/addons/kodi-dev-kit/include/kodi/gui/gl/GL.h
+@@ -68,7 +68,7 @@
+ #if defined(TARGET_LINUX)
+ #include <GL/gl.h>
+ #include <GL/glext.h>
+-#elif defined(TARGET_FREEBSD)
++#elif defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+ #include <GL/gl.h>
+ #elif defined(TARGET_DARWIN)
+ #include <OpenGL/gl3.h>
+
+--- a/xbmc/peripherals/bus/PeripheralBusUSB.h
++++ b/xbmc/peripherals/bus/PeripheralBusUSB.h
+@@ -20,7 +20,7 @@
+ #elif defined(TARGET_LINUX) && defined(HAVE_LIBUSB)
+ #define HAVE_PERIPHERAL_BUS_USB 1
+ #include "platform/linux/peripherals/PeripheralBusUSBLibUSB.h"
+-#elif defined(TARGET_FREEBSD) && defined(HAVE_LIBUSB)
++#elif (defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)) && defined(HAVE_LIBUSB)
+ #define HAVE_PERIPHERAL_BUS_USB 1
+ #include "platform/linux/peripherals/PeripheralBusUSBLibUSB.h"
+ #elif defined(TARGET_DARWIN_OSX)
+
+--- a/xbmc/cores/DllLoader/exports/emu_msvcrt.h
++++ b/xbmc/cores/DllLoader/exports/emu_msvcrt.h
+@@ -17,7 +17,7 @@
+ #define _onexit_t void*
+ #endif
+ 
+-#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+ typedef off_t __off_t;
+ typedef int64_t off64_t;
+ typedef off64_t __off64_t;
+
+--- a/xbmc/cores/DllLoader/exports/wrapper.c
++++ b/xbmc/cores/DllLoader/exports/wrapper.c
+@@ -23,7 +23,7 @@
+ #include <dirent.h>
+ #include <dlfcn.h>
+ 
+-#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+ typedef off_t     __off_t;
+ typedef int64_t   off64_t;
+ typedef off64_t   __off64_t;
+
+--- a/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
++++ b/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
+@@ -17,13 +17,13 @@
+ #include <process.h>
+ #include <errno.h>
+ #else
+-#if !defined(TARGET_DARWIN) && !defined(TARGET_FREEBSD)
++#if !defined(TARGET_DARWIN) && !defined(TARGET_FREEBSD) && !defined(TARGET_NETBSD)
+ #include <mntent.h>
+ #endif
+ #endif
+ #include <sys/stat.h>
+ #include <sys/types.h>
+-#if !defined(TARGET_FREEBSD) && (!defined(TARGET_ANDROID) && defined(__LP64__))
++#if !defined(TARGET_FREEBSD) && !defined(TARGET_NETBSD) && (!defined(TARGET_ANDROID) && defined(__LP64__))
+ #include <sys/timeb.h>
+ #endif
+ #ifdef HAS_OPTICAL_DRIVE
+@@ -31,7 +31,7 @@
+ #include <sys/ioctl.h>
+ #if defined(TARGET_DARWIN)
+ #include <IOKit/storage/IODVDMediaBSDClient.h>
+-#elif !defined(TARGET_FREEBSD)
++#elif !defined(TARGET_FREEBSD) && !defined(TARGET_NETBSD)
+ #include <linux/cdrom.h>
+ #endif
+ #endif
+@@ -1324,7 +1324,7 @@
+       CLog::Log(LOGWARNING, "msvcrt.dll: dll_telli64 called, TODO: add 'int64 -> long' type checking");      //warning
+ #ifndef TARGET_POSIX
+       return static_cast<long long>(tell(fd));
+-#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+       return lseek(fd, 0, SEEK_CUR);
+ #else
+       return lseek64(fd, 0, SEEK_CUR);
+@@ -1484,7 +1484,7 @@
+     int ret;
+ 
+     ret = dll_fgetpos64(stream, &tmpPos);
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+     *pos = (fpos_t)tmpPos;
+ #else
+     pos->__pos = (off_t)tmpPos.__pos;
+@@ -1497,7 +1497,7 @@
+     CFile* pFile = g_emuFileWrapper.GetFileXbmcByStream(stream);
+     if (pFile != NULL)
+     {
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+       *pos = pFile->GetPosition();
+ #else
+       pos->__pos = pFile->GetPosition();
+@@ -1513,7 +1513,7 @@
+     int fd = g_emuFileWrapper.GetDescriptorByStream(stream);
+     if (fd >= 0)
+     {
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+       if (dll_lseeki64(fd, *pos, SEEK_SET) >= 0)
+ #else
+       if (dll_lseeki64(fd, (__off64_t)pos->__pos, SEEK_SET) >= 0)
+@@ -1536,7 +1536,7 @@
+     if (fd >= 0)
+     {
+       fpos64_t tmpPos;
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
++#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
+       tmpPos= *pos;
+ #else
+       tmpPos.__pos = (off64_t)(pos->__pos);
+
+--- a/xbmc/guilib/XBTFReader.cpp
++++ b/xbmc/guilib/XBTFReader.cpp
+@@ -200,7 +200,7 @@
+   if (m_file == nullptr)
+     return false;
+ 
+-#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
++#if defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+   if (fseeko(m_file, static_cast<off_t>(frame.GetOffset()), SEEK_SET) == -1)
+ #elif defined(TARGET_ANDROID)
+   if (fseek(m_file, static_cast<long>(frame.GetOffset()), SEEK_SET) == -1)  // No fseeko64 before N
+
+--- a/xbmc/guilib/guiinfo/SystemGUIInfo.cpp
++++ b/xbmc/guilib/guiinfo/SystemGUIInfo.cpp
+@@ -411,7 +411,7 @@
+       value = true;
+       return true;
+     case SYSTEM_PLATFORM_LINUX:
+-#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD)
++#if defined(TARGET_LINUX) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+       value = true;
+ #else
+       value = false;
+
+--- a/xbmc/utils/test/TestSystemInfo.cpp
++++ b/xbmc/utils/test/TestSystemInfo.cpp
+@@ -63,6 +63,9 @@
+ #elif defined(TARGET_FREEBSD)
+   EXPECT_STREQ("FreeBSD", g_sysinfo.GetKernelName(true).c_str()) << "'GetKernelName(true)' must return 'FreeBSD'";
+   EXPECT_STREQ("FreeBSD", g_sysinfo.GetKernelName(false).c_str()) << "'GetKernelName(false)' must return 'FreeBSD'";
++#elif defined(TARGET_NETBSD)
++  EXPECT_STREQ("NetBSD", g_sysinfo.GetKernelName(true).c_str());
++  EXPECT_STREQ("NetBSD", g_sysinfo.GetKernelName(false).c_str());
+ #elif defined(TARGET_DARWIN)
+   EXPECT_STREQ("Darwin", g_sysinfo.GetKernelName(true).c_str()) << "'GetKernelName(true)' must return 'Darwin'";
+   EXPECT_STREQ("Darwin", g_sysinfo.GetKernelName(false).c_str()) << "'GetKernelName(false)' must return 'Darwin'";
+@@ -101,6 +104,9 @@
+ #elif defined(TARGET_FREEBSD)
+   EXPECT_STREQ("FreeBSD", g_sysinfo.GetOsName(true).c_str()) << "'GetOsName(true)' must return 'FreeBSD'";
+   EXPECT_STREQ("FreeBSD", g_sysinfo.GetOsName(false).c_str()) << "'GetOsName(false)' must return 'FreeBSD'";
++#elif defined(TARGET_NETBSD)
++  EXPECT_STREQ("NetBSD", g_sysinfo.GetOsName(true).c_str());
++  EXPECT_STREQ("NetBSD", g_sysinfo.GetOsName(false).c_str());
+ #elif defined(TARGET_DARWIN_IOS)
+   EXPECT_STREQ("iOS", g_sysinfo.GetOsName(true).c_str()) << "'GetOsName(true)' must return 'iOS'";
+   EXPECT_STREQ("iOS", g_sysinfo.GetOsName(false).c_str()) << "'GetOsName(false)' must return 'iOS'";
+@@ -240,6 +246,8 @@
+   EXPECT_EQ(g_sysinfo.GetUserAgent().find('('), g_sysinfo.GetUserAgent().find("(X11; ")) << "Second parameter in 'GetUserAgent()' string must start from 'X11; '";
+ #if defined(TARGET_FREEBSD)
+   EXPECT_EQ(g_sysinfo.GetUserAgent().find('('), g_sysinfo.GetUserAgent().find("(X11; FreeBSD ")) << "Second parameter in 'GetUserAgent()' string must start from 'X11; FreeBSD '";
++#elif defined(TARGET_NETBSD)
++  EXPECT_EQ(g_sysinfo.GetUserAgent().find('('), g_sysinfo.GetUserAgent().find("(X11; NetBSD "));
+ #elif defined(TARGET_LINUX)
+   EXPECT_EQ(g_sysinfo.GetUserAgent().find('('), g_sysinfo.GetUserAgent().find("(X11; Linux ")) << "Second parameter in 'GetUserAgent()' string must start from 'X11; Linux '";
+ #endif // defined(TARGET_LINUX)
+
