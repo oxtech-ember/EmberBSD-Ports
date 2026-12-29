@@ -5,4 +5,4 @@ SHA512 (lxqt-wayland-session-0.5.0.tar.xz) = 5f6ce2205989a344b20b0030e68bf750150
 Size (lxqt-wayland-session-0.5.0.tar.xz) = 366072 bytes
 SHA1 (patch-CMakeLists.txt) = d40e6dc1178e85ce543658d9e200acaca9624de9
 SHA1 (patch-lxqt-qdbus.in) = 5acf0fda51b4bfba1f37f695fbd4bc0f8b3d0769
-SHA1 (patch-startlxqtwayland.in) = e4a4ea816bea60fb140ac4566bf0da725cdfc62c
+SHA1 (patch-startlxqtwayland.in) = c6f7e0ae671be7554005dfa7928b77c093b7fb76

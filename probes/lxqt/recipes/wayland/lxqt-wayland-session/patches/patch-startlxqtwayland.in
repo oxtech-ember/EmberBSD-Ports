@@ -2,6 +2,7 @@ $NetBSD: patch-startlxqtwayland.in,v 1.3 2026/11/15 02:23:25 gutteridge Exp $
 
 * Set fallback XDG_RUNTIME_DIR and create if it doesn't exist
 * Launch compositors with seatd-launch
+* Read keyboard layouts from the configured XKB data directory
 
 --- startlxqtwayland.in.orig	2026-11-04 13:14:02.000000000 +0000
 +++ startlxqtwayland.in
@@ -20,6 +21,13 @@ $NetBSD: patch-startlxqtwayland.in,v 1.3 2026/11/15 02:23:25 gutteridge Exp $
  if [ -z "$XDG_CONFIG_HOME" ]; then
      export XDG_CONFIG_HOME="$HOME/.config"
  fi
+@@ -84,5 +92,5 @@
+ export XDG_CURRENT_DESKTOP="LXQt:$COMPOSITOR:wlroots"
+ 
+-valid_layouts=$(grep -A98 '! layout' /usr/share/X11/xkb/rules/base.lst | awk '{print $1}' | grep -v '!')
++valid_layouts=$(grep -A98 '! layout' "${XKB_CONFIG_ROOT:-$share_dir/X11/xkb}/rules/base.lst" | awk '{print $1}' | grep -v '!')
+ trylayout=$(echo $LANG | cut -c 1,2)
+ 
 @@ -98,7 +106,7 @@ if  [ -z "$COMPOSITOR" ]; then
      export XDG_CURRENT_DESKTOP="LXQt:$COMPOSITOR:wlroots"
  
