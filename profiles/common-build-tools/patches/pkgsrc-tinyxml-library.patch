@@ -1,0 +1,18 @@
+Build the TinyXML library without linking the upstream test executable and its main().
+Origin: EmberBSD (AI-assisted).
+
+--- a/textproc/tinyxml/Makefile
++++ b/textproc/tinyxml/Makefile
+@@ -4,3 +4,3 @@
+ PKGNAME=		tinyxml-2.6.2
+-PKGREVISION=		2
++PKGREVISION=		3
+ CATEGORIES=		textproc devel lang
+@@ -28,5 +28,5 @@
+ 	cd ${WRKSRC} && ${LIBTOOL} --mode=compile ${COMPILE.cc} tinyxmlparser.cpp
+-	cd ${WRKSRC} && ${LIBTOOL} --mode=compile ${COMPILE.cc} xmltest.cpp
+ 	cd ${WRKSRC} && ${LIBTOOL} --mode=link ${LINK.cc} \
+-		-o libtinyxml.la *.lo -version-info 2:6:2 -rpath ${PREFIX}/lib
++		-o libtinyxml.la tinystr.lo tinyxml.lo tinyxmlerror.lo tinyxmlparser.lo \
++		-version-info 2:6:2 -rpath ${PREFIX}/lib
+ 

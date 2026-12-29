@@ -58,7 +58,7 @@ CMAKE_CONFIGURE_ARGS+=	-DGIT_VERSION=${GITHUB_TAG}
 .include "../../audio/taglib/buildlink3.mk"
 .include "../../converters/fribidi/buildlink3.mk"
 .include "../../converters/libiconv/buildlink3.mk"
-.include "../../databases/sqlite/buildlink3.mk"
+.include "../../databases/sqlite3/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../devel/fstrcmp/buildlink3.mk"
 .include "../../devel/flatbuffers/buildlink3.mk"
