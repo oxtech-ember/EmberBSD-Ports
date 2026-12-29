@@ -25,6 +25,7 @@ include/mutter-18/clutter/clutter/clutter-colorize-effect.h
 include/mutter-18/clutter/clutter/clutter-constraint.h
 include/mutter-18/clutter/clutter/clutter-content.h
 include/mutter-18/clutter/clutter/clutter-context.h
+include/mutter-18/clutter/clutter/clutter-cursor.h
 include/mutter-18/clutter/clutter/clutter-deform-effect.h
 include/mutter-18/clutter/clutter/clutter-desaturate-effect.h
 include/mutter-18/clutter/clutter/clutter-effect.h
@@ -44,6 +45,7 @@ include/mutter-18/clutter/clutter/clutter-input-device.h
 include/mutter-18/clutter/clutter/clutter-input-focus.h
 include/mutter-18/clutter/clutter/clutter-input-method.h
 include/mutter-18/clutter/clutter/clutter-interval.h
+include/mutter-18/clutter/clutter/clutter-key-controller.h
 include/mutter-18/clutter/clutter/clutter-key-focus.h
 include/mutter-18/clutter/clutter/clutter-keyframe-transition.h
 include/mutter-18/clutter/clutter/clutter-keymap.h
@@ -55,6 +57,7 @@ include/mutter-18/clutter/clutter/clutter-long-press-gesture.h
 include/mutter-18/clutter/clutter/clutter-macros.h
 include/mutter-18/clutter/clutter/clutter-main.h
 include/mutter-18/clutter/clutter/clutter-marshal.h
+include/mutter-18/clutter/clutter/clutter-motion-controller.h
 include/mutter-18/clutter/clutter/clutter-offscreen-effect.h
 include/mutter-18/clutter/clutter/clutter-page-turn-effect.h
 include/mutter-18/clutter/clutter/clutter-paint-context.h
@@ -66,6 +69,7 @@ include/mutter-18/clutter/clutter/clutter-pick-context.h
 include/mutter-18/clutter/clutter/clutter-pipeline-cache.h
 include/mutter-18/clutter/clutter/clutter-press-gesture.h
 include/mutter-18/clutter/clutter/clutter-property-transition.h
+include/mutter-18/clutter/clutter/clutter-scroll-controller.h
 include/mutter-18/clutter/clutter/clutter-seat.h
 include/mutter-18/clutter/clutter/clutter-settings.h
 include/mutter-18/clutter/clutter/clutter-shader-effect.h
@@ -96,6 +100,7 @@ include/mutter-18/cogl/cogl/cogl-context.h
 include/mutter-18/cogl/cogl/cogl-depth-state.h
 include/mutter-18/cogl/cogl/cogl-display.h
 include/mutter-18/cogl/cogl/cogl-dma-buf-handle.h
+include/mutter-18/cogl/cogl/cogl-driver.h
 include/mutter-18/cogl/cogl/cogl-enum-types.h
 include/mutter-18/cogl/cogl/cogl-frame-info.h
 include/mutter-18/cogl/cogl/cogl-framebuffer.h
@@ -131,6 +136,10 @@ include/mutter-18/cogl/cogl/gl-prototypes/cogl-gles2-functions.h
 include/mutter-18/cogl/cogl/gl-prototypes/cogl-glsl-functions.h
 include/mutter-18/cogl/cogl/gl-prototypes/cogl-in-gles-core-functions.h
 include/mutter-18/cogl/cogl/gl-prototypes/cogl-in-gles2-core-functions.h
+include/mutter-18/cogl/cogl/winsys/cogl-onscreen-egl.h
+include/mutter-18/cogl/cogl/winsys/cogl-winsys-egl-feature-functions.h
+include/mutter-18/cogl/cogl/winsys/cogl-winsys-egl.h
+include/mutter-18/cogl/cogl/winsys/cogl-winsys.h
 include/mutter-18/meta/barrier.h
 include/mutter-18/meta/boxes.h
 include/mutter-18/meta/common.h
@@ -154,8 +163,10 @@ include/mutter-18/meta/meta-debug.h
 include/mutter-18/meta/meta-dnd.h
 include/mutter-18/meta/meta-enum-types.h
 include/mutter-18/meta/meta-enums.h
+include/mutter-18/meta/meta-external-constraint.h
 include/mutter-18/meta/meta-idle-monitor.h
 include/mutter-18/meta/meta-inhibit-shortcuts-dialog.h
+include/mutter-18/meta/meta-keymap-description.h
 include/mutter-18/meta/meta-later.h
 include/mutter-18/meta/meta-launch-context.h
 include/mutter-18/meta/meta-logical-monitor.h
@@ -181,9 +192,6 @@ include/mutter-18/meta/meta-window-actor.h
 include/mutter-18/meta/meta-window-config.h
 include/mutter-18/meta/meta-window-group.h
 include/mutter-18/meta/meta-workspace-manager.h
-include/mutter-18/meta/meta-x11-display.h
-include/mutter-18/meta/meta-x11-group.h
-include/mutter-18/meta/meta-x11-types.h
 include/mutter-18/meta/prefs.h
 include/mutter-18/meta/types.h
 include/mutter-18/meta/util.h
@@ -198,8 +206,6 @@ include/mutter-18/mtk/mtk/mtk-rectangle.h
 include/mutter-18/mtk/mtk/mtk-region.h
 include/mutter-18/mtk/mtk/mtk-time-utils.h
 include/mutter-18/mtk/mtk/mtk-utils.h
-include/mutter-18/mtk/mtk/mtk-x11-errors.h
-include/mutter-18/mtk/mtk/mtk-x11.h
 include/mutter-18/mtk/mtk/mtk.h
 lib/libmutter-18.so
 lib/libmutter-18.so.0
@@ -218,7 +224,6 @@ lib/pkgconfig/libmutter-18.pc
 lib/pkgconfig/mutter-clutter-18.pc
 lib/pkgconfig/mutter-cogl-18.pc
 lib/pkgconfig/mutter-mtk-18.pc
-libexec/mutter-x11-frames
 man/man1/gdctl.1
 man/man1/gnome-service-client.1
 man/man1/mutter.1
@@ -283,6 +288,7 @@ share/locale/kn/LC_MESSAGES/mutter.mo
 share/locale/ko/LC_MESSAGES/mutter.mo
 share/locale/ku/LC_MESSAGES/mutter.mo
 share/locale/la/LC_MESSAGES/mutter.mo
+share/locale/lo/LC_MESSAGES/mutter.mo
 share/locale/lt/LC_MESSAGES/mutter.mo
 share/locale/lv/LC_MESSAGES/mutter.mo
 share/locale/mai/LC_MESSAGES/mutter.mo

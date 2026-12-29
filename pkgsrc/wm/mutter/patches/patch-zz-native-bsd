@@ -1,0 +1,142 @@
+$NetBSD$
+
+Use NetBSD thread IDs and the implicit DMA buffer poll path.
+Only expose Linux synchronization protocols and sysfs helpers on Linux.
+
+--- src/meson.build.orig
++++ src/meson.build
+@@ -581,8 +581,6 @@
+   'wayland/meta-wayland-keyboard.h',
+   'wayland/meta-wayland-legacy-xdg-foreign.c',
+   'wayland/meta-wayland-legacy-xdg-foreign.h',
+-  'wayland/meta-wayland-linux-drm-syncobj.c',
+-  'wayland/meta-wayland-linux-drm-syncobj.h',
+   'wayland/meta-wayland-outputs.c',
+   'wayland/meta-wayland-outputs.h',
+   'wayland/meta-wayland-pointer.c',
+@@ -1155,7 +1153,10 @@
+   endif
+ endforeach
+ 
+-subdir('helpers')
++if host_machine.system() == 'linux'
++  mutter_sources += files('wayland/meta-wayland-linux-drm-syncobj.c')
++  subdir('helpers')
++endif
+ 
+ subdir('third_party')
+ 
+--- src/wayland/meta-wayland-dma-buf.c.orig
++++ src/wayland/meta-wayland-dma-buf.c
+@@ -39,7 +39,9 @@
+ 
+ #include <drm_fourcc.h>
+ #include <glib/gstdio.h>
++#ifdef __linux__
+ #include <linux/dma-buf.h>
++#endif
+ #include <sys/ioctl.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
+@@ -1070,6 +1072,7 @@
+ static int
+ get_sync_file (int dma_buf_fd)
+ {
++#ifdef __linux__
+   struct dma_buf_export_sync_file dbesf = { .flags = DMA_BUF_SYNC_READ };
+   int ret;
+ 
+@@ -1081,6 +1084,7 @@
+ 
+   if (ret == 0)
+     return dbesf.fd;
++#endif
+ 
+   return -1;
+ }
+--- src/wayland/meta-wayland-surface.c.orig
++++ src/wayland/meta-wayland-surface.c
+@@ -58,16 +58,6 @@
+ #include "wayland/meta-window-xwayland.h"
+ #include "wayland/meta-xwayland-private.h"
+ 
+-#ifndef __linux__
+-static gboolean
+-meta_wayland_surface_explicit_sync_validate (MetaWaylandSurface      *surface,
+-                                             MetaWaylandSurfaceState *state)
+-{
+-  /* Explicit synchronization needs the linux-drm-syncobj protocol,
+-   * which is Linux-only; nothing to validate without it. */
+-  return TRUE;
+-}
+-#endif
+ #endif
+ 
+ enum
+@@ -1150,8 +1140,10 @@
+   if (pending->scale > 0)
+     surface->committed_state.scale = pending->scale;
+ 
++#ifdef __linux__
+   if (!meta_wayland_surface_explicit_sync_validate (surface, pending))
+     return;
++#endif
+ 
+   if (buffer)
+     {
+--- src/backends/native/meta-device-pool.c.orig
++++ src/backends/native/meta-device-pool.c
+@@ -22,7 +22,9 @@
+ #include <fcntl.h>
+ #include <gio/gunixfdlist.h>
+ #include <sys/stat.h>
++#ifdef __linux__
+ #include <sys/sysmacros.h>
++#endif
+ #include <sys/types.h>
+ 
+ #include "backends/meta-launcher.h"
+--- src/backends/native/meta-thread.c.orig
++++ src/backends/native/meta-thread.c
+@@ -21,6 +21,9 @@
+ 
+ #include <glib.h>
+ #include <sys/resource.h>
++#ifdef __NetBSD__
++#include <lwp.h>
++#endif
+ 
+ #include "backends/meta-backend-private.h"
+ #include "backends/meta-backend-types.h"
+@@ -303,6 +306,11 @@
+ request_realtime_scheduling (MetaThread  *thread,
+                              GError     **error)
+ {
++#ifndef RLIMIT_RTTIME
++  g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
++                       "RTKit needs a real-time CPU limit");
++  return FALSE;
++#else
+   MetaThreadPrivate *priv = meta_thread_get_instance_private (thread);
+   g_autoptr (GError) local_error = NULL;
+   int64_t rttime;
+@@ -369,6 +377,7 @@
+     }
+ 
+   return TRUE;
++#endif
+ }
+ 
+ static gboolean
+@@ -536,7 +545,11 @@
+   meta_profiler_register_thread (profiler, thread_context, priv->name);
+ #endif
+ 
++#ifdef __NetBSD__
++  priv->kernel.thread_id = _lwp_self ();
++#else
+   priv->kernel.thread_id = gettid ();
++#endif
+   priv->kernel.realtime_inhibit_count = 0;
+ 
+   meta_thread_impl_setup (impl);

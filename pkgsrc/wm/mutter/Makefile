@@ -36,6 +36,7 @@ PKG_FAIL_REASON+= "Cross mutter requires the validated native Wayland scanner"
 .endif
 
 .include "../../devel/glib2/buildlink3.mk"
+.include "../../devel/glib2/schemas.mk"
 .include "../../devel/gobject-introspection/buildlink3.mk"
 .include "../../devel/libgudev/buildlink3.mk"
 .include "../../devel/libopeninput/buildlink3.mk"

@@ -14,3 +14,4 @@ SHA1 (patch-src_wayland_meta-wayland-dma-buf.c) = 0bca4cc484b2def15dd980e0b80370
 SHA1 (patch-src_wayland_meta-wayland.c) = 73aac27137a6d4777b3049d7cb130a7b703ac903
 SHA1 (patch-src_wayland_meta-xwayland.c) = d46b01220e6b53fdd4493d635ec5649f594b43c3
 SHA1 (patch-z-headless) = 3e16dff38f73509770d7a48b48102bff4ea2b38c
+SHA1 (patch-zz-native-bsd) = 99660f1fb4663b758a234dcf63f2a890a42117f2
