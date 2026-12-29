@@ -1,0 +1,91 @@
+$NetBSD$
+
+Include the declarations used by these translation units with libc++.
+
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/VideoShaders/ConversionMatrix.h
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/VideoShaders/ConversionMatrix.h
+@@ -8,6 +8,7 @@
+ 
+ #pragma once
+ 
++#include <algorithm>
+ #include <array>
+ #include <cmath>
+ #include <cstdint>
+--- a/xbmc/addons/addoninfo/AddonExtensions.h
++++ b/xbmc/addons/addoninfo/AddonExtensions.h
+@@ -8,7 +8,7 @@
+ 
+ #pragma once
+ 
+-#include <stdlib.h>
++#include <cstdlib>
+ #include <string>
+ #include <vector>
+ 
+--- a/xbmc/filesystem/VideoDatabaseDirectory/QueryParams.cpp
++++ b/xbmc/filesystem/VideoDatabaseDirectory/QueryParams.cpp
+@@ -9,6 +9,8 @@
+ #include "QueryParams.h"
+ 
+ #include "video/VideoDatabase.h"
++
++#include <cstdlib>
+ 
+ using namespace XFILE::VIDEODATABASEDIRECTORY;
+ 
+@@ -33,7 +35,7 @@
+ 
+ void CQueryParams::SetQueryParam(NODE_TYPE NodeType, const std::string& strNodeName)
+ {
+-  long idDb=atol(strNodeName.c_str());
++  long idDb=std::atol(strNodeName.c_str());
+ 
+   switch (NodeType)
+   {
+--- a/xbmc/pictures/SlideShowPicture.cpp
++++ b/xbmc/pictures/SlideShowPicture.cpp
+@@ -16,6 +16,7 @@
+ #include "windowing/GraphicContext.h"
+ #include "windowing/WinSystem.h"
+ 
++#include <cstdlib>
+ #include <mutex>
+ 
+ #ifndef _USE_MATH_DEFINES
+@@ -122,7 +123,7 @@
+     if (((m_fWidth / m_fHeight) > 1.9f) || ((m_fHeight / m_fWidth) > 1.9f))
+       m_displayEffect = EFFECT_PANORAMA;
+     else
+-      m_displayEffect = (DISPLAY_EFFECT)((rand() % (EFFECT_RANDOM - 1)) + 1);
++      m_displayEffect = (DISPLAY_EFFECT)((std::rand() % (EFFECT_RANDOM - 1)) + 1);
+   }
+   else
+     m_displayEffect = dispEffect;
+@@ -169,7 +170,7 @@
+       m_iTotalFrames = m_transitionStart.length + m_transitionEnd.length + iFrames;
+ 
+       m_fPosX = 0.5f - (fScreenWidth / fScreenHeight) * (m_fHeight / m_fWidth) * 0.5f;
+-      if (rand() % 2)
++      if (std::rand() % 2)
+         m_fPosX = -m_fPosX;
+       m_fVelocityX = -m_fPosX * 2.0f / m_iTotalFrames;
+     }
+@@ -179,7 +180,7 @@
+       m_iTotalFrames = m_transitionStart.length + m_transitionEnd.length + iFrames;
+ 
+       m_fPosY = 0.5f - (fScreenHeight / fScreenWidth) * (m_fWidth / m_fHeight) * 0.5f;
+-      if (rand() % 2)
++      if (std::rand() % 2)
+         m_fPosY = -m_fPosY;
+       m_fVelocityY = -m_fPosY * 2.0f / m_iTotalFrames;
+     }
+@@ -192,7 +193,7 @@
+     {
+       // Calculate start and end positions
+       // choose a random direction
+-      float angle = (rand() % 1000) / 1000.0f * 2 * (float)M_PI;
++      float angle = (std::rand() % 1000) / 1000.0f * 2 * (float)M_PI;
+       m_fPosX = cos(angle) * CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_slideshowPanAmount * m_iTotalFrames * 0.00005f;
+       m_fPosY = sin(angle) * CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_slideshowPanAmount * m_iTotalFrames * 0.00005f;
+       m_fVelocityX = -m_fPosX * 2.0f / m_iTotalFrames;

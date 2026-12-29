@@ -1,0 +1,43 @@
+$NetBSD$
+
+Avoid recursive stat macros and use the offset in NetBSD fpos_t.
+
+--- a/xbmc/platform/posix/PlatformDefs.h
++++ b/xbmc/platform/posix/PlatformDefs.h
+@@ -139,8 +139,12 @@
+ #define FILE_CURRENT            1
+ #define FILE_END                2
+ 
++#ifndef _S_IFREG
+ #define _S_IFREG  S_IFREG
++#endif
++#ifndef _S_IFDIR
+ #define _S_IFDIR  S_IFDIR
++#endif
+ #define MAX_PATH PATH_MAX
+ 
+ // CreateFile defines
+--- a/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
++++ b/xbmc/cores/DllLoader/exports/emu_msvcrt.cpp
+@@ -1497,7 +1497,9 @@
+     CFile* pFile = g_emuFileWrapper.GetFileXbmcByStream(stream);
+     if (pFile != NULL)
+     {
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
++#if defined(TARGET_NETBSD)
++      pos->_pos = pFile->GetPosition();
++#elif !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
+       *pos = pFile->GetPosition();
+ #else
+       pos->__pos = pFile->GetPosition();
+@@ -1513,7 +1515,9 @@
+     int fd = g_emuFileWrapper.GetDescriptorByStream(stream);
+     if (fd >= 0)
+     {
+-#if !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD) || defined(TARGET_ANDROID)
++#if defined(TARGET_NETBSD)
++      if (dll_lseeki64(fd, pos->_pos, SEEK_SET) >= 0)
++#elif !defined(TARGET_POSIX) || defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_ANDROID)
+       if (dll_lseeki64(fd, *pos, SEEK_SET) >= 0)
+ #else
+       if (dll_lseeki64(fd, (__off64_t)pos->__pos, SEEK_SET) >= 0)

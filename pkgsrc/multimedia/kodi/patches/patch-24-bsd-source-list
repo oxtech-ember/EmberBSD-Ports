@@ -1,0 +1,17 @@
+$NetBSD$
+
+Use Kodi’s BSD list of platform and POSIX modules on NetBSD.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -403,6 +403,10 @@
+                                  ${CMAKE_SOURCE_DIR}/cmake/treedata/${CORE_SYSTEM_NAME}/${CORE_PLATFORM_LC}/*.txt)
+ endforeach()
+ 
++if(CORE_SYSTEM_NAME STREQUAL "netbsd")
++  core_add_subdirs_from_filelist(${CMAKE_SOURCE_DIR}/cmake/treedata/freebsd/*.txt)
++endif()
++
+ core_add_subdirs_from_filelist(${CMAKE_SOURCE_DIR}/cmake/treedata/common/*.txt
+                                ${CMAKE_SOURCE_DIR}/cmake/treedata/${CORE_SYSTEM_NAME}/*.txt)
+ core_add_optional_subdirs_from_filelist(${CMAKE_SOURCE_DIR}/cmake/treedata/optional/common/*.txt

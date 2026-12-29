@@ -1,0 +1,137 @@
+$NetBSD$
+
+Use NetBSD routing record alignment, statvfs, per-CPU tick counters
+and physical memory queries in the BSD platform sources.
+
+--- a/xbmc/platform/linux/storage/LinuxStorageProvider.cpp
++++ b/xbmc/platform/linux/storage/LinuxStorageProvider.cpp
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include "LinuxStorageProvider.h"
++#include <cstdlib>
+ #include "guilib/LocalizeStrings.h"
+ #include "UDevProvider.h"
+ #ifdef HAS_DBUS
+@@ -58,7 +59,7 @@
+ {
+   // Home directory
+   CMediaSource share;
+-  share.strPath = getenv("HOME");
++  share.strPath = std::getenv("HOME");
+   share.strName = g_localizeStrings.Get(21440);
+   share.m_ignore = true;
+   share.m_iDriveType = CMediaSource::SOURCE_TYPE_LOCAL;
+--- a/xbmc/platform/posix/Filesystem.cpp
++++ b/xbmc/platform/posix/Filesystem.cpp
+@@ -10,9 +10,9 @@
+ #include "filesystem/SpecialProtocol.h"
+ #include "utils/URIUtils.h"
+ 
+-#if defined(TARGET_LINUX)
++#if defined(TARGET_LINUX) || defined(TARGET_NETBSD)
+ #include <sys/statvfs.h>
+-#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
++#elif defined(TARGET_DARWIN) || defined(TARGET_FREEBSD)
+ #include <sys/param.h>
+ #include <sys/mount.h>
+ #elif defined(TARGET_ANDROID)
+@@ -39,6 +39,9 @@
+ #if defined(TARGET_LINUX)
+   struct statvfs64 fsInfo;
+   auto result = statvfs64(CSpecialProtocol::TranslatePath(path).c_str(), &fsInfo);
++#elif defined(TARGET_NETBSD)
++  struct statvfs fsInfo;
++  auto result = statvfs(CSpecialProtocol::TranslatePath(path).c_str(), &fsInfo);
+ #else
+   struct statfs fsInfo;
+   // is 64-bit on android and darwin (10.6SDK + any iOS)
+--- a/xbmc/platform/freebsd/network/NetworkFreebsd.cpp
++++ b/xbmc/platform/freebsd/network/NetworkFreebsd.cpp
+@@ -68,7 +68,11 @@
+   {
+     rtm = (struct rt_msghdr*)next;
+     sa = (struct sockaddr*)(rtm + 1);
++#if defined(TARGET_NETBSD)
++    sa = (struct sockaddr*)(RT_ROUNDUP(sa->sa_len) + (char*)sa);
++#else
+     sa = (struct sockaddr*)(SA_SIZE(sa) + (char*)sa);
++#endif
+     sockin = (struct sockaddr_in*)sa;
+     if (inet_ntop(AF_INET, &sockin->sin_addr.s_addr, line, sizeof(line)) == NULL)
+     {
+@@ -92,7 +96,12 @@
+   struct sockaddr_inarp* sin;
+   struct sockaddr_dl* sdl;
+   constexpr std::array<int, 6> mib = {
+-      CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO,
++      CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS,
++#if defined(TARGET_NETBSD)
++      RTF_LLDATA,
++#else
++      RTF_LLINFO,
++#endif
+   };
+ 
+   mac = "";
+@@ -109,7 +118,11 @@
+ 
+           rtm = (struct rt_msghdr*)next;
+           sin = (struct sockaddr_inarp*)(rtm + 1);
++#if defined(TARGET_NETBSD)
++          sdl = (struct sockaddr_dl*)((char*)sin + RT_ROUNDUP(sin->sin_len));
++#else
+           sdl = (struct sockaddr_dl*)(sin + 1);
++#endif
+ 
+           if (host_ip != sin->sin_addr.s_addr || sdl->sdl_alen < 6)
+             continue;
+--- a/xbmc/platform/freebsd/CPUInfoFreebsd.cpp
++++ b/xbmc/platform/freebsd/CPUInfoFreebsd.cpp
+@@ -179,6 +179,14 @@
+   if (!m_nextUsedReadTime.IsTimePast())
+     return m_lastUsedPercentage;
+ 
++#if defined(TARGET_NETBSD)
++  // A size-only query gives aggregate ticks. Supply space for every CPU.
++  std::vector<uint64_t> cptimes(static_cast<size_t>(m_cpuCount) * CPUSTATES);
++  size_t len = cptimes.size() * sizeof(cptimes[0]);
++  if (sysctlbyname("kern.cp_time", cptimes.data(), &len, nullptr, 0) != 0 ||
++      len != cptimes.size() * sizeof(cptimes[0]))
++    return m_lastUsedPercentage;
++#else
+   size_t len = sizeof(long);
+ 
+   if (sysctlbyname("kern.cp_times", nullptr, &len, nullptr, 0) != 0)
+@@ -189,6 +197,7 @@
+   if (sysctlbyname("kern.cp_times", cptimes.data(), &cptimesLength, nullptr, 0) != 0)
+     return false;
+ 
++#endif
+   size_t activeTime{0};
+   size_t idleTime{0};
+   size_t totalTime{0};
+--- a/xbmc/platform/freebsd/MemUtils.cpp
++++ b/xbmc/platform/freebsd/MemUtils.cpp
+@@ -40,6 +40,13 @@
+   if (!buffer)
+     return;
+ 
++#if defined(TARGET_NETBSD)
++  const long pageSize = sysconf(_SC_PAGESIZE);
++  const long total = sysconf(_SC_PHYS_PAGES);
++  const long available = sysconf(_SC_AVPHYS_PAGES);
++  buffer->totalPhys = pageSize > 0 && total > 0 ? static_cast<uint64_t>(total) * pageSize : 0;
++  buffer->availPhys = pageSize > 0 && available > 0 ? static_cast<uint64_t>(available) * pageSize : 0;
++#else
+   /* sysctl hw.physmem */
+   size_t len = 0;
+ 
+@@ -77,6 +84,7 @@
+ 
+   /* mem_avail = mem_inactive + mem_cache + mem_free */
+   buffer->availPhys = mem_inactive + mem_cache + mem_free;
++#endif
+ }
+ 
+ }

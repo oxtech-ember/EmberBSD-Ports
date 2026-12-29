@@ -1,0 +1,70 @@
+$NetBSD$
+
+Use the BSD resolver and OSS backend with NetBSD libossaudio.
+
+--- a/lib/libUPnP/CMakeLists.txt
++++ b/lib/libUPnP/CMakeLists.txt
+@@ -105,7 +105,7 @@
+ 
+ add_library(upnp STATIC ${SOURCES} ${HEADERS})
+ target_compile_definitions(upnp PUBLIC -DNPT_CONFIG_ENABLE_LOGGING)
+-if(CORE_SYSTEM_NAME STREQUAL "freebsd")
++if(CORE_SYSTEM_NAME MATCHES "^(freebsd|netbsd)$")
+   target_compile_definitions(upnp PUBLIC -DNPT_CONFIG_HAVE_GETADDRINFO)
+ endif()
+ 
+--- a/xbmc/cores/AudioEngine/CMakeLists.txt
++++ b/xbmc/cores/AudioEngine/CMakeLists.txt
+@@ -158,7 +158,7 @@
+   list(APPEND HEADERS Sinks/AESinkStarfish.h)
+ endif()
+ 
+-if(CORE_SYSTEM_NAME STREQUAL freebsd)
++if(CORE_SYSTEM_NAME MATCHES "^(freebsd|netbsd)$")
+   list(APPEND SOURCES Sinks/AESinkOSS.cpp)
+   list(APPEND HEADERS Sinks/AESinkOSS.h)
+ endif()
+--- a/xbmc/platform/freebsd/CMakeLists.txt
++++ b/xbmc/platform/freebsd/CMakeLists.txt
+@@ -28,3 +28,6 @@
+ endif()
+ 
+ core_add_library(freebsdsupport)
++if(CORE_SYSTEM_NAME STREQUAL "netbsd")
++  target_compile_definitions(freebsdsupport PRIVATE HAS_OSS)
++endif()
+--- a/cmake/scripts/netbsd/ArchSetup.cmake
++++ b/cmake/scripts/netbsd/ArchSetup.cmake
+@@ -3,6 +3,7 @@
+ list(APPEND ARCH_DEFINES -DTARGET_POSIX -DTARGET_NETBSD)
+ set(SYSTEM_DEFINES -D__STDC_CONSTANT_MACROS -D_FILE_OFFSET_BITS=64)
+ set(PLATFORM_DIR platform/linux)
++list(APPEND DEPLIBS ossaudio)
+ set(PLATFORMDEFS_DIR platform/posix)
+ 
+ if(WITH_ARCH)
+--- a/xbmc/cores/AudioEngine/Sinks/AESinkOSS.cpp
++++ b/xbmc/cores/AudioEngine/Sinks/AESinkOSS.cpp
+@@ -20,7 +20,9 @@
+ #include <sys/ioctl.h>
+ #include <sys/fcntl.h>
+ 
+-#if defined(OSS4) || defined(TARGET_FREEBSD)
++#if defined(TARGET_NETBSD)
++  #include <soundcard.h>
++#elif defined(OSS4) || defined(TARGET_FREEBSD)
+   #include <sys/soundcard.h>
+ #else
+   #include <linux/soundcard.h>
+@@ -94,7 +96,11 @@
+     return "/dev/dsp_multich";
+ #else
+   if (device.find_first_of('/') != 0)
++#if defined(TARGET_NETBSD)
++    return "/dev/audio";
++#else
+     return "/dev/dsp";
++#endif
+ #endif
+ 
+   return device;

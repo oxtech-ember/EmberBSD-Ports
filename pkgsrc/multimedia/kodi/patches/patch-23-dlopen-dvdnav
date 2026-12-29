@@ -1,0 +1,29 @@
+$NetBSD$
+
+Load the shared dvdnav from the target prefix. The upstream wrapper
+combines internal static archives that do not exist in Ports.
+
+--- a/cmake/modules/FindLibDvd.cmake
++++ b/cmake/modules/FindLibDvd.cmake
+@@ -7,7 +7,9 @@
+ 
+ set(_dvdlibs ${LIBDVDREAD_LIBRARY} ${LIBDVDCSS_LIBRARY})
+ 
+-if(NOT CORE_SYSTEM_NAME MATCHES windows)
++if(NOT TARGET libdvdnav)
++  # Shared dvdnav is loaded directly by DllDvdNav.
++elseif(NOT CORE_SYSTEM_NAME MATCHES windows)
+   # link a shared dvdnav library that includes the whole archives of dvdread and dvdcss as well
+   # the quotes around _dvdlibs are on purpose, since we want to pass a list to the function that will be unpacked automatically
+   core_link_library(${LIBDVDNAV_LIBRARY} system/players/VideoPlayer/libdvdnav libdvdnav archives "${_dvdlibs}")
+--- a/xbmc/DllPaths_generated.h.in
++++ b/xbmc/DllPaths_generated.h.in
+@@ -12,7 +12,7 @@
+ #define PREFIX_USR_PATH        "@prefix@"
+ 
+ /* VideoPlayer */
+-#define DLL_PATH_LIBDVDNAV     "special://xbmcbin/system/players/VideoPlayer/libdvdnav-@ARCH@.so"
++#define DLL_PATH_LIBDVDNAV     "@CMAKE_INSTALL_PREFIX@/lib/libdvdnav.so"
+ 
+ /* sse4 */
+ #define DLL_PATH_LIBSSE4      "special://xbmcbin/system/libsse4-@ARCH@.so"
