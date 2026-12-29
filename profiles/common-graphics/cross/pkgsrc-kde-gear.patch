@@ -544,9 +544,9 @@
 -BLAKE2s (gwenview-26.08.0.tar.xz) = 0f518c766a28e394197129b24a74e3f8ca9bee35d731b4a86a5da575ad1d7b0f
 -SHA512 (gwenview-26.08.0.tar.xz) = 611e916da8fb46da5f247e341bc27e5a5a2703919cf89bb059a0f58740a96404a52fd8b4708a6aeda658bf064c207517812ede39531cad2724395d7a911663f8
 -Size (gwenview-26.08.0.tar.xz) = 6555364 bytes
-+BLAKE2s (gwenview-26.08.3.tar.xz) = bea51c6f9477cd4727dbbd9cce8706adf77390daec592d7902b377809ac36e91
-+SHA512 (gwenview-26.08.3.tar.xz) = f518b7257108ed91d50cbf245a45ed45ee671d609a966926838f799da2f6c1c45e93652a3c3542fe819c08ebace204562a2f50132615d2451d3485c5324568f6
-+Size (gwenview-26.08.3.tar.xz) = 6563220 bytes
++BLAKE2s (gwenview-26.12.0.tar.xz) = d679a00fbac42f3135d19aef913019a42ccba9e18bb89661fb4eb5e2fd974e2c
++SHA512 (gwenview-26.12.0.tar.xz) = 53bc14c6f8aa6971a4b1464d9afbf1f71a8fcc1dc46de383fbae1eba0f2ab26380ebf92a5a0772ac65992171d4aec16544eefbec77f14957fce440e0b2f6c0fb
++Size (gwenview-26.12.0.tar.xz) = 6574408 bytes
 --- a/graphics/kamera/distinfo
 +++ b/graphics/kamera/distinfo
 @@ -3,3 +3,3 @@
@@ -625,9 +625,9 @@
 -BLAKE2s (libkdcraw-26.08.0.tar.xz) = 8b9c3a9e94eb3b7a2ce99b97111ec8b71952d9d2e072a1ae4da59a770a634b01
 -SHA512 (libkdcraw-26.08.0.tar.xz) = ffb2378fd69cb0a5d9ebae4a34f45eca4acdad04eb7e9b102fd18b0ebb7da679b980566e0a079e5ee7db0d446e1ff7488f99e556381d531b744a2bbd2ed39aab
 -Size (libkdcraw-26.08.0.tar.xz) = 37212 bytes
-+BLAKE2s (libkdcraw-26.08.3.tar.xz) = 2d5a1c5d742f977995d36d47eb4fbc604631856ed529c08c7a4d7c19d1ffda1a
-+SHA512 (libkdcraw-26.08.3.tar.xz) = 8e462fe8c150a79942ef38282d0d851966a5740fc89032fc3d9f341f62e213645e99eb8e6f8f8187e0c72a32cdf916d59127ca1323b1a03ae14e68a2c370c457
-+Size (libkdcraw-26.08.3.tar.xz) = 37192 bytes
++BLAKE2s (libkdcraw-26.12.0.tar.xz) = f58999fd02679d557aeffad3dadbee072d628b3ac14f99f4777de2c243cdcd15
++SHA512 (libkdcraw-26.12.0.tar.xz) = 4ea010fb784d3abbca784519d4fd1b7d6a95996610326a45350ec7bb20700f1830ba72cf5dfc651bf21abc6a295a2e601c622fd4f8a4104254029b486d00878b
++Size (libkdcraw-26.12.0.tar.xz) = 27488 bytes
 --- a/graphics/libksane/distinfo
 +++ b/graphics/libksane/distinfo
 @@ -3,3 +3,3 @@

@@ -3,7 +3,7 @@
 
 # Recipes qualified together in the EmberBSD desktop profile.
 _EMBERBSD_KAPPS_2612_RECIPES= archivers/ark devel/kcachegrind devel/kio-extras editors/kate \
-    graphics/kdegraphics-mobipocket graphics/libkexiv2 multimedia/dragon \
+    graphics/gwenview graphics/kdegraphics-mobipocket graphics/libkdcraw graphics/libkexiv2 multimedia/dragon \
     net/kdeconnect-kde sysutils/baloo-widgets sysutils/dolphin x11/konsole \
     games/blinken graphics/kcolorchooser math/kcalc time/ktimer \
     graphics/kruler misc/kteatime sysutils/filelight sysutils/ksystemlog \

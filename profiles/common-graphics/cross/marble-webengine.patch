@@ -1,0 +1,43 @@
+Use the upstream map-only build unless the web viewer is explicitly requested.
+Origin: EmberBSD (AI-assisted).
+
+--- a/misc/marble/Makefile
++++ b/misc/marble/Makefile
+@@ -2,4 +2,5 @@
+ 
+ DISTNAME=	marble-${KAPPSVER}
++PKGREVISION=	1
+ CATEGORIES=	misc
+ 
+@@ -17,4 +18,6 @@
+ CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_USE_QT_SYS_PATHS=FALSE
+ CMAKE_CONFIGURE_ARGS+=	-DMARBLE_PRI_INSTALL_DIR:PATH=${QTDIR}/mkspecs/modules
++
++.include "options.mk"
+ 
+ SUBST_CLASSES+=		fix-moc
+@@ -50,6 +53,4 @@
+ .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
+ .include "../../sysutils/desktop-file-utils/desktopdb.mk"
+-.include "../../www/qt6-qtwebchannel/buildlink3.mk"
+-.include "../../www/qt6-qtwebengine/buildlink3.mk"
+ .include "../../x11/kf6-kconfigwidgets/buildlink3.mk"
+ .include "../../x11/kf6-kguiaddons/buildlink3.mk"
+--- /dev/null
++++ b/misc/marble/options.mk
+@@ -0,0 +1,15 @@
++# $NetBSD$
++
++PKG_OPTIONS_VAR=		PKG_OPTIONS.marble
++PKG_SUPPORTED_OPTIONS=	webengine
++
++.include "../../mk/bsd.options.mk"
++
++.if !empty(PKG_OPTIONS:Mwebengine)
++.include "../../www/qt6-qtwebchannel/buildlink3.mk"
++.include "../../www/qt6-qtwebengine/buildlink3.mk"
++.else
++CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebChannel=ON
++CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebEngineWidgets=ON
++CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebEngineQuick=ON
++.endif
