@@ -6,7 +6,8 @@ shared library target.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -498,5 +498,8 @@ foreach(lib
+@@ -499,6 +499,9 @@
+     agc audio buffer channel core dotprod equalization fec fft filter framing math
      matrix modem multichannel nco optim quantization random sequence utility
      vector)
 +    if (fftw3f_FOUND)
@@ -15,7 +16,7 @@ shared library target.
      target_include_directories(${lib}
          PUBLIC
              "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include;${CMAKE_CURRENT_BINARY_DIR}>"
-@@ -654,8 +657,8 @@ foreach(target ${LIQUID_TARGETS})
+@@ -654,9 +657,9 @@
      set_target_properties(${target}
          PROPERTIES
              PUBLIC_HEADER include/liquid.h)
@@ -26,3 +27,4 @@ shared library target.
 +        target_link_libraries(${target} PRIVATE fftw::fftw)
      endif()
  endforeach()
+ 
