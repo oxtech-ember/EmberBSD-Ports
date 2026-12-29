@@ -1,0 +1,10 @@
+Use the build-host xsltproc provided by TOOL_DEPENDS for offline transforms.
+Origin: EmberBSD (AI-assisted).
+
+--- a/textproc/libxslt/xsltproc-nonet.mk
++++ b/textproc/libxslt/xsltproc-nonet.mk
+@@ -12,3 +12,3 @@
+ 	${PRINTF} "#! ${SH}\\n\
+-	${PREFIX}/bin/xsltproc --nonet \
++	${TOOLBASE}/bin/xsltproc --nonet \
+ 	--path ${XSLTPROC_PATH:U.:O:u:ts::Q} \$$*\\n\

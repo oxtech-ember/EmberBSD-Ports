@@ -11,6 +11,10 @@ LICENSE=	gnu-lgpl-v3
 
 USE_TOOLS+=	pkg-config msgfmt
 
+TOOL_DEPENDS+=	sassc-[0-9]*:../../www/sassc
+TOOLS_CREATE+=	sassc
+TOOLS_PATH.sassc=	${TOOLBASE}/bin/sassc
+
 .include "../../lang/vala/meson.mk"
 MESON_ARGS+=	-Dintrospection=false
 MESON_ARGS+=	-Ddemo=false
