@@ -3,6 +3,6 @@ $NetBSD$
 BLAKE2s (liquid-dsp-1.8.4.tar.gz) = 7cfb91c4b657b71601810b4bce6f691322cf32ad555974511c08da6ca87e8db6
 SHA512 (liquid-dsp-1.8.4.tar.gz) = 4cc0c0cf88468007ce23b6a5e1b614cd7089b965a4d0e378a19b2c6e00d6571e88e3ad8628b80492b002ceb70dd603c9ca00af494c90f4b831ce9e3c6de062d5
 Size (liquid-dsp-1.8.4.tar.gz) = 1374161 bytes
-SHA1 (patch-CMakeLists.txt) = 912e04711fd4914f9bc5b0f19ee9f0f4890276ef
-SHA1 (patch-cmake_Findfftw3f.cmake) = 565e1cd1afec2149cee7a89e0afe5812fa1a6933
-SHA1 (patch-cmake_liquid.config.h.in) = da0ae945885347a1f92f9d61784d1d03b50a8e33
+SHA1 (patch-CMakeLists.txt) = 6cc64d7a70ea0272fa790b2ce8016f75de5b2675
+SHA1 (patch-cmake_Findfftw3f.cmake) = 260e30bbd2440dd4dcb7dab6361e4d109c1410eb
+SHA1 (patch-cmake_liquid.config.h.in) = cdba47004e2c3626e88cd4036b580aceb6d0c321
