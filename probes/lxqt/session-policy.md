@@ -1,8 +1,8 @@
 # LXQt session policy
 
 The default meta-package option is `wayland`. It selects LXQt's Wayland
-session, the common labwc 0.20.2 compositor, swaylock 1.8.6, swayidle 1.9.0 and
-the common Qt 6.12 Wayland runtime. These are current stable releases.
+session, the common labwc compositor, swaylock, swayidle and
+the Qt 6 Wayland runtime. These are current stable releases.
 [LXQt's configuration guide](https://lxqt-project.org/blog/2026/05/01/how-to-enable-wayland-lubuntu-26-04/)
 uses labwc and swaylock together. The compositor retains the panel, file
 manager and LXQt Session Settings interfaces.

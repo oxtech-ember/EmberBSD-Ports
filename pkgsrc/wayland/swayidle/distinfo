@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (swayidle-1.9.1.tar.gz) = b0324a0740bf5b04c4667c5cdafbd7f9af996116587471333c72112faf536207
+SHA512 (swayidle-1.9.1.tar.gz) = 307ac7cfd72502975c8190e4f128ce8a863d7c0ae2e200cb2b3a001dc58fe370eac89e9fb699025f1ca0778c4f693f3e89f87fad02b26ecc7d045db40d2d659d
+Size (swayidle-1.9.1.tar.gz) = 12860 bytes

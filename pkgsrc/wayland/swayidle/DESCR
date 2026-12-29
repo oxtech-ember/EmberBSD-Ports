@@ -1,0 +1,3 @@
+swayidle is an idle management daemon for Wayland compositors implementing
+the ext-idle-notify protocol. It can run configured commands when the session
+becomes idle and when activity resumes.
