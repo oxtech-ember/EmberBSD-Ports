@@ -1,0 +1,6 @@
+ORB-SLAM3 is a visual, visual-inertial and multi-map simultaneous localization
+and mapping library. This package builds upstream v1.0 as a headless shared
+library for RGB-D, stereo and monocular applications. The ORB-SLAM3 forked
+DBoW2 and g2o code stays private to this package; common OpenCV, Eigen, Boost
+and OpenSSL are used through Ports buildlink dependencies. No GUI or Pangolin
+viewer is built.
