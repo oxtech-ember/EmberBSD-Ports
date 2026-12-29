@@ -2,6 +2,7 @@
 
 DISTNAME=	gnome-desktop-51.0
 PKGNAME=	${DISTNAME:S/gnome-desktop-/gnome-desktop4-/}
+PKGREVISION=	1
 CATEGORIES=	x11 gnome
 MASTER_SITES=	https://download.gnome.org/sources/gnome-desktop/51/
 EXTRACT_SUFX=	.tar.xz

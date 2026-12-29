@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the installed Ports prefix for the bundled runtime lookup paths.
+Origin: EmberBSD (AI-assisted).
+
+--- meson.build.orig
++++ meson.build
+@@ -93,5 +93,7 @@
+ fontconfig_cache_path = fontconfig_dep.get_variable(pkgconfig: 'cachedir')
+ xkb_base = xkb_config_dep.get_variable(pkgconfig: 'xkb_base')
+-iso_codes_prefix = iso_codes_dep.get_variable(pkgconfig: 'prefix')
++# pkg-config prefixes paths with the build sysroot, but the library
++# looks up translations and ISO data on the installed target.
++iso_codes_prefix = meson.is_cross_build() ? get_option('prefix') : iso_codes_dep.get_variable(pkgconfig: 'prefix')
+ 
+ cc = meson.get_compiler('c')
