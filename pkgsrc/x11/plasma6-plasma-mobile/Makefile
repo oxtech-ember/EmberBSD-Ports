@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-mobile-${PLASMAVER}
-PKGREVISION=	1
+PKGREVISION=	2
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-mobile.org/
@@ -28,6 +28,11 @@ DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano
 DEPENDS+=	plasma6-powerdevil>=${PLASMAVER}:../../sysutils/plasma6-powerdevil
 DEPENDS+=	plasma6-plasma-pa>=${PLASMAVER}:../../audio/plasma6-plasma-pa
 DEPENDS+=	ember-wifi>=0.1.0:../../net/ember-wifi
+
+# Plasma installs these QML directories verbatim.
+post-patch:
+	${RM} -f ${WRKSRC}/quicksettings/wifi/contents/ui/main.qml.orig
+
 .include "../../devel/kf6-kpackage/buildlink3.mk"
 .include "../../security/kf6-kauth/buildlink3.mk"
 .include "../../devel/kf6-kitemmodels/buildlink3.mk"

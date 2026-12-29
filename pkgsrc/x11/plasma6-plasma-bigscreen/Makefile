@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-bigscreen-${PLASMAVER}
-PKGREVISION=	1
+PKGREVISION=	2
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-bigscreen.org/
@@ -27,6 +27,11 @@ DEPENDS+=	ember-wifi>=0.1.0:../../net/ember-wifi
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_WEBAPP_VIEWER:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_WIFI_KCM:BOOL=OFF
+
+# Plasma installs these QML directories verbatim.
+post-patch:
+	${RM} -f ${WRKSRC}/containments/homescreen/package/contents/ui/homeoverlay/ColumnActionsRow.qml.orig
+	${RM} -f ${WRKSRC}/containments/homescreen/package/contents/ui/indicators/Wifi.qml.orig
 
 .include "../../devel/SDL3/buildlink3.mk"
 .include "../../devel/kf6-kcmutils/buildlink3.mk"
