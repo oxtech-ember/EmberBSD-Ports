@@ -1,0 +1,18 @@
+# $NetBSD$
+# Used by multimedia/kodi and multimedia/kodi-tools
+
+DISTNAME=		xbmc-21.3-Omega
+GITHUB_PROJECT=		xbmc
+GITHUB_TAG=		${DISTNAME:S/^xbmc-//}
+CATEGORIES=		multimedia
+MASTER_SITES=		${MASTER_SITE_GITHUB:=xbmc/}
+LICENSE=		gnu-gpl-v2
+
+MAINTAINER=		pkgsrc-users@NetBSD.org
+HOMEPAGE=		https://kodi.tv/
+
+DISTINFO_FILE=		../../multimedia/kodi/distinfo
+PATCHDIR=		../../multimedia/kodi/patches
+PATCH_STRIP=		-p1
+USE_LANGUAGES=		c c++
+USE_CXX_FEATURES+=	c++17

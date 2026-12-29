@@ -22,3 +22,4 @@ SHA1 (patch-ffmpeg-04-kodi-27149) = e30c22d7990162364d83cedce8fb8f280473970e
 SHA1 (patch-ffmpeg-05-kodi-28058) = 8ebde64de85e1e67c95de2ee6bd583b95a3a5cd6
 SHA1 (patch-ffmpeg-06-kodi-ffmpeg9) = 1374015c9c1bf65871261e91790e832ba77efc8d
 SHA1 (patch-ffmpeg-07-kodi-ffmpeg91-versions) = 33289fbd629dae65066e1bd0c6c5bbb3cea2b360
+SHA1 (patch-20-texturepacker-posix-giflib) = 265fc712bbec7e1c54e1b3a48805c5d923ef5efe

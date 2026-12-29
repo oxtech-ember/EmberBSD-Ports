@@ -1,0 +1,2 @@
+Kodi runs JsonSchemaBuilder and TexturePacker on the build host to generate
+JSON-RPC schemas and XBTF texture bundles for the target media centre.

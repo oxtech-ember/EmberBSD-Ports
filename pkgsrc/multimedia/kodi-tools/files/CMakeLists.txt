@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.15)
+project(KodiTools LANGUAGES C CXX)
+set(APP_NAME_LC kodi)
+set(SYSTEM_DEFINES TARGET_POSIX)
+add_subdirectory(../JsonSchemaBuilder/src schema)
+add_subdirectory(../TexturePacker/src textures)
