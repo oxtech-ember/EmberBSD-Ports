@@ -90,3 +90,26 @@
  
        SparseBlockMatrixHashMap(const std::vector<int>& rowIndices, const std::vector<int>& colIndices) :
          _rowBlockIndices(rowIndices), _colBlockIndices(colIndices)
+--- Thirdparty/g2o/g2o/core/robust_kernel.h.orig
++++ Thirdparty/g2o/g2o/core/robust_kernel.h
+@@ -27,11 +27,7 @@
+ #ifndef G2O_ROBUST_KERNEL_H
+ #define G2O_ROBUST_KERNEL_H
+ 
+-#ifdef _MSC_VER
+ #include <memory>
+-#else
+-#include <tr1/memory>
+-#endif
+ #include <Eigen/Core>
+ 
+ 
+@@ -74,7 +70,7 @@
+     protected:
+       double _delta;
+   };
+-  typedef std::tr1::shared_ptr<RobustKernel> RobustKernelPtr;
++  typedef std::shared_ptr<RobustKernel> RobustKernelPtr;
+ 
+ } // end namespace g2o
+ 

@@ -9,4 +9,4 @@ BLAKE2s (DLib-LICENSE.txt) = 096c5f49a6d6120771b6c42352bba68e80e5a25b7d2e0b50a63
 SHA512 (DLib-LICENSE.txt) = 45812c51745f16d3641b4d40ba4017b3daaae20c0d45a6f226d9dc525b1b2b737c9b830406fcb7bd9632bd8c485f3368a5c378aab27f9c22edb51459abd3fdb4
 Size (DLib-LICENSE.txt) = 3152 bytes
 SHA1 (patch-headless-modern-dependencies) = 136bd51016180176200a80cca629e25f49b0577e
-SHA1 (patch-tr1-unordered-map) = bdf5faf77a575d8db9395af70ffd26c325f6b099
+SHA1 (patch-tr1-unordered-map) = b7496f92613fa4944808acb829ff6de7cced957a
