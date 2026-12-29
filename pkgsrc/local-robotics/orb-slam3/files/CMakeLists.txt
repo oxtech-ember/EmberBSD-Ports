@@ -64,6 +64,7 @@ target_compile_definitions(ORB_SLAM3 PRIVATE COMPILEDWITHC11)
 target_compile_definitions(ORB_SLAM3 PUBLIC ORB_SLAM3_HEADLESS=1)
 target_link_libraries(ORB_SLAM3 PUBLIC DBoW2 g2o Eigen3::Eigen ${OpenCV_LIBS}
   Boost::serialization Threads::Threads PRIVATE OpenSSL::Crypto)
+target_link_options(ORB_SLAM3 PRIVATE "LINKER:-rpath,${CMAKE_INSTALL_PREFIX}/lib/orb-slam3")
 
 foreach(target DBoW2 g2o ORB_SLAM3)
   target_include_directories(${target} PUBLIC
