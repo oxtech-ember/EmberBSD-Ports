@@ -1,0 +1,18 @@
+VLC does not use PCRE. Keep the dependency graph free of libpcre 8.
+Origin: EmberBSD (AI-assisted).
+
+--- a/multimedia/vlc/Makefile
++++ b/multimedia/vlc/Makefile
+@@ -2,5 +2,5 @@
+ 
+ DISTNAME=		vlc-3.0.24
+-PKGREVISION=		6
++PKGREVISION=		7
+ CATEGORIES=		multimedia
+ MASTER_SITES=		https://download.videolan.org/pub/videolan/vlc/${PKGVERSION_NOREV}/
+@@ -232,5 +232,4 @@
+ .include "../../devel/libebml/buildlink3.mk"
+ .include "../../devel/libmtp/buildlink3.mk"
+-.include "../../devel/pcre/buildlink3.mk"
+ .include "../../devel/protobuf/buildlink3.mk"
+ BUILDLINK_API_DEPENDS.zlib+=		zlib>=1.2.0
