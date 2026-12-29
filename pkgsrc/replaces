@@ -744,3 +744,6 @@ net/syncthing
 audio/libid3tag
 wayland/swayidle
 math/volk
+ham/gnuradio-channels
+ham/gnuradio-core
+ham/gnuradio-digital
