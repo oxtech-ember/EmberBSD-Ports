@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (wingpanel-9.0.0.tar.gz) = dc4ddf7d1329cd239fc7c8146011cbdc430e51d11ca3687b65c3c9d95ac7a025
+SHA512 (wingpanel-9.0.0.tar.gz) = 02880be307fb4dddb40cc863fa064786055c8fdfd52f9ac9c5cd2426cc2c7766f88012c64a717d3f7730517ad0be318ea67eb54b5ca702dec8c0d5f8adefb515
+Size (wingpanel-9.0.0.tar.gz) = 187313 bytes

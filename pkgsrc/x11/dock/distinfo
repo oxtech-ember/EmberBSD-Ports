@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (dock-9.1.0.tar.gz) = cf8e7a7723cbf6750aa24c4f5d5fa8af1d56e75eb4c17b1625cebb55ac34a0cc
+SHA512 (dock-9.1.0.tar.gz) = efcb8664524b79b3ffdb96220faf42dc31dbb8309769e40dbe43920fbd7b2a36018d9aec914c9bd9e06c487d71ed4dd9ae6cb6af2b3edb7d0302bcff495e01be
+Size (dock-9.1.0.tar.gz) = 113456 bytes
