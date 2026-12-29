@@ -1,0 +1,4 @@
+@comment $NetBSD$
+include/fstrcmp.h
+lib/libfstrcmp.la
+lib/pkgconfig/fstrcmp.pc

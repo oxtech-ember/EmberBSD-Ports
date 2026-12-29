@@ -1,0 +1,2 @@
+Fstrcmp is a C library that compares strings using a fuzzy matching score.
+Kodi uses it to rank text matches.

@@ -1,0 +1,3 @@
+Crossguid is a small cross-platform C++ library for generating and
+representing globally unique identifiers. It uses the system UUID library
+on Unix-like platforms.

@@ -1,0 +1,7 @@
+@comment $NetBSD$
+include/crossguid/guid.hpp
+lib/libcrossguid.so
+lib/libcrossguid.so.0
+lib/libcrossguid.so.0.2.2
+lib/pkgconfig/crossguid.pc
+share/licenses/libcrossguid/LICENSE

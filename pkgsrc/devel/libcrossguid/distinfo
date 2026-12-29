@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (crossguid-0.2.2.tar.gz) = 42a9d6662df850476303b5ece3a97f77698fac72460aa725160297ebbd575eb2
+SHA512 (crossguid-0.2.2.tar.gz) = 49a707f830b32ba136bd52e72dda191a7d29acee9795df54f225bb269853cc123390c01875dd1da7cbaebd5bb7001988d6f9758dcffa9171b5f2961f576682ca
+Size (crossguid-0.2.2.tar.gz) = 138467 bytes
+
+SHA1 (patch-cmake-pkgconfig) = 2522ab655b5d7c8326bf8d3aa8d7a8fb9e927cc2
