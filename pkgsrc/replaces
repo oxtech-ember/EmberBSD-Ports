@@ -661,6 +661,7 @@ sysutils/pcmanfm-qt
 wayland/lxqt-wayland-session
 x11/libfm-qt
 x11/liblxqt
+meta-pkgs/lxqt
 x11/libqtxdg
 x11/lxqt-about
 x11/lxqt-admin
