@@ -22,6 +22,7 @@ PKG_FAIL_REASON+= "Cross wingpanel requires the validated native Wayland scanner
 .endif
 
 .include "../../devel/glib2/buildlink3.mk"
+.include "../../devel/glib2/schemas.mk"
 .include "../../devel/libgee/buildlink3.mk"
 .include "../../devel/meson/build.mk"
 .include "../../x11/gtk4/buildlink3.mk"

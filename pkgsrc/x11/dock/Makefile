@@ -1,6 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	dock-9.1.0
+PKGREVISION=	1
 CATEGORIES=	x11
 MASTER_SITES=	${MASTER_SITE_GITHUB:=elementary/}
 GITHUB_TAG=	${PKGVERSION_NOREV}
@@ -25,6 +26,7 @@ PKG_FAIL_REASON+= "Cross dock requires the validated native Wayland scanner"
 .include "../../converters/fribidi/buildlink3.mk"
 .include "../../databases/sqlite3/buildlink3.mk"
 .include "../../devel/glib2/buildlink3.mk"
+.include "../../devel/glib2/schemas.mk"
 .include "../../devel/libgee/buildlink3.mk"
 .include "../../devel/meson/build.mk"
 .include "../../fonts/harfbuzz/buildlink3.mk"
