@@ -15,7 +15,6 @@ qt6/plugins/plasma/kcms/systemsettings/kcm_mediacenter_input.so
 qt6/plugins/plasma/kcms/systemsettings/kcm_mediacenter_kdeconnect.so
 qt6/plugins/plasma/kcms/systemsettings/kcm_mediacenter_wallpaper.so
 qt6/plugins/plasma/kcms/systemsettings/kcm_mediacenter_webapps.so
-qt6/plugins/plasma/kcms/systemsettings/kcm_mediacenter_wifi.so
 qt6/qml/org/kde/bigscreen/AbstractDelegate.qml
 qt6/qml/org/kde/bigscreen/Button.qml
 qt6/qml/org/kde/bigscreen/ButtonDelegate.qml
@@ -54,7 +53,6 @@ share/applications/kcm_mediacenter_input.desktop
 share/applications/kcm_mediacenter_kdeconnect.desktop
 share/applications/kcm_mediacenter_wallpaper.desktop
 share/applications/kcm_mediacenter_webapps.desktop
-share/applications/kcm_mediacenter_wifi.desktop
 share/applications/org.kde.plasma.bigscreen.settings.desktop
 share/applications/org.kde.plasma.bigscreen.uvcviewer.desktop
 share/applications/plasma-bigscreen-swap-session.desktop

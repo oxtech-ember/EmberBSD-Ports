@@ -1,0 +1,33 @@
+$NetBSD$
+
+Use the native Wi-Fi action without Linux network and modem services.
+
+--- components/mobileshell/CMakeLists.txt.orig
++++ components/mobileshell/CMakeLists.txt
+@@ -30,8 +30,6 @@
+     qml/dataproviders/AudioInfo.qml
+     qml/dataproviders/BatteryInfo.qml
+     qml/dataproviders/BluetoothInfo.qml
+-    qml/dataproviders/NetworkInfo.qml
+-    qml/dataproviders/SignalStrengthInfo.qml
+     qml/popups/PopupProviderLoader.qml
+     PROPERTIES
+     QT_QML_SINGLETON_TYPE TRUE
+@@ -63,8 +61,6 @@
+     qml/dataproviders/AudioInfo.qml
+     qml/dataproviders/BatteryInfo.qml
+     qml/dataproviders/BluetoothInfo.qml
+-    qml/dataproviders/NetworkInfo.qml
+-    qml/dataproviders/SignalStrengthInfo.qml
+ 
+     qml/homescreen/BlurEffect.qml
+     qml/homescreen/DeviceLock.qml
+@@ -101,8 +97,6 @@
+ 
+     qml/statusbar/indicators/BatteryIndicator.qml
+     qml/statusbar/indicators/BluetoothIndicator.qml
+-    qml/statusbar/indicators/InternetIndicator.qml
+-    qml/statusbar/indicators/SignalStrengthIndicator.qml
+     qml/statusbar/indicators/VolumeIndicator.qml
+     qml/statusbar/ClockText.qml
+     qml/statusbar/StatusBar.qml

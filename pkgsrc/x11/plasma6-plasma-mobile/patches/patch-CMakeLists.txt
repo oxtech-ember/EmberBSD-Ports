@@ -1,18 +1,24 @@
 $NetBSD$
 
-Make KPipeWire optional and drop the recording quick setting.
-NetBSD has no PipeWire port; every other component builds unchanged.
-Origin: EmberBSD (AI-assisted), not submitted upstream.
+Use the native Wi-Fi action without Linux network and modem services.
+Keep the screen recording tile conditional on KPipeWire.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -82,7 +82,9 @@
+@@ -69,8 +69,6 @@
+     ItemModels
+     Service
+     Notifications
+-    ModemManagerQt
+-    NetworkManagerQt
+     KCMUtils
+     Package
+     JobWidgets
+@@ -82,7 +80,7 @@
  find_package(PlasmaActivities CONFIG REQUIRED)
  find_package(KF6Screen CONFIG REQUIRED)
  find_package(KWayland CONFIG REQUIRED)
 -find_package(KPipeWire ${PROJECT_DEP_VERSION} REQUIRED)
-+# EmberBSD: PipeWire has no NetBSD port yet; the recording quick setting
-+# is dropped, everything else builds unchanged.
 +find_package(KPipeWire ${PROJECT_DEP_VERSION})
  
  find_package(PkgConfig REQUIRED)

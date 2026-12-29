@@ -3,5 +3,13 @@ $NetBSD$
 BLAKE2s (plasma-mobile-6.8.4.tar.xz) = ff1144b93758c78600e928d55eeacad9700561664afedeae98350e56692e207f
 SHA512 (plasma-mobile-6.8.4.tar.xz) = c533492e57e12b087e5f295cd079d0163a36580335ab8c2799b9714926de90a217b7c2abbefcda2c0e8b547c29764f1bceb19099d33a6a7a29a81b8ef6c5bfd8
 Size (plasma-mobile-6.8.4.tar.xz) = 6596556 bytes
-SHA1 (patch-CMakeLists.txt) = dbefbad35d001a456749a1a2f52200bc960c984b
-SHA1 (patch-quicksettings_CMakeLists.txt) = b1dca278dab46654e7a7ea3a855b8d10863e39c8
+SHA1 (patch-CMakeLists.txt) = c1a5ec72f2f2aba0f9e5531da7df2ca1a2ae946a
+SHA1 (patch-bin_startplasmamobile.in) = 8011442a9dd76363ee22e421b065407352f95e26
+SHA1 (patch-components_mobileshell_CMakeLists.txt) = 641ad9a02878348906fcbd945fd5dad2d1f1c540
+SHA1 (patch-components_mobileshell_qml_statusbar_StatusBar.qml) = 2dcdb08679743ce68c58aa8a1e0a3b3a8bf4eabe
+SHA1 (patch-components_quicksettingsplugin_quicksettingsconfig.cpp) = 10a07e7027e052d20585fee3e703269f6bf3d451
+SHA1 (patch-initialstart_modules_CMakeLists.txt) = f2240cef5d5f776108c043a5358fef300ab415af
+SHA1 (patch-initialstart_wizard.cpp) = 48096cf2bfbb73d1b52b3ab89c6f5814c12cb368
+SHA1 (patch-kded_CMakeLists.txt) = 01159ac3fbf92658eb535cf0255404bdd2bedea4
+SHA1 (patch-quicksettings_CMakeLists.txt) = 73470c9ad0081fb7e16204f0e8fbd64080fcb337
+SHA1 (patch-quicksettings_wifi_contents_ui_main.qml) = b09a4a7c50811744f404fccf4c6fdc2ec26ccf56

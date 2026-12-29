@@ -1,0 +1,18 @@
+$NetBSD$
+
+Allow pkgsrc to omit the Plasma NetworkManager dependent Wi-Fi KCM.
+
+--- kcms/CMakeLists.txt.orig
++++ kcms/CMakeLists.txt
+@@ -3,7 +3,10 @@
+ # SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ add_subdirectory(audio-device-chooser)
+-add_subdirectory(wifi)
++option(BUILD_WIFI_KCM "Build the Plasma NetworkManager Wi-Fi settings module" ON)
++if (BUILD_WIFI_KCM)
++    add_subdirectory(wifi)
++endif()
+ add_subdirectory(kdeconnect)
+ add_subdirectory(bigscreen-settings)
+ add_subdirectory(display)

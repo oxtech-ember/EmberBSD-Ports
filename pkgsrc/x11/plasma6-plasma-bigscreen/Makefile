@@ -1,6 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-bigscreen-${PLASMAVER}
+PKGREVISION=	1
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-bigscreen.org/
@@ -9,17 +10,23 @@ LICENSE=	gnu-gpl-v2 AND gnu-lgpl-v2.1
 
 .include "../../meta-pkgs/kde/plasma6.mk"
 
-# The shell is built and not selected. The webapp viewer needs Qt WebEngine,
-# which is not in this sysroot. The controller process calls the Linux
-# EVIOCGUNIQ ioctl and is not built. Neither is started.
+# Web apps require Qt WebEngine. The controller uses Linux EVIOCGUNIQ.
+# The home screen opens ember-wifi, so the PlasmaNM KCM is unnecessary.
 
 USE_TOOLS+=	msgmerge pkg-config
 
 DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 DEPENDS+=	kf6-kpackage>=6.31.0:../../devel/kf6-kpackage
 
+# QML imports loaded by the shell at runtime.
+DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano
+DEPENDS+=	plasma6-powerdevil>=${PLASMAVER}:../../sysutils/plasma6-powerdevil
+DEPENDS+=	plasma6-plasma-pa>=${PLASMAVER}:../../audio/plasma6-plasma-pa
+DEPENDS+=	ember-wifi>=0.1.0:../../net/ember-wifi
+
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_TESTING:BOOL=OFF
 CMAKE_CONFIGURE_ARGS+=	-DBUILD_WEBAPP_VIEWER:BOOL=OFF
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_WIFI_KCM:BOOL=OFF
 
 .include "../../devel/SDL3/buildlink3.mk"
 .include "../../devel/kf6-kcmutils/buildlink3.mk"

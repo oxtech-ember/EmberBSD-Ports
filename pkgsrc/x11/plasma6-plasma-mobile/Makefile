@@ -1,6 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-mobile-${PLASMAVER}
+PKGREVISION=	1
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-mobile.org/
@@ -21,11 +22,15 @@ SUBST_NOOP_OK.qmlpipewire=	yes
 # The shell links libKF6Package directly. The cross build also needs the
 # host kpackagetool, which the buildlink records only as a tool dependency.
 DEPENDS+=	kf6-kpackage>=6.31.0:../../devel/kf6-kpackage
+
+# QML imports loaded by the shell at runtime.
+DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano
+DEPENDS+=	plasma6-powerdevil>=${PLASMAVER}:../../sysutils/plasma6-powerdevil
+DEPENDS+=	plasma6-plasma-pa>=${PLASMAVER}:../../audio/plasma6-plasma-pa
+DEPENDS+=	ember-wifi>=0.1.0:../../net/ember-wifi
 .include "../../devel/kf6-kpackage/buildlink3.mk"
 .include "../../security/kf6-kauth/buildlink3.mk"
 .include "../../devel/kf6-kitemmodels/buildlink3.mk"
-.include "../../net/modemmanager-qt/buildlink3.mk"
-.include "../../net/networkmanager-qt/buildlink3.mk"
 .include "../../devel/kf6-knotifications/buildlink3.mk"
 .include "../../devel/libudev-bsd/buildlink3.mk"
 .include "../../devel/plasma-wayland-protocols/buildlink3.mk"

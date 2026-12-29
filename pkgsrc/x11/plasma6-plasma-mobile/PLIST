@@ -4,7 +4,6 @@ bin/plasma-mobile-initial-start
 bin/startplasmamobile
 libexec/kf6/kauth/flashlighthelper
 libexec/kf6/kauth/waydroidhelper
-qt6/plugins/kf6/kded/kded_plasma_mobile_autodetect_apn.so
 qt6/plugins/kf6/kded/kded_plasma_mobile_start.so
 qt6/plugins/plasma/applets/org.kde.plasma.mobile.homescreen.folio.so
 qt6/plugins/plasma/applets/org.kde.plasma.mobile.homescreen.halcyon.so
@@ -15,14 +14,10 @@ qt6/plugins/plasma/kcms/systemsettings/kcm_mobile_time.so
 qt6/plugins/plasma/kcms/systemsettings/kcm_mobileshell.so
 qt6/plugins/plasma/kcms/systemsettings/kcm_navigation.so
 qt6/plugins/plasma/kcms/systemsettings/kcm_waydroidintegration.so
-qt6/qml/org/kde/plasma/mobileinitialstart/cellular/libcellularplugin.so
-qt6/qml/org/kde/plasma/mobileinitialstart/cellular/qmldir
 qt6/qml/org/kde/plasma/mobileinitialstart/prepare/libprepareplugin.so
 qt6/qml/org/kde/plasma/mobileinitialstart/prepare/qmldir
 qt6/qml/org/kde/plasma/mobileinitialstart/time/libtimeplugin.so
 qt6/qml/org/kde/plasma/mobileinitialstart/time/qmldir
-qt6/qml/org/kde/plasma/mobileinitialstart/wifi/libwifiplugin.so
-qt6/qml/org/kde/plasma/mobileinitialstart/wifi/qmldir
 qt6/qml/org/kde/plasma/private/mobileshell/ActionButton.qml
 qt6/qml/org/kde/plasma/private/mobileshell/ActionButtonsProvider.qml
 qt6/qml/org/kde/plasma/private/mobileshell/ActionDrawer.qml
@@ -49,7 +44,6 @@ qt6/qml/org/kde/plasma/private/mobileshell/GesturePanel.qml
 qt6/qml/org/kde/plasma/private/mobileshell/GridView.qml
 qt6/qml/org/kde/plasma/private/mobileshell/HapticsEffect.qml
 qt6/qml/org/kde/plasma/private/mobileshell/HomeScreen.qml
-qt6/qml/org/kde/plasma/private/mobileshell/InternetIndicator.qml
 qt6/qml/org/kde/plasma/private/mobileshell/KRunnerScreen.qml
 qt6/qml/org/kde/plasma/private/mobileshell/KScreenOSDProvider.qml
 qt6/qml/org/kde/plasma/private/mobileshell/ListItemBase.qml
@@ -60,7 +54,6 @@ qt6/qml/org/kde/plasma/private/mobileshell/MediaControlsWidget.qml
 qt6/qml/org/kde/plasma/private/mobileshell/NavigationPanel.qml
 qt6/qml/org/kde/plasma/private/mobileshell/NavigationPanelAction.qml
 qt6/qml/org/kde/plasma/private/mobileshell/NavigationPanelButton.qml
-qt6/qml/org/kde/plasma/private/mobileshell/NetworkInfo.qml
 qt6/qml/org/kde/plasma/private/mobileshell/NotificationBodyLabel.qml
 qt6/qml/org/kde/plasma/private/mobileshell/NotificationCard.qml
 qt6/qml/org/kde/plasma/private/mobileshell/NotificationEditContextMenu.qml
@@ -84,8 +77,6 @@ qt6/qml/org/kde/plasma/private/mobileshell/PopupProviderLoader.qml
 qt6/qml/org/kde/plasma/private/mobileshell/PulseAudio.qml
 qt6/qml/org/kde/plasma/private/mobileshell/RotationButton.qml
 qt6/qml/org/kde/plasma/private/mobileshell/ScreenEdgeDragEffect.qml
-qt6/qml/org/kde/plasma/private/mobileshell/SignalStrengthIndicator.qml
-qt6/qml/org/kde/plasma/private/mobileshell/SignalStrengthInfo.qml
 qt6/qml/org/kde/plasma/private/mobileshell/StartupFeedbackPanelFill.qml
 qt6/qml/org/kde/plasma/private/mobileshell/StartupFeedbackWindows.qml
 qt6/qml/org/kde/plasma/private/mobileshell/StatusBar.qml
@@ -1625,7 +1616,6 @@ share/locale/zh_TW/LC_MESSAGES/plasma_org.kde.plasma.quicksetting.waydroid.mo
 share/locale/zh_TW/LC_MESSAGES/plasma_org.kde.plasma.quicksetting.wifi.mo
 share/locale/zh_TW/LC_MESSAGES/plasma_shell_org.kde.plasma.phone.mo
 share/metainfo/org.kde.plasma.mobileshell.metainfo.xml
-share/plasma-mobile-apn-info/apns-full-conf.xml
 share/plasma-mobile-device-presets/default.conf
 share/plasma-mobile-device-presets/fairphone,fp5.conf
 share/plasma-mobile-device-presets/fairphone,fp6.conf
@@ -1640,9 +1630,6 @@ share/plasma/layout-templates/org.kde.plasma.mobile.defaultStatusBar/metadata.js
 share/plasma/look-and-feel/org.kde.breeze.mobile/contents/defaults
 share/plasma/look-and-feel/org.kde.breeze.mobile/contents/layouts/layout.js
 share/plasma/look-and-feel/org.kde.breeze.mobile/metadata.json
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.cellular/contents/ui/EditProfileDialog.qml
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.cellular/contents/ui/main.qml
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.cellular/metadata.json
 share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.finished/contents/ui/konqi-calling.png
 share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.finished/contents/ui/konqi-calling.png.license
 share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.finished/contents/ui/main.qml
@@ -1653,13 +1640,6 @@ share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.systemnavigati
 share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.systemnavigation/metadata.json
 share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.time/contents/ui/main.qml
 share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.time/metadata.json
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.wifi/contents/ui/ConnectDialog.qml
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.wifi/contents/ui/ConnectionItemDelegate.qml
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.wifi/contents/ui/PasswordField.qml
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.wifi/contents/ui/main.qml
-share/plasma/mobileinitialstart/org.kde.plasma.mobileinitialstart.wifi/metadata.json
-share/plasma/quicksettings/org.kde.plasma.quicksetting.airplanemode/contents/ui/main.qml
-share/plasma/quicksettings/org.kde.plasma.quicksetting.airplanemode/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.audio/contents/ui/main.qml
 share/plasma/quicksettings/org.kde.plasma.quicksetting.audio/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.autohidepanels/contents/ui/main.qml
@@ -1678,8 +1658,6 @@ share/plasma/quicksettings/org.kde.plasma.quicksetting.donotdisturb/contents/ui/
 share/plasma/quicksettings/org.kde.plasma.quicksetting.donotdisturb/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.flashlight/contents/ui/main.qml
 share/plasma/quicksettings/org.kde.plasma.quicksetting.flashlight/metadata.json
-share/plasma/quicksettings/org.kde.plasma.quicksetting.hotspot/contents/ui/main.qml
-share/plasma/quicksettings/org.kde.plasma.quicksetting.hotspot/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.keyboardtoggle/contents/ui/main.qml
 share/plasma/quicksettings/org.kde.plasma.quicksetting.keyboardtoggle/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.kscreenosd/contents/ui/main.qml
@@ -1691,8 +1669,6 @@ share/plasma/quicksettings/org.kde.plasma.quicksetting.kscreenosd/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.kscreenosd/package/contents/ui/main.qml
 share/plasma/quicksettings/org.kde.plasma.quicksetting.kscreenosd/package/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.kscreenosd/qmldir
-share/plasma/quicksettings/org.kde.plasma.quicksetting.mobiledata/contents/ui/main.qml
-share/plasma/quicksettings/org.kde.plasma.quicksetting.mobiledata/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.nightcolor/contents/ui/main.qml
 share/plasma/quicksettings/org.kde.plasma.quicksetting.nightcolor/metadata.json
 share/plasma/quicksettings/org.kde.plasma.quicksetting.powermenu/contents/ui/main.qml

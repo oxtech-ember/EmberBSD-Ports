@@ -1,0 +1,13 @@
+$NetBSD$
+
+Skip the Linux APN service and omit unavailable quick settings from defaults.
+
+--- kded/CMakeLists.txt.orig
++++ kded/CMakeLists.txt
+@@ -1,5 +1,4 @@
+ # SPDX-FileCopyrightText: 2023 Devin Lin <devin@kde.org>
+ # SPDX-License-Identifier: GPL-2.0-or-later OR LicenseRef-KDE-Accepted-GPL
+ 
+-add_subdirectory(autodetectapn)
+ add_subdirectory(start)
+\ No newline at end of file

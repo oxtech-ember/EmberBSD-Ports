@@ -1,0 +1,14 @@
+$NetBSD$
+
+Use the native Wi-Fi action without Linux network and modem services.
+
+--- initialstart/modules/CMakeLists.txt.orig
++++ initialstart/modules/CMakeLists.txt
+@@ -3,7 +3,5 @@
+ 
+ plasma_install_package(finished org.kde.plasma.mobileinitialstart.finished mobileinitialstart)
+ plasma_install_package(systemnavigation org.kde.plasma.mobileinitialstart.systemnavigation mobileinitialstart)
+-add_subdirectory(cellular)
+ add_subdirectory(prepare)
+ add_subdirectory(time)
+-add_subdirectory(wifi)
