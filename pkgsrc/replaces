@@ -748,3 +748,4 @@ math/volk
 ham/gnuradio-channels
 ham/gnuradio-core
 ham/gnuradio-digital
+math/muparser

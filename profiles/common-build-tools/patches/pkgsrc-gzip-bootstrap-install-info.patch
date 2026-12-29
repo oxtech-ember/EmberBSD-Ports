@@ -8,10 +8,21 @@
  CATEGORIES=	archivers
  # does not provide uncompressed tarball, needed due to bootstrapping
  #MASTER_SITES=	${MASTER_SITE_GNU:=gzip/}
-@@ -20,5 +21,21 @@
+@@ -20,5 +21,32 @@
  MAKE_FLAGS+=	manlinks=so
  INFO_FILES=	yes
  CHECK_PERMS=	no	# can't depend on checkperms; its distfile is gzipped
++.include "../../mk/bsd.prefs.mk"
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++PKGREVISION=	2
++# Preserve upstream /bin/sh throughout the generated target scripts.
++# The shell selected for make runs on the build host.
++SUBST_CLASSES+=		target-sh
++SUBST_STAGE.target-sh=	pre-configure
++SUBST_FILES.target-sh=	Makefile.in
++SUBST_SED.target-sh=	-e '/s|\/bin\/sh|.*SHELL/d'
++.endif
++
 +# Initial gzip breaks the gzip -> pkg_install-info -> gzip bootstrap cycle.
 +# Keep the Info file but defer registration until the provider is available.
 +.if ${EMBERBSD_DARWIN_BOOTSTRAP:Uno} == "yes"

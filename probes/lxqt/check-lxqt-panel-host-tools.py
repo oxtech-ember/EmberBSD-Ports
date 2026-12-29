@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
-"""Check the LXQt panel host-tool route in native and cross pkgsrc modes."""
+"""Check shared Qt and LXQt host-tool routing on Linux and Darwin hosts."""
 
 import argparse
 import os
@@ -16,20 +16,24 @@ VARIABLES = (
     "CMAKE_CONFIGURE_ARGS",
     "EMBERBSD_LXQT_HOST_TOOLS",
     "TOOLBASE",
-    "EMBERBSD_QT_WAYLAND_HOST_PATH",
 )
+PACKAGES = ("x11/lxqt-panel", "graphics/screengrab")
 
 
-def query(bmake, recipe, makeconf, mode, wayland_host):
+def query(bmake, recipe, package, makeconf, cross, native_opsys, overlay):
     argv = [
         bmake,
         "-C",
         str(recipe),
+    ]
+    if overlay is not None:
+        argv.extend(("-f", str(overlay / package / "Makefile")))
+    argv.extend((
         "_MAKEVARS_MK=defined",
         "_PKGSRC_BARRIER=yes",
-        "USE_CROSS_COMPILE=" + mode,
-        "EMBERBSD_QT_WAYLAND_HOST_PATH=" + wayland_host,
-    ]
+        "USE_CROSS_COMPILE=" + cross,
+        "NATIVE_OPSYS=" + native_opsys,
+    ))
     for variable in VARIABLES:
         argv.extend(("-v", variable))
     result = subprocess.run(
@@ -50,66 +54,60 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pkgsrc", type=Path, required=True)
     parser.add_argument("--makeconf", type=Path, required=True)
-    parser.add_argument("--wayland-host", required=True)
     parser.add_argument("--bmake", required=True)
+    parser.add_argument("--recipe-overlay", type=Path)
     args = parser.parse_args()
     pkgsrc = args.pkgsrc.resolve(strict=True)
-    recipe = pkgsrc / "x11/lxqt-panel"
     makeconf = args.makeconf.resolve(strict=True)
+    overlay = args.recipe_overlay.resolve(strict=True) if args.recipe_overlay else None
 
-    cross = query(args.bmake, recipe, makeconf, "yes", args.wayland_host)
-    if cross["PKGBASE"] != "lxqt-panel":
-        raise RuntimeError("Wrong cross package identity: " + cross["PKGBASE"])
-    if cross["PKG_FAIL_REASON"]:
-        raise RuntimeError("Cross host-tool prerequisites failed: " + cross["PKG_FAIL_REASON"])
-    modules = cross["EMBERBSD_LXQT_HOST_TOOLS"]
-    if bool(modules) == ("lxqt-build-tools" in cross["TOOL_DEPENDS"]):
-        raise RuntimeError("Select one source for the native LXQt modules")
-    if not any(dep.startswith("qt6-qttools>=") for dep in cross["TOOL_DEPENDS"].split()):
-        raise RuntimeError("Cross build lacks the native Qt Linguist tool dependency")
+    for native_opsys in ("Linux", "Darwin"):
+        cross_results = {}
+        for package in PACKAGES:
+            recipe = pkgsrc / package
+            cross = query(args.bmake, recipe, package, makeconf, "yes", native_opsys, overlay)
+            if cross["PKGBASE"] != recipe.name:
+                raise RuntimeError("Wrong package identity: " + cross["PKGBASE"])
+            if cross["PKG_FAIL_REASON"]:
+                raise RuntimeError(
+                    package + " cross prerequisites failed on " + native_opsys
+                    + ": " + cross["PKG_FAIL_REASON"]
+                )
+            if not cross["TOOLBASE"]:
+                raise RuntimeError("Cross host-tool prefix is empty on " + native_opsys)
+            scanner_dir = cross["TOOLBASE"] + "/qt6/lib/cmake/Qt6WaylandScannerTools"
+            scanner_arg = "-DQt6WaylandScannerTools_DIR:PATH=" + scanner_dir
+            if scanner_arg not in cross["CMAKE_CONFIGURE_ARGS"]:
+                raise RuntimeError(
+                    package + " does not use Qt6WaylandScannerTools from TOOLBASE on "
+                    + native_opsys
+                )
+            if "qt6-qttools>=" not in cross["TOOL_DEPENDS"]:
+                raise RuntimeError(package + " lacks the native Qt tools dependency")
+            cross_results[package] = cross
 
-    lxqt_host = modules or cross["TOOLBASE"]
-    qt_host = cross["TOOLBASE"] + "/qt6"
-    wayland_host = cross["EMBERBSD_QT_WAYLAND_HOST_PATH"]
-    if (
-        not lxqt_host
-        or "-Dlxqt2-build-tools_DIR="
-        + lxqt_host
-        + "/share/cmake/lxqt2-build-tools"
-        not in cross["CMAKE_CONFIGURE_ARGS"]
-    ):
-        raise RuntimeError("Cross build does not select the native LXQt modules")
-    if (
-        not cross["TOOLBASE"]
-        or "-DQt6LinguistTools_DIR:PATH=" + qt_host + "/lib/cmake/Qt6LinguistTools"
-        not in cross["CMAKE_CONFIGURE_ARGS"]
-    ):
-        raise RuntimeError("Cross build does not select the matching Qt LinguistTools")
-    if (
-        not wayland_host
-        or "-DQt6WaylandScannerTools_DIR:PATH="
-        + wayland_host
-        + "/lib/cmake/Qt6WaylandScannerTools"
-        not in cross["CMAKE_CONFIGURE_ARGS"]
-    ):
-        raise RuntimeError("Cross build does not select the matching native Qt Wayland scanner")
+        panel = cross_results["x11/lxqt-panel"]
+        lxqt_host = panel["EMBERBSD_LXQT_HOST_TOOLS"] or panel["TOOLBASE"]
+        if "-Dlxqt2-build-tools_DIR=" + lxqt_host + "/share/cmake/lxqt2-build-tools" \
+                not in panel["CMAKE_CONFIGURE_ARGS"]:
+            raise RuntimeError("Panel does not select the native LXQt modules")
+        qt_host = panel["TOOLBASE"] + "/qt6/lib/cmake/Qt6LinguistTools"
+        if "-DQt6LinguistTools_DIR:PATH=" + qt_host not in panel["CMAKE_CONFIGURE_ARGS"]:
+            raise RuntimeError("Panel does not select the native Qt LinguistTools")
 
-    native = query(args.bmake, recipe, makeconf, "no", args.wayland_host)
-    for dependency in ("lxqt-build-tools>=2.5.0", "qt6-qttools-"):
-        if dependency not in native["TOOL_DEPENDS"]:
-            raise RuntimeError("Native build lost its upstream tool dependency: " + dependency)
-    if (
-        "lxqt2-build-tools_DIR" in native["CMAKE_CONFIGURE_ARGS"]
-        or "Qt6LinguistTools_DIR:PATH=" in native["CMAKE_CONFIGURE_ARGS"]
-        or "Qt6WaylandScannerTools_DIR" in native["CMAKE_CONFIGURE_ARGS"]
-    ):
-        raise RuntimeError("Native build inherited cross host-tool overrides")
-
-    missing_wayland = query(args.bmake, recipe, makeconf, "yes", "")
-    if "EMBERBSD_QT_WAYLAND_HOST_PATH" not in missing_wayland["PKG_FAIL_REASON"]:
-        raise RuntimeError("Cross build did not reject a missing native Qt Wayland scanner")
-
-    print("PASS: lxqt-panel uses staged host tools only in cross mode")
+        for package in PACKAGES:
+            recipe = pkgsrc / package
+            native = query(args.bmake, recipe, package, makeconf, "no", native_opsys, overlay)
+            if "lxqt-build-tools>=2.5.0" not in native["TOOL_DEPENDS"]:
+                raise RuntimeError(package + " lost its native LXQt build-tools dependency")
+            if "qt6-qttools-" not in native["TOOL_DEPENDS"]:
+                raise RuntimeError(package + " lost its native Qt tools dependency")
+            if "Qt6WaylandScannerTools_DIR" in native["CMAKE_CONFIGURE_ARGS"]:
+                raise RuntimeError(package + " applies cross scanner paths in native mode")
+            if "Qt6LinguistTools_DIR:PATH=" in native["CMAKE_CONFIGURE_ARGS"]:
+                raise RuntimeError(package + " applies cross Qt tools paths in native mode")
+        print("PASS: LXQt panel and screengrab use TOOLBASE Qt Wayland tools on "
+              + native_opsys)
 
 
 if __name__ == "__main__":

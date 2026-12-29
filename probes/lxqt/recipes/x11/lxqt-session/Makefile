@@ -36,7 +36,7 @@ CMAKE_CONFIGURE_ARGS+= -DXdgUserDirsUpdate_EXECUTABLE=${PREFIX}/bin/xdg-user-dir
 TOOL_DEPENDS+=	lxqt-build-tools>=2.5.0:../../devel/lxqt-build-tools
 TOOL_DEPENDS+=	qt6-qttools-[0-9]*:../../devel/qt6-qttools
 .endif
-DEPENDS+=	qtxdg-tools>=4.5.0:../../x11/qtxdg-tools
+.include "../../x11/qtxdg-tools/buildlink3.mk"
 DEPENDS+=	xdg-user-dirs-[0-9]*:../../x11/xdg-user-dirs
 
 .include "options.mk"

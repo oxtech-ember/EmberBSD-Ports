@@ -39,13 +39,24 @@ Cross projects use their target data directories and the pkgsrc XDG configuratio
 To check the installed modules, run `check-config-paths.py PREFIX --cmake CMAKE --ninja NINJA` from this directory.
 Native pkgsrc builds retain their original `TOOL_DEPENDS` behavior.
 
-The panel also needs the native Qt Wayland protocol generator. Build its
-matching host-only module with
-`probes/plasma-mobile/toolkit/cross/build-qtwaylandscanner.sh` and set
-`EMBERBSD_QT_WAYLAND_HOST_PATH` to that recipe's installed prefix. The panel
-selects the prefix's `Qt6WaylandScannerTools` CMake export explicitly; this
-prevents CMake from trying to execute `qtwaylandscanner` from the target
-sysroot. Native pkgsrc builds keep their upstream tool dependency.
+The panel and screengrab use the Qt Wayland protocol generator from the same
+native `qt6-qtbase` host-tools package that provides `QT_HOST_PATH`. Their
+cross recipes pass `${TOOLBASE}/qt6/lib/cmake/Qt6WaylandScannerTools` to CMake,
+which resolves the matching `${TOOLBASE}/qt6/libexec/qtwaylandscanner`; no
+second scanner package or per-build path is needed. The shared host-tools
+contract selects the native package revision for both Linux and Darwin hosts.
+Native pkgsrc builds retain their upstream tool dependencies.
+
+Check both recipes and both host selections with:
+
+```sh
+python3 probes/lxqt/check-lxqt-panel-host-tools.py \
+    --pkgsrc "$PKGSRC" --makeconf "$MAKECONF" --bmake /opt/emberbsd/bin/bmake \
+    --recipe-overlay probes/lxqt/recipes
+```
+
+The optional recipe overlay lets this check validate pending Makefile changes
+while all included shared recipes continue to come from the selected export.
 
 The `lxqt-panel-2.4.1nb3` cross package passes ordinary GCC16 pkgsrc checks.
 Its archive SHA256 is
@@ -53,8 +64,9 @@ Its archive SHA256 is
 The package metadata and resolved sysroot dependency records contain no GTK
 packages. Its `libstatgrab` dependency uses target Perl 5.44.0 at runtime.
 Build-time scanner selection and native-mode dependency retention pass
-`check-lxqt-panel-host-tools.py`. Installed-panel execution and a full LXQt
-session remain separate acceptance steps.
+`check-lxqt-panel-host-tools.py` for Linux and Darwin host selection.
+Installed-panel execution and a full LXQt session remain separate acceptance
+steps.
 
 The same host-tool selection now covers libfm-qt, PCManFM-Qt, globalkeys,
 notificationd, runner, themes, the Qt platform plugin and the policy agent.

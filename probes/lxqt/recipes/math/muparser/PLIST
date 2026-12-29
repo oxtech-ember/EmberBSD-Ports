@@ -18,5 +18,5 @@ lib/cmake/muparser/muparserConfig.cmake
 lib/cmake/muparser/muparserConfigVersion.cmake
 lib/libmuparser.so
 lib/libmuparser.so.2
-lib/libmuparser.so.2.3.6
+lib/libmuparser.so.2.3.5
 lib/pkgconfig/muparser.pc
