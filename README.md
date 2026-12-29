@@ -41,6 +41,10 @@ broker and radio bridges out of the default SDK.
 For music, DLNA and network storage, select [media-server or nas](probes/home-server/README.md).
 The two optional sets share the WebDAV provider.
 
+[Device profiles](probes/device-profiles/README.md) cover wired gateways,
+MQTT wall panels, offline voice commands, Plasma Mobile and Plasma Bigscreen.
+Select the WebAssembly interpreter separately with `--package lang/wamr`.
+
 ## Host prerequisites
 
 The SDK selects native tools from the chosen host prefix. Clang cross builds

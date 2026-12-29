@@ -1,0 +1,4 @@
+# Wired gateway with base NPF, DHCP, Unbound and a userspace WireGuard tunnel.
+net/ember-gateway
+net/wireguard-go
+net/wireguard-tools

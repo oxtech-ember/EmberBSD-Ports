@@ -1,0 +1,7 @@
+# Plasma Bigscreen session on a display with working graphics and input.
+x11/plasma6-plasma-bigscreen
+x11/plasma6-plasma-keyboard
+x11/plasma6-plasma-workspace
+x11/plasma6-kwin
+x11/plasma6-kactivitymanagerd
+x11/plasma6-kglobalacceld

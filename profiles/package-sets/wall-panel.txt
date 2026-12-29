@@ -1,0 +1,2 @@
+# Full-screen clock, weather and home status for a graphical session.
+misc/ember-panel

@@ -1,0 +1,7 @@
+# Plasma Mobile and its on-screen keyboard.
+x11/plasma6-plasma-mobile
+x11/plasma6-plasma-keyboard
+x11/plasma6-plasma-workspace
+x11/plasma6-kwin
+x11/plasma6-kactivitymanagerd
+x11/plasma6-kglobalacceld

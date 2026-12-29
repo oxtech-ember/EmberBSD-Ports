@@ -1,0 +1,2 @@
+# Local voice response. Supply the multilingual model separately.
+audio/ember-voice
