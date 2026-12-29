@@ -13,7 +13,6 @@ LICENSE=	mit
 
 USE_TOOLS+=	pkg-config
 
-MESON_ARGS+=	-Dwrap-mode=nofallback
 MESON_ARGS+=	-Dman-pages=enabled
 MESON_ARGS+=	-Dlogind=disabled
 
