@@ -1,0 +1,21 @@
+$NetBSD$
+
+Do not embed local compiler paths in the public diagnostic strings.
+Origin: EmberBSD (AI-assisted).
+
+--- lib/CMakeLists.txt.orig
++++ lib/CMakeLists.txt
+@@ -393,11 +393,10 @@
+         set(cmake_c_compiler_version "Microsoft Visual Studio 14.0")
+     endif()
+ else()
+-    execute_process(COMMAND ${CMAKE_C_COMPILER} --version
+-                    OUTPUT_VARIABLE cmake_c_compiler_version)
++    set(cmake_c_compiler_version "${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+ endif(MSVC)
+ set(COMPILER_INFO
+-    "${CMAKE_C_COMPILER}:::${CMAKE_C_FLAGS_${GRCBTU}} ${CMAKE_C_FLAGS}\n${CMAKE_CXX_COMPILER}:::${CMAKE_CXX_FLAGS_${GRCBTU}} ${CMAKE_CXX_FLAGS}\n"
++    "${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}:::${CMAKE_BUILD_TYPE}\n${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}:::${CMAKE_BUILD_TYPE}\n"
+ )
+ 
+ foreach(machine_name ${available_machines})

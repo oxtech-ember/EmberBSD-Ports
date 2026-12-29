@@ -6,3 +6,4 @@ Size (volk-3.3.0.tar.xz) = 438216 bytes
 SHA1 (patch-include_volk_volk__common.h) = 94fe058b55aea95304a99be785275c44f694d17b
 SHA1 (patch-include_volk_volk__complex.h) = a7b161754abcc0433e93c79c78db8bfde71a4ba2
 SHA1 (patch-lib_qa__utils.cc) = 02dce6d58972e2e585181301c3b76f194ccbf5f7
+SHA1 (patch-lib_CMakeLists.txt) = f4a970e697a6d3456888d97759af78b9450d0f89
