@@ -127,7 +127,7 @@ lib/orb-slam3/libORB_SLAM3.so.1.0.0
 lib/cmake/ORB_SLAM3/ORB_SLAM3Config.cmake
 lib/cmake/ORB_SLAM3/ORB_SLAM3ConfigVersion.cmake
 lib/cmake/ORB_SLAM3/ORB_SLAM3Targets.cmake
-lib/cmake/ORB_SLAM3/ORB_SLAM3Targets-release.cmake
+lib/cmake/ORB_SLAM3/ORB_SLAM3Targets-noconfig.cmake
 share/orb-slam3/ORBvoc.txt
 share/orb-slam3/Dependencies.md
 share/orb-slam3/settings/TUM1.yaml
@@ -137,3 +137,8 @@ share/orb-slam3/licenses/Sophus-MIT
 share/orb-slam3/licenses/DBoW2-LICENSE.txt
 share/orb-slam3/licenses/DLib-LICENSE.txt
 share/orb-slam3/licenses/EmberBSD-MIT
+include/ORB_SLAM3/Thirdparty/g2o/config.h
+include/ORB_SLAM3/include/OptimizerStop.h
+include/ORB_SLAM3/include/ThreadUtils.h
+include/ORB_SLAM3/include/TrackingHistory.h
+share/orb-slam3/PROVENANCE.md
