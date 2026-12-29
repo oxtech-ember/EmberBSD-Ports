@@ -1,0 +1,3 @@
+WebAssembly Micro Runtime provides the iwasm interpreter and a shared
+library for embedding WebAssembly modules in native applications. This
+build supports the built-in libc and WASI without JIT or AOT compilation.

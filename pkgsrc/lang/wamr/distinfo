@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (wasm-micro-runtime-WAMR-2.4.6.tar.gz) = d79a399b3696c516abfbd1e790a59a33e11461816e3fe73425b20af7c1a43c12
+SHA512 (wasm-micro-runtime-WAMR-2.4.6.tar.gz) = 8737b3e92fccb2fab9384485a76f4b8994bcba47ce0452545a6b8205b2d3cd3f8a2869c81fa03a2e1fabcb534838fc4ce937087746b112e48b1ef6386c388dfd
+Size (wasm-micro-runtime-WAMR-2.4.6.tar.gz) = 5983189 bytes
+SHA1 (patch-core_iwasm_interpreter_wasm_interp_fast.c) = c7505b776e674057b6ded5a0a3cd64eeaf87d1b2
+SHA1 (patch-core_shared_platform_freebsd_platform_internal.h) = f8afdad8b3d8e7763bd5a41ecd89ecf176aa418a
+SHA1 (patch-product-mini_platforms_freebsd_CMakeLists.txt) = d44e069723c53f13344fe23cee0983b91aae4b95

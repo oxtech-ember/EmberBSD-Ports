@@ -1,0 +1,9 @@
+@comment $NetBSD$
+bin/iwasm
+include/lib_export.h
+include/wasm_c_api.h
+include/wasm_export.h
+lib/libiwasm.so
+lib/libiwasm.so.2
+lib/libiwasm.so.2.4.6
+share/licenses/wamr/LICENSE
