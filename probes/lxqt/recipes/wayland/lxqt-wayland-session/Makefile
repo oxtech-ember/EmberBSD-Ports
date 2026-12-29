@@ -35,6 +35,9 @@ DEPENDS+=	xdg-user-dirs-[0-9]*:../../x11/xdg-user-dirs
 DEPENDS+=	lxqt-session-[0-9]*:../../x11/lxqt-session
 DEPENDS+=	qt6-qttools>=6.12.1:../../devel/qt6-qttools
 
+BUILDLINK_DEPMETHOD.liblxqt=	build
+BUILDLINK_API_DEPENDS.liblxqt+=	liblxqt>=2.5.0
+.include "../../x11/liblxqt/buildlink3.mk"
 .include "../../x11/plasma6-layer-shell-qt/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../sysutils/seatd/buildlink3.mk"
