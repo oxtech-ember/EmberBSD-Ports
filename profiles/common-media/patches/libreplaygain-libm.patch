@@ -1,0 +1,12 @@
+$NetBSD$
+
+Resolve log10 in the shared library without relying on consumers linking libm.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -5,4 +5,5 @@
+ 
+ add_library(replaygain-shared SHARED gain_analysis)
++target_link_libraries(replaygain-shared m)
+ set_target_properties(replaygain-shared PROPERTIES OUTPUT_NAME replaygain CLEAN_DIRECT_OUTPUT 1 VERSION 1.0.0 SOVERSION 1)
+ 
