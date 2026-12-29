@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-mobile-${PLASMAVER}
-PKGREVISION=	2
+PKGREVISION=	3
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-mobile.org/
@@ -22,6 +22,9 @@ SUBST_NOOP_OK.qmlpipewire=	yes
 # The shell links libKF6Package directly. The cross build also needs the
 # host kpackagetool, which the buildlink records only as a tool dependency.
 DEPENDS+=	kf6-kpackage>=6.31.0:../../devel/kf6-kpackage
+
+# Use Qt output order on Wayland compositors without the KDE protocol.
+BUILDLINK_API_DEPENDS.plasma6-plasma-workspace+=	plasma6-plasma-workspace>=${PLASMAVER}nb1
 
 # QML imports loaded by the shell at runtime.
 DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano

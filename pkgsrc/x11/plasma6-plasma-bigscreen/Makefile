@@ -1,7 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	plasma-bigscreen-${PLASMAVER}
-PKGREVISION=	2
+PKGREVISION=	3
 CATEGORIES=	x11
 
 HOMEPAGE=	https://plasma-bigscreen.org/
@@ -17,6 +17,9 @@ USE_TOOLS+=	msgmerge pkg-config
 
 DEPENDS+=	qt6-qtdeclarative>=6.12.1:../../lang/qt6-qtdeclarative
 DEPENDS+=	kf6-kpackage>=6.31.0:../../devel/kf6-kpackage
+
+# Use Qt output order on Wayland compositors without the KDE protocol.
+BUILDLINK_API_DEPENDS.plasma6-plasma-workspace+=	plasma6-plasma-workspace>=${PLASMAVER}nb1
 
 # QML imports loaded by the shell at runtime.
 DEPENDS+=	plasma6-plasma-nano>=${PLASMAVER}:../../x11/plasma6-plasma-nano
