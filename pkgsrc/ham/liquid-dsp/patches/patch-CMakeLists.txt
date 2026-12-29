@@ -1,0 +1,28 @@
+$NetBSD$
+
+Link the object libraries to the imported FFTW target so its include path and
+link dependency reach their sources. Keep system libraries private to the
+shared library target.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -498,5 +498,8 @@ foreach(lib
+     matrix modem multichannel nco optim quantization random sequence utility
+     vector)
++    if (fftw3f_FOUND)
++        target_link_libraries(${lib} PRIVATE fftw::fftw)
++    endif()
+     target_include_directories(${lib}
+         PUBLIC
+             "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include;${CMAKE_CURRENT_BINARY_DIR}>"
+@@ -654,8 +657,8 @@ foreach(target ${LIQUID_TARGETS})
+     set_target_properties(${target}
+         PROPERTIES
+             PUBLIC_HEADER include/liquid.h)
+-    target_link_libraries(${target} c m)
++    target_link_libraries(${target} PRIVATE c m)
+     if (fftw3f_FOUND)
+-        target_link_libraries(${target} fftw3f)
++        target_link_libraries(${target} PRIVATE fftw::fftw)
+     endif()
+ endforeach()

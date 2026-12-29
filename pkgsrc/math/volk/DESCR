@@ -1,0 +1,3 @@
+The Vector-Optimized Library of Kernels contains hand-written SIMD kernels
+for mathematical operations used in signal processing. It is a subproject of
+GNU Radio and can also be used as a standalone library.

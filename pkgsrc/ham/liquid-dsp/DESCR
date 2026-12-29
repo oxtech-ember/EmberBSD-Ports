@@ -1,0 +1,3 @@
+Liquid-dsp is a digital signal processing library for software-defined radio.
+It provides modulation, filtering, synchronization, channel coding and related
+signal processing primitives through a C API.

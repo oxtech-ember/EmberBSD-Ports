@@ -1,0 +1,13 @@
+$NetBSD$
+
+Expose the detected FFTW backend in the generated configuration header.
+
+--- cmake/liquid.config.h.in.orig
++++ cmake/liquid.config.h.in
+@@ -77,6 +77,6 @@
+ //#cmakedefine HAVE_LIBC
+ //#cmakedefine SIZEOF_INT @SIZEOF_INT@
+-//#cmakedefine01 fftw3f_FOUND
++#cmakedefine01 fftw3f_FOUND
+ 
+ #endif // __CONFIG_H__

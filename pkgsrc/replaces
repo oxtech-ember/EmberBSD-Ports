@@ -743,3 +743,4 @@ multimedia/minidlna
 net/syncthing
 audio/libid3tag
 wayland/swayidle
+math/volk

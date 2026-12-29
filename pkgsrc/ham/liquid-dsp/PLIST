@@ -1,0 +1,11 @@
+@comment $NetBSD$
+include/liquid/liquid.h
+lib/cmake/liquid/liquidConfig.cmake
+lib/cmake/liquid/liquidConfigVersion.cmake
+lib/cmake/liquid/liquidTargets-release.cmake
+lib/cmake/liquid/liquidTargets.cmake
+lib/libliquid.so
+lib/libliquid.so.1
+lib/libliquid.so.1.8.4
+lib/pkgconfig/liquid-dsp.pc
+share/licenses/liquid-dsp/LICENSE
