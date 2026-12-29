@@ -29,6 +29,8 @@ CMAKE_CONFIGURE_ARGS+=	-DMAKE_EXECUTABLE:FILEPATH=${TOOLBASE}/bin/gmake
 CMAKE_CONFIGURE_ARGS+=	-DAUTORECONF:FILEPATH=${TOOLBASE}/bin/autoreconf
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_INTERNAL_CROSSGUID=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_INTERNAL_FSTRCMP=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_INTERNAL_FFMPEG=OFF
+CMAKE_CONFIGURE_ARGS+=	-DFFMPEG_PATH:PATH=${BUILDLINK_DIR}
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_INTERNAL_FMT=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_INTERNAL_FLATBUFFERS=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_INTERNAL_PCRE=OFF
@@ -43,6 +45,14 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_PYTHON=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_UPNP=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_AIRTUNES=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_TESTING=OFF
+CMAKE_CONFIGURE_ARGS+=	-DENABLE_EVENTCLIENTS=OFF
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_DOCDIR=share/kodi/doc
+
+# Keep the launchers, executable and desktop integration mandatory. Add only
+# Kodi's own module, SDK and data trees to the package manifest.
+GENERATE_PLIST+=	cd ${DESTDIR}${PREFIX} && \
+			${FIND} include/kodi lib/kodi share/kodi \
+			! -type d ! -path lib/kodi/kodi-x11 -print | ${SORT};
 CMAKE_CONFIGURE_ARGS+=	-DGIT_VERSION=${GITHUB_TAG}
 
 .include "../../audio/taglib/buildlink3.mk"
@@ -66,7 +76,7 @@ CMAKE_CONFIGURE_ARGS+=	-DGIT_VERSION=${GITHUB_TAG}
 .include "../../graphics/MesaLib/buildlink3.mk"
 .include "../../misc/libcdio/buildlink3.mk"
 .include "../../math/kissfft/buildlink3.mk"
-.include "../../multimedia/ffmpeg6/buildlink3.mk"
+.include "../../multimedia/ffmpeg9/buildlink3.mk"
 .include "../../multimedia/libass/buildlink3.mk"
 .include "../../textproc/expat/buildlink3.mk"
 .include "../../textproc/fmtlib/buildlink3.mk"

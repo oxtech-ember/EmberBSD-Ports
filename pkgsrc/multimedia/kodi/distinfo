@@ -3,7 +3,6 @@ $NetBSD$
 BLAKE2s (xbmc-21.3-Omega.tar.gz) = bc21687889e7d91515b4555b1b340c26e6efc1738803ba16f6b7a2d6057fab6e
 SHA512 (xbmc-21.3-Omega.tar.gz) = 4e344f7de95e7f47da413f7aeeef0656837befa89ef8924edf5409ac1c0c8c49e4023682ed236d19c3413e2ca5af8457899fdb13781f19a6208bfeddc69d7602
 Size (xbmc-21.3-Omega.tar.gz) = 41309420 bytes
-
 SHA1 (patch-01-pcre2-upstream) = 6c78105b44666e6d3eaf19cc5b19cc09a735247e
 SHA1 (patch-02-pcre2-match-lifetime) = b28510a2f1f979543260757eec4c49dae4e506ae
 SHA1 (patch-03-pcre2-named-captures) = 764ae234e45a712141f0b4177577da7c18c0085c
@@ -15,3 +14,11 @@ SHA1 (patch-08-pcre2-utf-error-offset) = 394e35ce92d596be62afb16acb8c8ae2ecb584b
 SHA1 (patch-10-netbsd-cmake-platform) = 2e1c2f3b3fdfcc960e35eacd4619928220c4538d
 SHA1 (patch-11-netbsd-posix-platform) = 2c8b75174f55c407f69029f883a0e27a57819401
 SHA1 (patch-12-external-dvd-libs) = 7d1d707732c8994d30ea48ccc37928cd95959872
+SHA1 (patch-13-bsd-session) = 478218df97a3e309dcad5823964e8cd421623aab
+SHA1 (patch-ffmpeg-01-kodi-ffmpeg7) = 144296e88c512995c160a9e36d7d770730f6b9c0
+SHA1 (patch-ffmpeg-02-kodi-26471) = 388e33378c4ffd392f72e09c125ccb5ddbc1d1f1
+SHA1 (patch-ffmpeg-03-kodi-26996) = ea431c4e89d22b8f30f876387a0216837a11e181
+SHA1 (patch-ffmpeg-04-kodi-27149) = e30c22d7990162364d83cedce8fb8f280473970e
+SHA1 (patch-ffmpeg-05-kodi-28058) = 8ebde64de85e1e67c95de2ee6bd583b95a3a5cd6
+SHA1 (patch-ffmpeg-06-kodi-ffmpeg9) = 1374015c9c1bf65871261e91790e832ba77efc8d
+SHA1 (patch-ffmpeg-07-kodi-ffmpeg91-versions) = 33289fbd629dae65066e1bd0c6c5bbb3cea2b360

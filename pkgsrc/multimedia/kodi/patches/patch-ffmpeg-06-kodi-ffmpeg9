@@ -1,0 +1,95 @@
+$NetBSD$
+
+From 4a9f358490ed7fdd7c63e03a16e261ad3863defc Mon Sep 17 00:00:00 2001
+From: Stephan Sundermann <stephansundermann@gmail.com>
+Date: Tue, 3 Dec 2024 23:40:37 +0100
+Subject: [ffmpeg] Remove deprecated use of avcodec->sample_fmts
+
+---
+ xbmc/cdrip/EncoderFFmpeg.cpp                  | 13 ++++++++++-
+ .../AudioEngine/Encoders/AEEncoderFFmpeg.cpp  | 22 ++++++++++++++-----
+ 2 files changed, 29 insertions(+), 6 deletions(-)
+
+diff --git a/xbmc/cdrip/EncoderFFmpeg.cpp b/xbmc/cdrip/EncoderFFmpeg.cpp
+index 907d2591ddba7..a2e571ced52f3 100644
+--- a/xbmc/cdrip/EncoderFFmpeg.cpp
++++ b/xbmc/cdrip/EncoderFFmpeg.cpp
+@@ -97,10 +97,21 @@ bool CEncoderFFmpeg::Init()
+ 
+     /* Set the basic encoder parameters.
+      * The input file's sample rate is used to avoid a sample rate conversion. */
++    const AVSampleFormat* sampleFmts = nullptr;
++    int numFmts = 0;
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 12, 100)
++    if (avcodec_get_supported_config(m_codecCtx, codec, AV_CODEC_CONFIG_SAMPLE_FORMAT, 0,
++                                     reinterpret_cast<const void**>(&sampleFmts), &numFmts) < 0)
++    {
++      throw FFMpegException("Failed to get supported sample formats");
++    }
++#else
++    sampleFmts = codec->sample_fmts;
++#endif
+     av_channel_layout_uninit(&m_codecCtx->ch_layout);
+     av_channel_layout_default(&m_codecCtx->ch_layout, m_iInChannels);
+     m_codecCtx->sample_rate = m_iInSampleRate;
+-    m_codecCtx->sample_fmt = codec->sample_fmts[0];
++    m_codecCtx->sample_fmt = sampleFmts[0];
+     m_codecCtx->bit_rate = bitrate;
+ 
+     /* Allow experimental encoders (like FFmpeg builtin AAC encoder) */
+diff --git a/xbmc/cores/AudioEngine/Encoders/AEEncoderFFmpeg.cpp b/xbmc/cores/AudioEngine/Encoders/AEEncoderFFmpeg.cpp
+index d129e84415595..da4ee594891b1 100644
+--- a/xbmc/cores/AudioEngine/Encoders/AEEncoderFFmpeg.cpp
++++ b/xbmc/cores/AudioEngine/Encoders/AEEncoderFFmpeg.cpp
+@@ -117,8 +117,19 @@ bool CAEEncoderFFmpeg::Initialize(AEAudioFormat &format, bool allow_planar_input
+   av_channel_layout_uninit(&m_CodecCtx->ch_layout);
+   av_channel_layout_from_mask(&m_CodecCtx->ch_layout, AV_CH_LAYOUT_5POINT1_BACK);
+ 
++  const AVSampleFormat* sampleFmts = nullptr;
++  int numFmts = 0;
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 12, 100)
++  avcodec_get_supported_config(m_CodecCtx, codec, AV_CODEC_CONFIG_SAMPLE_FORMAT, 0,
++                               reinterpret_cast<const void**>(&sampleFmts), &numFmts);
++#else
++  sampleFmts = codec->sample_fmts;
++  for (numFmts = 0; sampleFmts[numFmts] != AV_SAMPLE_FMT_NONE; ++numFmts)
++    ;
++#endif
++
+   /* select a suitable data format */
+-  if (codec->sample_fmts)
++  if (sampleFmts)
+   {
+     bool hasFloat  = false;
+     bool hasDouble = false;
+@@ -128,9 +139,9 @@ bool CAEEncoderFFmpeg::Initialize(AEAudioFormat &format, bool allow_planar_input
+     bool hasFloatP = false;
+     bool hasUnknownFormat = false;
+ 
+-    for(int i = 0; codec->sample_fmts[i] != AV_SAMPLE_FMT_NONE; ++i)
++    for (int i = 0; i < numFmts; ++i)
+     {
+-      switch (codec->sample_fmts[i])
++      switch (sampleFmts[i])
+       {
+         case AV_SAMPLE_FMT_FLT: hasFloat  = true; break;
+         case AV_SAMPLE_FMT_DBL: hasDouble = true; break;
+@@ -143,7 +154,8 @@ bool CAEEncoderFFmpeg::Initialize(AEAudioFormat &format, bool allow_planar_input
+           else
+             hasUnknownFormat = true;
+           break;
+-        case AV_SAMPLE_FMT_NONE: return false;
++        case AV_SAMPLE_FMT_NONE:
++          continue;
+         default: hasUnknownFormat = true; break;
+       }
+     }
+@@ -180,7 +192,7 @@ bool CAEEncoderFFmpeg::Initialize(AEAudioFormat &format, bool allow_planar_input
+     }
+     else if (hasUnknownFormat)
+     {
+-      m_CodecCtx->sample_fmt = codec->sample_fmts[0];
++      m_CodecCtx->sample_fmt = sampleFmts[0];
+       format.m_dataFormat = AE_FMT_FLOAT;
+       m_NeedConversion = true;
+       CLog::Log(LOGINFO,

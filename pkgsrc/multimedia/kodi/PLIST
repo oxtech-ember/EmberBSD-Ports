@@ -1,0 +1,16 @@
+@comment $NetBSD$
+bin/kodi
+bin/kodi-standalone
+lib/kodi/kodi-x11
+share/applications/kodi.desktop
+share/icons/hicolor/128x128/apps/kodi.png
+share/icons/hicolor/16x16/apps/kodi.png
+share/icons/hicolor/22x22/apps/kodi.png
+share/icons/hicolor/24x24/apps/kodi.png
+share/icons/hicolor/256x256/apps/kodi.png
+share/icons/hicolor/32x32/apps/kodi.png
+share/icons/hicolor/48x48/apps/kodi.png
+share/icons/hicolor/64x64/apps/kodi.png
+share/icons/hicolor/scalable/apps/kodi.svg
+share/metainfo/org.xbmc.kodi.metainfo.xml
+share/xsessions/kodi.desktop
