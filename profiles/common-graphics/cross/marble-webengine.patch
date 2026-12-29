@@ -25,7 +25,7 @@ Origin: EmberBSD (AI-assisted).
  .include "../../x11/kf6-kguiaddons/buildlink3.mk"
 --- /dev/null
 +++ b/misc/marble/options.mk
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,17 @@
 +# $NetBSD$
 +
 +PKG_OPTIONS_VAR=		PKG_OPTIONS.marble
@@ -33,7 +33,9 @@ Origin: EmberBSD (AI-assisted).
 +
 +.include "../../mk/bsd.options.mk"
 +
++PLIST_VARS+=	webengine
 +.if !empty(PKG_OPTIONS:Mwebengine)
++PLIST.webengine=	yes
 +.include "../../www/qt6-qtwebchannel/buildlink3.mk"
 +.include "../../www/qt6-qtwebengine/buildlink3.mk"
 +.else
@@ -41,3 +43,22 @@ Origin: EmberBSD (AI-assisted).
 +CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebEngineWidgets=ON
 +CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WebEngineQuick=ON
 +.endif
+--- a/misc/marble/PLIST
++++ b/misc/marble/PLIST
+@@ -221,3 +221,3 @@
+ lib/marble/plugins/OSRMPlugin.so
+-lib/marble/plugins/OpenDesktopPlugin.so
++${PLIST.webengine}lib/marble/plugins/OpenDesktopPlugin.so
+ lib/marble/plugins/OpenLocationCodeSearchPlugin.so
+@@ -226,3 +226,3 @@
+ lib/marble/plugins/OverviewMap.so
+-lib/marble/plugins/Photo.so
++${PLIST.webengine}lib/marble/plugins/Photo.so
+ lib/marble/plugins/Pn2Plugin.so
+@@ -240,4 +240,4 @@
+ lib/marble/plugins/SunPlugin.so
+-lib/marble/plugins/Weather.so
+-lib/marble/plugins/Wikipedia.so
++${PLIST.webengine}lib/marble/plugins/Weather.so
++${PLIST.webengine}lib/marble/plugins/Wikipedia.so
+ lib/marble/plugins/YoursPlugin.so

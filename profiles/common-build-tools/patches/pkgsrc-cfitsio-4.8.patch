@@ -11,6 +11,23 @@ Origin: EmberBSD (AI-assisted).
 +DISTNAME=	cfitsio-4.8.0
  CATEGORIES=	devel
  MASTER_SITES=	https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/
+@@ -23,3 +22,3 @@
+ 
+-CFITSIO_DOCS=	cfitsio.pdf fitsio.pdf fpackguide.pdf quick.pdf
++CFITSIO_DOCS=	cfitsio.tex fitsio.tex fpackguide.md quick.tex
+ 
+--- a/devel/cfitsio/PLIST
++++ b/devel/cfitsio/PLIST
+@@ -18,5 +18,5 @@
+ lib/pkgconfig/cfitsio.pc
+-share/doc/cfitsio/cfitsio.pdf
+-share/doc/cfitsio/fitsio.pdf
+-share/doc/cfitsio/fpackguide.pdf
+-share/doc/cfitsio/quick.pdf
++share/doc/cfitsio/cfitsio.tex
++share/doc/cfitsio/fitsio.tex
++share/doc/cfitsio/fpackguide.md
++share/doc/cfitsio/quick.tex
 --- a/devel/cfitsio/buildlink3.mk
 +++ b/devel/cfitsio/buildlink3.mk
 @@ -7,4 +7,5 @@
