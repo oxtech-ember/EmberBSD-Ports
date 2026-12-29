@@ -1,0 +1,43 @@
+Build colord clients without executing target profile generators.
+Keep the native daemon and use host stylesheets for native manuals.
+Origin: EmberBSD (AI-assisted).
+
+--- a/graphics/colord/Makefile
++++ b/graphics/colord/Makefile
+@@ -4 +4 @@
+-PKGREVISION=	2
++PKGREVISION=	3
+@@ -24,11 +24 @@
+-COLORD_USER=		colord
+-COLORD_GROUP=		colord
+-PKG_GROUPS+=		${COLORD_GROUP}
+-PKG_USERS+=		${COLORD_USER}:${COLORD_GROUP}
+-PKG_GECOS.colord=	ColorManager daemon
+-PKG_SHELL.colord=	${NOLOGIN}
+-PKG_HOME.colord=	/nonexistent
+-
+-# required to generate man pages
+-TOOL_DEPENDS+=		docbook-xsl-ns-[0-9]*:../../textproc/docbook-xsl-ns
+-DOCBOOK_MANPAGE_XSL=	${SHAREDIR}/xsl/docbook-ns/manpages/docbook.xsl
++DOCBOOK_MANPAGE_XSL=	${TOOLBASE}/share/xsl/docbook-ns/manpages/docbook.xsl
+@@ -66 +55,0 @@
+-			-Dman=true \
+@@ -73,0 +63,18 @@
++
++.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
++# Cross targets cannot run cd-it8/cd-create-profile during the build, and
++# the daemon requires a logind-class session. Keep the library and tools.
++MESON_ARGS+=	-Ddaemon=false -Dgenerated_data=false -Dman=false
++PLIST_SRC=	${PKGDIR}/PLIST.daemonless
++COMMENT=	Device color management libraries and client tools
++.else
++COLORD_USER=		colord
++COLORD_GROUP=		colord
++PKG_GROUPS+=		${COLORD_GROUP}
++PKG_USERS+=		${COLORD_USER}:${COLORD_GROUP}
++PKG_GECOS.colord=	ColorManager daemon
++PKG_SHELL.colord=	${NOLOGIN}
++PKG_HOME.colord=	/nonexistent
++TOOL_DEPENDS+=	docbook-xsl-ns-[0-9]*:../../textproc/docbook-xsl-ns
++MESON_ARGS+=	-Dman=true
++.endif
