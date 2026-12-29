@@ -1,0 +1,13 @@
+<!-- EmberBSD GI dump 2
+platform: NetBSD-11.0-aarch64
+recipe: wm/mutter
+package: mutter-50.7
+program: Mtk-18
+types-sha256: 21619daa26f04979799a30af197e619b9e4d190398a846699c9d4dfd6009f3e8
+dump-sha256: 9d176208102b7fbad2f92eb2f94e2e74cc0b9477b6c8c50629ff4a440d943a38
+-->
+<?xml version="1.0"?>
+<dump>
+  <boxed name="MtkRectangle" get-type="mtk_rectangle_get_type"/>
+  <boxed name="MtkRegion" get-type="mtk_region_get_type"/>
+</dump>

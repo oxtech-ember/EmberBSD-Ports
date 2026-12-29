@@ -112,6 +112,7 @@ include/mutter-18/cogl/cogl/cogl-macros.h
 include/mutter-18/cogl/cogl/cogl-matrix-stack.h
 include/mutter-18/cogl/cogl/cogl-meta-texture.h
 include/mutter-18/cogl/cogl/cogl-offscreen.h
+include/mutter-18/cogl/cogl/cogl-onscreen-egl.h
 include/mutter-18/cogl/cogl/cogl-onscreen.h
 include/mutter-18/cogl/cogl/cogl-pipeline-layer-state.h
 include/mutter-18/cogl/cogl/cogl-pipeline-state.h
@@ -128,6 +129,8 @@ include/mutter-18/cogl/cogl/cogl-texture-2d.h
 include/mutter-18/cogl/cogl/cogl-texture.h
 include/mutter-18/cogl/cogl/cogl-trace.h
 include/mutter-18/cogl/cogl/cogl-types.h
+include/mutter-18/cogl/cogl/cogl-winsys-egl.h
+include/mutter-18/cogl/cogl/cogl-winsys.h
 include/mutter-18/cogl/cogl/cogl.h
 include/mutter-18/cogl/cogl/deprecated/cogl-program.h
 include/mutter-18/cogl/cogl/deprecated/cogl-shader.h
@@ -210,6 +213,14 @@ include/mutter-18/mtk/mtk/mtk.h
 lib/libmutter-18.so
 lib/libmutter-18.so.0
 lib/libmutter-18.so.0.0.0
+lib/mutter-18/Clutter-18.gir
+lib/mutter-18/Clutter-18.typelib
+lib/mutter-18/Cogl-18.gir
+lib/mutter-18/Cogl-18.typelib
+lib/mutter-18/Meta-18.gir
+lib/mutter-18/Meta-18.typelib
+lib/mutter-18/Mtk-18.gir
+lib/mutter-18/Mtk-18.typelib
 lib/mutter-18/libmutter-clutter-18.so
 lib/mutter-18/libmutter-clutter-18.so.0
 lib/mutter-18/libmutter-clutter-18.so.0.0.0

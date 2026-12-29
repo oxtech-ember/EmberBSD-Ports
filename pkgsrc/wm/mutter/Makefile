@@ -22,7 +22,7 @@ MESON_ARGS+=	-Dlogind=false -Dnative_backend=true -Dudev=true
 MESON_ARGS+=	-Dxwayland=false -Dremote_desktop=false -Dlibwacom=false
 MESON_ARGS+=	-Dsound_player=false -Ddocs=false -Dtests=disabled
 MESON_ARGS+=	-Dstartup_notification=false -Dprofiler=false
-MESON_ARGS+=	-Dintrospection=false -Ddevkit=disabled -Dbash_completion=false
+MESON_ARGS+=	-Dintrospection=true -Ddevkit=disabled -Dbash_completion=false
 
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
@@ -38,6 +38,10 @@ PKG_FAIL_REASON+= "Cross mutter requires the validated native Wayland scanner"
 .include "../../devel/glib2/buildlink3.mk"
 .include "../../devel/glib2/schemas.mk"
 .include "../../devel/gobject-introspection/buildlink3.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+EMBERBSD_GI_MESON_OPTIONS=	no
+.include "../../devel/gobject-introspection/cross.mk"
+.endif
 .include "../../devel/libgudev/buildlink3.mk"
 .include "../../devel/libopeninput/buildlink3.mk"
 .include "../../devel/meson/build.mk"
