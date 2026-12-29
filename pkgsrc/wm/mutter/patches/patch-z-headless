@@ -1,0 +1,214 @@
+$NetBSD$
+
+Allow the headless renderer without a logind session. Keep the launcher
+requirement for physical devices and omit session-bound DRM leases.
+
+--- meson.build
++++ meson.build
+@@ -242,18 +242,17 @@
+ endif
+ 
+ have_libgudev = get_option('udev')
++have_udev_rules = false
+ if have_libgudev
+-  if not have_logind
+-    error('The udev support requires logind')
+-  endif
+-
+   libudev_dep = dependency('libudev', version: udev_req)
+   gudev_dep = dependency('gudev-1.0', version: gudev_req)
+-  udev_dep = dependency('udev')
+-
+-  udev_dir = get_option('udev_dir')
+-  if udev_dir == ''
+-    udev_dir = udev_dep.get_variable('udevdir')
++  udev_dep = dependency('udev', required: false)
++  if udev_dep.found()
++    udev_dir = get_option('udev_dir')
++    if udev_dir == ''
++      udev_dir = udev_dep.get_variable('udevdir')
++    endif
++    have_udev_rules = true
+   endif
+ endif
+ 
+@@ -262,10 +261,6 @@
+   libgbm_dep = dependency('gbm', version: gbm_req)
+   libinput_dep = dependency('libinput', version: libinput_req)
+ 
+-  if not have_logind
+-    error('The native backend requires logind to be enabled')
+-  endif
+-
+   if not have_egl
+     error('The native backend requires EGL to be enabled')
+   endif
+--- data/meson.build
++++ data/meson.build
+@@ -72,7 +72,7 @@
+   install_dir: datadir / 'GConf/gsettings',
+ )
+ 
+-if have_libgudev
++if have_udev_rules
+   install_data(['61-mutter.rules'],
+     install_dir: udev_dir / 'rules.d',
+   )
+--- src/meson.build
++++ src/meson.build
+@@ -671,7 +671,7 @@
+   'wayland/meta-window-wayland.h',
+ ]
+ 
+-if have_native_backend
++if have_native_backend and have_logind
+   mutter_sources += [
+     'wayland/meta-wayland-drm-lease.c',
+     'wayland/meta-wayland-drm-lease.h',
+--- src/backends/native/meta-backend-native.c
++++ src/backends/native/meta-backend-native.c
+@@ -137,15 +137,23 @@
+     meta_backend_native_get_instance_private (backend_native);
+   ClutterContext *clutter_context =
+     meta_backend_get_clutter_context (backend);
++#ifdef HAVE_LOGIND
+   MetaLauncher *launcher = meta_backend_get_launcher (backend);
++#endif
+   const char *seat_id = NULL;
+   MetaSeatNativeFlag flags = META_SEAT_NATIVE_FLAG_NONE;
+ 
+   switch (priv->mode)
+     {
+     case META_BACKEND_NATIVE_MODE_DEFAULT:
++#ifdef HAVE_LOGIND
+       seat_id = meta_launcher_get_seat_id (launcher);
+       break;
++#else
++      g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
++                   "The default native mode requires logind");
++      return NULL;
++#endif
+     case META_BACKEND_NATIVE_MODE_HEADLESS:
+     case META_BACKEND_NATIVE_MODE_TEST_HEADLESS:
+       seat_id = META_BACKEND_HEADLESS_INPUT_SEAT;
+@@ -761,6 +769,7 @@
+   meta_seat_native_start (META_SEAT_NATIVE (seat));
+ }
+ 
++#ifdef HAVE_LOGIND
+ static gboolean
+ meta_backend_native_create_launcher (MetaBackend   *backend,
+                                      MetaLauncher **launcher_out,
+@@ -817,6 +826,7 @@
+   *launcher_out = g_steal_pointer (&launcher);
+   return TRUE;
+ }
++#endif
+ 
+ 
+ static gboolean
+@@ -890,7 +900,9 @@
+   backend_class->init_post = meta_backend_native_init_post;
+   backend_class->get_capabilities = meta_backend_native_get_capabilities;
+ 
++#ifdef HAVE_LOGIND
+   backend_class->create_launcher = meta_backend_native_create_launcher;
++#endif
+   backend_class->create_monitor_manager = meta_backend_native_create_monitor_manager;
+   backend_class->create_color_manager = meta_backend_native_create_color_manager;
+   backend_class->get_cursor_renderer = meta_backend_native_get_cursor_renderer;
+@@ -961,13 +973,21 @@
+ {
+   MetaBackendNativePrivate *priv =
+     meta_backend_native_get_instance_private (backend_native);
++#ifdef HAVE_LOGIND
+   MetaLauncher *launcher =
+     meta_backend_get_launcher (META_BACKEND (backend_native));
++#endif
+ 
+   switch (priv->mode)
+     {
+     case META_BACKEND_NATIVE_MODE_DEFAULT:
++#ifdef HAVE_LOGIND
+       return meta_launcher_activate_vt (launcher, vt, error);
++#else
++      g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
++                   "The default native mode requires logind");
++      return FALSE;
++#endif
+     case META_BACKEND_NATIVE_MODE_HEADLESS:
+     case META_BACKEND_NATIVE_MODE_TEST_HEADLESS:
+     case META_BACKEND_NATIVE_MODE_TEST_VKMS:
+--- src/backends/native/meta-device-pool.c
++++ src/backends/native/meta-device-pool.c
+@@ -356,15 +356,19 @@
+ meta_device_pool_new (MetaBackendNative *backend_native)
+ {
+   MetaDevicePool *pool;
++#ifdef HAVE_LOGIND
+   MetaLauncher *launcher;
++#endif
+ 
+   pool = g_object_new (META_TYPE_DEVICE_POOL, NULL);
+ 
+   pool->backend = META_BACKEND (backend_native);
+ 
++#ifdef HAVE_LOGIND
+   launcher = meta_backend_get_launcher (pool->backend);
+   if (launcher)
+     pool->session_proxy = meta_launcher_get_session_proxy (launcher);
++#endif
+ 
+   return pool;
+ }
+--- src/backends/meta-udev.c
++++ src/backends/meta-udev.c
+@@ -159,6 +159,7 @@
+   /* Skip devices that do not belong to our seat. */
+   if (!meta_backend_is_headless (udev->backend))
+     {
++#ifdef HAVE_LOGIND
+       MetaLauncher *launcher = meta_backend_get_launcher (udev->backend);
+       const char *device_seat;
+       const char *seat_id;
+@@ -175,6 +176,9 @@
+       seat_id = meta_launcher_get_seat_id (launcher);
+       if (g_strcmp0 (seat_id, device_seat))
+         return FALSE;
++#else
++      return FALSE;
++#endif
+     }
+ 
+   return TRUE;
+--- src/backends/meta-backlight-sysfs.c
++++ src/backends/meta-backlight-sysfs.c
+@@ -276,6 +276,7 @@
+ static MetaDBusLogin1Session *
+ get_session_proxy (MetaBackend *backend)
+ {
++#ifdef HAVE_LOGIND
+   MetaLauncher *launcher;
+   MetaDBusLogin1Session *session_proxy;
+   g_autoptr (GError) error = NULL;
+@@ -295,6 +296,9 @@
+     }
+ 
+   return session_proxy;
++#else
++  return NULL;
++#endif
+ }
+ 
+ MetaBacklightSysfs *
+--- src/wayland/meta-wayland.c
++++ src/wayland/meta-wayland.c
+@@ -1087,7 +1087,7 @@
+   meta_wayland_xdg_session_management_init (compositor);
+   meta_wayland_init_system_bell (compositor);
+   meta_wayland_xdg_toplevel_tag_init (compositor);
+-#ifdef HAVE_NATIVE_BACKEND
++#if defined(HAVE_NATIVE_BACKEND) && defined(HAVE_LOGIND)
+   meta_wayland_drm_lease_manager_init (compositor);
+ #endif
+   meta_wayland_commit_timing_init (compositor);

@@ -10,8 +10,15 @@ COMMENT=	Compositor and window manager library (libmutter-18)
 LICENSE=	gnu-gpl-v2
 
 USE_TOOLS+=	pkg-config msgfmt
+TOOL_DEPENDS+=	libxcvt>=0.1.1:../../x11/libxcvt
+TOOL_DEPENDS+=	${PYPKGPREFIX}-docutils-[0-9]*:../../textproc/py-docutils
 
-MESON_ARGS+=	-Dlogind=false -Dnative_backend=false -Dudev=false
+SUBST_CLASSES+=		rst2man
+SUBST_STAGE.rst2man=	pre-configure
+SUBST_FILES.rst2man=	doc/man/meson.build
+SUBST_SED.rst2man=	-e "s,'rst2man','rst2man-${PYVERSSUFFIX}',g"
+
+MESON_ARGS+=	-Dlogind=false -Dnative_backend=true -Dudev=true
 MESON_ARGS+=	-Dxwayland=false -Dremote_desktop=false -Dlibwacom=false
 MESON_ARGS+=	-Dsound_player=false -Ddocs=false -Dtests=disabled
 MESON_ARGS+=	-Dstartup_notification=false -Dprofiler=false
@@ -19,6 +26,8 @@ MESON_ARGS+=	-Dintrospection=false -Ddevkit=disabled -Dbash_completion=false
 
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+MESON_BINARIES+=	cvt
+MESON_BINARY.cvt=	${TOOLBASE}/bin/cvt
 .if defined(EMBERBSD_WAYLAND_SCANNER)
 .include "../../devel/wayland-protocols/cross-scanner.mk"
 .else
@@ -28,6 +37,7 @@ PKG_FAIL_REASON+= "Cross mutter requires the validated native Wayland scanner"
 
 .include "../../devel/glib2/buildlink3.mk"
 .include "../../devel/gobject-introspection/buildlink3.mk"
+.include "../../devel/libgudev/buildlink3.mk"
 .include "../../devel/libopeninput/buildlink3.mk"
 .include "../../devel/meson/build.mk"
 .include "../../devel/wayland/buildlink3.mk"
@@ -47,6 +57,7 @@ PKG_FAIL_REASON+= "Cross mutter requires the validated native Wayland scanner"
 .include "../../x11/libXau/buildlink3.mk"
 .include "../../x11/xkeyboard-config/buildlink3.mk"
 .include "../../x11/gnome-desktop4/buildlink3.mk"
+.include "../../graphics/MesaLib/buildlink3.mk"
 .include "../../graphics/cairo/buildlink3.mk"
 .include "../../graphics/graphene/buildlink3.mk"
 .include "../../graphics/gdk-pixbuf2/buildlink3.mk"
