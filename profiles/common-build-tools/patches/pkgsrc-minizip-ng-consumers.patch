@@ -59,6 +59,11 @@
  CATEGORIES=	textproc
  MASTER_SITES=	https://www.gaia-gis.it/gaia-sins/
  
+@@ -9,3 +10,3 @@
+ COMMENT=	Library to extract valid data from an Excel spreadsheet
+-LICENSE=	gnu-gpl-v2 OR gnu-lgpl-v2.1
++LICENSE=	mpl-1.1 OR gnu-gpl-v2 OR gnu-lgpl-v2.1
+ 
 @@ -15,7 +16,7 @@
  PKGCONFIG_OVERRIDE=	freexl.pc.in
  TEST_TARGET=		check
