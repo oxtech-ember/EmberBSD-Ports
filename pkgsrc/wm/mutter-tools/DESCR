@@ -1,0 +1,3 @@
+gdctl inspects and changes display configurations through Mutter's D-Bus
+interface. gnome-service-client launches a Wayland client using the
+compositor's service channel.

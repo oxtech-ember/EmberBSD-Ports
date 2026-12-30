@@ -1,6 +1,4 @@
 @comment $NetBSD$
-bin/gdctl
-bin/gnome-service-client
 bin/mutter
 include/mutter-18/clutter/clutter/clutter-action.h
 include/mutter-18/clutter/clutter/clutter-actor-accessible.h
@@ -235,8 +233,6 @@ lib/pkgconfig/libmutter-18.pc
 lib/pkgconfig/mutter-clutter-18.pc
 lib/pkgconfig/mutter-cogl-18.pc
 lib/pkgconfig/mutter-mtk-18.pc
-man/man1/gdctl.1
-man/man1/gnome-service-client.1
 man/man1/mutter.1
 share/GConf/gsettings/mutter-schemas.convert
 share/glib-2.0/schemas/org.gnome.mutter.gschema.xml

@@ -1,0 +1,5 @@
+@comment $NetBSD$
+bin/gdctl
+bin/gnome-service-client
+man/man1/gdctl.1
+man/man1/gnome-service-client.1

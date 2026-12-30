@@ -1,0 +1,12 @@
+# $NetBSD$
+# Used by wm/mutter and wm/mutter-tools
+
+DISTNAME=	mutter-50.7
+CATEGORIES=	wm x11
+MASTER_SITES=	https://download.gnome.org/sources/mutter/50/
+EXTRACT_SUFX=	.tar.xz
+
+HOMEPAGE=	https://gitlab.gnome.org/GNOME/mutter
+LICENSE=	gnu-gpl-v2
+
+DISTINFO_FILE=	../../wm/mutter/distinfo

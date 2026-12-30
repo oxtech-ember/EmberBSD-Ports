@@ -1,22 +1,17 @@
 # $NetBSD$
 
-DISTNAME=	mutter-50.7
-CATEGORIES=	wm x11
-MASTER_SITES=	https://download.gnome.org/sources/mutter/50/
-EXTRACT_SUFX=	.tar.xz
+.include "Makefile.common"
 
-HOMEPAGE=	https://gitlab.gnome.org/GNOME/mutter
 COMMENT=	Compositor and window manager library (libmutter-18)
-LICENSE=	gnu-gpl-v2
 
 USE_TOOLS+=	pkg-config msgfmt
 TOOL_DEPENDS+=	libxcvt>=0.1.1:../../x11/libxcvt
-TOOL_DEPENDS+=	${PYPKGPREFIX}-docutils-[0-9]*:../../textproc/py-docutils
 
-SUBST_CLASSES+=		rst2man
-SUBST_STAGE.rst2man=	pre-configure
-SUBST_FILES.rst2man=	doc/man/meson.build
-SUBST_SED.rst2man=	-e "s,'rst2man','rst2man-${PYVERSSUFFIX}',g"
+# The Python D-Bus clients and their manuals belong to wm/mutter-tools.
+SUBST_CLASSES+=		clients
+SUBST_STAGE.clients=	pre-configure
+SUBST_FILES.clients=	meson.build
+SUBST_SED.clients=	-e "/^subdir('tools')$$/d" -e "/^subdir('doc\/man')$$/d"
 
 MESON_ARGS+=	-Dlogind=false -Dnative_backend=true -Dudev=true
 MESON_ARGS+=	-Dxwayland=false -Dremote_desktop=false -Dlibwacom=false
