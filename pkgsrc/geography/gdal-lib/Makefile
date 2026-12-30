@@ -69,6 +69,8 @@ CMAKE_CONFIGURE_ARGS+=	-DGDAL_USE_PARQUET=OFF
 # on numpy and hence the need for blas and fortran from the base gdal
 # package.
 CMAKE_CONFIGURE_ARGS+=		-DBUILD_PYTHON_BINDINGS=OFF
+CMAKE_CONFIGURE_ARGS+=		-DCMAKE_DISABLE_FIND_PACKAGE_Python=ON
+CMAKE_CONFIGURE_ARGS+=		-DCMAKE_DISABLE_FIND_PACKAGE_SWIG=ON
 
 # Disable things that we don't want to build, more as documentation
 # than them needing to be forced off.

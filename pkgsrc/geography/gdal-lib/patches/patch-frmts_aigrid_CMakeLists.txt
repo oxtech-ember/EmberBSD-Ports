@@ -1,0 +1,18 @@
+$NetBSD$
+
+Link the AIGrid utility to the same Shapelib provider as ogr_Shape.
+
+--- frmts/aigrid/CMakeLists.txt.orig
++++ frmts/aigrid/CMakeLists.txt
+@@ -15,5 +15,9 @@
+ 
+ add_executable(aitest EXCLUDE_FROM_ALL aitest.c ../../ogr/ogrpgeogeometry.cpp)
+ target_include_directories(aitest PRIVATE $<TARGET_PROPERTY:gdal_AIGrid,SOURCE_DIR>)
+-target_link_libraries(aitest PRIVATE $<TARGET_NAME:${GDAL_LIB_TARGET_NAME}> gdal_AIGrid ogr_AVC ogr_Shape
+-                                   $<TARGET_OBJECTS:shapelib>)
++target_link_libraries(aitest PRIVATE $<TARGET_NAME:${GDAL_LIB_TARGET_NAME}> gdal_AIGrid ogr_AVC ogr_Shape)
++if (GDAL_USE_SHAPELIB_INTERNAL)
++  target_link_libraries(aitest PRIVATE $<TARGET_OBJECTS:shapelib>)
++elseif (HAVE_SHAPELIB)
++  target_link_libraries(aitest PRIVATE SHAPELIB::shp)
++endif()
