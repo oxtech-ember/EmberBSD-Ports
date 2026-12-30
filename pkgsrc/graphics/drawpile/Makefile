@@ -21,6 +21,9 @@ CMAKE_CONFIGURE_ARGS+=	-Dlconvert:FILEPATH=${PREFIX}/qt6/bin/lconvert
 USE_TOOLS+=	pkg-config
 USE_LANGUAGES=	c c++
 
+# libc++ NetBSD locale wrappers require the NetBSD extension declarations.
+CXXFLAGS.NetBSD+=	-D_NETBSD_SOURCE
+
 LDFLAGS.SunOS+=	-lsocket
 
 CMAKE_CONFIGURE_ARGS+=	-DINITSYS=""
