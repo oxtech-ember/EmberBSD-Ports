@@ -1,0 +1,5 @@
+$NetBSD$
+BLAKE2s (gdal-3.13.4.tar.gz) = 500a16a86fd6b609d6a568c08e15e9e2df9d96d57c166743937146f9ed6a1636
+SHA512 (gdal-3.13.4.tar.gz) = bfce8bac42eee6e5f4286b969ab65a4b908755fb441f8f4a0fd0df83463f964978d6199cab7ee40b2cceefcfd8e639321a1d493bf504f2fb9e5753b4cac0cec9
+Size (gdal-3.13.4.tar.gz) = 963636 bytes
+SHA1 (patch-setup.py) = e0920037a00501d005d9d2ea7970b240cddd3f34
