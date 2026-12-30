@@ -11,10 +11,18 @@ for path do case "$path" in /*) ;; *) echo 'Absolute paths required.' >&2; exit 
 PATH=/usr/pkg/bin:/bin:/usr/bin:/sbin:/usr/sbin; export PATH
 LC_ALL=C; export LC_ALL
 profile=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+# Use the exact names from the archive pair selected by the build graph.
+package_name() {
+    pkg_info -q -f "$1" | sed -n 's/^@name //p'
+}
+ffmpeg_name=$(package_name "$package")
+xml_name=$(package_name "$xml")
+case "$ffmpeg_name" in ffmpeg9-[0-9]*) ;; *) exit 1;; esac
+case "$xml_name" in libxml2-[0-9]*) ;; *) exit 1;; esac
 mkdir "$out"
 uname -a > "$out/platform.txt"
 pkg_add "$xml"
-pkg_info -e libxml2-2.15.4nb1
+pkg_info -e "$xml_name"
 pkg_admin check libxml2 > "$out/xml-integrity.txt"
 printf '<root><value>42</value></root>\n' > "$out/valid.xml"
 xmllint --noout "$out/valid.xml" > "$out/xml-valid.log" 2>&1
@@ -24,9 +32,9 @@ xmllint --noout "$out/invalid.xml" > "$out/xml-invalid.log" 2>&1 || status=$?
 [ "$status" = 4 ]
 grep -q 'Opening and ending tag mismatch' "$out/xml-invalid.log"
 pkg_add "$package"
-pkg_info -e ffmpeg9-9.1
+pkg_info -e "$ffmpeg_name"
 pkg_info -q -f ffmpeg9 > "$out/contents.txt"
-grep -qx '@pkgdep libxml2-2.15.4nb1' "$out/contents.txt"
+grep -Fqx "@pkgdep $xml_name" "$out/contents.txt"
 pkg_admin check ffmpeg9 > "$out/integrity.txt"
 ldd /usr/pkg/bin/ffmpeg9 /usr/pkg/bin/ffprobe9 > "$out/linkage.txt"
 grep -q '/usr/pkg/lib/ffmpeg9/libavcodec.so.63' "$out/linkage.txt"
@@ -36,14 +44,14 @@ if grep -q 'not found' "$out/linkage.txt"; then exit 1; fi
 ffmpeg9 -protocols > "$out/protocols.txt" 2>&1
 grep -q '^  https$' "$out/protocols.txt"
 sh "$profile/tests/ffmpeg-cpu-runtime.sh" "$audio" "$video" "$out/codecs"
-if pkg_delete libxml2-2.15.4nb1 > "$out/dependency-removal.log" 2>&1; then
+if pkg_delete "$xml_name" > "$out/dependency-removal.log" 2>&1; then
     echo 'Required dependency was removed.' >&2; exit 1
 fi
-pkg_info -e libxml2-2.15.4nb1
-pkg_delete ffmpeg9-9.1
+pkg_info -e "$xml_name"
+pkg_delete "$ffmpeg_name"
 [ ! -e /usr/pkg/bin/ffmpeg9 ] && [ ! -e /usr/pkg/lib/ffmpeg9/libavcodec.so.63 ] || exit 1
-if pkg_info -e ffmpeg9-9.1; then exit 1; fi
-pkg_delete libxml2-2.15.4nb1
+if pkg_info -e "$ffmpeg_name"; then exit 1; fi
+pkg_delete "$xml_name"
 [ ! -e /usr/pkg/lib/libxml2.so.16 ]
 pkg_add "$xml"
 pkg_add "$package"

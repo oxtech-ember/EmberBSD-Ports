@@ -19,10 +19,6 @@ FILESDIR=	${.CURDIR}/../../multimedia/ffmpeg9/files
 
 # Keep the selected shared package independent of opportunistic host libraries.
 CONFIGURE_ARGS+=	--disable-autodetect
-# The existing ffplay9 consumer supplies SDL2 through buildlink.
-.if ${PKGPATH} == "multimedia/ffplay9"
-CONFIGURE_ARGS+=	--enable-sdl2
-.endif
 CONFIGURE_ARGS+=	--enable-bzlib
 CONFIGURE_ARGS+=	--enable-lzma
 CONFIGURE_ARGS+=	--enable-zlib

@@ -1,0 +1,1304 @@
+Port FFplay to SDL 3. Adapted from Marcin Serwin's FFmpeg patch
+https://patchwork.ffmpeg.org/project/ffmpeg/patch/20260102224334.734271-1-marcin@serwin.dev/
+for FFmpeg 9.1, including its playlist, per-player streams and events.
+
+--- configure.orig
++++ configure
+@@ -340,7 +340,7 @@
+   --disable-sndio          disable sndio support [autodetect]
+   --disable-schannel       disable SChannel SSP, needed for TLS support on
+                            Windows if openssl and gnutls are not used [autodetect]
+-  --disable-sdl2           disable sdl2 [autodetect]
++  --disable-sdl3           disable sdl3 [autodetect]
+   --disable-securetransport disable Secure Transport, needed for TLS support
+                            on OSX if openssl and gnutls are not used [autodetect]
+   --enable-vapoursynth     enable VapourSynth demuxer [no]
+@@ -1995,7 +1995,7 @@
+     mediafoundation
+     metal
+     schannel
+-    sdl2
++    sdl3
+     securetransport
+     sndio
+     xlib
+@@ -4364,7 +4364,7 @@
+                format_filter hflip_filter null_filter rotate_filter
+                transpose_filter trim_filter vflip_filter"
+ ffmpeg_suggest="ole32 psapi shell32"
+-ffplay_deps="avcodec avformat avfilter swscale swresample sdl2"
++ffplay_deps="avcodec avformat avfilter swscale swresample sdl3"
+ ffplay_select="crop_filter transpose_filter hflip_filter vflip_filter rotate_filter lcevc_merge_bsf"
+ ffplay_suggest="shell32 libplacebo vulkan libass"
+ ffprobe_deps="avcodec avformat"
+@@ -4724,7 +4724,7 @@
+             do_random ${action#--} $optval
+         ;;
+         --enable-sdl)
+-            enable sdl2
++            enable sdl3
+         ;;
+         --enable-lto*)
+             lto=-f${opt#--enable-}
+@@ -7498,20 +7498,9 @@
+     fi
+ fi
+ 
+-if enabled sdl2; then
+-    SDL2_CONFIG="${cross_prefix}sdl2-config"
+-    test_pkg_config sdl2 "sdl2 >= 2.0.1 sdl2 < 3.0.0" SDL_events.h SDL_PollEvent
+-    if disabled sdl2 && "${SDL2_CONFIG}" --version > /dev/null 2>&1; then
+-        sdl2_cflags=$("${SDL2_CONFIG}" --cflags)
+-        sdl2_extralibs=$("${SDL2_CONFIG}" --libs)
+-        test_cpp_condition SDL.h "(SDL_MAJOR_VERSION<<16 | SDL_MINOR_VERSION<<8 | SDL_PATCHLEVEL) >= 0x020001" $sdl2_cflags &&
+-        test_cpp_condition SDL.h "(SDL_MAJOR_VERSION<<16 | SDL_MINOR_VERSION<<8 | SDL_PATCHLEVEL) < 0x030000" $sdl2_cflags &&
+-        check_func_headers SDL_events.h SDL_PollEvent $sdl2_extralibs $sdl2_cflags &&
+-            enable sdl2
+-    fi
+-    if test $target_os = "mingw32"; then
+-        sdl2_extralibs=$(filter_out '-mwindows' $sdl2_extralibs)
+-    fi
++if enabled sdl3; then
++    check_pkg_config sdl3 "sdl3 >= 3.2.0" SDL3/SDL_events.h SDL_PollEvent
++
+ fi
+ 
+ if enabled decklink; then
+@@ -8598,7 +8587,7 @@
+ TARGET_EXEC=$target_exec $target_exec_args
+ TARGET_PATH=$target_path
+ TARGET_SAMPLES=${target_samples:-\$(SAMPLES)}
+-CFLAGS-ffplay=${sdl2_cflags}
++CFLAGS-ffplay=${sdl3_cflags}
+ CFLAGS_HEADERS=$CFLAGS_HEADERS
+ LIB_INSTALL_EXTRA_CMD=$LIB_INSTALL_EXTRA_CMD
+ EXTRALIBS=$extralibs
+--- fftools/ffplay.c.orig
++++ fftools/ffplay.c
+@@ -54,8 +54,9 @@
+ #include "libavfilter/buffersink.h"
+ #include "libavfilter/buffersrc.h"
+ 
+-#include <SDL.h>
+-#include <SDL_thread.h>
++#include <SDL3/SDL.h>
++#include <SDL3/SDL_main.h>
++#include <SDL3/SDL_thread.h>
+ 
+ #include "cmdutils.h"
+ #include "ffplay_dir.h"
+@@ -122,8 +123,8 @@
+     int64_t duration;
+     int abort_request;
+     int serial;
+-    SDL_mutex *mutex;
+-    SDL_cond *cond;
++    SDL_Mutex *mutex;
++    SDL_Condition *cond;
+ } PacketQueue;
+ 
+ #define VIDEO_PICTURE_QUEUE_SIZE 3
+@@ -177,8 +178,8 @@
+     int max_size;
+     int keep_last;
+     int rindex_shown;
+-    SDL_mutex *mutex;
+-    SDL_cond *cond;
++    SDL_Mutex *mutex;
++    SDL_Condition *cond;
+     PacketQueue *pktq;
+ } FrameQueue;
+ 
+@@ -213,7 +214,7 @@
+     int pkt_serial;
+     int finished;
+     int packet_pending;
+-    SDL_cond *empty_queue_cond;
++    SDL_Condition *empty_queue_cond;
+     int64_t start_pts;
+     AVRational start_pts_tb;
+     int64_t next_pts;
+@@ -268,7 +269,7 @@
+     unsigned int audio_buf1_size;
+     int audio_buf_index; /* in bytes */
+     int audio_write_buf_size;
+-    int audio_volume;
++    float audio_volume;
+     int muted;
+     struct AudioParams audio_src;
+     struct AudioParams audio_filter_src;
+@@ -294,7 +295,7 @@
+     SDL_Texture *vis_texture;
+     SDL_Texture *sub_texture;
+     SDL_Texture *vid_texture;
+-    SDL_AudioDeviceID audio_dev;
++    SDL_AudioStream *audio_output;
+     int64_t audio_callback_time;
+ 
+     int subtitle_stream;
+@@ -313,7 +314,7 @@
+ 
+     char *filename;
+     int id;
+-    SDL_atomic_t replacement;
++    SDL_AtomicInt replacement;
+     char *title;
+     int seek_by_bytes;
+     int infinite_buffer;
+@@ -330,7 +331,7 @@
+ 
+     int last_video_stream, last_audio_stream, last_subtitle_stream;
+ 
+-    SDL_cond *continue_read_thread;
++    SDL_Condition *continue_read_thread;
+ } VideoState;
+ 
+ /* options specified by the user */
+@@ -386,10 +387,10 @@
+     AVDictionary *options;
+     int play_if_no_dir;
+     int cancelled;
+-    SDL_atomic_t abort;
++    SDL_AtomicInt abort;
+     DirList *dl;
+     int ret;
+-    SDL_atomic_t done;
++    SDL_AtomicInt done;
+ } dir_request;
+ static SDL_Thread *dir_thread;
+ /* the stream chosen in the file list, paused until it can play and replace the one playing */
+@@ -408,9 +409,9 @@
+ /* current context */
+ static int is_full_screen;
+ 
+-#define FF_QUIT_EVENT    (SDL_USEREVENT + 2)
++#define FF_QUIT_EVENT    (SDL_EVENT_USER + 2)
+ /* a stream has a picture to show, has no video, no picture before the end of its video, or no room to buffer more */
+-#define FF_READY_EVENT   (SDL_USEREVENT + 3)
++#define FF_READY_EVENT   (SDL_EVENT_USER + 3)
+ 
+ static int last_stream_id;
+ 
+@@ -420,8 +421,8 @@
+ 
+ static SDL_Window *window;
+ static SDL_Renderer *renderer;
+-static int wait_for_events;
+-static SDL_RendererInfo renderer_info = {0};
++
++static const SDL_PixelFormat *renderer_texture_formats;
+ 
+ static VkRenderer *vk_renderer;
+ 
+@@ -430,15 +431,15 @@
+     int texture_fmt;
+ } sdl_texture_format_map[] = {
+     { AV_PIX_FMT_RGB8,           SDL_PIXELFORMAT_RGB332 },
+-    { AV_PIX_FMT_RGB444,         SDL_PIXELFORMAT_RGB444 },
+-    { AV_PIX_FMT_RGB555,         SDL_PIXELFORMAT_RGB555 },
+-    { AV_PIX_FMT_BGR555,         SDL_PIXELFORMAT_BGR555 },
++    { AV_PIX_FMT_RGB444,         SDL_PIXELFORMAT_XRGB4444 },
++    { AV_PIX_FMT_RGB555,         SDL_PIXELFORMAT_XRGB1555 },
++    { AV_PIX_FMT_BGR555,         SDL_PIXELFORMAT_XBGR1555 },
+     { AV_PIX_FMT_RGB565,         SDL_PIXELFORMAT_RGB565 },
+     { AV_PIX_FMT_BGR565,         SDL_PIXELFORMAT_BGR565 },
+     { AV_PIX_FMT_RGB24,          SDL_PIXELFORMAT_RGB24 },
+     { AV_PIX_FMT_BGR24,          SDL_PIXELFORMAT_BGR24 },
+-    { AV_PIX_FMT_0RGB32,         SDL_PIXELFORMAT_RGB888 },
+-    { AV_PIX_FMT_0BGR32,         SDL_PIXELFORMAT_BGR888 },
++    { AV_PIX_FMT_0RGB32,         SDL_PIXELFORMAT_XRGB8888 },
++    { AV_PIX_FMT_0BGR32,         SDL_PIXELFORMAT_XBGR8888 },
+     { AV_PIX_FMT_NE(RGB0, 0BGR), SDL_PIXELFORMAT_RGBX8888 },
+     { AV_PIX_FMT_NE(BGR0, 0RGB), SDL_PIXELFORMAT_BGRX8888 },
+     { AV_PIX_FMT_RGB32,          SDL_PIXELFORMAT_ARGB8888 },
+@@ -493,7 +494,7 @@
+     q->size += pkt1.pkt->size + sizeof(pkt1);
+     q->duration += pkt1.pkt->duration;
+     /* XXX: should duplicate packet data in DV case */
+-    SDL_CondSignal(q->cond);
++    SDL_SignalCondition(q->cond);
+     return 0;
+ }
+ 
+@@ -537,7 +538,7 @@
+         av_log(NULL, AV_LOG_FATAL, "SDL_CreateMutex(): %s\n", SDL_GetError());
+         return AVERROR(ENOMEM);
+     }
+-    q->cond = SDL_CreateCond();
++    q->cond = SDL_CreateCondition();
+     if (!q->cond) {
+         av_log(NULL, AV_LOG_FATAL, "SDL_CreateCond(): %s\n", SDL_GetError());
+         return AVERROR(ENOMEM);
+@@ -565,7 +566,7 @@
+     packet_queue_flush(q);
+     av_fifo_freep2(&q->pkt_list);
+     SDL_DestroyMutex(q->mutex);
+-    SDL_DestroyCond(q->cond);
++    SDL_DestroyCondition(q->cond);
+ }
+ 
+ static void packet_queue_abort(PacketQueue *q)
+@@ -574,7 +575,7 @@
+ 
+     q->abort_request = 1;
+ 
+-    SDL_CondSignal(q->cond);
++    SDL_SignalCondition(q->cond);
+ 
+     SDL_UnlockMutex(q->mutex);
+ }
+@@ -615,14 +616,14 @@
+             ret = 0;
+             break;
+         } else {
+-            SDL_CondWait(q->cond, q->mutex);
++            SDL_WaitCondition(q->cond, q->mutex);
+         }
+     }
+     SDL_UnlockMutex(q->mutex);
+     return ret;
+ }
+ 
+-static int decoder_init(Decoder *d, AVCodecContext *avctx, PacketQueue *queue, SDL_cond *empty_queue_cond) {
++static int decoder_init(Decoder *d, AVCodecContext *avctx, PacketQueue *queue, SDL_Condition *empty_queue_cond) {
+     memset(d, 0, sizeof(Decoder));
+     d->pkt = av_packet_alloc();
+     if (!d->pkt)
+@@ -683,7 +684,7 @@
+ 
+         do {
+             if (d->queue->nb_packets == 0)
+-                SDL_CondSignal(d->empty_queue_cond);
++                SDL_SignalCondition(d->empty_queue_cond);
+             if (d->packet_pending) {
+                 d->packet_pending = 0;
+             } else {
+@@ -754,7 +755,7 @@
+         av_log(NULL, AV_LOG_FATAL, "SDL_CreateMutex(): %s\n", SDL_GetError());
+         return AVERROR(ENOMEM);
+     }
+-    if (!(f->cond = SDL_CreateCond())) {
++    if (!(f->cond = SDL_CreateCondition())) {
+         av_log(NULL, AV_LOG_FATAL, "SDL_CreateCond(): %s\n", SDL_GetError());
+         return AVERROR(ENOMEM);
+     }
+@@ -776,13 +777,13 @@
+         av_frame_free(&vp->frame);
+     }
+     SDL_DestroyMutex(f->mutex);
+-    SDL_DestroyCond(f->cond);
++    SDL_DestroyCondition(f->cond);
+ }
+ 
+ static void frame_queue_signal(FrameQueue *f)
+ {
+     SDL_LockMutex(f->mutex);
+-    SDL_CondSignal(f->cond);
++    SDL_SignalCondition(f->cond);
+     SDL_UnlockMutex(f->mutex);
+ }
+ 
+@@ -807,7 +808,7 @@
+     SDL_LockMutex(f->mutex);
+     while (f->size >= f->max_size &&
+            !f->pktq->abort_request) {
+-        SDL_CondWait(f->cond, f->mutex);
++        SDL_WaitCondition(f->cond, f->mutex);
+     }
+     SDL_UnlockMutex(f->mutex);
+ 
+@@ -823,7 +824,7 @@
+     SDL_LockMutex(f->mutex);
+     while (f->size - f->rindex_shown <= 0 &&
+            !f->pktq->abort_request) {
+-        SDL_CondWait(f->cond, f->mutex);
++        SDL_WaitCondition(f->cond, f->mutex);
+     }
+     SDL_UnlockMutex(f->mutex);
+ 
+@@ -839,7 +840,7 @@
+         f->windex = 0;
+     SDL_LockMutex(f->mutex);
+     f->size++;
+-    SDL_CondSignal(f->cond);
++    SDL_SignalCondition(f->cond);
+     SDL_UnlockMutex(f->mutex);
+ }
+ 
+@@ -854,7 +855,7 @@
+         f->rindex = 0;
+     SDL_LockMutex(f->mutex);
+     f->size--;
+-    SDL_CondSignal(f->cond);
++    SDL_SignalCondition(f->cond);
+     SDL_UnlockMutex(f->mutex);
+ }
+ 
+@@ -885,7 +886,7 @@
+ 
+ static inline void fill_rectangle(int x, int y, int w, int h)
+ {
+-    SDL_Rect rect;
++    SDL_FRect rect;
+     rect.x = x;
+     rect.y = y;
+     rect.w = w;
+@@ -896,19 +897,21 @@
+ 
+ static int realloc_texture(SDL_Texture **texture, Uint32 new_format, int new_width, int new_height, SDL_BlendMode blendmode, int init_texture)
+ {
+-    Uint32 format;
+-    int access, w, h;
+-    if (!*texture || SDL_QueryTexture(*texture, &format, &access, &w, &h) < 0 || new_width != w || new_height != h || new_format != format) {
++    SDL_PropertiesID props = *texture ? SDL_GetTextureProperties(*texture) : 0;
++    if (!*texture || !props ||
++        SDL_GetNumberProperty(props, SDL_PROP_TEXTURE_WIDTH_NUMBER, 0) != new_width ||
++        SDL_GetNumberProperty(props, SDL_PROP_TEXTURE_HEIGHT_NUMBER, 0) != new_height ||
++        SDL_GetNumberProperty(props, SDL_PROP_TEXTURE_FORMAT_NUMBER, 0) != new_format) {
+         void *pixels;
+         int pitch;
+         if (*texture)
+             SDL_DestroyTexture(*texture);
+         if (!(*texture = SDL_CreateTexture(renderer, new_format, SDL_TEXTUREACCESS_STREAMING, new_width, new_height)))
+             return -1;
+-        if (SDL_SetTextureBlendMode(*texture, blendmode) < 0)
++        if (!SDL_SetTextureBlendMode(*texture, blendmode))
+             return -1;
+         if (init_texture) {
+-            if (SDL_LockTexture(*texture, NULL, &pixels, &pitch) < 0)
++            if (!SDL_LockTexture(*texture, NULL, &pixels, &pitch))
+                 return -1;
+             memset(pixels, 0, pitch * new_height);
+             SDL_UnlockTexture(*texture);
+@@ -918,7 +921,7 @@
+     return 0;
+ }
+ 
+-static void calculate_display_rect(SDL_Rect *rect,
++static void calculate_display_rect(SDL_FRect *rect,
+                                    int scr_xleft, int scr_ytop, int scr_width, int scr_height,
+                                    int pic_width, int pic_height, AVRational pic_sar)
+ {
+@@ -994,7 +997,7 @@
+             }
+             break;
+     }
+-    return ret;
++    return ret ? 0 : -1;
+ }
+ 
+ static enum AVColorSpace sdl_supported_color_spaces[] = {
+@@ -1008,29 +1011,15 @@
+     AVALPHA_MODE_STRAIGHT,
+ };
+ 
+-static void set_sdl_yuv_conversion_mode(AVFrame *frame)
+-{
+-#if SDL_VERSION_ATLEAST(2,0,8)
+-    SDL_YUV_CONVERSION_MODE mode = SDL_YUV_CONVERSION_AUTOMATIC;
+-    if (frame && (frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUYV422 || frame->format == AV_PIX_FMT_UYVY422)) {
+-        if (frame->color_range == AVCOL_RANGE_JPEG)
+-            mode = SDL_YUV_CONVERSION_JPEG;
+-        else if (frame->colorspace == AVCOL_SPC_BT709)
+-            mode = SDL_YUV_CONVERSION_BT709;
+-        else if (frame->colorspace == AVCOL_SPC_BT470BG || frame->colorspace == AVCOL_SPC_SMPTE170M)
+-            mode = SDL_YUV_CONVERSION_BT601;
+-    }
+-    SDL_SetYUVConversionMode(mode); /* FIXME: no support for linear transfer */
+-#endif
+-}
++
+ 
+ static void draw_video_background(VideoState *is)
+ {
+     const int tile_size = VIDEO_BACKGROUND_TILE_SIZE;
+-    SDL_Rect *rect = &is->render_params.target_rect;
++    SDL_FRect *rect = &is->render_params.target_rect;
+     SDL_BlendMode blendMode;
+ 
+-    if (!SDL_GetTextureBlendMode(is->vid_texture, &blendMode) && blendMode == SDL_BLENDMODE_BLEND) {
++    if (SDL_GetTextureBlendMode(is->vid_texture, &blendMode) && blendMode == SDL_BLENDMODE_BLEND) {
+         switch (is->render_params.video_background_type) {
+         case VIDEO_BACKGROUND_TILES:
+             SDL_SetRenderDrawColor(renderer, 237, 237, 237, 255);
+@@ -1105,7 +1094,7 @@
+ {
+     Frame *vp;
+     Frame *sp = NULL;
+-    SDL_Rect *rect = &is->render_params.target_rect;
++    SDL_FRect *rect = &is->render_params.target_rect;
+ 
+     vp = frame_queue_peek_last(&is->pictq);
+     calculate_display_rect(rect, is->xleft, is->ytop, is->width, is->height, vp->width, vp->height, vp->sar);
+@@ -1146,7 +1135,7 @@
+                             av_log(NULL, AV_LOG_FATAL, "Cannot initialize the conversion context\n");
+                             return;
+                         }
+-                        if (!SDL_LockTexture(is->sub_texture, (SDL_Rect *)sub_rect, (void **)pixels, pitch)) {
++                        if (SDL_LockTexture(is->sub_texture, (SDL_Rect *)sub_rect, (void **)pixels, pitch)) {
+                             sws_scale(is->sub_convert_ctx, (const uint8_t * const *)sub_rect->data, sub_rect->linesize,
+                                       0, sub_rect->h, pixels, pitch);
+                             SDL_UnlockTexture(is->sub_texture);
+@@ -1159,11 +1148,9 @@
+         }
+     }
+ 
+-    set_sdl_yuv_conversion_mode(vp->frame);
+ 
+     if (!vp->uploaded) {
+         if (upload_texture(&is->vid_texture, vp->frame) < 0) {
+-            set_sdl_yuv_conversion_mode(NULL);
+             return;
+         }
+         vp->uploaded = 1;
+@@ -1171,11 +1158,10 @@
+     }
+ 
+     draw_video_background(is);
+-    SDL_RenderCopyEx(renderer, is->vid_texture, NULL, rect, 0, NULL, vp->flip_v ? SDL_FLIP_VERTICAL : 0);
+-    set_sdl_yuv_conversion_mode(NULL);
++    SDL_RenderTextureRotated(renderer, is->vid_texture, NULL, rect, 0, NULL, vp->flip_v ? SDL_FLIP_VERTICAL : 0);
+     if (sp) {
+ #if USE_ONEPASS_SUBTITLE_RENDER
+-        SDL_RenderCopy(renderer, is->sub_texture, NULL, rect);
++        SDL_RenderTexture(renderer, is->sub_texture, NULL, rect);
+ #else
+         int i;
+         double xratio = (double)rect->w / (double)sp->width;
+@@ -1186,7 +1172,7 @@
+                                .y = rect.y + sub_rect->y * yratio,
+                                .w = sub_rect->w * xratio,
+                                .h = sub_rect->h * yratio};
+-            SDL_RenderCopy(renderer, is->sub_texture, sub_rect, &target);
++            SDL_RenderTexture(renderer, is->sub_texture, sub_rect, &target);
+         }
+ #endif
+     }
+@@ -1339,7 +1325,7 @@
+                 }
+                 SDL_UnlockTexture(s->vis_texture);
+             }
+-            SDL_RenderCopy(renderer, s->vis_texture, NULL, NULL);
++            SDL_RenderTexture(renderer, s->vis_texture, NULL, NULL);
+         }
+         if (!s->paused)
+             s->xpos++;
+@@ -1387,8 +1373,9 @@
+     case AVMEDIA_TYPE_AUDIO:
+         decoder_abort(&is->auddec, &is->sampq);
+         avfilter_graph_free(&is->agraph);
+-        SDL_CloseAudioDevice(is->audio_dev);
+-        is->audio_dev = 0;
++        SDL_DestroyAudioStream(is->audio_output);
++        is->audio_output = NULL;
++
+         decoder_destroy(&is->auddec);
+         swr_free(&is->swr_ctx);
+         av_freep(&is->audio_buf1);
+@@ -1469,7 +1456,7 @@
+     frame_queue_destroy(&is->pictq);
+     frame_queue_destroy(&is->sampq);
+     frame_queue_destroy(&is->subpq);
+-    SDL_DestroyCond(is->continue_read_thread);
++    SDL_DestroyCondition(is->continue_read_thread);
+     sws_freeContext(is->sub_convert_ctx);
+     av_free(is->filename);
+     av_free(is->title);
+@@ -1489,10 +1476,10 @@
+     }
+     if (next_stream)
+         stream_close(next_stream);
+-    SDL_AtomicSet(&dir_request.abort, 1);
+-    for (int waited = 0; dir_thread && !SDL_AtomicGet(&dir_request.done) && waited < 2000; waited += 10)
++    SDL_SetAtomicInt(&dir_request.abort, 1);
++    for (int waited = 0; dir_thread && !SDL_GetAtomicInt(&dir_request.done) && waited < 2000; waited += 10)
+         SDL_Delay(10);
+-    if (dir_thread && !SDL_AtomicGet(&dir_request.done)) {
++    if (dir_thread && !SDL_GetAtomicInt(&dir_request.done)) {
+         /* a protocol that does not take the interrupt keeps the thread and its request until the process ends */
+         SDL_DetachThread(dir_thread);
+     } else {
+@@ -1535,7 +1522,7 @@
+ 
+ static void set_default_window_size(int width, int height, AVRational sar)
+ {
+-    SDL_Rect rect;
++    SDL_FRect rect;
+     int max_width  = screen_width  ? screen_width  : INT_MAX;
+     int max_height = screen_height ? screen_height : INT_MAX;
+     if (max_width == INT_MAX && max_height == INT_MAX)
+@@ -1557,7 +1544,7 @@
+     SDL_SetWindowSize(window, w, h);
+     SDL_SetWindowPosition(window, screen_left, screen_top);
+     if (is_full_screen)
+-        SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
++        SDL_SetWindowFullscreen(window, true);
+     SDL_ShowWindow(window);
+ 
+     is->width  = w;
+@@ -1690,7 +1677,7 @@
+         if (by_bytes)
+             is->seek_flags |= AVSEEK_FLAG_BYTE;
+         is->seek_req = 1;
+-        SDL_CondSignal(is->continue_read_thread);
++        SDL_SignalCondition(is->continue_read_thread);
+     }
+ }
+ 
+@@ -1721,9 +1708,9 @@
+ 
+ static void update_volume(VideoState *is, int sign, double step)
+ {
+-    double volume_level = is->audio_volume ? (20 * log(is->audio_volume / (double)SDL_MIX_MAXVOLUME) / log(10)) : -1000.0;
+-    int new_volume = lrint(SDL_MIX_MAXVOLUME * pow(10.0, (volume_level + sign * step) / 20.0));
+-    is->audio_volume = av_clip(is->audio_volume == new_volume ? (is->audio_volume + sign) : new_volume, 0, SDL_MIX_MAXVOLUME);
++    float volume_level = is->audio_volume ? (20 * log10(is->audio_volume)) : -1000.0;
++    float new_volume = pow(10.0, (volume_level + sign * step) / 20.0);
++    is->audio_volume = SDL_max(0.0, SDL_min(new_volume, 1.0));
+ }
+ 
+ static void step_to_next_frame(VideoState *is)
+@@ -1875,7 +1862,7 @@
+                                 uint8_t *pixels;
+                                 int pitch, j;
+ 
+-                                if (!SDL_LockTexture(is->sub_texture, (SDL_Rect *)sub_rect, (void **)&pixels, &pitch)) {
++                                if (SDL_LockTexture(is->sub_texture, (SDL_Rect *)sub_rect, (void **)&pixels, &pitch)) {
+                                     for (j = 0; j < sub_rect->h; j++, pixels += pitch)
+                                         memset(pixels, 0, sub_rect->w << 2);
+                                     SDL_UnlockTexture(is->sub_texture);
+@@ -2074,9 +2061,9 @@
+     if (!par)
+         return AVERROR(ENOMEM);
+ 
+-    for (i = 0; i < renderer_info.num_texture_formats; i++) {
++    for (i = 0; renderer_texture_formats[i] != SDL_PIXELFORMAT_UNKNOWN; i++) {
+         for (j = 0; j < FF_ARRAY_ELEMS(sdl_texture_format_map); j++) {
+-            if (renderer_info.texture_formats[i] == sdl_texture_format_map[j].texture_fmt) {
++            if (renderer_texture_formats[i] == sdl_texture_format_map[j].texture_fmt) {
+                 pix_fmts[nb_pix_fmts++] = sdl_texture_format_map[j].format;
+                 break;
+             }
+@@ -2375,7 +2362,7 @@
+ {
+     SDL_Event event = { .user = { .type = type, .code = is->id } };
+ 
+-    if (SDL_PushEvent(&event) < 0)
++    if (!SDL_PushEvent(&event))
+         av_log(NULL, AV_LOG_ERROR, "Could not push the event of '%s': %s\n", is->filename, SDL_GetError());
+ }
+ 
+@@ -2483,7 +2470,7 @@
+             goto the_end;
+     }
+  the_end:
+-    if (!announced && SDL_AtomicGet(&is->replacement))
++    if (!announced && SDL_GetAtomicInt(&is->replacement))
+         push_stream_event(is, FF_QUIT_EVENT);
+     avfilter_graph_free(&graph);
+     av_frame_free(&frame);
+@@ -2727,12 +2714,13 @@
+         len1 = is->audio_buf_size - is->audio_buf_index;
+         if (len1 > len)
+             len1 = len;
+-        if (!is->muted && is->audio_buf && is->audio_volume == SDL_MIX_MAXVOLUME)
++        if (!is->muted && is->audio_buf && is->audio_volume == 1.0)
+             memcpy(stream, (uint8_t *)is->audio_buf + is->audio_buf_index, len1);
+         else {
+             memset(stream, 0, len1);
+             if (!is->muted && is->audio_buf)
+-                SDL_MixAudioFormat(stream, (uint8_t *)is->audio_buf + is->audio_buf_index, AUDIO_S16SYS, len1, is->audio_volume);
++                SDL_MixAudio(stream, (uint8_t *)is->audio_buf + is->audio_buf_index,
++                                   SDL_AUDIO_S16, len1, is->audio_volume);
+         }
+         len -= len1;
+         stream += len1;
+@@ -2746,9 +2734,28 @@
+     }
+ }
+ 
++static void SDLCALL feed_audio(void *opaque, SDL_AudioStream *stream, int additional, int total)
++{
++    VideoState *is = opaque;
++    uint8_t buffer[8192];
++    const int frame_size = is->audio_tgt.frame_size;
++    if (frame_size <= 0)
++        return;
++    while (additional >= frame_size) {
++        int len = FFMIN(additional, sizeof(buffer));
++        len -= len % frame_size;
++        if (len <= 0)
++            break;
++        sdl_audio_callback(is, buffer, len);
++        if (!SDL_PutAudioStreamData(stream, buffer, len))
++            break;
++        additional -= len;
++    }
++}
++
+ static int audio_open(VideoState *is, AVChannelLayout *wanted_channel_layout, int wanted_sample_rate, struct AudioParams *audio_hw_params)
+ {
+-    SDL_AudioSpec wanted_spec, spec;
++    SDL_AudioSpec wanted_spec;
+     const char *env;
+     static const int next_nb_channels[] = {0, 0, 1, 6, 2, 6, 4, 6};
+     static const int next_sample_rates[] = {0, 44100, 48000, 96000, 192000};
+@@ -2774,12 +2781,8 @@
+     }
+     while (next_sample_rate_idx && next_sample_rates[next_sample_rate_idx] >= wanted_spec.freq)
+         next_sample_rate_idx--;
+-    wanted_spec.format = AUDIO_S16SYS;
+-    wanted_spec.silence = 0;
+-    wanted_spec.samples = FFMAX(SDL_AUDIO_MIN_BUFFER_SIZE, 2 << av_log2(wanted_spec.freq / SDL_AUDIO_MAX_CALLBACKS_PER_SEC));
+-    wanted_spec.callback = sdl_audio_callback;
+-    wanted_spec.userdata = is;
+-    while (!(is->audio_dev = SDL_OpenAudioDevice(NULL, 0, &wanted_spec, &spec, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE | SDL_AUDIO_ALLOW_CHANNELS_CHANGE))) {
++    wanted_spec.format = SDL_AUDIO_S16;
++    while (!(is->audio_output = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &wanted_spec, feed_audio, is))) {
+         av_log(NULL, AV_LOG_WARNING, "SDL_OpenAudio (%d channels, %d Hz): %s\n",
+                wanted_spec.channels, wanted_spec.freq, SDL_GetError());
+         wanted_spec.channels = next_nb_channels[FFMIN(7, wanted_spec.channels)];
+@@ -2794,23 +2797,9 @@
+         }
+         av_channel_layout_default(wanted_channel_layout, wanted_spec.channels);
+     }
+-    if (spec.format != AUDIO_S16SYS) {
+-        av_log(NULL, AV_LOG_ERROR,
+-               "SDL advised audio format %d is not supported!\n", spec.format);
+-        return -1;
+-    }
+-    if (spec.channels != wanted_spec.channels) {
+-        av_channel_layout_uninit(wanted_channel_layout);
+-        av_channel_layout_default(wanted_channel_layout, spec.channels);
+-        if (wanted_channel_layout->order != AV_CHANNEL_ORDER_NATIVE) {
+-            av_log(NULL, AV_LOG_ERROR,
+-                   "SDL advised channel count %d is not supported!\n", spec.channels);
+-            return -1;
+-        }
+-    }
+ 
+     audio_hw_params->fmt = AV_SAMPLE_FMT_S16;
+-    audio_hw_params->freq = spec.freq;
++    audio_hw_params->freq = wanted_spec.freq;
+     if (av_channel_layout_copy(&audio_hw_params->ch_layout, wanted_channel_layout) < 0)
+         return -1;
+     audio_hw_params->frame_size = av_samples_get_buffer_size(NULL, audio_hw_params->ch_layout.nb_channels, 1, audio_hw_params->fmt, 1);
+@@ -2819,7 +2808,10 @@
+         av_log(NULL, AV_LOG_ERROR, "av_samples_get_buffer_size failed\n");
+         return -1;
+     }
+-    return spec.size;
++    int samples;
++    if (!SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(is->audio_output), NULL, &samples))
++        samples = SDL_AUDIO_MIN_BUFFER_SIZE;
++    return samples * audio_hw_params->frame_size;
+ }
+ 
+ static int create_hwaccel(AVBufferRef **device_ctx)
+@@ -2961,7 +2953,7 @@
+ 
+     if ((ret = decoder_start(&is->auddec, audio_thread, "audio_decoder", is)) < 0)
+         return ret;
+-    SDL_PauseAudioDevice(is->audio_dev, 0);
++    SDL_ResumeAudioStreamDevice(is->audio_output);
+     return 0;
+ }
+ 
+@@ -3063,7 +3055,7 @@
+             is->auddec.start_pts = ic->streams[stream_index]->start_time;
+             is->auddec.start_pts_tb = ic->streams[stream_index]->time_base;
+         }
+-        if (!SDL_AtomicGet(&is->replacement) && (ret = audio_start(is)) < 0)
++        if (!SDL_GetAtomicInt(&is->replacement) && (ret = audio_start(is)) < 0)
+             stream_component_close(is, stream_index);
+         else
+             is->audio_st = ic->streams[stream_index];
+@@ -3205,7 +3197,7 @@
+     int pkt_in_play_range = 0;
+     int announced = 0;
+     const AVDictionaryEntry *t;
+-    SDL_mutex *wait_mutex = SDL_CreateMutex();
++    SDL_Mutex *wait_mutex = SDL_CreateMutex();
+     AVDictionary *format_options = NULL;
+     int scan_all_pmts_set = 0;
+     int64_t pkt_ts;
+@@ -3521,13 +3513,13 @@
+             || (stream_has_enough_packets(is->audio_st, is->audio_stream, &is->audioq) &&
+                 stream_has_enough_packets(is->video_st, is->video_stream, &is->videoq) &&
+                 stream_has_enough_packets(is->subtitle_st, is->subtitle_stream, &is->subtitleq)))) {
+-            if (!announced && SDL_AtomicGet(&is->replacement) && is->audioq.size + is->videoq.size + is->subtitleq.size > MAX_QUEUE_SIZE) {
++            if (!announced && SDL_GetAtomicInt(&is->replacement) && is->audioq.size + is->videoq.size + is->subtitleq.size > MAX_QUEUE_SIZE) {
+                 push_stream_event(is, FF_READY_EVENT);
+                 announced = 1;
+             }
+             /* wait 10 ms */
+             SDL_LockMutex(wait_mutex);
+-            SDL_CondWaitTimeout(is->continue_read_thread, wait_mutex, 10);
++            SDL_WaitConditionTimeout(is->continue_read_thread, wait_mutex, 10);
+             SDL_UnlockMutex(wait_mutex);
+             continue;
+         }
+@@ -3563,7 +3555,7 @@
+                     break;
+             }
+             SDL_LockMutex(wait_mutex);
+-            SDL_CondWaitTimeout(is->continue_read_thread, wait_mutex, 10);
++            SDL_WaitConditionTimeout(is->continue_read_thread, wait_mutex, 10);
+             SDL_UnlockMutex(wait_mutex);
+             continue;
+         } else {
+@@ -3676,7 +3668,7 @@
+         packet_queue_init(&is->subtitleq) < 0)
+         goto fail;
+ 
+-    if (!(is->continue_read_thread = SDL_CreateCond())) {
++    if (!(is->continue_read_thread = SDL_CreateCondition())) {
+         av_log(NULL, AV_LOG_FATAL, "SDL_CreateCond(): %s\n", SDL_GetError());
+         goto fail;
+     }
+@@ -3699,10 +3691,10 @@
+                 goto fail;
+         }
+     }
+-    is->audio_volume = SDL_MIX_MAXVOLUME * av_clip(startup_volume, 0, 100) / 100;
++    is->audio_volume = av_clip(startup_volume, 0, 100) / 100.0f;
+     is->muted = 0;
+     if (replaced) {
+-        SDL_AtomicSet(&is->replacement, 1);
++        SDL_SetAtomicInt(&is->replacement, 1);
+         is->audio_volume = replaced->audio_volume;
+         is->muted        = replaced->muted;
+         is->paused = is->audclk.paused = is->vidclk.paused = is->extclk.paused = 1;
+@@ -3800,7 +3792,7 @@
+ static void toggle_full_screen(VideoState *is)
+ {
+     is_full_screen = !is_full_screen;
+-    SDL_SetWindowFullscreen(window, is_full_screen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
++    SDL_SetWindowFullscreen(window, is_full_screen);
+ }
+ 
+ static void toggle_audio_display(VideoState *is)
+@@ -3818,17 +3810,17 @@
+ static void refresh_loop_wait_event(VideoState *is, SDL_Event *event) {
+     double remaining_time = 0.0;
+     SDL_PumpEvents();
+-    while (!SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT)) {
++    while (!SDL_PeepEvents(event, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST)) {
+         if (received_sigterm) {
+             exit_status = 123;
+             do_exit(is);
+         }
+         if (!cursor_hidden && av_gettime_relative() - cursor_last_shown > CURSOR_HIDE_DELAY) {
+-            SDL_ShowCursor(0);
++            SDL_HideCursor();
+             cursor_hidden = 1;
+         }
+         if (remaining_time > 0.0) {
+-            if (!wait_for_events)
++            if (!window)
+                 av_usleep((int64_t)(remaining_time * 1000000.0));
+             else if (SDL_WaitEventTimeout(NULL, ceil(remaining_time * 1000)))
+                 continue;
+@@ -3836,7 +3828,7 @@
+         remaining_time = REFRESH_RATE;
+         if (list_view_visible(list))
+             list_view_set_playing(list, list_shows_files ? -1 : current_chapter(is));
+-        if (dir_thread && SDL_AtomicGet(&dir_request.done))
++        if (dir_thread && SDL_GetAtomicInt(&dir_request.done))
+             file_list_listed(is);
+         if (list_view_update(list))
+             is->force_refresh = 1;
+@@ -3896,7 +3888,7 @@
+ 
+ static int dir_interrupt_cb(void *ctx)
+ {
+-    return SDL_AtomicGet(&dir_request.abort);
++    return SDL_GetAtomicInt(&dir_request.abort);
+ }
+ 
+ static int dir_thread_func(void *arg)
+@@ -3904,7 +3896,7 @@
+     const AVIOInterruptCB int_cb = { dir_interrupt_cb };
+ 
+     dir_request.ret = dir_list_read(&dir_request.dl, dir_request.path, &int_cb, &dir_request.options);
+-    SDL_AtomicSet(&dir_request.done, 1);
++    SDL_SetAtomicInt(&dir_request.done, 1);
+     return 0;
+ }
+ 
+@@ -3920,8 +3912,8 @@
+     }
+     dir_request.play_if_no_dir = play_if_no_dir;
+     dir_request.cancelled      = 0;
+-    SDL_AtomicSet(&dir_request.abort, 0);
+-    SDL_AtomicSet(&dir_request.done, 0);
++    SDL_SetAtomicInt(&dir_request.abort, 0);
++    SDL_SetAtomicInt(&dir_request.done, 0);
+     if (!(dir_request.path = av_strdup(path)))
+         ret = AVERROR(ENOMEM);
+     else
+@@ -4011,7 +4003,7 @@
+     double pos = get_master_clock(is);
+ 
+     stream_component_close(is, audio_stream);
+-    SDL_AtomicSet(&next_stream->replacement, 0);
++    SDL_SetAtomicInt(&next_stream->replacement, 0);
+     if (next_stream->audio_stream >= 0 && audio_start(next_stream) < 0) {
+         stream_component_close(next_stream, next_stream->audio_stream);
+         if (next_stream->video_stream < 0) {
+@@ -4050,9 +4042,9 @@
+         double x;
+         refresh_loop_wait_event(cur_stream, &event);
+         switch (event.type) {
+-        case SDL_KEYDOWN:
++        case SDL_EVENT_KEY_DOWN:
+             if (exit_on_keydown || (!list_view_pinned(list) &&
+-                                    (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_q))) {
++                                    (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_Q))) {
+                 do_exit(cur_stream);
+                 break;
+             }
+@@ -4060,27 +4052,27 @@
+             if (!cur_stream->width)
+                 continue;
+             if (list_view_pinned(list)) {
+-                if (!list_shows_files && (event.key.keysym.sym == SDLK_PAGEUP || event.key.keysym.sym == SDLK_PAGEDOWN))
+-                    seek_chapter(cur_stream, current_chapter(cur_stream) + (event.key.keysym.sym == SDLK_PAGEUP ? 1 : -1));
+-                else if ((chosen = list_view_key(list, event.key.keysym.sym)) >= 0)
++                if (!list_shows_files && (event.key.key == SDLK_PAGEUP || event.key.key == SDLK_PAGEDOWN))
++                    seek_chapter(cur_stream, current_chapter(cur_stream) + (event.key.key == SDLK_PAGEUP ? 1 : -1));
++                else if ((chosen = list_view_key(list, event.key.key)) >= 0)
+                     list_choose(cur_stream, chosen);
+                 /* escape while a directory is being read for the list */
+                 if (dir_thread && !list_view_pinned(list)) {
+                     dir_request.cancelled = 1;
+-                    SDL_AtomicSet(&dir_request.abort, 1);
++                    SDL_SetAtomicInt(&dir_request.abort, 1);
+                 }
+                 break;
+             }
+-            switch (event.key.keysym.sym) {
+-            case SDLK_f:
++            switch (event.key.key) {
++            case SDLK_F:
+                 toggle_full_screen(cur_stream);
+                 cur_stream->force_refresh = 1;
+                 break;
+-            case SDLK_p:
++            case SDLK_P:
+             case SDLK_SPACE:
+                 toggle_pause(cur_stream);
+                 break;
+-            case SDLK_m:
++            case SDLK_M:
+                 toggle_mute(cur_stream);
+                 break;
+             case SDLK_KP_MULTIPLY:
+@@ -4091,35 +4083,35 @@
+             case SDLK_9:
+                 update_volume(cur_stream, -1, SDL_VOLUME_STEP);
+                 break;
+-            case SDLK_s: // S: Step to next frame
++            case SDLK_S: // S: Step to next frame
+                 step_to_next_frame(cur_stream);
+                 break;
+-            case SDLK_a:
++            case SDLK_A:
+                 stream_cycle_channel(cur_stream, AVMEDIA_TYPE_AUDIO);
+                 break;
+-            case SDLK_v:
++            case SDLK_V:
+                 stream_cycle_channel(cur_stream, AVMEDIA_TYPE_VIDEO);
+                 break;
+-            case SDLK_c:
++            case SDLK_C:
+                 stream_cycle_channel(cur_stream, AVMEDIA_TYPE_VIDEO);
+                 stream_cycle_channel(cur_stream, AVMEDIA_TYPE_AUDIO);
+                 stream_cycle_channel(cur_stream, AVMEDIA_TYPE_SUBTITLE);
+                 break;
+-            case SDLK_t:
++            case SDLK_T:
+                 stream_cycle_channel(cur_stream, AVMEDIA_TYPE_SUBTITLE);
+                 break;
+-            case SDLK_l:
+-                list_key = cur_stream->ic->nb_chapters > 0 ? SDLK_l : 0;
++            case SDLK_L:
++                list_key = cur_stream->ic->nb_chapters > 0 ? SDLK_L : 0;
+                 break;
+-            case SDLK_o:
+-                list_key = SDLK_o;
++            case SDLK_O:
++                list_key = SDLK_O;
+                 break;
+             case SDLK_RETURN:
+             case SDLK_KP_ENTER:
+                 if (list_view_visible(list) && (chosen = list_view_selected(list)) >= 0)
+                     list_choose(cur_stream, chosen);
+                 break;
+-            case SDLK_w:
++            case SDLK_W:
+                 if (cur_stream->show_mode == SHOW_MODE_VIDEO && cur_stream->vfilter_idx < nb_vfilters - 1) {
+                     if (++cur_stream->vfilter_idx >= nb_vfilters)
+                         cur_stream->vfilter_idx = 0;
+@@ -4182,25 +4174,25 @@
+                 break;
+             }
+             break;
+-        case SDL_KEYUP:
++        case SDL_EVENT_KEY_UP:
+             /* on the release of a press made while unpinned, so that the key's own text input does not start the search */
+-            if (list_key && event.key.keysym.sym == list_key) {
+-                if (list_key == SDLK_o)
++            if (list_key && event.key.key == list_key) {
++                if (list_key == SDLK_O)
+                     file_list_open(cur_stream);
+                 else
+                     chapter_list_pin(cur_stream);
+             }
+             list_key = 0;
+             break;
+-        case SDL_TEXTINPUT:
++        case SDL_EVENT_TEXT_INPUT:
+             if (list_view_pinned(list))
+                 list_view_text(list, event.text.text);
+             break;
+-        case SDL_MOUSEWHEEL:
++        case SDL_EVENT_MOUSE_WHEEL:
+             if (list_view_visible(list))
+                 list_view_move(list, -event.wheel.y);
+             break;
+-        case SDL_MOUSEBUTTONDOWN:
++        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+             if (exit_on_mousedown) {
+                 do_exit(cur_stream);
+                 break;
+@@ -4222,15 +4214,15 @@
+                 }
+             }
+             av_fallthrough;
+-        case SDL_MOUSEMOTION:
++        case SDL_EVENT_MOUSE_MOTION:
+             if (cursor_hidden) {
+-                SDL_ShowCursor(1);
++                SDL_ShowCursor();
+                 cursor_hidden = 0;
+             }
+             cursor_last_shown = av_gettime_relative();
+-            if (event.type == SDL_MOUSEMOTION)
++            if (event.type == SDL_EVENT_MOUSE_MOTION)
+                 list_view_hover(list, event.motion.x, event.motion.y);
+-            if (event.type == SDL_MOUSEBUTTONDOWN) {
++            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                 if (event.button.button != SDL_BUTTON_RIGHT)
+                     break;
+                 x = event.button.x;
+@@ -4264,25 +4256,22 @@
+                     stream_seek(cur_stream, ts, 0, 0);
+                 }
+             break;
+-        case SDL_WINDOWEVENT:
+-            switch (event.window.event) {
+-                case SDL_WINDOWEVENT_LEAVE:
+-                    list_view_hover(list, -1, -1);
+-                    break;
+-                case SDL_WINDOWEVENT_SIZE_CHANGED:
+-                    screen_width  = cur_stream->width  = event.window.data1;
+-                    screen_height = cur_stream->height = event.window.data2;
+-                    if (cur_stream->vis_texture) {
+-                        SDL_DestroyTexture(cur_stream->vis_texture);
+-                        cur_stream->vis_texture = NULL;
+-                    }
+-                    list_view_set_size(list, screen_width, screen_height);
+-                    if (vk_renderer)
+-                        vk_renderer_resize(vk_renderer, screen_width, screen_height);
+-                    av_fallthrough;
+-                case SDL_WINDOWEVENT_EXPOSED:
+-                    cur_stream->force_refresh = 1;
+-            }
++        case SDL_EVENT_WINDOW_MOUSE_LEAVE:
++            list_view_hover(list, -1, -1);
++            break;
++        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
++            screen_width  = cur_stream->width  = event.window.data1;
++            screen_height = cur_stream->height = event.window.data2;
++            if (cur_stream->vis_texture) {
++                SDL_DestroyTexture(cur_stream->vis_texture);
++                cur_stream->vis_texture = NULL;
++            }
++            list_view_set_size(list, screen_width, screen_height);
++            if (vk_renderer)
++                vk_renderer_resize(vk_renderer, screen_width, screen_height);
++            av_fallthrough;
++        case SDL_EVENT_WINDOW_EXPOSED:
++            cur_stream->force_refresh = 1;
+             break;
+         case FF_READY_EVENT:
+             if (next_stream && event.user.code == next_stream->id)
+@@ -4297,7 +4286,7 @@
+             if (event.user.code != cur_stream->id)
+                 break;
+             av_fallthrough;
+-        case SDL_QUIT:
++        case SDL_EVENT_QUIT:
+             do_exit(cur_stream);
+             break;
+         default:
+@@ -4552,19 +4541,17 @@
+     if (display_disable) {
+         video_disable = 1;
+     }
+-    flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER;
++    flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;
+     if (audio_disable)
+         flags &= ~SDL_INIT_AUDIO;
+     if (display_disable)
+         flags &= ~SDL_INIT_VIDEO;
+-    if (SDL_Init (flags)) {
++    if (!SDL_Init(flags)) {
+         av_log(NULL, AV_LOG_FATAL, "Could not initialize SDL - %s\n", SDL_GetError());
+         av_log(NULL, AV_LOG_FATAL, "(Did you set the DISPLAY variable?)\n");
+         exit(1);
+     }
+ 
+-    SDL_EventState(SDL_SYSWMEVENT, SDL_IGNORE);
+-    SDL_EventState(SDL_USEREVENT, SDL_IGNORE);
+ 
+     if (!display_disable) {
+         int flags = SDL_WINDOW_HIDDEN;
+@@ -4597,17 +4584,11 @@
+                 enable_vulkan = 0;
+             }
+         }
+-        window = SDL_CreateWindow(program_name, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, default_width, default_height, flags);
+-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
++        window = SDL_CreateWindow(program_name, default_width, default_height, flags);
+         if (!window) {
+             av_log(NULL, AV_LOG_FATAL, "Failed to create window: %s", SDL_GetError());
+             do_exit(NULL);
+         }
+-        SDL_version version;
+-        SDL_GetVersion(&version);
+-        /* SDL before 2.0.16 waits for events by polling */
+-        wait_for_events = SDL_VERSIONNUM(version.major, version.minor, version.patch) >= SDL_VERSIONNUM(2, 0, 16);
+-
+         if (vk_renderer) {
+             AVDictionary *dict = NULL;
+ 
+@@ -4625,19 +4606,24 @@
+                 do_exit(NULL);
+             }
+         } else {
+-            renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
++            renderer = SDL_CreateRenderer(window, NULL);
+             if (!renderer) {
+-                av_log(NULL, AV_LOG_WARNING, "Failed to initialize a hardware accelerated renderer: %s\n", SDL_GetError());
+-                renderer = SDL_CreateRenderer(window, -1, 0);
+-            }
+-            if (renderer) {
+-                if (!SDL_GetRendererInfo(renderer, &renderer_info))
+-                    av_log(NULL, AV_LOG_VERBOSE, "Initialized %s renderer.\n", renderer_info.name);
+-            }
+-            if (!renderer || !renderer_info.num_texture_formats) {
+-                av_log(NULL, AV_LOG_FATAL, "Failed to create window or renderer: %s", SDL_GetError());
++                av_log(NULL, AV_LOG_FATAL, "Failed to create renderer: %s", SDL_GetError());
+                 do_exit(NULL);
+             }
++            SDL_SetRenderVSync(renderer, 1);
++            if (!strcmp(SDL_GetRendererName(renderer), SDL_SOFTWARE_RENDERER)) {
++                av_log(NULL, AV_LOG_WARNING, "Created renderer is not hardware accelerated\n");
++            }
++            SDL_PropertiesID props = SDL_GetRendererProperties(renderer);
++            renderer_texture_formats = SDL_GetPointerProperty(props, SDL_PROP_RENDERER_TEXTURE_FORMATS_POINTER, NULL);
++            if (!renderer_texture_formats ||
++                *renderer_texture_formats == SDL_PIXELFORMAT_UNKNOWN) {
++                av_log(NULL, AV_LOG_FATAL, "Created renderer supports no texture formats");
++                do_exit(NULL);
++            }
++
++            av_log(NULL, AV_LOG_VERBOSE, "Initialized %s renderer.\n",SDL_GetRendererName(renderer));
+         }
+     }
+ 
+--- fftools/ffplay_list.c.orig
++++ fftools/ffplay_list.c
+@@ -564,7 +564,7 @@
+         return AVERROR(ENOMEM);
+     if (!(lv->texture = SDL_CreateTexture(lv->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+                                           l->canvas_w, l->canvas_h)) ||
+-        SDL_SetTextureBlendMode(lv->texture, SDL_BLENDMODE_BLEND) < 0)
++        !SDL_SetTextureBlendMode(lv->texture, SDL_BLENDMODE_BLEND))
+         return AVERROR_EXTERNAL;
+     lv->dirty = (SDL_Rect){ 0, 0, l->canvas_w, l->canvas_h };
+     if (!lv->library) {
+@@ -660,19 +660,19 @@
+     lv->frame++;
+     for (int i = 0; i < lv->nb_strips; i++)
+         lv->strips[i].entry->last_used = lv->frame;
+-    if (!lv->bitmap || !SDL_RectEquals(&lv->rect, &canvas))
++    if (!lv->bitmap || !SDL_RectsEqual(&lv->rect, &canvas))
+         ret = list_configure(lv, &l, &canvas);
+     if (ret >= 0)
+         ret = list_strips(lv, &l, &strips, &nb);
+     for (int i = 0; ret >= 0 && i < FFMAX(nb, lv->nb_strips); i++) {
+         const ListStrip *old = i < lv->nb_strips ? &lv->strips[i] : NULL, *new = i < nb ? &strips[i] : NULL;
+ 
+-        if (old && new && old->entry == new->entry && SDL_RectEquals(&old->rect, &new->rect))
++        if (old && new && old->entry == new->entry && SDL_RectsEqual(&old->rect, &new->rect))
+             continue;
+         if (old)
+-            SDL_UnionRect(&dirty, &old->rect, &dirty);
++            SDL_GetRectUnion(&dirty, &old->rect, &dirty);
+         if (new)
+-            SDL_UnionRect(&dirty, &new->rect, &dirty);
++            SDL_GetRectUnion(&dirty, &new->rect, &dirty);
+     }
+     if (ret >= 0 && dirty.w) {
+         for (int y = dirty.y; y < dirty.y + dirty.h; y++)
+@@ -681,13 +681,13 @@
+             const ListCacheEntry *entry = strips[i].entry;
+             SDL_Rect part;
+ 
+-            if (!SDL_IntersectRect(&strips[i].rect, &dirty, &part))
++            if (!SDL_GetRectIntersection(&strips[i].rect, &dirty, &part))
+                 continue;
+             for (int y = part.y; y < part.y + part.h; y++)
+                 memcpy(lv->bitmap + (y * lv->rect.w + part.x) * 4,
+                        entry->pixels + ((y - strips[i].rect.y) * entry->w + part.x - strips[i].rect.x) * 4, part.w * 4);
+         }
+-        SDL_UnionRect(&lv->dirty, &dirty, &lv->dirty);
++        SDL_GetRectUnion(&lv->dirty, &dirty, &lv->dirty);
+         lv->changed = 1;
+     }
+     if (ret < 0) {
+@@ -697,7 +697,7 @@
+         av_freep(&strips);
+         nb = 0;
+         if (lv->pinned)
+-            SDL_StopTextInput();
++            SDL_StopTextInput(SDL_GetRenderWindow(lv->renderer));
+         lv->pinned = 0;
+     }
+     av_freep(&lv->strips);
+@@ -815,10 +815,10 @@
+ {
+     lv->pinned = pinned;
+     if (pinned) {
+-        SDL_StartTextInput();
++        SDL_StartTextInput(SDL_GetRenderWindow(lv->renderer));
+         lv->typing = 1;
+     } else {
+-        SDL_StopTextInput();
++        SDL_StopTextInput(SDL_GetRenderWindow(lv->renderer));
+         lv->last_input = av_gettime_relative() - LIST_HOLD_TIME;
+     }
+     lv->render_pending = 1;
+@@ -944,8 +944,10 @@
+     lv->drawn_alpha = alpha;
+     if (alpha <= 0)
+         return;
+-    if (dirty->w && !SDL_UpdateTexture(lv->texture, dirty, lv->bitmap + (dirty->y * lv->rect.w + dirty->x) * 4, lv->rect.w * 4))
++    if (dirty->w && SDL_UpdateTexture(lv->texture, dirty, lv->bitmap + (dirty->y * lv->rect.w + dirty->x) * 4, lv->rect.w * 4))
+         *dirty = (SDL_Rect){ 0, 0, 0, 0 };
+     SDL_SetTextureAlphaMod(lv->texture, alpha * 255);
+-    SDL_RenderCopy(lv->renderer, lv->texture, NULL, &lv->rect);
+-}
++    SDL_FRect target;
++    SDL_RectToFRect(&lv->rect, &target);
++    SDL_RenderTexture(lv->renderer, lv->texture, NULL, &target);
++}
+--- fftools/ffplay_list.h.orig
++++ fftools/ffplay_list.h
+@@ -29,7 +29,7 @@
+ 
+ #include <stdint.h>
+ 
+-#include <SDL.h>
++#include <SDL3/SDL.h>
+ 
+ #include "libavutil/dict.h"
+ 
+--- fftools/ffplay_renderer.c.orig
++++ fftools/ffplay_renderer.c
+@@ -227,7 +227,7 @@
+ 
+     // There is no way to pass SDL GetInstanceProcAddr to hwdevice.
+     // Check the result and return error if they don't match.
+-    if (hwctx->get_proc_addr != SDL_Vulkan_GetVkGetInstanceProcAddr()) {
++    if (hwctx->get_proc_addr != (PFN_vkGetInstanceProcAddr) SDL_Vulkan_GetVkGetInstanceProcAddr()) {
+         av_log(renderer, AV_LOG_ERROR,
+                "hwdevice and SDL use different get_proc_addr. "
+                "Try -vulkan_params create_by_placebo=1\n");
+@@ -362,7 +362,7 @@
+     const char **dev_exts;
+     int num_dev_exts;
+ 
+-    ctx->get_proc_addr = SDL_Vulkan_GetVkGetInstanceProcAddr();
++    ctx->get_proc_addr = (PFN_vkGetInstanceProcAddr) SDL_Vulkan_GetVkGetInstanceProcAddr();
+ 
+     ctx->placebo_instance = pl_vk_inst_create(ctx->vk_log, pl_vk_inst_params(
+             .get_proc_addr = ctx->get_proc_addr,
+@@ -478,7 +478,7 @@
+ 
+     ctx->vk_log = pl_log_create(PL_API_VER, &vk_log_params);
+ 
+-    if (!SDL_Vulkan_GetInstanceExtensions(window, &num_ext, NULL)) {
++    if (!SDL_Vulkan_GetInstanceExtensions(&num_ext, NULL)) {
+         av_log(NULL, AV_LOG_FATAL, "Failed to get vulkan extensions: %s\n",
+                SDL_GetError());
+         return AVERROR_EXTERNAL;
+@@ -490,7 +490,7 @@
+         goto out;
+     }
+ 
+-    SDL_Vulkan_GetInstanceExtensions(window, &num_ext, ext);
++    SDL_Vulkan_GetInstanceExtensions(&num_ext, ext);
+ 
+     entry = av_dict_get(opt, "create_by_placebo", NULL, 0);
+     if (entry && strtol(entry->value, NULL, 10))
+@@ -500,7 +500,7 @@
+     if (ret < 0)
+         goto out;
+ 
+-    if (!SDL_Vulkan_CreateSurface(window, ctx->inst, &ctx->vk_surface)) {
++    if (!SDL_Vulkan_CreateSurface(window, ctx->inst, NULL, &ctx->vk_surface)) {
+         ret = AVERROR_EXTERNAL;
+         goto out;
+     }
+@@ -515,7 +515,7 @@
+         goto out;
+     }
+ 
+-    SDL_Vulkan_GetDrawableSize(window, &w, &h);
++    SDL_GetWindowSizeInPixels(window, &w, &h);
+     pl_swapchain_resize(ctx->swapchain, &w, &h);
+ 
+     ctx->renderer = pl_renderer_create(ctx->vk_log, ctx->placebo_vulkan->gpu);
+@@ -723,7 +723,7 @@
+ 
+ static int display(VkRenderer *renderer, AVFrame *frame, RenderParams *params)
+ {
+-    SDL_Rect *rect = &params->target_rect;
++    SDL_FRect *rect = &params->target_rect;
+     struct pl_swapchain_frame swap_frame = {0};
+     struct pl_frame pl_frame = {0};
+     struct pl_frame target = {0};
+--- fftools/ffplay_renderer.h.orig
++++ fftools/ffplay_renderer.h
+@@ -19,7 +19,7 @@
+ #ifndef FFTOOLS_FFPLAY_RENDERER_H
+ #define FFTOOLS_FFPLAY_RENDERER_H
+ 
+-#include <SDL.h>
++#include <SDL3/SDL.h>
+ 
+ #include "libavutil/frame.h"
+ 
+@@ -34,7 +34,7 @@
+ };
+ 
+ typedef struct RenderParams {
+-    SDL_Rect target_rect;
++    SDL_FRect target_rect;
+     uint8_t video_background_color[4];
+     enum VideoBackgroundType video_background_type;
+ } RenderParams;
