@@ -3,3 +3,4 @@ $NetBSD: distinfo,v 1.3 2021/10/26 10:46:05 nia Exp $
 BLAKE2s (Drawpile-2.3.1.tar.gz) = a8c43c337d98d5fdc521e58e858e3f883af07787d6799ee31e6492ea80f4e0ca
 SHA512 (Drawpile-2.3.1.tar.gz) = bddf307dd3f1d2742a304c1cb0b7e42ef9d68a23a7f3cbe16ab789d91b572da267954d411e6892f42ed98274b7aab283ce855f9d5de517c76f6891785c624af7
 Size (Drawpile-2.3.1.tar.gz) = 12359521 bytes
+SHA1 (patch-src_drawdance_bundled_psd__sdk_PsdMallocAllocator.cpp) = 644f1298a1c68575792d8b19d126196b6f5d0676
