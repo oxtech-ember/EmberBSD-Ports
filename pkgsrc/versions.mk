@@ -598,7 +598,6 @@ EMBERBSD_VERSION_DEPENDENTS+=	graphics/veusz
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-companion
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-doxygen
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-dtv
-EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-qtgui
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-trellis
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-uhd
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-utils

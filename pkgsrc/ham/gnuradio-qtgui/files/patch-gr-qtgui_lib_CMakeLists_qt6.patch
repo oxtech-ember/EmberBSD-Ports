@@ -1,0 +1,31 @@
+$NetBSD$
+
+--- gr-qtgui/lib/CMakeLists.txt.orig
++++ gr-qtgui/lib/CMakeLists.txt
+@@ -67,7 +67,7 @@
+     gnuradio-filter
+     Volk::volk
+     qwt::qwt
+-    Qt5::Widgets
++    Qt6::Widgets
+ )
+ 
+ if(ENABLE_COMMON_PCH)
+@@ -93,7 +93,7 @@
+ )
+ 
+ set(qtgui_mod_includedir ${CMAKE_CURRENT_SOURCE_DIR}/../include/gnuradio/qtgui)
+-qt5_wrap_cpp(
++qt6_wrap_cpp(
+     qtgui_moc_sources
+     ${qtgui_mod_includedir}/spectrumdisplayform.h
+     ${qtgui_mod_includedir}/displayform.h
+@@ -122,7 +122,7 @@
+     ${qtgui_mod_includedir}/VectorDisplayPlot.h
+     edit_box_msg_impl.h)
+ target_sources(gnuradio-qtgui PRIVATE ${qtgui_moc_sources})
+-qt5_wrap_ui(qtgui_ui_hdrs spectrumdisplayform.ui)
++qt6_wrap_ui(qtgui_ui_hdrs spectrumdisplayform.ui)
+ target_sources(gnuradio-qtgui PRIVATE ${qtgui_ui_hdrs})
+ 
+ #FIXME the sources expect <foo>.ui.h, but the macros generate ui_foo.h

@@ -1,0 +1,53 @@
+$NetBSD$
+
+Build the split C++ module with Qt 6 and Qwt.
+
+--- gr-qtgui/CMakeLists.txt.orig
++++ gr-qtgui/CMakeLists.txt
+@@ -10,14 +10,11 @@
+ ########################################################################
+ include(GrPython)
+ 
+-# Note: gr-qtgui requires Qt5.
++# Note: gr-qtgui uses Qt6 and Qwt6 built against Qt6.
+ 
+-find_package(Qt5 QUIET
+-    COMPONENTS Widgets
+-)
+-set(QT_FOUND ${Qt5Widgets_FOUND})
+-
+-gr_python_check_module("PyQt5" PyQt5 True PYQT5_FOUND)
++find_package(Qt6 QUIET COMPONENTS Widgets)
++set(QT_FOUND ${Qt6Widgets_FOUND})
++set(QT_LIBRARIES Qt6::Widgets)
+ 
+ find_package(Qwt)
+ 
+@@ -25,17 +22,11 @@
+ # Register component
+ ########################################################################
+ include(GrComponent)
+-if(NOT CMAKE_CROSSCOMPILING)
+-    set(qt_gui_python_deps PYQT5_FOUND)
+-endif(NOT CMAKE_CROSSCOMPILING)
+-
+ gr_register_component(
+     "gr-qtgui"
+     ENABLE_GR_QTGUI
+     QT_FOUND
+-    QWT_FOUND
+-    PYTHONLIBS_FOUND
+-    ${qt_gui_python_deps})
++    QWT_FOUND)
+ 
+ set(GR_PKG_QTGUI_EXAMPLES_DIR ${GR_PKG_DATA_DIR}/examples/qt-gui)
+ 
+@@ -60,7 +51,7 @@
+         endif(ENABLE_EXAMPLES)
+         add_subdirectory(apps)
+     endif(ENABLE_PYTHON)
+-        add_subdirectory(grc)
++    add_subdirectory(grc)
+ 
+     ########################################################################
+     # Create Pkg Config File

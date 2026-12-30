@@ -773,3 +773,4 @@ databases/poco-data-odbc
 databases/poco-data-postgresql
 databases/poco-data-sqlite
 ham/hackrf
+ham/gnuradio-qtgui
