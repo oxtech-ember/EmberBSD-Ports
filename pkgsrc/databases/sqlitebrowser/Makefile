@@ -16,12 +16,6 @@ USE_LANGUAGES=		c c++
 
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_POLICY_VERSION_MINIMUM=3.5
 # All three widgets and the JSON headers are provided by Ports.
-SUBST_CLASSES+=		json
-SUBST_STAGE.json=	pre-configure
-SUBST_FILES.json=	src/*.cpp src/*.h
-SUBST_SED.json=		-e 's|<json.hpp>|<nlohmann/json.hpp>|'
-
-
 .include "../../databases/sqlite3/buildlink3.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
@@ -29,6 +23,7 @@ SUBST_SED.json=		-e 's|<json.hpp>|<nlohmann/json.hpp>|'
 .include "../../textproc/nlohmann-json/buildlink3.mk"
 .include "../../x11/qcustomplot/buildlink3.mk"
 .include "../../x11/qhexedit2/buildlink3.mk"
+.include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../x11/qt6-qscintilla/buildlink3.mk"
 .include "../../devel/qt6-qttools/buildlink3.mk"

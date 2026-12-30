@@ -1,6 +1,6 @@
 $NetBSD$
 
-Find QScintilla built against the selected Qt 6 installation.
+Find the Qt 6 build of QScintilla.
 
 --- cmake/FindQScintilla.cmake.orig
 +++ cmake/FindQScintilla.cmake
