@@ -13,8 +13,6 @@ USE_LANGUAGES=	c c++
 USE_TOOLS+=	gmake bash pax perl
 
 CXXFLAGS+=		-Wno-template-id-cdtor
-# build time debug only
-# MAKE_JOBS_SAFE=		no
 
 CHECK_SHLIBS_SKIP+=	lib/klayout/plugins/streamers/*/unit_tests/* \
 			lib/klayout/plugins/tools/net_tracer/unit_tests/*
@@ -31,11 +29,11 @@ PLIST_SUBST+=		PKGVERSION_MAJOR_MINOR=${PKGVERSION_NOREV:C/([0-9]+\.[0-9]+)[.0-9
 
 .include "../../mk/bsd.prefs.mk"
 
-.if !empty(MAKE_JOBS)
-MAKE_JOBS_FLAG=		-option -j${MAKE_JOBS}
-.endif
+# Let pkgsrc run the generated makefiles through the shared jobserver.
+BUILD_DIRS=	build-release
+MAKE_PROGRAM=	${GMAKE}
 
-do-build:
+pre-build:
 	cd ${WRKSRC} && ${MKDIR} ${REL_DIR} && \
 	${PKGSRC_SETENV} ${MAKE_ENV} ${BASH} build.sh \
 	-python ${TOOL_PYTHONBIN} \
@@ -47,11 +45,12 @@ do-build:
 	-rbinc ${BUILDLINK_DIR}/${RUBY_INC} \
 	-rbinc2 ${BUILDLINK_DIR}/${RUBY_ARCHINC} \
 	-rblib ${BUILDLINK_DIR}/lib/libruby${RUBY_SUFFIX}.so \
-	${MAKE_JOBS_FLAG} \
+	-dry-run -build build-release \
 	-prefix ${REL_DIR} \
 	-rpath ${PREFIX}/lib/klayout
 
 do-install:
+	cd ${WRKSRC}/build-release && ${PKGSRC_SETENV} ${MAKE_ENV} ${GMAKE} install
 	cd ${WRKSRC}/${REL_DIR} && \
 	${PAX} -wr libklayout* ${PLUGINS_DIRS} ${INSTALL_LIBDIR}
 	${INSTALL_PROGRAM} ${WRKSRC}/${REL_DIR}/strm* \
