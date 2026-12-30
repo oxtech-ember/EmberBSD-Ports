@@ -9,3 +9,4 @@ SHA1 (patch-qt6-6516) = 60d36c018ade1ecb1bb1e0fb1ee1dd3a134fe6be
 SHA1 (patch-src_CMakeLists.txt) = 2d6220ad4460481bf4eb68f91ed1640dca8109e6
 SHA1 (patch-src_ProcessResolver.cpp) = 3d5f05a5ac318a74485f826b97f3b7972c6009b9
 SHA1 (patch-src_QtUtils.cpp) = 17766e081c48a335ce458a56d7f7fd18dc483188
+SHA1 (patch-src_SelfSignedCertificate.cpp) = d73e8d8b76f7f8147f1e72e777d248ea4561cfb6
