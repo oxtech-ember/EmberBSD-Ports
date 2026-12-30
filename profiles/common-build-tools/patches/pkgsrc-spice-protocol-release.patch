@@ -1,0 +1,24 @@
+Update the SPICE protocol headers to 0.14.5.
+
+--- a/sysutils/spice-protocol/Makefile
++++ b/sysutils/spice-protocol/Makefile
+@@ -1,7 +1,6 @@
+ # $NetBSD: Makefile,v 1.19 2025/05/17 19:41:31 zafer Exp $
+ 
+-DISTNAME=	spice-protocol-0.14.4
+-PKGREVISION=	1
++DISTNAME=	spice-protocol-0.14.5
+ CATEGORIES=	sysutils
+ MASTER_SITES=	https://spice-space.org/download/releases/
+ EXTRACT_SUFX=	.tar.xz
+--- a/sysutils/spice-protocol/distinfo
++++ b/sysutils/spice-protocol/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.16 2023/06/07 10:24:06 wiz Exp $
+ 
+-BLAKE2s (spice-protocol-0.14.4.tar.xz) = 5a00fac9c6a39ca55a693a077ca0b2c60f5b6c91d886e8953e14c99028c92ac1
+-SHA512 (spice-protocol-0.14.4.tar.xz) = c55677fd6da37303487f8245388cbd555715c736e15bca4a305c4374feafc655b74e549ea401949d72e17b2e6ad76f16c5add3963008a18a1fefedd4b4a001c1
+-Size (spice-protocol-0.14.4.tar.xz) = 23540 bytes
++BLAKE2s (spice-protocol-0.14.5.tar.xz) = fe9c6d09d0823a5b2e5215e530ffb3ef740ba581706691ca0d1268e6a928462f
++SHA512 (spice-protocol-0.14.5.tar.xz) = 45bec8b427f3ae8df62e946eb21d3d31deed5e404d58cb9cd143669a2abb94d9ceb8add4f28b483a9c4215a8edba25be9308b6d3b63ad1ddc21653e0ab068dbc
++Size (spice-protocol-0.14.5.tar.xz) = 23592 bytes
