@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.42 2024/02/25 15:12:22 wiz Exp $
+
+BLAKE2s (libmicrohttpd-1.0.11.tar.gz) = 74d27b2d8aeaeb15028b3f5722d0e948e9fd75d7f6f9e30b26db11ae548adc0f
+SHA512 (libmicrohttpd-1.0.11.tar.gz) = 5ab9135e20a7f476e0c74c0b616456e6da9b5e2f8cb44ad4680db90bdb653db50b09f73d4787d7baf418dc5341db0f1068c8122d4f80193b0d9bce327cd3b5ec
+Size (libmicrohttpd-1.0.11.tar.gz) = 2626394 bytes

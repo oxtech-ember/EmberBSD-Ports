@@ -1,0 +1,8 @@
+$NetBSD: distinfo,v 1.11 2023/05/03 20:13:17 nikita Exp $
+
+BLAKE2s (miniupnpc-2.3.5.tar.gz) = 87b85799dcb71b351f44c17a16b8021e7fdc788da17e79430df02fa7347d64d5
+SHA512 (miniupnpc-2.3.5.tar.gz) = b0e900791e93705fa9f25499f7373001cc95a257cbf8f0358d00533e851d746c2157012f2fef7e1884eaf730615e2b06a218ab2a83097736148cc3cc6cbf8bd7
+Size (miniupnpc-2.3.5.tar.gz) = 142649 bytes
+SHA1 (patch-Makefile) = 704e33afc4278577890e617a728777beb6e991e5
+SHA1 (patch-miniwget.c) = 40e71e54901dc079bcf1fc00438c1a103829bcc7
+SHA1 (patch-upnpc.c) = 5bb7bb792dcdf6b6792ca4dbc9dc4df9cf570961

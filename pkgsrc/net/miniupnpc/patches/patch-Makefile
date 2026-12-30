@@ -1,0 +1,15 @@
+$NetBSD$
+
+Do not rewrite the release headers at installation.
+
+--- Makefile.orig
++++ Makefile
+@@ -250,7 +250,7 @@
+ 	cp $< $<.bak
+ 	sed 's/\(.*MINIUPNPC_API_VERSION.\)[0-9]*/\1$(APIVERSION)/' < $<.bak > $<
+ 
+-install:	updateversion $(FILESTOINSTALL)
++install:	$(FILESTOINSTALL)
+ 	$(INSTALL) -d $(DESTDIR)$(INSTALLDIRINC)
+ 	$(INSTALL) -m 644 $(HEADERS) $(DESTDIR)$(INSTALLDIRINC)
+ 	$(INSTALL) -d $(DESTDIR)$(INSTALLDIRLIB)

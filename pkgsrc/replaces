@@ -777,3 +777,5 @@ ham/gnuradio-qtgui
 cad/librecad
 cad/klayout
 graphics/drawpile
+net/miniupnpc
+www/libmicrohttpd
