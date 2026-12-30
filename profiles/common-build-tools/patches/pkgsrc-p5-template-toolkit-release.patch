@@ -1,0 +1,39 @@
+Update Template Toolkit to 3.107 and use the new CPAN publisher.
+
+--- a/www/p5-Template-Toolkit/Makefile
++++ b/www/p5-Template-Toolkit/Makefile
+@@ -1,10 +1,9 @@
+ # $NetBSD: Makefile,v 1.67 2026/07/16 19:06:19 wiz Exp $
+ 
+-DISTNAME=	Template-Toolkit-3.106
++DISTNAME=	Template-Toolkit-3.107
+ PKGNAME=	p5-${DISTNAME}
+-PKGREVISION=	1
+ CATEGORIES=	www perl5
+-MASTER_SITES=	${MASTER_SITE_PERL_CPAN:=../../authors/id/T/TO/TODDR/}
++MASTER_SITES=	${MASTER_SITE_PERL_CPAN:=../../authors/id/A/AT/ATOOMIC/}
+ 
+ MAINTAINER=	pkgsrc-users@NetBSD.org
+ HOMEPAGE=	https://template-toolkit.org/
+--- a/www/p5-Template-Toolkit/distinfo
++++ b/www/p5-Template-Toolkit/distinfo
+@@ -1,5 +1,5 @@
+ $NetBSD: distinfo,v 1.27 2026/06/01 10:45:12 wiz Exp $
+ 
+-BLAKE2s (Template-Toolkit-3.106.tar.gz) = 4afdc1bbc109ae34c92cb040cb46c592d07d0e42ed117eacdc2b05a2679e229e
+-SHA512 (Template-Toolkit-3.106.tar.gz) = a94bd16aa20050096d3828779dbe9329e5949f516c90cb486ad96024d0b9bc35b97e7fb9206e19ad64a4ccb71485607308fede3fb5e1da2180a55d66cdbc7ca8
+-Size (Template-Toolkit-3.106.tar.gz) = 549973 bytes
++BLAKE2s (Template-Toolkit-3.107.tar.gz) = a9419e79a30e837584108f553f5919b012652c5231711931a0f08df2cb5d2fde
++SHA512 (Template-Toolkit-3.107.tar.gz) = bdf1c3e9393b01ce1a3c9c3816277f4d5000b2f41d1691bc36b17a9203ab0aea13c485f7347a0131509d8a8308d964ed3c66feaf7b1881e7e639ca892f259d95
++Size (Template-Toolkit-3.107.tar.gz) = 688716 bytes
+--- /dev/null
++++ b/www/p5-Template-Toolkit/MESSAGE
+@@ -0,0 +1,8 @@
++===========================================================================
++$NetBSD$
++
++If you upgrade from a version before 3.107, stop the template workers.
++Remove the compiled templates in COMPILE_DIR and the generated COMPILE_EXT
++files next to your templates. Keep the source templates. Restart the workers
++to compile the templates with the new version.
++===========================================================================
