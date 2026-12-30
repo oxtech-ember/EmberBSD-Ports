@@ -11,7 +11,7 @@ TOOL_DEPENDS+=	libxcvt>=0.1.1:../../x11/libxcvt
 SUBST_CLASSES+=		clients
 SUBST_STAGE.clients=	pre-configure
 SUBST_FILES.clients=	meson.build
-SUBST_SED.clients=	-e "/^subdir('tools')$$/d" -e "/^subdir('doc\/man')$$/d"
+SUBST_SED.clients=	-e "/^subdir('tools')$$/d" -e "s|^subdir('doc/man')$$|install_man('doc/man/mutter.1')|"
 
 MESON_ARGS+=	-Dlogind=false -Dnative_backend=true -Dudev=true
 MESON_ARGS+=	-Dxwayland=false -Dremote_desktop=false -Dlibwacom=false
