@@ -126,26 +126,6 @@ $NetBSD$
      //    std::cout<<"RS2::ActionType RS_Commands::keycodeToAction("<<qPrintable(c)<<")"<<std::endl;
  
      auto it = m_shortCommands.find(c);
---- librecad/src/main/qc_applicationwindow.cpp.orig
-+++ librecad/src/main/qc_applicationwindow.cpp
-@@ -46,7 +46,7 @@
- #include <QPointer>
- #include <QPrinter>
- #include <QPrintDialog>
--#include <QRegExp>
-+#include <QRegularExpression>
- #include <QResizeEvent>
- #include <QScreen>
- #include <QScopedValueRollback>
-@@ -2976,7 +2976,7 @@
-             QString format = "";
-             int i = filter.indexOf("(*.");
-             if (i!=-1) {
--                int i2 = filter.indexOf(QRegExp("[) ]"), i);
-+                int i2 = filter.indexOf(QRegularExpression("[) ]"), i);
-                 format = filter.mid(i+3, i2-(i+3));
-                 format = format.toUpper();
-             }
 --- librecad/src/main/main.cpp.orig
 +++ librecad/src/main/main.cpp
 @@ -26,6 +26,7 @@
