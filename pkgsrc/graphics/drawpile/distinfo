@@ -5,3 +5,4 @@ SHA512 (Drawpile-2.3.1.tar.gz) = bddf307dd3f1d2742a304c1cb0b7e42ef9d68a23a7f3cbe
 Size (Drawpile-2.3.1.tar.gz) = 12359521 bytes
 SHA1 (patch-src_drawdance_bundled_psd__sdk_PsdMallocAllocator.cpp) = 644f1298a1c68575792d8b19d126196b6f5d0676
 SHA1 (patch-src_drawdance_libcommon_dpcommon_common.h) = 5024a5b896acb626b9ea973700ff76cfb6139144
+SHA1 (patch-src_drawdance_libcommon_dpcommon_threading__pthread.c) = e0d245b7a7156381bb37d9ce27a16e1464172ece
