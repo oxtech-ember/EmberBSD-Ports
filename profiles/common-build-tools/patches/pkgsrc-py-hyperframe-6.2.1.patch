@@ -1,0 +1,34 @@
+Origin: https://pypi.org/project/hyperframe/6.2.1/
+Update HTTP/2 framing and use the setuptools-scm wheel backend.
+
+--- a/www/py-hyperframe/Makefile
++++ b/www/py-hyperframe/Makefile
+@@ -3 +3 @@
+-DISTNAME=	hyperframe-6.1.0
++DISTNAME=	hyperframe-6.2.1
+@@ -5 +4,0 @@
+-PKGREVISION=	1
+@@ -14,3 +13,5 @@
+-TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=78:../../devel/py-setuptools
+-TEST_DEPENDS+=	${PYPKGPREFIX}-test-cov>=6.0.0:../../devel/py-test-cov
+-TEST_DEPENDS+=	${PYPKGPREFIX}-test-xdist>=3.6.1:../../devel/py-test-xdist
++TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=82:../../devel/py-setuptools
++TOOL_DEPENDS+=	${PYPKGPREFIX}-wheel>=0.46.3:../../devel/py-wheel
++TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools_scm>=10.3.4:../../devel/py-setuptools_scm
++TEST_DEPENDS+=	${PYPKGPREFIX}-test>=9.0.3:../../devel/py-test
++PYTHON_VERSIONS_INCOMPATIBLE=	27 310
+--- a/www/py-hyperframe/distinfo
++++ b/www/py-hyperframe/distinfo
+@@ -3,3 +3,3 @@
+-BLAKE2s (hyperframe-6.1.0.tar.gz) = 058e416cff9dfba8bba0253f400513b0fecb118d6dc5fa65552bc11c1f1890c0
+-SHA512 (hyperframe-6.1.0.tar.gz) = 83a986f0cf3e2a84fe7a2c907758e75be744aba7dfe03173ee6bcbe4c5e5a92a2b5e90d66c76c14a05ad4b342d02719a998600670befe7549a0a1edf0c7dd024
+-Size (hyperframe-6.1.0.tar.gz) = 26566 bytes
++BLAKE2s (hyperframe-6.2.1.tar.gz) = 30c003d31f8ea86a73df8b8e1a0ef9e3bde8a582fb39f74d1e3901cc696d6020
++SHA512 (hyperframe-6.2.1.tar.gz) = 0ef0008fdc6f3973985096c6678d62c1ed235682f98a5437044299a4564b63d38c3809b35edcc4344d04d1386913e993293c022e6b842f20b042dc27498b2f80
++Size (hyperframe-6.2.1.tar.gz) = 33644 bytes
+--- a/www/py-hyperframe/PLIST
++++ b/www/py-hyperframe/PLIST
+@@ -9,0 +10,3 @@
++${PYSITELIB}/hyperframe/_version.py
++${PYSITELIB}/hyperframe/_version.pyc
++${PYSITELIB}/hyperframe/_version.pyo
