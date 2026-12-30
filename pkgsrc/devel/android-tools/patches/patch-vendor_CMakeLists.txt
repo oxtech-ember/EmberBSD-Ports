@@ -1,0 +1,20 @@
+$NetBSD$
+
+Build BoringSSL out of tree from the common Ports source package.
+
+--- vendor/CMakeLists.txt.orig
++++ vendor/CMakeLists.txt
+@@ -72,6 +72,12 @@
+ 
+ set(BUILD_TESTING OFF CACHE BOOL "Enable building tests")
+-add_subdirectory(boringssl EXCLUDE_FROM_ALL)
++if(NOT ANDROID_TOOLS_BORINGSSL_SOURCE_DIR OR
++   NOT EXISTS "${ANDROID_TOOLS_BORINGSSL_SOURCE_DIR}/CMakeLists.txt")
++    message(FATAL_ERROR "Common Ports BoringSSL source provider is required")
++endif()
++set(CMAKE_SKIP_INSTALL_RULES TRUE)
++add_subdirectory("${ANDROID_TOOLS_BORINGSSL_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/boringssl" EXCLUDE_FROM_ALL)
++unset(CMAKE_SKIP_INSTALL_RULES)
+ 
+ if(ANDROID_TOOLS_USE_BUNDLED_FMT)
+ 	add_subdirectory(fmtlib EXCLUDE_FROM_ALL)

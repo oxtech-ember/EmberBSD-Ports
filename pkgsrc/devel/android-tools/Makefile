@@ -1,0 +1,39 @@
+# Upstream release archive contains the AOSP platform-tools sources and
+# nmeum/android-tools CMake packaging layer.
+DISTNAME= android-tools-37.0.1
+EXTRACT_SUFX= .tar.xz
+CATEGORIES= devel
+MASTER_SITES= ${MASTER_SITE_GITHUB:=nmeum/}
+GITHUB_PROJECT= android-tools
+GITHUB_RELEASE= ${PKGVERSION_NOREV}
+
+MAINTAINER= pkgsrc-users@NetBSD.org
+HOMEPAGE= https://github.com/nmeum/android-tools
+COMMENT= Android Debug Bridge and Fastboot command-line tools
+LICENSE= apache-2.0
+
+USE_LANGUAGES= c c++
+USE_CXX_FEATURES= c++20
+FORCE_CXX_STD= c++20
+USE_TOOLS+= pkg-config
+
+# This is a source-only package. Compile its patched sources for the target.
+TOOL_DEPENDS+= boringssl-[0-9]*:../../security/boringssl
+
+CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_PATCH_VENDOR=OFF
+CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_USE_BUNDLED_FMT=OFF
+CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_USE_BUNDLED_LIBUSB=OFF
+CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_ADB_ENABLE_MDNS=OFF
+CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_BORINGSSL_SOURCE_DIR:PATH=${TOOLBASE}/share/boringssl-source
+
+.include "../../mk/bsd.prefs.mk"
+.include "../../devel/cmake/build.mk"
+.include "../../devel/protobuf/buildlink3.mk"
+.include "../../devel/libusb1/buildlink3.mk"
+.include "../../textproc/fmtlib/buildlink3.mk"
+.include "../../archivers/brotli/buildlink3.mk"
+.include "../../archivers/lz4/buildlink3.mk"
+.include "../../archivers/zstd/buildlink3.mk"
+.include "../../devel/pcre2/buildlink3.mk"
+.include "../../mk/pthread.buildlink3.mk"
+.include "../../mk/bsd.pkg.mk"
