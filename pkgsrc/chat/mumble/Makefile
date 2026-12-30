@@ -1,6 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	mumble-1.5.939
+PKGREVISION=	1
 CATEGORIES=	chat audio
 MASTER_SITES=	https://github.com/mumble-voip/mumble/releases/download/v${PKGVERSION_NOREV}/
 
@@ -20,6 +21,7 @@ CONF_FILES+=		${PREFIX}/${EGDIR}/mumble-server.ini ${PKG_SYSCONFDIR}/mumble-serv
 CMAKE_CONFIGURE_ARGS+=	-DMUMBLE_INSTALL_SYSCONFDIR:STRING=${EGDIR}
 CMAKE_CONFIGURE_ARGS+=	-Dwarnings-as-errors=off
 CMAKE_CONFIGURE_ARGS+=	-Dpackaging=off
+CMAKE_CONFIGURE_ARGS+=	-DBUILD_NUMBER:STRING=${PKGVERSION_NOREV:C/.*\.//}
 CMAKE_CONFIGURE_ARGS+=	-Dtests=off
 CMAKE_CONFIGURE_ARGS+=	-Doverlay=off
 CMAKE_CONFIGURE_ARGS+=	-Doverlay-xcompile=off
