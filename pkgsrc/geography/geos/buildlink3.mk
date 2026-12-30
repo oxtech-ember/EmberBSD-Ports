@@ -10,6 +10,8 @@ GEOS_BUILDLINK3_MK:=
 BUILDLINK_API_DEPENDS.geos+=	geos>=2.2.3
 BUILDLINK_ABI_DEPENDS.geos+=	geos>=3.3.4
 BUILDLINK_PKGSRCDIR.geos?=	../../geography/geos
+# The installed shell script describes the target and runs on the build host.
+BUILDLINK_FILES.geos+=		bin/geos-config
 .endif # GEOS_BUILDLINK3_MK
 
 BUILDLINK_TREE+=	-geos
