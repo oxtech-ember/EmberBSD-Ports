@@ -1,0 +1,40 @@
+$NetBSD$
+
+--- cmake/Modules/GrPython.cmake.orig
++++ cmake/Modules/GrPython.cmake
+@@ -204,6 +204,9 @@
+     include(CMakeParseArgumentsCopy)
+     cmake_parse_arguments(GR_PYTHON_INSTALL "" "DESTINATION"
+                           "FILES;PROGRAMS;DIRECTORY;DEPENDS" ${ARGN})
++    if(NOT DEFINED GR_PYTHON_INSTALL_COMPONENT)
++        set(GR_PYTHON_INSTALL_COMPONENT pythonapi)
++    endif()
+ 
+     ####################################################################
+     if(GR_PYTHON_INSTALL_FILES)
+@@ -211,6 +214,7 @@
+         install(
+             FILES ${GR_PYTHON_INSTALL_FILES}
+             DESTINATION ${GR_PYTHON_INSTALL_DESTINATION}
++            COMPONENT ${GR_PYTHON_INSTALL_COMPONENT}
+             ${GR_PYTHON_INSTALL_UNPARSED_ARGUMENTS})
+ 
+         if(ENABLE_TESTING)
+@@ -264,6 +268,7 @@
+         install(
+             DIRECTORY ${GR_PYTHON_INSTALL_DIRECTORY}
+             DESTINATION ${GR_PYTHON_INSTALL_DESTINATION}
++            COMPONENT ${GR_PYTHON_INSTALL_COMPONENT}
+             ${GR_PYTHON_INSTALL_UNPARSED_ARGUMENTS})
+ 
+         if(ENABLE_TESTING)
+@@ -371,7 +376,8 @@
+                 PROGRAMS ${pyexefile}
+                 RENAME ${pyfile_name}
+                 DESTINATION ${GR_PYTHON_INSTALL_DESTINATION}
+-                ${GR_PYTHON_INSTALL_UNPARSED_ARGUMENTS})
++                COMPONENT ${GR_PYTHON_INSTALL_COMPONENT}
++            ${GR_PYTHON_INSTALL_UNPARSED_ARGUMENTS})
+         endforeach(pyfile)
+ 
+         gr_unique_target("pygen" ${python_install_gen_targets})

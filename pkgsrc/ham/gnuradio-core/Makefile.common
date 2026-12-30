@@ -61,8 +61,8 @@ USE_PKGSRC_GCC=		yes
 USE_PKGSRC_GCC_RUNTIME=	yes
 .endif
 
-# Python is used only by upstream build-time Mako generators. The installed
-# profile is C++-only and has no Python bindings, Companion or GUI.
+# Build-time Mako uses host Python. Only the optional Python and Companion
+# packages install Python modules for the target.
 .include "../../lang/python/tool.mk"
 TOOL_DEPENDS+=	${PYPKGPREFIX}-mako-[0-9]*:../../devel/py-mako
 TOOL_DEPENDS+=	${PYPKGPREFIX}-packaging-[0-9]*:../../devel/py-packaging
@@ -94,7 +94,8 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH=${PREFIX}/lib
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=TRUE
 CMAKE_CONFIGURE_ARGS+=	-DPYTHON_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
-CMAKE_CONFIGURE_ARGS+=	-DGR_LIBRARY_DIR=${PREFIX}/lib
+# A relative install destination lets CMake resolve targets in the consumer sysroot.
+CMAKE_CONFIGURE_ARGS+=	-DGR_LIBRARY_DIR:STRING=lib
 
 USE_TOOLS+=	gmake perl pkg-config
 

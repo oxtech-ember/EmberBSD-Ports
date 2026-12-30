@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.103 2026/09/02 19:03:00 wiz Exp $
 
 PKGNAME=	gnuradio-qtgui-${VERSION}
-PKGREVISION=	15
+PKGREVISION=	16
 COMMENT=	Qt GUI module of GNU Radio
 
 .include "../../ham/gnuradio-core/Makefile.common"

@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.92 2026/09/02 19:03:01 wiz Exp $
 
 PKGNAME=	gnuradio-zeromq-${VERSION}
-PKGREVISION=	15
+PKGREVISION=	16
 COMMENT=	All of the zeromq blocks, utilities, and examples
 
 .include "../../ham/gnuradio-core/Makefile.common"

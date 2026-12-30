@@ -592,7 +592,6 @@ EMBERBSD_VERSION_DEPENDENTS+=	graphics/kplotting
 EMBERBSD_VERSION_DEPENDENTS+=	graphics/luminance-hdr
 EMBERBSD_VERSION_DEPENDENTS+=	graphics/prison
 EMBERBSD_VERSION_DEPENDENTS+=	graphics/veusz
-EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-companion
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-doxygen
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-dtv
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-trellis

@@ -1,0 +1,3 @@
+GNU Radio Companion is the GTK graphical flowgraph editor for GNU Radio. It
+creates signal processing flowgraphs and generates Python applications from
+them.

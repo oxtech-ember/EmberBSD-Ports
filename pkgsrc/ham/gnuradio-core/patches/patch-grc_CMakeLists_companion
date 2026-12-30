@@ -1,0 +1,40 @@
+$NetBSD$
+
+--- grc/CMakeLists.txt.orig
++++ grc/CMakeLists.txt
+@@ -123,6 +123,7 @@
+ install(
+     FILES ${CMAKE_CURRENT_BINARY_DIR}/grc.conf
+     DESTINATION ${GR_PREFSDIR}
++    COMPONENT companion
+ )
+ 
+ configure_file(
+@@ -133,12 +134,14 @@
+ install(
+     FILES ${CMAKE_CURRENT_BINARY_DIR}/00-grc-docs.conf
+     DESTINATION ${GR_PREFSDIR}
++    COMPONENT companion
+ )
+ 
+ ########################################################################
+ # Install (+ compile) python sources and data files
+ ########################################################################
+ file(GLOB py_files "*.py")
++set(GR_PYTHON_INSTALL_COMPONENT companion)
+ GR_PYTHON_INSTALL(
+     FILES ${py_files}
+     DESTINATION "${GR_PYTHON_DIR}/gnuradio/grc"
+@@ -154,12 +157,6 @@
+     DIRECTORY gui
+     DESTINATION "${GR_PYTHON_DIR}/gnuradio/grc"
+     FILES_MATCHING REGEX "\\.(py|dtd|grc|tmpl|png|mako)$"
+-)
+-
+-GR_PYTHON_INSTALL(
+-    DIRECTORY gui_qt
+-    DESTINATION "${GR_PYTHON_DIR}/gnuradio/grc"
+-    FILES_MATCHING REGEX "\\.(py|yml|grc|mo|png|ui)$"
+ )
+ 
+ GR_PYTHON_INSTALL(

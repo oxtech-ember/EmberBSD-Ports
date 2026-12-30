@@ -1,0 +1,10 @@
+$NetBSD$
+
+--- grc/blocks/CMakeLists.txt.orig
++++ grc/blocks/CMakeLists.txt
+@@ -45,4 +45,5 @@
+ install(
+     FILES ${yml_files} ${generated_yml_files}
+     DESTINATION ${GRC_BLOCKS_DIR}
++    COMPONENT companion
+ )

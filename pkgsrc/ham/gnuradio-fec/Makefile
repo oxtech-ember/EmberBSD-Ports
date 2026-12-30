@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.90 2026/09/02 19:02:59 wiz Exp $
 
 PKGNAME=	gnuradio-fec-${VERSION}
-PKGREVISION=	15
+PKGREVISION=	16
 COMMENT=	Forward Error Correction blocks, utilities, & examples of GNU Radio
 
 .include "../../ham/gnuradio-core/Makefile.common"
