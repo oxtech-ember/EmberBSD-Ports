@@ -10,7 +10,13 @@ HOMEPAGE=	https://drawpile.net/
 COMMENT=	Collaborative drawing program
 LICENSE=	gnu-gpl-v3
 
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+.include "../../devel/qt6-qttools/host-tools.mk"
+CMAKE_CONFIGURE_ARGS+=	-Dlconvert:FILEPATH=${QT_HOST_PATH}/bin/lconvert
+.else
 TOOL_DEPENDS+=	qt6-qttools-[0-9]*:../../devel/qt6-qttools
+CMAKE_CONFIGURE_ARGS+=	-Dlconvert:FILEPATH=${PREFIX}/qt6/bin/lconvert
+.endif
 
 USE_TOOLS+=	pkg-config
 USE_LANGUAGES=	c c++
