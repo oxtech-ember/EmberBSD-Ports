@@ -5,6 +5,7 @@ CATEGORIES=	geography
 MASTER_SITES=	${MASTER_SITE_GITHUB:=hobuinc/}
 GITHUB_PROJECT=	laz-perf
 GITHUB_TAG=	refs/tags/${PKGVERSION_NOREV}
+WRKSRC=		${WRKDIR}/${DISTNAME}
 
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://github.com/hobuinc/laz-perf/
