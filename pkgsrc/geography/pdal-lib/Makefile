@@ -16,7 +16,7 @@ LICENSE=	modified-bsd
 
 USE_CXX_FEATURES=	c++17 filesystem
 USE_LANGUAGES=		c c++
-USE_TOOLS+=		pkg-config
+USE_TOOLS+=		gmake pkg-config
 
 # For Darwin
 # PDAL's cross build requires a native generator using the same headers.

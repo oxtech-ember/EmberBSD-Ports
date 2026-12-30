@@ -19,7 +19,7 @@ LICENSE=	gnu-gpl-v2
 USE_LANGUAGES=		c c++
 USE_CXX_FEATURES=	c++20
 USE_PKGLOCALEDIR=	yes
-USE_TOOLS+=		bison flex perl pkg-config
+USE_TOOLS+=		bison flex perl gmake pkg-config
 .include "../../devel/cmake/build.mk"
 
 # minizip/zip.h shadows zip.h (from libzip)
