@@ -30,6 +30,7 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 .include "../../graphics/qt6-qt-color-widgets/buildlink3.mk"
 .include "../../multimedia/libvpx/buildlink3.mk"
 .include "../../net/miniupnpc/buildlink3.mk"
+.include "../../net/qt6-qtwebsockets/buildlink3.mk"
 .include "../../security/libsodium/buildlink3.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"
 .include "../../www/libmicrohttpd/buildlink3.mk"
