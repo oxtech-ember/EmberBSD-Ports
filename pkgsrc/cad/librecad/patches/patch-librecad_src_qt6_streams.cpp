@@ -14,91 +14,152 @@ $NetBSD$
 
 --- librecad/src/lib/engine/rs_font.cpp.orig
 +++ librecad/src/lib/engine/rs_font.cpp
-@@ -31,8 +31,10 @@
+@@ -31,7 +31,7 @@
  #include <utility>
  
  #include <QRegularExpression>
 -#include <QTextStream>
 +#include <QFile>
  #include <QTextCodec>
-+#include <QTextDecoder>
-+#include <memory>
  
  #include "rs_font.h"
- #include "rs_arc.h"
-@@ -44,6 +46,14 @@
+@@ -44,6 +44,42 @@
  #include "rs_debug.h"
  
  namespace {
-+    QString readDecodedLine(QFile &file, QTextDecoder &decoder) {
-+        QString line = decoder.toUnicode(file.readLine());
-+        while (line.endsWith('\n') || line.endsWith('\r')) {
-+            line.chop(1);
++    QStringList readFontLines(QFile &file, QString &encoding) {
++        const QByteArray bytes = file.readAll();
++        QTextCodec *codec = QTextCodec::codecForName("UTF-8");
++        if (bytes.startsWith(QByteArray::fromHex("0000feff"))) {
++            codec = QTextCodec::codecForName("UTF-32BE");
++        } else if (bytes.startsWith(QByteArray::fromHex("fffe0000"))) {
++            codec = QTextCodec::codecForName("UTF-32LE");
++        } else if (bytes.startsWith(QByteArray::fromHex("feff")) ||
++                   bytes.startsWith(QByteArray::fromHex("fffe"))) {
++            codec = QTextCodec::codecForName("UTF-16");
 +        }
-+        return line;
++        QString text = codec->toUnicode(bytes);
++        if (!text.isEmpty() && text.at(0).unicode() == 0xfeff) {
++            text.remove(0, 1);
++        }
++        const QStringList header = text.split('\n');
++        for (const QString &line : header) {
++            if (!line.startsWith('#')) {
++                continue;
++            }
++            const QStringList fields = line.mid(1).split(':', Qt::SkipEmptyParts);
++            if (fields.size() >= 2 && fields.at(0).trimmed().toLower() == "encoding") {
++                const QString name = fields.at(1).trimmed();
++                if (QTextCodec *declared = QTextCodec::codecForName(name.toLatin1())) {
++                    encoding = name;
++                    text = declared->toUnicode(bytes);
++                    if (!text.isEmpty() && text.at(0).unicode() == 0xfeff) {
++                        text.remove(0, 1);
++                    }
++                }
++                break;
++            }
++        }
++        return text.split('\n');
 +    }
 +
      // Encode a unicode character from its hexdecimal string
      // "0x20" is encoded to the character '0'
      QString charFromHex(const QString& hexCode) {
-@@ -180,11 +190,12 @@
-     QString line;
+@@ -177,14 +213,18 @@
+ 
+ 
+ void RS_Font::readCXF(QString path) {
+-    QString line;
++    encoding = "UTF-8";
      QFile f(path);
      f.open(QIODevice::ReadOnly);
 -    QTextStream ts(&f);
-+    QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-+    std::unique_ptr<QTextDecoder> decoder(codec->makeDecoder());
++    QStringList lines = readFontLines(f, encoding);
++    int lineIndex = 0;
  
      // Read line by line until we find a new letter:
 -    while (!ts.atEnd()) {
 -        line = ts.readLine();
-+    while (!f.atEnd()) {
-+        line = readDecodedLine(f, *decoder);
++    while (lineIndex < lines.size()) {
++        QString line = lines.at(lineIndex++);
++        if (line.endsWith('\r')) {
++            line.chop(1);
++        }
  
          if (line.isEmpty())
              continue;
-@@ -217,8 +228,10 @@
+@@ -217,7 +257,6 @@
              } else if (identifier.toLower()=="name") {
                  names.append(value);
              } else if (identifier.toLower()=="encoding") {
 -                ts.setCodec(QTextCodec::codecForName(value.toLatin1()));
--                encoding = value;
-+                if (QTextCodec *codec = QTextCodec::codecForName(value.toLatin1())) {
-+                    decoder.reset(codec->makeDecoder());
-+                    encoding = value;
-+                }
+                 encoding = value;
              }
          }
+@@ -258,7 +297,14 @@
+             QStringList coords;
+             QStringList::Iterator it2;
+             do {
+-                line = ts.readLine();
++                if (lineIndex >= lines.size()) {
++                    line.clear();
++                    break;
++                }
++                line = lines.at(lineIndex++);
++                if (line.endsWith('\r')) {
++                    line.chop(1);
++                }
  
-@@ -320,11 +333,12 @@
+                 if (line.isEmpty()) {
+                     continue;
+@@ -316,15 +362,18 @@
+ }
+ 
+ void RS_Font::readLFF(QString path) {
+-    QString line;
      QFile f(path);
      encoding = "UTF-8";
      f.open(QIODevice::ReadOnly);
 -    QTextStream ts(&f);
-+    QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-+    std::unique_ptr<QTextDecoder> decoder(codec->makeDecoder());
++    QStringList lines = readFontLines(f, encoding);
++    int lineIndex = 0;
  
      // Read line by line until we find a new letter:
 -    while (!ts.atEnd()) {
 -        line = ts.readLine();
-+    while (!f.atEnd()) {
-+        line = readDecodedLine(f, *decoder);
++    while (lineIndex < lines.size()) {
++        QString line = lines.at(lineIndex++);
++        if (line.endsWith('\r')) {
++            line.chop(1);
++        }
  
          if (line.isEmpty())
              continue;
-@@ -356,8 +370,10 @@
+@@ -356,7 +405,6 @@
              } else if (identifier.toLower()=="license") {
                  fileLicense = value;
              } else if (identifier.toLower()=="encoding") {
 -                ts.setCodec(QTextCodec::codecForName(value.toLatin1()));
--                encoding = value;
-+                if (QTextCodec *codec = QTextCodec::codecForName(value.toLatin1())) {
-+                    decoder.reset(codec->makeDecoder());
-+                    encoding = value;
-+                }
+                 encoding = value;
              } else if (identifier.toLower()=="created") {
                  fileCreate = value;
-             }
+@@ -376,7 +424,14 @@
+ 
+             QStringList fontData;
+             do {
+-                line = ts.readLine();
++                if (lineIndex >= lines.size()) {
++                    line.clear();
++                    break;
++                }
++                line = lines.at(lineIndex++);
++                if (line.endsWith('\r')) {
++                    line.chop(1);
++                }
+                 if(line.isEmpty()) break;
+                 fontData.push_back(line);
+             } while(true);
 
 --- librecad/src/lib/filters/rs_filterlff.cpp.orig
 +++ librecad/src/lib/filters/rs_filterlff.cpp
