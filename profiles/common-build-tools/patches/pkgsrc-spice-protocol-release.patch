@@ -1,4 +1,5 @@
-Update the SPICE protocol headers to 0.14.5.
+Update the SPICE protocol headers to 0.14.5. Meson checks the C compiler
+even though the package only installs headers and pkg-config metadata.
 
 --- a/sysutils/spice-protocol/Makefile
 +++ b/sysutils/spice-protocol/Makefile
@@ -11,6 +12,13 @@ Update the SPICE protocol headers to 0.14.5.
  CATEGORIES=	sysutils
  MASTER_SITES=	https://spice-space.org/download/releases/
  EXTRACT_SUFX=	.tar.xz
+@@ -12,5 +11,5 @@
+ LICENSE=	modified-bsd AND mit
+ 
+-USE_LANGUAGES=	# none
++USE_LANGUAGES=	c
+ 
+ PKGCONFIG_OVERRIDE_STAGE=	pre-install
 --- a/sysutils/spice-protocol/distinfo
 +++ b/sysutils/spice-protocol/distinfo
 @@ -1,5 +1,5 @@
