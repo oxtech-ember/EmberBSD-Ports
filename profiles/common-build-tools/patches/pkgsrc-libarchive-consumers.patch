@@ -4,43 +4,49 @@
 
 --- a/archivers/libarchive/files/Makefile.in
 +++ b/archivers/libarchive/files/Makefile.in
-@@ -20855,7 +20855,7 @@
- # above.
- libarchive/test/list.h: $(libarchive_test_SOURCES)
+@@ -21933,7 +21933,7 @@
+ # above.  Also rebuild it if Makefile might have added/removed a test source.
+ libarchive/test/list.h: $(libarchive_test_SOURCES) Makefile
  	@$(MKDIR_P) libarchive/test
 -	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $^ | LC_COLLATE=C sort > $@
 +	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $(libarchive_test_SOURCES) | LC_COLLATE=C sort > $@
+ # `list.h` is required for test_main.c, even on the first build
+ test_utils/libarchive_test-test_main.$(OBJEXT): libarchive/test/list.h
  
- # Embed an application manifest marking bsdtar as long-path aware.
- @INC_WINDOWS_FILES_TRUE@tar/bsdtar_rc.$(OBJEXT): $(top_srcdir)/tar/bsdtar.rc $(top_srcdir)/tar/bsdtar.exe.manifest
-@@ -20863,15 +20863,15 @@
- 
- tar/test/list.h: $(bsdtar_test_SOURCES)
+@@ -21944,21 +21944,21 @@
+ # Depend on Makefile so we rebuild list.h if a test source is added/removed.
+ tar/test/list.h: $(bsdtar_test_SOURCES) Makefile
  	@$(MKDIR_P) tar/test
 -	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $^ | LC_COLLATE=C sort > $@
 +	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $(bsdtar_test_SOURCES) | LC_COLLATE=C sort > $@
+ # `list.h` is required for test_main.c, even on the first build
+ test_utils/bsdtar_test-test_main.$(OBJEXT): tar/test/list.h
  
- cpio/test/list.h: $(bsdcpio_test_SOURCES)
+ # Depend on Makefile so we rebuild list.h if a test source is added/removed.
+ cpio/test/list.h: $(bsdcpio_test_SOURCES) Makefile
  	@$(MKDIR_P) cpio/test
 -	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $^ | LC_COLLATE=C sort > $@
 +	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $(bsdcpio_test_SOURCES) | LC_COLLATE=C sort > $@
+ # `list.h` is required for test_main.c, even on the first build
+ test_utils/bsdcpio_test-test_main.$(OBJEXT): cpio/test/list.h
  
- cat/test/list.h: $(bsdcat_test_SOURCES)
+ # Depend on Makefile so we rebuild list.h if a test source is added/removed.
+ cat/test/list.h: $(bsdcat_test_SOURCES) Makefile
  	@$(MKDIR_P) cat/test
 -	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $^ | LC_COLLATE=C sort > $@
 +	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $(bsdcat_test_SOURCES) | LC_COLLATE=C sort > $@
+ # `list.h` is required for test_main.c, even on the first build
+ test_utils/bsdcat_test-test_main.$(OBJEXT): cat/test/list.h
  
- # Embed an application manifest marking bsdunzip as long-path aware.
- @INC_WINDOWS_FILES_TRUE@unzip/bsdunzip_rc.$(OBJEXT): $(top_srcdir)/unzip/bsdunzip.rc $(top_srcdir)/unzip/bsdunzip.exe.manifest
-@@ -20879,7 +20879,7 @@
- 
- unzip/test/list.h: $(bsdunzip_test_SOURCES)
+@@ -21969,7 +21969,7 @@
+ # Depend on Makefile so we rebuild list.h if a test source is added/removed.
+ unzip/test/list.h: $(bsdunzip_test_SOURCES) Makefile
  	@$(MKDIR_P) unzip/test
 -	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $^ | LC_COLLATE=C sort > $@
 +	$(AM_V_GEN)grep -h '^DEFINE_TEST(' $(bsdunzip_test_SOURCES) | LC_COLLATE=C sort > $@
+ # `list.h` is required for test_main.c, even on the first build
+ test_utils/bsdunzip_test-test_main.$(OBJEXT): unzip/test/list.h
  
- # Tell versions [3.59,3.63) of GNU make to not export all variables.
- # Otherwise a system limit (for SysV at least) may be exceeded.
 
 --- a/pkgtools/pkg_install/Makefile
 +++ b/pkgtools/pkg_install/Makefile

@@ -34,8 +34,8 @@ def main():
     work = Path(args.work).resolve()
     require(not work.exists(), "Work directory already exists.")
     require(hashlib.sha256(archive.read_bytes()).hexdigest() ==
-            "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2",
-            "The official libarchive 3.8.11 archive hash differs.")
+            "eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950",
+            "The official libarchive 3.8.12 archive hash differs.")
     work.mkdir(parents=True)
     tree = work / "pkgsrc"
     # Copy only the actual shared provider and its source-copy consumers.
@@ -55,8 +55,12 @@ def main():
         require(result.returncode == 0, f"{label} failed; inspect {work}.")
         return result.stdout
 
+    # Begin with the pinned pkgsrc tree, as the export does.
+    patches_dir = root / "profiles/common-build-tools/patches"
+    run("pkg-admin-destdir", ["patch", "-f", "-p1", "-F", "0", "-i",
+                              patches_dir / "pkgsrc-pkg-admin-destdir.patch"])
     patches = ("pkgsrc-libarchive-3.8.10-import.patch", "pkgsrc-libarchive-3.8.10.patch",
-               "pkgsrc-libarchive-3.8.11.patch")
+               "pkgsrc-libarchive-3.8.11.patch", "pkgsrc-libarchive-3.8.12.patch")
     pins = dict(line.split("\t")[:2] for line in
                 (root / "profiles/common-build-tools/sources.tsv").read_text().splitlines()
                 if line and not line.startswith("#"))
@@ -87,7 +91,7 @@ def main():
     upstream_tests = 0
     with tarfile.open(archive) as package:
         for member in package:
-            relative = Path(member.name).relative_to("libarchive-3.8.11")
+            relative = Path(member.name).relative_to("libarchive-3.8.12")
             if not member.isfile():
                 continue
             if relative.parts[0] in ("libarchive", "libarchive_fe", "tar", "cpio", "cat", "unzip", "test_utils"):
@@ -97,7 +101,7 @@ def main():
                     upstream_tests += 1
     require(not absent, "Missing upstream payload: " + ", ".join(absent))
     common = (tree / "archivers/libarchive/Makefile.common").read_text()
-    require("libarchive-3.8.11" in common and "TEST_TARGET=\t\tcheck" in common,
+    require("libarchive-3.8.12" in common and "TEST_TARGET=\t\tcheck" in common,
             "Shared version or upstream test target differs.")
     for consumer in ("archivers/bsdtar", "pkgtools/pkg_install"):
         recipe = (tree / consumer / "Makefile").read_text()

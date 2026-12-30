@@ -1,0 +1,13 @@
+Origin: EmberBSD (AI-assisted). Rebuild the static libarchive consumer.
+
+--- a/pkgtools/pkg_install/Makefile
++++ b/pkgtools/pkg_install/Makefile
+@@ -7,7 +7,7 @@
+ # change in the pkg_* tools that pkgsrc relies on for proper operation.
+ 
+ PKGNAME=		pkg_install-${VERSION}
+-PKGREVISION=		29	# Keep signature reports out of package metadata.
++PKGREVISION=		30	# Embed the current libarchive provider.
+ CATEGORIES=		pkgtools
+ 
+ MAINTAINER=		agc@NetBSD.org
