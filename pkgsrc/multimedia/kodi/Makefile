@@ -1,7 +1,7 @@
 # $NetBSD$
 
 PKGNAME=		${DISTNAME:S/xbmc/kodi/:S/-Omega//}
-PKGREVISION=		1
+PKGREVISION=		2
 .include "Makefile.common"
 
 COMMENT=		Media center and entertainment hub

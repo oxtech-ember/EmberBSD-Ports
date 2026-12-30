@@ -1,0 +1,35 @@
+$NetBSD$
+
+Use the device node reported by NetBSD libossaudio, including for
+non-default audio devices. NetBSD does not install /dev/dspN links.
+
+--- a/xbmc/cores/AudioEngine/Sinks/AESinkOSS.cpp
++++ b/xbmc/cores/AudioEngine/Sinks/AESinkOSS.cpp
+@@ -469,13 +469,9 @@
+ 
+   for (int i = 0; i < sysinfo.numcards; ++i)
+   {
+-    std::stringstream devicepath;
+     std::stringstream devicename;
+     CAEDeviceInfo info;
+     oss_card_info cardinfo;
+-
+-    devicepath << "/dev/dsp" << i;
+-    info.m_deviceName = devicepath.str();
+ 
+     cardinfo.card = i;
+     if (ioctl(mixerfd, SNDCTL_CARDINFO, &cardinfo) == -1)
+@@ -534,6 +530,13 @@
+         if (*rate >= ainfo.min_rate && *rate <= ainfo.max_rate)
+           info.m_sampleRates.push_back(*rate);
+     }
++#if defined(TARGET_NETBSD)
++    if (!ainfo.devnode[0])
++      continue;
++    info.m_deviceName = ainfo.devnode;
++#else
++    info.m_deviceName = "/dev/dsp" + std::to_string(i);
++#endif
+     info.m_wantsIECPassthrough = true;
+     list.push_back(info);
+   }

@@ -31,3 +31,4 @@ SHA1 (patch-25-bsd-platform-apis) = 086eee5eb076a7530ee7736752187a3c4622968d
 SHA1 (patch-26-netbsd-sound-and-resolver) = 516c974e34ab388b88efbcefcdfdcfc6eebd98bc
 SHA1 (patch-27-netbsd-charset) = b8fd9fc1a0787d80ed5bc00c08a57e424b7de98d
 SHA1 (patch-28-netbsd-video-settings) = 50edc4eafc06e54d766315e17815bd5ef07227c9
+SHA1 (patch-29-oss-device) = d434ee14733cb38c2f9e51a938581d89fa67f952
