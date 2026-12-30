@@ -33,6 +33,7 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_NETWORK=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_PDU=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_SOAPY=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_ZEROMQ=ON
+CMAKE_CONFIGURE_ARGS+=	-DZEROMQ_INCLUDE_DIRS=${BUILDLINK_DIR}/include
 
 .include "../../ham/gnuradio-python/python.mk"
 
@@ -56,6 +57,7 @@ REPLACE_PYTHON+=	gr-zeromq/python/zeromq/*.py
 .include "../../ham/soapy-sdr/buildlink3.mk"
 .include "../../math/gsl/buildlink3.mk"
 .include "../../net/zeromq/buildlink3.mk"
+.include "../../net/cppzmq/buildlink3.mk"
 
 .include "../../lang/python/extension.mk"
 PY_PATCHPLIST=	yes
