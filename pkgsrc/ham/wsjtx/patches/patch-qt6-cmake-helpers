@@ -1,0 +1,30 @@
+$NetBSD$
+
+Use Qt 6 CMake helper names for UI and resource generation.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1601,11 +1601,11 @@
+ configure_file (wsjtx.qrc.in wsjtx.qrc @ONLY)
+ 
+ # UI generation
+-wsjt_qt_wrap_ui (wsjt_qt_GENUISRCS ${wsjt_qt_UISRCS})
+-wsjt_qt_wrap_ui (wsjtx_GENUISRCS ${wsjtx_UISRCS})
++qt_wrap_ui (wsjt_qt_GENUISRCS ${wsjt_qt_UISRCS})
++qt_wrap_ui (wsjtx_GENUISRCS ${wsjtx_UISRCS})
+ 
+ # Resource generation
+-wsjt_qt_add_resources (wsjtx_RESOURCES_RCC
++qt_add_resources (wsjtx_RESOURCES_RCC
+   ${CMAKE_BINARY_DIR}/wsjtx.qrc
+   contrib/QDarkStyleSheet/qdarkstyle/style.qrc
+   )
+@@ -1836,7 +1836,7 @@
+   )
+ add_resources (message_aggregator_RESOURCES /qss ${message_aggregator_STYLESHEETS})
+ configure_file (UDPExamples/message_aggregator.qrc.in message_aggregator.qrc @ONLY)
+-wsjt_qt_add_resources (message_aggregator_RESOURCES_RCC
++qt_add_resources (message_aggregator_RESOURCES_RCC
+   ${CMAKE_CURRENT_BINARY_DIR}/message_aggregator.qrc
+   contrib/QDarkStyleSheet/qdarkstyle/style.qrc
+   )
