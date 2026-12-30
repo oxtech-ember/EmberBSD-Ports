@@ -1,0 +1,24 @@
+$NetBSD$
+
+Use Qt 6 LinguistTools translation helpers. WSJT-X's wsjt_qt_* helper names
+are not defined by the 3.0.2 source; Qt6LinguistTools provides the matching
+qt_create_translation and qt_add_translation commands.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1570,13 +1570,13 @@
+ endforeach ()
+ if (UPDATE_TRANSLATIONS)
+   message (STATUS "UPDATE_TRANSLATIONS option is set.")
+-  wsjt_qt_create_translation (
++  qt_create_translation (
+     QM_FILES ${wsjt_qt_UISRCS} ${wsjtx_UISRCS} ${wsjt_qt_CXXSRCS} ${wsjtx_CXXSRCS}
+     ${TS_FILES}
+     OPTIONS -I${CMAKE_CURRENT_SOURCE_DIR}
+     )
+ else ()
+-  wsjt_qt_add_translation (QM_FILES ${TS_FILES})
++  qt_add_translation (QM_FILES ${TS_FILES})
+ endif ()
+ add_custom_target (translations DEPENDS ${QM_FILES})
+ set_property (DIRECTORY PROPERTY CLEAN_NO_CUSTOM TRUE)
