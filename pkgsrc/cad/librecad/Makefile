@@ -77,6 +77,7 @@ do-install:
 
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
 .include "../../devel/qt6-qttools/buildlink3.mk"
+.include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../x11/qt6-qtbase/qmake.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"
