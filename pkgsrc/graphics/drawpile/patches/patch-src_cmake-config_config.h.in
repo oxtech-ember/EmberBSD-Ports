@@ -1,0 +1,13 @@
+--- src/cmake-config/config.h.in
++++ src/cmake-config/config.h.in
+@@ -35,8 +35,8 @@
+ 
+ namespace proto {
+ constexpr int server() { return @DRAWPILE_PROTO_SERVER_VERSION@; }
+-constexpr int major() { return @DRAWPILE_PROTO_MAJOR_VERSION@; }
+-constexpr int minor() { return @DRAWPILE_PROTO_MINOR_VERSION@; }
++constexpr int protocolMajor() { return @DRAWPILE_PROTO_MAJOR_VERSION@; }
++constexpr int protocolMinor() { return @DRAWPILE_PROTO_MINOR_VERSION@; }
+ constexpr int port() { return @DRAWPILE_PROTO_DEFAULT_PORT@; }
+ } // namespace proto
+ 
