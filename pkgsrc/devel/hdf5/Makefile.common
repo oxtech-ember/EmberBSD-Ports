@@ -1,0 +1,38 @@
+# $NetBSD: Makefile.common,v 1.31 2026/12/27 07:37:27 adam Exp $
+# used by devel/hdf5/Makefile
+# used by devel/hdf5-c++/Makefile
+
+DISTNAME=	hdf5-2.3.1
+CATEGORIES=	devel
+MASTER_SITES=	${MASTER_SITE_GITHUB:=HDFGroup/}
+# needed for hdf5-c++
+GITHUB_PROJECT=	hdf5
+GITHUB_RELEASE=	${PKGVERSION_NOREV}
+
+MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://www.hdfgroup.org/HDF5/
+LICENSE=	original-bsd
+
+USE_TOOLS+=	bash:run pax pkg-config tr
+TEST_TARGET=	test
+TEST_ENV+=	LD_LIBRARY_PATH=${WRKSRC}/${CMAKE_BUILD_DIR}/bin
+# For Darwin
+TEST_ENV+=	DYLD_LIBRARY_PATH=${WRKSRC}/${CMAKE_BUILD_DIR}/bin
+
+DISTINFO_FILE=	${.CURDIR}/../../devel/hdf5/distinfo
+PATCHDIR=	${.CURDIR}/../../devel/hdf5/patches
+
+# These files are not used in the build. They use [[ ... ]].
+CHECK_PORTABILITY_SKIP+=	HDF5Examples/*/*/*
+CHECK_PORTABILITY_SKIP+=	bin/snapshot
+CHECK_PORTABILITY_SKIP+=	hl/tools/h5watch/testh5watch.sh.in
+CHECK_PORTABILITY_SKIP+=	java/test/junit.sh.in
+# bash script
+CHECK_PORTABILITY_SKIP+=	utils/subfiling_vfd/h5fuse.in
+REPLACE_BASH+=			utils/subfiling_vfd/h5fuse.in
+
+# it appears that this file is informative only and is not actually
+# used by any installed tools
+CHECK_WRKREF_SKIP=	${PREFIX}/lib/libhdf5.settings
+
+.include "../../devel/cmake/build.mk"

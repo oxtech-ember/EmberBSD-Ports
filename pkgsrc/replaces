@@ -791,3 +791,5 @@ geography/draco
 geography/spatialindex
 geography/geos
 geography/libgeotiff
+devel/hdf5
+devel/hdf5-c++
