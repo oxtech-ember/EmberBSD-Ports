@@ -13,6 +13,11 @@ USE_LANGUAGES=	c c++
 USE_TOOLS+=	pkg-config gmake
 USE_CXX_FEATURES+=	c++17
 
+EGDIR=			share/examples/mumble
+PKG_SYSCONFSUBDIR=	mumble
+CONF_FILES+=		${PREFIX}/${EGDIR}/mumble-server.ini ${PKG_SYSCONFDIR}/mumble-server.ini
+
+CMAKE_CONFIGURE_ARGS+=	-DMUMBLE_INSTALL_SYSCONFDIR:STRING=${EGDIR}
 CMAKE_CONFIGURE_ARGS+=	-Dwarnings-as-errors=off
 CMAKE_CONFIGURE_ARGS+=	-Dpackaging=off
 CMAKE_CONFIGURE_ARGS+=	-Dtests=off
