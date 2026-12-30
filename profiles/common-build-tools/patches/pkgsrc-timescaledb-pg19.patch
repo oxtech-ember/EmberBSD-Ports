@@ -1,0 +1,31 @@
+--- a/databases/postgresql-timescaledb/Makefile
++++ b/databases/postgresql-timescaledb/Makefile
+@@ -1,6 +1,6 @@
+ # $NetBSD: Makefile,v 1.58 2026/09/03 05:05:15 adam Exp $
+ 
+-DISTNAME=	timescaledb-2.29.2
++DISTNAME=	timescaledb-2.32.3
+ PKGNAME=	postgresql${PGSQL_VERSION}-${DISTNAME}
+ CATEGORIES=	databases
+ MASTER_SITES=	${MASTER_SITE_GITHUB:=timescale/}
+@@ -16,7 +16,7 @@
+ CMAKE_CONFIGURE_ARGS+=	-DUSE_OPENSSL=ON
+ CMAKE_CONFIGURE_ARGS+=	-DREGRESS_CHECKS=OFF
+ 
+-PGSQL_VERSIONS_ACCEPTED=	18 17 16
++PGSQL_VERSIONS_ACCEPTED=	19
+ 
+ PKG_OPTIONS_VAR=		PKG_OPTIONS.timescaledb
+ PKG_SUPPORTED_OPTIONS+=		timescale-license
+--- a/databases/postgresql-timescaledb/distinfo
++++ b/databases/postgresql-timescaledb/distinfo
+@@ -1,5 +1,5 @@
+-$NetBSD: distinfo,v 1.55 2026/09/03 05:05:15 adam Exp $
++$NetBSD: distinfo,v 1.56 2026/12/31 00:00:00 ember Exp $
+ 
+-BLAKE2s (timescaledb-2.29.2.tar.gz) = 3916038a28c2beb08ab80b1f5a9f83c18867ec9a8b0f69949e302da596991f96
+-SHA512 (timescaledb-2.29.2.tar.gz) = e304a595a977fb012eec3d55c26f8b685f3add4507c1b55bf91520200a0d621cd143d8528ca9f5b8681e4372fa7b7daa69dc7f953b83becde599c29c9364fce1
+-Size (timescaledb-2.29.2.tar.gz) = 8862936 bytes
++BLAKE2s (timescaledb-2.32.3.tar.gz) = 304069cb05e7fd7749e275128b818d9f5a63f715e3a2898679ce194f839ddda2
++SHA512 (timescaledb-2.32.3.tar.gz) = fd4803116a3a6813fb5008969f805f3fe89c8247ab962f3cd9843adcd89bd261d579fcb6e546745da9d93ae6c9026247ff6ad5d8281e3f3ce4256a88c9438b5b
++Size (timescaledb-2.32.3.tar.gz) = 9451311 bytes

@@ -7,13 +7,13 @@ pkgsrc=$1 work=$2
 bmake=${BMAKE:-bmake}
 mkdir "$work"
 for kept in cad/kicad10 lang/python315 lang/lua55 lang/gcc16-libs lang/go127 lang/php86 \
-    lang/ruby40 lang/openjdk21 databases/postgresql18-client \
+    lang/ruby40 lang/openjdk21 databases/postgresql19-client \
     databases/mariadb118-client security/openssl lang/tcl x11/tk print/poppler-qt6 \
     graphics/opencv graphics/opencv-contrib www/nginx www/firefox www/firefox-l10n; do
     [ -d "$pkgsrc/$kept" ] || { echo "Missing kept $kept" >&2; exit 1; }
 done
 for old in cad/kicad lang/python314 lang/lua54 lang/gcc10-libs lang/go126 lang/php85 \
-    lang/ruby34 lang/openjdk17 databases/postgresql17-client \
+    lang/ruby34 lang/openjdk17 databases/postgresql18-client \
     databases/mariadb114-client databases/mysql80-client security/libressl \
     lang/tcl90 x11/tk90 print/poppler-qt5 local-robotics/opencv5 \
     graphics/opencv-contrib-face www/nginx-devel www/firefox-esr www/firefox153 www/firefox153-l10n; do
@@ -27,14 +27,14 @@ printf 'BSD_PKG_MK=\tyes\n.include "%s/EMBERBSD-DEFAULTS-MK.CONF"\nall:\n' "$pkg
 reason() {
     "$bmake" -f "$work/Makefile" PKGPATH="$1" -v PKG_FAIL_REASON
 }
-for old in cad/kicad lang/python314 lang/lua54 lang/gcc15 databases/postgresql17-client \
+for old in cad/kicad lang/python314 lang/lua54 lang/gcc15 databases/postgresql18-client \
     databases/mysql80-client security/libressl lang/go126 lang/php85 lang/tcl90 \
     x11/tk90 print/poppler-qt5 local-robotics/opencv5 graphics/opencv-contrib-face www/nginx-devel www/firefox-esr www/firefox153 www/firefox153-l10n; do
     reason "$old" | grep -Fq 'EmberBSD keeps only' ||
         { echo "Guard accepted $old" >&2; exit 1; }
 done
 for kept in cad/kicad10 cad/kicad-symbols cad/kicad-footprints cad/kicad-templates \
-    cad/kicad-packages3d lang/python315 lang/lua55 lang/gcc16-libs databases/postgresql18-server \
+    cad/kicad-packages3d lang/python315 lang/lua55 lang/gcc16-libs databases/postgresql19-server \
     databases/mariadb118-server net/wireshark lang/go127 lang/go-bin lang/php86 \
     lang/tcl x11/tk lang/tclx x11/tktable graphics/opencv graphics/opencv-contrib www/nginx www/firefox www/firefox-l10n; do
     [ -z "$(reason "$kept")" ] || { echo "Guard rejected $kept" >&2; exit 1; }
@@ -44,7 +44,7 @@ for knob in lang/lua/luaversion.mk:LUA_VERSION_DEFAULT:55 \
     lang/lua/luaversion.mk:LUA_VERSIONS_ACCEPTED:55 \
     lang/python/pyversion.mk:PYTHON_VERSIONS_ACCEPTED:315 \
     lang/php/phpversion.mk:PHP_VERSIONS_ACCEPTED:86 \
-    mk/pgsql.buildlink3.mk:PGSQL_VERSIONS_ACCEPTED:18 \
+    mk/pgsql.buildlink3.mk:PGSQL_VERSIONS_ACCEPTED:19 \
     mk/mysql.buildlink3.mk:MYSQL_VERSIONS_ACCEPTED:mariadb118 \
     lang/nodejs/nodeversion.mk:NODE_VERSIONS_ACCEPTED:26 \
     mk/bdb.buildlink3.mk:BDB_DEFAULT:db18; do

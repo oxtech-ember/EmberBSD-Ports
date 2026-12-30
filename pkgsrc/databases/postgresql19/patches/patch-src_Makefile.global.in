@@ -1,0 +1,19 @@
+$NetBSD: patch-src_Makefile.global.in,v 1.1 2025/10/06 13:30:22 adam Exp $
+
+Fix building on Cygwin.
+Invert the meaning of FLEX_NO_BACKUP.
+
+--- src/Makefile.global.in.orig
++++ src/Makefile.global.in
+@@ -798,6 +798,11 @@
+ LIBS += -lws2_32
+ endif
+ 
++# missing for link on cygwin ?
++ifeq ($(PORTNAME),cygwin)
++LIBS +=  $(LDAP_LIBS_BE)
++endif
++
+ 
+ ##########################################################################
+ #

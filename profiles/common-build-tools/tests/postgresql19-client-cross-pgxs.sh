@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Origin: EmberBSD contributors (AI-assisted).
 #
-# Check that databases/postgresql18-client rewrites build-machine paths in
+# Check that databases/postgresql19-client rewrites build-machine paths in
 # the pgxs Makefile.global of a cross build. Without it check-wrkref
 # stopped the package: "The above files still have references to the
 # build directory".
 #
-# Usage: BMAKE=bmake postgresql18-client-cross-pgxs.sh PKGSRC MAKECONF
+# Usage: BMAKE=bmake postgresql19-client-cross-pgxs.sh PKGSRC MAKECONF
 # MAKECONF is the mk.conf of a NetBSD cross build.
 
 set -eu
@@ -17,7 +17,7 @@ makeconf=$2
 bmake=${BMAKE:-bmake}
 
 v() {
-	MAKECONF=$makeconf "$bmake" -C "$pkgsrc/databases/postgresql18-client" \
+	MAKECONF=$makeconf "$bmake" -C "$pkgsrc/databases/postgresql19-client" \
 	    MAKECONF="$makeconf" -V "$1"
 }
 toolbase=$(v '${TOOLBASE}')

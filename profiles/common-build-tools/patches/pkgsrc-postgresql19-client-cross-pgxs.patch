@@ -10,8 +10,8 @@ install stage keeps the build machine's tools: drop the sysroot
 prefix, use the base install(1) on NetBSD, and use LOCALBASE for the
 other tools.
 
---- a/databases/postgresql18-client/Makefile
-+++ b/databases/postgresql18-client/Makefile
+--- a/databases/postgresql19-client/Makefile
++++ b/databases/postgresql19-client/Makefile
 @@ -69,6 +69,17 @@
  SUBST_SED.pgxs+=	-e 's,${WRKDIR}/.wrapper,${PREFIX},'
  SUBST_SED.pgxs+=	-e 's,${WRKSRC},/dev/null,'

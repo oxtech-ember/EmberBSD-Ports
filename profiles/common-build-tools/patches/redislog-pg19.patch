@@ -1,5 +1,5 @@
 Origin: EmberBSD (AI-assisted); not submitted upstream.
-Port redislog to PostgreSQL 18: rename its static error_severity(), which
+Port redislog to PostgreSQL 19: rename its static error_severity(), which
 clashes with the exported elog.c function, include utils/varlena.h for
 SplitIdentifierString(), replace the removed pg_atoi() with
 pg_strtoint32(), and read the virtual transaction id from

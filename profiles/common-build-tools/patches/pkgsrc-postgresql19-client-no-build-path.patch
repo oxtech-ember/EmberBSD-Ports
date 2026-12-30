@@ -5,11 +5,11 @@ pgxs Makefile.global. Drop the flags that name build directories from the
 values that pg_config reports. Name the target archiver in pgxs.
 Origin: EmberBSD (AI-assisted); upstream status: not submitted.
 
-databases_postgresql18-client.Makefile
+databases_postgresql19-client.Makefile
 x11_py-qt6.Makefile
 x11_py-qt6.PLIST
---- a/databases/postgresql18-client/Makefile
-+++ b/databases/postgresql18-client/Makefile
+--- a/databases/postgresql19-client/Makefile
++++ b/databases/postgresql19-client/Makefile
 @@ -58,6 +58,14 @@
  .include "../../devel/zlib/buildlink3.mk"
  .include "../../security/openssl/buildlink3.mk"

@@ -1,7 +1,7 @@
 Origin: EmberBSD, AI-assisted.
 redislog was limited to PostgreSQL 14, which EmberBSD no longer has.
-Build it with the one PostgreSQL, 18; the recipe patch
-patch-ember_redislog_pg18 ports the source to the PostgreSQL 18 API.
+Build it with the one PostgreSQL, 19; the recipe patch
+patch-ember_redislog_pg19 ports the source to the PostgreSQL 19 API.
 Not submitted upstream.
 
 --- a/databases/postgresql-redislog/Makefile
