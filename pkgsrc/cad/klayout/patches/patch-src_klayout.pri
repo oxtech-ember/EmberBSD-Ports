@@ -8,7 +8,7 @@ required kvm for Timer::memory_size() on NetBSD
      LIBS += -lexecinfo
    }
  
-+  netbsd {
++  *netbsd* {
 +    LIBS += -lkvm
 +  }
  }
