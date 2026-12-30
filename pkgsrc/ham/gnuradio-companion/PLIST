@@ -104,8 +104,8 @@ ${PYSITELIB}/gnuradio/grc/gui/canvas/port.py
 ${PYSITELIB}/gnuradio/grc/gui/external_editor.py
 ${PYSITELIB}/gnuradio/grc/gui/icon.png
 ${PYSITELIB}/gnuradio/grc/main.py
-share/gnuradio/examples/00-grc-docs.conf
-share/gnuradio/examples/grc.conf
+share/examples/gnuradio/00-grc-docs.conf
+share/examples/gnuradio/grc.conf
 share/gnuradio/grc/blocks/grc.tree.yml
 share/gnuradio/grc/blocks/import.block.yml
 share/gnuradio/grc/blocks/message.domain.yml
