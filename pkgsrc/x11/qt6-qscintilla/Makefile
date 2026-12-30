@@ -15,12 +15,8 @@ INSTALL_ENV+=	INSTALL_ROOT=${DESTDIR}
 
 .include "../../x11/qt6-qtbase/qmake.mk"
 
-.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
-QT6_QSCI_ARGS=	'QMAKE_LINK_SHLIB_CMD=$$$$QMAKE_CXX $$$$QMAKE_LFLAGS_SHLIB $$(LFLAGS) $$$$QMAKE_LFLAGS -o $$(TARGETD) $$(OBJECTS) $$(OBJMOC) $$(LIBS)'
-.endif
-
 do-configure:
-	cd ${WRKSRC}/src && ${QT6_QMAKE} -o Makefile qscintilla.pro ${QT6_QSCI_ARGS}
+	cd ${WRKSRC}/src && ${QT6_QMAKE} -o Makefile qscintilla.pro
 
 .include "../../mk/bsd.prefs.mk"
 .if ${OPSYS} != "Darwin"

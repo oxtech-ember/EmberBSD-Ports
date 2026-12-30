@@ -18,6 +18,9 @@ QT6_QMAKE_TOOL_ARGS=	-early QMAKE_CC=${CC:Q} QMAKE_CXX=${CXX:Q} \
 			QMAKE_RCC=${QT6_QMAKE_RCC} QMAKE_UIC=${QT6_QMAKE_UIC}
 
 # HostData supplies the target mkspecs and module metadata to native qmake.
+# The NetBSD spec expands the shared link command before reading the project.
+QT6_QMAKE_SHLIB=	QMAKE_LINK_SHLIB_CMD=$$$$QMAKE_CXX $$$$QMAKE_LFLAGS_SHLIB $$(LFLAGS) $$$$QMAKE_LFLAGS -o $$(TARGETD) $$(OBJECTS) $$(OBJMOC) $$(LIBS)
+
 pre-configure: qt6-qmake-write-conf
 .PHONY: qt6-qmake-write-conf
 qt6-qmake-write-conf:
@@ -39,12 +42,12 @@ qt6-qmake-write-conf:
 		'HostLibraries=${QT_HOST_PATH}/lib' \
 		'HostLibraryExecutables=${QT_HOST_PATH}/libexec' \
 		'Sysroot=${QT6_QMAKE_TARGET_SYSROOT}' \
-		'SysrootifyPrefix=false' \
+		'SysrootifyPrefix=true' \
 		'TargetSpec=netbsd-g++' \
 		'HostSpec=netbsd-g++' \
 		> ${WRKDIR}/qt6-qmake.conf
 	${PRINTF} '%s\n' '#!${SH}' \
-		'exec ${QT_HOST_PATH}/bin/qmake6 ${QT6_QMAKE_ARGS} "$$@" ${QT6_QMAKE_TOOL_ARGS} QMAKE_QMAKE=${QT6_QMAKE}' \
+		'exec ${QT_HOST_PATH}/bin/qmake6 ${QT6_QMAKE_ARGS} "$$@" ${QT6_QMAKE_TOOL_ARGS} QMAKE_QMAKE=${QT6_QMAKE} ${QT6_QMAKE_SHLIB:Q}' \
 		> ${QT6_QMAKE}
 	${CHMOD} +x ${QT6_QMAKE}
 .else
