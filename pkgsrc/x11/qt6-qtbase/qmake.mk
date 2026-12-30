@@ -47,6 +47,7 @@ qt6-qmake-write-conf:
 		'HostSpec=netbsd-g++' \
 		> ${WRKDIR}/qt6-qmake.conf
 	${PRINTF} '%s\n' '#!${SH}' \
+		'case "$$1" in -query|-v|-version) exec ${QT_HOST_PATH}/bin/qmake6 -qtconf ${WRKDIR}/qt6-qmake.conf "$$@" ;; esac' \
 		'exec ${QT_HOST_PATH}/bin/qmake6 ${QT6_QMAKE_ARGS} "$$@" ${QT6_QMAKE_TOOL_ARGS} QMAKE_QMAKE=${QT6_QMAKE} QMAKE_LINK_SHLIB_CMD=' \
 		> ${QT6_QMAKE}
 	${CHMOD} +x ${QT6_QMAKE}
