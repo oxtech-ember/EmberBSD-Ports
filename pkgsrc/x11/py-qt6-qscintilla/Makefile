@@ -10,12 +10,12 @@ TOOL_DEPENDS+=	${PYPKGPREFIX}-sip6>=6.0.2:../../x11/py-sip6
 TOOL_DEPENDS+=	${PYPKGPREFIX}-qt-builder>=1.6:../../x11/py-qt-builder
 DEPENDS+=	${PYPKGPREFIX}-qt6-[0-9]*:../../x11/py-qt6
 
-WRKSRC=		${WRKDIR}/${DISTNAME}/Python
+PYSETUPSUBDIR=	Python
 
 WHEEL_NAME=	pyqt6_${DISTNAME:S/_src//:tl}
 
 post-extract:
-	cd ${WRKSRC} && ${CP} pyproject-qt6.toml pyproject.toml
+	cd ${WRKSRC}/${PYSETUPSUBDIR} && ${CP} pyproject-qt6.toml pyproject.toml
 
 pre-configure:
 	${LN} -sf ${QT6_QMAKE} ${BUILDLINK_DIR}/bin/qmake
