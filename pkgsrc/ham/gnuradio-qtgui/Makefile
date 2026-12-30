@@ -8,6 +8,16 @@ COMMENT=	Qt GUI module of GNU Radio
 
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_QTGUI=ON
 
+EGDIR=			${PREFIX}/share/examples/gnuradio
+INSTALLATION_DIRS+=	share/examples/gnuradio
+OWN_DIRS+=		${PKG_SYSCONFDIR}/gnuradio ${PKG_SYSCONFDIR}/gnuradio/conf.d
+CONF_FILES+=		${EGDIR}/gr-qtgui.conf \
+			${PKG_SYSCONFDIR}/gnuradio/conf.d/gr-qtgui.conf
+
+post-install:
+	${MV} ${DESTDIR}${PREFIX}/etc/gnuradio/conf.d/gr-qtgui.conf \
+	    ${DESTDIR}${EGDIR}/
+
 # Keep Qt-specific changes local to this component.
 post-patch:
 	${RUN} for patch in ${.CURDIR}/files/*.patch; do \

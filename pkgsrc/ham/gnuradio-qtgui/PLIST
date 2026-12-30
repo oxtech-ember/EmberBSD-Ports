@@ -58,6 +58,7 @@ lib/libgnuradio-qtgui.so.${PKGVERSION}
 lib/libgnuradio-qtgui.so.${PKGVER_MICRO}
 lib/pkgconfig/gnuradio-qtgui.pc
 share/doc/gnuradio-${PKGVERSION}/README.qtgui
+share/examples/gnuradio/gr-qtgui.conf
 share/gnuradio/grc/blocks/qtgui.tree.yml
 share/gnuradio/grc/blocks/qtgui_appbackground.block.yml
 share/gnuradio/grc/blocks/qtgui_autocorrelator_sink.block.yml
