@@ -17,6 +17,12 @@ USE_TOOLS+=	pkg-config
 
 CMAKE_CONFIGURE_ARGS+=	-DFORCE_QT6=ON
 
+.include "../../mk/bsd.prefs.mk"
+.if ${OPSYS} == "NetBSD"
+CMAKE_CONFIGURE_ARGS+=	-DLINUX_AUDIO_BACKEND=Pulseaudio
+.include "../../audio/pulseaudio/buildlink3.mk"
+.endif
+
 .include "../../devel/cmake/build.mk"
 .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"

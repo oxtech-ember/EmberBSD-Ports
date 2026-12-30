@@ -1,0 +1,33 @@
+$NetBSD$
+
+Use the shared PulseAudio backend on NetBSD without requiring gr-audio.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -12,7 +12,7 @@
+     else()
+         add_subdirectory(osxaudio)
+     endif()
+-elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux|FreeBSD")
++elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux|FreeBSD|NetBSD")
+     if(${LINUX_AUDIO_BACKEND} MATCHES "Pulseaudio")
+         add_subdirectory(pulseaudio)
+     elseif(${LINUX_AUDIO_BACKEND} MATCHES "Portaudio")
+@@ -107,7 +107,7 @@
+         gnuradio::gnuradio-digital
+         gnuradio::gnuradio-filter
+         gnuradio::gnuradio-network
+-        gnuradio::gnuradio-audio
++        $<TARGET_NAME_IF_EXISTS:gnuradio::gnuradio-audio>
+         Volk::volk
+     )
+ else()
+@@ -116,7 +116,7 @@
+         gnuradio::gnuradio-blocks
+         gnuradio::gnuradio-digital
+         gnuradio::gnuradio-filter
+-        gnuradio::gnuradio-audio
++        $<TARGET_NAME_IF_EXISTS:gnuradio::gnuradio-audio>
+         Volk::volk
+     )
+ endif()
