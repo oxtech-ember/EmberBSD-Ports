@@ -1,0 +1,15 @@
+$NetBSD$
+
+QComboBox uses textActivated for the selected text on Qt 6.
+
+--- gr-qtgui/lib/spectrumdisplayform.ui.orig
++++ gr-qtgui/lib/spectrumdisplayform.ui
+@@ -677,7 +677,7 @@
+   </connection>
+   <connection>
+    <sender>FFTSizeComboBox</sender>
+-   <signal>activated(QString)</signal>
++   <signal>textActivated(QString)</signal>
+    <receiver>SpectrumDisplayForm</receiver>
+    <slot>fftComboBoxSelectedCB(QString)</slot>
+    <hints>

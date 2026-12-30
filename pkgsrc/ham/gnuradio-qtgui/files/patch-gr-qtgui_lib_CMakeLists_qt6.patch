@@ -25,7 +25,7 @@ $NetBSD$
      edit_box_msg_impl.h)
  target_sources(gnuradio-qtgui PRIVATE ${qtgui_moc_sources})
 -qt5_wrap_ui(qtgui_ui_hdrs spectrumdisplayform.ui)
-+qt6_wrap_ui(qtgui_ui_hdrs spectrumdisplayform.ui)
++qt6_wrap_ui(qtgui_ui_hdrs spectrumdisplayform.ui OPTIONS --connections string)
  target_sources(gnuradio-qtgui PRIVATE ${qtgui_ui_hdrs})
  
  #FIXME the sources expect <foo>.ui.h, but the macros generate ui_foo.h
