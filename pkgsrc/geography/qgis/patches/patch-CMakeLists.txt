@@ -1,0 +1,54 @@
+$NetBSD$
+
+Use the shared LAZperf provider. Keep the test tree out of shipped paths.
+The package updates its CRS database on the target at installation.
+
+Use the patched spatialindex 2.1.0 provider for nearest-neighbor searches.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -455,8 +455,9 @@
+     include_directories(BEFORE SYSTEM ${CMAKE_SOURCE_DIR}/external/spatialindex/include)
+   else()
+     find_package(Spatialindex REQUIRED)
+-    if(SPATIALINDEX_VERSION VERSION_GREATER_EQUAL "2.1")
+-      message(FATAL_ERROR "Cannot build QGIS using libspatialindex >= 2.1, see https://github.com/libspatialindex/libspatialindex/issues/276")
++    # Ports fixes leaf distance comparisons in 2.1.0 (upstream issue 276).
++    if(SPATIALINDEX_VERSION VERSION_GREATER "2.1.0")
++      message(FATAL_ERROR "Recheck spatialindex leaf distances, see libspatialindex issue 276")
+     endif()
+   endif()
+   find_package(LibZip REQUIRED)
+@@ -543,7 +544,7 @@
+   set (WITH_INTERNAL_LAZPERF TRUE CACHE BOOL "Determines whether LazPerf should be built from internal copy (recommended)")
+   if (WITH_EPT OR WITH_COPC)
+     if (NOT WITH_INTERNAL_LAZPERF)
+-      find_package(LazPerf) # for decompression of point clouds
++      find_package(LazPerf REQUIRED) # for decompression of point clouds
+     endif()
+     if (NOT LazPerf_FOUND)
+       message(STATUS "Using embedded laz-perf")
+@@ -1268,7 +1269,11 @@
+ #so that unit tests can use TEST_DATA_DIR to locate
+ #the test data. See CMakeLists in test dirs for more info
+ #TEST_DATA_DIR is also used by QgsRenderChecker currently in core
+-set (TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tests/testdata")
++if (ENABLE_TESTS)
++  set (TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tests/testdata")
++else()
++  set (TEST_DATA_DIR "${CMAKE_INSTALL_PREFIX}/${QGIS_DATA_DIR}/tests/testdata")
++endif()
+ 
+ add_subdirectory(doc)
+ 
+@@ -1298,9 +1303,7 @@
+ 
+ #############################################################
+ # Post-install commands
+-if (WITH_CORE)
+-  add_subdirectory(postinstall)
+-endif()
++# crssync is a target program. Run it from POST-INSTALL.
+ 
+ #############################################################
+ # Uninstall stuff see: http://www.vtk.org/Wiki/CMake_FAQ

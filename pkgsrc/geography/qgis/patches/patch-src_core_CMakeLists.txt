@@ -1,0 +1,13 @@
+$NetBSD$
+
+Source locations in packaged diagnostics are relative to the project.
+
+--- src/core/CMakeLists.txt.orig
++++ src/core/CMakeLists.txt
+@@ -3075,5 +3075,5 @@
+ 
+ target_compile_definitions(qgis_core PRIVATE "QT_NO_FOREACH")
+-target_compile_definitions(qgis_core PRIVATE "CMAKE_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
++target_compile_definitions(qgis_core PRIVATE "CMAKE_SOURCE_DIR=\".\"")
+ 
+ # clang-tidy

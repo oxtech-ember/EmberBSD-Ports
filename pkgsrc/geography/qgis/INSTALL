@@ -1,0 +1,6 @@
+# Update the coordinate reference database with the installed PROJ library.
+case ${STAGE} in
+POST-INSTALL)
+	QGIS_PREFIX_PATH="${PKG_PREFIX}" "${PKG_PREFIX}/lib/qgis/crssync"
+	;;
+esac
