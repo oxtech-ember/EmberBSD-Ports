@@ -1,0 +1,24 @@
+$NetBSD$
+
+Use the native NetBSD interfaces for Android host tools.
+
+--- vendor/CMakeLists.adb.txt.orig
++++ vendor/CMakeLists.adb.txt
+@@ -72,7 +72,7 @@
+ 	list(APPEND libadb_SOURCES
+ 		adb/client/usb_osx.cpp
+ 		adb/client/adbusb/macos.cpp)
+-else()
++elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+ 	list(APPEND libadb_SOURCES
+ 		adb/client/usb_linux.cpp
+ 		adb/client/usb_linux_netlink.cpp
+@@ -178,7 +178,7 @@
+ 	core/libcutils/strlcpy.c
+ 	core/libcutils/trace-host.cpp)
+ 
+-if (NOT APPLE AND NOT WIN32)
++if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+ 	list(APPEND libcutils_SOURCES
+ 		core/libcutils/canned_fs_config.cpp
+ 		core/libcutils/fs_config.cpp)

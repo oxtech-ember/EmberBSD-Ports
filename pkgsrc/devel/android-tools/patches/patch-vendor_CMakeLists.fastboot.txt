@@ -1,0 +1,33 @@
+$NetBSD$
+
+Use the native NetBSD interfaces for Android host tools.
+
+--- vendor/CMakeLists.fastboot.txt.orig
++++ vendor/CMakeLists.fastboot.txt
+@@ -127,6 +127,8 @@
+ if(APPLE)
+ 	list(APPEND fastboot_SOURCES
+ 		core/fastboot/usb_osx.cpp)
++elseif(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
++	list(APPEND fastboot_SOURCES core/fastboot/usb_netbsd.cpp)
+ else()
+ 	list(APPEND fastboot_SOURCES
+ 		core/fastboot/usb_linux.cpp)
+@@ -139,12 +141,15 @@
+ 	core/libziparchive/include mkbootimg/include/bootimg
+ 	fs_mgr/liblp/include fs_mgr/libstorage_literals avb)
+ target_compile_definitions(fastboot PRIVATE
+-	-D_GNU_SOURCE -D_XOPEN_SOURCE=700 -DUSE_F2FS
++	-D_GNU_SOURCE -D_XOPEN_SOURCE=700
+ 	-DANDROID_MKE2FS_NAME="${ANDROID_MKE2FS_NAME}")
+ target_link_libraries(fastboot
+ 	libsparse libzip libcutils liblog liblp libutil
+ 	libbase libext4 libselinux libsepol libdiagnoseusb crypto
+-	z PkgConfig::libpcre2-8 Threads::Threads dl)
++	z PkgConfig::libpcre2-8 Threads::Threads ${CMAKE_DL_LIBS})
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
++    target_link_libraries(fastboot PkgConfig::libusb-1.0)
++endif()
+ 
+ if(APPLE)
+ 	target_link_libraries(fastboot

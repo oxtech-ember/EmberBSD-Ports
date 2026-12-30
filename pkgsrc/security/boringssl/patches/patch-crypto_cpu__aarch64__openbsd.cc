@@ -27,7 +27,7 @@ index 235c14a..e8cd4ce 100644
 +
 +void bssl::OPENSSL_cpuid_setup() {
 +  size_t len;
-+  unsigned int curcpu;
++  int curcpu;
 +  int mib[] = { CTL_HW, HW_NCPU };
 +  int ncpu;
 +  struct aarch64_sysctl_cpu_id id;

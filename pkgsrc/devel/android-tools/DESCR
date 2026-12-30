@@ -1,7 +1,7 @@
 Android platform command-line tools for application development. This package
 provides adb for the Android Debug Bridge and fastboot for the bootloader
-protocol, together with the image utilities installed by the upstream source
-build. Both tools use the same upstream release and shared Ports dependencies.
+protocol. Both tools use the same upstream release and shared Ports
+dependencies. Image creation helpers for ext4 and F2FS are not included.
 
 ADB mDNS is disabled. USB discovery uses the shared libusb1 package. BoringSSL
 is compiled statically into these tools from the common Ports source provider;

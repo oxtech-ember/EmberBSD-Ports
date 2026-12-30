@@ -10,7 +10,7 @@ GITHUB_RELEASE= ${PKGVERSION_NOREV}
 MAINTAINER= pkgsrc-users@NetBSD.org
 HOMEPAGE= https://github.com/nmeum/android-tools
 COMMENT= Android Debug Bridge and Fastboot command-line tools
-LICENSE= apache-2.0
+LICENSE= apache-2.0 AND 2-clause-bsd
 
 USE_LANGUAGES= c c++
 USE_CXX_FEATURES= c++20
@@ -26,9 +26,13 @@ CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_USE_BUNDLED_LIBUSB=OFF
 CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_ADB_ENABLE_MDNS=OFF
 CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_BORINGSSL_SOURCE_DIR:PATH=${TOOLBASE}/share/boringssl-source
 
+post-extract:
+	${CP} ${FILESDIR}/usb_netbsd.cpp ${WRKSRC}/vendor/core/fastboot/
+
 .include "../../mk/bsd.prefs.mk"
 .include "../../devel/cmake/build.mk"
 .include "../../devel/protobuf/buildlink3.mk"
+.include "../../devel/protobuf/host-protoc.mk"
 .include "../../devel/libusb1/buildlink3.mk"
 .include "../../textproc/fmtlib/buildlink3.mk"
 .include "../../archivers/brotli/buildlink3.mk"

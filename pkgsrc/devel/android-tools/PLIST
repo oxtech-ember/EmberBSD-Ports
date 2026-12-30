@@ -1,19 +1,6 @@
 @comment $NetBSD$
 bin/adb
-bin/append2simg
-bin/e2fsdroid
-bin/ext2simg
 bin/fastboot
-bin/img2simg
-bin/lpadd
-bin/lpdump
-bin/lpflash
-bin/lpmake
-bin/lpunpack
-bin/make_f2fs
-bin/mke2fs.android
-bin/simg2img
-bin/sload_f2fs
 share/android-tools/completions/adb
 share/android-tools/completions/fastboot
 share/bash-completion/completions/adb

@@ -1,5 +1,6 @@
 # Origin: EmberBSD (AI-assisted). Shared BoringSSL source and patch owner.
 DISTNAME= boringssl-0.0.0pre20261028
+PKGREVISION= 1
 CATEGORIES= security
 BORINGSSL_REVISION= df870ed7fa51110edb872beb3357a44d20e1ce56
 BORINGSSL_TREE= f07af48aecdfee27c1b7e78490be48a287b3f6a9

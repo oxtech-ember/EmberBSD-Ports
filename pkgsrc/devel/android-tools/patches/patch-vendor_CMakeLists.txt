@@ -1,10 +1,12 @@
 $NetBSD$
 
-Build BoringSSL out of tree from the common Ports source package.
+Use the shared BoringSSL source, native protoc and POSIX file interfaces.
+Install the two platform tools without unrelated Linux image utilities.
 
 --- vendor/CMakeLists.txt.orig
 +++ vendor/CMakeLists.txt
-@@ -72,6 +72,12 @@
+@@ -77,7 +77,13 @@
+ endif()
  
  set(BUILD_TESTING OFF CACHE BOOL "Enable building tests")
 -add_subdirectory(boringssl EXCLUDE_FROM_ALL)
@@ -18,3 +20,71 @@ Build BoringSSL out of tree from the common Ports source package.
  
  if(ANDROID_TOOLS_USE_BUNDLED_FMT)
  	add_subdirectory(fmtlib EXCLUDE_FROM_ALL)
+@@ -104,6 +110,17 @@
+ 
+ find_package(Protobuf CONFIG)
+ find_package(Protobuf REQUIRED)
++# The legacy generator uses the imported target even if FindProtobuf
++# was given an explicit protoc. Keep the target libraries unchanged.
++if(CMAKE_CROSSCOMPILING AND TARGET protobuf::protoc)
++    set_property(TARGET protobuf::protoc PROPERTY
++        IMPORTED_LOCATION "${Protobuf_PROTOC_EXECUTABLE}")
++    get_property(configs TARGET protobuf::protoc PROPERTY IMPORTED_CONFIGURATIONS)
++    foreach(config IN LISTS configs)
++        set_property(TARGET protobuf::protoc PROPERTY
++            "IMPORTED_LOCATION_${config}" "${Protobuf_PROTOC_EXECUTABLE}")
++    endforeach()
++endif()
+ set(THREADS_PREFER_PTHREAD_FLAG ON)
+ find_package(Threads REQUIRED)
+ 
+@@ -113,41 +130,21 @@
+ include_directories(${PROTOBUF_INCLUDE_DIRS})
+ include_directories(${CMAKE_CURRENT_BINARY_DIR})
+ 
++if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
++    # NetBSD exposes the 64-bit file API under its POSIX names.
++    add_compile_definitions(_NETBSD_SOURCE off64_t=off_t lseek64=lseek pread64=pread pwrite64=pwrite
++                            ftruncate64=ftruncate mmap64=mmap)
++endif()
++
+ include(CMakeLists.libbase.txt)
+ include(CMakeLists.libprocinfo.txt)
+ include(CMakeLists.adb.txt)
+ include(CMakeLists.sparse.txt)
+ include(CMakeLists.fastboot.txt)
+-include(CMakeLists.f2fstools.txt)
+-include(CMakeLists.mke2fs.txt)
+ include(CMakeLists.partition.txt)
+-include(CMakeLists.mkbootimg.txt)
+-include(CMakeLists.libufdt.txt)
+-include(CMakeLists.avb.txt)
+ 
+-# Targets which should be installed by `make install`.
+-install(TARGETS
+-	"${ANDROID_MKE2FS_NAME}"
+-	adb
+-	append2simg
+-	fastboot
+-	img2simg
+-	lpadd
+-	lpdump
+-	lpflash
+-	lpmake
+-	lpunpack
+-	make_f2fs
+-	sload_f2fs
+-	simg2img
+-	ext2simg
+-	DESTINATION bin)
+-
+-if(NOT APPLE)
+-	install(TARGETS
+-		e2fsdroid
+-		DESTINATION bin)
+-endif()
++# Package platform tools only, without private copies of filesystem utilities.
++install(TARGETS adb fastboot DESTINATION bin)
+ 
+ # Install common completion files.
+ install(FILES adb/adb.bash RENAME adb DESTINATION "${COMPLETION_COMMON_DIR}")
