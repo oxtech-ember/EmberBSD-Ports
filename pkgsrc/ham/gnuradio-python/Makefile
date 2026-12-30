@@ -37,6 +37,9 @@ CMAKE_CONFIGURE_ARGS+=	-DZEROMQ_INCLUDE_DIRS=${BUILDLINK_DIR}/include
 
 .include "../../ham/gnuradio-python/python.mk"
 
+post-patch:
+	${RUN} ${PATCH} ${PATCH_ARGS} ${PATCH_FUZZ_FACTOR} < ${.CURDIR:Q}/files/filter-api.patch
+
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/*.py
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/gr/*.py
 REPLACE_PYTHON+=	gnuradio-runtime/python/pmt/*.py
@@ -49,6 +52,7 @@ REPLACE_PYTHON+=	gr-digital/python/digital/*.py
 REPLACE_PYTHON+=	gr-fec/python/fec/*.py
 REPLACE_PYTHON+=	gr-fec/python/fec/LDPC/*.py
 REPLACE_PYTHON+=	gr-fec/python/fec/polar/*.py
+REPLACE_PYTHON+=	gr-fec/python/fec/polar/polar_channel_construction
 REPLACE_PYTHON+=	gr-network/python/network/*.py
 REPLACE_PYTHON+=	gr-pdu/python/pdu/*.py
 REPLACE_PYTHON+=	gr-zeromq/python/zeromq/*.py

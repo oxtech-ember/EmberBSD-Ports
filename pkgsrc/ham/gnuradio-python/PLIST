@@ -1,4 +1,5 @@
 @comment $NetBSD$
+bin/polar_channel_construction
 ${PYSITELIB}/gnuradio/__init__.py
 ${PYSITELIB}/gnuradio/analog/__init__.py
 ${PYSITELIB}/gnuradio/analog/am_demod.py
