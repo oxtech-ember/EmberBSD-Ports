@@ -39,14 +39,14 @@ do-build:
 	cd ${WRKSRC} && ${MKDIR} ${REL_DIR} && \
 	${PKGSRC_SETENV} ${MAKE_ENV} ${BASH} build.sh \
 	-python ${TOOL_PYTHONBIN} \
-	-pyinc ${PREFIX}/include/python${PYVERSSUFFIX} \
-	-pylib ${PREFIX}/lib/libpython${PYVERSSUFFIX}.so \
+	-pyinc ${BUILDLINK_DIR}/include/python${PYVERSSUFFIX} \
+	-pylib ${BUILDLINK_DIR}/lib/libpython${PYVERSSUFFIX}.so \
 	-pyextsuffix .${PYSOABISUFFIX} \
 	-qmake "${QT6_QMAKE}" \
 	-ruby ${TOOLBASE}/bin/${RUBY_NAME} \
-	-rbinc ${PREFIX}/${RUBY_INC} \
-	-rbinc2 ${PREFIX}/${RUBY_ARCHINC} \
-	-rblib ${PREFIX}/lib/libruby${RUBY_SUFFIX}.so \
+	-rbinc ${BUILDLINK_DIR}/${RUBY_INC} \
+	-rbinc2 ${BUILDLINK_DIR}/${RUBY_ARCHINC} \
+	-rblib ${BUILDLINK_DIR}/lib/libruby${RUBY_SUFFIX}.so \
 	${MAKE_JOBS_FLAG} \
 	-prefix ${REL_DIR} \
 	-rpath ${PREFIX}/lib/klayout
