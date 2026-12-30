@@ -76,6 +76,13 @@ CONFIGURE_ARGS+=	--without-tcl
 # but without a path.
 CONFIGURE_ENV+=		ac_cv_path_mkdir="mkdir"
 
+# PostgreSQL's libpq symbol check invokes NM directly.  In a cross build
+# configure otherwise searches the host PATH for plain "nm" and records an
+# empty value, which later makes libpq_check.pl fail.
+.if ${USE_CROSS_COMPILE:Uno} == "yes"
+CONFIGURE_ENV+=		NM=${TOOLDIR:Q}/bin/${MACHINE_GNU_PLATFORM:Q}-nm
+.endif
+
 # avoid pointing to a wrapper
 CONFIGURE_ENV+=		MSGFMT=${TOOLS_PATH.msgfmt}
 
