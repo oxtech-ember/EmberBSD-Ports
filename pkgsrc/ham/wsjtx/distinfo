@@ -2,7 +2,7 @@ $NetBSD$
 BLAKE2s (wsjtx-3.0.2-src.tar.gz) = e81663446d5b76bf8cb7414f6280cd75d3ead68a784fea2abce80cecc7e76321
 SHA512 (wsjtx-3.0.2-src.tar.gz) = 312f444b605d68d9d64e9e7ff452496cd3cc40c66d94e38f2c801f50aaaf8a2de827fe0aa8e5412f13ecf7e0a9823af84a71e317e918f63e7f8822909b9d9186
 Size (wsjtx-3.0.2-src.tar.gz) = 33945412 bytes
-SHA1 (patch-CMakeLists.txt) = bb2ffb0301ece15c74d8cd58892e3782d88c2121
+SHA1 (patch-CMakeLists.txt) = d1d909080828101ac9bde848a88b7bbe99703ac1
 SHA1 (patch-Radio.cpp) = 82da473acd456865937ce1a2ce0d118d49791467
 SHA1 (patch-lib_C__interface__module.f90) = b75c30c9f329d99e99c9a7cda859396d69693a81
 SHA1 (patch-lib_ft8var_four2avar.f90) = f1a947b19f524746b086cf53749cc0d0156af952

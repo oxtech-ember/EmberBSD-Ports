@@ -2,6 +2,7 @@ $NetBSD$
 
 Require C++17 for Qt 6 instead of forcing C++11 in compiler flags.
 Keep compiler warnings nonfatal on NetBSD.
+Expose the shared FFTW headers to Fortran.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
@@ -30,3 +31,15 @@ Keep compiler warnings nonfatal on NetBSD.
  endif ()
  
  
+@@ -1312,9 +1314,11 @@
+ 
+ # build an OpenMP variant of the Fortran library routines
+ add_library (wsjt_fort STATIC ${wsjt_FSRCS})
++target_include_directories (wsjt_fort PRIVATE ${FFTW3_INCLUDE_DIRS})
+ target_link_libraries (wsjt_fort  ${FFTW3_LIBRARIES})
+ if (${OPENMP_FOUND} OR APPLE)
+   add_library (wsjt_fort_omp STATIC ${wsjt_FSRCS})
++  target_include_directories (wsjt_fort_omp PRIVATE ${FFTW3_INCLUDE_DIRS})
+   target_link_libraries (wsjt_fort_omp  ${FFTW3_LIBRARIES})
+   if (OpenMP_C_FLAGS AND NOT APPLE)
+     set_target_properties (wsjt_fort_omp
