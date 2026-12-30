@@ -40,3 +40,4 @@ BUILDLINK_TRANSFORM+=	opt:-ldl:${BUILDLINK_LDADD.dl:Q}
 .include "../../archivers/bzip2/buildlink3.mk"
 .include "../../devel/hdf5/buildlink3.mk"
 .include "../../www/curl/buildlink3.mk"
+.include "../../mk/bsd.pkg.mk"
