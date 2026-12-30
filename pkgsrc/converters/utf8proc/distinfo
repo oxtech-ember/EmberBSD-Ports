@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (utf8proc-2.12.0.tar.gz) = 2640532c6742c87e85c2241bb7ed44cfc8a851d1fec5673f23ccf34b5a1b9b2b
+SHA512 (utf8proc-2.12.0.tar.gz) = 364ea5a8a7670dda0a863a1ee774a682b8fc1c6ad69b6fe3458a288af2cbecb4bc3fc0913bd588ec47b987bb106e109e3dbbbd68f1e305b60feeb58e18093725
+Size (utf8proc-2.12.0.tar.gz) = 207976 bytes

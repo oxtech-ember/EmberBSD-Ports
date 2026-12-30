@@ -765,3 +765,10 @@ ham/gr-osmosdr
 ham/gqrx
 chat/mumble
 graphics/gmic
+converters/utf8proc
+devel/poco
+databases/poco-data
+databases/poco-data-mysql
+databases/poco-data-odbc
+databases/poco-data-postgresql
+databases/poco-data-sqlite
