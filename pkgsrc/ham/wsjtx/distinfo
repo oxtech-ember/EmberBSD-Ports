@@ -4,6 +4,7 @@ SHA512 (wsjtx-3.0.2-src.tar.gz) = 312f444b605d68d9d64e9e7ff452496cd3cc40c66d94e3
 Size (wsjtx-3.0.2-src.tar.gz) = 33945412 bytes
 SHA1 (patch-CMakeLists.txt) = d4eec0d0399ee43198ad3a72c6b23dc2ff1ff963
 SHA1 (patch-Radio.cpp) = 82da473acd456865937ce1a2ce0d118d49791467
+SHA1 (patch-lib_C__interface__module.f90) = b75c30c9f329d99e99c9a7cda859396d69693a81
 SHA1 (patch-qt6-backport) = 12cbf7a57f4e1cf17729d62ae064ea12cee949bc
 SHA1 (patch-qt6-cmake-helpers) = 6460bf4a16ccdf5e190824840a645deb4a1ea686
 SHA1 (patch-qt6-linguisttools) = 81052174e79bb624dd9d2578953ce07eb0d03b17
