@@ -35,6 +35,7 @@ variables = ('PKGNAME', 'DISTNAME', 'DISTINFO_FILE', 'PATCHDIR', 'PATCH_ARGS', '
              'OPSYS', 'PKG_OPTIONS', 'DEPENDS')
 family = {'databases/sqlite3': ('sqlite3', 'sqlite-autoconf-3550000.tar.gz'),
           'databases/sqlite3-tcl': ('sqlite3-tcl', 'sqlite-autoconf-3550000.tar.gz'),
+          'databases/sqlite3-recover': ('sqlite3-recover', 'sqlite-src-3550000.zip'),
           'databases/sqlite3-diff': ('sqlite3-diff', 'sqlite-src-3550000.zip'),
           'databases/sqlite3-docs': ('sqlite3-docs', 'sqlite-doc-3550000.zip'),
           'devel/lemon': ('lemon-1.0', 'sqlite-src-3550000.zip')}
@@ -66,6 +67,8 @@ try:
     for package, (name, archive) in family.items():
         row = query(package)
         expected_name = name + ('.' if package == 'devel/lemon' else '-') + '3.55.0'
+        if package == 'databases/sqlite3':
+            expected_name += 'nb1'
         require(row['PKGNAME'] == expected_name, 'Wrong package version: ' + package)
         data = (args.distfiles / archive).read_bytes()
         distinfo = args.pkgsrc / package / row['DISTINFO_FILE']
@@ -79,7 +82,8 @@ try:
         row['archive_sha256'] = sha256_file(args.distfiles / archive)
         rows[package] = row
     common_recipe = (args.pkgsrc / 'databases/sqlite3').resolve(strict=True)
-    for package in ('databases/sqlite3', 'databases/sqlite3-diff', 'databases/sqlite3-tcl', 'devel/lemon'):
+    for package in ('databases/sqlite3', 'databases/sqlite3-diff', 'databases/sqlite3-recover',
+                    'databases/sqlite3-tcl', 'devel/lemon'):
         row = rows[package]
         require(Path(row['DISTINFO_FILE']).resolve(strict=True) == common_recipe/'distinfo' and
                 Path(row['PATCHDIR']).resolve(strict=True) == common_recipe/'patches',
@@ -110,6 +114,8 @@ try:
     sqlite = rows['databases/sqlite3']
     require('-DSQLITE_ENABLE_RBU' in sqlite['CPPFLAGS'].split(),
             'Shared SQLite RBU capability is missing')
+    require('-DSQLITE_ENABLE_DBPAGE_VTAB' in sqlite['CPPFLAGS'].split(),
+            'SQLite recovery requires the dbpage module')
     readline = 'readline' in sqlite['PKG_OPTIONS'].split()
     if sqlite['OPSYS'] == 'Darwin':
         require(not readline and '--disable-readline' in features and

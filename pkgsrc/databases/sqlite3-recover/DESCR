@@ -1,0 +1,3 @@
+The SQLite recovery API reconstructs a database from readable records in
+a damaged database file. The library is built from the recovery extension
+of the same SQLite source release as the shared database engine.

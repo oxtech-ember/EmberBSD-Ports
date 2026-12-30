@@ -33,6 +33,13 @@ provider or core-source patch is introduced. The package dependency minimum
 includes nb1 so future consumers receive that capability. Existing exported
 C symbols and the shared-library ABI are retained; compatible installed
 consumers do not need rebuilding solely for this additive feature.
+The optional `databases/sqlite3-recover` port provides the recovery API
+from the matching SQLite source archive. It requires the shared engine with
+`SQLITE_ENABLE_DBPAGE_VTAB` so recovery can read the source database pages.
+Include its `buildlink3.mk` and link with `-lsqlite3recover -lsqlite3`.
+The recovery test in `databases/sqlite3-recover/tests/recover.c` expects an
+empty writable directory and checks the contents of the recovered database.
+
 The CLI links the selected shared library and explicitly uses the common
 zlib provider for SQL archive support. The package preserves the SQLite
 public-domain dedication and Autosetup license.
