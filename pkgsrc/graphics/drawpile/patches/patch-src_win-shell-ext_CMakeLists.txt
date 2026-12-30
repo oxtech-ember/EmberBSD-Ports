@@ -1,0 +1,13 @@
+$NetBSD$
+
+--- src/win-shell-ext/CMakeLists.txt.orig
++++ src/win-shell-ext/CMakeLists.txt
+@@ -14,7 +14,7 @@
+ 	exports.def
+ )
+ target_link_libraries(drawpile_shell_ext PRIVATE
+-	bundled_sqlite3
++	SQLite::SQLite3
+ 	runtimeobject.lib
+ )
+ if(NOT MSVC) 

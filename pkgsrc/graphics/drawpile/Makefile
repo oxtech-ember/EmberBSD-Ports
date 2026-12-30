@@ -19,10 +19,10 @@ TOOL_DEPENDS+=	qt6-qttools-[0-9]*:../../devel/qt6-qttools
 CMAKE_CONFIGURE_ARGS+=	-Dlconvert:FILEPATH=${PREFIX}/qt6/bin/lconvert
 .endif
 
-USE_TOOLS+=	pkg-config
+USE_TOOLS+=	gmake pkg-config
 USE_LANGUAGES=	c c++
 
-# libc++ NetBSD locale wrappers require the NetBSD extension declarations.
+# libc++ NetBSD locale wrappers require the same extension declarations.
 CXXFLAGS.NetBSD+=	-D_NETBSD_SOURCE
 
 LDFLAGS.SunOS+=	-lsocket
@@ -35,6 +35,9 @@ CMAKE_CONFIGURE_ARGS+=	-DAUDIO_IMPL=QT
 
 .include "../../devel/cmake/build.mk"
 .include "../../devel/zlib/buildlink3.mk"
+.include "../../databases/sqlite3-recover/buildlink3.mk"
+.include "../../devel/uthash/buildlink3.mk"
+.include "../../textproc/parson/buildlink3.mk"
 .include "../../archivers/libzip/buildlink3.mk"
 .include "../../archivers/zstd/buildlink3.mk"
 .include "../../graphics/giflib/buildlink3.mk"

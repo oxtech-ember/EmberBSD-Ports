@@ -3,12 +3,17 @@ $NetBSD: distinfo,v 1.3 2021/10/26 10:46:05 nia Exp $
 BLAKE2s (Drawpile-2.3.1.tar.gz) = a8c43c337d98d5fdc521e58e858e3f883af07787d6799ee31e6492ea80f4e0ca
 SHA512 (Drawpile-2.3.1.tar.gz) = bddf307dd3f1d2742a304c1cb0b7e42ef9d68a23a7f3cbe16ab789d91b572da267954d411e6892f42ed98274b7aab283ce855f9d5de517c76f6891785c624af7
 Size (Drawpile-2.3.1.tar.gz) = 12359521 bytes
+SHA1 (patch-CMakeLists.txt) = a4f4f261bd4450d6d8bbe400158b5e38b1fc1e90
 SHA1 (patch-src_cmake-config_config.h.in) = e0654040ab2a7c4462f096c65c510ded9ff2a2e5
 SHA1 (patch-src_desktop_CMakeLists.txt) = 1ed854f3ea1681fca47e5049bec5943338e71b8d
 SHA1 (patch-src_desktop_docks_colorspinner.cpp) = 08bb24227c2350742a8499ffc872b08b35823a3c
+SHA1 (patch-src_drawdance_bundled_CMakeLists.txt) = 6fdf52b97f14030f13d2c5f4566873da695c70b1
 SHA1 (patch-src_drawdance_bundled_psd__sdk_PsdMallocAllocator.cpp) = 644f1298a1c68575792d8b19d126196b6f5d0676
 SHA1 (patch-src_drawdance_libcommon_dpcommon_common.h) = 5024a5b896acb626b9ea973700ff76cfb6139144
 SHA1 (patch-src_drawdance_libcommon_dpcommon_threading__pthread.c) = e0d245b7a7156381bb37d9ce27a16e1464172ece
 SHA1 (patch-src_drawdance_libcommon_dpcommon_threading_qt.cpp) = a40ff8f4f63fead5a483111075fc384214a75251
+SHA1 (patch-src_drawdance_libdb_CMakeLists.txt) = c1382e5379e3c04c387f37d97a44e0713b0412ab
+SHA1 (patch-src_drawdance_libdb_dpdb_sql.h) = e8e9d35c59586c7b4433f57620b40f7b0e91adca
 SHA1 (patch-src_drawdance_libimpex_dpimpex_save.c) = be1fee681357718f48d4eb04c9e656775f67ffcb
 SHA1 (patch-src_thinsrv_headless_headless.cpp) = 9cabb35622ca549484c8921382093196f8219810
+SHA1 (patch-src_win-shell-ext_CMakeLists.txt) = 701a928a1a5a8e46a6168082ad52af82ea04a244

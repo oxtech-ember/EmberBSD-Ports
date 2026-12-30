@@ -1,0 +1,13 @@
+$NetBSD$
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -34,6 +34,8 @@
+ )
+ 
+ include(DrawpileCheckSymlinks)
++
++find_package(SQLite3 REQUIRED)
+ 
+ # This must come after `project` because cross-compilation is configured by the
+ # `project` call

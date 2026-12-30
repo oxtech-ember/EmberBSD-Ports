@@ -1,0 +1,16 @@
+$NetBSD$
+
+Use the recovery library from the same release as SQLite.
+
+--- src/drawdance/libdb/CMakeLists.txt.orig
++++ src/drawdance/libdb/CMakeLists.txt
+@@ -2,7 +2,8 @@
+ dp_add_library(dpdb)
+ dp_target_sources(dpdb dpdb/sql.c dpdb/sql.h)
+ target_include_directories(dpdb PUBLIC ${CMAKE_CURRENT_LIST_DIR})
+-target_link_libraries(dpdb PUBLIC dpcommon bundled_sqlite3)
++find_library(SQLITE3_RECOVER_LIBRARY NAMES sqlite3recover REQUIRED)
++target_link_libraries(dpdb PUBLIC dpcommon ${SQLITE3_RECOVER_LIBRARY} SQLite::SQLite3)
+ 
+ if(DEFINED QT_VERSION_MAJOR)
+     dp_add_library(dpdb_qt)
