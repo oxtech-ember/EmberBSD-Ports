@@ -8,3 +8,4 @@ SHA1 (patch-plugins_link_link.cpp) = 1e5e0776e387626f24501f28263defca3f57a0e7
 SHA1 (patch-qt6-6516) = 60d36c018ade1ecb1bb1e0fb1ee1dd3a134fe6be
 SHA1 (patch-src_CMakeLists.txt) = 2d6220ad4460481bf4eb68f91ed1640dca8109e6
 SHA1 (patch-src_ProcessResolver.cpp) = 3d5f05a5ac318a74485f826b97f3b7972c6009b9
+SHA1 (patch-src_QtUtils.cpp) = 17766e081c48a335ce458a56d7f7fd18dc483188
