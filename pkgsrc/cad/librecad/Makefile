@@ -44,6 +44,8 @@ INSTALLATION_DIRS+=	${PKGMANDIR}/man1
 INSTALLATION_DIRS+=	share/${PKGBASE}
 INSTALLATION_DIRS+=	lib/${PKGBASE}
 
+# Designer forms target slots on the derived dialog classes.
+QMAKE_OPTIONS+=	"QMAKE_UIC_FLAGS=--connections string"
 QMAKE_OPTIONS+=	CONFIG+=release
 QMAKE_OPTIONS+=	BOOST_DIR=${BUILDLINK_DIR}
 QMAKE_OPTIONS+=	BOOST_LIBDIR=${BUILDLINK_DIR}/lib
