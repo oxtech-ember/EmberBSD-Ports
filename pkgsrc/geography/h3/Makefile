@@ -22,7 +22,7 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_FORMAT=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_LINTING=OFF
 
 GENERATE_PLIST+=	${SED} -n 's|^${PREFIX}/||p' \
-			${WRKSRC}/${CMAKE_BUILD_DIR}/install_manifest.txt | ${SORT} -u
+			${WRKSRC}/${CMAKE_BUILD_DIR}/install_manifest.txt | ${SORT} -u;
 
 .include "../../devel/cmake/build.mk"
 .include "../../mk/bsd.pkg.mk"
