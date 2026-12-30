@@ -24,7 +24,7 @@ BUILDLINK_TRANSFORM+=	rm:-std=c++11
 BUILDLINK_TRANSFORM+=	rm:-std=gnu++11
 FORCE_CXX_STD=		gnu++17
 
-USE_TOOLS+=	pax pkg-config
+USE_TOOLS+=	gmake pax pkg-config
 USE_LIBTOOL=	yes
 
 SUBST_CLASSES+=		qtdir
@@ -71,7 +71,7 @@ do-install:
 	${INSTALL_MAN} ${WRKSRC}/tools/ttf2lff/ttf2lff.1 \
 	    ${DESTDIR}${PREFIX}/${PKGMANDIR}/man1
 	${RUN} cd ${WRKSRC}/plugins && \
-	    ${SETENV} ${MAKE_ENV} ${MAKE} INSTALL_ROOT=${DESTDIR} install
+	    ${SETENV} ${MAKE_ENV} ${MAKE_PROGRAM} INSTALL_ROOT=${DESTDIR} install
 	${RUN} cd ${WRKSRC}/unix/resources && ${PAX} -rwpm fonts \
 	    ${DESTDIR}${PREFIX}/lib/librecad
 	${RUN} cd ${WRKSRC}/unix/resources && ${PAX} -rwpm library patterns qm \
