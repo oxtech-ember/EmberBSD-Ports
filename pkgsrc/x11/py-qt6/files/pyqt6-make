@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+if [ -n "${PYQT6_WORKER_RUNNER:-}" ] &&
+   [ -n "${PYQT6_WORKER_BUDGET:-}" ] &&
+   [ -n "${PYQT6_WORKER_PYTHON:-}" ]; then
+	exec "$PYQT6_WORKER_PYTHON" -B -E -S "$PYQT6_WORKER_RUNNER" run \
+	    "$PYQT6_WORKER_BUDGET" "${PYQT6_WORKER_JOBS:-1}" \
+	    "${PYQT6_WORKER_SAFE:-yes}" "${PYQT6_WORKER_CAPPED:-no}" \
+	    "${PYQT6_SDK_SOURCE:-.}" gmake "$PYQT6_GMAKE" "$@"
+fi
+
+exec "$PYQT6_GMAKE" "$@"
