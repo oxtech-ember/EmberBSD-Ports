@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (draco-1.5.9.tar.gz) = 57c190112a37c1afef43a473e506fee4379b439e7e801caf5657945fb0ae941b
+SHA512 (draco-1.5.9.tar.gz) = 32209bdfa9ad350a8a037b23fba3da7957f72e2f3ece9b948eaa4e4da3489e308b7432c7509f89d1d2e5778a30cce3aba9cdbfa81059063c2a24d246f03a08c9
+Size (draco-1.5.9.tar.gz) = 65925116 bytes
