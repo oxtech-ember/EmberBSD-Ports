@@ -1,0 +1,11 @@
+$NetBSD$
+
+--- qwt.prf.orig
++++ qwt.prf
+@@ -43,5 +43,5 @@
+     INCLUDEPATH *= $${QWT_INSTALL_HEADERS}
+ }   
+ 
+-# QMAKE_RPATHDIR *= $${QWT_INSTALL_LIBS}
++QMAKE_RPATHDIR *= $${QWT_INSTALL_LIBS}
+ qwtAddLibrary($${QWT_INSTALL_LIBS}, qwt)

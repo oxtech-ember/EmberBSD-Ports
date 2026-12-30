@@ -1,0 +1,4 @@
+Qwt is a library of Qt widgets and components for technical applications.
+It provides plotting widgets, scales, sliders, dials, thermometers and
+related controls. This package builds Qwt 6 against Qt 6 and installs it
+under a versioned private prefix so it can coexist with other Qt builds.

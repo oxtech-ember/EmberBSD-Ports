@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (qwt-6.3.0.tar.bz2) = c448c6f293e5082b5e5d4d3504d1db1614e504de74f2fb84fbd0f82302df2ab8
+SHA512 (qwt-6.3.0.tar.bz2) = fa90686058f5008f6d0365d24a74481bd642e9126d82291f27a5218b684bdcf008ef5e9293b52c5c7d85e9b42027459527be373726e8376a3f707ec85e483064
+Size (qwt-6.3.0.tar.bz2) = 4737935 bytes
+SHA1 (patch-qwt.prf) = 8bef487809796f06219e189e6c1ca38aba2faefb
+SHA1 (patch-qwtconfig.pri) = e570ba32afeee4d23d5f9830038556156d342c87
+SHA1 (patch-src_src.pro) = 640bc6798b2339cdfb82b35b13efb50aa4da0854
