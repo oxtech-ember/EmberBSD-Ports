@@ -756,3 +756,5 @@ ham/gnuradio-fec
 ham/gnuradio-network
 ham/gnuradio-soapy-sdr
 ham/gnuradio-zeromq
+databases/sqlitebrowser
+geography/gpsbabel

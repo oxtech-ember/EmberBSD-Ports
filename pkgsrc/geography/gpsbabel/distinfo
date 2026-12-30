@@ -1,0 +1,6 @@
+$NetBSD: distinfo,v 1.16 2024/08/30 19:21:46 gdt Exp $
+
+BLAKE2s (gpsbabel_1_9_0.tar.gz) = ad41672c9f488070f97f0b98b3c76a5ebf61387c33832407c3a84cb27bb97afb
+SHA512 (gpsbabel_1_9_0.tar.gz) = e8591aef8015470471ff7ff6a75ab4a71a584f8de2ac00f3957d06ee76145bf1f53c26a12b8d963f1b96ce09270f54fbd5e96c80eccbeb8466ff94a75b72972d
+Size (gpsbabel_1_9_0.tar.gz) = 14514572 bytes
+SHA1 (patch-af) = 219a90ed7c84f2c828c911ad30d7ef215d26ed45

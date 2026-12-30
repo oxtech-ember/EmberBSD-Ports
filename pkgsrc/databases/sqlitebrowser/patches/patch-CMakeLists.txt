@@ -1,0 +1,33 @@
+$NetBSD$
+
+Use Qt 6 on EmberBSD and avoid a libdl dependency outside Linux.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -133,7 +133,7 @@
+     endif()
+ endif()
+ 
+-find_package(Qt5 REQUIRED COMPONENTS Concurrent Gui LinguistTools Network PrintSupport Test Widgets Xml)
++find_package(Qt6 REQUIRED COMPONENTS Concurrent Gui LinguistTools Network PrintSupport Test Widgets Xml)
+ 
+ if(NOT FORCE_INTERNAL_QSCINTILLA)
+     find_package(QScintilla 2.8.10)
+@@ -480,7 +480,7 @@
+     endif()
+ endif()
+ 
+-set(QT_LIBS Qt5::Gui Qt5::Test Qt5::PrintSupport Qt5::Widgets Qt5::Network Qt5::Concurrent Qt5::Xml)
++set(QT_LIBS Qt6::Gui Qt6::Test Qt6::PrintSupport Qt6::Widgets Qt6::Network Qt6::Concurrent Qt6::Xml)
+ 
+ target_link_libraries(${PROJECT_NAME}
+     ${LPTHREAD}
+@@ -517,7 +517,7 @@
+     )
+ endif()
+ 
+-if(UNIX)
++if(LINUX)
+     target_link_libraries(${PROJECT_NAME} dl)
+ endif()
+ 
