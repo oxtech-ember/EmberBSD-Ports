@@ -1,0 +1,3373 @@
+# Origin: Mumble upstream PR #6516, authored by Davide Beatrici.
+# Upstream commits: c04377960cd70b5a0ee028622d576d34c2764d22,
+# ef97a5d88f7313f7d893eaf04ded1fd502634fad, de91daae08412aa55fa0052a89eb5af1f2858ba5.
+# Rebased against the stable v1.5.939 release; local context reconciliations preserve
+# the upstream Qt 6 and C++17 changes.
+
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -42,10 +42,10 @@
+ )
+ 
+ if(NOT DEFINED CMAKE_CXX_STANDARD)
+-	set(CMAKE_CXX_STANDARD 14)
++	set(CMAKE_CXX_STANDARD 17)
+ endif()
+ set(CMAKE_CXX_EXTENSIONS OFF)
+-set(CMAKE_OSX_DEPLOYMENT_TARGET 10.13)
++set(CMAKE_OSX_DEPLOYMENT_TARGET 10.15)
+ 
+ 
+ include(pkg-utils)
+--- cmake/compiler.cmake
++++ cmake/compiler.cmake
+@@ -66,9 +66,6 @@
+ 			"/ignore:4099"
+ 		)
+ 	endif()
+-
+-	# Workaround for MSVC 17.8 breaking change. (fixed in Qt 5.15.17)
+-	add_compile_definitions(_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING)
+ elseif(UNIX OR MINGW)
+ 	add_compile_options(
+ 		"-fvisibility=hidden"
+--- cmake/os.cmake
++++ cmake/os.cmake
+@@ -44,7 +44,6 @@
+ 	endif()
+ 
+ 	find_pkg(OpenSSL QUIET)
+-	find_pkg(Qt5 QUIET)
+ 
+ 	if(NOT OpenSSL_FOUND)
+ 		if(APPLE)
+@@ -52,13 +51,4 @@
+ 			set(OPENSSL_ROOT_DIR "/usr/local/opt/openssl")
+ 		endif()
+ 	endif()
+-
+-	if(NOT Qt5_FOUND)
+-		if(APPLE)
+-			# Homebrew
+-			set(Qt5_DIR "/usr/local/opt/qt5/lib/cmake/Qt5")
+-		elseif(${CMAKE_SYSTEM_NAME} STREQUAL "OpenBSD")
+-			set(Qt5_DIR "/usr/local/lib/qt5/cmake/Qt5")
+-		endif()
+-	endif()
+ endif()
+--- cmake/qt-utils.cmake
++++ cmake/qt-utils.cmake
+@@ -37,7 +37,7 @@
+ endfunction()
+ 
+ function(compile_translations OUT_VAR OUT_DIR TS_FILES)
+-	find_pkg(Qt5 COMPONENTS LinguistTools REQUIRED)
++	find_pkg(Qt6 COMPONENTS LinguistTools REQUIRED)
+ 
+ 	# Create output directory
+ 	file(MAKE_DIRECTORY "${OUT_DIR}")
+@@ -47,7 +47,7 @@
+ 	# Compile the given .ts files into .qm files into the output directory
+ 	foreach(CURRENT_TS IN LISTS TS_FILES)
+ 		set_source_files_properties("${CURRENT_TS}" PROPERTIES OUTPUT_LOCATION "${OUT_DIR}")
+-		qt5_add_translation(COMPILED_FILES "${CURRENT_TS}")
++		qt6_add_translation(COMPILED_FILES "${CURRENT_TS}")
+ 	endforeach()
+ 
+ 	# return the list of compiled .qm files
+@@ -96,7 +96,7 @@
+ 
+ function(query_qmake OUT_VAR PROP)
+ 	# Get the path to the qmake executable
+-	get_target_property(QT_QMAKE_EXECUTABLE Qt5::qmake IMPORTED_LOCATION)
++	get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+ 
+ 	# Query qmake for the location of the installed Qt translations
+ 	execute_process(
+--- helpers/g15helper/CMakeLists.txt
++++ helpers/g15helper/CMakeLists.txt
+@@ -26,14 +26,14 @@
+ target_compile_definitions(g15-helper PRIVATE $<$<CONFIG:Debug>:USE_LOGFILE>)
+ 
+ if(g15-emulator)
+-	find_pkg(Qt5 COMPONENTS Core Gui Widgets REQUIRED)
++	find_pkg(Qt6 COMPONENTS Core Gui Widgets REQUIRED)
+ 	set_target_properties(g15-helper PROPERTIES AUTOMOC ON)
+ 	target_sources(g15-helper PRIVATE "g15helper_emu.cpp" "g15helper_emu.h")
+-	target_link_libraries(g15-helper PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets)
++	target_link_libraries(g15-helper PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+ 
+-	if(static AND WIN32 AND TARGET Qt5::QWindowsIntegrationPlugin)
++	if(static AND WIN32 AND TARGET Qt6::QWindowsIntegrationPlugin)
+ 		include_qt_plugin(g15-helper PRIVATE QWindowsIntegrationPlugin)
+-		target_link_libraries(g15-helper PRIVATE Qt5::QWindowsIntegrationPlugin)
++		target_link_libraries(g15-helper PRIVATE Qt6::QWindowsIntegrationPlugin)
+ 	endif()
+ else()
+ 	if(MSVC)
+--- src/Ban.cpp
++++ src/Ban.cpp
+@@ -37,6 +37,6 @@
+ 			 iDuration == 0 ? QLatin1String("(permanent)") : QLatin1String("(temporary)"));
+ }
+ 
+-quint32 qHash(const Ban &b) {
++std::size_t qHash(const Ban &b) {
+ 	return qHash(b.qsHash) ^ qHash(b.haAddress) ^ qHash(b.qsUsername) ^ qHash(b.iMask);
+ }
+--- src/Ban.h
++++ src/Ban.h
+@@ -29,6 +29,6 @@
+ 	QString toString() const;
+ };
+ 
+-quint32 qHash(const Ban &);
++std::size_t qHash(const Ban &);
+ 
+ #endif
+--- src/CMakeLists.txt
++++ src/CMakeLists.txt
+@@ -17,7 +17,7 @@
+ option(bundled-gsl "Use the bundled GSL version instead of looking for one on the system" ON)
+ 
+ 
+-find_pkg(Qt5
++find_pkg(Qt6
+ 	COMPONENTS
+ 		Core
+ 		Network
+@@ -176,9 +176,9 @@
+ 		protobuf::libprotobuf
+ 		OpenSSL::Crypto
+ 		OpenSSL::SSL
+-		Qt5::Core
+-		Qt5::Network
+-		Qt5::Xml
++		Qt6::Core
++		Qt6::Network
++		Qt6::Xml
+ )
+ 
+ if(WIN32)
+--- src/ChannelListenerManager.cpp
++++ src/ChannelListenerManager.cpp
+@@ -70,13 +70,13 @@
+ int ChannelListenerManager::getListenerCountForChannel(unsigned int channelID) const {
+ 	QReadLocker lock(&m_listenerLock);
+ 
+-	return m_listenedChannels[channelID].size();
++	return static_cast< int >(m_listenedChannels[channelID].size());
+ }
+ 
+ int ChannelListenerManager::getListenedChannelCountForUser(unsigned int userSession) const {
+ 	QReadLocker lock(&m_listenerLock);
+ 
+-	return m_listeningUsers[userSession].size();
++	return static_cast< int >(m_listeningUsers[userSession].size());
+ }
+ 
+ void ChannelListenerManager::setListenerVolumeAdjustment(unsigned int userSession, unsigned int channelID,
+--- src/Connection.cpp
++++ src/Connection.cpp
+@@ -41,7 +41,7 @@
+ 	setsockopt(static_cast< int >(qtsSocket->socketDescriptor()), IPPROTO_TCP, TCP_NODELAY,
+ 			   reinterpret_cast< char * >(&nodelay), static_cast< socklen_t >(sizeof(nodelay)));
+ 
+-	connect(qtsSocket, SIGNAL(error(QAbstractSocket::SocketError)), this,
++	connect(qtsSocket, SIGNAL(errorOccurred(QAbstractSocket::SocketError)), this,
+ 			SLOT(socketError(QAbstractSocket::SocketError)));
+ 	connect(qtsSocket, SIGNAL(encrypted()), this, SIGNAL(encrypted()));
+ 	connect(qtsSocket, SIGNAL(readyRead()), this, SLOT(socketRead()));
+--- src/FFDHE.h
++++ src/FFDHE.h
+@@ -6,9 +6,8 @@
+ #ifndef MUMBLE_FFDHE_H_
+ #define MUMBLE_FFDHE_H_
+ 
+-class QByteArray;
+-class QString;
+-class QStringList;
++#include <QByteArray>
++#include <QStringList>
+ 
+ /// FFDHE provides access to the Diffie-Hellman parameters from RFC 7919.
+ class FFDHE {
+--- src/Group.cpp
++++ src/Group.cpp
+@@ -195,7 +195,7 @@
+ 			channel = channel->cParent;
+ 		}
+ 
+-		int requiredChannelIndex = currentChannelHierarchy.indexOf(contextChannel);
++		auto requiredChannelIndex = currentChannelHierarchy.indexOf(contextChannel);
+ 		Q_ASSERT(requiredChannelIndex != -1);
+ 
+ 		requiredChannelIndex += requiredChannelOffset;
+@@ -211,10 +211,10 @@
+ 			return RET_FALSE;
+ 		}
+ 
+-		const int minDepth = requiredChannelIndex + minDescendantLevel;
+-		const int maxDepth = requiredChannelIndex + maxDescendantLevel;
+-
+-		const int totalDepth = homeChannelHierarchy.count() - 1;
++		const auto minDepth = requiredChannelIndex + minDescendantLevel;
++		const auto maxDepth = requiredChannelIndex + maxDescendantLevel;
++
++		const auto totalDepth = homeChannelHierarchy.count() - 1;
+ 
+ 		matches = (totalDepth >= minDepth) && (totalDepth <= maxDepth);
+ 	} else {
+--- src/HostAddress.cpp
++++ src/HostAddress.cpp
+@@ -6,6 +6,8 @@
+ #include "HostAddress.h"
+ 
+ #include "ByteSwap.h"
++
++#include <QRegularExpression>
+ 
+ #ifdef Q_OS_WIN
+ #	include "win.h"
+@@ -180,7 +182,7 @@
+ 	m_byteRepresentation[idx] = value;
+ }
+ 
+-quint32 qHash(const HostAddress &ha) {
++std::size_t qHash(const HostAddress &ha) {
+ 	return qHashRange(ha.m_byteRepresentation.begin(), ha.m_byteRepresentation.end());
+ }
+ 
+@@ -202,7 +204,7 @@
+ 									ntohs(shortArray[4]), ntohs(shortArray[5]), ntohs(shortArray[6]),
+ 									ntohs(shortArray[7]), squareBracketClose);
+ 
+-			return str.replace(QRegExp(QLatin1String("(:0)+")), QLatin1String(":"));
++			return str.replace(QRegularExpression(QLatin1String("(:0)+")), QLatin1String(":"));
+ 		} else {
+ 			return bracketEnclosed ? QLatin1String("[::]") : QLatin1String("::");
+ 		}
+--- src/HostAddress.h
++++ src/HostAddress.h
+@@ -46,7 +46,7 @@
+ 
+ 	void setByte(std::size_t idx, std::uint8_t value);
+ 
+-	friend quint32 qHash(const HostAddress &);
++	friend std::size_t qHash(const HostAddress &);
+ 
+ private:
+ 	// Binary representation of an IPv6 address
+--- src/OSInfo.cpp
++++ src/OSInfo.cpp
+@@ -271,7 +271,7 @@
+ 	if (err == noErr)
+ 		err = Gestalt(gestaltSystemVersionBugFix, &bugfix);
+ 	if (err != noErr)
+-		return QString::number(QSysInfo::MacintoshVersion, 16);
++		return QSysInfo::productVersion();
+ 
+ 	char *buildno = nullptr;
+ 	char buildno_buf[32];
+--- src/PacketDataStream.h
++++ src/PacketDataStream.h
+@@ -350,7 +350,7 @@
+ 		return *this;                                                                         \
+ 	}
+ 
+-
++	INTMAPOPERATOR(qsizetype);
+ 	INTMAPOPERATOR(int);
+ 	INTMAPOPERATOR(unsigned int);
+ 	INTMAPOPERATOR(short);
+--- src/ProcessResolver.cpp
++++ src/ProcessResolver.cpp
+@@ -154,15 +154,15 @@
+ 				QByteArray cmdline = f.readAll();
+ 				f.close();
+ 
+-				int nul = cmdline.indexOf('\0');
++				const auto nul = cmdline.indexOf('\0');
+ 				if (nul != -1) {
+ 					cmdline.truncate(nul);
+ 				}
+ 
+ 				QString exe = QString::fromUtf8(cmdline);
+ 				if (exe.contains(QLatin1String("\\"))) {
+-					int lastBackslash = exe.lastIndexOf(QLatin1String("\\"));
+-					if (exe.count() > lastBackslash + 1) {
++					const auto lastBackslash = exe.lastIndexOf(QLatin1String("\\"));
++					if (exe.length() > lastBackslash + 1) {
+ 						baseName = exe.mid(lastBackslash + 1);
+ 					}
+ 				}
+--- src/QtUtils.h
++++ src/QtUtils.h
+@@ -8,13 +8,13 @@
+ 
+ #include <QCryptographicHash>
+ #include <QString>
++#include <QStringList>
+ 
+ #include <boost/filesystem.hpp>
+ 
+ #include <memory>
+ 
+ class QObject;
+-class QStringList;
+ 
+ namespace Mumble {
+ namespace QtUtils {
+--- src/SSL.cpp
++++ src/SSL.cpp
+@@ -144,14 +144,12 @@
+ 
+ QString MumbleSSL::protocolToString(QSsl::SslProtocol protocol) {
+ 	switch (protocol) {
+-		case QSsl::SslV3:
+-			return QLatin1String("SSL 3");
+-		case QSsl::SslV2:
+-			return QLatin1String("SSL 2");
++#if QT_VERSION < 0x060300
+ 		case QSsl::TlsV1_0:
+ 			return QLatin1String("TLS 1.0");
+ 		case QSsl::TlsV1_1:
+ 			return QLatin1String("TLS 1.1");
++#endif
+ 		case QSsl::TlsV1_2:
+ 			return QLatin1String("TLS 1.2");
+ #if QT_VERSION >= 0x050C00
+@@ -160,8 +158,6 @@
+ #endif
+ 		case QSsl::AnyProtocol:
+ 			return QLatin1String("AnyProtocol");
+-		case QSsl::TlsV1SslV3:
+-			return QLatin1String("TlsV1SslV3");
+ 		case QSsl::SecureProtocols:
+ 			return QLatin1String("SecureProtocols");
+ 		default:
+--- src/ServerAddress.cpp
++++ src/ServerAddress.cpp
+@@ -31,6 +31,6 @@
+ 	return false;
+ }
+ 
+-uint qHash(const ServerAddress &key) {
+-	return qHash(key.host) ^ uint(key.port);
++std::size_t qHash(const ServerAddress &key) {
++	return qHash(key.host) ^ static_cast< std::size_t >(key.port);
+ }
+--- src/ServerAddress.h
++++ src/ServerAddress.h
+@@ -43,6 +43,6 @@
+ 
+ /// Implementation of qHash for ServerAddress, such that ServerAddress
+ /// can be used as a key in QHash, QMap, etc.
+-uint qHash(const ServerAddress &key);
++std::size_t qHash(const ServerAddress &key);
+ 
+ #endif
+--- src/ServerResolver.cpp
++++ src/ServerResolver.cpp
+@@ -26,8 +26,8 @@
+ 	quint16 m_origPort;
+ 
+ 	QList< QDnsServiceRecord > m_srvQueue;
+-	QMap< int, int > m_hostInfoIdToIndexMap;
+-	int m_srvQueueRemain;
++	QMap< qsizetype, qsizetype > m_hostInfoIdToIndexMap;
++	qsizetype m_srvQueueRemain;
+ 
+ 	QList< ServerResolverRecord > m_resolved;
+ 
+@@ -66,7 +66,7 @@
+ 	m_srvQueueRemain = m_srvQueue.count();
+ 
+ 	if (resolver->error() == QDnsLookup::NoError && m_srvQueueRemain > 0) {
+-		for (int i = 0; i < m_srvQueue.count(); i++) {
++		for (decltype(m_srvQueue.count()) i = 0; i < m_srvQueue.count(); i++) {
+ 			QDnsServiceRecord record = m_srvQueue.at(i);
+ 			int hostInfoId           = QHostInfo::lookupHost(record.target(), this, SLOT(hostResolved(QHostInfo)));
+ 			m_hostInfoIdToIndexMap[hostInfoId] = i;
+@@ -79,9 +79,13 @@
+ }
+ 
+ void ServerResolverPrivate::hostResolved(QHostInfo hostInfo) {
+-	int lookupId             = hostInfo.lookupId();
+-	int idx                  = m_hostInfoIdToIndexMap[lookupId];
++	const int lookupId  = hostInfo.lookupId();
++	const qsizetype idx = m_hostInfoIdToIndexMap[lookupId];
++#if QT_VERSION >= 0x060000
+ 	QDnsServiceRecord record = m_srvQueue.at(idx);
++#else
++	QDnsServiceRecord record = m_srvQueue.at(static_cast< int >(idx));
++#endif
+ 
+ 	if (hostInfo.error() == QHostInfo::NoError) {
+ 		QList< QHostAddress > resolvedAddresses = hostInfo.addresses();
+--- src/UnresolvedServerAddress.cpp
++++ src/UnresolvedServerAddress.cpp
+@@ -38,6 +38,6 @@
+ 	return false;
+ }
+ 
+-uint qHash(const UnresolvedServerAddress &key) {
+-	return qHash(key.hostname) ^ uint(key.port);
++std::size_t qHash(const UnresolvedServerAddress &key) {
++	return qHash(key.hostname) ^ static_cast< std::size_t >(key.port);
+ }
+--- src/UnresolvedServerAddress.h
++++ src/UnresolvedServerAddress.h
+@@ -42,6 +42,6 @@
+ 
+ /// Implementation of qHash for UnresolvedServerAddress, such that
+ /// UnresolvedServerAddress can be used as a key in QHash, QMap, etc.
+-uint qHash(const UnresolvedServerAddress &key);
++std::size_t qHash(const UnresolvedServerAddress &key);
+ 
+ #endif
+--- src/Version.cpp
++++ src/Version.cpp
+@@ -6,7 +6,7 @@
+ #include "Version.h"
+ 
+ #include <QObject>
+-#include <QRegExp>
++#include <QRegularExpression>
+ 
+ namespace Version {
+ 
+@@ -69,12 +69,14 @@
+ 
+ bool getComponents(Version::component_t &major, Version::component_t &minor, Version::component_t &patch,
+ 				   const QString &version) {
+-	QRegExp rx(QLatin1String("(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.(\\d+))?"));
++	const QRegularExpression regex(
++		QRegularExpression::anchoredPattern(QLatin1String("(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.(\\d+))?")));
++	const QRegularExpressionMatch match = regex.match(version);
+ 
+-	if (rx.exactMatch(version)) {
+-		major = static_cast< Version::component_t >(rx.cap(1).toInt());
+-		minor = static_cast< Version::component_t >(rx.cap(2).toInt());
+-		patch = static_cast< Version::component_t >(rx.cap(3).toInt());
++	if (match.hasMatch()) {
++		major = static_cast< Version::component_t >(match.captured(1).toInt());
++		minor = static_cast< Version::component_t >(match.captured(2).toInt());
++		patch = static_cast< Version::component_t >(match.captured(3).toInt());
+ 
+ 		return true;
+ 	}
+--- src/mumble/ACLEditor.cpp
++++ src/mumble/ACLEditor.cpp
+@@ -790,7 +790,7 @@
+ 	if (!as || as->bInherited)
+ 		return;
+ 
+-	int idx = qlACLs.indexOf(as);
++	const auto idx = qlACLs.indexOf(as);
+ 	if (idx <= numInheritACL + 1)
+ 		return;
+ 
+@@ -808,7 +808,7 @@
+ 	if (!as || as->bInherited)
+ 		return;
+ 
+-	int idx = qlACLs.indexOf(as) + 1;
++	const auto idx = qlACLs.indexOf(as) + 1;
+ 	if (idx >= qlACLs.count())
+ 		return;
+ 
+--- src/mumble/API_v_1_x_x.cpp
++++ src/mumble/API_v_1_x_x.cpp
+@@ -1213,8 +1213,13 @@
+ 
+ // IS_TYPE actually only checks if the QVariant can be converted to the needed type since that's all that we really care
+ // about at the end of the day.
+-#define IS_TYPE(var, varType) static_cast< QMetaType::Type >(var.type()) == varType
+-#define IS_NOT_TYPE(var, varType) static_cast< QMetaType::Type >(var.type()) != varType
++#if QT_VERSION >= 0x060000
++#	define IS_TYPE(var, varType) static_cast< QMetaType::Type >(var.typeId()) == varType
++#	define IS_NOT_TYPE(var, varType) static_cast< QMetaType::Type >(var.typeId()) != varType
++#else
++#	define IS_TYPE(var, varType) static_cast< QMetaType::Type >(var.type()) == varType
++#	define IS_NOT_TYPE(var, varType) static_cast< QMetaType::Type >(var.type()) != varType
++#endif
+ 
+ void MumbleAPI::getMumbleSetting_bool_v_1_0_x(mumble_plugin_id_t callerID, mumble_settings_key_t key, bool *outValue,
+ 											  std::shared_ptr< api_promise_t > promise) {
+--- src/mumble/ASIOInput.cpp
++++ src/mumble/ASIOInput.cpp
+@@ -95,7 +95,11 @@
+ 		DWORD keynamelen = 255;
+ 		WCHAR keyname[255];
+ 		while (RegEnumKeyEx(hkDevs, idx++, keyname, &keynamelen, nullptr, nullptr, nullptr, &ft) == ERROR_SUCCESS) {
++#if QT_VERSION >= 0x060000
++			QString name = QString::fromUtf16(reinterpret_cast< char16_t * >(keyname), keynamelen);
++#else
+ 			QString name = QString::fromUtf16(reinterpret_cast< ushort * >(keyname), keynamelen);
++#endif
+ 			if (RegOpenKeyEx(hkDevs, keyname, 0, KEY_READ, &hk) == ERROR_SUCCESS) {
+ 				DWORD dtype = REG_SZ;
+ 				WCHAR wclsid[255];
+@@ -105,8 +109,13 @@
+ 					== ERROR_SUCCESS) {
+ 					if (datasize > 76)
+ 						datasize = 76;
++#if QT_VERSION >= 0x060000
++					QString qsCls =
++						QString::fromUtf16(reinterpret_cast< char16_t * >(wclsid), datasize / 2).toLower().trimmed();
++#else
+ 					QString qsCls =
+ 						QString::fromUtf16(reinterpret_cast< ushort * >(wclsid), datasize / 2).toLower().trimmed();
++#endif
+ 					if (!blacklist.contains(qsCls.toLower()) && !FAILED(CLSIDFromString(wclsid, &clsid))) {
+ 						bFound = true;
+ 					}
+@@ -154,7 +163,11 @@
+ 		DWORD idx        = 0;
+ 		DWORD keynamelen = keynamebufsize;
+ 		while (RegEnumKeyEx(hkDevs, idx++, keyname, &keynamelen, nullptr, nullptr, nullptr, &ft) == ERROR_SUCCESS) {
++#if QT_VERSION >= 0x060000
++			QString deviceName = QString::fromUtf16(reinterpret_cast< char16_t * >(keyname), keynamelen);
++#else
+ 			QString deviceName = QString::fromUtf16(reinterpret_cast< ushort * >(keyname), keynamelen);
++#endif
+ 			HKEY hk;
+ 			if (RegOpenKeyEx(hkDevs, keyname, 0, KEY_READ, &hk) == ERROR_SUCCESS) {
+ 				DWORD dtype = REG_SZ;
+@@ -164,8 +177,13 @@
+ 					== ERROR_SUCCESS) {
+ 					if (datasize > 76)
+ 						datasize = 76;
++#if QT_VERSION >= 0x060000
++					QString qsCls =
++						QString::fromUtf16(reinterpret_cast< char16_t * >(wclsid), datasize / 2).toLower().trimmed();
++#else
+ 					QString qsCls =
+ 						QString::fromUtf16(reinterpret_cast< ushort * >(wclsid), datasize / 2).toLower().trimmed();
++#endif
+ 					CLSID clsid;
+ 					if (!blacklist.contains(qsCls) && !FAILED(CLSIDFromString(wclsid, &clsid))) {
+ 						ASIODev ad(std::move(deviceName), qsCls);
+--- src/mumble/Accessibility.cpp
++++ src/mumble/Accessibility.cpp
+@@ -11,6 +11,7 @@
+ #include <QAccessible>
+ #include <QAccessibleEvent>
+ #include <QObject>
++#include <QRegularExpression>
+ #include <QWidget>
+ 
+ #include <queue>
+@@ -18,7 +19,7 @@
+ namespace Mumble {
+ namespace Accessibility {
+ 
+-	QString removeHTMLTags(QString value) { return value.remove(QRegExp("<[^>]*>")); }
++	QString removeHTMLTags(QString value) { return value.remove(QRegularExpression("<[^>]*>")); }
+ 
+ 	void setDescriptionFromLabel(QWidget *widget, const QLabel *label) {
+ 		widget->setAccessibleDescription(removeHTMLTags(label->text()));
+--- src/mumble/AudioConfigDialog.cpp
++++ src/mumble/AudioConfigDialog.cpp
+@@ -96,16 +96,16 @@
+ }
+ 
+ void AudioInputDialog::load(const Settings &r) {
+-	int i;
+ 	QList< QString > keys;
+ 
+ 	if (AudioInputRegistrar::qmNew)
+ 		keys = AudioInputRegistrar::qmNew->keys();
+ 	else
+ 		keys.clear();
+-	i = keys.indexOf(AudioInputRegistrar::current);
+-	if (i >= 0)
+-		loadComboBox(qcbSystem, i);
++
++	const auto index = keys.indexOf(AudioInputRegistrar::current);
++	if (index >= 0)
++		loadComboBox(qcbSystem, static_cast< int >(index));
+ 
+ 	verifyMicrophonePermission();
+ 
+@@ -701,16 +701,16 @@
+ }
+ 
+ void AudioOutputDialog::load(const Settings &r) {
+-	int i;
+ 	QList< QString > keys;
+ 
+ 	if (AudioOutputRegistrar::qmNew)
+ 		keys = AudioOutputRegistrar::qmNew->keys();
+ 	else
+ 		keys.clear();
+-	i = keys.indexOf(AudioOutputRegistrar::current);
+-	if (i >= 0)
+-		loadComboBox(qcbSystem, i);
++
++	const auto index = keys.indexOf(AudioOutputRegistrar::current);
++	if (index >= 0)
++		loadComboBox(qcbSystem, static_cast< int >(index));
+ 
+ 	loadCheckBox(qcbExclusive, r.bExclusiveOutput);
+ 	loadSlider(qsDelay, r.iOutputDelay);
+--- src/mumble/BanEditor.cpp
++++ src/mumble/BanEditor.cpp
+@@ -121,7 +121,7 @@
+ 	if (ok) {
+ 		qlBans << b;
+ 		refreshBanList();
+-		qlwBans->setCurrentRow(qlBans.indexOf(b));
++		qlwBans->setCurrentRow(static_cast< int >(qlBans.indexOf(b)));
+ 	}
+ 
+ 	qlwBans->setCurrentRow(-1);
+@@ -136,7 +136,7 @@
+ 		if (ok) {
+ 			qlBans.replace(idx, b);
+ 			refreshBanList();
+-			qlwBans->setCurrentRow(qlBans.indexOf(b));
++			qlwBans->setCurrentRow(static_cast< int >(qlBans.indexOf(b)));
+ 		}
+ 	}
+ }
+@@ -174,8 +174,7 @@
+ 			qlwBans->addItem(ban.qsUsername);
+ 	}
+ 
+-	int n = qlBans.count();
+-	setWindowTitle(tr("Ban List - %n Ban(s)", "", n));
++	setWindowTitle(tr("Ban List - %n Ban(s)", "", static_cast< int >(qlBans.count())));
+ }
+ 
+ void BanEditor::on_qleSearch_textChanged(const QString &match) {
+--- src/mumble/CMakeLists.txt
++++ src/mumble/CMakeLists.txt
+@@ -73,7 +73,7 @@
+ 	option(elevation "Set \"uiAccess=true\", required for global shortcuts to work with privileged applications. Requires the client's executable to be signed with a trusted code signing certificate." OFF)
+ endif()
+ 
+-find_pkg(Qt5
++find_pkg(Qt6
+ 	COMPONENTS
+ 		Concurrent
+ 		Sql
+@@ -546,24 +546,24 @@
+ target_link_libraries(mumble_client_object_lib
+ 	PUBLIC
+ 		shared
+-		Qt5::Concurrent
+-		Qt5::Sql
+-		Qt5::Svg
+-		Qt5::Widgets
++		Qt6::Concurrent
++		Qt6::Sql
++		Qt6::Svg
++		Qt6::Widgets
+ )
+ 
+ if(static)
+-	if(TARGET Qt5::QSQLiteDriverPlugin)
++	if(TARGET Qt6::QSQLiteDriverPlugin)
+ 		include_qt_plugin(mumble_client_object_lib PRIVATE "QSQLiteDriverPlugin")
+-		target_link_libraries(mumble_client_object_lib PUBLIC Qt5::QSQLiteDriverPlugin)
+-	endif()
+-	if(TARGET Qt5::QSvgIconPlugin)
++		target_link_libraries(mumble_client_object_lib PUBLIC Qt6::QSQLiteDriverPlugin)
++	endif()
++	if(TARGET Qt6::QSvgIconPlugin)
+ 		include_qt_plugin(mumble_client_object_lib PRIVATE "QSvgIconPlugin")
+-		target_link_libraries(mumble_client_object_lib PUBLIC Qt5::QSvgIconPlugin)
+-	endif()
+-	if(TARGET Qt5::QSvgPlugin)
++		target_link_libraries(mumble_client_object_lib PUBLIC Qt6::QSvgIconPlugin)
++	endif()
++	if(TARGET Qt6::QSvgPlugin)
+ 		include_qt_plugin(mumble_client_object_lib PRIVATE "QSvgPlugin")
+-		target_link_libraries(mumble_client_object_lib PUBLIC Qt5::QSvgPlugin)
++		target_link_libraries(mumble_client_object_lib PUBLIC Qt6::QSvgPlugin)
+ 	endif()
+ endif()
+ 
+@@ -601,9 +601,9 @@
+ 		REQUIRED
+ 	)
+ 
+-	if(static AND TARGET Qt5::QWindowsIntegrationPlugin)
++	if(static AND TARGET Qt6::QWindowsIntegrationPlugin)
+ 		include_qt_plugin(mumble_client_object_lib PRIVATE QWindowsIntegrationPlugin)
+-		target_link_libraries(mumble_client_object_lib PUBLIC Qt5::QWindowsIntegrationPlugin)
++		target_link_libraries(mumble_client_object_lib PUBLIC Qt6::QWindowsIntegrationPlugin)
+ 	endif()
+ 
+ 	add_subdirectory("${3RDPARTY_DIR}/SPSCQueue" "${CMAKE_CURRENT_BINARY_DIR}/SPSCQueue" EXCLUDE_FROM_ALL)
+@@ -651,9 +651,9 @@
+ 			target_compile_definitions(mumble_client_object_lib PUBLIC "NO_XINPUT2")
+ 		endif()
+ 
+-		if(static AND TARGET Qt5::QXcbIntegrationPlugin)
++		if(static AND TARGET Qt6::QXcbIntegrationPlugin)
+ 			include_qt_plugin(mumble_client_object_lib PRIVATE QXcbIntegrationPlugin)
+-			target_link_libraries(mumble_client_object_lib PUBLIC Qt5::QXcbIntegrationPlugin)
++			target_link_libraries(mumble_client_object_lib PUBLIC Qt6::QXcbIntegrationPlugin)
+ 		endif()
+ 
+ 		target_sources(mumble_client_object_lib
+@@ -688,9 +688,9 @@
+ 				"os_macx.mm"
+ 		)
+ 
+-		if(static AND TARGET Qt5::QCocoaIntegrationPlugin)
++		if(static AND TARGET Qt6::QCocoaIntegrationPlugin)
+ 			include_qt_plugin(mumble_client_object_lib PRIVATE QCocoaIntegrationPlugin)
+-			target_link_libraries(mumble_client_object_lib PUBLIC Qt5::QCocoaIntegrationPlugin)
++			target_link_libraries(mumble_client_object_lib PUBLIC Qt6::QCocoaIntegrationPlugin)
+ 		endif()
+ 
+ 		target_link_libraries(mumble_client_object_lib
+@@ -772,9 +772,9 @@
+ endif()
+ 
+ if(qtspeech)
+-	find_pkg(Qt5 COMPONENTS TextToSpeech REQUIRED)
++	find_pkg(Qt6 COMPONENTS TextToSpeech REQUIRED)
+ 	target_sources(mumble_client_object_lib PRIVATE "TextToSpeech.cpp")
+-	target_link_libraries(mumble_client_object_lib PUBLIC Qt5::TextToSpeech)
++	target_link_libraries(mumble_client_object_lib PUBLIC Qt6::TextToSpeech)
+ elseif(WIN32)
+ 	target_sources(mumble_client_object_lib PRIVATE "TextToSpeech_win.cpp")
+ 	if(MINGW)
+@@ -825,7 +825,7 @@
+ endif()
+ 
+ if(NOT WIN32 AND NOT APPLE)
+-	find_pkg(Qt5 COMPONENTS DBus REQUIRED)
++	find_pkg(Qt6 COMPONENTS DBus REQUIRED)
+ 
+ 	target_sources(mumble_client_object_lib
+ 		PRIVATE
+@@ -834,7 +834,7 @@
+ 	)
+ 	
+ 	target_compile_definitions(mumble_client_object_lib PUBLIC "USE_DBUS")
+-	target_link_libraries(mumble_client_object_lib PUBLIC Qt5::DBus)
++	target_link_libraries(mumble_client_object_lib PUBLIC Qt6::DBus)
+ endif()
+ 
+ if(translations)
+--- src/mumble/Cert.cpp
++++ src/mumble/Cert.cpp
+@@ -18,6 +18,7 @@
+ #include "Utils.h"
+ #include "Global.h"
+ 
++#include <QRegularExpression>
+ #include <QTimer>
+ #include <QtCore/QUrl>
+ #include <QtGui/QDesktopServices>
+@@ -228,8 +229,9 @@
+ 
+ bool CertWizard::validateCurrentPage() {
+ 	if (currentPage() == qwpNew) {
+-		QRegExp ereg(QLatin1String("(^$)|((.+)@(.+))"), Qt::CaseInsensitive, QRegExp::RegExp2);
+-		if (!ereg.exactMatch(qleEmail->text())) {
++		const QRegularExpression ereg(QRegularExpression::anchoredPattern(QLatin1String("(^$)|((.+)@(.+))")),
++									  QRegularExpression::CaseInsensitiveOption);
++		if (!ereg.match(qleEmail->text()).hasMatch()) {
+ 			qlError->setText(tr("Unable to validate email.<br />Enter a valid (or blank) email to continue."));
+ 			qwpNew->setComplete(false);
+ 			return false;
+@@ -434,7 +436,7 @@
+ 	Settings::KeyPair kp;
+ 	int ret = 0;
+ 
+-	mem  = BIO_new_mem_buf(data.data(), data.size());
++	mem  = BIO_new_mem_buf(data.data(), static_cast< int >(data.size()));
+ 	pkcs = d2i_PKCS12_bio(mem, nullptr);
+ 	if (pkcs) {
+ 		ret = PKCS12_parse(pkcs, nullptr, &pkey, &x509, &certs);
+--- src/mumble/ConfigDialog.cpp
++++ src/mumble/ConfigDialog.cpp
+@@ -13,7 +13,6 @@
+ #include <QScrollArea>
+ #include <QtCore/QMutexLocker>
+ #include <QtGui/QScreen>
+-#include <QtWidgets/QDesktopWidget>
+ #include <QtWidgets/QMessageBox>
+ #include <QtWidgets/QPushButton>
+ 
+--- src/mumble/ConnectDialog.cpp
++++ src/mumble/ConnectDialog.cpp
+@@ -18,7 +18,9 @@
+ #include "Global.h"
+ 
+ #include <QSettings>
++#include <QShortcut>
+ #include <QtCore/QMimeData>
++#include <QtCore/QRegularExpression>
+ #include <QtCore/QUrlQuery>
+ #include <QtCore/QtEndian>
+ #include <QtGui/QClipboard>
+@@ -28,7 +30,6 @@
+ #include <QtWidgets/QInputDialog>
+ #include <QtWidgets/QMenu>
+ #include <QtWidgets/QMessageBox>
+-#include <QtWidgets/QShortcut>
+ #include <QtXml/QDomDocument>
+ 
+ #include <boost/accumulators/statistics/extended_p_square.hpp>
+@@ -107,7 +108,7 @@
+ 	siLAN->setExpanded(true);
+ 	siLAN->setHidden(true);
+ #else
+-	siLAN         = nullptr;
++	siLAN = nullptr;
+ #endif
+ 
+ 	if (!Global::get().s.bDisablePublicList) {
+@@ -129,7 +130,11 @@
+ 	delete siPublic;
+ }
+ 
++#if QT_VERSION >= 0x060000
++QMimeData *ServerView::mimeData(const QList< QTreeWidgetItem * > &mimeitems) const {
++#else
+ QMimeData *ServerView::mimeData(const QList< QTreeWidgetItem * > mimeitems) const {
++#endif
+ 	if (mimeitems.isEmpty())
+ 		return nullptr;
+ 
+@@ -154,11 +159,12 @@
+ 
+ 	int tag = 1;
+ 
+-	QRegExp tmatch(QLatin1String("(.+)\\((\\d+)\\)"));
+-	tmatch.setMinimal(true);
+-	if (tmatch.exactMatch(name)) {
+-		name = tmatch.capturedTexts().at(1).trimmed();
+-		tag  = tmatch.capturedTexts().at(2).toInt();
++	const QRegularExpression regex(QRegularExpression::anchoredPattern(QLatin1String("(.+)\\((\\d+)\\)")),
++								   QRegularExpression::InvertedGreedinessOption);
++	const QRegularExpressionMatch match = regex.match(name);
++	if (match.hasMatch()) {
++		name = match.capturedTexts().at(1).trimmed();
++		tag  = match.capturedTexts().at(2).toInt();
+ 	}
+ 
+ 	bool found;
+@@ -227,7 +233,7 @@
+ 		qsHostname = fs.qsHostname;
+ 	}
+ #else
+-	qsHostname    = fs.qsHostname;
++	qsHostname = fs.qsHostname;
+ #endif
+ 	init();
+ }
+@@ -268,7 +274,7 @@
+ 		qsHostname = host;
+ 	}
+ #else
+-	qsHostname    = host;
++	qsHostname = host;
+ #endif
+ 	init();
+ }
+@@ -734,7 +740,7 @@
+ 		QString a = qsName.toLower();
+ 		QString b = other.qsName.toLower();
+ 
+-		QRegExp re(QLatin1String("[^0-9a-z]"));
++		QRegularExpression re(QLatin1String("[^0-9a-z]"));
+ 		a.remove(re);
+ 		b.remove(re);
+ 		return a < b;
+@@ -925,12 +931,12 @@
+ 
+ 		// If the user accidentally added a schema or path part, drop it now.
+ 		// We can't do so during editing as that is quite jarring.
+-		const int schemaPos = server.indexOf(QLatin1String("://"));
++		const auto schemaPos = server.indexOf(QLatin1String("://"));
+ 		if (schemaPos != -1) {
+ 			server.remove(0, schemaPos + 3);
+ 		}
+ 
+-		const int pathPos = server.indexOf(QLatin1Char('/'));
++		const auto pathPos = server.indexOf(QLatin1Char('/'));
+ 		if (pathPos != -1) {
+ 			server.resize(pathPos);
+ 		}
+@@ -1202,7 +1208,7 @@
+ 	else
+ 		host = si->qsHostname;
+ #else
+-	host          = si->qsHostname;
++	host = si->qsHostname;
+ #endif
+ 	ConnectDialogEdit *cde = new ConnectDialogEdit(this, si->qsName, host, si->qsUsername, si->usPort, si->qsPassword);
+ 
+@@ -1229,7 +1235,7 @@
+ 				si->zeroconfRecord = BonjourRecord();
+ 			}
+ #else
+-            si->qsHostname = cde->qsHostname;
++			si->qsHostname = cde->qsHostname;
+ #endif
+ 			startDns(si);
+ 		}
+--- src/mumble/ConnectDialog.h
++++ src/mumble/ConnectDialog.h
+@@ -101,7 +101,11 @@
+ 	void fixupName(ServerItem *si);
+ 
+ protected:
++#if QT_VERSION >= 0x060000
++	QMimeData *mimeData(const QList< QTreeWidgetItem * > &) const Q_DECL_OVERRIDE;
++#else
+ 	QMimeData *mimeData(const QList< QTreeWidgetItem * >) const Q_DECL_OVERRIDE;
++#endif
+ 	QStringList mimeTypes() const Q_DECL_OVERRIDE;
+ 	Qt::DropActions supportedDropActions() const Q_DECL_OVERRIDE;
+ 	bool dropMimeData(QTreeWidgetItem *, int, const QMimeData *, Qt::DropAction) Q_DECL_OVERRIDE;
+--- src/mumble/CrashReporter.cpp
++++ src/mumble/CrashReporter.cpp
+@@ -174,7 +174,7 @@
+ 			QString app        = QLatin1String("dxdiag.exe");
+ 			QString systemRoot = EnvUtils::getenv(QLatin1String("SystemRoot"));
+ 
+-			if (systemRoot.count() > 0) {
++			if (!systemRoot.isEmpty()) {
+ 				app = QDir::fromNativeSeparators(systemRoot + QLatin1String("/System32/dxdiag.exe"));
+ 			}
+ 
+@@ -204,7 +204,7 @@
+ 		connect(qpdProgress, SIGNAL(canceled()), qelLoop, SLOT(quit()));
+ 
+ 		QString boundary =
+-			QString::fromLatin1("---------------------------%1").arg(QDateTime::currentDateTime().toTime_t());
++			QString::fromLatin1("---------------------------%1").arg(QDateTime::currentDateTime().toSecsSinceEpoch());
+ 
+ 		QString os = QString::fromLatin1("--%1\r\nContent-Disposition: form-data; "
+ 										 "name=\"os\"\r\nContent-Transfer-Encoding: 8bit\r\n\r\n%2 %3\r\n")
+--- src/mumble/CustomElements.cpp
++++ src/mumble/CustomElements.cpp
+@@ -315,11 +315,11 @@
+ 		target = qlsUsernames.first();
+ 		tc.insertText(target);
+ 	} else {
+-		bool bBaseIsName = false;
+-		int iend         = tc.position();
+-		int istart       = toPlainText().lastIndexOf(QLatin1Char(' '), iend - 1) + 1;
+-		QString base     = toPlainText().mid(istart, iend - istart);
+-		tc.setPosition(istart);
++		bool bBaseIsName   = false;
++		const int iend     = tc.position();
++		const auto istart  = toPlainText().lastIndexOf(QLatin1Char(' '), iend - 1) + 1;
++		const QString base = toPlainText().mid(istart, iend - istart);
++		tc.setPosition(static_cast< int >(istart));
+ 		tc.setPosition(iend, QTextCursor::KeepAnchor);
+ 
+ 		if (qlsUsernames.last() == base) {
+--- src/mumble/Database.cpp
++++ src/mumble/Database.cpp
+@@ -45,7 +45,7 @@
+ 	QStringList datapaths;
+ 
+ 	datapaths << Global::get().qdBasePath.absolutePath();
+-	datapaths << QStandardPaths::writableLocation(QStandardPaths::DataLocation);
++	datapaths << QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+ #if defined(Q_OS_UNIX) && !defined(Q_OS_MAC)
+ 	datapaths << QDir::homePath() + QLatin1String("/.config/Mumble");
+ #endif
+--- src/mumble/GKey.cpp
++++ src/mumble/GKey.cpp
+@@ -94,7 +94,11 @@
+ 	if (RegOpenKeyEx(GKEY_LOGITECH_DLL_REG_HKEY, GKEY_LOGITECH_DLL_REG_PATH, 0, KEY_READ, &key) == ERROR_SUCCESS) {
+ 		LONG err = RegQueryValueEx(key, L"", nullptr, &type, reinterpret_cast< LPBYTE >(wcLocation), &len);
+ 		if (err == ERROR_SUCCESS && type == REG_SZ) {
+-			QString qsLocation = QString::fromUtf16(reinterpret_cast< ushort * >(wcLocation), len / 2);
++#if QT_VERSION >= 0x060000
++			const auto qsLocation = QString::fromUtf16(reinterpret_cast< char16_t * >(wcLocation), len / 2);
++#else
++			const auto qsLocation = QString::fromUtf16(reinterpret_cast< ushort * >(wcLocation), len / 2);
++#endif
+ 			qWarning("GKeyLibrary: Found ServerBinary with libLocation = \"%s\", len = %lu", qPrintable(qsLocation),
+ 					 static_cast< unsigned long >(len));
+ 			alternatives << qsLocation;
+--- src/mumble/GlobalShortcut.cpp
++++ src/mumble/GlobalShortcut.cpp
+@@ -512,15 +512,15 @@
+ ShortcutDelegate::ShortcutDelegate(QObject *p) : QStyledItemDelegate(p) {
+ 	QItemEditorFactory *factory = new QItemEditorFactory;
+ 
+-	factory->registerEditor(QVariant::List, new QStandardItemEditorCreator< GlobalShortcutButtons >());
+-	factory->registerEditor(QVariant::UInt, new QStandardItemEditorCreator< ShortcutActionWidget >());
+-	factory->registerEditor(QVariant::Int, new QStandardItemEditorCreator< ShortcutToggleWidget >());
++	factory->registerEditor(QMetaType::QVariantList, new QStandardItemEditorCreator< GlobalShortcutButtons >());
++	factory->registerEditor(QMetaType::UInt, new QStandardItemEditorCreator< ShortcutActionWidget >());
++	factory->registerEditor(QMetaType::Int, new QStandardItemEditorCreator< ShortcutToggleWidget >());
+ 	factory->registerEditor(static_cast< int >(QVariant::fromValue(ShortcutTarget()).userType()),
+ 							new QStandardItemEditorCreator< ShortcutTargetWidget >());
+ 	factory->registerEditor(static_cast< int >(QVariant::fromValue(ChannelTarget()).userType()),
+ 							new QStandardItemEditorCreator< ChannelSelectWidget >());
+-	factory->registerEditor(QVariant::String, new QStandardItemEditorCreator< TextEditWidget >());
+-	factory->registerEditor(QVariant::Invalid, new QStandardItemEditorCreator< QWidget >());
++	factory->registerEditor(QMetaType::QString, new QStandardItemEditorCreator< TextEditWidget >());
++	factory->registerEditor(QMetaType::UnknownType, new QStandardItemEditorCreator< QWidget >());
+ 	setItemEditorFactory(factory);
+ }
+ 
+@@ -545,9 +545,12 @@
+ 			return tr("< Unknown Channel >");
+ 		}
+ 	}
+-
+-	switch (item.type()) {
+-		case QVariant::Int: {
++#if QT_VERSION >= 0x060000
++	switch (item.typeId()) {
++#else
++	switch (static_cast< QMetaType::Type >(item.type())) {
++#endif
++		case QMetaType::Int: {
+ 			const auto v = item.toInt();
+ 			if (v > 0) {
+ 				return tr("On");
+@@ -557,11 +560,11 @@
+ 
+ 			return tr("Toggle");
+ 		}
+-		case QVariant::UInt: {
++		case QMetaType::UInt: {
+ 			const auto shortcut = GlobalShortcutEngine::engine->qmShortcuts.value(item.toInt());
+ 			return shortcut ? shortcut->name : tr("Unassigned");
+ 		}
+-		case QVariant::List: {
++		case QMetaType::QVariantList: {
+ 			const auto buttons = item.value< QList< QVariant > >();
+ 			if (buttons.count() > 0) {
+ 				QString text;
+@@ -580,7 +583,11 @@
+ 			}
+ 		}
+ 		default:
++#if QT_VERSION >= 0x060000
++			qWarning("ShortcutDelegate::displayText(): Unknown type %d", item.typeId());
++#else
+ 			qWarning("ShortcutDelegate::displayText(): Unknown type %d", item.type());
++#endif
+ 	}
+ 
+ 	return QStyledItemDelegate::displayText(item, loc);
+@@ -849,7 +856,11 @@
+ 	::GlobalShortcut *gs  = GlobalShortcutEngine::engine->qmShortcuts.value(sc.iIndex);
+ 
+ 	item->setData(0, Qt::DisplayRole, static_cast< unsigned int >(sc.iIndex));
++#if QT_VERSION >= 0x060000
++	if (sc.qvData.isValid() && gs && (sc.qvData.metaType() == gs->qvDefault.metaType()))
++#else
+ 	if (sc.qvData.isValid() && gs && (sc.qvData.type() == gs->qvDefault.type()))
++#endif
+ 		item->setData(1, Qt::DisplayRole, sc.qvData);
+ 	else if (gs)
+ 		item->setData(1, Qt::DisplayRole, gs->qvDefault);
+@@ -953,7 +964,7 @@
+ 			sk->gs          = gs;
+ 
+ 			foreach (const QVariant &button, sc.qlButtons) {
+-				int idx = qlButtonList.indexOf(button);
++				auto idx = qlButtonList.indexOf(button);
+ 				if (idx == -1) {
+ 					qlButtonList << button;
+ 					qlShortcutList << QList< ShortcutKey * >();
+@@ -1026,7 +1037,7 @@
+ 		}
+ 	}
+ 
+-	int idx = qlButtonList.indexOf(button);
++	const auto idx = qlButtonList.indexOf(button);
+ 	if (idx == -1)
+ 		return false;
+ 
+--- src/mumble/GlobalShortcut.h
++++ src/mumble/GlobalShortcut.h
+@@ -218,7 +218,7 @@
+ 
+ struct ShortcutKey {
+ 	Shortcut s;
+-	int iNumUp;
++	qsizetype iNumUp;
+ 	GlobalShortcut *gs;
+ };
+ 
+--- src/mumble/GlobalShortcut_unix.cpp
++++ src/mumble/GlobalShortcut_unix.cpp
+@@ -351,7 +351,7 @@
+ 		return;
+ 	}
+ 
+-	QDir d(dir, QLatin1String("event*"), 0, QDir::System);
++	QDir d(dir, QLatin1String("event*"), {}, QDir::System);
+ 	foreach (QFileInfo fi, d.entryInfoList()) {
+ 		QString path = fi.absoluteFilePath();
+ 		if (!qmInputDevices.contains(path)) {
+--- src/mumble/GlobalShortcut_win.cpp
++++ src/mumble/GlobalShortcut_win.cpp
+@@ -193,25 +193,33 @@
+ 		registered = true;
+ 
+ 		qRegisterMetaType< InputHid >();
++#if QT_VERSION < 0x060000
+ 		qRegisterMetaTypeStreamOperators< InputHid >();
+ 		QMetaType::registerComparators< InputHid >();
+-
++#endif
+ 		qRegisterMetaType< InputKeyboard >();
++#if QT_VERSION < 0x060000
+ 		qRegisterMetaTypeStreamOperators< InputKeyboard >();
+ 		QMetaType::registerComparators< InputKeyboard >();
+-
++#endif
+ 		qRegisterMetaType< InputMouse >();
++#if QT_VERSION < 0x060000
+ 		qRegisterMetaTypeStreamOperators< InputMouse >();
+ 		QMetaType::registerComparators< InputMouse >();
++#endif
+ #ifdef USE_XBOXINPUT
+ 		qRegisterMetaType< InputXinput >();
++#	if QT_VERSION < 0x060000
+ 		qRegisterMetaTypeStreamOperators< InputXinput >();
+ 		QMetaType::registerComparators< InputXinput >();
++#	endif
+ #endif
+ #ifdef USE_GKEY
+ 		qRegisterMetaType< InputGkey >();
++#	if QT_VERSION < 0x060000
+ 		qRegisterMetaTypeStreamOperators< InputGkey >();
+ 		QMetaType::registerComparators< InputGkey >();
++#	endif
+ #endif
+ 	}
+ }
+--- src/mumble/JackAudio.cpp
++++ src/mumble/JackAudio.cpp
+@@ -274,7 +274,8 @@
+ 							  Global::get().s.bJackStartServer ? JackNullOption : JackNoStartServer, &status);
+ 	if (!client) {
+ 		const auto errors = jackStatusToStringList(status);
+-		qWarning("JackAudioSystem: unable to open client due to %i errors:", errors.count());
++		qWarning("JackAudioSystem: unable to open client due to %lld errors:",
++				 static_cast< qsizetype >(errors.count()));
+ 		for (auto i = 0; i < errors.count(); ++i) {
+ 			qWarning("JackAudioSystem: %s", qPrintable(errors.at(i)));
+ 		}
+--- src/mumble/LCD.cpp
++++ src/mumble/LCD.cpp
+@@ -351,7 +351,7 @@
+ 		const int iHeight         = size.height();
+ 		const int iUsersPerColumn = iHeight / iFontHeight;
+ 		const int iSplitterWidth  = Global::get().s.iLCDUserViewSplitterWidth;
+-		const int iUserColumns    = (entries.count() + iUsersPerColumn - 1) / iUsersPerColumn;
++		const int iUserColumns    = static_cast< int >((entries.count() + iUsersPerColumn - 1) / iUsersPerColumn);
+ 
+ 		int iColumns     = iUserColumns;
+ 		int iColumnWidth = 1;
+--- src/mumble/Log.cpp
++++ src/mumble/Log.cpp
+@@ -27,12 +27,12 @@
+ 
+ #include <QSignalBlocker>
+ #include <QtCore/QMutexLocker>
++#include <QtCore/QRegularExpression>
+ #include <QtGui/QImageWriter>
+ #include <QtGui/QScreen>
+ #include <QtGui/QTextBlock>
+ #include <QtGui/QTextDocumentFragment>
+ #include <QtNetwork/QNetworkReply>
+-#include <QtWidgets/QDesktopWidget>
+ 
+ const QString LogConfig::name = QLatin1String("LogConfig");
+ 
+@@ -787,7 +787,7 @@
+ 		QString fixedNLPlain =
+ 			plain.replace(QLatin1String("\r\n"), QLatin1String("\n")).replace(QLatin1String("\r"), QLatin1String("\n"));
+ 
+-		if (fixedNLPlain.contains(QRegExp(QLatin1String("\\n[ \\t]*$")))) {
++		if (fixedNLPlain.contains(QRegularExpression(QLatin1String("\\n[ \\t]*$")))) {
+ 			// If the message ends with one or more blank lines (or lines only containing whitespace)
+ 			// paint a border around the message to make clear that it contains invisible parts.
+ 			// The beginning of the message is clear anyway (the date and potentially the "To XY" part)
+@@ -835,7 +835,7 @@
+ 		}
+ 
+ 		// Message notification with static sounds
+-		int connectedUsers = 0;
++		qsizetype connectedUsers = 0;
+ 		{
+ 			QReadLocker lock(&ClientUser::c_qrwlUsers);
+ 			connectedUsers = ClientUser::c_qmUsers.size();
+@@ -865,18 +865,19 @@
+ 	}
+ 
+ 	// Apply simplifications to spoken text
+-	QRegExp identifyURL(QLatin1String("[a-z-]+://[^ <]*"), Qt::CaseInsensitive, QRegExp::RegExp2);
+-
+-	QStringList qslAllowed = allowedSchemes();
+-
+-	int pos = 0;
+-	while ((pos = identifyURL.indexIn(plain, pos)) != -1) {
+-		QUrl url(identifyURL.cap(0).toLower());
+-		int len = identifyURL.matchedLength();
++	const QRegularExpression identifyURL(QRegularExpression::anchoredPattern(QLatin1String("[a-z-]+://[^ <]*")),
++										 QRegularExpression::CaseInsensitiveOption);
++
++	const QStringList qslAllowed  = allowedSchemes();
++	QRegularExpressionMatch match = identifyURL.match(plain);
++	qsizetype pos                 = 0;
++
++	while (match.hasMatch()) {
++		QUrl url(match.captured(0).toLower());
+ 		if (url.isValid() && qslAllowed.contains(url.scheme())) {
+ 			// Replace it appropriately
+ 			QString replacement;
+-			QString host = url.host().replace(QRegExp(QLatin1String("^www.")), QString());
++			QString host = url.host().replace(QRegularExpression(QLatin1String("^www.")), QString());
+ 
+ 			if (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https"))
+ 				replacement = tr("link to %1").arg(host);
+@@ -889,10 +890,20 @@
+ 			else
+ 				replacement = tr("%1 link").arg(url.scheme());
+ 
+-			plain.replace(pos, len, replacement);
++#if QT_VERSION >= 0x060000
++			plain.replace(pos, match.capturedLength(), replacement);
++#else
++			plain.replace(static_cast< int >(pos), match.capturedLength(), replacement);
++#endif
+ 		} else {
+-			pos += len;
+-		}
++			pos += match.capturedLength();
++		}
++
++#if QT_VERSION >= 0x060000
++		match = identifyURL.match(plain, pos);
++#else
++		match = identifyURL.match(plain, static_cast< int >(pos));
++#endif
+ 	}
+ 
+ #ifndef USE_NO_TTS
+--- src/mumble/MainWindow.cpp
++++ src/mumble/MainWindow.cpp
+@@ -73,7 +73,6 @@
+ #include <QtGui/QDesktopServices>
+ #include <QtGui/QImageReader>
+ #include <QtGui/QScreen>
+-#include <QtWidgets/QDesktopWidget>
+ #include <QtWidgets/QFileDialog>
+ #include <QtWidgets/QInputDialog>
+ #include <QtWidgets/QMessageBox>
+@@ -435,7 +434,11 @@
+ #ifdef Q_OS_MAC
+ 	QMenu *qmWindow = new QMenu(tr("&Window"), this);
+ 	menubar->insertMenu(qmHelp->menuAction(), qmWindow);
++#	if QT_VERSION >= 0x060400
++	qmWindow->addAction(tr("Minimize"), QKeySequence(tr("Ctrl+M")), this, &MainWindow::showMinimized);
++#	else
+ 	qmWindow->addAction(tr("Minimize"), this, SLOT(showMinimized()), QKeySequence(tr("Ctrl+M")));
++#	endif
+ 
+ 	qtvUsers->setAttribute(Qt::WA_MacShowFocusRect, false);
+ 	qteChat->setAttribute(Qt::WA_MacShowFocusRect, false);
+@@ -611,7 +614,11 @@
+ }
+ 
+ #ifdef Q_OS_WIN
++#	if QT_VERSION >= 0x060000
++bool MainWindow::nativeEvent(const QByteArray &, void *message, qintptr *) {
++#	else
+ bool MainWindow::nativeEvent(const QByteArray &, void *message, long *) {
++#	endif
+ 	MSG *msg = reinterpret_cast< MSG * >(message);
+ 	if (msg->message == WM_DEVICECHANGE && msg->wParam == DBT_DEVNODES_CHANGED)
+ 		uiNewHardware++;
+@@ -3850,23 +3857,23 @@
+ 	ServerHandlerMessageEvent *shme = static_cast< ServerHandlerMessageEvent * >(evt);
+ 
+ #ifdef QT_NO_DEBUG
+-#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                \
+-		case Mumble::Protocol::TCPMessageType::name: {                             \
+-			MumbleProto::name msg;                                                 \
+-			if (msg.ParseFromArray(shme->qbaMsg.constData(), shme->qbaMsg.size())) \
+-				msg##name(msg);                                                    \
+-			break;                                                                 \
++#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                                    \
++		case Mumble::Protocol::TCPMessageType::name: {                                                 \
++			MumbleProto::name msg;                                                                     \
++			if (msg.ParseFromArray(shme->qbaMsg.constData(), static_cast< int >(shme->qbaMsg.size()))) \
++				msg##name(msg);                                                                        \
++			break;                                                                                     \
+ 		}
+ #else
+-#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                  \
+-		case Mumble::Protocol::TCPMessageType::name: {                               \
+-			MumbleProto::name msg;                                                   \
+-			if (msg.ParseFromArray(shme->qbaMsg.constData(), shme->qbaMsg.size())) { \
+-				printf("%s:\n", #name);                                              \
+-				msg.PrintDebugString();                                              \
+-				msg##name(msg);                                                      \
+-			}                                                                        \
+-			break;                                                                   \
++#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                                      \
++		case Mumble::Protocol::TCPMessageType::name: {                                                   \
++			MumbleProto::name msg;                                                                       \
++			if (msg.ParseFromArray(shme->qbaMsg.constData(), static_cast< int >(shme->qbaMsg.size()))) { \
++				printf("%s:\n", #name);                                                                  \
++				msg.PrintDebugString();                                                                  \
++				msg##name(msg);                                                                          \
++			}                                                                                            \
++			break;                                                                                       \
+ 		}
+ #endif
+ 	switch (shme->type) { MUMBLE_ALL_TCP_MESSAGES }
+--- src/mumble/MainWindow.h
++++ src/mumble/MainWindow.h
+@@ -153,7 +153,11 @@
+ 	void openUserLocalNicknameDialog(const ClientUser &p);
+ 
+ #ifdef Q_OS_WIN
++#	if QT_VERSION >= 0x060000
++	bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) Q_DECL_OVERRIDE;
++#	else
+ 	bool nativeEvent(const QByteArray &eventType, void *message, long *result) Q_DECL_OVERRIDE;
++#	endif
+ 	unsigned int uiNewHardware;
+ #endif
+ protected:
+--- src/mumble/Markdown.cpp
++++ src/mumble/Markdown.cpp
+@@ -13,17 +13,26 @@
+ // Placeholder constant
+ const QLatin1String regularLineBreakPlaceholder("%<\\!!linebreak!!//>@");
+ 
++/// Just a wrapper for QRegularExpression::match().
++static QRegularExpressionMatch regexMatch(const QRegularExpression &regex, const QString &subject, qsizetype &offset) {
++#if QT_VERSION >= 0x060000
++	return regex.match(subject, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
++#else
++	return regex.match(subject, static_cast< int >(offset), QRegularExpression::NormalMatch,
++					   QRegularExpression::AnchoredMatchOption);
++#endif
++}
++
+ /// Tries to match and replace an escaped character at exactly the given offset in the string
+ ///
+ /// @param str A reference to the String to work on
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processEscapedChar(QString &str, int &offset) {
++bool processEscapedChar(QString &str, qsizetype &offset) {
+ 	static const QRegularExpression s_regex(QLatin1String("\\\\(.)"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 
+ 	if (match.hasMatch()) {
+ 		QString replacement = QString::fromLatin1("%1").arg(match.captured(1)).toHtmlEscaped();
+@@ -44,19 +53,17 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownHeader(QString &str, int &offset) {
++bool processMarkdownHeader(QString &str, qsizetype &offset) {
+ 	// Match a markdown section heading. Also eat up a potential following newline in order to
+ 	// not create a huge spacing after the heading
+ 	static const QRegularExpression s_regex(QLatin1String("^(#+) (.*)"), QRegularExpression::MultilineOption);
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
+-	if (match.hasMatch()) {
+-		int sectionLevel    = match.captured(1).size();
+-		QString sectionName = match.captured(2).trimmed().toHtmlEscaped();
+-
+-		QString replacement = QString::fromLatin1("<h%1>%2</h%1>").arg(sectionLevel).arg(sectionName);
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
++	if (match.hasMatch()) {
++		const auto sectionLevel   = match.captured(1).size();
++		const QString sectionName = match.captured(2).trimmed().toHtmlEscaped();
++
++		const QString replacement = QString::fromLatin1("<h%1>%2</h%1>").arg(sectionLevel).arg(sectionName);
+ 
+ 		str.replace(match.capturedStart(), match.capturedEnd() - match.capturedStart(), replacement);
+ 
+@@ -86,13 +93,11 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownLink(QString &str, int &offset) {
++bool processMarkdownLink(QString &str, qsizetype &offset) {
+ 	// Link in format [link text](url)
+ 	static const QRegularExpression s_regex(QLatin1String("\\[([^\\]\\[]+)\\]\\(([^\\)]+)\\)"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString url = match.captured(2);
+ 
+@@ -122,13 +127,11 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownBold(QString &str, int &offset) {
++bool processMarkdownBold(QString &str, qsizetype &offset) {
+ 	// Bold text is marked as **bold**
+ 	static const QRegularExpression s_regex(QLatin1String("\\*\\*([^*]+)\\*\\*"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString replacement = QString::fromLatin1("<b>%1</b>").arg(match.captured(1).toHtmlEscaped());
+ 		str.replace(match.capturedStart(), match.capturedEnd() - match.capturedStart(), replacement);
+@@ -147,13 +150,11 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownItalic(QString &str, int &offset) {
++bool processMarkdownItalic(QString &str, qsizetype &offset) {
+ 	// Italic text is marked as *italic*
+ 	static const QRegularExpression s_regex(QLatin1String("\\*([^*]+)\\*"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString replacement = QString::fromLatin1("<i>%1</i>").arg(match.captured(1).toHtmlEscaped());
+ 		str.replace(match.capturedStart(), match.capturedEnd() - match.capturedStart(), replacement);
+@@ -172,13 +173,11 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownStrikethrough(QString &str, int &offset) {
++bool processMarkdownStrikethrough(QString &str, qsizetype &offset) {
+ 	// Strikethrough text is marked as ~~text~~
+ 	static const QRegularExpression s_regex(QLatin1String("~~([^~]+)~~"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString replacement = QString::fromLatin1("<s>%1</s>").arg(match.captured(1).toHtmlEscaped());
+ 		str.replace(match.capturedStart(), match.capturedEnd() - match.capturedStart(), replacement);
+@@ -197,14 +196,12 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownBlockQuote(QString &str, int &offset) {
++bool processMarkdownBlockQuote(QString &str, qsizetype &offset) {
+ 	// Block quotes are (consecutive) lines starting with "> "
+ 	static const QRegularExpression s_regex(QLatin1String("^(>|&gt;) (.|\\n(>|&gt;) )+"),
+ 											QRegularExpression::MultilineOption);
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString quote = match.captured(0).replace(QLatin1String("&gt;"), QLatin1String(">"));
+ 
+@@ -239,13 +236,11 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownInlineCode(QString &str, int &offset) {
++bool processMarkdownInlineCode(QString &str, qsizetype &offset) {
+ 	// Inline code fragments are marked as `code`
+ 	static const QRegularExpression s_regex(QLatin1String("`([^`\n]+)`"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString replacement = QString::fromLatin1("<code>%1</code>").arg(match.captured(1).toHtmlEscaped());
+ 		str.replace(match.capturedStart(), match.capturedEnd() - match.capturedStart(), replacement);
+@@ -264,14 +259,12 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processMarkdownCodeBlock(QString &str, int &offset) {
++bool processMarkdownCodeBlock(QString &str, qsizetype &offset) {
+ 	// Code blocks are marked as ```code```
+ 	// Also consume a potential following newline as the <pre> tag will cause a linebreak anyways
+ 	static const QRegularExpression s_regex(QLatin1String("```.*\\n((?:[^`]|``?[^`]?)*)```(\\r\\n|\\n|\\r)?"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString code = match.captured(1).toHtmlEscaped();
+ 
+@@ -308,16 +301,14 @@
+ /// @param offset The offset at which the matching shall be done. This will be modified to point right after
+ /// 	replacement text, if such a replacement has been made.
+ /// @returns Whether a replacement has been made
+-bool processPlainLink(QString &str, int &offset) {
++bool processPlainLink(QString &str, qsizetype &offset) {
+ 	// We support links with prefixed protocol (e.g. https://bla.com) and prefixed with www (e.g. www.bla.com)
+ 	// The last part of the regex matches percent encoded characters in the url
+ 	// See also https://stackoverflow.com/a/1547940/3907364
+ 	static const QRegularExpression s_regex(
+ 		QLatin1String("([a-zA-Z]+://|[wW][wW][wW]\\.)([A-Za-z0-9-._~:/?#\\[\\]@!$&'()*+,;=]|%[a-fA-F0-9]{2})+"));
+ 
+-	QRegularExpressionMatch match =
+-		s_regex.match(str, offset, QRegularExpression::NormalMatch, QRegularExpression::AnchoredMatchOption);
+-
++	const QRegularExpressionMatch match = regexMatch(s_regex, str, offset);
+ 	if (match.hasMatch()) {
+ 		QString url = match.captured(0);
+ 
+@@ -337,12 +328,20 @@
+ 	return false;
+ }
+ 
+-void escapeCharacter(QString &str, int &offset) {
++void escapeCharacter(QString &str, qsizetype &offset) {
++#if QT_VERSION >= 0x060000
+ 	QString tmp(str[offset]);
++#else
++	QString tmp(str[static_cast< int >(offset)]);
++#endif
+ 
+ 	tmp = tmp.toHtmlEscaped();
+ 
++#if QT_VERSION >= 0x060000
+ 	if (tmp.size() == 1 && tmp[0] == str[offset]) {
++#else
++	if (tmp.size() == 1 && tmp[0] == str[static_cast< int >(offset)]) {
++#endif
+ 		// Nothing to escape
+ 		return;
+ 	}
+@@ -352,10 +351,18 @@
+ 	QString second;
+ 
+ 	if (offset > 0) {
++#if QT_VERSION >= 0x060000
+ 		first = str.left(offset);
++#else
++		first  = str.left(static_cast< int >(offset));
++#endif
+ 	}
+ 	if (offset < str.size() - 1) {
++#if QT_VERSION >= 0x060000
+ 		second = str.right(str.size() - offset - 1);
++#else
++		second = str.right(str.size() - static_cast< int >(offset) - 1);
++#endif
+ 	}
+ 
+ 	str = first + tmp + second;
+@@ -365,7 +372,7 @@
+ 
+ QString markdownToHTML(const QString &markdownInput) {
+ 	QString htmlString = markdownInput;
+-	int offset         = 0;
++	qsizetype offset   = 0;
+ 
+ 	while (offset < htmlString.size()) {
+ 		// The trick here is to know that in a condition the or-branches are only
+--- src/mumble/MumbleApplication.cpp
++++ src/mumble/MumbleApplication.cpp
+@@ -27,7 +27,7 @@
+ 
+ QString MumbleApplication::applicationVersionRootPath() {
+ 	QString versionRoot = EnvUtils::getenv(QLatin1String("MUMBLE_VERSION_ROOT"));
+-	if (versionRoot.count() > 0) {
++	if (!versionRoot.isEmpty()) {
+ 		return versionRoot;
+ 	}
+ 	return this->applicationDirPath();
+@@ -57,7 +57,11 @@
+ }
+ 
+ #ifdef Q_OS_WIN
++#	if QT_VERSION >= 0x060000
++bool MumbleApplication::nativeEventFilter(const QByteArray &, void *message, qintptr *) {
++#	else
+ bool MumbleApplication::nativeEventFilter(const QByteArray &, void *message, long *) {
++#	endif
+ 	auto gsw = static_cast< GlobalShortcutWin * >(GlobalShortcutEngine::engine);
+ 	if (!gsw) {
+ 		return false;
+--- src/mumble/MumbleApplication.h
++++ src/mumble/MumbleApplication.h
+@@ -49,7 +49,11 @@
+ 
+ 	bool event(QEvent *e) Q_DECL_OVERRIDE;
+ #ifdef Q_OS_WIN
++#	if QT_VERSION >= 0x060000
++	bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) Q_DECL_OVERRIDE;
++#	else
+ 	bool nativeEventFilter(const QByteArray &eventType, void *message, long *result) Q_DECL_OVERRIDE;
++#	endif
+ #endif
+ 
+ 	QUrl quLaunchURL;
+--- src/mumble/Overlay.cpp
++++ src/mumble/Overlay.cpp
+@@ -49,7 +49,7 @@
+ 
+ 	const QByteArray byteArray = appBundle.readAll();
+ 	CFDataRef dataCF = CFDataCreateWithBytesNoCopy(nullptr, reinterpret_cast< const UInt8 * >(byteArray.data()),
+-												   byteArray.count(), kCFAllocatorNull);
++												   static_cast< CFIndex >(byteArray.size()), kCFAllocatorNull);
+ 	if (!dataCF) {
+ 		return {};
+ 	}
+--- src/mumble/OverlayClient.cpp
++++ src/mumble/OverlayClient.cpp
+@@ -138,14 +138,23 @@
+ 		extern QPixmap qt_pixmapFromWinHBITMAP(HBITMAP bitmap, int format = 0);
+ 
+ 		if (info.hbmColor) {
++#		if QT_VERSION >= 0x060000
++			pm = QBitmap::fromPixmap(qt_pixmapFromWinHBITMAP(info.hbmColor));
++			pm.setMask(QBitmap::fromPixmap(qt_pixmapFromWinHBITMAP(info.hbmMask)));
++#		else
+ 			pm = qt_pixmapFromWinHBITMAP(info.hbmColor);
+ 			pm.setMask(QBitmap(qt_pixmapFromWinHBITMAP(info.hbmMask)));
++#		endif
+ 		} else {
+-			QBitmap orig(qt_pixmapFromWinHBITMAP(info.hbmMask));
+-			QImage img = orig.toImage();
+-
+-			int h = img.height() / 2;
+-			int w = img.bytesPerLine() / sizeof(quint32);
++#		if QT_VERSION >= 0x060000
++			const auto orig = QBitmap::fromPixmap(qt_pixmapFromWinHBITMAP(info.hbmMask));
++#		else
++			const QBitmap orig(qt_pixmapFromWinHBITMAP(info.hbmMask));
++#		endif
++			const QImage img = orig.toImage();
++
++			const int h         = img.height() / 2;
++			const std::size_t w = img.bytesPerLine() / sizeof(quint32);
+ 
+ 			QImage out(img.width(), h, QImage::Format_MonoLSB);
+ 			QImage outmask(img.width(), h, QImage::Format_MonoLSB);
+@@ -251,7 +260,7 @@
+ 	Global::get().mw->qteChat->setFocus();
+ 
+ 	qgv.setAttribute(Qt::WA_WState_Hidden, false);
+-	qApp->setActiveWindow(&qgv);
++	qgv.activateWindow();
+ 	qgv.setFocus();
+ 
+ 	ougUsers.bShowExamples = true;
+@@ -365,7 +374,7 @@
+ 	OverlayMsg om;
+ 	om.omh.uiMagic = OVERLAY_MAGIC_NUMBER;
+ 	om.omh.uiType  = OVERLAY_MSGTYPE_SHMEM;
+-	om.omh.iLength = key.length();
++	om.omh.iLength = static_cast< int >(key.length());
+ 	Q_ASSERT(sizeof(om.oms.a_cName) >= static_cast< size_t >(key.length())); // Name should be auto-generated and short
+ 	memcpy(om.oms.a_cName, key.constData(), static_cast< std::size_t >(key.length()));
+ 	qlsSocket->write(om.headerbuffer, static_cast< int >(sizeof(OverlayMsgHeader)) + om.omh.iLength);
+--- src/mumble/OverlayConfig.cpp
++++ src/mumble/OverlayConfig.cpp
+@@ -30,7 +30,6 @@
+ #include <QtGui/QScreen>
+ #include <QtGui/QWindow>
+ #include <QtWidgets/QColorDialog>
+-#include <QtWidgets/QDesktopWidget>
+ #include <QtWidgets/QFileDialog>
+ #include <QtWidgets/QFontDialog>
+ 
+--- src/mumble/OverlayEditor.cpp
++++ src/mumble/OverlayEditor.cpp
+@@ -52,7 +52,11 @@
+ 		qgiPromote->setZValue(-1.0f);
+ }
+ 
++#if QT_VERSION >= 0x060000
++void OverlayEditor::enterEvent(QEnterEvent *e) {
++#else
+ void OverlayEditor::enterEvent(QEvent *e) {
++#endif
+ 	QGraphicsProxyWidget *qgpw = Global::get().mw->graphicsProxyWidget();
+ 	if (qgpw)
+ 		qgpw->setOpacity(0.9f);
+--- src/mumble/OverlayEditor.h
++++ src/mumble/OverlayEditor.h
+@@ -20,7 +20,11 @@
+ 	OverlayEditorScene oes;
+ 	OverlaySettings *os;
+ 
++#if QT_VERSION >= 0x060000
++	void enterEvent(QEnterEvent *e) Q_DECL_OVERRIDE;
++#else
+ 	void enterEvent(QEvent *e) Q_DECL_OVERRIDE;
++#endif
+ 	void leaveEvent(QEvent *e) Q_DECL_OVERRIDE;
+ 
+ public:
+--- src/mumble/OverlayEditorScene.cpp
++++ src/mumble/OverlayEditorScene.cpp
+@@ -18,6 +18,7 @@
+ #include "Global.h"
+ #include "GlobalShortcut.h"
+ 
++#include <QActionGroup>
+ #include <QtGui/QImageReader>
+ #include <QtWidgets/QColorDialog>
+ #include <QtWidgets/QFontDialog>
+@@ -173,11 +174,12 @@
+ }
+ 
+ void OverlayEditorScene::moveBox() {
+-	QRectF childrenBounds = os.qrfAvatar | os.qrfChannel | os.qrfMutedDeafened | os.qrfUserName;
+-
+-	bool haspen = (os.qcBoxPen != os.qcBoxFill) && (!qFuzzyCompare(os.qcBoxPen.alphaF(), static_cast< qreal >(0.0f)));
+-	qreal pw    = haspen ? qMax< qreal >(1.0f, os.fBoxPenWidth * uiSize * uiZoom) : 0.0f;
+-	qreal pad   = os.fBoxPad * uiSize * uiZoom;
++	const QRectF childrenBounds = os.qrfAvatar | os.qrfChannel | os.qrfMutedDeafened | os.qrfUserName;
++
++	const bool haspen =
++		(os.qcBoxPen != os.qcBoxFill) && (!qFuzzyCompare(static_cast< float >(os.qcBoxPen.alphaF()), 0.0f));
++	const qreal pw  = haspen ? qMax< qreal >(1.0f, os.fBoxPenWidth * uiSize * uiZoom) : 0.0f;
++	const qreal pad = os.fBoxPad * uiSize * uiZoom;
+ 
+ 	QPainterPath pp;
+ 	pp.addRoundedRect(childrenBounds.x() * uiSize * uiZoom + -pw / 2.0f - pad,
+@@ -187,7 +189,7 @@
+ 	qgpiBox->setPath(pp);
+ 	qgpiBox->setPos(0.0f, 0.0f);
+ 	qgpiBox->setPen(haspen ? QPen(os.qcBoxPen, pw) : Qt::NoPen);
+-	qgpiBox->setBrush(qFuzzyCompare(os.qcBoxFill.alphaF(), static_cast< qreal >(0.0f)) ? Qt::NoBrush : os.qcBoxFill);
++	qgpiBox->setBrush(qFuzzyCompare(static_cast< float >(os.qcBoxFill.alphaF()), 0.0f) ? Qt::NoBrush : os.qcBoxFill);
+ 	qgpiBox->setOpacity(1.0f);
+ 
+ 	qgpiBox->setVisible(os.bBox);
+--- src/mumble/OverlayPositionableItem.cpp
++++ src/mumble/OverlayPositionableItem.cpp
+@@ -51,8 +51,8 @@
+ 	const QRectF &sr = scene()->sceneRect();
+ 	const QPointF &p = m_qgeiHandle->pos();
+ 
+-	m_position->setX(qBound< qreal >(0.0f, p.x() / sr.width(), 1.0f));
+-	m_position->setY(qBound< qreal >(0.0f, p.y() / sr.height(), 1.0f));
++	m_position->setX(qBound< qreal >(0.0, p.x() / sr.width(), 1.0f));
++	m_position->setY(qBound< qreal >(0.0, p.y() / sr.height(), 1.0f));
+ 
+ 	m_qgeiHandle->setPos(m_position->x() * sr.width(), m_position->y() * sr.height());
+ 
+--- src/mumble/OverlayText.cpp
++++ src/mumble/OverlayText.cpp
+@@ -11,6 +11,7 @@
+ #include <QtGui/QFontMetrics>
+ #include <QtGui/QPainter>
+ #include <QtGui/QPen>
++#include <QtGui/QTransform>
+ 
+ BasepointPixmap::BasepointPixmap() : qpBasePoint(0, 0), iAscent(-1), iDescent(-1) {
+ }
+@@ -82,7 +83,7 @@
+ 			fYCorrection = fEdge - static_cast< float >(qr.top());
+ 		}
+ 
+-		QMatrix correction;
++		QTransform correction;
+ 		correction.translate(fXCorrection, fYCorrection);
+ 		qpp = correction.map(qpp);
+ 	}
+@@ -176,7 +177,7 @@
+ 		}
+ 
+ 		// translation to "pixmap space":
+-		QMatrix correction;
++		QTransform correction;
+ 		//  * adjust left edge
+ 		correction.translate(-bb.x() + fEdge, 0.0f);
+ 		//  * scale overly high text (still on baseline)
+--- src/mumble/OverlayUser.cpp
++++ src/mumble/OverlayUser.cpp
+@@ -122,12 +122,12 @@
+ 	qgpiChannel->setZValue(3.0f);
+ 	qgpiChannel->setOpacity(os->fChannel);
+ 
+-	QRectF childrenBounds = os->qrfAvatar | os->qrfChannel | os->qrfMutedDeafened | os->qrfUserName;
+-
+-	bool haspen =
+-		(os->qcBoxPen != os->qcBoxFill) && (!qFuzzyCompare(os->qcBoxPen.alphaF(), static_cast< qreal >(0.0f)));
+-	qreal pw  = haspen ? qMax< qreal >(1.0f, os->fBoxPenWidth * uiSize * os->fZoom) : 0.0f;
+-	qreal pad = os->fBoxPad * uiSize * os->fZoom;
++	const QRectF childrenBounds = os->qrfAvatar | os->qrfChannel | os->qrfMutedDeafened | os->qrfUserName;
++
++	const bool haspen =
++		(os->qcBoxPen != os->qcBoxFill) && (!qFuzzyCompare(static_cast< float >(os->qcBoxPen.alphaF()), 0.0f));
++	const qreal pw  = haspen ? qMax< qreal >(1.0f, os->fBoxPenWidth * uiSize * os->fZoom) : 0.0f;
++	const qreal pad = os->fBoxPad * uiSize * os->fZoom;
+ 	QPainterPath pp;
+ 	pp.addRoundedRect(childrenBounds.x() * uiSize * os->fZoom + -pw / 2.0f - pad,
+ 					  childrenBounds.y() * uiSize * os->fZoom + -pw / 2.0f - pad,
+@@ -137,7 +137,7 @@
+ 	qgpiBox->setPos(0.0f, 0.0f);
+ 	qgpiBox->setZValue(-1.0f);
+ 	qgpiBox->setPen(haspen ? QPen(os->qcBoxPen, pw) : Qt::NoPen);
+-	qgpiBox->setBrush(qFuzzyCompare(os->qcBoxFill.alphaF(), static_cast< qreal >(0.0f)) ? Qt::NoBrush : os->qcBoxFill);
++	qgpiBox->setBrush(qFuzzyCompare(static_cast< float >(os->qcBoxFill.alphaF()), 0.0f) ? Qt::NoBrush : os->qcBoxFill);
+ 	qgpiBox->setOpacity(1.0f);
+ 
+ 	if (!cuUser) {
+--- src/mumble/Overlay_macx.mm
++++ src/mumble/Overlay_macx.mm
+@@ -7,6 +7,7 @@
+ #include "OverlayClient.h"
+ #include "MainWindow.h"
+ #include "Global.h"
++#include "Version.h"
+ 
+ #include <QtCore/QProcess>
+ #include <QtCore/QXmlStreamReader>
+@@ -123,11 +124,6 @@
+ 			[app sendEvent:kASAppleScriptSuite id:kGetAEUT parameters:0];
+ 
+ 			[app setSendMode:kAENoReply];
+-			if (QSysInfo::MacintoshVersion == QSysInfo::MV_LEOPARD) {
+-				[app sendEvent:'MUOL' id:'daol' parameters:0];
+-			} else if (QSysInfo::MacintoshVersion >= QSysInfo::MV_SNOWLEOPARD) {
+-				[app sendEvent:'MUOL' id:'load' parameters:0];
+-			}
+ 		}
+ 
+ 		[pool release];
+@@ -289,19 +285,15 @@
+ 
+ 		NSUInteger newVer = qsOverlayVer.toUInt();
+ 
+-		QRegExp rx(QLatin1String("(\\d+)\\.(\\d+)\\.(\\d+)"));
+-		int major, minor, patch;
+-		int minmajor, minminor, minpatch;
+-		if (! rx.exactMatch(QLatin1String(MUMTEXT(MUMBLE_VERSION))))
++		Version::component_t major, minor, patch;
++		if (!Version::getComponents(major, minor, patch, QLatin1String(MUMTEXT(MUMBLE_VERSION)))) {
+ 			goto out;
+-		major = rx.cap(1).toInt();
+-		minor = rx.cap(2).toInt();
+-		patch = rx.cap(3).toInt();
+-		if (! rx.exactMatch(qsMinVer))
++		}
++
++		Version::component_t minmajor, minminor, minpatch;
++		if (!Version::getComponents(minmajor, minminor, minpatch, qsMinVer)) {
+ 			goto out;
+-		minmajor = rx.cap(1).toInt();
+-		minminor = rx.cap(2).toInt();
+-		minpatch = rx.cap(3).toInt();
++		}
+ 
+ 		ret = (major >= minmajor) && (minor >= minminor) && (patch >= minpatch) && (newVer > curVer);
+ 	}
+--- src/mumble/PluginInstaller.cpp
++++ src/mumble/PluginInstaller.cpp
+@@ -51,6 +51,9 @@
+ 
+ 	// We might also accept a shared library directly
+ 	return QLibrary::isLibrary(fileInfo.fileName());
++}
++
++PluginInstaller::PluginInstaller(const QString &filePath, QWidget *p) : PluginInstaller(QFileInfo(filePath), p) {
+ }
+ 
+ PluginInstaller::PluginInstaller(const QFileInfo &fileInfo, QWidget *p)
+--- src/mumble/PluginInstaller.h
++++ src/mumble/PluginInstaller.h
+@@ -65,6 +65,10 @@
+ 	/// @returns Whether the provided file could (!) be a plugin source
+ 	static bool canBePluginFile(const QFileInfo &fileInfo) noexcept;
+ 
++	/// @param filePath The plugin source to process
++	///
++	/// @throws PluginInstallException If something isn't right or goes wrong
++	PluginInstaller(const QString &filePath, QWidget *p = nullptr);
+ 	/// @param fileInfo The plugin source to process
+ 	///
+ 	/// @throws PluginInstallException If something isn't right or goes wrong
+--- src/mumble/PluginUpdater.cpp
++++ src/mumble/PluginUpdater.cpp
+@@ -20,6 +20,7 @@
+ #include <QtWidgets/QLabel>
+ 
+ #include <algorithm>
++#include <utility>
+ 
+ PluginUpdater::PluginUpdater(QWidget *parent)
+ 	: QDialog(parent), m_wasInterrupted(false), m_dataMutex(), m_pluginsToUpdate(), m_networkManager(),
+@@ -33,7 +34,7 @@
+ 
+ void PluginUpdater::checkForUpdates() {
+ 	// Dispatch a thread in which each plugin can check for updates
+-	QtConcurrent::run([this]() {
++	std::ignore = QtConcurrent::run([this]() {
+ 		QMutexLocker lock(&m_dataMutex);
+ 
+ 		const QVector< const_plugin_ptr_t > plugins = Global::get().pluginManager->getPlugins();
+--- src/mumble/PluginUpdater.h
++++ src/mumble/PluginUpdater.h
+@@ -28,8 +28,6 @@
+ /// A helper struct to store a pair of a plugin ID  and an URL corresponding to
+ /// the same plugin.
+ struct UpdateEntry {
+-	UpdateEntry() = default;
+-
+ 	plugin_id_t pluginID = std::numeric_limits< plugin_id_t >::max();
+ 	QUrl updateURL;
+ 	QString fileName;
+--- src/mumble/PulseAudio.cpp
++++ src/mumble/PulseAudio.cpp
+@@ -828,7 +828,8 @@
+ 	} else {
+ 		// verify missing list is empty
+ 		if (pas->qhMissingSinks.count() > 0) {
+-			qWarning("PulseAudio: Failed to match %d stream(s).", pas->qhMissingSinks.count());
++			qWarning("PulseAudio: Failed to match %lld stream(s).",
++					 static_cast< qsizetype >(pas->qhMissingSinks.count()));
+ 			pas->qhMissingSinks.clear();
+ 		}
+ 
+--- src/mumble/RichTextEditor.cpp
++++ src/mumble/RichTextEditor.cpp
+@@ -11,6 +11,7 @@
+ #include "Global.h"
+ 
+ #include <QtCore/QMimeData>
++#include <QtCore/QRegularExpression>
+ #include <QtGui/QImageReader>
+ #include <QtGui/QPainter>
+ #include <QtWidgets/QColorDialog>
+@@ -34,9 +35,13 @@
+ 	if (src.isEmpty())
+ 		return QString();
+ 
+-	if ((src.length() >= 4) && ((static_cast< std::size_t >(src.length()) % sizeof(ushort)) == 0)) {
+-		const ushort *ptr = reinterpret_cast< const ushort * >(src.constData());
+-		int len           = static_cast< int >(static_cast< std::size_t >(src.length()) / sizeof(ushort));
++	if ((src.length() >= 4) && ((static_cast< std::size_t >(src.length()) % sizeof(char16_t)) == 0)) {
++#if QT_VERSION >= 0x060000
++		const auto *ptr = reinterpret_cast< const char16_t * >(src.constData());
++#else
++		const auto *ptr = reinterpret_cast< const ushort * >(src.constData());
++#endif
++		auto len = static_cast< int >(static_cast< std::size_t >(src.length()) / sizeof(char16_t));
+ 		if ((ptr[0] > 0) && (ptr[0] < 0x7f) && (ptr[1] > 0) && (ptr[1] < 0x7f)) {
+ 			while (len && (ptr[len - 1] == 0))
+ 				--len;
+@@ -64,7 +69,7 @@
+ #	pragma warning(pop)
+ #endif
+ 	const char *ptr = src.constData();
+-	int len         = src.length();
++	auto len        = src.length();
+ 	while (len && (ptr[len - 1] == 0))
+ 		--len;
+ 	return QString::fromUtf8(ptr, len);
+@@ -76,7 +81,7 @@
+ void RichTextHtmlEdit::insertFromMimeData(const QMimeData *source) {
+ 	QString uri;
+ 	QString title;
+-	QRegExp newline(QLatin1String("[\\r\\n]"));
++	QRegularExpression newline(QLatin1String("[\\r\\n]"));
+ 
+ #ifndef QT_NO_DEBUG
+ 	qWarning() << "RichTextHtmlEdit::insertFromMimeData" << source->formats();
+--- src/mumble/SearchDialog.cpp
++++ src/mumble/SearchDialog.cpp
+@@ -69,9 +69,15 @@
+ 
+ 		setChildIndicatorPolicy(QTreeWidgetItem::DontShowIndicator);
+ 
+-		QString matchText =
+-			m_result.fullText.replace(m_result.begin, m_result.length,
+-									  "<b>" + m_result.fullText.midRef(m_result.begin, m_result.length) + "</b>");
++#if QT_VERSION >= 0x060000
++		const qsizetype begin  = m_result.begin;
++		const qsizetype length = m_result.length;
++#else
++		const auto begin  = static_cast< int >(m_result.begin);
++		const auto length = static_cast< int >(m_result.length);
++#endif
++		const QString matchText =
++			m_result.fullText.replace(begin, length, "<b>" + m_result.fullText.mid(begin, length) + "</b>");
+ 
+ 		setData(MATCH_COLUMN, Qt::DisplayRole, std::move(matchText));
+ 		setData(MATCH_COLUMN, SearchDialogItemDelegate::CHANNEL_TREE_ROLE, m_result.channelHierarchy);
+@@ -262,11 +268,11 @@
+ }
+ 
+ SearchResult regularSearch(const QString &source, const QString &searchTerm, SearchType type, bool caseSensitive) {
+-	constexpr int FROM = 0;
+-	int startIndex     = source.indexOf(searchTerm, FROM, caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive);
++	constexpr int FROM    = 0;
++	const auto startIndex = source.indexOf(searchTerm, FROM, caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive);
+ 
+ 	if (startIndex >= 0) {
+-		int length = searchTerm.size();
++		const auto length = searchTerm.size();
+ 
+ 		return { startIndex, length, type, source, "" };
+ 	} else {
+@@ -280,8 +286,8 @@
+ 
+ 	if (match.hasMatch()) {
+ 		// Found
+-		int startIndex = match.capturedStart();
+-		int length     = match.capturedEnd() - startIndex;
++		const auto startIndex = match.capturedStart();
++		const auto length     = match.capturedEnd() - startIndex;
+ 
+ 		return { startIndex, length, type, source, "" };
+ 	} else {
+--- src/mumble/SearchDialog.h
++++ src/mumble/SearchDialog.h
+@@ -37,8 +37,8 @@
+  * on it.
+  */
+ struct SearchResult {
+-	int32_t begin  = -1;
+-	int32_t length = -1;
++	int64_t begin  = -1;
++	int64_t length = -1;
+ 	SearchType type;
+ 	QString fullText;
+ 	QString channelHierarchy;
+--- src/mumble/ServerHandler.cpp
++++ src/mumble/ServerHandler.cpp
+@@ -440,8 +440,9 @@
+ 		}
+ 		bUdp = false;
+ 
+-
+-#if QT_VERSION >= 0x050500
++#if QT_VERSION >= 0x060300
++		qtsSock->setProtocol(QSsl::TlsV1_2OrLater);
++#elif QT_VERSION >= 0x050500
+ 		qtsSock->setProtocol(QSsl::TlsV1_0OrLater);
+ #elif QT_VERSION >= 0x050400
+ 		// In Qt 5.4, QSsl::SecureProtocols is equivalent
+@@ -640,7 +641,7 @@
+ 		}
+ 	} else if (type == Mumble::Protocol::TCPMessageType::Ping) {
+ 		MumbleProto::Ping msg;
+-		if (msg.ParseFromArray(qbaMsg.constData(), qbaMsg.size())) {
++		if (msg.ParseFromArray(qbaMsg.constData(), static_cast< int >(qbaMsg.size()))) {
+ 			ConnectionPtr connection(cConnection);
+ 			if (!connection)
+ 				return;
+--- src/mumble/ServerInformation.cpp
++++ src/mumble/ServerInformation.cpp
+@@ -61,7 +61,7 @@
+ 
+ 	Global::get().sh->getConnectionInfo(host, port, userName, password);
+ 
+-	const int userCount             = ModelItem::c_qhUsers.count();
++	const auto userCount            = ModelItem::c_qhUsers.count();
+ 	const unsigned int maxUserCount = Global::get().uiMaxUsers;
+ 
+ 	QString release = Global::get().sh->qsRelease;
+--- src/mumble/Settings.cpp
++++ src/mumble/Settings.cpp
+@@ -88,8 +88,8 @@
+ 		return (iChannel == o.iChannel) && (bLinks == o.bLinks) && (bChildren == o.bChildren) && (qsGroup == o.qsGroup);
+ }
+ 
+-quint32 qHash(const ShortcutTarget &t) {
+-	quint32 h = t.bForceCenter ? 0x55555555 : 0xaaaaaaaa;
++std::size_t qHash(const ShortcutTarget &t) {
++	std::size_t h = t.bForceCenter ? 0x55555555 : 0xaaaaaaaa;
+ 
+ 	if (t.bCurrentSelection) {
+ 		h ^= 0x20000000;
+@@ -110,8 +110,8 @@
+ 	return h;
+ }
+ 
+-quint32 qHash(const QList< ShortcutTarget > &l) {
+-	quint32 h = static_cast< quint32 >(l.count());
++std::size_t qHash(const QList< ShortcutTarget > &l) {
++	auto h = static_cast< std::size_t >(l.count());
+ 	foreach (const ShortcutTarget &st, l)
+ 		h ^= qHash(st);
+ 	return h;
+@@ -399,7 +399,7 @@
+ 	return lhs.channelID < rhs.channelID;
+ }
+ 
+-quint32 qHash(const ChannelTarget &target) {
++std::size_t qHash(const ChannelTarget &target) {
+ 	return qHash(target.channelID);
+ }
+ 
+@@ -516,16 +516,16 @@
+ 	GlobalShortcutWin::registerMetaTypes();
+ #endif
+ 	qRegisterMetaType< ShortcutTarget >("ShortcutTarget");
+-	qRegisterMetaTypeStreamOperators< ShortcutTarget >("ShortcutTarget");
+ 	qRegisterMetaType< ChannelTarget >("ChannelTarget");
+-	qRegisterMetaTypeStreamOperators< ChannelTarget >("ChannelTarget");
+ 	qRegisterMetaType< QVariant >("QVariant");
+ 	qRegisterMetaType< PluginSetting >("PluginSetting");
+-	qRegisterMetaTypeStreamOperators< PluginSetting >("PluginSetting");
+ 	qRegisterMetaType< Search::SearchDialog::UserAction >("SearchDialog::UserAction");
+ 	qRegisterMetaType< Search::SearchDialog::ChannelAction >("SearchDialog::ChannelAction");
+-
+-
++#if QT_VERSION < 0x060000
++	qRegisterMetaTypeStreamOperators< ChannelTarget >("ChannelTarget");
++	qRegisterMetaTypeStreamOperators< PluginSetting >("PluginSetting");
++	qRegisterMetaTypeStreamOperators< ShortcutTarget >("ShortcutTarget");
++#endif
+ #ifdef Q_OS_MACOS
+ 	// The echo cancellation feature on macOS is experimental and known to be able to cause problems
+ 	// (e.g. muting the user instead of only cancelling echo - https://github.com/mumble-voip/mumble/issues/4912)
+@@ -1110,8 +1110,8 @@
+ 
+ 		if (pluginKey.contains(QLatin1String("_"))) {
+ 			// The key contains the filename as well as the hash
+-			int index  = pluginKey.lastIndexOf(QLatin1String("_"));
+-			pluginHash = pluginKey.right(pluginKey.size() - index - 1);
++			const auto index = pluginKey.lastIndexOf(QLatin1String("_"));
++			pluginHash       = pluginKey.right(pluginKey.size() - index - 1);
+ 		} else {
+ 			pluginHash = pluginKey;
+ 		}
+@@ -1276,7 +1276,7 @@
+ 	// this path instead of creating a new one (in the location that we currently think is best to use).
+ 	QStringList paths;
+ 	paths << QCoreApplication::instance()->applicationDirPath();
+-	paths << QStandardPaths::writableLocation(QStandardPaths::DataLocation);
++	paths << QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+ 	paths << QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+ 	paths << QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+ 	paths << QFileInfo(QSettings().fileName()).dir().absolutePath();
+--- src/mumble/Settings.h
++++ src/mumble/Settings.h
+@@ -66,7 +66,7 @@
+ 
+ Q_DECLARE_METATYPE(ChannelTarget)
+ 
+-quint32 qHash(const ChannelTarget &);
++std::size_t qHash(const ChannelTarget &);
+ 
+ struct ShortcutTarget {
+ 	bool bCurrentSelection           = false;
+@@ -81,14 +81,13 @@
+ 
+ 	ShortcutTarget() = default;
+ 	bool isServerSpecific() const;
+-	bool operator<(const ShortcutTarget &) const;
+ 	bool operator==(const ShortcutTarget &) const;
+ };
+ 
+ Q_DECLARE_METATYPE(ShortcutTarget)
+ 
+-quint32 qHash(const ShortcutTarget &);
+-quint32 qHash(const QList< ShortcutTarget > &);
++std::size_t qHash(const ShortcutTarget &);
++std::size_t qHash(const QList< ShortcutTarget > &);
+ 
+ struct PluginSetting {
+ 	QString path                 = {};
+--- src/mumble/TalkingUI.cpp
++++ src/mumble/TalkingUI.cpp
+@@ -296,10 +296,10 @@
+ 	// We also want to abbreviate names that nominally have the same amount of characters before and
+ 	// after abbreviation. However as we're typically not using mono-spaced fonts, the abbreviation
+ 	// indicator might still occupy less space than the original text.
+-	const int abbreviableSize = minPrefixChars + minPostfixChars + abbreviationIndicator.size();
++	const auto abbreviableSize = minPrefixChars + minPostfixChars + abbreviationIndicator.size();
+ 
+ 	// Iterate over all names and check how many of them could be abbreviated
+-	int totalCharCount = reachedRoot ? separator.size() : 0;
++	auto totalCharCount = reachedRoot ? separator.size() : 0;
+ 	for (int i = 0; i < nameList.size(); i++) {
+ 		totalCharCount += nameList[i].size();
+ 
+@@ -311,7 +311,7 @@
+ 
+ 	QString groupName = reachedRoot ? separator : QString();
+ 
+-	for (int i = nameList.size() - 1; i >= 0; i--) {
++	for (decltype(nameList.size()) i = nameList.size() - 1; i >= 0; i--) {
+ 		if (totalCharCount > idealMaxChars && nameList[i].size() >= abbreviableSize
+ 			&& (abbreviateCurrentChannel || i != 0)) {
+ 			// Abbreviate the names as much as possible
+@@ -508,14 +508,21 @@
+ 	bool foundTarget = false;
+ 
+ 	for (auto &currentContainer : m_containers) {
+-		QRect containerArea(currentContainer->getWidget()->mapToGlobal({ 0, 0 }),
+-							currentContainer->getWidget()->size());
+-
++		const QRect containerArea(currentContainer->getWidget()->mapToGlobal(QPoint(0, 0)),
++								  currentContainer->getWidget()->size());
++#if QT_VERSION >= 0x060000
++		if (containerArea.contains(event->globalPosition().toPoint())) {
++#else
+ 		if (containerArea.contains(event->globalPos())) {
++#endif
+ 			for (auto &currentEntry : currentContainer->getEntries()) {
+-				QRect entryArea(currentEntry->getWidget()->mapToGlobal({ 0, 0 }), currentEntry->getWidget()->size());
+-
++				const QRect entryArea(currentEntry->getWidget()->mapToGlobal(QPoint(0, 0)),
++									  currentEntry->getWidget()->size());
++#if QT_VERSION >= 0x060000
++				if (entryArea.contains(event->globalPosition().toPoint())) {
++#else
+ 				if (entryArea.contains(event->globalPos())) {
++#endif
+ 					switch (currentEntry->getType()) {
+ 						case EntryType::USER:
+ 							setSelection(
+@@ -557,9 +564,14 @@
+ 			// currently selected item. This item we have updated to the correct one with the setSelection() call above
+ 			// resulting in the proper context menu being shown at the position of the mouse which in this case is in
+ 			// the TalkingUI.
+-			QMetaObject::invokeMethod(Global::get().mw, "on_qtvUsers_customContextMenuRequested", Qt::QueuedConnection,
+-									  Q_ARG(QPoint, Global::get().mw->qtvUsers->mapFromGlobal(event->globalPos())),
+-									  Q_ARG(bool, false));
++			QMetaObject::invokeMethod(
++				Global::get().mw, "on_qtvUsers_customContextMenuRequested", Qt::QueuedConnection,
++#if QT_VERSION >= 0x060000
++				Q_ARG(QPoint, Global::get().mw->qtvUsers->mapFromGlobal(event->globalPosition().toPoint())),
++#else
++				Q_ARG(QPoint, Global::get().mw->qtvUsers->mapFromGlobal(event->globalPos())),
++#endif
++				Q_ARG(bool, false));
+ 		}
+ 	} else {
+ 		// Clear selection
+--- src/mumble/ThemeInfo.cpp
++++ src/mumble/ThemeInfo.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <QtCore/QDebug>
+ #include <QtCore/QDir>
++#include <QtCore/QRegularExpression>
+ #include <QtCore/QSettings>
+ 
+ QFileInfo ThemeInfo::StyleInfo::getPlatformQss() const {
+@@ -23,7 +24,7 @@
+ 
+ boost::optional< ThemeInfo::StyleInfo > readStyleFromConfig(QSettings &themeConfig, const QString &styleId,
+ 															const ThemeInfo &theme, const QDir &themeDir) {
+-	QRegExp qssPlatformRegex(QString::fromLatin1("^%1/qss_(.*)").arg(styleId));
++	const QRegularExpression qssPlatformRegex(QString::fromLatin1("^%1/qss_(.*)").arg(styleId));
+ 
+ 	ThemeInfo::StyleInfo style;
+ 
+@@ -44,10 +45,9 @@
+ 	}
+ 
+ 	foreach (const QString &platformQssConfig, themeConfig.allKeys().filter(qssPlatformRegex)) {
+-		qssPlatformRegex.indexIn(platformQssConfig);
+-		const QString platform = qssPlatformRegex.cap(1);
++		const QString platform = qssPlatformRegex.match(platformQssConfig).captured(1);
+ 
+-		QFileInfo platformQss = (themeDir.filePath(themeConfig.value(platformQssConfig).toString()));
++		const auto platformQss = QFileInfo(themeDir.filePath(themeConfig.value(platformQssConfig).toString()));
+ 		if (!platformQss.exists() || !platformQss.isFile()) {
+ 			qWarning() << "Style" << style.name << " of theme " << theme.name << " references invalid qss "
+ 					   << platformQss.filePath() << " for platform " << platform << ", skipping theme";
+--- src/mumble/Translations.cpp
++++ src/mumble/Translations.cpp
+@@ -118,15 +118,18 @@
+ 		// existing Qt translations. If not, we try to load the qt-translations installed on the host-machine and if
+ 		// that fails as well, we try to load translations bundled in Mumble. Note: Resource starting with :/ are
+ 		// bundled resources specified in a .qrc file
++#if QT_VERSION >= 0x060000
++		const QString translationsPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
++#else
++		const QString translationsPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
++#endif
+ 		if (guard.m_qtTranslator->load(locale, ":/mumble_overwrite_qt_")) {
+ 			app.installTranslator(guard.m_qtTranslator);
+ 		} else if (guard.m_qtTranslator->load(locale, ":/mumble_overwrite_qtbase_")) {
+ 			app.installTranslator(guard.m_qtTranslator);
+-		} else if (guard.m_qtTranslator->load(locale, "qt_", prefix,
+-											  QLibraryInfo::location(QLibraryInfo::TranslationsPath))) {
++		} else if (guard.m_qtTranslator->load(locale, "qt_", prefix, translationsPath)) {
+ 			app.installTranslator(guard.m_qtTranslator);
+-		} else if (guard.m_qtTranslator->load(locale, "qtbase_", prefix,
+-											  QLibraryInfo::location(QLibraryInfo::TranslationsPath))) {
++		} else if (guard.m_qtTranslator->load(locale, "qtbase_", prefix, translationsPath)) {
+ 			app.installTranslator(guard.m_qtTranslator);
+ 		} else if (guard.m_qtTranslator->load(locale, ":/qt_")) {
+ 			app.installTranslator(guard.m_qtTranslator);
+--- src/mumble/UserListModel.cpp
++++ src/mumble/UserListModel.cpp
+@@ -34,7 +34,7 @@
+ 	if (parentIndex.isValid())
+ 		return 0;
+ 
+-	return m_userList.size();
++	return static_cast< int >(m_userList.size());
+ }
+ 
+ int UserListModel::columnCount(const QModelIndex &parentIndex) const {
+--- src/mumble/UserModel.cpp
++++ src/mumble/UserModel.cpp
+@@ -155,7 +155,7 @@
+ }
+ 
+ int ModelItem::rows() const {
+-	return qlChildren.count();
++	return static_cast< int >(qlChildren.count());
+ }
+ 
+ int ModelItem::insertIndex(Channel *c) const {
+@@ -174,7 +174,7 @@
+ 	}
+ 	qlpc << c;
+ 	std::sort(qlpc.begin(), qlpc.end(), Channel::lessThan);
+-	return qlpc.indexOf(c) + (bUsersTop ? ocount : 0);
++	return static_cast< int >(qlpc.indexOf(c) + (bUsersTop ? ocount : 0));
+ }
+ 
+ int ModelItem::insertIndex(ClientUser *p, bool userIsListener) const {
+@@ -207,7 +207,8 @@
+ 	// Make sure that the a user is always added to other users either all above or all below
+ 	// sub-channels) and also make sure that listeners are grouped together and directly above
+ 	// normal users.
+-	return qlclientuser.indexOf(p) + (bUsersTop ? 0 : ocount) + (userIsListener ? 0 : listenerCount);
++	return static_cast< int >(qlclientuser.indexOf(p) + (bUsersTop ? 0 : ocount)
++							  + (userIsListener ? 0 : listenerCount));
+ }
+ 
+ QString ModelItem::hash() const {
+@@ -841,7 +842,7 @@
+ 	if (old->qlChildren.isEmpty())
+ 		return;
+ 
+-	beginInsertRows(index(item), 0, old->qlChildren.count());
++	beginInsertRows(index(item), 0, static_cast< int >(old->qlChildren.count()));
+ 
+ 	for (int i = 0; i < old->qlChildren.count(); ++i) {
+ 		ModelItem *o  = old->qlChildren.at(i);
+@@ -866,7 +867,7 @@
+ 	// Here's the idea. We insert the item, update persistent indexes, THEN remove it.
+ 
+ 	// Get the current position of the item under its parent (aka its "row")
+-	int oldrow = oldparent->qlChildren.indexOf(oldItem);
++	auto oldrow = static_cast< int >(oldparent->qlChildren.indexOf(oldItem));
+ 
+ 	// Get the row of the item at its new position. This depends on whether we're moving a
+ 	// channel or a user.
+@@ -1093,7 +1094,7 @@
+ 	ModelItem *item  = ModelItem::c_qhUsers.value(p);
+ 	ModelItem *citem = ModelItem::c_qhChannels.value(c);
+ 
+-	int row = citem->qlChildren.indexOf(item);
++	const auto row = static_cast< int >(citem->qlChildren.indexOf(item));
+ 
+ 	beginRemoveRows(index(citem), row, row);
+ 	c->removeUser(p);
+@@ -1484,7 +1485,7 @@
+ 		return;
+ 	}
+ 
+-	int row = citem->qlChildren.indexOf(item);
++	const auto row = static_cast< int >(citem->qlChildren.indexOf(item));
+ 
+ 	beginRemoveRows(index(citem), row, row);
+ 	citem->qlChildren.removeAt(row);
+--- src/mumble/UserView.cpp
++++ src/mumble/UserView.cpp
+@@ -65,7 +65,7 @@
+ 	style->drawPrimitive(QStyle::PE_PanelItemViewItem, &o, painter, o.widget);
+ 
+ 	// resize rect to exclude the icons
+-	o.rect = option.rect.adjusted(0, 0, -m_iconTotalDimension * ql.count(), 0);
++	o.rect = option.rect.adjusted(0, 0, static_cast< int >(-m_iconTotalDimension * ql.count()), 0);
+ 
+ 	// draw icon
+ 	QRect decorationRect = style->subElementRect(QStyle::SE_ItemViewItemDecoration, &o, o.widget);
+@@ -79,8 +79,8 @@
+ 						colorRole);
+ 
+ 	// draw icons to original rect
+-	QRect ps = QRect(option.rect.right() - (ql.size() * m_iconTotalDimension), option.rect.y(),
+-					 ql.size() * m_iconTotalDimension, option.rect.height());
++	const QRect ps = QRect(option.rect.right() - (static_cast< int >(ql.size() * m_iconTotalDimension)),
++						   option.rect.y(), static_cast< int >(ql.size() * m_iconTotalDimension), option.rect.height());
+ 
+ 	for (int i = 0; i < ql.size(); ++i) {
+ 		QRect r = ps;
+@@ -100,7 +100,7 @@
+ 		const QModelIndex firstColumnIdx = index.sibling(index.row(), 1);
+ 		QVariant data                    = m->data(firstColumnIdx);
+ 		QList< QVariant > iconList       = data.toList();
+-		const int offset                 = iconList.size() * -m_iconTotalDimension;
++		const auto offset                = static_cast< int >(iconList.size() * -m_iconTotalDimension);
+ 		const int firstIconPos           = option.rect.topRight().x() + offset;
+ 
+ 		if (evt->pos().x() >= firstIconPos) {
+@@ -157,9 +157,9 @@
+ 
+ 	QModelIndex idx = indexAt(clickPosition);
+ 	if ((evt->button() == Qt::LeftButton) && idx.isValid()) {
+-		UserModel *userModel   = qobject_cast< UserModel * >(model());
+-		ClientUser *clientUser = userModel->getUser(idx);
+-		Channel *channel       = userModel->getChannel(idx);
++		UserModel *userModel         = qobject_cast< UserModel * >(model());
++		const ClientUser *clientUser = userModel->getUser(idx);
++		const Channel *channel       = userModel->getChannel(idx);
+ 
+ 		// This is the x offset of the _beginning_ of the comment icon starting from the
+ 		// right.
+--- src/mumble/VoiceRecorder.cpp
++++ src/mumble/VoiceRecorder.cpp
+@@ -13,6 +13,8 @@
+ #include "../Timer.h"
+ 
+ #include <boost/make_shared.hpp>
++
++#include <QRegularExpression>
+ 
+ VoiceRecorder::RecordBuffer::RecordBuffer(int recordInfoIndex_, boost::shared_array< float > buffer_, int samples_,
+ 										  quint64 absoluteStartSample_)
+@@ -63,11 +65,12 @@
+ 	}
+ 
+ 	// Replace < > : " / \ | ? * as well as chr(0) to chr(31)
+-	res = res.replace(QRegExp(QLatin1String("[<>:\"/\\\\|\\?\\*\\x00-\\x1F]")), QLatin1String("_"));
++	res = res.replace(QRegularExpression(QLatin1String("[<>:\"/\\\\|\\?\\*\\x00-\\x1F]")), QLatin1String("_"));
+ 
+ 	// Prepend reserved filenames CON, PRN, AUX, NUL, COM1, COM2, COM3, COM4, COM5, COM6, COM7, COM8, COM9, LPT1, LPT2,
+ 	// LPT3, LPT4, LPT5, LPT6, LPT7, LPT8, and LPT9
+-	res = res.replace(QRegExp(QLatin1String("^((CON|PRN|AUX|NUL|COM[1-9]|LPT1[1-9])(\\.|$))"), Qt::CaseInsensitive),
++	res = res.replace(QRegularExpression(QLatin1String("^((CON|PRN|AUX|NUL|COM[1-9]|LPT1[1-9])(\\.|$))"),
++										 QRegularExpression::CaseInsensitiveOption),
+ 					  QLatin1String("_\\1"));
+ 
+ 	// Make sure we do not exceed 255 characters
+@@ -78,7 +81,7 @@
+ 	}
+ #else
+ 	// For the rest just make sure the string doesn't contain a \0 or any forward-slashes
+-	res           = res.replace(QRegExp(QLatin1String("\\x00|/")), QLatin1String("_"));
++	res           = res.replace(QRegularExpression(QLatin1String("\\x00|/")), QLatin1String("_"));
+ #endif
+ 	return res;
+ }
+@@ -119,13 +122,13 @@
+ 		QString tmp;
+ 
+ 		tmp.reserve(str.length() * 2);
+-		for (int i = 0; i < str.size(); ++i) {
++		for (decltype(str.size()) i = 0; i < str.size(); ++i) {
+ 			bool replaced = false;
+ 			if (str[i] == QLatin1Char('%')) {
+ 				QHashIterator< const QString, QString > it(vars);
+ 				while (it.hasNext()) {
+ 					it.next();
+-					if (str.midRef(i + 1, it.key().length()) == it.key()) {
++					if (str.mid(i + 1, it.key().length()) == it.key()) {
+ 						i += it.key().length();
+ 						tmp += it.value();
+ 						replaced     = true;
+--- src/mumble/WebFetch.cpp
++++ src/mumble/WebFetch.cpp
+@@ -8,6 +8,7 @@
+ #include "NetworkConfig.h"
+ #include "Global.h"
+ 
++#include <QtCore/QRegularExpression>
+ #include <QtNetwork/QNetworkReply>
+ 
+ WebFetch::WebFetch(QString service, QUrl url, QObject *obj, const char *slot)
+@@ -65,8 +66,9 @@
+ 			if (!name.isEmpty() && !value.isEmpty()) {
+ 				headers.insert(name, value);
+ 				if (name == QLatin1String("Use-Service-Prefix")) {
+-					QRegExp servicePrefixRegExp(QLatin1String("^[a-zA-Z]+$"));
+-					if (servicePrefixRegExp.exactMatch(value)) {
++					const QRegularExpression servicePrefixRegExp(
++						QRegularExpression::anchoredPattern(QLatin1String("^[a-zA-Z]+$")));
++					if (servicePrefixRegExp.match(value).hasMatch()) {
+ 						Global::get().s.qsServicePrefix = value.toLower();
+ 					}
+ 				}
+--- src/mumble/XMLTools.cpp
++++ src/mumble/XMLTools.cpp
+@@ -18,7 +18,7 @@
+ 		QMap< QString, QString > style;
+ 		QMap< QString, QString > pstyle = opstyle;
+ 
+-		QStringRef styleref = a.value(QLatin1String("style"));
++		const auto styleref = a.value(QLatin1String("style"));
+ 		if (!styleref.isNull()) {
+ 			QString stylestring = styleref.toString();
+ #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+@@ -28,10 +28,10 @@
+ 			QStringList styles = stylestring.split(QLatin1String(";"), QString::SkipEmptyParts);
+ #endif
+ 			foreach (QString s, styles) {
+-				s           = s.simplified();
+-				int idx     = s.indexOf(QLatin1Char(':'));
+-				QString key = (idx > 0) ? s.left(idx).simplified() : s;
+-				QString val = (idx > 0) ? s.mid(idx + 1).simplified() : QString();
++				s                 = s.simplified();
++				const auto idx    = s.indexOf(QLatin1Char(':'));
++				const QString key = (idx > 0) ? s.left(idx).simplified() : s;
++				const QString val = (idx > 0) ? s.mid(idx + 1).simplified() : QString();
+ 
+ 				if (!pstyle.contains(key) || (pstyle.value(key) != val)) {
+ 					style.insert(key, val);
+--- src/mumble/main.cpp
++++ src/mumble/main.cpp
+@@ -161,7 +161,7 @@
+ 	a.setDesktopFileName("info.mumble.Mumble");
+ #endif
+ 
+-#if QT_VERSION >= 0x050100
++#if QT_VERSION >= 0x050100 && QT_VERSION < 0x060000
+ 	a.setAttribute(Qt::AA_UseHighDpiPixmaps);
+ #endif
+ 
+@@ -175,7 +175,7 @@
+ 	// which other switches are modifying. If it is parsed first, the order of the arguments does not matter.
+ 	QString settingsFile;
+ 	QStringList args = a.arguments();
+-	const int index  = std::max(args.lastIndexOf(QLatin1String("-c")), args.lastIndexOf(QLatin1String("--config")));
++	const auto index = std::max(args.lastIndexOf(QLatin1String("-c")), args.lastIndexOf(QLatin1String("--config")));
+ 	if (index >= 0) {
+ 		if (index + 1 < args.count()) {
+ 			QFile inifile(args.at(index + 1));
+@@ -421,7 +421,7 @@
+ 				std::cout << "Mumble version " << Version::getRelease().toStdString() << std::endl;
+ 				return 0;
+ 			} else {
+-				if (PluginInstaller::canBePluginFile(args.at(i))) {
++				if (PluginInstaller::canBePluginFile(QFileInfo(args.at(i)))) {
+ 					pluginsToBeInstalled << args.at(i);
+ 				} else {
+ 					if (!bRpcMode) {
+--- src/murmur/CMakeLists.txt
++++ src/murmur/CMakeLists.txt
+@@ -16,7 +16,7 @@
+ 
+ option(ice "Build support for Ice RPC." ON)
+ 
+-find_pkg(Qt5 COMPONENTS Sql REQUIRED)
++find_pkg(Qt6 COMPONENTS Sql REQUIRED)
+ 
+ set(MURMUR_SOURCES
+ 	"main.cpp"
+@@ -78,32 +78,32 @@
+ 	${SHARED_SOURCE_DIR}
+ )
+ 
+-target_link_libraries(mumble-server PRIVATE shared Qt5::Sql)
++target_link_libraries(mumble-server PRIVATE shared Qt6::Sql)
+ 
+ if(static)
+ 	# MariaDB and MySQL
+-	if(TARGET Qt5::QMYSQLDriverPlugin)
++	if(TARGET Qt6::QMYSQLDriverPlugin)
+ 		include_qt_plugin(mumble-server PRIVATE "QMYSQLDriverPlugin")
+-		target_link_libraries(mumble-server PRIVATE Qt5::QMYSQLDriverPlugin)
++		target_link_libraries(mumble-server PRIVATE Qt6::QMYSQLDriverPlugin)
+ 	endif()
+ 	# Open DataBase Connectivity
+-	if(TARGET Qt5::QODBCDriverPlugin)
++	if(TARGET Qt6::QODBCDriverPlugin)
+ 		include_qt_plugin(mumble-server PRIVATE "QODBCDriverPlugin")
+-		target_link_libraries(mumble-server PRIVATE Qt5::QODBCDriverPlugin)
++		target_link_libraries(mumble-server PRIVATE Qt6::QODBCDriverPlugin)
+ 		if(WIN32)
+ 			find_library(LIB_ODBC32 "odbc32")
+ 			target_link_libraries(mumble-server PRIVATE ${LIB_ODBC32})
+ 		endif()
+ 	endif()
+ 	# PostgreSQL
+-	if(TARGET Qt5::QPSQLDriverPlugin)
++	if(TARGET Qt6::QPSQLDriverPlugin)
+ 		include_qt_plugin(mumble-server PRIVATE "QPSQLDriverPlugin")
+-		target_link_libraries(mumble-server PRIVATE Qt5::QPSQLDriverPlugin)
++		target_link_libraries(mumble-server PRIVATE Qt6::QPSQLDriverPlugin)
+ 	endif()
+ 	# SQLite
+-	if(TARGET Qt5::QSQLiteDriverPlugin)
++	if(TARGET Qt6::QSQLiteDriverPlugin)
+ 		include_qt_plugin(mumble-server PRIVATE "QSQLiteDriverPlugin")
+-		target_link_libraries(mumble-server PRIVATE Qt5::QSQLiteDriverPlugin)
++		target_link_libraries(mumble-server PRIVATE Qt6::QSQLiteDriverPlugin)
+ 	endif()
+ endif()
+ 
+@@ -125,19 +125,19 @@
+ 			AUTORCC ON
+ 	)
+ 
+-	find_pkg(Qt5 COMPONENTS Widgets REQUIRED)
++	find_pkg(Qt6 COMPONENTS Widgets REQUIRED)
+ 
+ 	target_link_libraries(mumble-server 
+ 		PRIVATE 
+-			Qt5::Widgets
++			Qt6::Widgets
+ 			dbghelp.lib
+ 			shlwapi.lib
+ 			rpcrt4.lib
+ 	)
+ 
+-	if(static AND TARGET Qt5::QWindowsIntegrationPlugin)
++	if(static AND TARGET Qt6::QWindowsIntegrationPlugin)
+ 		include_qt_plugin(mumble-server PRIVATE QWindowsIntegrationPlugin)
+-		target_link_libraries(mumble-server PRIVATE Qt5::QWindowsIntegrationPlugin)
++		target_link_libraries(mumble-server PRIVATE Qt6::QWindowsIntegrationPlugin)
+ 	endif()
+ else()
+ 	target_sources(mumble-server
+@@ -184,7 +184,7 @@
+ endif()
+ 
+ if(NOT WIN32 AND NOT APPLE)
+-	find_pkg(Qt5 COMPONENTS DBus REQUIRED)
++	find_pkg(Qt6 COMPONENTS DBus REQUIRED)
+ 
+ 	target_sources(mumble-server
+ 		PRIVATE
+@@ -193,7 +193,7 @@
+ 	)
+ 
+ 	target_compile_definitions(mumble-server PUBLIC "USE_DBUS")
+-	target_link_libraries(mumble-server PRIVATE Qt5::DBus)
++	target_link_libraries(mumble-server PRIVATE Qt6::DBus)
+ endif()
+ 
+ if(ice)
+--- src/murmur/Cert.cpp
++++ src/murmur/Cert.cpp
+@@ -32,11 +32,11 @@
+ 	EVP_PKEY *pkey = nullptr;
+ 	BIO *mem       = nullptr;
+ 
+-	mem  = BIO_new_mem_buf(qbaKey.data(), qbaKey.size());
++	mem  = BIO_new_mem_buf(qbaKey.data(), static_cast< int >(qbaKey.size()));
+ 	pkey = d2i_PrivateKey_bio(mem, nullptr);
+ 	BIO_free(mem);
+ 
+-	mem  = BIO_new_mem_buf(qbaCert.data(), qbaCert.size());
++	mem  = BIO_new_mem_buf(qbaCert.data(), static_cast< int >(qbaCert.size()));
+ 	x509 = d2i_X509_bio(mem, nullptr);
+ 	BIO_free(mem);
+ 	mem = nullptr;
+--- src/murmur/DBus.h
++++ src/murmur/DBus.h
+@@ -95,7 +95,7 @@
+ Q_DECLARE_METATYPE(QList< RegisteredPlayer >)
+ 
+ struct LogEntry {
+-	unsigned int timestamp;
++	qint64 timestamp;
+ 	QString txt;
+ 	LogEntry();
+ 	LogEntry(const ServerDB::LogRecord &);
+--- src/murmur/Meta.cpp
++++ src/murmur/Meta.cpp
+@@ -132,8 +132,8 @@
+ 	iChannelNestingLimit = 10;
+ 	iChannelCountLimit   = 1000;
+ 
+-	qrUserName    = QRegExp(QLatin1String("[ -=\\w\\[\\]\\{\\}\\(\\)\\@\\|\\.]+"));
+-	qrChannelName = QRegExp(QLatin1String("[ -=\\w\\#\\[\\]\\{\\}\\(\\)\\@\\|]+"));
++	qrUserName    = QRegularExpression(QLatin1String("[ -=\\w\\[\\]\\{\\}\\(\\)\\@\\|\\.]+"));
++	qrChannelName = QRegularExpression(QLatin1String("[ -=\\w\\#\\[\\]\\{\\}\\(\\)\\@\\|]+"));
+ 
+ 	iMessageLimit = 1;
+ 	iMessageBurst = 5;
+@@ -184,7 +184,11 @@
+ 
+ 	// Bit convoluted as canConvert<T>() only does a static check without considering whether
+ 	// say a string like "blub" is actually a valid double (which convert does).
++#if QT_VERSION >= 0x060000
++	if (!cfgVariable.convert(QMetaType(QVariant(defaultValue).metaType()))) {
++#else
+ 	if (!cfgVariable.convert(static_cast< int >(QVariant(defaultValue).type()))) {
++#endif
+ 		qCritical() << "Configuration variable" << name << "is of invalid format. Set to default value of"
+ 					<< defaultValue << ".";
+ 		return static_cast< ReturnType >(defaultValue);
+@@ -200,7 +204,7 @@
+ 		QStringList datapaths;
+ 
+ #if defined(Q_OS_WIN)
+-		datapaths << QStandardPaths::writableLocation(QStandardPaths::DataLocation);
++		datapaths << QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+ 
+ 		QDir appdir = QDir(QDir::fromNativeSeparators(EnvUtils::getenv(QLatin1String("APPDATA"))));
+ 		datapaths << appdir.absolutePath() + QLatin1String("/Mumble");
+@@ -248,7 +252,9 @@
+ 	}
+ 	QDir::setCurrent(qdBasePath.absolutePath());
+ 	qsSettings = new QSettings(qsAbsSettingsFilePath, QSettings::IniFormat);
++#if QT_VERSION < 0x060000
+ 	qsSettings->setIniCodec("UTF-8");
++#endif
+ 
+ 	qsSettings->sync();
+ 	switch (qsSettings->status()) {
+@@ -273,10 +279,11 @@
+ 	QString qsHost = qsSettings->value("host", QString()).toString();
+ 	if (!qsHost.isEmpty()) {
+ #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+-		foreach (const QString &host, qsHost.split(QRegExp(QLatin1String("\\s+")), Qt::SkipEmptyParts)) {
++		foreach (const QString &host, qsHost.split(QRegularExpression(QLatin1String("\\s+")), Qt::SkipEmptyParts)) {
+ #else
+ 		// Qt 5.14 introduced the Qt::SplitBehavior flags deprecating the QString fields
+-		foreach (const QString &host, qsHost.split(QRegExp(QLatin1String("\\s+")), QString::SkipEmptyParts)) {
++		foreach (const QString &host,
++				 qsHost.split(QRegularExpression(QLatin1String("\\s+")), QString::SkipEmptyParts)) {
+ #endif
+ 			QHostAddress qhaddr;
+ 			if (qhaddr.setAddress(host)) {
+@@ -402,8 +409,8 @@
+ 	}
+ #endif
+ 
+-	qrUserName    = QRegExp(typeCheckedFromSettings("username", qrUserName.pattern()));
+-	qrChannelName = QRegExp(typeCheckedFromSettings("channelname", qrChannelName.pattern()));
++	qrUserName    = QRegularExpression(typeCheckedFromSettings("username", qrUserName.pattern()));
++	qrChannelName = QRegularExpression(typeCheckedFromSettings("channelname", qrChannelName.pattern()));
+ 
+ 	iMessageLimit = typeCheckedFromSettings< unsigned int >("messagelimit", 1);
+ 	iMessageBurst = typeCheckedFromSettings< unsigned int >("messageburst", 5);
+@@ -476,7 +483,9 @@
+ 
+ bool MetaParams::loadSSLSettings() {
+ 	QSettings updatedSettings(qsAbsSettingsFilePath, QSettings::IniFormat);
++#if QT_VERSION < 0x060000
+ 	updatedSettings.setIniCodec("UTF-8");
++#endif
+ 
+ 	QString tmpCiphersStr = typeCheckedFromSettings("sslCiphers", qsCiphers);
+ 
+@@ -569,7 +578,8 @@
+ 		}
+ 		if (ql.size() > 0) {
+ 			tmpIntermediates = ql;
+-			qCritical("MetaParams: Adding %d intermediate certificates from certificate file.", ql.size());
++			qCritical("MetaParams: Adding %lld intermediate certificates from certificate file.",
++					  static_cast< qsizetype >(ql.size()));
+ 		}
+ 	}
+ 
+--- src/murmur/Meta.h
++++ src/murmur/Meta.h
+@@ -16,6 +16,7 @@
+ 
+ #include <QtCore/QDir>
+ #include <QtCore/QList>
++#include <QtCore/QRegularExpression>
+ #include <QtCore/QUrl>
+ #include <QtCore/QVariant>
+ #include <QtNetwork/QHostAddress>
+@@ -95,8 +96,8 @@
+ 	QUrl qurlRegWeb;
+ 	bool bBonjour;
+ 
+-	QRegExp qrUserName;
+-	QRegExp qrChannelName;
++	QRegularExpression qrUserName;
++	QRegularExpression qrChannelName;
+ 
+ 	unsigned int iMessageLimit;
+ 	unsigned int iMessageBurst;
+--- src/murmur/MumbleServerIce.cpp
++++ src/murmur/MumbleServerIce.cpp
+@@ -181,7 +181,7 @@
+ 	mb.name     = iceString(b.qsUsername);
+ 	mb.hash     = iceString(b.qsHash);
+ 	mb.reason   = iceString(b.qsReason);
+-	mb.start    = static_cast< int >(b.qdtStart.toLocalTime().toTime_t());
++	mb.start    = static_cast< int >(b.qdtStart.toLocalTime().toSecsSinceEpoch());
+ 	mb.duration = static_cast< int >(b.iDuration);
+ }
+ 
+@@ -197,7 +197,7 @@
+ 	b.qsUsername = u8(mb.name);
+ 	b.qsHash     = u8(mb.hash);
+ 	b.qsReason   = u8(mb.reason);
+-	b.qdtStart   = QDateTime::fromTime_t(static_cast< quint32 >(mb.start)).toUTC();
++	b.qdtStart   = QDateTime::fromSecsSinceEpoch(static_cast< quint32 >(mb.start)).toUTC();
+ 	b.iDuration  = static_cast< unsigned int >(mb.duration);
+ }
+ 
+--- src/murmur/PBKDF2.cpp
++++ src/murmur/PBKDF2.cpp
+@@ -49,6 +49,7 @@
+ 
+ #include <QtCore/QElapsedTimer>
+ #include <QtCore/QLatin1String>
++#include <QtCore/QString>
+ 
+ #include <openssl/err.h>
+ #include <openssl/evp.h>
+@@ -95,9 +96,10 @@
+ 	const QByteArray utf8Password = password.toUtf8();
+ 	const QByteArray salt         = QByteArray::fromHex(hexSalt.toLatin1());
+ 
+-	if (PKCS5_PBKDF2_HMAC(utf8Password.constData(), utf8Password.size(),
+-						  reinterpret_cast< const unsigned char * >(salt.constData()), salt.size(), iterationCount,
+-						  EVP_sha384(), DERIVED_KEY_LENGTH, reinterpret_cast< unsigned char * >(hash.data()))
++	if (PKCS5_PBKDF2_HMAC(utf8Password.constData(), static_cast< int >(utf8Password.size()),
++						  reinterpret_cast< const unsigned char * >(salt.constData()), static_cast< int >(salt.size()),
++						  iterationCount, EVP_sha384(), DERIVED_KEY_LENGTH,
++						  reinterpret_cast< unsigned char * >(hash.data()))
+ 		== 0) {
+ 		qFatal("PBKDF2: PKCS5_PBKDF2_HMAC failed: %s", ERR_error_string(ERR_get_error(), nullptr));
+ 		return QString();
+@@ -110,7 +112,7 @@
+ QString PBKDF2::getSalt() {
+ 	QByteArray salt(SALT_LENGTH, 0);
+ 
+-	CryptographicRandom::fillBuffer(salt.data(), salt.size());
++	CryptographicRandom::fillBuffer(salt.data(), static_cast< int >(salt.size()));
+ 
+ 	return QString::fromLatin1(salt.toHex());
+ }
+--- src/murmur/Server.cpp
++++ src/murmur/Server.cpp
+@@ -29,6 +29,7 @@
+ #include "Utils.h"
+ 
+ #include <QtCore/QCoreApplication>
++#include <QtCore/QRegularExpression>
+ #include <QtCore/QSet>
+ #include <QtCore/QXmlStreamAttributes>
+ #include <QtCore/QtEndian>
+@@ -378,9 +379,10 @@
+ 	if (!qsHost.isEmpty()) {
+ 		qlBind.clear();
+ #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+-		foreach (const QString &host, qsHost.split(QRegExp(QLatin1String("\\s+")), Qt::SkipEmptyParts)) {
++		foreach (const QString &host, qsHost.split(QRegularExpression(QLatin1String("\\s+")), Qt::SkipEmptyParts)) {
+ #else
+-		// Qt 5.14 introduced the Qt::SplitBehavior flags deprecating the QString fields
++		// Qt 5.14 introduced the Qt::SplitBehavior flags, deprecating the QString fields.
++		// It also introduced the QString::split() overload that accepts a QRegularExpression.
+ 		foreach (const QString &host, qsHost.split(QRegExp(QLatin1String("\\s+")), QString::SkipEmptyParts)) {
+ #endif
+ 			QHostAddress qhaddr;
+@@ -463,8 +465,10 @@
+ 	iChannelNestingLimit = getConf("channelnestinglimit", iChannelNestingLimit).toInt();
+ 	iChannelCountLimit   = getConf("channelcountlimit", iChannelCountLimit).toInt();
+ 
+-	qrUserName    = QRegExp(getConf("username", qrUserName.pattern()).toString());
+-	qrChannelName = QRegExp(getConf("channelname", qrChannelName.pattern()).toString());
++	qrUserName =
++		decltype(qrUserName)(QRegularExpression::anchoredPattern(getConf("username", qrUserName.pattern()).toString()));
++	qrChannelName = decltype(qrChannelName)(
++		QRegularExpression::anchoredPattern(getConf("channelname", qrChannelName.pattern()).toString()));
+ 
+ 	iMessageLimit = getConf("messagelimit", iMessageLimit).toUInt();
+ 	if (iMessageLimit < 1) { // Prevent disabling messages entirely
+@@ -593,9 +597,9 @@
+ 	else if (key == "allowrecording")
+ 		allowRecording = !v.isNull() ? QVariant(v).toBool() : Meta::mp.allowRecording;
+ 	else if (key == "username")
+-		qrUserName = !v.isNull() ? QRegExp(v) : Meta::mp.qrUserName;
++		qrUserName = !v.isNull() ? QRegularExpression(v) : Meta::mp.qrUserName;
+ 	else if (key == "channelname")
+-		qrChannelName = !v.isNull() ? QRegExp(v) : Meta::mp.qrChannelName;
++		qrChannelName = !v.isNull() ? QRegularExpression(v) : Meta::mp.qrChannelName;
+ 	else if (key == "suggestversion")
+ 		m_suggestVersion = !v.isNull() ? Version::fromConfig(v) : Meta::mp.m_suggestVersion;
+ 	else if (key == "suggestpositional")
+@@ -1505,7 +1509,9 @@
+ 
+ 		u->setToS();
+ 
+-#if QT_VERSION >= 0x050500
++#if QT_VERSION >= 0x060300
++		sock->setProtocol(QSsl::TlsV1_2OrLater);
++#elif QT_VERSION >= 0x050500
+ 		sock->setProtocol(QSsl::TlsV1_0OrLater);
+ #elif QT_VERSION >= 0x050400
+ 		// In Qt 5.4, QSsl::SecureProtocols is equivalent
+@@ -1737,8 +1743,8 @@
+ 	}
+ 
+ 	if (type == Mumble::Protocol::TCPMessageType::UDPTunnel) {
+-		int len = qbaMsg.size();
+-		if (len < 2 || static_cast< unsigned int >(len) > Mumble::Protocol::MAX_UDP_PACKET_SIZE) {
++		const auto len = qbaMsg.size();
++		if (len < 2 || static_cast< std::size_t >(len) > Mumble::Protocol::MAX_UDP_PACKET_SIZE) {
+ 			// Drop messages that are too small to be senseful or that are bigger than allowed
+ 			return;
+ 		}
+@@ -1774,28 +1780,28 @@
+ 	}
+ 
+ #ifdef QT_NO_DEBUG
+-#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                      \
+-		case Mumble::Protocol::TCPMessageType::name: {                   \
+-			MumbleProto::name msg;                                       \
+-			if (msg.ParseFromArray(qbaMsg.constData(), qbaMsg.size())) { \
+-				msg.DiscardUnknownFields();                              \
+-				msg##name(u, msg);                                       \
+-			}                                                            \
+-			break;                                                       \
++#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                          \
++		case Mumble::Protocol::TCPMessageType::name: {                                       \
++			MumbleProto::name msg;                                                           \
++			if (msg.ParseFromArray(qbaMsg.constData(), static_cast< int >(qbaMsg.size()))) { \
++				msg.DiscardUnknownFields();                                                  \
++				msg##name(u, msg);                                                           \
++			}                                                                                \
++			break;                                                                           \
+ 		}
+ #else
+-#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                      \
+-		case Mumble::Protocol::TCPMessageType::name: {                   \
+-			MumbleProto::name msg;                                       \
+-			if (msg.ParseFromArray(qbaMsg.constData(), qbaMsg.size())) { \
+-				if (type != Mumble::Protocol::TCPMessageType::Ping) {    \
+-					printf("== %s:\n", #name);                           \
+-					msg.PrintDebugString();                              \
+-				}                                                        \
+-				msg.DiscardUnknownFields();                              \
+-				msg##name(u, msg);                                       \
+-			}                                                            \
+-			break;                                                       \
++#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                          \
++		case Mumble::Protocol::TCPMessageType::name: {                                       \
++			MumbleProto::name msg;                                                           \
++			if (msg.ParseFromArray(qbaMsg.constData(), static_cast< int >(qbaMsg.size()))) { \
++				if (type != Mumble::Protocol::TCPMessageType::Ping) {                        \
++					printf("== %s:\n", #name);                                               \
++					msg.PrintDebugString();                                                  \
++				}                                                                            \
++				msg.DiscardUnknownFields();                                                  \
++				msg##name(u, msg);                                                           \
++			}                                                                                \
++			break;                                                                           \
+ 		}
+ #endif
+ 
+@@ -1823,7 +1829,7 @@
+ 	Connection *c = qhUsers.value(id);
+ 	if (c) {
+ 		QByteArray qba;
+-		int len = a.size();
++		const auto len = a.size();
+ 
+ 		qba.resize(len + 6);
+ 		unsigned char *uc = reinterpret_cast< unsigned char * >(qba.data());
+@@ -2181,13 +2187,28 @@
+ 
+ 	if ((Meta::mp.iObfuscate != 0)) {
+ 		QCryptographicHash h(QCryptographicHash::Sha1);
++#if QT_VERSION >= 0x060300
++		QByteArrayView byteView(reinterpret_cast< const char * >(&Meta::mp.iObfuscate), sizeof(Meta::mp.iObfuscate));
++		h.addData(byteView);
++#else
+ 		h.addData(reinterpret_cast< const char * >(&Meta::mp.iObfuscate), sizeof(Meta::mp.iObfuscate));
++#endif
+ 		if (adr.protocol() == QAbstractSocket::IPv4Protocol) {
+ 			quint32 num = adr.toIPv4Address();
++#if QT_VERSION >= 0x060300
++			byteView = { reinterpret_cast< const char * >(&num), sizeof(num) };
++			h.addData(byteView);
++#else
+ 			h.addData(reinterpret_cast< const char * >(&num), sizeof(num));
++#endif
+ 		} else if (adr.protocol() == QAbstractSocket::IPv6Protocol) {
+ 			Q_IPV6ADDR num = adr.toIPv6Address();
++#if QT_VERSION >= 0x060300
++			byteView = { reinterpret_cast< const char * >(num.c), sizeof(num.c) };
++			h.addData(byteView);
++#else
+ 			h.addData(reinterpret_cast< const char * >(num.c), sizeof(num.c));
++#endif
+ 		}
+ 		return QString("<<%1:%2>>").arg(QString::fromLatin1(h.result().toHex()), QString::number(port));
+ 	}
+@@ -2197,11 +2218,19 @@
+ bool Server::validateUserName(const QString &name) {
+ 	// We expect the name passed to this function to be fully trimmed already. This way we
+ 	// prevent "empty" names (at least with the default username restriction).
+-	return (name.trimmed().length() == name.length() && qrUserName.exactMatch(name) && (name.length() <= 512));
++	if (name.length() > 512 || name.length() != name.trimmed().length()) {
++		return false;
++	}
++
++	return qrUserName.match(name).hasMatch();
+ }
+ 
+ bool Server::validateChannelName(const QString &name) {
+-	return (qrChannelName.exactMatch(name) && (name.length() <= 512));
++	if (name.length() > 512) {
++		return false;
++	}
++
++	return qrChannelName.match(name).hasMatch();
+ }
+ 
+ void Server::recheckCodecVersions(ServerUser *connectingUser) {
+@@ -2327,7 +2356,7 @@
+ 		}
+ 		return ((iMaxTextMessageLength == 0) || (text.length() <= iMaxTextMessageLength));
+ 	} else {
+-		int length = text.length();
++		auto length = text.length();
+ 
+ 		// No limits
+ 		if ((iMaxTextMessageLength == 0) && (iMaxImageMessageLength == 0))
+--- src/murmur/Server.h
++++ src/murmur/Server.h
+@@ -32,6 +32,7 @@
+ #include <QtCore/QMutex>
+ #include <QtCore/QQueue>
+ #include <QtCore/QReadWriteLock>
++#include <QtCore/QRegularExpression>
+ #include <QtCore/QSocketNotifier>
+ #include <QtCore/QStringList>
+ #include <QtCore/QThread>
+@@ -137,8 +138,8 @@
+ 	bool bAllowPing;
+ 	bool allowRecording;
+ 
+-	QRegExp qrUserName;
+-	QRegExp qrChannelName;
++	QRegularExpression qrUserName;
++	QRegularExpression qrChannelName;
+ 
+ 	unsigned int iMessageLimit;
+ 	unsigned int iMessageBurst;
+--- src/murmur/ServerDB.cpp
++++ src/murmur/ServerDB.cpp
+@@ -57,10 +57,6 @@
+ 		delete qsqQuery;
+ 		ServerDB::db->commit();
+ 	}
+-	TransactionHolder(const TransactionHolder &other) {
+-		ServerDB::db->transaction();
+-		qsqQuery = other.qsqQuery ? new QSqlQuery(*other.qsqQuery) : 0;
+-	}
+ };
+ 
+ QSqlDatabase *ServerDB::db = nullptr;
+@@ -113,7 +109,7 @@
+ 	}
+ 	db = new QSqlDatabase(QSqlDatabase::addDatabase(Meta::mp.qsDBDriver));
+ 
+-	qsUpgradeSuffix = QString::fromLatin1("_old_%1").arg(QDateTime::currentDateTime().toTime_t());
++	qsUpgradeSuffix = QString::fromLatin1("_old_%1").arg(QDateTime::currentDateTime().toSecsSinceEpoch());
+ 
+ 	bool found = false;
+ 
+@@ -2544,7 +2540,7 @@
+ 	SQLDO("DELETE FROM %1slog");
+ }
+ 
+-QList< QPair< unsigned int, QString > > ServerDB::getLog(int server_id, unsigned int offs_min, unsigned int offs_max) {
++QList< ServerDB::LogRecord > ServerDB::getLog(int server_id, unsigned int offs_min, unsigned int offs_max) {
+ 	TransactionHolder th;
+ 	QSqlQuery &query = *th.qsqQuery;
+ 
+@@ -2562,11 +2558,11 @@
+ 		SQLEXEC();
+ 	}
+ 
+-	QList< QPair< unsigned int, QString > > ql;
++	QList< LogRecord > ql;
+ 	while (query.next()) {
+ 		QDateTime qdt = query.value(0).toDateTime();
+ 		QString msg   = query.value(1).toString();
+-		ql << QPair< unsigned int, QString >(qdt.toLocalTime().toTime_t(), msg);
++		ql << LogRecord(qdt.toLocalTime().toSecsSinceEpoch(), msg);
+ 	}
+ 	return ql;
+ }
+--- src/murmur/ServerDB.h
++++ src/murmur/ServerDB.h
+@@ -40,7 +40,7 @@
+ 	};
+ 	ServerDB();
+ 	~ServerDB();
+-	typedef QPair< unsigned int, QString > LogRecord;
++	typedef QPair< std::int64_t, QString > LogRecord;
+ 	static Timer tLogClean;
+ 	static QSqlDatabase *db;
+ 	static QString qsUpgradeSuffix;
+@@ -62,10 +62,11 @@
+ 	static bool query(QSqlQuery &, const QString &, bool fatal = true, bool warn = true);
+ 	static bool exec(QSqlQuery &, const QString &str = QString(), bool fatal = true, bool warn = true);
+ 	static bool execBatch(QSqlQuery &, const QString &str = QString(), bool fatal = true);
+-	// No copy; private declaration without implementation
+-	ServerDB(const ServerDB &);
+ 
+ private:
++	ServerDB(const ServerDB &) = delete;
++	ServerDB &operator=(const ServerDB &) = delete;
++
+ 	static void loadOrSetupMetaPBKDF2IterationCount(QSqlQuery &query);
+ 	static void writeSUPW(int srvnum, const QString &pwHash, const QString &saltHash, const QVariant &kdfIterations);
+ };
+--- src/murmur/Tray.cpp
++++ src/murmur/Tray.cpp
+@@ -11,7 +11,11 @@
+ #include "Server.h"
+ #include "Version.h"
+ 
+-#include <QtWidgets/QAction>
++#if QT_VERSION >= 0x060000
++#	include <QtGui/QAction>
++#else
++#	include <QtWidgets/QAction>
++#endif
+ #include <QtWidgets/QApplication>
+ #include <QtWidgets/QMainWindow>
+ #include <QtWidgets/QMenu>
+--- src/murmur/main.cpp
++++ src/murmur/main.cpp
+@@ -30,7 +30,9 @@
+ #	include <QtCore/QCoreApplication>
+ #endif
+ 
+-#include <QtCore/QTextCodec>
++#if QT_VERSION < 0x060000
++#	include <QtCore/QTextCodec>
++#endif
+ 
+ #ifdef USE_DBUS
+ #	include <QtDBus/QDBusError>
+@@ -245,9 +247,9 @@
+ 	a.setOrganizationDomain("mumble.sourceforge.net");
+ 
+ 	MumbleSSL::initialize();
+-
++#if QT_VERSION < 0x060000
+ 	QTextCodec::setCodecForLocale(QTextCodec::codecForName("UTF-8"));
+-
++#endif
+ #ifdef Q_OS_WIN
+ 	// By default, windbus expects the path to dbus-daemon to be in PATH, and the path
+ 	// should contain bin\\, and the path to the config is hardcoded as ..\etc
+--- src/tests/CMakeLists.txt
++++ src/tests/CMakeLists.txt
+@@ -3,7 +3,7 @@
+ # that can be found in the LICENSE file at the root of the
+ # Mumble source tree or at <https://www.mumble.info/LICENSE>.
+ 
+-find_pkg(Qt5 COMPONENTS Test REQUIRED)
++find_pkg(Qt6 COMPONENTS Test REQUIRED)
+ 
+ option(online-tests "Whether or not tests that need a working internet connection should be included" OFF)
+ 
+--- src/tests/TestAudioReceiverBuffer/CMakeLists.txt
++++ src/tests/TestAudioReceiverBuffer/CMakeLists.txt
+@@ -7,7 +7,7 @@
+ 
+ set_target_properties(TestAudioReceiverBuffer PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestAudioReceiverBuffer PRIVATE shared Qt5::Test)
++target_link_libraries(TestAudioReceiverBuffer PRIVATE shared Qt6::Test)
+ 
+ target_include_directories(TestAudioReceiverBuffer PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+ 
+--- src/tests/TestCrypt/CMakeLists.txt
++++ src/tests/TestCrypt/CMakeLists.txt
+@@ -9,6 +9,6 @@
+ 
+ target_include_directories(TestCrypt PRIVATE "${CMAKE_SOURCE_DIR}/src/murmur")
+ 
+-target_link_libraries(TestCrypt PRIVATE shared Qt5::Test)
++target_link_libraries(TestCrypt PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestCrypt COMMAND $<TARGET_FILE:TestCrypt>)
+--- src/tests/TestCryptographicHash/CMakeLists.txt
++++ src/tests/TestCryptographicHash/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestCryptographicHash PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestCryptographicHash PRIVATE shared Qt5::Test)
++target_link_libraries(TestCryptographicHash PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestCryptographicHash COMMAND $<TARGET_FILE:TestCryptographicHash>)
+--- src/tests/TestCryptographicRandom/CMakeLists.txt
++++ src/tests/TestCryptographicRandom/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestCryptographicRandom PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestCryptographicRandom PRIVATE shared Qt5::Test)
++target_link_libraries(TestCryptographicRandom PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestCryptographicRandom COMMAND $<TARGET_FILE:TestCryptographicRandom>)
+--- src/tests/TestFFDHE/CMakeLists.txt
++++ src/tests/TestFFDHE/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestFFDHE PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestFFDHE PRIVATE shared Qt5::Test)
++target_link_libraries(TestFFDHE PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestFFDHE COMMAND $<TARGET_FILE:TestFFDHE>)
+--- src/tests/TestMumbleProtocol/CMakeLists.txt
++++ src/tests/TestMumbleProtocol/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestMumbleProtocol PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestMumbleProtocol PRIVATE shared Qt5::Test)
++target_link_libraries(TestMumbleProtocol PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestMumbleProtocol COMMAND $<TARGET_FILE:TestMumbleProtocol>)
+--- src/tests/TestPacketDataStream/CMakeLists.txt
++++ src/tests/TestPacketDataStream/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestPacketDataStream PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestPacketDataStream PRIVATE shared Qt5::Test)
++target_link_libraries(TestPacketDataStream PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestPacketDataStream COMMAND $<TARGET_FILE:TestPacketDataStream>)
+--- src/tests/TestPasswordGenerator/CMakeLists.txt
++++ src/tests/TestPasswordGenerator/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestPasswordGenerator PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestPasswordGenerator PRIVATE shared Qt5::Test)
++target_link_libraries(TestPasswordGenerator PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestPasswordGenerator COMMAND $<TARGET_FILE:TestPasswordGenerator>)
+--- src/tests/TestSSLLocks/CMakeLists.txt
++++ src/tests/TestSSLLocks/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestSSLLocks PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestSSLLocks PRIVATE shared Qt5::Test)
++target_link_libraries(TestSSLLocks PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestSSLLocks COMMAND $<TARGET_FILE:TestSSLLocks>)
+--- src/tests/TestSelfSignedCertificate/CMakeLists.txt
++++ src/tests/TestSelfSignedCertificate/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestSelfSignedCertificate PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestSelfSignedCertificate PRIVATE shared Qt5::Test)
++target_link_libraries(TestSelfSignedCertificate PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestSelfSignedCertificate COMMAND $<TARGET_FILE:TestSelfSignedCertificate>)
+--- src/tests/TestServerAddress/CMakeLists.txt
++++ src/tests/TestServerAddress/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestServerAddress PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestServerAddress PRIVATE shared Qt5::Test)
++target_link_libraries(TestServerAddress PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestServerAddress COMMAND $<TARGET_FILE:TestServerAddress>)
+--- src/tests/TestServerResolver/CMakeLists.txt
++++ src/tests/TestServerResolver/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestServerResolver PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestServerResolver PRIVATE shared Qt5::Test)
++target_link_libraries(TestServerResolver PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestServerResolver COMMAND $<TARGET_FILE:TestServerResolver>)
+--- src/tests/TestSettingsJSONSerialization/CMakeLists.txt
++++ src/tests/TestSettingsJSONSerialization/CMakeLists.txt
+@@ -3,7 +3,7 @@
+ # that can be found in the LICENSE file at the root of the
+ # Mumble source tree or at <https://www.mumble.info/LICENSE>.
+ 
+-find_pkg(Qt5 COMPONENTS Widgets REQUIRED)
++find_pkg(Qt6 COMPONENTS Widgets REQUIRED)
+ 
+ # kpCertificate: We can't create a value for that on-the-fly, so we have to exclude it from the test
+ # All other: These settings are not saved
+@@ -42,7 +42,7 @@
+ 
+ add_executable(TestSettingsJSONSerialization "${TEST_CASE_SOURCE_FILE}")
+ target_link_libraries(TestSettingsJSONSerialization PRIVATE mumble_client_object_lib)
+-target_link_libraries(TestSettingsJSONSerialization PRIVATE Qt5::Test)
++target_link_libraries(TestSettingsJSONSerialization PRIVATE Qt6::Test)
+ 
+ set_target_properties(TestSettingsJSONSerialization PROPERTIES AUTOMOC ON)
+ 
+--- src/tests/TestStdAbs/CMakeLists.txt
++++ src/tests/TestStdAbs/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestStdAbs PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestStdAbs PRIVATE shared Qt5::Test)
++target_link_libraries(TestStdAbs PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestStdAbs COMMAND $<TARGET_FILE:TestStdAbs>)
+--- src/tests/TestTimer/CMakeLists.txt
++++ src/tests/TestTimer/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestTimer PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestTimer PRIVATE shared Qt5::Test)
++target_link_libraries(TestTimer PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestTimer COMMAND $<TARGET_FILE:TestTimer>)
+--- src/tests/TestUnresolvedServerAddress/CMakeLists.txt
++++ src/tests/TestUnresolvedServerAddress/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestUnresolvedServerAddress PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestUnresolvedServerAddress PRIVATE shared Qt5::Test)
++target_link_libraries(TestUnresolvedServerAddress PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestUnresolvedServerAddress COMMAND $<TARGET_FILE:TestUnresolvedServerAddress>)
+--- src/tests/TestVersion/CMakeLists.txt
++++ src/tests/TestVersion/CMakeLists.txt
+@@ -7,6 +7,6 @@
+ 
+ set_target_properties(TestVersion PROPERTIES AUTOMOC ON)
+ 
+-target_link_libraries(TestVersion PRIVATE shared Qt5::Test)
++target_link_libraries(TestVersion PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestVersion COMMAND $<TARGET_FILE:TestVersion>)
+--- src/tests/TestXMLTools/CMakeLists.txt
++++ src/tests/TestXMLTools/CMakeLists.txt
+@@ -18,6 +18,6 @@
+ 
+ target_include_directories(TestXMLTools PRIVATE ${MUMBLE_SOURCE_DIR})
+ 
+-target_link_libraries(TestXMLTools PRIVATE shared Qt5::Test)
++target_link_libraries(TestXMLTools PRIVATE shared Qt6::Test)
+ 
+ add_test(NAME TestXMLTools COMMAND $<TARGET_FILE:TestXMLTools>)
