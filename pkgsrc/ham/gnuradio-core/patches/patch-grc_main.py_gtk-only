@@ -2,7 +2,7 @@ $NetBSD$
 
 --- grc/main.py.orig
 +++ grc/main.py
-@@ -99,130 +99,6 @@
+@@ -99,95 +99,6 @@
      sys.exit(app.run())
  
  
@@ -95,45 +95,10 @@ $NetBSD$
 -    sys.exit(app.run())
 -
 -
--def get_config_file_path(config_file: str = "grc.conf") -> str:
--    oldpath = os.path.join(os.path.expanduser("~/.gnuradio"), config_file)
--    try:
--        from gnuradio.gr import paths
--        newpath = os.path.join(paths.userconf(), config_file)
--        if os.path.exists(newpath):
--            return newpath
--        if os.path.exists(oldpath):
--            log.warn(f"Found specification for config path '{newpath}', but file does not exist. " +
--                     f"Old default config file path '{oldpath}' exists; using that. " +
--                     "Please consider moving configuration to new location.")
--            return oldpath
--        # Default to the correct path if both are configured.
--        # neither old, nor new path exist: create new path, return that
--        path_parts = Path(newpath).parts[:-1]
--        pathdir = os.path.join(*path_parts)
--        os.makedirs(pathdir, exist_ok=True)
--        return newpath
--    except ImportError:
--        log.warn("Could not retrieve GNU Radio configuration directory from GNU Radio. Trying defaults.")
--        xdgconf = os.getenv("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
--        xdgcand = os.path.join(xdgconf, config_file)
--        if os.path.exists(xdgcand):
--            return xdgcand
--        if os.path.exists(oldpath):
--            log.warn(f"Using legacy config path '{oldpath}'. Please consider moving configuration " +
--                     f"files to '{xdgcand}'.")
--            return oldpath
--        # neither old, nor new path exist: create new path, return that
--        path_parts = Path(xdgcand).parts[:-1]
--        pathdir = os.path.join(*path_parts)
--        os.makedirs(pathdir, exist_ok=True)
--        return xdgcand
--
--
- def get_state_directory() -> str:
-     oldpath = os.path.expanduser("~/.grc_gnuradio")
+ def get_config_file_path(config_file: str = "grc.conf") -> str:
+     oldpath = os.path.join(os.path.expanduser("~/.gnuradio"), config_file)
      try:
-@@ -255,16 +131,6 @@
+@@ -255,16 +166,6 @@
  
  
  def main():
@@ -150,7 +115,7 @@ $NetBSD$
  
      # Argument parsing
      parser = argparse.ArgumentParser(
-@@ -281,8 +147,6 @@
+@@ -281,8 +182,6 @@
      # Graphics framework (QT or GTK)
      gui_group = parser.add_argument_group('Framework')
      gui_group_exclusive = gui_group.add_mutually_exclusive_group()
@@ -159,7 +124,7 @@ $NetBSD$
      gui_group_exclusive.add_argument("--gtk", dest='framework', action='store_const', const='gtk',
                                       help="GNU Radio Companion (GTK)")
  
-@@ -311,13 +175,5 @@
+@@ -311,13 +210,5 @@
      except (PermissionError, FileNotFoundError) as e:
          log.error(f'Cannot write to {log_file} - {e}')
  
