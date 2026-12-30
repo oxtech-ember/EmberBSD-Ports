@@ -1,7 +1,7 @@
 # $NetBSD$
 
 PKGNAME=	gnuradio-companion-${VERSION}
-PKGREVISION=	1
+PKGREVISION=	2
 COMMENT=	GTK flowgraph editor for GNU Radio
 
 DEPENDS+=	gnuradio-python>=${VERSION}nb1:../../ham/gnuradio-python
@@ -51,6 +51,7 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_GRC=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_JSONYAML_BLOCKS=OFF
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_POSTINSTALL=OFF
 
+BUILDLINK_API_DEPENDS.gnuradio-core+=	gnuradio-core>=${VERSION}nb25
 .include "../../ham/gnuradio-core/buildlink3.mk"
 .include "../../x11/gtk3/buildlink3.mk"
 .include "../../lang/python/extension.mk"
