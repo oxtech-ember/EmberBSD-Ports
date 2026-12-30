@@ -41,6 +41,14 @@ pre-configure:
 
 .include "../../mk/bsd.prefs.mk"
 
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# Capture config-tests/cfgtest_*.cpp on the target with the packaged Qt.
+# Each program writes one result per line to the file in argv[1].
+MAKE_ENV+=	EMBER_QT_TESTS=${FILESDIR}/qt6-${OPSYS:tl}-${MACHINE_ARCH}.json
+MAKE_ENV+=	EMBER_QT_PYINC=${BUILDLINK_DIR}/${PYINC}
+MAKE_ENV+=	EMBER_QT_PYLIB=${BUILDLINK_DIR}/lib
+.endif
+
 .if defined(MAKE_JOBS) && !empty(MAKE_JOBS) && !(defined(MAKE_JOBS_SAFE) && ${MAKE_JOBS_SAFE:U:tl} == no)
 WHEEL_ARGS+=	-C=--jobs=${MAKE_JOBS}
 .endif
