@@ -7,3 +7,4 @@ share/bash-completion/completions/adb
 share/bash-completion/completions/fastboot
 share/zsh/site-functions/_adb
 share/zsh/site-functions/_fastboot
+man/man1/adb.1

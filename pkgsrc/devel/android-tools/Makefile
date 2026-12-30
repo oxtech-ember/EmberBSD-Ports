@@ -27,6 +27,9 @@ BORINGSSL_SRC= ${TOOLBASE}/share/boringssl-source
 # The source-only provider lives outside WRKSRC. Allow its own private
 # headers through cwrappers without exposing any host libraries.
 BUILDLINK_PASSTHRU_DIRS+= ${BORINGSSL_SRC}
+# Keep producer source paths out of __FILE__ strings in staged Android Tools.
+CWRAPPERS_APPEND.cc+=	-fmacro-prefix-map=${BORINGSSL_SRC}=boringssl
+CWRAPPERS_APPEND.cxx+=	-fmacro-prefix-map=${BORINGSSL_SRC}=boringssl
 CMAKE_CONFIGURE_ARGS+= -DANDROID_TOOLS_BORINGSSL_SOURCE_DIR:PATH=${BORINGSSL_SRC}
 
 post-extract:
