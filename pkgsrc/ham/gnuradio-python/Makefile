@@ -52,6 +52,7 @@ REPLACE_PYTHON+=	gr-network/python/network/*.py
 REPLACE_PYTHON+=	gr-pdu/python/pdu/*.py
 REPLACE_PYTHON+=	gr-zeromq/python/zeromq/*.py
 
+.include "../../audio/libsndfile/buildlink3.mk"
 .include "../../graphics/py-cairo/buildlink3.mk"
 BUILDLINK_API_DEPENDS.gnuradio-core+=	gnuradio-core>=${VERSION}
 .include "../../ham/gnuradio-core/buildlink3.mk"
