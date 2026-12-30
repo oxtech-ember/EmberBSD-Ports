@@ -9,6 +9,10 @@ BUILDLINK_API_DEPENDS.minizip-ng+=	minizip-ng>=4.2.2nb2
 BUILDLINK_ABI_DEPENDS.minizip-ng+=	minizip-ng>=4.2.2nb2
 BUILDLINK_PKGSRCDIR.minizip-ng?=	../../archivers/minizip-ng
 
+# The package provides include/minizip as a directory symlink. Export the
+# individual compatibility headers for consumers such as FreeXL.
+BUILDLINK_FILES.minizip-ng+=	include/minizip/*.h
+
 .include "../../devel/zlib/buildlink3.mk"
 
 .endif	# MINIZIP_NG_BUILDLINK3_MK
