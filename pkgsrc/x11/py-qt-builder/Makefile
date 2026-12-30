@@ -8,10 +8,10 @@ MASTER_SITES=	${MASTER_SITE_PYPI:=P/PyQt-builder/}
 MAINTAINER=	rhialto@NetBSD.org
 HOMEPAGE=	https://pyqt-builder.readthedocs.io/
 COMMENT=	PyQt-world build tool (sip extension)
-LICENSE=	gnu-gpl-v2 OR gnu-gpl-v3
+LICENSE=	2-clause-bsd
 
-TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=78:../../devel/py-setuptools
-TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools_scm>=0:../../devel/py-setuptools_scm
+TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=80:../../devel/py-setuptools
+TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools_scm>=9.2:../../devel/py-setuptools_scm
 DEPENDS+=	${PYPKGPREFIX}-packaging>=0:../../devel/py-packaging
 DEPENDS+=	${PYPKGPREFIX}-sip6>=6.17.5:../../x11/py-sip6
 
