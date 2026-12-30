@@ -1,0 +1,54 @@
+$NetBSD$
+
+Use the sysrooted typelib directory for generators only. Resolve the
+installed runtime search path from the target prefix and Mutter ABI.
+
+--- meson.build
++++ meson.build
+@@ -126,6 +126,7 @@
+ endif
+ 
+ mutter_typelib_dir = libmutter_dep.get_variable('typelibdir')
++mutter_runtime_dir = get_option('prefix') / get_option('libdir') / fs.name(mutter_typelib_dir)
+ 
+ # The Vala POSIX bindings use the non-standard name sighandler_t.
+ if host_machine.system() == 'netbsd'
+@@ -145,7 +146,7 @@
+ endif
+ 
+ add_project_arguments(vala_flags, language: 'vala')
+-add_project_link_arguments(['-Wl,-rpath,@0@'.format(mutter_typelib_dir)], language: 'c')
++add_project_link_arguments(['-Wl,-rpath,@0@'.format(mutter_runtime_dir)], language: 'c')
+ 
+ gala_base_dep = [atk_bridge_dep, gdk_pixbuf_def, gtk4_dep, glib_dep, gobject_dep, gio_dep, gio_unix_dep, gmodule_dep, gee_dep, mutter_dep, gnome_desktop_dep, gnome_bg_dep, ibus_dep, m_dep, posix_dep, sqlite3_dep, xext_dep]
+ 
+--- lib/meson.build
++++ lib/meson.build
+@@ -64,7 +64,7 @@
+     dependencies: [gala_base_dep],
+     install: true,
+     install_dir: [true, join_paths(get_option('includedir'), 'gala'), true],
+-    install_rpath: mutter_typelib_dir,
++    install_rpath: mutter_runtime_dir,
+     version : '0.0.0'
+ )
+ 
+--- src/meson.build
++++ src/meson.build
+@@ -96,6 +96,6 @@
+     gala_bin_sources,
+     config_header,
+     dependencies: [gala_dep, gala_base_dep, pantheon_desktop_shell_dep],
+-    install_rpath: mutter_typelib_dir,
++    install_rpath: mutter_runtime_dir,
+     install: true,
+ )
+--- plugins/pip/meson.build
++++ plugins/pip/meson.build
+@@ -10,5 +10,5 @@
+     dependencies: [gala_dep, gala_base_dep],
+     install: true,
+     install_dir: plugins_dir,
+-    install_rpath: mutter_typelib_dir,
++    install_rpath: mutter_runtime_dir,
+ )

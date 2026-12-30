@@ -1,0 +1,25 @@
+$NetBSD$
+
+Use the sysrooted typelib directory for generators only. Resolve the
+installed runtime search path from the target prefix and Mutter ABI.
+
+--- wingpanel-interface/meson.build
++++ wingpanel-interface/meson.build
+@@ -80,6 +80,8 @@
+ endif
+ 
+ mutter_typelib_dir = libmutter_dep.get_variable('typelibdir')
++fs = import('fs')
++mutter_runtime_dir = get_option('prefix') / get_option('libdir') / fs.name(mutter_typelib_dir)
+ 
+ gala_dep = dependency('gala', version: '>= 8.3.0')
+ m_dep = meson.get_compiler('c').find_library('m', required: false)
+@@ -94,7 +96,7 @@
+     dependencies: [gala_dep, granite_dep, mutter_dep, m_dep],
+     vala_args: vala_flags,
+     c_args: c_flags,
+-    install_rpath: mutter_typelib_dir,
++    install_rpath: mutter_runtime_dir,
+     install: true,
+     install_dir: join_paths(get_option('libdir'), 'gala', 'plugins'),
+ )
