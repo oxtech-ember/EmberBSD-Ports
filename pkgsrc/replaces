@@ -751,3 +751,8 @@ ham/gnuradio-digital
 math/muparser
 wm/mutter
 emulators/py-keystone
+ham/gnuradio-pdu
+ham/gnuradio-fec
+ham/gnuradio-network
+ham/gnuradio-soapy-sdr
+ham/gnuradio-zeromq
