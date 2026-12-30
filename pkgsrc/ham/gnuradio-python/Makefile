@@ -37,7 +37,9 @@ CMAKE_CONFIGURE_ARGS+=	-DZEROMQ_INCLUDE_DIRS=${BUILDLINK_DIR}/include
 
 .include "../../ham/gnuradio-python/python.mk"
 
-post-patch:
+post-patch: patch-filter-api
+.PHONY: patch-filter-api
+patch-filter-api:
 	${RUN} ${PATCH} ${PATCH_ARGS} ${PATCH_FUZZ_FACTOR} < ${.CURDIR:Q}/files/filter-api.patch
 
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/*.py
