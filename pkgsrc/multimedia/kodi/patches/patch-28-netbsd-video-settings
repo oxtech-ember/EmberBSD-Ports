@@ -1,0 +1,16 @@
+$NetBSD$
+
+Load the BSD settings used by the X11 backend, including the limited
+range setting that the window system registers on startup.
+
+--- a/xbmc/settings/Settings.cpp
++++ b/xbmc/settings/Settings.cpp
+@@ -267,7 +267,7 @@
+ #elif defined(TARGET_ANDROID)
+   if (CFile::Exists(SETTINGS_XML_FOLDER "android.xml") && !Initialize(SETTINGS_XML_FOLDER "android.xml"))
+     CLog::Log(LOGFATAL, "Unable to load android-specific settings definitions");
+-#elif defined(TARGET_FREEBSD)
++#elif defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+   if (CFile::Exists(SETTINGS_XML_FOLDER "freebsd.xml") && !Initialize(SETTINGS_XML_FOLDER "freebsd.xml"))
+     CLog::Log(LOGFATAL, "Unable to load freebsd-specific settings definitions");
+ #elif defined(TARGET_LINUX)

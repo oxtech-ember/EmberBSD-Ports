@@ -1,0 +1,34 @@
+$NetBSD$
+
+Use endian-specific UTF-32 for NetBSD wchar_t. The system iconv does
+not support WCHAR_T and the command line is parsed before logging starts.
+
+--- a/xbmc/utils/CharsetConverter.cpp
++++ b/xbmc/utils/CharsetConverter.cpp
+@@ -9,6 +9,7 @@
+ #include "CharsetConverter.h"
+ 
+ #include "LangInfo.h"
++#include "ServiceBroker.h"
+ #include "guilib/LocalizeStrings.h"
+ #include "log.h"
+ #include "settings/Settings.h"
+@@ -41,7 +42,7 @@
+   #define UTF32_CHARSET "UTF-32" ENDIAN_SUFFIX
+   #define UTF8_SOURCE "UTF-8"
+   #define WCHAR_CHARSET UTF16_CHARSET
+-#elif defined(TARGET_FREEBSD)
++#elif defined(TARGET_FREEBSD) || defined(TARGET_NETBSD)
+   #define WCHAR_IS_UCS_4 1
+   #define UTF16_CHARSET "UTF-16" ENDIAN_SUFFIX
+   #define UTF32_CHARSET "UTF-32" ENDIAN_SUFFIX
+@@ -181,7 +182,8 @@
+ 
+     m_iconv = iconv_open(m_targetCharset.c_str(), m_sourceCharset.c_str());
+ 
+-    if (m_iconv == NO_ICONV)
++    // Argument parsing can request a converter before logging is initialized.
++    if (m_iconv == NO_ICONV && CServiceBroker::IsLoggingUp())
+       CLog::Log(LOGERROR, "{}: iconv_open() for \"{}\" -> \"{}\" failed, errno = {} ({})",
+                 __FUNCTION__, m_sourceCharset, m_targetCharset, errno, strerror(errno));
+   }
