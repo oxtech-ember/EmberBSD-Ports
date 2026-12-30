@@ -99,6 +99,7 @@ include/postgresql/server/access/htup.h
 include/postgresql/server/access/htup_details.h
 include/postgresql/server/access/itup.h
 include/postgresql/server/access/multixact.h
+include/postgresql/server/access/multixact_internal.h
 include/postgresql/server/access/nbtree.h
 include/postgresql/server/access/nbtxlog.h
 include/postgresql/server/access/parallel.h
@@ -154,6 +155,7 @@ include/postgresql/server/access/xlogrecord.h
 include/postgresql/server/access/xlogrecovery.h
 include/postgresql/server/access/xlogstats.h
 include/postgresql/server/access/xlogutils.h
+include/postgresql/server/access/xlogwait.h
 include/postgresql/server/archive/archive_module.h
 include/postgresql/server/archive/shell_archive.h
 include/postgresql/server/bootstrap/bootstrap.h
@@ -308,7 +310,6 @@ include/postgresql/server/catalog/system_fk_info.h
 include/postgresql/server/catalog/toasting.h
 include/postgresql/server/commands/alter.h
 include/postgresql/server/commands/async.h
-include/postgresql/server/commands/cluster.h
 include/postgresql/server/commands/collationcmds.h
 include/postgresql/server/commands/comment.h
 include/postgresql/server/commands/conversioncmds.h
@@ -334,9 +335,12 @@ include/postgresql/server/commands/prepare.h
 include/postgresql/server/commands/proclang.h
 include/postgresql/server/commands/progress.h
 include/postgresql/server/commands/publicationcmds.h
+include/postgresql/server/commands/repack.h
+include/postgresql/server/commands/repack_internal.h
 include/postgresql/server/commands/schemacmds.h
 include/postgresql/server/commands/seclabel.h
 include/postgresql/server/commands/sequence.h
+include/postgresql/server/commands/sequence_xlog.h
 include/postgresql/server/commands/subscriptioncmds.h
 include/postgresql/server/commands/tablecmds.h
 include/postgresql/server/commands/tablespace.h
@@ -345,6 +349,7 @@ include/postgresql/server/commands/typecmds.h
 include/postgresql/server/commands/user.h
 include/postgresql/server/commands/vacuum.h
 include/postgresql/server/commands/view.h
+include/postgresql/server/commands/wait.h
 include/postgresql/server/common/archive.h
 include/postgresql/server/common/base64.h
 include/postgresql/server/common/blkreftable.h
@@ -407,6 +412,7 @@ include/postgresql/server/executor/executor.h
 include/postgresql/server/executor/functions.h
 include/postgresql/server/executor/hashjoin.h
 include/postgresql/server/executor/instrument.h
+include/postgresql/server/executor/instrument_node.h
 include/postgresql/server/executor/nodeAgg.h
 include/postgresql/server/executor/nodeAppend.h
 include/postgresql/server/executor/nodeBitmapAnd.h
@@ -471,6 +477,7 @@ include/postgresql/server/fe_utils/query_utils.h
 include/postgresql/server/fe_utils/recovery_gen.h
 include/postgresql/server/fe_utils/simple_list.h
 include/postgresql/server/fe_utils/string_utils.h
+include/postgresql/server/fe_utils/version.h
 include/postgresql/server/fmgr.h
 include/postgresql/server/foreign/fdwapi.h
 include/postgresql/server/foreign/foreign.h
@@ -503,6 +510,7 @@ include/postgresql/server/libpq/crypt.h
 include/postgresql/server/libpq/hba.h
 include/postgresql/server/libpq/ifaddr.h
 include/postgresql/server/libpq/libpq-be-fe-helpers.h
+include/postgresql/server/libpq/libpq-be-fe.h
 include/postgresql/server/libpq/libpq-be.h
 include/postgresql/server/libpq/libpq-fs.h
 include/postgresql/server/libpq/libpq.h
@@ -546,6 +554,7 @@ include/postgresql/server/nodes/value.h
 include/postgresql/server/optimizer/appendinfo.h
 include/postgresql/server/optimizer/clauses.h
 include/postgresql/server/optimizer/cost.h
+include/postgresql/server/optimizer/extendplan.h
 include/postgresql/server/optimizer/geqo.h
 include/postgresql/server/optimizer/geqo_copy.h
 include/postgresql/server/optimizer/geqo_gene.h
@@ -605,6 +614,7 @@ include/postgresql/server/pgstat.h
 include/postgresql/server/pgtar.h
 include/postgresql/server/pgtime.h
 include/postgresql/server/port.h
+include/postgresql/server/port/aix.h
 include/postgresql/server/port/atomics.h
 include/postgresql/server/port/atomics/arch-arm.h
 include/postgresql/server/port/atomics/arch-ppc.h
@@ -612,7 +622,6 @@ include/postgresql/server/port/atomics/arch-x86.h
 include/postgresql/server/port/atomics/fallback.h
 include/postgresql/server/port/atomics/generic-gcc.h
 include/postgresql/server/port/atomics/generic-msvc.h
-include/postgresql/server/port/atomics/generic-sunpro.h
 include/postgresql/server/port/atomics/generic.h
 include/postgresql/server/port/cygwin.h
 include/postgresql/server/port/darwin.h
@@ -622,7 +631,9 @@ include/postgresql/server/port/netbsd.h
 include/postgresql/server/port/openbsd.h
 include/postgresql/server/port/pg_bitutils.h
 include/postgresql/server/port/pg_bswap.h
+include/postgresql/server/port/pg_cpu.h
 include/postgresql/server/port/pg_crc32c.h
+include/postgresql/server/port/pg_getopt_ctx.h
 include/postgresql/server/port/pg_iovec.h
 include/postgresql/server/port/pg_lfind.h
 include/postgresql/server/port/pg_numa.h
@@ -664,6 +675,7 @@ include/postgresql/server/postmaster/fork_process.h
 include/postgresql/server/postmaster/interrupt.h
 include/postgresql/server/postmaster/pgarch.h
 include/postgresql/server/postmaster/postmaster.h
+include/postgresql/server/postmaster/proctypelist.h
 include/postgresql/server/postmaster/startup.h
 include/postgresql/server/postmaster/syslogger.h
 include/postgresql/server/postmaster/walsummarizer.h
@@ -676,6 +688,7 @@ include/postgresql/server/regex/regguts.h
 include/postgresql/server/replication/conflict.h
 include/postgresql/server/replication/decode.h
 include/postgresql/server/replication/logical.h
+include/postgresql/server/replication/logicalctl.h
 include/postgresql/server/replication/logicallauncher.h
 include/postgresql/server/replication/logicalproto.h
 include/postgresql/server/replication/logicalrelation.h
@@ -702,13 +715,13 @@ include/postgresql/server/rewrite/rewriteRemove.h
 include/postgresql/server/rewrite/rewriteSearchCycle.h
 include/postgresql/server/rewrite/rewriteSupport.h
 include/postgresql/server/rewrite/rowsecurity.h
-include/postgresql/server/snowball/header.h
 include/postgresql/server/snowball/libstemmer/api.h
-include/postgresql/server/snowball/libstemmer/header.h
+include/postgresql/server/snowball/libstemmer/snowball_runtime.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_basque.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_catalan.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_danish.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_dutch.h
+include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_dutch_porter.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_english.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_finnish.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_french.h
@@ -722,6 +735,7 @@ include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_portuguese.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_spanish.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_1_swedish.h
 include/postgresql/server/snowball/libstemmer/stem_ISO_8859_2_hungarian.h
+include/postgresql/server/snowball/libstemmer/stem_ISO_8859_2_polish.h
 include/postgresql/server/snowball/libstemmer/stem_KOI8_R_russian.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_arabic.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_armenian.h
@@ -729,7 +743,9 @@ include/postgresql/server/snowball/libstemmer/stem_UTF_8_basque.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_catalan.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_danish.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_dutch.h
+include/postgresql/server/snowball/libstemmer/stem_UTF_8_dutch_porter.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_english.h
+include/postgresql/server/snowball/libstemmer/stem_UTF_8_esperanto.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_estonian.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_finnish.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_french.h
@@ -743,6 +759,7 @@ include/postgresql/server/snowball/libstemmer/stem_UTF_8_italian.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_lithuanian.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_nepali.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_norwegian.h
+include/postgresql/server/snowball/libstemmer/stem_UTF_8_polish.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_porter.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_portuguese.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_romanian.h
@@ -753,9 +770,11 @@ include/postgresql/server/snowball/libstemmer/stem_UTF_8_swedish.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_tamil.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_turkish.h
 include/postgresql/server/snowball/libstemmer/stem_UTF_8_yiddish.h
+include/postgresql/server/snowball/snowball_runtime.h
 include/postgresql/server/statistics/extended_stats_internal.h
 include/postgresql/server/statistics/stat_utils.h
 include/postgresql/server/statistics/statistics.h
+include/postgresql/server/statistics/statistics_format.h
 include/postgresql/server/storage/aio.h
 include/postgresql/server/storage/aio_internal.h
 include/postgresql/server/storage/aio_subsys.h
@@ -769,6 +788,7 @@ include/postgresql/server/storage/bufmgr.h
 include/postgresql/server/storage/bufpage.h
 include/postgresql/server/storage/bulk_write.h
 include/postgresql/server/storage/checksum.h
+include/postgresql/server/storage/checksum_block_internal.h
 include/postgresql/server/storage/checksum_impl.h
 include/postgresql/server/storage/condition_variable.h
 include/postgresql/server/storage/copydir.h
@@ -782,7 +802,6 @@ include/postgresql/server/storage/fsm_internals.h
 include/postgresql/server/storage/indexfsm.h
 include/postgresql/server/storage/io_worker.h
 include/postgresql/server/storage/ipc.h
-include/postgresql/server/storage/item.h
 include/postgresql/server/storage/itemid.h
 include/postgresql/server/storage/itemptr.h
 include/postgresql/server/storage/large_object.h
@@ -790,6 +809,7 @@ include/postgresql/server/storage/latch.h
 include/postgresql/server/storage/lmgr.h
 include/postgresql/server/storage/lock.h
 include/postgresql/server/storage/lockdefs.h
+include/postgresql/server/storage/locktag.h
 include/postgresql/server/storage/lwlock.h
 include/postgresql/server/storage/lwlocklist.h
 include/postgresql/server/storage/lwlocknames.h
@@ -814,12 +834,15 @@ include/postgresql/server/storage/sharedfileset.h
 include/postgresql/server/storage/shm_mq.h
 include/postgresql/server/storage/shm_toc.h
 include/postgresql/server/storage/shmem.h
+include/postgresql/server/storage/shmem_internal.h
 include/postgresql/server/storage/sinval.h
 include/postgresql/server/storage/sinvaladt.h
 include/postgresql/server/storage/smgr.h
 include/postgresql/server/storage/spin.h
 include/postgresql/server/storage/standby.h
 include/postgresql/server/storage/standbydefs.h
+include/postgresql/server/storage/subsystemlist.h
+include/postgresql/server/storage/subsystems.h
 include/postgresql/server/storage/sync.h
 include/postgresql/server/storage/waiteventset.h
 include/postgresql/server/tcop/backend_startup.h
@@ -856,7 +879,6 @@ include/postgresql/server/utils/date.h
 include/postgresql/server/utils/datetime.h
 include/postgresql/server/utils/datum.h
 include/postgresql/server/utils/dsa.h
-include/postgresql/server/utils/dynahash.h
 include/postgresql/server/utils/elog.h
 include/postgresql/server/utils/errcodes.h
 include/postgresql/server/utils/evtcache.h
@@ -895,6 +917,7 @@ include/postgresql/server/utils/palloc.h
 include/postgresql/server/utils/partcache.h
 include/postgresql/server/utils/pg_crc.h
 include/postgresql/server/utils/pg_locale.h
+include/postgresql/server/utils/pg_locale_c.h
 include/postgresql/server/utils/pg_lsn.h
 include/postgresql/server/utils/pg_rusage.h
 include/postgresql/server/utils/pgstat_internal.h
@@ -1101,6 +1124,7 @@ ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_amcheck-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_archivecleanup-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_basebackup-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_checksums-19.mo
+${PLIST.nls}share/locale/it/LC_MESSAGES/pg_combinebackup-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_config-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_controldata-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_ctl-19.mo
@@ -1109,8 +1133,10 @@ ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_resetwal-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_rewind-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_test_fsync-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_test_timing-19.mo
+${PLIST.nls}share/locale/it/LC_MESSAGES/pg_upgrade-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_verifybackup-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pg_waldump-19.mo
+${PLIST.nls}share/locale/it/LC_MESSAGES/pg_walsummary-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/pgscripts-19.mo
 ${PLIST.nls}share/locale/it/LC_MESSAGES/psql-19.mo
 ${PLIST.nls}share/locale/ja/LC_MESSAGES/ecpg-19.mo
@@ -1203,6 +1229,7 @@ ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/ecpg-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/ecpglib6-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/initdb-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/libpq5-19.mo
+${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_amcheck-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_archivecleanup-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_basebackup-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_checksums-19.mo
@@ -1214,6 +1241,8 @@ ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_resetwal-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_rewind-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_test_fsync-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_test_timing-19.mo
+${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_verifybackup-19.mo
+${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pg_walsummary-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/pgscripts-19.mo
 ${PLIST.nls}share/locale/pt_BR/LC_MESSAGES/psql-19.mo
 ${PLIST.nls}share/locale/ro/LC_MESSAGES/pg_config-19.mo
