@@ -1,0 +1,8 @@
+@comment $NetBSD$
+include/qhexedit2/chunks.h
+include/qhexedit2/color_manager.h
+include/qhexedit2/commands.h
+include/qhexedit2/qhexedit.h
+lib/libqhexedit.so
+lib/libqhexedit.so.${PKGVERSION}
+lib/libqhexedit.so.0

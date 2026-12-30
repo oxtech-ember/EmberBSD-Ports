@@ -1,0 +1,5 @@
+@comment $NetBSD$
+include/qcustomplot.h
+lib/libqcustomplot.so
+lib/libqcustomplot.so.${PKGVERSION}
+lib/libqcustomplot.so.2

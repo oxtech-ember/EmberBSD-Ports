@@ -1,0 +1,2 @@
+Hexadecimal editor widget for Qt 6. Applications can edit binary data and
+integrate search, selection, undo and redo into their Qt interfaces.

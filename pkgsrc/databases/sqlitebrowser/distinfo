@@ -3,5 +3,5 @@ $NetBSD: distinfo,v 1.17 2024/10/25 11:52:36 adam Exp $
 BLAKE2s (sqlitebrowser-3.13.1.tar.gz) = 469218d7f19c8242fb6ba7a9dff46b63b0db92242e437f1a83332bf689a8607c
 SHA512 (sqlitebrowser-3.13.1.tar.gz) = 7482094823293a216e4df20105d1351a23fcc706fd9e64bca58cd1c6a46dcf639a945f919613f1a9550d0a15e60a4c2827ee5eee4f89a7b11046d8eefbf375ee
 Size (sqlitebrowser-3.13.1.tar.gz) = 4923092 bytes
-SHA1 (patch-CMakeLists.txt) = 1060a744416d0f265ac5dbc24ce7cacbfc095d27
+SHA1 (patch-CMakeLists.txt) = 91eb638d550d8fe709010bb27f15dfd582f4dee7
 SHA1 (patch-cmake_FindQScintilla.cmake) = e9dcff77036c8116769acc395cb054ffa8033712

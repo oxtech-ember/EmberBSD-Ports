@@ -1,19 +1,56 @@
 $NetBSD$
 
-Use Qt 6 on EmberBSD and avoid a libdl dependency outside Linux.
+Use Qt 6, the shared widgets and the common JSON headers from Ports.
+Use the platform loader libraries on systems without a separate libdl.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -133,7 +133,7 @@
+@@ -26,9 +26,6 @@
+ 
+ OPTION(BUILD_STABLE_VERSION "Don't build the stable version by default" OFF) # Choose between building a stable version or nightly (the default), depending on whether '-DBUILD_STABLE_VERSION=1' is passed on the command line or not.
+ OPTION(ENABLE_TESTING "Enable the unit tests" OFF)
+-OPTION(FORCE_INTERNAL_QSCINTILLA "Don't use the distribution's QScintilla library even if there is one" OFF)
+-OPTION(FORCE_INTERNAL_QCUSTOMPLOT "Don't use distribution's QCustomPlot even if available" ON)
+-OPTION(FORCE_INTERNAL_QHEXEDIT "Don't use distribution's QHexEdit even if available" ON)
+ OPTION(ALL_WARNINGS "Enable some useful warning flags" OFF)
+ OPTION(sqlcipher "Build with SQLCipher library" OFF)
+ OPTION(customTap "Using SQLCipher, SQLite and Qt installed through our custom Homebrew tap" OFF)
+@@ -133,29 +130,11 @@
      endif()
  endif()
  
 -find_package(Qt5 REQUIRED COMPONENTS Concurrent Gui LinguistTools Network PrintSupport Test Widgets Xml)
+-
+-if(NOT FORCE_INTERNAL_QSCINTILLA)
+-    find_package(QScintilla 2.8.10)
+-endif()
+-if(NOT FORCE_INTERNAL_QCUSTOMPLOT)
+-    find_package(QCustomPlot)
+-endif()
+-if(NOT FORCE_INTERNAL_QHEXEDIT)
+-    find_package(QHexEdit)
+-endif()
+-
+-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/libs/json)
+-
+-if(NOT QSCINTILLA_FOUND)
+-    add_subdirectory(libs/qscintilla/Qt4Qt5)
+-endif()
+-if(NOT QHexEdit_FOUND)
+-    add_subdirectory(libs/qhexedit)
+-endif()
+-if(NOT QCustomPlot_FOUND)
+-    add_subdirectory(libs/qcustomplot-source)
+-endif()
 +find_package(Qt6 REQUIRED COMPONENTS Concurrent Gui LinguistTools Network PrintSupport Test Widgets Xml)
++
++find_package(QScintilla 2.8.10 REQUIRED)
++find_package(QCustomPlot REQUIRED)
++find_package(QHexEdit REQUIRED)
  
- if(NOT FORCE_INTERNAL_QSCINTILLA)
-     find_package(QScintilla 2.8.10)
-@@ -480,7 +480,7 @@
+ if(ENABLE_TESTING)
+     enable_testing()
+@@ -480,7 +459,7 @@
      endif()
  endif()
  
@@ -22,7 +59,7 @@ Use Qt 6 on EmberBSD and avoid a libdl dependency outside Linux.
  
  target_link_libraries(${PROJECT_NAME}
      ${LPTHREAD}
-@@ -517,7 +517,7 @@
+@@ -517,7 +496,7 @@
      )
  endif()
  

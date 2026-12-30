@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (qcustomplot-2.1.2/QCustomPlot-source.tar.gz) = f3516f9d7d0595561dae29a67de82c9d970c94c1aa0523acfc8682eafc2e5680
+SHA512 (qcustomplot-2.1.2/QCustomPlot-source.tar.gz) = 229fced2c8029cc49530409bec5bd0da6427d6e2fa4e25ed1aed7534b3fde80f052052b45ac602a66c3f6b7c2c72d3520e1279c93b9304d8907dec9374929132
+Size (qcustomplot-2.1.2/QCustomPlot-source.tar.gz) = 374767 bytes
