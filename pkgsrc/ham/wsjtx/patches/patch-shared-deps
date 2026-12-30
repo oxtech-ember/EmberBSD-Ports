@@ -13,9 +13,9 @@
  # Fortran setup
  #
 -set (General_FFLAGS "-Wall -Wno-conversion -Wno-c-binding-type -fno-second-underscore")
-+set (General_FFLAGS "-Wall -Wno-conversion -Wno-c-binding-type")
++set (General_FFLAGS "")
 +if (NOT CMAKE_Fortran_COMPILER_ID MATCHES "^(LLVM)?Flang$")
-+  string (APPEND General_FFLAGS " -fno-second-underscore")
++  set (General_FFLAGS "-Wall -Wno-conversion -Wno-c-binding-type -fno-second-underscore")
 +endif ()
  
  # FFLAGS depend on the compiler
