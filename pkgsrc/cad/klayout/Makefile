@@ -12,7 +12,6 @@ LICENSE=	gnu-gpl-v2
 USE_LANGUAGES=	c c++
 USE_TOOLS+=	gmake bash pax
 
-CFLAGS+=		-I${PREFIX}/include/python${PYVERSUFFIX}
 CXXFLAGS+=		-Wno-template-id-cdtor
 # build time debug only
 # MAKE_JOBS_SAFE=		no
@@ -39,9 +38,15 @@ MAKE_JOBS_FLAG=		-option -j${MAKE_JOBS}
 do-build:
 	cd ${WRKSRC} && ${MKDIR} ${REL_DIR} && \
 	${PKGSRC_SETENV} ${MAKE_ENV} ${BASH} build.sh \
-	-python python${PYVERSSUFFIX} \
+	-python ${TOOL_PYTHONBIN} \
+	-pyinc ${PREFIX}/include/python${PYVERSSUFFIX} \
+	-pylib ${PREFIX}/lib/libpython${PYVERSSUFFIX}.so \
+	-pyextsuffix .${PYSOABISUFFIX} \
 	-qmake "${QT6_QMAKE}" \
-	-ruby ${PREFIX}/bin/${RUBY_NAME} \
+	-ruby ${TOOLBASE}/bin/${RUBY_NAME} \
+	-rbinc ${PREFIX}/${RUBY_INC} \
+	-rbinc2 ${PREFIX}/${RUBY_ARCHINC} \
+	-rblib ${PREFIX}/lib/libruby${RUBY_SUFFIX}.so \
 	${MAKE_JOBS_FLAG} \
 	-prefix ${REL_DIR} \
 	-rpath ${PREFIX}/lib/klayout
@@ -56,7 +61,9 @@ do-install:
 
 .include "../../devel/libgit2/buildlink3.mk"
 .include "../../lang/python/pyversion.mk"
+.include "../../lang/python/extension.mk"
 .include "../../lang/ruby/buildlink3.mk"
+TOOL_DEPENDS+=	${RUBY_NAME}-[0-9]*:../../lang/${RUBY_NAME}
 .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../x11/qt6-qtbase/qmake.mk"
