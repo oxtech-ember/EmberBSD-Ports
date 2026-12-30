@@ -5,6 +5,7 @@ SHA512 (LibreCAD-2.2.1.7.tar.gz) = 1826e1cb105061e8cc70dd0cad9b023efe9b69a6497dd
 Size (LibreCAD-2.2.1.7.tar.gz) = 65283205 bytes
 SHA1 (patch-librecad_src_lib_debug_rs__debug.cpp) = c076b2f4a673b8682cfd702e054e8053f3a1c160
 SHA1 (patch-librecad_src_lib_engine_rs__system.cpp) = 1cc9025592f4fe664954216eb8775a61fe7f6de0
+SHA1 (patch-librecad_src_lib_filters_rs__filterappend.cpp) = 301333bc4c02c87b02057ce5af15bc0a88061e46
 SHA1 (patch-librecad_src_lib_filters_rs__filterdxfrw.cpp) = 183cd33a24ecb471044f8974c428652b580273d3
 SHA1 (patch-librecad_src_main_qc__applicationwindow.cpp) = 2ba718a4abde43f3e2ec77d8fcb504a27147ffd2
 SHA1 (patch-librecad_src_qt6_regex.cpp) = 345a3a4c96fc81f682278214f5770020a5bbbd7a
