@@ -3,6 +3,7 @@ $NetBSD: distinfo,v 1.53 2026/08/07 00:57:21 mef Exp $
 BLAKE2s (klayout-0.30.14.tar.gz) = 309045cd493bdadfa1f19d7a28328b50fbff67076c9172ea2575e18c014030f9
 SHA512 (klayout-0.30.14.tar.gz) = 4cc079a08d8c7a76b06f26f956f2f89e91cbc110edfb067bdd207fa4c15605712f666d4d1f032fc8fa31584098b2c80120277e23d615697c8efdb23b93209f9b
 Size (klayout-0.30.14.tar.gz) = 101454037 bytes
+SHA1 (patch-build.sh) = 7fe227ed063332cdf578a47079f21346e2b21f6f
 SHA1 (patch-src_klayout.pri) = 09fdb4be9e7e8783e422f72295990867fd16fa86
 SHA1 (patch-src_lay_lay_layApplication.cc) = fa42542213519e8c04820ab08ce5c1385bf8b860
 SHA1 (patch-src_tl_tl_tlTimer.cc) = e065841fe9ecdc9c8375df5538a1b52a06e43adb

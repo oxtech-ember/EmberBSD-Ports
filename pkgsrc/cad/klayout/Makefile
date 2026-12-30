@@ -10,7 +10,7 @@ COMMENT=	Simple GDS and OASIS file viewer and Editor
 LICENSE=	gnu-gpl-v2
 
 USE_LANGUAGES=	c c++
-USE_TOOLS+=	gmake bash pax
+USE_TOOLS+=	gmake bash pax perl
 
 CXXFLAGS+=		-Wno-template-id-cdtor
 # build time debug only
@@ -65,6 +65,7 @@ do-install:
 .include "../../lang/ruby/buildlink3.mk"
 TOOL_DEPENDS+=	${RUBY_NAME}-[0-9]*:../../lang/${RUBY_NAME}
 .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
+.include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../x11/qt6-qtbase/qmake.mk"
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
