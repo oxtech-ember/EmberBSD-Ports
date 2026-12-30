@@ -14,15 +14,7 @@ PLIST_VARS+=	qt gir man
 PLIST.qt=	yes
 MESON_ARGS+=	-Dqt=true
 .include "../../x11/qt6-qtbase/buildlink3.mk"
-# Qt's pkg-config files live in qt6/lib/pkgconfig. Meson searches the
-# buildlink lib/pkgconfig directory. The links stay inside this build.
-pre-configure: appstream-qt-pkgconfig
-appstream-qt-pkgconfig:
-	cd ${BUILDLINK_DIR}/qt6/lib/pkgconfig && \
-	    for pc in *.pc; do \
-		${LN} -sf ${BUILDLINK_DIR}/qt6/lib/pkgconfig/$$pc \
-		    ${BUILDLINK_DIR}/lib/pkgconfig/$$pc; \
-	    done
+.include "../../x11/qt6-qtbase/pkgconfig.mk"
 # Meson 1.12 runs moc from the target Qt prefix and stops when that ELF
 # exists. Leave the sysroot files in place. qt/meson.build reads this
 # build-machine property and runs the Ports SDK host moc instead.

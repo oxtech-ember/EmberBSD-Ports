@@ -16,5 +16,6 @@ post-patch:
 
 .include "../../ham/gnuradio-core/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
+.include "../../x11/qt6-qtbase/pkgconfig.mk"
 .include "../../x11/qwt6-qt6/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
