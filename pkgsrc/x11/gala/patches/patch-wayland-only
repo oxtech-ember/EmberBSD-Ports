@@ -1,0 +1,76 @@
+$NetBSD$
+
+Use Mutter’s advertised Xwayland capability for optional X11 APIs.
+
+--- meson.build
++++ meson.build
+@@ -127,6 +127,15 @@
+ 
+ mutter_typelib_dir = libmutter_dep.get_variable('typelibdir')
+ 
++# The Vala POSIX bindings use the non-standard name sighandler_t.
++if host_machine.system() == 'netbsd'
++    add_project_arguments('-Dsighandler_t=sig_t', language: 'c')
++endif
++
++if libmutter_dep.get_variable('have_xwayland') == 'true'
++    vala_flags += ['--define', 'HAVE_XWAYLAND']
++endif
++
+ if get_option('systemd')
+     vala_flags += ['--define', 'WITH_SYSTEMD']
+ endif
+--- lib/Utils.vala
++++ lib/Utils.vala
+@@ -107,6 +107,7 @@
+                 }
+             }
+ 
++#if HAVE_XWAYLAND
+             if (window.get_client_type () == Meta.WindowClientType.X11) {
+                 unowned Meta.Group group = window.x11_get_group ();
+                 if (group != null) {
+@@ -131,6 +132,7 @@
+                 }
+             }
+ 
++#endif
+             // Haven't been able to get an icon for the window at this point,
+             // return a default icon
+             return new ThemedIcon ("application-default-icon");
+--- src/Dialogs/AccessDialog.vala
++++ src/Dialogs/AccessDialog.vala
+@@ -71,6 +71,7 @@
+         var app_id = "";
+ 
+         if (parent != null) {
++#if HAVE_XWAYLAND
+             if (parent.get_client_type () == Meta.WindowClientType.X11) {
+                 unowned Meta.Display display = parent.get_display ();
+                 unowned Meta.X11Display x11display = display.get_x11_display ();
+@@ -78,6 +79,7 @@
+                 //TODO: wayland support
+             }
+ 
++#endif
+             app_id = parent.get_sandboxed_app_id () ?? "";
+         }
+ 
+--- src/Misc/WindowTracker.vala
++++ src/Misc/WindowTracker.vala
+@@ -178,6 +178,7 @@
+     }
+ 
+     private unowned Gala.App? get_app_from_window_group (Meta.Window window) {
++#if HAVE_XWAYLAND
+         if (window.get_client_type () != Meta.WindowClientType.X11) {
+             //TODO: Implement it for wayland
+             return null;
+@@ -200,6 +201,7 @@
+             }
+         }
+ 
++#endif
+         return null;
+     }
+ 

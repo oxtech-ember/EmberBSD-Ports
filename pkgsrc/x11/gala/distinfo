@@ -3,3 +3,4 @@ $NetBSD$
 BLAKE2s (gala-9.0.0.tar.gz) = 38e1e91bf1cc65328d88b77395b460d3f507e2dc391ecc6e8a0436ebc3230ec4
 SHA512 (gala-9.0.0.tar.gz) = f0bbfa6646d74002ff231c2fe2b76d232773451a2789aa7d2504ad224627df113e75955c47f588e50f8da08fce22d5bfafda54a00f073f181bfd89e5106cd03a
 Size (gala-9.0.0.tar.gz) = 659532 bytes
+SHA1 (patch-wayland-only) = d7c479679cfbd40f68e6f251d275e83c22cae086
