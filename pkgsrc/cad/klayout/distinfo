@@ -6,5 +6,6 @@ Size (klayout-0.30.14.tar.gz) = 101454037 bytes
 SHA1 (patch-build.sh) = 7fe227ed063332cdf578a47079f21346e2b21f6f
 SHA1 (patch-src_klayout.pri) = b96385d8a11f3e1400e1c587ce5a2b230b2eae93
 SHA1 (patch-src_lay_lay_layApplication.cc) = fa42542213519e8c04820ab08ce5c1385bf8b860
+SHA1 (patch-src_tl_tl_tlFileUtils.cc) = 701080033bee3e48b300abb9a9ca9cd087751275
 SHA1 (patch-src_tl_tl_tlGit.cc) = 9b7eb32e6c6c72fbb0d27f984a5becb1923cb999
 SHA1 (patch-src_tl_tl_tlTimer.cc) = e065841fe9ecdc9c8375df5538a1b52a06e43adb
