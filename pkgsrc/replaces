@@ -793,3 +793,4 @@ geography/geos
 geography/libgeotiff
 devel/hdf5
 devel/hdf5-c++
+archivers/libaec
