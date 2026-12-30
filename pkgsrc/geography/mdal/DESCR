@@ -1,0 +1,2 @@
+MDAL provides a common interface to read mesh geometry and datasets.
+This package includes the core mesh formats and the XML provider.
