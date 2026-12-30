@@ -14,7 +14,6 @@ LICENSE= apache-2.0 AND 2-clause-bsd
 
 USE_LANGUAGES= c c++
 USE_CXX_FEATURES= c++20
-FORCE_CXX_STD= c++20
 USE_TOOLS+= pkg-config
 
 # This is a source-only package. Compile its patched sources for the target.
