@@ -18,6 +18,7 @@ SHA1 (patch-vendor_libbase_cmsg.cpp) = db639d21bffa7e0144858326bacabef19442eca0
 SHA1 (patch-vendor_libbase_file.cpp) = a0e0508230b208196d7db227b051c25fdfe0b62c
 SHA1 (patch-vendor_libbase_include_android-base_endian.h) = fc9a1719da8d986ce4db1ec0f980ff135d7894c5
 SHA1 (patch-vendor_libbase_logging.cpp) = e0fdfd69c30e02bc3a49887bf57bae501bcda0c1
+SHA1 (patch-vendor_libbase_threads.cpp) = ddb77a38d2a3300ec3e03c39055e1cc288105446
 SHA1 (patch-vendor_logging_liblog_logger__write.cpp) = 780387bcc0be5169a5c1b06e765ef35319205dde
 SHA1 (patch-vendor_selinux_libselinux_src_selinux__internal.h) = d4bc191d9cde11f869ae18213199b488d8f0f03a
 SHA1 (patch-vendor_selinux_libsepol_src_private.h) = 72699b6c05931073c9635edbc9f9d359b8b6ac76

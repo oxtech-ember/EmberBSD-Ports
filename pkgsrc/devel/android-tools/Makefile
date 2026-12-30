@@ -1,6 +1,7 @@
 # Upstream release archive contains the AOSP platform-tools sources and
 # nmeum/android-tools CMake packaging layer.
 DISTNAME= android-tools-37.0.1
+PKGREVISION= 1
 EXTRACT_SUFX= .tar.xz
 CATEGORIES= devel
 MASTER_SITES= ${MASTER_SITE_GITHUB:=nmeum/}
