@@ -47,12 +47,12 @@ pre-configure:
 MAKE_ENV+=	EMBER_QT_TESTS=${FILESDIR}/qt6-${OPSYS:tl}-${MACHINE_ARCH}.json
 MAKE_ENV+=	EMBER_QT_PYINC=${BUILDLINK_DIR}/${PYINC}
 MAKE_ENV+=	EMBER_QT_PYLIB=${BUILDLINK_DIR}/lib
+WHEEL_ARGS+=	-C=--build-dir=${WRKDIR}/sip-build
 .endif
 
 # Let SIP's make subprocess join the bulk FIFO. Passing --jobs here would
 # create a private serial make and would bypass the cross-bulk worker.
 .if defined(EMBERBSD_BULK_WORKER_RUNNER) && defined(EMBERBSD_BULK_WORKER_BUDGET)
-MAKE_ENV+=	PATH=${WRKDIR}/pyqt6-make:${PATH:Q}
 MAKE_ENV+=	PYQT6_GMAKE=${GMAKE:Q}
 MAKE_ENV+=	PYQT6_WORKER_PYTHON=${EMBERBSD_HOST_PYTHON:Q}
 MAKE_ENV+=	PYQT6_WORKER_RUNNER=${EMBERBSD_BULK_WORKER_RUNNER:Q}
@@ -64,8 +64,7 @@ MAKE_ENV+=	PYQT6_SDK_SOURCE=${EMBERBSD_SDK_SOURCE:Q}
 pre-build: pyqt6-make-wrapper
 .PHONY: pyqt6-make-wrapper
 pyqt6-make-wrapper:
-	${MKDIR} ${WRKDIR}/pyqt6-make
-	${LN} -sf ${FILESDIR}/pyqt6-make ${WRKDIR}/pyqt6-make/make
+	${LN} -sf ${FILESDIR}/pyqt6-make ${TOOLS_DIR}/bin/make
 .elif defined(MAKE_JOBS) && !empty(MAKE_JOBS) && !(defined(MAKE_JOBS_SAFE) && ${MAKE_JOBS_SAFE:U:tl} == no)
 WHEEL_ARGS+=	-C=--jobs=${MAKE_JOBS}
 .endif
