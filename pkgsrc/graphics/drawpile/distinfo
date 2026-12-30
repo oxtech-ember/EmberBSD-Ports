@@ -9,4 +9,6 @@ SHA1 (patch-src_desktop_docks_colorspinner.cpp) = 08bb24227c2350742a8499ffc872b0
 SHA1 (patch-src_drawdance_bundled_psd__sdk_PsdMallocAllocator.cpp) = 644f1298a1c68575792d8b19d126196b6f5d0676
 SHA1 (patch-src_drawdance_libcommon_dpcommon_common.h) = 5024a5b896acb626b9ea973700ff76cfb6139144
 SHA1 (patch-src_drawdance_libcommon_dpcommon_threading__pthread.c) = e0d245b7a7156381bb37d9ce27a16e1464172ece
+SHA1 (patch-src_drawdance_libcommon_dpcommon_threading_qt.cpp) = a40ff8f4f63fead5a483111075fc384214a75251
+SHA1 (patch-src_drawdance_libimpex_dpimpex_save.c) = be1fee681357718f48d4eb04c9e656775f67ffcb
 SHA1 (patch-src_thinsrv_headless_headless.cpp) = 9cabb35622ca549484c8921382093196f8219810
