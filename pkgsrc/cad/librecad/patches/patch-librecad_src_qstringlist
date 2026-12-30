@@ -1,0 +1,51 @@
+$NetBSD$
+
+Use the Qt 6 QStringList alias instead of declaring it as a class.
+
+--- librecad/src/actions/rs_actiondrawpolyline.h.orig
++++ librecad/src/actions/rs_actiondrawpolyline.h
+@@ -27,6 +27,7 @@
+ #ifndef RS_ACTIONDRAWPOLYLINE_H
+ #define RS_ACTIONDRAWPOLYLINE_H
+ 
++#include <QStringList>
+ #include <memory>
+ #include "rs_previewactioninterface.h"
+ 
+@@ -34,7 +35,6 @@
+     class Parser;
+ }
+ 
+-class QStringList;
+ class RS_EntityContainer;
+ class RS_GraphicView;
+ class RS_Polyline;
+--- librecad/src/main/lc_application.h.orig
++++ librecad/src/main/lc_application.h
+@@ -27,9 +27,9 @@
+ #ifndef LC_APPLICATION_H
+ #define LC_APPLICATION_H
+ 
++#include <QStringList>
+ #include <QApplication>
+ 
+-class QStringList;
+ 
+ class LC_Application : public QApplication
+ {
+--- librecad/src/ui/forms/qg_dlgoptionsdrawing.h.orig
++++ librecad/src/ui/forms/qg_dlgoptionsdrawing.h
+@@ -26,12 +26,12 @@
+ #ifndef QG_DLGOPTIONSDRAWING_H
+ #define QG_DLGOPTIONSDRAWING_H
+ 
++#include <QStringList>
+ #include<memory>
+ #include <QGraphicsScene>
+ #include "rs.h"
+ #include "ui_qg_dlgoptionsdrawing.h"
+ 
+-class QStringList;
+ 
+ class RS_Graphic;
+ class RS_Vector;
