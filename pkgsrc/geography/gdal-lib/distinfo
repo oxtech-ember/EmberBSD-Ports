@@ -3,8 +3,10 @@ $NetBSD$
 BLAKE2s (gdal-3.13.4.tar.xz) = 764a7b37a0e1f78c075cefc05e207632fe68d7be3bc2720c4010c87f65c15678
 SHA512 (gdal-3.13.4.tar.xz) = 9bb24d0944ebc15be47e484a7b47a17a685d3a44ea536754aecbbbd3086bf82c7da89d11b4a40488b2a58e639ae856f70dc33f2867ef61a8607e9c0698bf099e
 Size (gdal-3.13.4.tar.xz) = 10006576 bytes
+SHA1 (patch-apps_gdalalg_raster_tile.h) = 586c930a6b4f0289755021df576f3825101d0626
 SHA1 (patch-frmts_aigrid_CMakeLists.txt) = ec68091b8a45b89529b081c58a2f3bc3259ce59c
 SHA1 (patch-frmts_grib_degrib_degrib_myutil.c) = 0e046afa236d7e0d6186fe392cb2da05fa5b42c5
+SHA1 (patch-frmts_nitf_nitffile.cpp) = 885a14d2114be93252966c809112326ac85eb97b
 SHA1 (patch-ogr_ogrsf_frmts_shape_shp_vsi.cpp) = 5721bf5806b8a20b22a565bfa44ae7f7a66843ac
 SHA1 (patch-port_cpl__port.h) = 1a8e90085b4390edb4ec2b40b68f83093fbe164d
 SHA1 (patch-port_cpl_vsil_cache.cpp) = 8ed576ec430bbc5aae2719539b1fa407151e861d
