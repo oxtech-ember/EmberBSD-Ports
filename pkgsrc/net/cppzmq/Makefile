@@ -12,8 +12,15 @@ LICENSE=	mit
 
 USE_LANGUAGES=	c c++
 USE_TOOLS+=	pkg-config
-TEST_TARGET=	test
+
+# Catch2 tests must not fetch a private dependency during configuration.
 .include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:U:tl} == "yes"
+CMAKE_CONFIGURE_ARGS+=	-DCPPZMQ_BUILD_TESTS=OFF
+.else
+TEST_TARGET=	test
+.include "../../devel/catch2/buildlink3.mk"
+.endif
 
 .include "../../devel/cmake/build.mk"
 .include "../../net/zeromq/buildlink3.mk"

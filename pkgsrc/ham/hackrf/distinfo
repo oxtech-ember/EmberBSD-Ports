@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.13 2026/02/03 11:56:57 adam Exp $
+
+BLAKE2s (hackrf-2026.01.3.tar.xz) = fad2f4d6ed0226770050c4c025a060fceadf175a282b2977d916d1172e09de87
+SHA512 (hackrf-2026.01.3.tar.xz) = 776aab11d23976ba87bf9c8af9c669b1e4967540a5b48d23d355cd0759d08b7fb36c88675082819fbca4cfd2fcdd19afbd79dea04f79128c23063334c45dd6b9
+Size (hackrf-2026.01.3.tar.xz) = 25945024 bytes

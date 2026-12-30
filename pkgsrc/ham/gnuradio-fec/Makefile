@@ -9,4 +9,5 @@ COMMENT=	Forward Error Correction blocks, utilities, & examples of GNU Radio
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_FEC=ON
 
 .include "../../ham/gnuradio-core/buildlink3.mk"
+.include "../../math/gsl/buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
