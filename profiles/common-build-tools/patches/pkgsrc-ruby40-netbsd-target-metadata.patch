@@ -1,6 +1,6 @@
 --- a/lang/ruby40/Makefile
 +++ b/lang/ruby40/Makefile
-@@ -21,12 +21,31 @@
+@@ -21,12 +21,34 @@
  
  # Resolve native Darwin Ruby libraries relative to the installed libruby.
  .include "../../mk/bsd.prefs.mk"
@@ -10,7 +10,7 @@
 +FILES_SUBST+=	RUBY_INSTALL_DATE=${RUBY_INSTALL_DATE:Q}
 +RUBY_INSTALL_DATE=	${DATE}
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-+PKGREVISION=	3
++PKGREVISION=	4
 +RUBY_INSTALL_DATE=	/bin/date
 +.  if ${MACHINE_ARCH} == "aarch64"
  # NetBSD 11 base sets carry different OpenSSL SONAMEs.
@@ -23,6 +23,9 @@
 +post-install: ruby-install-target-metadata
 +.PHONY: ruby-install-target-metadata
 +ruby-install-target-metadata:
++.  if ${INSTALL_UNSTRIPPED:Uno:tl} != "yes"
++	${STRIP:Q} -g ${DESTDIR:Q}${PREFIX:Q}/lib/libruby${RUBY_STATICLIB:Q}
++.  endif
 +	${TOOLBASE:Q}/bin/${RUBY_NAME:Q} --disable-gems \
 +	    ${.CURDIR:Q}/install-rbconfig.rb \
 +	    ${DESTDIR:Q}${PREFIX:Q}/${RUBY_ARCHLIB}/rbconfig.rb ${WRKSRC:Q} cross
