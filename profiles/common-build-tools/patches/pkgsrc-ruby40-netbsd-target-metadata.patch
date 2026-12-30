@@ -10,7 +10,7 @@
 +FILES_SUBST+=	RUBY_INSTALL_DATE=${RUBY_INSTALL_DATE:Q}
 +RUBY_INSTALL_DATE=	${DATE}
 +.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${OPSYS} == "NetBSD"
-+PKGREVISION=	2
++PKGREVISION=	3
 +RUBY_INSTALL_DATE=	/bin/date
 +.  if ${MACHINE_ARCH} == "aarch64"
  # NetBSD 11 base sets carry different OpenSSL SONAMEs.
@@ -110,3 +110,25 @@
  RUBY_SITERIDIR="${PREFIX}/@RUBY_SITERIDIR@"
  rid="${RUBY_SITERIDIR}/created.rid"
  
+--- a/lang/ruby40/install-rbconfig.rb
++++ b/lang/ruby40/install-rbconfig.rb
+@@ -25,10 +25,19 @@
+     replacements["CC_VERSION_MESSAGE"] =
+       config["CC_VERSION_MESSAGE"].lines.reject { |line| line.start_with?("InstalledDir: ") }.join.chomp
+   end
++  # Keep make expressions such as $(DEFS) verbatim for native extensions.
++  flags = %w[CFLAGS CPPFLAGS CXXFLAGS LDFLAGS DLDFLAGS]
++  build_path = /(?<!\S)(?:-f(?:file|debug|macro)-prefix-map|--sysroot)=\S+\s*/
++  flags.each do |key|
++    value = config[key]
++    replacements[key] = value.gsub(build_path, "") if value&.match?(build_path)
++  end
+   args = Shellwords.split(config.fetch("configure_args")).map do |arg|
+     option, separator, value = arg.partition("=")
+     if %w[--with-baseruby AR RANLIB RUSTC].include?(option) && value.start_with?("/")
+       option + separator + File.basename(value)
++    elsif flags.include?(option)
++      option + separator + value.gsub(build_path, "")
+     else
+       arg
+     end
