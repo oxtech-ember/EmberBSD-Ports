@@ -761,3 +761,5 @@ geography/gpsbabel
 multimedia/ffplay9
 net/zeromq
 net/cppzmq
+ham/gr-osmosdr
+ham/gqrx
