@@ -774,3 +774,5 @@ databases/poco-data-postgresql
 databases/poco-data-sqlite
 ham/hackrf
 ham/gnuradio-qtgui
+cad/librecad
+cad/klayout
