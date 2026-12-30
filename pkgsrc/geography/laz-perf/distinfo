@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (laz-perf-3.4.0.tar.gz) = c16f9eeec41d8c6461396c72c159c35b9862c972e5b9270440a1bf6ee87e4074
+SHA512 (laz-perf-3.4.0.tar.gz) = ec3e133d671a388f9cc448599035a57d0334015f18e6787ed05e463b4d3eddb5a4a09336a410f23c24d590d0d3242f3621ab49d4ce1400f226112e26f0759311
+Size (laz-perf-3.4.0.tar.gz) = 4992941 bytes
+SHA1 (patch-cpp_CMakeLists.txt) = 30c6b145ba028923853b1b5bbf36e21543550dce

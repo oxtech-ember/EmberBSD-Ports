@@ -1,0 +1,2 @@
+LAZperf encodes and decodes LAS point records in compressed LAZ data.
+The shared library provides a streaming C++ API.

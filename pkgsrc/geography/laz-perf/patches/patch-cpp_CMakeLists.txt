@@ -1,0 +1,26 @@
+$NetBSD$
+
+Only compile the shared library when tests and examples are disabled.
+
+--- cpp/CMakeLists.txt.orig
++++ cpp/CMakeLists.txt
+@@ -11,5 +11,7 @@
+     lazperf_add_library(${LAZPERF_SHARED_LIB} SHARED ${SRCS})
+ endif()
+-lazperf_add_library(${LAZPERF_STATIC_LIB} STATIC ${SRCS})
++if (WITH_TESTS OR EMSCRIPTEN)
++    lazperf_add_library(${LAZPERF_STATIC_LIB} STATIC ${SRCS})
++endif()
+ 
+ install(
+@@ -33,6 +35,8 @@
+ )
+ 
+-add_subdirectory(benchmarks)
+-add_subdirectory(tools)
++if (WITH_TESTS)
++    add_subdirectory(benchmarks)
++    add_subdirectory(tools)
++endif()
+ if (EMSCRIPTEN)
+     add_subdirectory(emscripten)
