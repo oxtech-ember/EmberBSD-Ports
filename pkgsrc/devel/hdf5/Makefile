@@ -1,6 +1,6 @@
 # $NetBSD: Makefile,v 1.59 2026/12/27 07:37:27 adam Exp $
 
-PKGREVISION=	2
+PKGREVISION=	3
 COMMENT=	Hierarchical Data Format (new generation)
 
 INSTALLATION_DIRS=	bin lib include
