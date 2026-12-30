@@ -36,6 +36,8 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_ZEROMQ=ON
 PYTHON_FOR_BUILD_ONLY=	no
 .include "../../devel/py-pybind11/buildlink3.mk"
 CMAKE_CONFIGURE_ARGS+=	-Dpybind11_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/pybind11/share/cmake/pybind11
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYINC}
+CMAKE_CONFIGURE_ARGS+=	-DPYTHON_LIBRARY:FILEPATH=${BUILDLINK_DIR}/lib/libpython${PYVERSSUFFIX}.so
 
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/*.py
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/gr/*.py
