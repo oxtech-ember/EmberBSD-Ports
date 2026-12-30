@@ -1974,7 +1974,6 @@ qwt-6.3.0-qt6/include/QwtPlotCanvas
 qwt-6.3.0-qt6/include/QwtPlotCurve
 qwt-6.3.0-qt6/include/QwtPlotDict
 qwt-6.3.0-qt6/include/QwtPlotDirectPainter
-qwt-6.3.0-qt6/include/QwtPlotGLCanvas
 qwt-6.3.0-qt6/include/QwtPlotGraphicItem
 qwt-6.3.0-qt6/include/QwtPlotGrid
 qwt-6.3.0-qt6/include/QwtPlotHistogram
@@ -2119,7 +2118,6 @@ qwt-6.3.0-qt6/include/qwt_plot_canvas.h
 qwt-6.3.0-qt6/include/qwt_plot_curve.h
 qwt-6.3.0-qt6/include/qwt_plot_dict.h
 qwt-6.3.0-qt6/include/qwt_plot_directpainter.h
-qwt-6.3.0-qt6/include/qwt_plot_glcanvas.h
 qwt-6.3.0-qt6/include/qwt_plot_graphicitem.h
 qwt-6.3.0-qt6/include/qwt_plot_grid.h
 qwt-6.3.0-qt6/include/qwt_plot_histogram.h
