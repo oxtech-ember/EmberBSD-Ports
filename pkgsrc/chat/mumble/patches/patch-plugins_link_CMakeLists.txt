@@ -1,0 +1,15 @@
+$NetBSD$
+
+NetBSD provides POSIX shared memory in librt.
+
+--- plugins/link/CMakeLists.txt.orig
++++ plugins/link/CMakeLists.txt
+@@ -13,7 +13,7 @@
+ 	"SharedMemory.cpp"
+ )
+ 
+-if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
++if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|NetBSD)$")
+ 	find_library(LIB_RT "rt")
+ 	target_link_libraries(link PRIVATE ${LIB_RT})
+ 	target_link_libraries(link_tester PRIVATE ${LIB_RT})

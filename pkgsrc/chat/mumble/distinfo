@@ -3,4 +3,7 @@ $NetBSD$
 BLAKE2s (mumble-1.5.939.tar.gz) = 3030c5df822e8bf3abf3dc99c6f8d1e7a13c39bad65e5bd08636bf1d93c1d9eb
 SHA512 (mumble-1.5.939.tar.gz) = 5b426715824ba7065ca86e58e798df77bdd84ec5bb8c7210299c8e8cdde3c0916ccb114ce6ba2697a328d25a2cf291ae9611a97420789ff06ca4480214451c06
 Size (mumble-1.5.939.tar.gz) = 26126871 bytes
+SHA1 (patch-plugins_link_CMakeLists.txt) = d2e79ed823cccaf01dc4531712c36ce7d2ab0384
+SHA1 (patch-plugins_link_link.cpp) = 1e5e0776e387626f24501f28263defca3f57a0e7
 SHA1 (patch-qt6-6516) = 60d36c018ade1ecb1bb1e0fb1ee1dd3a134fe6be
+SHA1 (patch-src_CMakeLists.txt) = 837dd4f669fb886d7abb14beba4329afac93f88e

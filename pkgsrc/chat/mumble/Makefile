@@ -25,6 +25,7 @@ CMAKE_CONFIGURE_ARGS+=	-Djackaudio=off
 CMAKE_CONFIGURE_ARGS+=	-Dportaudio=off
 CMAKE_CONFIGURE_ARGS+=	-Dbundled-speex=off
 CMAKE_CONFIGURE_ARGS+=	-Dbundled-json=off
+CMAKE_CONFIGURE_ARGS+=	-Dbundled-gsl=off
 
 CHECK_PORTABILITY_SKIP+=	3rdparty/opus-src/doc/build_draft.sh
 
@@ -36,8 +37,10 @@ CHECK_PORTABILITY_SKIP+=	3rdparty/opus-src/doc/build_draft.sh
 .include "../../archivers/bzip2/buildlink3.mk"
 .include "../../devel/boost-headers/buildlink3.mk"
 .include "../../devel/boost-libs/buildlink3.mk"
+.include "../../devel/microsoft-gsl/buildlink3.mk"
 .include "../../devel/poco/buildlink3.mk"
 .include "../../devel/protobuf/buildlink3.mk"
+.include "../../devel/protobuf/host-protoc.mk"
 .include "../../textproc/nlohmann-json/buildlink3.mk"
 .include "../../graphics/hicolor-icon-theme/buildlink3.mk"
 .include "../../security/openssl/buildlink3.mk"
