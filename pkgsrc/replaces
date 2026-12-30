@@ -780,3 +780,6 @@ graphics/drawpile
 net/miniupnpc
 www/libmicrohttpd
 ham/gnuradio-companion
+x11/py-sip6
+x11/py-qt-builder
+x11/py-sip-qt6

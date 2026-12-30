@@ -1,0 +1,4 @@
+BLAKE2s (pyqt_builder-1.22.0.tar.gz) = b7e3d1705d60aa987cf6a1c952c56dc2b966cc3af9839f8e86135b846632dd81
+SHA512 (pyqt_builder-1.22.0.tar.gz) = 28002f4e7ca238954f4de7f0a74fab526073f65838c5363c1a4f6168e404d21885eec602eb3f8d3e5a269aa5b0a2ce06c4720929382fa3dfa33d196eef51ffbe
+Size (pyqt_builder-1.22.0.tar.gz) = 5250976 bytes
+SHA1 (patch-pyqtbuild_builder.py) = a5ef0e02949ac48d78f1c3cf20d7dd32edbf8028
