@@ -45,7 +45,6 @@ INSTALLATION_DIRS+=	share/${PKGBASE}
 INSTALLATION_DIRS+=	lib/${PKGBASE}
 
 QMAKE_OPTIONS+=	CONFIG+=release
-QMAKE_OPTIONS+=	QT+=core5compat
 QMAKE_OPTIONS+=	BOOST_DIR=${BUILDLINK_DIR}
 QMAKE_OPTIONS+=	BOOST_LIBDIR=${BUILDLINK_DIR}/lib
 QMAKE_OPTIONS+=	MUPARSER_DIR=${BUILDLINK_DIR}
@@ -55,7 +54,6 @@ QMAKE_OPTIONS+=	DISABLE_POSTSCRIPT=true
 do-configure:
 	${RUN} cd ${WRKSRC} && ${QT6_QMAKE} ${QMAKE_OPTIONS}
 	${RUN} cd ${WRKSRC}/plugins && ${QT6_QMAKE} \
-		QT+=core5compat \
 		INSTALLS+=target target.path=${PREFIX}/lib/librecad/plugins
 
 do-install:
@@ -79,7 +77,6 @@ do-install:
 
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
 .include "../../devel/qt6-qttools/buildlink3.mk"
-.include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../x11/qt6-qtbase/qmake.mk"
 .include "../../sysutils/desktop-file-utils/desktopdb.mk"
