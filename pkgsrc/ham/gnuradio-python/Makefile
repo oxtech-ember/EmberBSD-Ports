@@ -17,6 +17,7 @@ do-install:
 
 # Select target headers before tool.mk resolves the interpreter role.
 PYTHON_FOR_BUILD_ONLY=	no
+PY_PATCHPLIST=	yes
 .include "../../ham/gnuradio-core/Makefile.common"
 
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_PYTHON=ON
@@ -62,6 +63,5 @@ BUILDLINK_API_DEPENDS.gnuradio-core+=	gnuradio-core>=${VERSION}
 .include "../../net/cppzmq/buildlink3.mk"
 
 .include "../../lang/python/extension.mk"
-PY_PATCHPLIST=	yes
 .include "../../lang/python/application.mk"
 .include "../../mk/bsd.pkg.mk"
