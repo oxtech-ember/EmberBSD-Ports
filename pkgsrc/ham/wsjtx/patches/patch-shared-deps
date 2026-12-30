@@ -1,0 +1,113 @@
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -1089,7 +1089,6 @@
+ check_type_size (CACHE_ALL HAMLIB_OLD_CACHING)
+ check_symbol_exists (rig_set_cache_timeout_ms "hamlib/rig.h" HAVE_HAMLIB_CACHING)
+ 
+-find_package (Usb REQUIRED)
+ 
+ if (WSJT_FOX_OTP)
+   add_definitions (-DFOX_OTP)
+@@ -1166,7 +1165,10 @@
+ #
+ # Fortran setup
+ #
+-set (General_FFLAGS "-Wall -Wno-conversion -Wno-c-binding-type -fno-second-underscore")
++set (General_FFLAGS "-Wall -Wno-conversion -Wno-c-binding-type")
++if (NOT CMAKE_Fortran_COMPILER_ID MATCHES "^(LLVM)?Flang$")
++  string (APPEND General_FFLAGS " -fno-second-underscore")
++endif ()
+ 
+ # FFLAGS depend on the compiler
+ get_filename_component (Fortran_COMPILER_NAME ${CMAKE_Fortran_COMPILER} NAME)
+--- CMake/Modules/FindHamlib.cmake
++++ CMake/Modules/FindHamlib.cmake
+@@ -1,64 +1,19 @@
++# Find the shared Hamlib provider through its pkg-config metadata.
+ #
+-# Find the hamlib library
+-#
+-# This will define the following variables::
+-#
+-#  Hamlib_FOUND		- True if the system has the usb library
+-#  Hamlib_VERSION	- The verion of the usb library which was found
+-#
+-# and the following imported targets::
+-#
+-#  Hamlib::Hamlib	- The hamlib library
+-#
+-
+-include (LibFindMacros)
++# This package intentionally links the shared library; Hamlib's private
++# implementation dependencies stay with the Hamlib package.
+ 
+-libfind_pkg_detect (Hamlib hamlib
+-  FIND_PATH hamlib/rig.h PATH_SUFFIXES hamlib
+-  FIND_LIBRARY hamlib
+-  )
++find_package (PkgConfig REQUIRED)
++pkg_check_modules (HAMLIB REQUIRED IMPORTED_TARGET "hamlib>=4.7.2")
+ 
+-libfind_package (Hamlib Usb)
+-
+-libfind_process (Hamlib)
+-
+-if (NOT Hamlib_PKGCONF_FOUND)
+-  if (WIN32)
+-    set (Hamlib_LIBRARIES ${Hamlib_LIBRARIES};${Usb_LIBRARY};ws2_32)
+-  else ()
+-    set (Hamlib_LIBRARIES ${Hamlib_LIBRARIES};m;dl)
+-  endif ()
+-elseif (UNIX AND NOT APPLE)
+-  set (Hamlib_LIBRARIES ${Hamlib_PKGCONF_STATIC_LDFLAGS})
+-endif ()
+-
+-# fix up extra link libraries for macOS as target_link_libraries gets
+-# it wrong for frameworks
+-unset (_next_is_framework)
+-unset (_Hamlib_EXTRA_LIBS)
+-foreach (_lib IN LISTS Hamlib_LIBRARIES Hamlib_PKGCONF_LDFLAGS)
+-  if (_next_is_framework)
+-    list (APPEND _Hamlib_EXTRA_LIBS "-framework ${_lib}")
+-    unset (_next_is_framework)
+-  elseif (${_lib} STREQUAL "-framework")
+-    set (_next_is_framework TRUE)
+-  else ()
+-    list (APPEND _Hamlib_EXTRA_LIBS ${_lib})
+-  endif ()
+-endforeach ()
++set (Hamlib_FOUND "${HAMLIB_FOUND}")
++set (Hamlib_VERSION "${HAMLIB_VERSION}")
++set (Hamlib_INCLUDE_DIR "${HAMLIB_INCLUDE_DIRS}")
++set (Hamlib_INCLUDE_DIRS "${HAMLIB_INCLUDE_DIRS}")
++set (Hamlib_LIBRARIES PkgConfig::HAMLIB)
+ 
+ if (Hamlib_FOUND AND NOT TARGET Hamlib::Hamlib)
+-  add_library (Hamlib::Hamlib UNKNOWN IMPORTED)
+-  set_target_properties (Hamlib::Hamlib PROPERTIES
+-    IMPORTED_LOCATION "${Hamlib_LIBRARY}"
+-    INTERFACE_COMPILE_OPTIONS "${Hamlib_PKGCONF_STATIC_OTHER}"
+-    INTERFACE_INCLUDE_DIRECTORIES "${Hamlib_INCLUDE_DIR}"
+-    INTERFACE_LINK_LIBRARIES "${_Hamlib_EXTRA_LIBS}"
+-    )
++  add_library (Hamlib::Hamlib INTERFACE IMPORTED)
++  set_property (TARGET Hamlib::Hamlib PROPERTY
++    INTERFACE_LINK_LIBRARIES PkgConfig::HAMLIB)
+ endif ()
+-
+-mark_as_advanced (
+-  Hamlib_INCLUDE_DIR
+-  Hamlib_LIBRARY
+-  Hamlib_LIBRARIES
+-  )
+--- qmap/CMakeLists.txt
++++ qmap/CMakeLists.txt
+@@ -41,7 +41,7 @@
+ 
+ add_executable (qmap ${qmap_CXXSRCS} ${qmap_CSRCS} ${qmap_GENUISRCS} qmap.rc)
+ target_include_directories (qmap PRIVATE ${CMAKE_SOURCE_DIR} ${FFTW3_INCLUDE_DIRS})
+-target_link_libraries (qmap wsjt_qt qmap_impl ${FFTW3_LIBRARIES} Qt6::Widgets Qt6::Network Usb::Usb)
++target_link_libraries (qmap wsjt_qt qmap_impl ${FFTW3_LIBRARIES} Qt6::Widgets Qt6::Network)
+ 
+ if (WSJT_CREATE_WINMAIN)
+   set_target_properties (qmap PROPERTIES WIN32_EXECUTABLE ON)

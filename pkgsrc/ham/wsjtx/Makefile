@@ -22,11 +22,12 @@ CMAKE_CONFIGURE_ARGS+=	-DWSJT_SKIP_MANPAGES=ON
 CMAKE_CONFIGURE_ARGS+=	-DWSJT_GENERATE_DOCS=OFF
 CMAKE_CONFIGURE_ARGS+=	-DWSJT_BUILD_TESTS=OFF
 CMAKE_CONFIGURE_ARGS+=	-DWSJT_SKIP_MAP65=ON
+CMAKE_CONFIGURE_ARGS+=	-DWSJT_SKIP_BUNDLE_FIXUP=ON
 CMAKE_CONFIGURE_ARGS+=	-DWSJT_QMAKE_EXECUTABLE:FILEPATH=${QT6_QMAKE}
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_DOCDIR=share/doc/wsjtx
 
 .include "../../devel/boost-libs/buildlink3.mk"
-.include "../../devel/libusb1/buildlink3.mk"
+BUILDLINK_API_DEPENDS.hamlib+=	hamlib>=4.7.2
 .include "../../ham/hamlib/buildlink3.mk"
 .include "../../math/fftw/buildlink3.mk"
 .if empty(PKG_BUILD_OPTIONS.fftw:Mfftw-fortran)
@@ -38,6 +39,5 @@ PKG_FAIL_REASON+=	"math/fftw must be built with fftw-fortran enabled."
 .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
 .include "../../devel/qt6-qttools/buildlink3.mk"
 .include "../../net/qt6-qtwebsockets/buildlink3.mk"
-.include "../../mk/libusb.buildlink3.mk"
 .include "../../mk/pthread.buildlink3.mk"
 .include "../../mk/bsd.pkg.mk"
