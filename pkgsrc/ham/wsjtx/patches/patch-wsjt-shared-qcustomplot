@@ -1,0 +1,45 @@
+$NetBSD$
+
+Link the shared Qt 6 QCustomPlot library from Ports.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -861,17 +861,12 @@
+   UDPExamples/qss/default.qss
+   )
+ 
+-set (qcp_CXXSRCS
+-  qcustomplot-source/qcustomplot.cpp
+-  )
+-
+ set (all_CXXSRCS
+   ${wsjt_CXXSRCS}
+   ${fort_qt_CXXSRCS}
+   ${wsjt_qt_CXXSRCS}
+   ${wsjt_qtmm_CXXSRCS}
+   ${wsjtx_CXXSRCS}
+-  ${qcp_CXXSRCS}
+   )
+ 
+ set (all_C_and_CXXSRCS
+@@ -1642,16 +1637,15 @@
+ # targets dependent on Qt
+ #
+ 
+-# build a library for the QCustomPlot widget
+-add_library (qcp STATIC ${qcp_CXXSRCS})
+-target_include_directories (qcp PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/qcustomplot-source>)
+-target_link_libraries (qcp ${WSJT_QT_PACKAGE}::Widgets ${WSJT_QT_PACKAGE}::PrintSupport)
++find_library (QCUSTOMPLOT_LIBRARY NAMES qcustomplot REQUIRED)
+ 
+ # build a library of package Qt functionality
+ add_library (wsjt_qt STATIC ${wsjt_qt_CXXSRCS} ${wsjt_qt_GENUISRCS} ${GENAXSRCS})
+ # set wsjtx_udp exports to static variants
+ target_compile_definitions (wsjt_qt PUBLIC UDP_STATIC_DEFINE)
+-target_link_libraries (wsjt_qt Hamlib::Hamlib Boost::log qcp Qt6::Widgets Qt6::Network
++target_compile_definitions (wsjt_qt PUBLIC QCUSTOMPLOT_USE_LIBRARY)
++target_link_libraries (wsjt_qt Hamlib::Hamlib Boost::log
++  ${QCUSTOMPLOT_LIBRARY} Qt6::PrintSupport Qt6::Widgets Qt6::Network
+   Qt6::Sql Qt6::WebSockets Qt6::Concurrent)
+ if (WIN32)
+   target_link_libraries (wsjt_qt Qt6::AxContainer Qt6::AxServer)
