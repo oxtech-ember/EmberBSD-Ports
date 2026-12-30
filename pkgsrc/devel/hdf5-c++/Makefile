@@ -1,7 +1,7 @@
 # $NetBSD: Makefile,v 1.16 2026/12/27 07:42:42 adam Exp $
 
 PKGNAME=	${DISTNAME:S/-/-c++-/}
-PKGREVISION=	1
+PKGREVISION=	2
 COMMENT=	Hierarchical Data Format (new generation) - C++ wrappers
 
 BUILD_DIRS+=	c++
@@ -24,12 +24,5 @@ PKG_FAIL_REASON=	"Threadsafe HDF5 with C++ interface is unsupported."
 .endif
 
 SUBST_FILES.unwrap+=	${DESTDIR}${PREFIX}/bin/h5c++
-
-
-# Use an installed compiler by default; the SDK wrapper is build-only.
-SUBST_CLASSES+=		installed-wrapper
-SUBST_STAGE.installed-wrapper=	post-install
-SUBST_FILES.installed-wrapper=	${DESTDIR}${PREFIX}/bin/h5c++
-SUBST_SED.installed-wrapper+=	-e 's|^compiler=\(.*\):-"[^"]*"}|compiler=\1:-"c++"}|'
 
 .include "../../mk/bsd.pkg.mk"
