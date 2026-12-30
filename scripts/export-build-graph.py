@@ -346,12 +346,16 @@ class Exporter:
 
     def normalized_make_digest(self, path):
         """Hash Make syntax without comments, blank lines, or relocatable roots."""
-        raw = Path(path).read_bytes()
+        # The normalization roots and MAKECONF files belong to this export.
+        return self.file_digest(Path(path).resolve(strict=True), make=True)
+
+    def _hash_makefile(self, path):
+        raw = path.read_bytes()
         try:
             text = raw.decode('utf-8')
         except UnicodeDecodeError:
             return hashlib.sha256(raw).hexdigest()
-        is_makeconf = Path(path).resolve() in self.config_files
+        is_makeconf = path in self.config_files
         roots = self.path_roots
         normalized = '\n'.join(self.normalize_make_statements(
             text, roots, config_roots=self.config_path_roots if is_makeconf else None)).encode()
@@ -498,15 +502,16 @@ class Exporter:
             raise ExportError('native pkg_admin rejected dependency ' +
                               pattern + ' for ' + name)
 
-    def file_digest(self, path):
+    def file_digest(self, path, *, make=False):
         path = Path(path)
         info = path.lstat()
         identity = (info.st_dev, info.st_ino, info.st_mode, info.st_size,
                     info.st_mtime_ns, info.st_ctime_ns)
-        cached = self.file_digests.get(path)
+        key = (path, make)
+        cached = self.file_digests.get(key)
         if cached is None or cached[0] != identity:
-            cached = (identity, self.sha256_file(path))
-            self.file_digests[path] = cached
+            cached = (identity, self._hash_makefile(path) if make else self.sha256_file(path))
+            self.file_digests[key] = cached
         return cached[1]
 
     def inputs(self, package, metadata):

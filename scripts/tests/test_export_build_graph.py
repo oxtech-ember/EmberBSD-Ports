@@ -15,6 +15,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'export-build-graph.py'
 sys.path.insert(0, str(SCRIPT.parent))
@@ -1249,6 +1250,17 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         with self.assertRaisesRegex(OSError, 'regular file'):
             exporter.file_digest(path)
         self.assertEqual(len(calls), 3)
+
+        target.write_text("VALUE=one # a comment\n")
+        raw = exporter.file_digest(target)
+        with patch.object(exporter, '_hash_makefile', wraps=exporter._hash_makefile) as normalize:
+            first = exporter.normalized_make_digest(target)
+            self.assertNotEqual(raw, first)
+            self.assertEqual(exporter.normalized_make_digest(path), first)
+            normalize.assert_called_once()
+            target.write_text("VALUE=changed\n")
+            self.assertNotEqual(exporter.normalized_make_digest(path), first)
+            self.assertEqual(normalize.call_count, 2)
 
     def test_additional_constraint_belongs_to_consumer(self):
         self.packages['devel/tests']['DEPENDS'] = 'library>=0:../../devel/library'
