@@ -1,0 +1,4017 @@
+$NetBSD$
+
+Backport Qt 6 support from WSJT-X commit 6d79648853ea30d02872dbae0377dc3b0b5def05.
+Adapt the audio devices and qmake lookup to the stable 3.0.2 sources.
+
+diff --git Audio/BWFFile.cpp Audio/BWFFile.cpp
+index 5ddf9d8b..c2101a10 100644
+--- Audio/BWFFile.cpp
++++ Audio/BWFFile.cpp
+@@ -9,6 +9,7 @@
+ #include <QDateTime>
+ #include <QDate>
+ #include <QTime>
++#include <QTimeZone>
+ #include <QString>
+ #include <QUuid>
+ 
+@@ -18,6 +19,51 @@
+ 
+ namespace
+ {
++  BWFFile::PcmFormat pcm_format (QAudioFormat const& format)
++  {
++    if (!format.isValid ()) return {};
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++    auto const sample_format = format.sampleFormat ();
++    if (sample_format != QAudioFormat::UInt8 && sample_format != QAudioFormat::Int16
++        && sample_format != QAudioFormat::Int32) return {};
++    return {format.sampleRate (), format.channelCount (),
++            format.bytesPerSample () * 8, QSysInfo::ByteOrder};
++#else
++    if (format.codec () != "audio/pcm"
++        || (format.sampleSize () == 8 ? format.sampleType () != QAudioFormat::UnSignedInt
++            : format.sampleType () != QAudioFormat::SignedInt)) return {};
++    return {format.sampleRate (), format.channelCount (), format.sampleSize (),
++            format.byteOrder () == QAudioFormat::BigEndian
++              ? QSysInfo::BigEndian : QSysInfo::LittleEndian};
++#endif
++  }
++
++  QAudioFormat device_format (BWFFile::PcmFormat const& pcm)
++  {
++    QAudioFormat format;
++    if (!pcm.isValid ()) return format;
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++    if (pcm.bits_per_sample > 8 && pcm.byte_order != QSysInfo::ByteOrder) return {};
++    switch (pcm.bits_per_sample)
++      {
++      case 8: format.setSampleFormat (QAudioFormat::UInt8); break;
++      case 16: format.setSampleFormat (QAudioFormat::Int16); break;
++      case 32: format.setSampleFormat (QAudioFormat::Int32); break;
++      default: return {};
++      }
++#else
++    format.setCodec ("audio/pcm");
++    format.setSampleSize (pcm.bits_per_sample);
++    format.setSampleType (pcm.bits_per_sample == 8 ? QAudioFormat::UnSignedInt
++                          : QAudioFormat::SignedInt);
++    format.setByteOrder (pcm.byte_order == QSysInfo::BigEndian
++                         ? QAudioFormat::BigEndian : QAudioFormat::LittleEndian);
++#endif
++    format.setSampleRate (pcm.sample_rate);
++    format.setChannelCount (pcm.channel_count);
++    return format;
++  }
++
+   qint64 constexpr riff_type_size = 4;
+   int constexpr max_chunk_read_size = (std::numeric_limits<int>::max) ();
+ 
+@@ -100,7 +146,7 @@ namespace
+   void assign_fixed_field (char (&field)[N], QByteArray const& value)
+   {
+     ::memset (field, '\0', N);
+-    auto const length = std::min (value.size (), static_cast<int> (N));
++    auto const length = std::min<qint64> (value.size (), N);
+     if (length > 0)
+       {
+         ::memcpy (field, value.constData (), static_cast<size_t> (length));
+@@ -211,7 +257,7 @@ class BWFFile::impl final
+ public:
+   using FileError = QFile::FileError;
+ 
+-  impl (QAudioFormat const& format)
++  impl (PcmFormat const& format)
+     : header_dirty_ {true}
+     , format_ {format}
+     , header_length_ {-1}
+@@ -220,7 +266,7 @@ public:
+   {
+   }
+ 
+-  impl (QAudioFormat const& format, QString const& name)
++  impl (PcmFormat const& format, QString const& name)
+     : header_dirty_ {true}
+     , format_ {format}
+     , file_ {name}
+@@ -230,7 +276,7 @@ public:
+   {
+   }
+ 
+-  impl (QAudioFormat const& format, QString const& name, InfoDictionary const& dictionary)
++  impl (PcmFormat const& format, QString const& name, InfoDictionary const& dictionary)
+     : header_dirty_ {true}
+     , format_ {format}
+     , file_ {name}
+@@ -248,7 +294,7 @@ public:
+ 
+   bool initialize (BWFFile * self, OpenMode mode);
+   bool read_header ();
+-  bool write_header (QAudioFormat);
++  bool write_header (PcmFormat);
+   bool update_header ();
+ 
+   BroadcastAudioExtension const * bext () const
+@@ -268,7 +314,7 @@ public:
+   }
+ 
+   bool header_dirty_;
+-  QAudioFormat format_;
++  PcmFormat format_;
+   QFile file_;
+   QByteArray bext_;
+   InfoDictionary info_dictionary_;
+@@ -353,12 +399,8 @@ bool BWFFile::impl::read_header ()
+                       auto const sample_rate = be ? qFromBigEndian<quint32> (fmt.sample_rate) : qFromLittleEndian<quint32> (fmt.sample_rate);
+                       auto const bits_per_sample = be ? qFromBigEndian<quint16> (fmt.bits_per_sample) : qFromLittleEndian<quint16> (fmt.bits_per_sample);
+                       if (!valid_pcm_format (channels, sample_rate, bits_per_sample)) return false;
+-                      format_.setByteOrder (be ? QAudioFormat::BigEndian : QAudioFormat::LittleEndian);
+-                      format_.setChannelCount (channels);
+-                      format_.setCodec ("audio/pcm");
+-                      format_.setSampleRate (sample_rate);
+-                      format_.setSampleSize (bits_per_sample);
+-                      format_.setSampleType (8 == bits_per_sample ? QAudioFormat::UnSignedInt : QAudioFormat::SignedInt);
++                      format_ = {static_cast<int> (sample_rate), channels, bits_per_sample,
++                                 be ? QSysInfo::BigEndian : QSysInfo::LittleEndian};
+                     }
+                   else if (!memcmp (&wave_desc.id_, "data", 4))
+                     {
+@@ -404,14 +446,14 @@ bool BWFFile::impl::read_header ()
+   return data_size_ >= 0 && file_.seek (header_length_);
+ }
+ 
+-bool BWFFile::impl::write_header (QAudioFormat format)
++bool BWFFile::impl::write_header (PcmFormat format)
+ {
+   data_size_ = -1;
+-  if ("audio/pcm" != format.codec ()) return false;
++  if (!format.isValid ()) return false;
+   if (!(file_.openMode () & WriteOnly)) return false;
+   if (!file_.seek (0)) return false;
+   header_length_ = 0;
+-  bool be {QAudioFormat::BigEndian == format_.byteOrder ()};
++  bool be {QSysInfo::BigEndian == format.byte_order};
+   Desc desc {be ? "RIFX" : "RIFF"};
+   if (file_.write (&desc, sizeof desc) != sizeof desc) return false;
+   header_dirty_ = true;
+@@ -421,21 +463,21 @@ bool BWFFile::impl::write_header (QAudioFormat format)
+   if (be)
+     {
+       fmt.audio_format = qToBigEndian<quint16> (1); // PCM
+-      fmt.num_channels = qToBigEndian<quint16> (format.channelCount ());
+-      fmt.sample_rate = qToBigEndian<quint32> (format.sampleRate ());
+-      fmt.byte_rate = qToBigEndian<quint32> (format.bytesForDuration (1000000));
++      fmt.num_channels = qToBigEndian<quint16> (format.channel_count);
++      fmt.sample_rate = qToBigEndian<quint32> (format.sample_rate);
++      fmt.byte_rate = qToBigEndian<quint32> (quint64 (format.sample_rate) * format.bytesPerFrame ());
+       fmt.block_align = qToBigEndian<quint16> (format.bytesPerFrame ());
+-      fmt.bits_per_sample = qToBigEndian<quint16> (format.sampleSize ());
++      fmt.bits_per_sample = qToBigEndian<quint16> (format.bits_per_sample);
+       desc.set ("fmt", qToBigEndian<quint32> (sizeof fmt));
+     }
+   else
+     {
+       fmt.audio_format = qToLittleEndian<quint16> (1); // PCM
+-      fmt.num_channels = qToLittleEndian<quint16> (format.channelCount ());
+-      fmt.sample_rate = qToLittleEndian<quint32> (format.sampleRate ());
+-      fmt.byte_rate = qToLittleEndian<quint32> (format.bytesForDuration (1000000));
++      fmt.num_channels = qToLittleEndian<quint16> (format.channel_count);
++      fmt.sample_rate = qToLittleEndian<quint32> (format.sample_rate);
++      fmt.byte_rate = qToLittleEndian<quint32> (quint64 (format.sample_rate) * format.bytesPerFrame ());
+       fmt.block_align = qToLittleEndian<quint16> (format.bytesPerFrame ());
+-      fmt.bits_per_sample = qToLittleEndian<quint16> (format.sampleSize ());
++      fmt.bits_per_sample = qToLittleEndian<quint16> (format.bits_per_sample);
+       desc.set ("fmt", qToLittleEndian<quint32> (sizeof fmt));
+     }
+   if (file_.write (&desc, sizeof desc) != sizeof desc) return false;
+@@ -451,7 +493,7 @@ bool BWFFile::impl::update_header ()
+ {
+   if (header_length_ < 0 || !(file_.openMode () & WriteOnly)) return false;
+   auto position = file_.pos ();
+-  bool be {QAudioFormat::BigEndian == format_.byteOrder ()};
++  bool be {QSysInfo::BigEndian == format_.byte_order};
+   Desc desc;
+   auto size = data_size_ < 0 ? file_.size () - header_length_ : data_size_;
+   if (!file_.seek (header_length_ - sizeof desc)) return false;
+@@ -539,18 +581,34 @@ bool BWFFile::impl::update_header ()
+ // BWFFile implementation
+ //
+ BWFFile::BWFFile (QAudioFormat const& format, QObject * parent)
++  : BWFFile {pcm_format (format), parent}
++{
++}
++
++BWFFile::BWFFile (QAudioFormat const& format, QString const& name, QObject * parent)
++  : BWFFile {pcm_format (format), name, parent}
++{
++}
++
++BWFFile::BWFFile (QAudioFormat const& format, QString const& name
++                  , InfoDictionary const& dictionary, QObject * parent)
++  : BWFFile {pcm_format (format), name, dictionary, parent}
++{
++}
++
++BWFFile::BWFFile (PcmFormat const& format, QObject * parent)
+   : QIODevice {parent}
+   , m_ {format}
+ {
+ }
+ 
+-BWFFile::BWFFile (QAudioFormat const& format, QString const& name, QObject * parent)
++BWFFile::BWFFile (PcmFormat const& format, QString const& name, QObject * parent)
+   : QIODevice {parent}
+   , m_ {format, name}
+ {
+ }
+ 
+-BWFFile::BWFFile (QAudioFormat const& format, QString const& name
++BWFFile::BWFFile (PcmFormat const& format, QString const& name
+                   , InfoDictionary const& dictionary, QObject * parent)
+   : QIODevice {parent}
+   , m_ {format, name, dictionary}
+@@ -778,7 +836,9 @@ bool BWFFile::open (int fd, OpenMode mode, FileHandleFlags flags)
+   return success;
+ }
+ 
+-QAudioFormat const& BWFFile::format () const {return m_->format_;}
++QAudioFormat BWFFile::format () const {return device_format (m_->format_);}
++
++auto BWFFile::pcmFormat () const -> PcmFormat const& {return m_->format_;}
+ 
+ auto BWFFile::list_info () -> InfoDictionary&
+ {
+@@ -839,7 +899,12 @@ QDateTime BWFFile::bext_origination_date_time () const
+ {
+   if (!m_->bext ()) return {};
+   return {QDate::fromString (fixed_field_prefix_string (m_->bext ()->origination_date_, 10), "yyyy-MM-dd"),
+-      QTime::fromString (fixed_field_prefix_string (m_->bext ()->origination_time_, 8), "hh-mm-ss"), Qt::UTC};
++      QTime::fromString (fixed_field_prefix_string (m_->bext ()->origination_time_, 8), "hh-mm-ss"),
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++      QTimeZone {QTimeZone::UTC}};
++#else
++      Qt::UTC};
++#endif
+ }
+ 
+ void BWFFile::bext_origination_date_time (QDateTime const& dt)
+diff --git Audio/BWFFile.hpp Audio/BWFFile.hpp
+index a2f41b38..131a77b6 100644
+--- Audio/BWFFile.hpp
++++ Audio/BWFFile.hpp
+@@ -6,6 +6,7 @@
+ #include <QFile>
+ #include <QMap>
+ #include <QByteArray>
++#include <QSysInfo>
+ 
+ #include "pimpl_h.hpp"
+ 
+@@ -67,6 +68,28 @@ public:
+   using InfoDictionary = QMap<std::array<char, 4>, QByteArray>;
+   using UMID = std::array<quint8, 64>;
+ 
++  struct PcmFormat
++  {
++    int sample_rate {0};
++    int channel_count {0};
++    int bits_per_sample {0};
++    QSysInfo::Endian byte_order {QSysInfo::ByteOrder};
++
++    bool isValid () const
++    {
++      return sample_rate > 0 && channel_count > 0
++        && bits_per_sample > 0 && !(bits_per_sample % 8);
++    }
++
++    int bytesPerFrame () const {return channel_count * (bits_per_sample / 8);}
++  };
++
++  explicit BWFFile (PcmFormat const&, QObject * parent = nullptr);
++  explicit BWFFile (PcmFormat const&, QString const& name,
++                    QObject * parent = nullptr);
++  explicit BWFFile (PcmFormat const&, QString const& name,
++                    InfoDictionary const&, QObject * parent = nullptr);
++
+   explicit BWFFile (QAudioFormat const&, QObject * parent = nullptr);
+   explicit BWFFile (QAudioFormat const&, QString const& name,
+                     QObject * parent = nullptr);
+@@ -84,17 +107,16 @@ public:
+   //
+   // Note that the sample  data may no be in the  native endian, it is
+   // the   callers   responsibility   to  do   any   required   endian
+-  // conversions. The  internal data is  always in native  endian with
+-  // conversions  being handled  automatically. Use  the BWF::format()
+-  // operation     to    access     the    format     including    the
+-  // QAudioFormat::byteOrder()  operation to  determine the  data byte
+-  // ordering.
++  // conversions. Use pcmFormat() to access the sample width and byte
++  // order without the limitations of a device audio format.
+   //
+   explicit BWFFile (QAudioFormat const&, QString const& name,
+                     InfoDictionary const&, QObject * parent = nullptr);
+ 
+   ~BWFFile ();
+-  QAudioFormat const& format () const;
++  // Device formats cannot represent every WAV sample width or byte order.
++  QAudioFormat format () const;
++  PcmFormat const& pcmFormat () const;
+   InfoDictionary& list_info ();
+ 
+   //
+diff --git Audio/soundin.cpp Audio/soundin.cpp
+index 89d86782..6b000278 100644
+--- Audio/soundin.cpp
++++ Audio/soundin.cpp
+@@ -3,11 +3,10 @@
+ #include <cstdlib>
+ #include <cmath>
+ #include <iomanip>
+-#include <QAudioDeviceInfo>
+ #include <QAudioFormat>
+-#include <QAudioInput>
+-#include <QSysInfo>
+ #include <QDebug>
++#include <QMediaDevices>
++#include <algorithm>
+ 
+ #include "Logger.hpp"
+ 
+@@ -46,23 +45,33 @@ bool SoundInput::checkStream ()
+   return result;
+ }
+ 
+-void SoundInput::start(QAudioDeviceInfo const& device, int framesPerBuffer, AudioDevice * sink
++void SoundInput::start(AudioDeviceInfo const& requestedDevice, int framesPerBuffer, AudioDevice * sink
+                        , unsigned downSampleFactor, AudioDevice::Channel channel)
+ {
+   Q_ASSERT (sink);
+ 
+   stop ();
+ 
++  auto device = requestedDevice;
++  if (device.isNull ()) return;
++  auto const devices = QMediaDevices::audioInputs ();
++  auto currentDevice = std::find_if (devices.cbegin (), devices.cend (), [&] (AudioDeviceInfo const& current) {
++    return current.id () == device.id ();
++  });
++  if (currentDevice == devices.cend ())
++    {
++      Q_EMIT error (tr ("The selected audio input device is not available."));
++      return;
++    }
++  device = *currentDevice;
++
+   m_sink = sink;
+ 
+   QAudioFormat format (device.preferredFormat());
+ //  qDebug () << "Preferred audio input format:" << format;
+   format.setChannelCount (AudioDevice::Mono == channel ? 1 : 2);
+-  format.setCodec ("audio/pcm");
+   format.setSampleRate (12000 * downSampleFactor);
+-  format.setSampleType (QAudioFormat::SignedInt);
+-  format.setSampleSize (16);
+-  format.setByteOrder (QAudioFormat::Endian (QSysInfo::ByteOrder));
++  format.setSampleFormat (QAudioFormat::Int16);
+   if (!format.isValid ())
+     {
+       Q_EMIT error (tr ("Requested input audio format is not valid."));
+@@ -76,14 +85,30 @@ void SoundInput::start(QAudioDeviceInfo const& device, int framesPerBuffer, Audi
+     }
+   // qDebug () << "Selected audio input format:" << format;
+ 
+-  m_stream.reset (new QAudioInput {device, format});
++  m_stream.reset (new QAudioSource {device, format});
+   if (!checkStream ())
+     {
+       return;
+     }
+ 
+-  connect (m_stream.data(), &QAudioInput::stateChanged, this, &SoundInput::handleStateChanged);
+-  connect (m_stream.data(), &QAudioInput::notify, [this] () {checkStream ();});
++  connect (m_stream.data(), &QAudioSource::stateChanged, this, &SoundInput::handleStateChanged);
++  m_healthTimer = new QTimer {m_stream.data ()};
++  m_healthTimer->setInterval (1000);
++  auto const streamSequence = m_streamSequence;
++  connect (m_healthTimer, &QTimer::timeout, this, [this, streamSequence] {
++    if (streamSequence == m_streamSequence) checkStream ();
++  });
++  auto * mediaDevices = new QMediaDevices {m_stream.data ()};
++  connect (mediaDevices, &QMediaDevices::audioInputsChanged, this,
++           [this, streamSequence, deviceId = device.id ()] {
++    if (!m_stream || streamSequence != m_streamSequence) return;
++    auto const devices = QMediaDevices::audioInputs ();
++    if (std::any_of (devices.cbegin (), devices.cend (), [&] (AudioDeviceInfo const& current) {
++      return current.id () == deviceId;
++    })) return;
++    stop ();
++    Q_EMIT error (tr ("The selected audio input device has been disconnected."));
++  }, Qt::QueuedConnection);
+ 
+   //qDebug () << "SoundIn default buffer size (bytes):" << m_stream->bufferSize () << "period size:" << m_stream->periodSize ();
+   // the Windows MME version of QAudioInput uses 1/5 of the buffer
+@@ -95,7 +120,8 @@ void SoundInput::start(QAudioDeviceInfo const& device, int framesPerBuffer, Audi
+   if (m_sink->initialize (QIODevice::WriteOnly, channel))
+     {
+       m_stream->start (sink);
+-      checkStream ();
++      if (checkStream () && m_healthTimer && m_stream->state () == QAudio::ActiveState)
++        m_healthTimer->start ();
+       cummulative_lost_usec_ = -1;
+ //      LOG_DEBUG ("Selected buffer size (bytes): " << m_stream->bufferSize () << " period size: " << m_stream->periodSize ());
+     }
+@@ -107,6 +133,7 @@ void SoundInput::start(QAudioDeviceInfo const& device, int framesPerBuffer, Audi
+ 
+ void SoundInput::suspend ()
+ {
++  if (m_healthTimer) m_healthTimer->stop ();
+   if (m_stream)
+     {
+ //      m_stream->suspend ();
+@@ -127,7 +154,8 @@ void SoundInput::resume ()
+     {
+ //      m_stream->resume ();
+       m_stream->start (m_sink);  // better stop and restart audio (fixes issues on Linux and macOS)
+-      checkStream ();
++      if (checkStream () && m_healthTimer && m_stream->state () == QAudio::ActiveState)
++        m_healthTimer->start ();
+     }
+ }
+ 
+@@ -140,6 +168,9 @@ void SoundInput::handleStateChanged (QAudio::State newState)
+       break;
+ 
+     case QAudio::ActiveState:
++      if (m_healthTimer && m_stream
++          && (m_stream->error () == QAudio::NoError || m_stream->error () == QAudio::UnderrunError))
++        m_healthTimer->start ();
+       reset (false);
+       Q_EMIT status (tr ("Receiving"));
+       break;
+@@ -148,12 +179,6 @@ void SoundInput::handleStateChanged (QAudio::State newState)
+       Q_EMIT status (tr ("Suspended"));
+       break;
+ 
+-#if QT_VERSION >= QT_VERSION_CHECK (5, 10, 0)
+-    case QAudio::InterruptedState:
+-      Q_EMIT status (tr ("Interrupted"));
+-      break;
+-#endif
+-
+     case QAudio::StoppedState:
+       if (!checkStream ())
+         {
+@@ -203,6 +228,8 @@ void SoundInput::reset (bool report_dropped_frames)
+ 
+ void SoundInput::stop()
+ {
++  ++m_streamSequence;
++  if (m_healthTimer) m_healthTimer->stop ();
+   if (m_stream)
+     {
+       m_stream->stop ();
+diff --git Audio/soundin.h Audio/soundin.h
+index 823993c6..bbca266f 100644
+--- Audio/soundin.h
++++ Audio/soundin.h
+@@ -8,12 +8,11 @@
+ #include <QDateTime>
+ #include <QScopedPointer>
+ #include <QPointer>
+-#include <QAudioInput>
++#include <QAudioSource>
++#include <QTimer>
+ 
+ #include "Audio/AudioDevice.hpp"
+-
+-class QAudioDeviceInfo;
+-class QAudioInput;
++#include "Audio/AudioDeviceInfo.hpp"
+ 
+ // Gets audio data from sound sample source and passes it to a sink device
+ class SoundInput
+@@ -32,7 +31,7 @@ public:
+ 
+   // sink must exist from the start call until the next start call or
+   // stop call
+-  Q_SLOT void start(QAudioDeviceInfo const&, int framesPerBuffer, AudioDevice * sink, unsigned downSampleFactor, AudioDevice::Channel = AudioDevice::Mono);
++  Q_SLOT void start(AudioDeviceInfo const&, int framesPerBuffer, AudioDevice * sink, unsigned downSampleFactor, AudioDevice::Channel = AudioDevice::Mono);
+   Q_SLOT void suspend ();
+   Q_SLOT void resume ();
+   Q_SLOT void stop ();
+@@ -47,7 +46,9 @@ private:
+ 
+   bool checkStream ();
+ 
+-  QScopedPointer<QAudioInput> m_stream;
++  QScopedPointer<QAudioSource> m_stream;
++  QPointer<QTimer> m_healthTimer;
++  quint64 m_streamSequence {0};
+   QPointer<AudioDevice> m_sink;
+   qint64 cummulative_lost_usec_;
+ };
+diff --git Audio/soundout.cpp Audio/soundout.cpp
+index 8a5d6d30..d7179f10 100644
+--- Audio/soundout.cpp
++++ Audio/soundout.cpp
+@@ -1,8 +1,9 @@
+ #include "soundout.h"
+ 
+ #include <QDateTime>
+-#include <QAudioDeviceInfo>
+-#include <QAudioOutput>
++#include <QAudioSink>
++#include <QTimer>
++#include "Audio/AudioDeviceInfo.hpp"
+ #include <QSysInfo>
+ #include <qmath.h>
+ #include <QDebug>
+@@ -44,7 +45,7 @@ bool SoundOutput::checkStream () const
+   return result;
+ }
+ 
+-void SoundOutput::setFormat (QAudioDeviceInfo const& device, unsigned channels, int frames_buffered)
++void SoundOutput::setFormat (AudioDeviceInfo const& device, unsigned channels, int frames_buffered)
+ {
+   Q_ASSERT (0 < channels && channels < 3);
+   m_device = device;
+@@ -59,11 +60,8 @@ void SoundOutput::restart (QIODevice * source)
+       QAudioFormat format (m_device.preferredFormat ());
+       //  qDebug () << "Preferred audio output format:" << format;
+       format.setChannelCount (m_channels);
+-      format.setCodec ("audio/pcm");
+       format.setSampleRate (48000);
+-      format.setSampleType (QAudioFormat::SignedInt);
+-      format.setSampleSize (16);
+-      format.setByteOrder (QAudioFormat::Endian (QSysInfo::ByteOrder));
++      format.setSampleFormat (QAudioFormat::Int16);
+       if (!format.isValid ())
+         {
+           Q_EMIT error (tr ("Requested output audio format is not valid."));
+@@ -75,14 +73,15 @@ void SoundOutput::restart (QIODevice * source)
+       else
+         {
+           // qDebug () << "Selected audio output format:" << format;
+-          m_stream.reset (new QAudioOutput (m_device, format));
++          m_stream.reset (new QAudioSink (m_device, format));
+           checkStream ();
+           m_stream->setVolume (m_volume);
+-          m_stream->setNotifyInterval(1000);
++          m_healthTimer = new QTimer {m_stream.data ()};
++          m_healthTimer->setInterval (1000);
++          connect (m_healthTimer, &QTimer::timeout, this, [this] { checkStream (); });
+           error_ = false;
+ 
+-          connect (m_stream.data(), &QAudioOutput::stateChanged, this, &SoundOutput::handleStateChanged);
+-          connect (m_stream.data(), &QAudioOutput::notify, [this] () {checkStream ();});
++          connect (m_stream.data(), &QAudioSink::stateChanged, this, &SoundOutput::handleStateChanged);
+ 
+           //      qDebug() << "A" << m_volume << m_stream->notifyInterval();
+         }
+@@ -109,8 +108,9 @@ void SoundOutput::restart (QIODevice * source)
+     {
+       m_stream->setBufferSize (m_stream->format().bytesForFrames (m_framesBuffered));
+     }
+-  m_stream->setCategory ("production");
+   m_stream->start (source);
++  if (m_healthTimer && m_stream->state () == QAudio::ActiveState)
++    m_healthTimer->start ();
+ //  LOG_DEBUG ("Selected buffer size (bytes): " << m_stream->bufferSize () << " period size: " << m_stream->periodSize ());
+ }
+ 
+@@ -143,6 +143,7 @@ void SoundOutput::reset ()
+ 
+ void SoundOutput::stop ()
+ {
++  if (m_healthTimer) m_healthTimer->stop ();
+   if (m_stream)
+     {
+       m_stream->reset ();
+@@ -182,6 +183,7 @@ void SoundOutput::resetAttenuation ()
+ 
+ void SoundOutput::handleStateChanged (QAudio::State newState)
+ {
++  if (m_healthTimer && newState != QAudio::ActiveState) m_healthTimer->stop ();
+   switch (newState)
+     {
+     case QAudio::IdleState:
+@@ -189,6 +191,8 @@ void SoundOutput::handleStateChanged (QAudio::State newState)
+       break;
+ 
+     case QAudio::ActiveState:
++      if (m_healthTimer && m_stream->error () == QAudio::NoError)
++        m_healthTimer->start ();
+       Q_EMIT status (tr ("Sending"));
+       break;
+ 
+@@ -196,12 +200,6 @@ void SoundOutput::handleStateChanged (QAudio::State newState)
+       Q_EMIT status (tr ("Suspended"));
+       break;
+ 
+-#if QT_VERSION >= QT_VERSION_CHECK (5, 10, 0)
+-    case QAudio::InterruptedState:
+-      Q_EMIT status (tr ("Interrupted"));
+-      break;
+-#endif
+-
+     case QAudio::StoppedState:
+       if (!checkStream ())
+         {
+diff --git Audio/soundout.h Audio/soundout.h
+index 387c1b0f..629aca86 100644
+--- Audio/soundout.h
++++ Audio/soundout.h
+@@ -4,12 +4,14 @@
+ 
+ #include <QObject>
+ #include <QString>
+-#include <QAudioOutput>
+-#include <QAudioDeviceInfo>
++#include <QAudioSink>
++#include <QScopedPointer>
++#include <QPointer>
++#include <QTimer>
++#include "Audio/AudioDeviceInfo.hpp"
+ #include <QOperatingSystemVersion>
+ 
+ class QIODevice;
+-class QAudioDeviceInfo;
+ 
+ // An instance of this sends audio data to a specified soundcard.
+ 
+@@ -29,7 +31,7 @@ public:
+   qreal attenuation () const;
+ 
+ public Q_SLOTS:
+-  void setFormat (QAudioDeviceInfo const& device, unsigned channels, int frames_buffered = 0);
++  void setFormat (AudioDeviceInfo const& device, unsigned channels, int frames_buffered = 0);
+   void restart (QIODevice *);
+   void suspend ();
+   void resume ();
+@@ -49,9 +51,10 @@ private Q_SLOTS:
+   void handleStateChanged (QAudio::State);
+ 
+ private:
+-  QAudioDeviceInfo m_device;
++  AudioDeviceInfo m_device;
+   unsigned m_channels;
+-  QScopedPointer<QAudioOutput> m_stream;
++  QScopedPointer<QAudioSink> m_stream;
++  QPointer<QTimer> m_healthTimer;
+   int m_framesBuffered;
+   qreal m_volume;
+   bool error_;
+diff --git Audio/tools/record_time_signal.cpp Audio/tools/record_time_signal.cpp
+index 985fb00b..4e962a04 100644
+--- Audio/tools/record_time_signal.cpp
++++ Audio/tools/record_time_signal.cpp
+@@ -12,9 +12,19 @@
+ #include <QStringList>
+ #include <QFileInfo>
+ #include <QAudioFormat>
+-#include <QAudioDeviceInfo>
++#include "Audio/AudioDeviceInfo.hpp"
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++#include <QAudioSource>
++#include <QAudioSink>
++#include <QMediaDevices>
++using RecordInputBackend = QAudioSource;
++using PlaybackOutputBackend = QAudioSink;
++#else
+ #include <QAudioInput>
+ #include <QAudioOutput>
++using RecordInputBackend = QAudioInput;
++using PlaybackOutputBackend = QAudioOutput;
++#endif
+ #include <QTimer>
+ #include <QDateTime>
+ #include <QDebug>
+@@ -25,6 +35,15 @@
+ namespace
+ {
+   QTextStream qtout {stdout};
++
++  QString deviceName (AudioDeviceInfo const& device)
++  {
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++    return device.description ();
++#else
++    return device.deviceName ();
++#endif
++  }
+ }
+ 
+ class Record final
+@@ -33,7 +52,7 @@ class Record final
+   Q_OBJECT;
+ 
+ public:
+-  Record (int start, int duration, QAudioDeviceInfo const& source_device, BWFFile * output, int notify_interval, int buffer_size)
++  Record (int start, int duration, AudioDeviceInfo const& source_device, BWFFile * output, int notify_interval, int buffer_size)
+     : source_ {source_device, output->format ()}
+     , notify_interval_ {notify_interval}
+     , output_ {output}
+@@ -42,8 +61,13 @@ public:
+     if (buffer_size) source_.setBufferSize (output_->format ().bytesForFrames (buffer_size));
+     if (notify_interval_)
+       {
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++        notify_timer_.setInterval (notify_interval);
++        connect (&notify_timer_, &QTimer::timeout, this, &Record::notify);
++#else
+         source_.setNotifyInterval (notify_interval);
+         connect (&source_, &QAudioInput::notify, this, &Record::notify);
++#endif
+       }
+ 
+     if (start == -1)
+@@ -74,6 +98,9 @@ private:
+ #endif
+       ;
+     source_.start (output_);
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++    if (notify_interval_) notify_timer_.start ();
++#endif
+     if (!notify_interval_) QTimer::singleShot (duration_ * 1000, Qt::PreciseTimer, this, &Record::stop_recording);
+     qtout << QString {"buffer size used is: %1"}.arg (source_.bufferSize ())
+ #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+@@ -99,6 +126,7 @@ private:
+ 
+   Q_SLOT void stop_recording ()
+   {
++    notify_timer_.stop ();
+     auto length = source_.elapsedUSecs ();
+     source_.stop ();
+     qtout << QString {"%1 μs recorded "}.arg (length) << '(' << source_.format ().framesForBytes (output_->size ()) << " frames recorded)\n";
+@@ -112,10 +140,11 @@ private:
+     Q_EMIT done ();
+   }
+ 
+-  QAudioInput source_;
++  RecordInputBackend source_;
+   int notify_interval_;
+   BWFFile * output_;
+   int duration_;
++  QTimer notify_timer_ {this};
+ };
+ 
+ class Playback final
+@@ -124,19 +153,28 @@ class Playback final
+   Q_OBJECT;
+ 
+ public:
+-  Playback (int start, BWFFile * input, QAudioDeviceInfo const& sink_device, int notify_interval, int buffer_size, QString const& category)
++  Playback (int start, BWFFile * input, AudioDeviceInfo const& sink_device, int notify_interval, int buffer_size, QString const& category)
+     : input_ {input}
+     , sink_ {sink_device, input->format ()}
+     , notify_interval_ {notify_interval}
+   {
+     if (buffer_size) sink_.setBufferSize (input_->format ().bytesForFrames (buffer_size));
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++    if (!category.isEmpty ()) throw std::invalid_argument {"Audio categories are not supported with Qt 6."};
++#else
+     if (category.size ()) sink_.setCategory (category);
++#endif
+     if (notify_interval_)
+       {
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++        notify_timer_.setInterval (notify_interval);
++        connect (&notify_timer_, &QTimer::timeout, this, &Playback::notify);
++#else
+         sink_.setNotifyInterval (notify_interval);
+         connect (&sink_, &QAudioOutput::notify, this, &Playback::notify);
++#endif
+       }
+-    connect (&sink_, &QAudioOutput::stateChanged, this, &Playback::sink_state_changed);
++    connect (&sink_, &PlaybackOutputBackend::stateChanged, this, &Playback::sink_state_changed);
+     if (start == -1)
+       {
+         start_playback ();
+@@ -165,6 +203,9 @@ private:
+ #endif
+       ;
+     sink_.start (input_);
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++    if (notify_interval_ && sink_.state () == QAudio::ActiveState) notify_timer_.start ();
++#endif
+     qtout << QString {"buffer size used is: %1 (%2 frames)"}.arg (sink_.bufferSize ()).arg (sink_.format ().framesForBytes (sink_.bufferSize ()))
+ #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+                                                                << Qt::endl
+@@ -203,7 +244,7 @@ private:
+         stop_playback ();
+         qtout << "\naudio output state changed to idle\n";
+         break;
+-#if QT_VERSION >= QT_VERSION_CHECK (5, 10, 0)
++#if QT_VERSION >= QT_VERSION_CHECK (5, 10, 0) && QT_VERSION < QT_VERSION_CHECK (6, 0, 0)
+       case QAudio::InterruptedState:
+         qtout << "\naudio output state changed to interrupted\n";
+         break;
+@@ -213,6 +254,7 @@ private:
+ 
+   Q_SLOT void stop_playback ()
+   {
++    notify_timer_.stop ();
+     auto length = sink_.elapsedUSecs ();
+     sink_.stop ();
+     qtout << QString {"%1 μs rendered "}.arg (length) << '(' << sink_.format ().framesForBytes (input_->size ()) << " frames rendered)\n";
+@@ -227,8 +269,9 @@ private:
+   }
+ 
+   BWFFile * input_;
+-  QAudioOutput sink_;
++  PlaybackOutputBackend sink_;
+   int notify_interval_;
++  QTimer notify_timer_ {this};
+ };
+ 
+ #include "record_time_signal.moc"
+@@ -297,13 +340,17 @@ int main(int argc, char *argv[])
+         });
+       parser.process (app);
+ 
+-      auto input_devices = QAudioDeviceInfo::availableDevices (QAudio::AudioInput);      
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++      auto input_devices = QMediaDevices::audioInputs ();
++#else
++      auto input_devices = QAudioDeviceInfo::availableDevices (QAudio::AudioInput);
++#endif
+       if (parser.isSet ("I"))
+         {
+           int n {0};
+           for (auto const& device : input_devices)
+             {
+-              qtout << ++n << " - [" << device.deviceName () << ']'
++              qtout << ++n << " - [" << deviceName (device) << ']'
+ #if QT_VERSION >= QT_VERSION_CHECK (5, 15, 0)
+                     << Qt::endl
+ #else
+@@ -314,13 +361,17 @@ int main(int argc, char *argv[])
+           return 0;
+         }
+ 
+-      auto output_devices = QAudioDeviceInfo::availableDevices (QAudio::AudioOutput);      
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++      auto output_devices = QMediaDevices::audioOutputs ();
++#else
++      auto output_devices = QAudioDeviceInfo::availableDevices (QAudio::AudioOutput);
++#endif
+       if (parser.isSet ("O"))
+         {
+           int n {0};
+           for (auto const& device : output_devices)
+             {
+-              qtout << ++n << " - [" << device.deviceName () << ']'
++              qtout << ++n << " - [" << deviceName (device) << ']'
+ #if QT_VERSION >= QT_VERSION_CHECK (5, 15, 0)
+                     << Qt::endl
+ #else
+@@ -402,13 +453,22 @@ int main(int argc, char *argv[])
+ 
+           audio_format.setSampleRate (sample_rate);
+           audio_format.setChannelCount (num_channels);
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++          audio_format.setSampleFormat (QAudioFormat::Int16);
++
++          auto source = input_device ? input_devices[input_device - 1] : QMediaDevices::defaultAudioInput ();
++#else
+           audio_format.setSampleSize (16);
+           audio_format.setSampleType (QAudioFormat::SignedInt);
+           audio_format.setCodec ("audio/pcm");
+ 
+           auto source = input_device ? input_devices[input_device - 1] : QAudioDeviceInfo::defaultInputDevice ();
++#endif
+           if (!source.isFormatSupported (audio_format))
+             {
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++              throw std::invalid_argument {"Requested recording format is not supported by the audio device."};
++#else
+               qtout << "warning, requested format not supported, using nearest"
+ #if QT_VERSION >= QT_VERSION_CHECK (5, 15, 0)
+                     << Qt::endl
+@@ -417,6 +477,7 @@ int main(int argc, char *argv[])
+ #endif
+                 ;
+               audio_format = source.nearestFormat (audio_format);
++#endif
+             }
+           BWFFile output_file {audio_format, ofi.filePath ()};
+           if (!output_file.open (BWFFile::WriteOnly)) throw std::invalid_argument {QString {"cannot open output file \"%1\""}.arg (ofi.filePath ()).toStdString ()};
+@@ -435,7 +496,11 @@ int main(int argc, char *argv[])
+             }
+           BWFFile input_file {audio_format, ifi.filePath ()};
+           if (!input_file.open (BWFFile::ReadOnly)) throw std::invalid_argument {QString {"cannot open input file \"%1\""}.arg (ifi.filePath ()).toStdString ()};
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++          auto sink = output_device ? output_devices[output_device - 1] : QMediaDevices::defaultAudioOutput ();
++#else
+           auto sink = output_device ? output_devices[output_device - 1] : QAudioDeviceInfo::defaultOutputDevice ();
++#endif
+           if (!sink.isFormatSupported (input_file.format ()))
+             {
+               throw std::invalid_argument {"audio output device does not support input file audio format"};
+diff --git CMakeLists.txt CMakeLists.txt
+index 4b725654..6381cf1f 100644
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -1,4 +1,6 @@
+-cmake_minimum_required (VERSION 3.7.2 FATAL_ERROR)
++cmake_minimum_required (VERSION 3.16 FATAL_ERROR)
++
++set (WSJT_QT_PACKAGE Qt6)
+ 
+ if (APPLE)
+   #
+@@ -21,7 +23,9 @@ if (APPLE)
+           OUTPUT_STRIP_TRAILING_WHITESPACE)
+       endif ()
+ 
+-      if (_WSJTX_MACOS_ARCHITECTURES MATCHES "(^|;)arm64($|;)")
++      if (WSJTX_QT_MAJOR STREQUAL "6")
++        set (_WSJTX_MACOS_DEPLOYMENT_TARGET 12.0)
++      elseif (_WSJTX_MACOS_ARCHITECTURES MATCHES "(^|;)arm64($|;)")
+         set (_WSJTX_MACOS_DEPLOYMENT_TARGET 11.0)
+       else ()
+         set (_WSJTX_MACOS_DEPLOYMENT_TARGET 10.13)
+@@ -1096,11 +1100,12 @@ endif ()
+ #
+ 
+ # Widgets finds its own dependencies.
+-find_package (Qt5 COMPONENTS Widgets SerialPort Multimedia PrintSupport Sql LinguistTools WebSockets REQUIRED)
++find_package (Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets SerialPort Multimedia
++  PrintSupport Sql LinguistTools WebSockets Concurrent)
+ 
+ if (WIN32)
+   add_definitions (-DQT_NEEDS_QTMAIN)
+-  find_package (Qt5AxContainer REQUIRED)
++  find_package (Qt6 REQUIRED COMPONENTS AxContainer)
+ endif (WIN32)
+ 
+ #
+@@ -1267,10 +1272,19 @@ endif ()
+ #
+ # stuff only qmake can tell us
+ #
+-get_target_property (QMAKE_EXECUTABLE Qt5::qmake LOCATION)
+-get_target_property (LCONVERT_EXECUTABLE Qt5::lconvert LOCATION)
++if (WSJT_QMAKE_EXECUTABLE)
++  set (QMAKE_EXECUTABLE "${WSJT_QMAKE_EXECUTABLE}")
++else ()
++  get_target_property (QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
++endif ()
++if (NOT QMAKE_EXECUTABLE)
++  message (FATAL_ERROR "Qt 6 qmake executable is required")
++endif ()
++separate_arguments (WSJT_QMAKE_ARGS_LIST NATIVE_COMMAND "${WSJT_QMAKE_ARGS}")
++get_target_property (LCONVERT_EXECUTABLE Qt6::lconvert IMPORTED_LOCATION)
+ function (QUERY_QMAKE VAR RESULT)
+-  exec_program (${QMAKE_EXECUTABLE} ARGS "-query ${VAR}" RETURN_VALUE return_code OUTPUT_VARIABLE output)
++  execute_process (COMMAND "${QMAKE_EXECUTABLE}" ${WSJT_QMAKE_ARGS_LIST} -query "${VAR}"
++    RESULT_VARIABLE return_code OUTPUT_VARIABLE output OUTPUT_STRIP_TRAILING_WHITESPACE)
+   if (NOT return_code)
+     file (TO_CMAKE_PATH "${output}" output)
+     set (${RESULT} ${output} PARENT_SCOPE)
+@@ -1285,7 +1299,7 @@ query_qmake (QT_HOST_DATA QT_DATA_DIR)
+ set (QT_MKSPECS_DIR ${QT_DATA_DIR}/mkspecs)
+ 
+ # project definitions
+-add_definitions (-DQT5 -DCMAKE_BUILD -DBIGSYM=1 -DBOOST_ALL_DYN_LINK)
++add_definitions (-DQT6 -DCMAKE_BUILD -DBIGSYM=1 -DBOOST_ALL_DYN_LINK)
+ if (CMAKE_HOST_UNIX)
+   add_definitions (-DUNIX)
+ elseif (CMAKE_HOST_WIN32)
+@@ -1554,13 +1568,13 @@ foreach (lang_ ${LANGUAGES})
+ endforeach ()
+ if (UPDATE_TRANSLATIONS)
+   message (STATUS "UPDATE_TRANSLATIONS option is set.")
+-  qt5_create_translation (
++  wsjt_qt_create_translation (
+     QM_FILES ${wsjt_qt_UISRCS} ${wsjtx_UISRCS} ${wsjt_qt_CXXSRCS} ${wsjtx_CXXSRCS}
+     ${TS_FILES}
+     OPTIONS -I${CMAKE_CURRENT_SOURCE_DIR}
+     )
+ else ()
+-  qt5_add_translation (QM_FILES ${TS_FILES})
++  wsjt_qt_add_translation (QM_FILES ${TS_FILES})
+ endif ()
+ add_custom_target (translations DEPENDS ${QM_FILES})
+ set_property (DIRECTORY PROPERTY CLEAN_NO_CUSTOM TRUE)
+@@ -1587,11 +1601,11 @@ add_resources (wsjtx_RESOURCES /Translations ${QM_FILES})
+ configure_file (wsjtx.qrc.in wsjtx.qrc @ONLY)
+ 
+ # UI generation
+-qt5_wrap_ui (wsjt_qt_GENUISRCS ${wsjt_qt_UISRCS})
+-qt5_wrap_ui (wsjtx_GENUISRCS ${wsjtx_UISRCS})
++wsjt_qt_wrap_ui (wsjt_qt_GENUISRCS ${wsjt_qt_UISRCS})
++wsjt_qt_wrap_ui (wsjtx_GENUISRCS ${wsjtx_UISRCS})
+ 
+ # Resource generation
+-qt5_add_resources (wsjtx_RESOURCES_RCC
++wsjt_qt_add_resources (wsjtx_RESOURCES_RCC
+   ${CMAKE_BINARY_DIR}/wsjtx.qrc
+   contrib/QDarkStyleSheet/qdarkstyle/style.qrc
+   )
+@@ -1599,6 +1613,22 @@ qt5_add_resources (wsjtx_RESOURCES_RCC
+ # AX COM servers
+ if (WIN32)
+   include (QtAxMacros)
++  if (OMNIRIG_TYPE_LIB)
++    file (TO_CMAKE_PATH "${OMNIRIG_TYPE_LIB}" AXSERVERSRCS)
++    message (STATUS "Using OmniRig type library: ${AXSERVERSRCS}")
++  else ()
++    execute_process (
++      COMMAND "${DUMPCPP_Executable}" -getfile {4FE359C5-A58F-459D-BE95-CA559FB4F270}
++      OUTPUT_VARIABLE AXSERVER
++      OUTPUT_STRIP_TRAILING_WHITESPACE
++      )
++    string (STRIP "${AXSERVER}" AXSERVER)
++    if (NOT AXSERVER)
++      message (FATAL_ERROR "You need to install OmniRig on this computer, or pass -DOMNIRIG_TYPE_LIB=<path>")
++    endif ()
++    string (REPLACE "\"" "" AXSERVER "${AXSERVER}")
++    file (TO_CMAKE_PATH "${AXSERVER}" AXSERVERSRCS)
++  endif ()
+   wrap_ax_server (GENAXSRCS ${AXSERVERSRCS})
+ endif (WIN32)
+ 
+@@ -1609,24 +1639,25 @@ endif (WIN32)
+ # build a library for the QCustomPlot widget
+ add_library (qcp STATIC ${qcp_CXXSRCS})
+ target_include_directories (qcp PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/qcustomplot-source>)
+-target_link_libraries (qcp Qt5::Widgets Qt5::PrintSupport)
++target_link_libraries (qcp ${WSJT_QT_PACKAGE}::Widgets ${WSJT_QT_PACKAGE}::PrintSupport)
+ 
+ # build a library of package Qt functionality
+ add_library (wsjt_qt STATIC ${wsjt_qt_CXXSRCS} ${wsjt_qt_GENUISRCS} ${GENAXSRCS})
+ # set wsjtx_udp exports to static variants
+ target_compile_definitions (wsjt_qt PUBLIC UDP_STATIC_DEFINE)
+-target_link_libraries (wsjt_qt Hamlib::Hamlib Boost::log qcp Qt5::Widgets Qt5::Network Qt5::Sql Qt5::WebSockets)
++target_link_libraries (wsjt_qt Hamlib::Hamlib Boost::log qcp Qt6::Widgets Qt6::Network
++  Qt6::Sql Qt6::WebSockets Qt6::Concurrent)
+ if (WIN32)
+-  target_link_libraries (wsjt_qt Qt5::AxContainer Qt5::AxBase)
++  target_link_libraries (wsjt_qt Qt6::AxContainer Qt6::AxServer)
+ endif (WIN32)
+ 
+ # build a library of package Qt functionality used in Fortran utilities
+ add_library (fort_qt STATIC ${fort_qt_CXXSRCS})
+-target_link_libraries (fort_qt Qt5::Core)
++target_link_libraries (fort_qt Qt6::Core)
+ 
+ # build a library of WSJT Qt multimedia components
+ add_library (wsjt_qtmm STATIC ${wsjt_qtmm_CXXSRCS} ${wsjt_qtmm_GENUISRCS})
+-target_link_libraries (wsjt_qtmm Qt5::Multimedia)
++target_link_libraries (wsjt_qtmm Qt6::Multimedia)
+ 
+ # build the jt9 slow mode decoder driver
+ generate_version_info (jt9_VERSION_RESOURCES
+@@ -1756,7 +1787,7 @@ else ()
+       )
+   endif ()
+ endif ()
+-target_link_libraries (wsjtx Qt5::SerialPort wsjt_cxx wsjt_qt wsjt_qtmm ${FFTW3_LIBRARIES} ${LIBM_LIBRARIES})
++target_link_libraries (wsjtx Qt6::SerialPort wsjt_cxx wsjt_qt wsjt_qtmm ${FFTW3_LIBRARIES} ${LIBM_LIBRARIES})
+ 
+ # make a library for WSJT-X UDP servers
+ # add_library (wsjtx_udp SHARED ${UDP_library_CXXSRCS})
+@@ -1776,7 +1807,7 @@ set_target_properties (wsjtx_udp-static PROPERTIES
+   OUTPUT_NAME wsjtx_udp
+   )
+ target_compile_definitions (wsjtx_udp-static PUBLIC UDP_STATIC_DEFINE)
+-target_link_libraries (wsjtx_udp-static Qt5::Network Qt5::Gui)
++target_link_libraries (wsjtx_udp-static ${WSJT_QT_PACKAGE}::Network ${WSJT_QT_PACKAGE}::Gui)
+ generate_export_header (wsjtx_udp-static BASE_NAME udp)
+ 
+ generate_version_info (udp_daemon_VERSION_RESOURCES
+@@ -1805,7 +1836,7 @@ generate_version_info (message_aggregator_VERSION_RESOURCES
+   )
+ add_resources (message_aggregator_RESOURCES /qss ${message_aggregator_STYLESHEETS})
+ configure_file (UDPExamples/message_aggregator.qrc.in message_aggregator.qrc @ONLY)
+-qt5_add_resources (message_aggregator_RESOURCES_RCC
++wsjt_qt_add_resources (message_aggregator_RESOURCES_RCC
+   ${CMAKE_CURRENT_BINARY_DIR}/message_aggregator.qrc
+   contrib/QDarkStyleSheet/qdarkstyle/style.qrc
+   )
+@@ -1814,7 +1845,7 @@ add_executable (message_aggregator
+   ${message_aggregator_RESOURCES_RCC}
+   ${message_aggregator_VERSION_RESOURCES}
+   )
+-target_link_libraries (message_aggregator wsjt_qt Qt5::Widgets wsjtx_udp-static)
++target_link_libraries (message_aggregator wsjt_qt Qt6::Widgets wsjtx_udp-static)
+ 
+ if (WSJT_CREATE_WINMAIN)
+   set_target_properties (message_aggregator PROPERTIES WIN32_EXECUTABLE ON)
+diff --git Configuration.cpp Configuration.cpp
+index bf598688..60f39b19 100644
+--- Configuration.cpp
++++ Configuration.cpp
+@@ -142,10 +142,13 @@
+ #include <QVariant>
+ #include <QSettings>
+ #include <QAudio>
+-#include <QAudioDeviceInfo>
+-#include <QAudioInput>
+-#include <QAudioOutput>
+-#include <QSound>
++#include <QAudioFormat>
++#include "Audio/AudioDeviceInfo.hpp"
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++#include <QMediaDevices>
++#include <QTimeZone>
++#endif
++#include "widgets/AlertSound.hpp"
+ #include <QDialog>
+ #include <QAction>
+ #include <QFileDialog>
+@@ -222,7 +225,6 @@ namespace
+   int const combo_box_item_enabled (32 | 1);
+   int const combo_box_item_disabled (0);
+ 
+-//  QRegExp message_alphabet {"[- A-Za-z0-9+./?]*"};
+   QRegularExpression message_alphabet {"[- @A-Za-z0-9+./?#<>;$]*"};
+   QRegularExpression RTTY_roundup_exchange_re {
+     R"(
+@@ -282,6 +284,43 @@ namespace
+         )
+       )", QRegularExpression::CaseInsensitiveOption | QRegularExpression::ExtendedPatternSyntaxOption};
+ 
++  enum class AudioDirection {Input, Output};
++
++  QList<AudioDeviceInfo> available_audio_devices (AudioDirection direction)
++  {
++    return direction == AudioDirection::Input ? QMediaDevices::audioInputs ()
++                                               : QMediaDevices::audioOutputs ();
++  }
++
++  QString audio_device_settings_name (AudioDeviceInfo const& device)
++  {
++    return device.description ();
++  }
++
++  QString audio_device_display_name (AudioDeviceInfo const& device)
++  {
++    return device.description ();
++  }
++
++  QList<int> audio_channel_counts (AudioDeviceInfo const& device)
++  {
++    QList<int> channels;
++    auto format = device.preferredFormat ();
++    format.setSampleRate (48000);
++    format.setSampleFormat (QAudioFormat::Int16);
++    for (int count : {1, 2})
++      {
++        format.setChannelCount (count);
++        if (device.isFormatSupported (format)) channels.append (count);
++      }
++    return channels;
++  }
++
++  bool supports_audio_pcm (AudioDeviceInfo const& device)
++  {
++    return !audio_channel_counts (device).isEmpty ();
++  }
++
+   // Magic numbers for file validation
+   constexpr quint32 qrg_magic {0xadbccbdb};
+   constexpr quint32 qrg_version {101}; // M.mm
+@@ -308,11 +347,19 @@ public:
+ 
+     enable_dates_checkbox_ = new QCheckBox {tr ("")};
+     start_date_time_edit_->setDisplayFormat("yyyy.MM.dd hh:mm:ss 'UTC'");
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++    start_date_time_edit_->setTimeZone(QTimeZone::UTC);
++#else
+     start_date_time_edit_->setTimeSpec(Qt::UTC);
++#endif
+     start_date_time_edit_->setMinimumDate(QDate::currentDate().addDays(-365));
+ 
+     end_date_time_edit_->setDisplayFormat("yyyy.MM.dd hh:mm:ss 'UTC'");
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++    end_date_time_edit_->setTimeZone(QTimeZone::UTC);
++#else
+     end_date_time_edit_->setTimeSpec(Qt::UTC);
++#endif
+     end_date_time_edit_->setMinimumDate(QDate::currentDate().addDays(-365));
+     preferred_frequency_checkbox_ = new QCheckBox {tr ("")};
+ 
+@@ -482,7 +529,7 @@ class Configuration::impl final
+ public:
+   using FrequencyDelta = Radio::FrequencyDelta;
+   using port_type = Configuration::port_type;
+-  using audio_info_type = QPair<QAudioDeviceInfo , QList<QVariant> >;
++  using audio_info_type = QPair<AudioDeviceInfo , QList<QVariant> >;
+ 
+   explicit impl (Configuration * self
+                  , QNetworkAccessManager * network_manager
+@@ -517,14 +564,14 @@ public:
+   Q_SLOT void done (int) override;
+ 
+ private:
+-  typedef QList<QAudioDeviceInfo> AudioDevices;
++  typedef QList<AudioDeviceInfo> AudioDevices;
+ 
+   void read_settings ();
+   void write_settings ();
+ 
+   void find_audio_devices ();
+-  QAudioDeviceInfo find_audio_device (QAudio::Mode, QComboBox *, QString const& device_name);
+-  void load_audio_devices (QAudio::Mode, QComboBox *, QAudioDeviceInfo *);
++  AudioDeviceInfo find_audio_device (AudioDirection, QComboBox *, QString const& device_name);
++  void load_audio_devices (AudioDirection, QComboBox *, AudioDeviceInfo *);
+   void update_audio_channels (QComboBox const *, int, QComboBox *, bool);
+ 
+   void load_network_interfaces (CheckableItemComboBox *, QStringList current);
+@@ -978,12 +1025,12 @@ private:
+   bool alert_QSYmessage_;
+   bool alert_Enabled_;
+ 
+-  QAudioDeviceInfo audio_input_device_;
+-  QAudioDeviceInfo next_audio_input_device_;
++  AudioDeviceInfo audio_input_device_;
++  AudioDeviceInfo next_audio_input_device_;
+   AudioDevice::Channel audio_input_channel_;
+   AudioDevice::Channel next_audio_input_channel_;
+-  QAudioDeviceInfo audio_output_device_;
+-  QAudioDeviceInfo next_audio_output_device_;
++  AudioDeviceInfo audio_output_device_;
++  AudioDeviceInfo next_audio_output_device_;
+   AudioDevice::Channel audio_output_channel_;
+   AudioDevice::Channel next_audio_output_channel_;
+   FileDownload cty_download;
+@@ -1016,9 +1063,9 @@ void Configuration::select_tab (int index) {m_->ui_->configuration_tabs->setCurr
+ int Configuration::exec () {return m_->exec ();}
+ bool Configuration::is_active () const {return m_->isVisible ();}
+ 
+-QAudioDeviceInfo const& Configuration::audio_input_device () const {return m_->audio_input_device_;}
++AudioDeviceInfo const& Configuration::audio_input_device () const {return m_->audio_input_device_;}
+ AudioDevice::Channel Configuration::audio_input_channel () const {return m_->audio_input_channel_;}
+-QAudioDeviceInfo const& Configuration::audio_output_device () const {return m_->audio_output_device_;}
++AudioDeviceInfo const& Configuration::audio_output_device () const {return m_->audio_output_device_;}
+ AudioDevice::Channel Configuration::audio_output_channel () const {return m_->audio_output_channel_;}
+ bool Configuration::restart_audio_input () const {return m_->restart_sound_input_device_;}
+ bool Configuration::restart_audio_output () const {return m_->restart_sound_output_device_;}
+@@ -1357,12 +1404,12 @@ void Configuration::sync_transceiver (bool force_signal, bool enforce_mode_and_s
+ 
+ void Configuration::invalidate_audio_input_device (QString /* error */)
+ {
+-  m_->audio_input_device_ = QAudioDeviceInfo {};
++  m_->audio_input_device_ = AudioDeviceInfo {};
+ }
+ 
+ void Configuration::invalidate_audio_output_device (QString /* error */)
+ {
+-  m_->audio_output_device_ = QAudioDeviceInfo {};
++  m_->audio_output_device_ = AudioDeviceInfo {};
+ }
+ 
+ // OTP seed can be empty, in which case it is not used, or a valid 16 character base32 string.
+@@ -1769,7 +1816,7 @@ Configuration::impl::impl (Configuration * self, QNetworkAccessManager * network
+   , doc_dir_ {doc_path ()}
+   , data_dir_ {data_path ()}
+   , temp_dir_ {temp_directory}
+-  , writeable_data_dir_ {QStandardPaths::writableLocation (QStandardPaths::DataLocation)}
++  , writeable_data_dir_ {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)}
+   , lotw_users_ {network_manager_}
+   , cloudlog_ {self}
+   , restart_sound_input_device_ {false}
+@@ -1862,14 +1909,14 @@ Configuration::impl::impl (Configuration * self, QNetworkAccessManager * network
+   // set up dynamic loading of audio devices
+   connect (ui_->sound_input_combo_box, &LazyFillComboBox::about_to_show_popup, [this] () {
+       QGuiApplication::setOverrideCursor (QCursor {Qt::WaitCursor});
+-      load_audio_devices (QAudio::AudioInput, ui_->sound_input_combo_box, &next_audio_input_device_);
++      load_audio_devices (AudioDirection::Input, ui_->sound_input_combo_box, &next_audio_input_device_);
+       update_audio_channels (ui_->sound_input_combo_box, ui_->sound_input_combo_box->currentIndex (), ui_->sound_input_channel_combo_box, false);
+       ui_->sound_input_channel_combo_box->setCurrentIndex (next_audio_input_channel_);
+       QGuiApplication::restoreOverrideCursor ();
+     });
+   connect (ui_->sound_output_combo_box, &LazyFillComboBox::about_to_show_popup, [this] () {
+       QGuiApplication::setOverrideCursor (QCursor {Qt::WaitCursor});
+-      load_audio_devices (QAudio::AudioOutput, ui_->sound_output_combo_box, &next_audio_output_device_);
++      load_audio_devices (AudioDirection::Output, ui_->sound_output_combo_box, &next_audio_output_device_);
+       update_audio_channels (ui_->sound_output_combo_box, ui_->sound_output_combo_box->currentIndex (), ui_->sound_output_channel_combo_box, true);
+       ui_->sound_output_channel_combo_box->setCurrentIndex (next_audio_output_channel_);
+       QGuiApplication::restoreOverrideCursor ();
+@@ -2727,9 +2774,9 @@ void Configuration::impl::find_audio_devices ()
+   //
+   auto saved_name = settings_->value ("SoundInName").toString ();
+   if (is_tci_ && tci_audio_) saved_name = "TCI audio";  // TCI
+-  if (next_audio_input_device_.deviceName () != saved_name || next_audio_input_device_.isNull ())
++  if (audio_device_settings_name (next_audio_input_device_) != saved_name || next_audio_input_device_.isNull ())
+     {
+-      next_audio_input_device_ = find_audio_device (QAudio::AudioInput, ui_->sound_input_combo_box, saved_name);
++      next_audio_input_device_ = find_audio_device (AudioDirection::Input, ui_->sound_input_combo_box, saved_name);
+       next_audio_input_channel_ = AudioDevice::fromString (settings_->value ("AudioInputChannel", "Mono").toString ());
+       update_audio_channels (ui_->sound_input_combo_box, ui_->sound_input_combo_box->currentIndex (), ui_->sound_input_channel_combo_box, false);
+       ui_->sound_input_channel_combo_box->setCurrentIndex (next_audio_input_channel_);
+@@ -2739,9 +2786,9 @@ void Configuration::impl::find_audio_devices ()
+   //
+   saved_name = settings_->value("SoundOutName").toString();
+   if (is_tci_ && tci_audio_) saved_name = "TCI audio";  // TCI
+-  if (next_audio_output_device_.deviceName () != saved_name || next_audio_output_device_.isNull ())
++  if (audio_device_settings_name (next_audio_output_device_) != saved_name || next_audio_output_device_.isNull ())
+     {
+-      next_audio_output_device_ = find_audio_device (QAudio::AudioOutput, ui_->sound_output_combo_box, saved_name);
++      next_audio_output_device_ = find_audio_device (AudioDirection::Output, ui_->sound_output_combo_box, saved_name);
+       next_audio_output_channel_ = AudioDevice::fromString (settings_->value ("AudioOutputChannel", "Mono").toString ());
+       update_audio_channels (ui_->sound_output_combo_box, ui_->sound_output_combo_box->currentIndex (), ui_->sound_output_channel_combo_box, true);
+       ui_->sound_output_channel_combo_box->setCurrentIndex (next_audio_output_channel_);
+@@ -2819,14 +2866,14 @@ void Configuration::impl::write_settings ()
+   settings_->setValue ("SaveDir", save_directory_.absolutePath ());
+   settings_->setValue ("AzElDir", azel_directory_.absolutePath ());
+   if (!audio_input_device_.isNull ()) {
+-      settings_->setValue ("SoundInName", audio_input_device_.deviceName ());
++      settings_->setValue ("SoundInName", audio_device_settings_name (audio_input_device_));
+       settings_->setValue ("AudioInputChannel", AudioDevice::toString (audio_input_channel_));
+   } else if (is_tci_ && tci_audio_) {
+     settings_->setValue ("SoundInName", "TCI audio");
+     settings_->setValue ("AudioInputChannel", "TCI audio");
+   }
+   if (!audio_output_device_.isNull ()) {
+-    settings_->setValue ("SoundOutName", audio_output_device_.deviceName ());
++    settings_->setValue ("SoundOutName", audio_device_settings_name (audio_output_device_));
+     settings_->setValue ("AudioOutputChannel", AudioDevice::toString (audio_output_channel_));
+   } else if (is_tci_ && tci_audio_) {
+     settings_->setValue ("SoundOutName", "TCI audio");
+@@ -3379,9 +3426,9 @@ void Configuration::impl::accept ()
+       audio_output_channel_ = next_audio_output_channel_;
+       restart_sound_output_device_ = true;
+     }
+-  // qDebug () << "Configure::accept: audio i/p:" << audio_input_device_.deviceName ()
++  // qDebug () << "Configure::accept: audio i/p:" << audio_device_settings_name (audio_input_device_)
+   //           << "chan:" << audio_input_channel_
+-  //           << "o/p:" << audio_output_device_.deviceName ()
++  //           << "o/p:" << audio_device_settings_name (audio_output_device_)
+   //           << "chan:" << audio_output_channel_
+   //           << "reset i/p:" << restart_sound_input_device_
+   //           << "reset o/p:" << restart_sound_output_device_;
+@@ -3670,9 +3717,9 @@ void Configuration::impl::reject ()
+         }
+     }
+ 
+-  // qDebug () << "Configure::reject: audio i/p:" << audio_input_device_.deviceName ()
++  // qDebug () << "Configure::reject: audio i/p:" << audio_device_settings_name (audio_input_device_)
+   //           << "chan:" << audio_input_channel_
+-  //           << "o/p:" << audio_output_device_.deviceName ()
++  //           << "o/p:" << audio_device_settings_name (audio_output_device_)
+   //           << "chan:" << audio_output_channel_
+   //           << "reset i/p:" << restart_sound_input_device_
+   //           << "reset o/p:" << restart_sound_output_device_;
+@@ -4129,8 +4176,8 @@ void Configuration::impl::on_refresh_push_button_clicked ()
+   //
+   // load combo boxes with audio setup choices
+   //
+-//  default_audio_input_device_selected_ = load_audio_devices (QAudio::AudioInput, ui_->sound_input_combo_box, &audio_input_device_);
+-//  default_audio_output_device_selected_ = load_audio_devices (QAudio::AudioOutput, ui_->sound_output_combo_box, &audio_output_device_);
++//  default_audio_input_device_selected_ = load_audio_devices (AudioDirection::Input, ui_->sound_input_combo_box, &audio_input_device_);
++//  default_audio_output_device_selected_ = load_audio_devices (AudioDirection::Output, ui_->sound_output_combo_box, &audio_output_device_);
+ 
+   update_audio_channels (ui_->sound_input_combo_box, ui_->sound_input_combo_box->currentIndex (), ui_->sound_input_channel_combo_box, false);
+   update_audio_channels (ui_->sound_output_combo_box, ui_->sound_output_combo_box->currentIndex (), ui_->sound_output_channel_combo_box, true);
+@@ -4358,7 +4405,12 @@ void Configuration::impl::merge_frequencies ()
+ FrequencyList_v2_101::FrequencyItems Configuration::impl::read_frequencies_file (QString const& file_name)
+ {
+   QFile frequencies_file {file_name};
+-  frequencies_file.open (QFile::ReadOnly);
++  if (!frequencies_file.open (QFile::ReadOnly))
++    {
++      MessageBox::critical_message (this, tr ("Error reading frequency file"),
++                                    frequencies_file.errorString ());
++      return {};
++    }
+   QDataStream ids {&frequencies_file};
+   FrequencyList_v2_101::FrequencyItems list;
+   FrequencyList_v2::FrequencyItems list_v100;
+@@ -4427,7 +4479,12 @@ void Configuration::impl::save_frequencies ()
+       bool b_write_json = file_name.endsWith(".qrg.json", Qt::CaseInsensitive);
+ 
+       QFile frequencies_file {file_name};
+-      frequencies_file.open (QFile::WriteOnly);
++      if (!frequencies_file.open (QFile::WriteOnly))
++        {
++          MessageBox::critical_message (this, tr ("Error saving frequency file"),
++                                        frequencies_file.errorString ());
++          return;
++        }
+ 
+       QDataStream ods {&frequencies_file};
+ 
+@@ -5006,26 +5063,8 @@ void Configuration::impl::read_voicesPath ()
+ 
+ void Configuration::impl::on_pb_test_alerts_clicked (bool)
+ {
+-  read_voicesPath();
+-#ifdef WIN32
+-  QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+-  QString audioPath = app_sounds_directory (voicesPath_);
+-  QAudioFormat format;
+-  format.setCodec("audio/pcm");
+-  format.setSampleRate (48000);
+-  format.setChannelCount (1);
+-  format.setSampleSize (16);
+-  format.setSampleType(QAudioFormat::SignedInt);
+-  QAudioOutput* audio;
+-  audio = new QAudioOutput(format, this);
+-  QFile *effect = new QFile(this);
+-  effect->setFileName(QString("%1/%2").arg(audioPath, "Testing123.wav"));
+-  effect->open(QIODevice::ReadOnly);
+-  audio->start(effect);
+-#else
+-  QString audioPath = app_sounds_directory (voicesPath_);
+-  QSound::play(audioPath + "Testing123.wav");  // for Linux and macOS
+-#endif
++  read_voice_directory ();
++  playAlertSound (voice_directory_.absoluteFilePath ("Testing123.wav"), this);
+ }
+ 
+ bool Configuration::impl::have_rig ()
+@@ -5454,7 +5493,7 @@ void Configuration::impl::close_rig ()
+ // find the audio device that matches the specified name, also
+ // populate into the selection combo box with any devices we find in
+ // the search
+-QAudioDeviceInfo Configuration::impl::find_audio_device (QAudio::Mode mode, QComboBox * combo_box
++AudioDeviceInfo Configuration::impl::find_audio_device (AudioDirection mode, QComboBox * combo_box
+                                                          , QString const& device_name)
+ {
+   using std::copy;
+@@ -5463,20 +5502,25 @@ QAudioDeviceInfo Configuration::impl::find_audio_device (QAudio::Mode mode, QCom
+   if (device_name.size ())
+     {
+       Q_EMIT self_->enumerating_audio_devices ();
+-      auto const& devices = QAudioDeviceInfo::availableDevices (mode);
+-      Q_FOREACH (auto const& p, devices)
++      auto const& devices = available_audio_devices (mode);
++      auto selected = std::find_if (devices.cbegin (), devices.cend (), [&] (AudioDeviceInfo const& device) {
++        return audio_device_settings_name (device) == device_name;
++      });
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0) && defined(Q_OS_LINUX)
++      if (selected == devices.cend ())
++        selected = std::find_if (devices.cbegin (), devices.cend (), [&] (AudioDeviceInfo const& device) {
++          return audio_device_display_name (device) == device_name;
++        });
++#endif
++      if (selected != devices.cend ())
+         {
+-          // qDebug () << "Configuration::impl::find_audio_device: input:" << (QAudio::AudioInput == mode) << "name:" << p.deviceName () << "preferred format:" << p.preferredFormat () << "endians:" << p.supportedByteOrders () << "codecs:" << p.supportedCodecs () << "channels:" << p.supportedChannelCounts () << "rates:" << p.supportedSampleRates () << "sizes:" << p.supportedSampleSizes () << "types:" << p.supportedSampleTypes ();
+-          if (p.deviceName () == device_name)
+-            {
+-              // convert supported channel counts into something we can store in the item model
+-              QList<QVariant> channel_counts;
+-              auto scc = p.supportedChannelCounts ();
+-              copy (scc.cbegin (), scc.cend (), back_inserter (channel_counts));
+-              combo_box->insertItem (0, device_name, QVariant::fromValue (audio_info_type {p, channel_counts}));
+-              combo_box->setCurrentIndex (0);
+-              return p;
+-            }
++          QList<QVariant> channel_counts;
++          auto scc = audio_channel_counts (*selected);
++          copy (scc.cbegin (), scc.cend (), back_inserter (channel_counts));
++          combo_box->insertItem (0, audio_device_display_name (*selected),
++                                 QVariant::fromValue (audio_info_type {*selected, channel_counts}));
++          combo_box->setCurrentIndex (0);
++          return *selected;
+         }
+       // insert a place holder for the not found device
+       if(!tci_audio_) combo_box->insertItem (0, device_name + " (" + tr ("Not found", "audio device missing") + ")", QVariant::fromValue (audio_info_type {}));
+@@ -5489,18 +5533,33 @@ QAudioDeviceInfo Configuration::impl::find_audio_device (QAudio::Mode mode, QCom
+ }
+ 
+ // load the available audio devices into the selection combo box
+-void Configuration::impl::load_audio_devices(QAudio::Mode mode, QComboBox * combo_box, QAudioDeviceInfo * device)
++void Configuration::impl::load_audio_devices(AudioDirection mode, QComboBox * combo_box, AudioDeviceInfo * device)
+ {
+   using std::copy;
+   using std::back_inserter;
+ 
+-  QString selected_device_name = combo_box->currentText(); // Get the currently selected item text
++  QString const selected_device_name = combo_box->currentText();
++  auto const selected_data = combo_box->currentData ();
++  auto const selected_device = selected_data.canConvert<audio_info_type> ()
++    ? selected_data.value<audio_info_type> ().first : *device;
+   combo_box->clear();
+ 
++  auto select_current_device = [&] (int index) {
++    if (index < 0 && !selected_device_name.isEmpty ())
++      {
++        auto label = selected_device_name;
++        if (!selected_device.isNull ())
++          label = audio_device_display_name (selected_device) + " (" + tr ("Not found", "audio device missing") + ')';
++        combo_box->insertItem (0, label, QVariant::fromValue (audio_info_type {}));
++        index = 0;
++      }
++    combo_box->setCurrentIndex (index);
++  };
++
+   Q_EMIT self_->enumerating_audio_devices();
+ 
+   if (sortAlphabetically_) {
+-    auto const& devices = QAudioDeviceInfo::availableDevices(mode);
++    auto const& devices = available_audio_devices (mode);
+     printf ("rig_active_ is: %d and tci_audio_ is %d\n", rig_active_, tci_audio_);
+     qDebug () << "qDebug says rig_active_ is: " << rig_active_ << '\n';
+     qDebug () << "qDebug says tci_audio_ is: " << tci_audio_ << '\n';
+@@ -5518,21 +5577,21 @@ void Configuration::impl::load_audio_devices(QAudio::Mode mode, QComboBox * comb
+ 
+     Q_FOREACH(auto const& p, devices) {
+       // Check if the device supports the "audio/pcm" codec
+-      if (!p.supportedCodecs().contains("audio/pcm")) {
++      if (!supports_audio_pcm (p)) {
+           continue; // Skip devices that do not support "audio/pcm"
+       }
+ #ifndef WIN32
+-      if (hideCARD_ && p.deviceName().contains("CARD=")) {
++      if (hideCARD_ && audio_device_settings_name (p).contains("CARD=")) {
+           continue; // skip ALSA devices on Linux -- we never use them
+       }
+ #endif
+       // Convert supported channel counts into something we can store in the item model
+       QList<QVariant> channel_counts;
+-      auto scc = p.supportedChannelCounts();
++      auto scc = audio_channel_counts (p);
+       copy(scc.cbegin(), scc.cend(), back_inserter(channel_counts));
+ 
+       audio_info_type info = qMakePair(p, channel_counts);
+-      device_items.emplace_back(p.deviceName(), info);
++      device_items.emplace_back(audio_device_display_name (p), info);
+     }
+     // Sort the device items by device name
+       std::sort(device_items.begin(), device_items.end(), [](const std::pair<QString, audio_info_type>& a, const std::pair<QString, audio_info_type>& b) {
+@@ -5543,30 +5602,28 @@ void Configuration::impl::load_audio_devices(QAudio::Mode mode, QComboBox * comb
+     {
+       const auto& item = device_items[i];
+       combo_box->addItem(item.first, QVariant::fromValue(item.second));
+-      // Match the device name with the currently selected combo box item
+-      if (device->deviceName() == item.first) {
++      if (item.second.first == selected_device) {
+         current_index = i;
+-        combo_box->setCurrentIndex(current_index);
+       }
+     }
++    select_current_device (current_index);
+   } else {
+     Q_EMIT self_->enumerating_audio_devices ();
+     int current_index = -1;
+-    auto const& devices = QAudioDeviceInfo::availableDevices (mode);
++    auto const& devices = available_audio_devices (mode);
+     Q_FOREACH (auto const& p, devices) {
+-      // qDebug () << "Configuration::impl::load_audio_devices: input:" << (QAudio::AudioInput == mode) << "name:" << p.deviceName () << "preferred format:" << p.preferredFormat () << "endians:" << p.supportedByteOrders () << "codecs:" << p.supportedCodecs () << "channels:" << p.supportedChannelCounts () << "rates:" << p.supportedSampleRates () << "sizes:" << p.supportedSampleSizes () << "types:" << p.supportedSampleTypes ();
+ 
+       // convert supported channel counts into something we can store in the item model
+       QList<QVariant> channel_counts;
+-      auto scc = p.supportedChannelCounts ();
++      auto scc = audio_channel_counts (p);
+       copy (scc.cbegin (), scc.cend (), back_inserter (channel_counts));
+ 
+-      combo_box->addItem (p.deviceName (), QVariant::fromValue (audio_info_type {p, channel_counts}));
+-      if (p == *device) {
++      combo_box->addItem (audio_device_display_name (p), QVariant::fromValue (audio_info_type {p, channel_counts}));
++      if (p == selected_device) {
+           current_index = combo_box->count () - 1;
+       }
+     }
+-    combo_box->setCurrentIndex (current_index);
++    select_current_device (current_index);
+   }
+ }
+ 
+@@ -5742,11 +5799,11 @@ void Configuration::impl::fill_port_combo_box(QComboBox* cb)
+ 
+     // Sort ports by the numeric value of the port name, if possible
+     std::sort(ports.begin(), ports.end(), [](const QSerialPortInfo& a, const QSerialPortInfo& b) {
+-        bool isANumeric = a.portName().midRef(3).toInt();
+-        bool isBNumeric = b.portName().midRef(3).toInt();
++        bool isANumeric = a.portName().mid(3).toInt();
++        bool isBNumeric = b.portName().mid(3).toInt();
+         if (isANumeric && isBNumeric)
+         {
+-            return a.portName().midRef(3).toInt() < b.portName().midRef(3).toInt();
++            return a.portName().mid(3).toInt() < b.portName().mid(3).toInt();
+         }
+         else if (isANumeric)
+         {
+diff --git Configuration.hpp Configuration.hpp
+index e8ccbc30..86f4d75e 100644
+--- Configuration.hpp
++++ Configuration.hpp
+@@ -8,6 +8,7 @@
+ #include "Radio.hpp"
+ #include "models/IARURegions.hpp"
+ #include "Audio/AudioDevice.hpp"
++#include "Audio/AudioDeviceInfo.hpp"
+ #include "Transceiver/Transceiver.hpp"
+ #include "otpgenerator.h"
+ 
+@@ -15,7 +16,6 @@
+ 
+ class QSettings;
+ class QWidget;
+-class QAudioDeviceInfo;
+ class QDir;
+ class QNetworkAccessManager;
+ class Bands;
+@@ -86,9 +86,9 @@ public:
+   QDir data_dir () const;
+   QDir writeable_data_dir () const;
+ 
+-  QAudioDeviceInfo const& audio_input_device () const;
++  AudioDeviceInfo const& audio_input_device () const;
+   AudioDevice::Channel audio_input_channel () const;
+-  QAudioDeviceInfo const& audio_output_device () const;
++  AudioDeviceInfo const& audio_output_device () const;
+   AudioDevice::Channel audio_output_channel () const;
+ 
+   // These query methods should be used after a call to exec() to
+diff --git GetUserId.cpp GetUserId.cpp
+index 238c3b5a..eb7b4f2b 100644
+--- GetUserId.cpp
++++ GetUserId.cpp
+@@ -6,7 +6,7 @@
+ #include <QString>
+ #include <QDialog>
+ #include <QLineEdit>
+-#include <QRegExpValidator>
++#include <QRegularExpressionValidator>
+ #include <QDialogButtonBox>
+ #include <QFormLayout>
+ #include <QVBoxLayout>
+@@ -28,7 +28,7 @@ public:
+   {
+     setWindowTitle (QApplication::applicationName () + " - " + tr ("Callsign"));
+     
+-    callsign_.setValidator (new QRegExpValidator {QRegExp {"[A-Za-z0-9]+"}, this});
++    callsign_.setValidator (new QRegularExpressionValidator {QRegularExpression {"[A-Za-z0-9]+"}, this});
+     
+     auto form_layout = new QFormLayout ();
+     form_layout->addRow ("&Callsign:", &callsign_);
+diff --git L10nLoader.cpp L10nLoader.cpp
+index 0a290a34..5af3b819 100644
+--- L10nLoader.cpp
++++ L10nLoader.cpp
+@@ -66,7 +66,11 @@ L10nLoader::L10nLoader (QApplication * app, QLocale const& locale, QString const
+   LOG_INFO (QString {"locale: language: %1 script: %2 country: %3 ui-languages: %4"}
+      .arg (QLocale::languageToString (locale.language ()))
+      .arg (QLocale::scriptToString (locale.script ()))
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++     .arg (QLocale::territoryToString (locale.territory ()))
++#else
+      .arg (QLocale::countryToString (locale.country ()))
++#endif
+      .arg (locale.uiLanguages ().join (", ")));
+ 
+   // we  don't load  translators  if the  language  override is  'en',
+diff --git MetaDataRegistry.cpp MetaDataRegistry.cpp
+index f6c50c1f..0be1799a 100644
+--- MetaDataRegistry.cpp
++++ MetaDataRegistry.cpp
+@@ -18,6 +18,16 @@
+ 
+ namespace
+ {
++  template<typename T>
++  void register_settings_type (char const * name)
++  {
++#if QT_VERSION < QT_VERSION_CHECK (6, 0, 0)
++    qRegisterMetaTypeStreamOperators<T> (name);
++#else
++    qRegisterMetaType<T> (name);
++#endif
++  }
++
+   class ItemEditorFactory final
+     : public QItemEditorFactory
+   {
+@@ -53,51 +63,59 @@ void register_types ()
+   item_editor_factory->registerEditor (qMetaTypeId<QDateTime> (), new QStandardItemEditorCreator<DateTimeEdit> ());
+ 
+   // V101 Frequency list model
+-  qRegisterMetaTypeStreamOperators<FrequencyList_v2_101::Item> ("Item_v2_101");
++  register_settings_type<FrequencyList_v2_101::Item> ("Item_v2_101");
+   QMetaType::registerConverter<FrequencyList_v2_101::Item, QString> (&FrequencyList_v2_101::Item::toString);
+-  qRegisterMetaTypeStreamOperators<FrequencyList_v2_101::FrequencyItems> ("FrequencyItems_v2_101");
++  register_settings_type<FrequencyList_v2_101::FrequencyItems> ("FrequencyItems_v2_101");
++  // Qt 6 writes canonical container names; Qt 5 must also recognize them.
++  register_settings_type<FrequencyList_v2_101::FrequencyItems> ("QList<FrequencyList_v2_101::Item>");
+ 
+   // V100 Frequency list model
+-  qRegisterMetaTypeStreamOperators<FrequencyList_v2::Item> ("Item_v2");
+-  qRegisterMetaTypeStreamOperators<FrequencyList_v2::FrequencyItems> ("FrequencyItems_v2");
++  register_settings_type<FrequencyList_v2::Item> ("Item_v2");
++  register_settings_type<FrequencyList_v2::FrequencyItems> ("FrequencyItems_v2");
++  register_settings_type<FrequencyList_v2::FrequencyItems> ("QList<FrequencyList_v2::Item>");
+ 
+   // defunct old versions
+-  qRegisterMetaTypeStreamOperators<FrequencyList::Item> ("Item");
+-  qRegisterMetaTypeStreamOperators<FrequencyList::FrequencyItems> ("FrequencyItems");
++  register_settings_type<FrequencyList::Item> ("Item");
++  register_settings_type<FrequencyList::FrequencyItems> ("FrequencyItems");
++  register_settings_type<FrequencyList::FrequencyItems> ("QList<FrequencyList::Item>");
+ 
+   // Audio device
++  qRegisterMetaType<AudioDeviceInfo> ("AudioDeviceInfo");
+   qRegisterMetaType<AudioDevice::Channel> ("AudioDevice::Channel");
+ 
+   // Configuration
+-  qRegisterMetaTypeStreamOperators<Configuration::DataMode> ("Configuration::DataMode");
+-  qRegisterMetaTypeStreamOperators<Configuration::Type2MsgGen> ("Configuration::Type2MsgGen");
++  register_settings_type<Configuration::DataMode> ("Configuration::DataMode");
++  register_settings_type<Configuration::Type2MsgGen> ("Configuration::Type2MsgGen");
+ 
+   // Station details
+   qRegisterMetaType<StationList::Station> ("Station");
+   QMetaType::registerConverter<StationList::Station, QString> (&StationList::Station::toString);
+   qRegisterMetaType<StationList::Stations> ("Stations");
+-  qRegisterMetaTypeStreamOperators<StationList::Station> ("Station");
+-  qRegisterMetaTypeStreamOperators<StationList::Stations> ("Stations");
++  register_settings_type<StationList::Station> ("Station");
++  register_settings_type<StationList::Stations> ("Stations");
++  register_settings_type<StationList::Stations> ("QList<StationList::Station>");
+ 
+   // Transceiver
+   qRegisterMetaType<Transceiver::TransceiverState> ("Transceiver::TransceiverState");
+ 
+   // Transceiver factory
+-  qRegisterMetaTypeStreamOperators<TransceiverFactory::DataBits> ("TransceiverFactory::DataBits");
+-  qRegisterMetaTypeStreamOperators<TransceiverFactory::StopBits> ("TransceiverFactory::StopBits");
+-  qRegisterMetaTypeStreamOperators<TransceiverFactory::Handshake> ("TransceiverFactory::Handshake");
+-  qRegisterMetaTypeStreamOperators<TransceiverFactory::PTTMethod> ("TransceiverFactory::PTTMethod");
+-  qRegisterMetaTypeStreamOperators<TransceiverFactory::TXAudioSource> ("TransceiverFactory::TXAudioSource");
+-  qRegisterMetaTypeStreamOperators<TransceiverFactory::SplitMode> ("TransceiverFactory::SplitMode");
++  register_settings_type<TransceiverFactory::DataBits> ("TransceiverFactory::DataBits");
++  register_settings_type<TransceiverFactory::StopBits> ("TransceiverFactory::StopBits");
++  register_settings_type<TransceiverFactory::Handshake> ("TransceiverFactory::Handshake");
++  register_settings_type<TransceiverFactory::PTTMethod> ("TransceiverFactory::PTTMethod");
++  register_settings_type<TransceiverFactory::TXAudioSource> ("TransceiverFactory::TXAudioSource");
++  register_settings_type<TransceiverFactory::SplitMode> ("TransceiverFactory::SplitMode");
+ 
+   // Waterfall palette
+-  qRegisterMetaTypeStreamOperators<WFPalette::Colours> ("Colours");
++  register_settings_type<WFPalette::Colours> ("Colours");
++  register_settings_type<WFPalette::Colours> ("QList<QColor>");
+ 
+   // IARURegions
+-  qRegisterMetaTypeStreamOperators<IARURegions::Region> ("IARURegions::Region");
++  register_settings_type<IARURegions::Region> ("IARURegions::Region");
+ 
+   // DecodeHighlightingModel
+-  qRegisterMetaTypeStreamOperators<DecodeHighlightingModel::HighlightInfo> ("HighlightInfo");
++  register_settings_type<DecodeHighlightingModel::HighlightInfo> ("HighlightInfo");
+   QMetaType::registerConverter<DecodeHighlightingModel::HighlightInfo, QString> (&DecodeHighlightingModel::HighlightInfo::toString);
+-  qRegisterMetaTypeStreamOperators<DecodeHighlightingModel::HighlightItems> ("HighlightItems");
++  register_settings_type<DecodeHighlightingModel::HighlightItems> ("HighlightItems");
++  register_settings_type<DecodeHighlightingModel::HighlightItems> ("QList<DecodeHighlightingModel::HighlightInfo>");
+ }
+diff --git Modulator/Modulator.cpp Modulator/Modulator.cpp
+index 0022b08c..f47098cf 100644
+--- Modulator/Modulator.cpp
++++ Modulator/Modulator.cpp
+@@ -235,7 +235,7 @@ qint64 Modulator::readData (char * data, qint64 maxSize)
+             float amp=32767.0;
+             float x=0;
+             if(m_ramp!=0) {
+-              x=qSin(float(m_phi));
++              x = std::sin (double (float (m_phi)));
+               if(SOFT_KEYING) {
+                 amp=qAbs(qint32(m_ramp));
+                 if(amp>32767.0) amp=32767.0;
+diff --git Modulator/Modulator.hpp Modulator/Modulator.hpp
+index 272e0a33..8870d1b2 100644
+--- Modulator/Modulator.hpp
++++ Modulator/Modulator.hpp
+@@ -26,6 +26,10 @@ public:
+   Modulator (unsigned frameRate, double periodLengthInSeconds, QObject * parent = nullptr);
+ 
+   void close () override;
++  qint64 bytesAvailable () const override
++  {
++    return AudioDevice::bytesAvailable () + (Idle == m_state ? 0 : (1 << 16));
++  }
+ 
+   bool isTuning () const {return m_tuning;}
+   double frequency () const {return m_frequency;}
+diff --git MultiSettings.cpp MultiSettings.cpp
+index 55bad6f4..9be64034 100644
+--- MultiSettings.cpp
++++ MultiSettings.cpp
+@@ -294,6 +294,9 @@ MultiSettings::impl::impl (MultiSettings const * parent, QString const& config_n
+   , exit_flag_ {true}
+   , configurations_group_ {new QActionGroup {this}}
+ {
++#if QT_VERSION < QT_VERSION_CHECK (6, 0, 0)
++  settings_.setIniCodec ("UTF-8");
++#endif
+   if (!settings_.isWritable ())
+     {
+       throw std::runtime_error {QString {"Cannot access \"%1\" for writing"}
+diff --git Network/NetworkMessage.cpp Network/NetworkMessage.cpp
+index a1e7050f..52d500ac 100644
+--- Network/NetworkMessage.cpp
++++ Network/NetworkMessage.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include <QString>
+ #include <QByteArray>
++#include <QIODevice>
+ #include <QDebug>
+ 
+ #include "pimpl_impl.hpp"
+diff --git Network/wsprnet.cpp Network/wsprnet.cpp
+index 14dce13d..85965b24 100644
+--- Network/wsprnet.cpp
++++ Network/wsprnet.cpp
+@@ -8,7 +8,6 @@
+ 
+ #include <QTimer>
+ #include <QFile>
+-#include <QRegExp>
+ #include <QRegularExpression>
+ #include <QNetworkAccessManager>
+ #include <QNetworkRequest>
+@@ -186,7 +185,7 @@ void WSPRNet::networkReply (QNetworkReply * reply)
+           QString serverResponse = reply->readAll ();
+           if (m_uploadType == 2)
+             {
+-              if (!serverResponse.contains(QRegExp("spot\\(s\\) added")))
++              if (!serverResponse.contains(QRegularExpression {"spot\\(s\\) added"}))
+                 {
+                   Q_EMIT uploadStatus (QString {"Upload Failed: %1"}.arg (serverResponse));
+                   spot_queue_.clear ();
+diff --git Radio.cpp Radio.cpp
+index 5ee29040..32fdf5ec 100644
+--- Radio.cpp
++++ Radio.cpp
+@@ -4,6 +4,7 @@
+ #include <limits>
+ 
+ #include <QString>
++#include <QMetaType>
+ #include <QChar>
+ #include <QRegularExpression>
+ 
+@@ -33,7 +34,7 @@ namespace Radio
+   Frequency frequency (QVariant const& v, int scale, bool * ok, QLocale const& locale)
+   {
+     double value {0.};
+-    if (QVariant::String == v.type ())
++    if (QMetaType::QString == v.userType ())
+       {
+         value = locale.toDouble (v.value<QString> (), ok);
+       }
+@@ -70,7 +71,7 @@ namespace Radio
+   FrequencyDelta frequency_delta (QVariant const& v, int scale, bool * ok, QLocale const& locale)
+   {
+     double value {0.};
+-    if (QVariant::String == v.type ())
++    if (QMetaType::QString == v.userType ())
+       {
+         value = locale.toDouble (v.value<QString> (), ok);
+       }
+diff --git RadioMetaType.cpp RadioMetaType.cpp
+index ca54e9e5..8f3b96bd 100644
+--- RadioMetaType.cpp
++++ RadioMetaType.cpp
+@@ -15,6 +15,8 @@ namespace Radio
+     // This is required to preserve v1.5 "frequencies" setting for
+     // backwards compatibility, without it the setting gets trashed
+     // by later versions.
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+     qRegisterMetaTypeStreamOperators<Radio::Frequencies> ("Frequencies");
++#endif
+   }
+ }
+diff --git SampleDownloader.cpp SampleDownloader.cpp
+index 16913685..78744c80 100644
+--- SampleDownloader.cpp
++++ SampleDownloader.cpp
+@@ -108,7 +108,7 @@ SampleDownloader::impl::impl (QSettings * settings
+   auto details_button = button_box_.addButton (tr ("&Details"), QDialogButtonBox::HelpRole);
+   details_button->setCheckable (true);
+   details_widget_.hide ();
+-  details_layout_.setMargin (0);
++  details_layout_.setContentsMargins (0, 0, 0, 0);
+   details_layout_.addRow (tr ("Base URL for samples:"), &url_line_edit_);
+   details_layout_.addRow (tr ("Only use HTTP:"), &http_only_check_box_);
+   http_only_check_box_.setToolTip (tr ("Check this if you get SSL/TLS errors"));
+diff --git SampleDownloader/DirectoryDelegate.cpp SampleDownloader/DirectoryDelegate.cpp
+index f2589165..3112a84e 100644
+--- SampleDownloader/DirectoryDelegate.cpp
++++ SampleDownloader/DirectoryDelegate.cpp
+@@ -6,6 +6,7 @@
+ #include <QStyle>
+ #include <QModelIndex>
+ #include <QPainter>
++#include <QFontMetrics>
+ #include <QStyleOptionViewItem>
+ #include <QStyleOptionProgressBar>
+ 
+@@ -47,7 +48,7 @@ void DirectoryDelegate::paint (QPainter * painter, QStyleOptionViewItem const& o
+       progress_option.rect = option.rect;
+       progress_option.state = QStyle::State_Enabled;
+       progress_option.direction = QApplication::layoutDirection ();
+-      progress_option.fontMetrics = QApplication::fontMetrics ();
++      progress_option.fontMetrics = QFontMetrics {QApplication::font ()};
+       progress_option.text = QString::number (progress > 0 ? percent : 0) + '%';
+       QApplication::style ()->drawControl (control_element, &progress_option, painter);
+     }
+diff --git SampleDownloader/DirectoryNode.hpp SampleDownloader/DirectoryNode.hpp
+index 2de16eac..25f854f4 100644
+--- SampleDownloader/DirectoryNode.hpp
++++ SampleDownloader/DirectoryNode.hpp
+@@ -24,7 +24,7 @@ public:
+   explicit DirectoryNode (QTreeWidgetItem * parent, QString const& name)
+     : QTreeWidgetItem {parent, Type}
+   {
+-    setFlags (flags () | Qt::ItemIsUserCheckable | Qt::ItemIsTristate);
++    setFlags (flags () | Qt::ItemIsUserCheckable | Qt::ItemIsAutoTristate);
+     setText (0, name);
+     setCheckState (0, Qt::Unchecked);
+ 
+diff --git Transceiver/DXLabSuiteCommanderTransceiver.cpp Transceiver/DXLabSuiteCommanderTransceiver.cpp
+index 87fc27ba..87101e87 100644
+--- Transceiver/DXLabSuiteCommanderTransceiver.cpp
++++ Transceiver/DXLabSuiteCommanderTransceiver.cpp
+@@ -441,7 +441,7 @@ QString DXLabSuiteCommanderTransceiver::command_with_reply (QString const& cmd)
+ 
+   QString result = commander_->readAll ();
+ 
+-  if (result != NULL)
++  if (!result.isEmpty ())
+   {
+   CAT_TRACE (cmd << " -> " << QString {result});
+   return result;                // converting raw UTF-8 bytes to QString
+diff --git Transceiver/HRDMessage.cpp Transceiver/HRDMessage.cpp
+index c1aabf50..127fe24a 100644
+--- Transceiver/HRDMessage.cpp
++++ Transceiver/HRDMessage.cpp
+@@ -113,11 +113,11 @@ namespace HRDMessage
+         return invalid ("payload is not valid UTF-16");
+       }
+ 
+-    QVector<ushort> payload;
++    QVector<char16_t> payload;
+     payload.reserve (payload_bytes / 2);
+     for (int offset = header_size_value; offset != static_cast<int> (message_size); offset += 2)
+       {
+-        payload.append (static_cast<ushort> (
++        payload.append (static_cast<char16_t> (
+             static_cast<quint16> (static_cast<quint8> (message[offset]))
+             | (static_cast<quint16> (static_cast<quint8> (message[offset + 1])) << 8)));
+       }
+diff --git Transceiver/HRDTransceiver.cpp Transceiver/HRDTransceiver.cpp
+index eb719842..a88f621e 100644
+--- Transceiver/HRDTransceiver.cpp
++++ Transceiver/HRDTransceiver.cpp
+@@ -3,7 +3,7 @@
+ #include <algorithm>
+ #include <QHostAddress>
+ #include <QByteArray>
+-#include <QRegExp>
++#include <QRegularExpression>
+ #include <QTcpSocket>
+ #include <QThread>
+ #include <QStandardPaths>
+@@ -116,7 +116,7 @@ int HRDTransceiver::do_start ()
+       send_command ("get context", false, false);
+     }
+ 
+-  QFile HRD_info_file {QDir {QStandardPaths::writableLocation (QStandardPaths::DataLocation)}.absoluteFilePath ("HRD Interface Information.txt")};
++  QFile HRD_info_file {QDir {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)}.absoluteFilePath ("HRD Interface Information.txt")};
+   if (!HRD_info_file.open (QFile::WriteOnly | QFile::Text | QFile::Truncate))
+     {
+       throw error {tr ("Failed to open file \"%1\": %2.").arg (HRD_info_file.fileName ()).arg (HRD_info_file.errorString ())};
+@@ -146,7 +146,7 @@ int HRDTransceiver::do_start ()
+     }
+ 
+   CAT_TRACE ("radios:-");
+-  Q_FOREACH (auto const& radio, radios_)
++  for (auto const& radio : radios_)
+     {
+       CAT_TRACE ("\t[" << std::get<0> (radio) << "] " << std::get<1> (radio));
+     }
+@@ -190,33 +190,33 @@ int HRDTransceiver::do_start ()
+     }
+ 
+   // set RX VFO
+-  rx_A_button_ = find_button (QRegExp ("^(RX~A)$"));
+-  rx_B_button_ = find_button (QRegExp ("^(RX~B)$"));
++  rx_A_button_ = find_button (QRegularExpression ("^(RX~A)$"));
++  rx_B_button_ = find_button (QRegularExpression ("^(RX~B)$"));
+ 
+   // select VFO (sometime set as well)
+-  vfo_A_button_ = find_button (QRegExp ("^(VFO~A|Main)$"));
+-  vfo_B_button_ = find_button (QRegExp ("^(VFO~B|Sub)$"));
++  vfo_A_button_ = find_button (QRegularExpression ("^(VFO~A|Main)$"));
++  vfo_B_button_ = find_button (QRegularExpression ("^(VFO~B|Sub)$"));
+ 
+-  vfo_toggle_button_ = find_button (QRegExp ("^(A~/~B|VFO~A/B)$"));
++  vfo_toggle_button_ = find_button (QRegularExpression ("^(A~/~B|VFO~A/B)$"));
+ 
+-  split_mode_button_ = find_button (QRegExp ("^(Spl~On|Spl_On|Split|Split~On)$"));
+-  split_off_button_ = find_button (QRegExp ("^(Spl~Off|Spl_Off|Split~Off)$"));
++  split_mode_button_ = find_button (QRegularExpression ("^(Spl~On|Spl_On|Split|Split~On)$"));
++  split_off_button_ = find_button (QRegularExpression ("^(Spl~Off|Spl_Off|Split~Off)$"));
+ 
+-  if ((split_mode_dropdown_ = find_dropdown (QRegExp ("^(Split)$"))) >= 0)
++  if ((split_mode_dropdown_ = find_dropdown (QRegularExpression ("^(Split)$"))) >= 0)
+     {
+-      split_mode_dropdown_selection_on_ = find_dropdown_selection (split_mode_dropdown_, QRegExp ("^(On)$"));
+-      split_mode_dropdown_selection_off_ = find_dropdown_selection (split_mode_dropdown_, QRegExp ("^(Off)$"));
++      split_mode_dropdown_selection_on_ = find_dropdown_selection (split_mode_dropdown_, QRegularExpression ("^(On)$"));
++      split_mode_dropdown_selection_off_ = find_dropdown_selection (split_mode_dropdown_, QRegularExpression ("^(Off)$"));
+     }
+-  else if ((receiver_dropdown_ = find_dropdown (QRegExp ("^Receiver$"))) >= 0)
++  else if ((receiver_dropdown_ = find_dropdown (QRegularExpression ("^Receiver$"))) >= 0)
+     {
+-      rx_A_selection_ = find_dropdown_selection (receiver_dropdown_, QRegExp ("^(RX / Off)$"));
+-      rx_B_selection_ = find_dropdown_selection (receiver_dropdown_, QRegExp ("^(Mute / RX)$"));
++      rx_A_selection_ = find_dropdown_selection (receiver_dropdown_, QRegularExpression ("^(RX / Off)$"));
++      rx_B_selection_ = find_dropdown_selection (receiver_dropdown_, QRegularExpression ("^(Mute / RX)$"));
+     }
+ 
+-  tx_A_button_ = find_button (QRegExp ("^(TX~main|TX~-~A|TX~A)$"));
+-  tx_B_button_ = find_button (QRegExp ("^(TX~sub|TX~-~B|TX~B)$"));
++  tx_A_button_ = find_button (QRegularExpression ("^(TX~main|TX~-~A|TX~A)$"));
++  tx_B_button_ = find_button (QRegularExpression ("^(TX~sub|TX~-~B|TX~B)$"));
+ 
+-  if ((mode_A_dropdown_ = find_dropdown (QRegExp ("^(Main Mode|Mode|Mode A)$"))) >= 0)
++  if ((mode_A_dropdown_ = find_dropdown (QRegularExpression ("^(Main Mode|Mode|Mode A)$"))) >= 0)
+     {
+       map_modes (mode_A_dropdown_, &mode_A_map_);
+     }
+@@ -225,7 +225,7 @@ int HRDTransceiver::do_start ()
+       Q_ASSERT (mode_A_dropdown_ <= 0);
+     }
+ 
+-  if ((mode_B_dropdown_ = find_dropdown (QRegExp ("^(Sub Mode|Mode B)$"))) >= 0)
++  if ((mode_B_dropdown_ = find_dropdown (QRegularExpression ("^(Sub Mode|Mode B)$"))) >= 0)
+     {
+       map_modes (mode_B_dropdown_, &mode_B_map_);
+     }
+@@ -235,11 +235,11 @@ int HRDTransceiver::do_start ()
+   // so we must filter by rig name as well
+   if (current_radio_name.startsWith ("IC")) // works with Icom transceivers
+     {
+-      data_mode_toggle_button_ = find_button (QRegExp ("^(Data)$"));
++      data_mode_toggle_button_ = find_button (QRegularExpression ("^(Data)$"));
+     }
+ 
+-  data_mode_on_button_ = find_button (QRegExp ("^(DATA-ON\\(mid\\))$"));
+-  data_mode_off_button_ = find_button (QRegExp ("^(DATA-OFF)$"));
++  data_mode_on_button_ = find_button (QRegularExpression ("^(DATA-ON\\(mid\\))$"));
++  data_mode_off_button_ = find_button (QRegularExpression ("^(DATA-OFF)$"));
+ 
+   // Some newer Icoms have a Data drop down with (Off,On,D1,D2,D3)
+   // Some newer Icoms have a Data drop down with (Off,D1,D2,D3)
+@@ -247,14 +247,14 @@ int HRDTransceiver::do_start ()
+   // (Off,,D1-FIL1,D1-FIL2,D1-FIL3) the missing value counts as an
+   // index value - I think it is a drop down separator line - this
+   // appears to be an HRD defect and we cannot work around it
+-  if ((data_mode_dropdown_ = find_dropdown (QRegExp ("^(Data)$"))) >= 0)
++  if ((data_mode_dropdown_ = find_dropdown (QRegularExpression ("^(Data)$"))) >= 0)
+     {
+-      data_mode_dropdown_selection_on_ = find_dropdown_selection (data_mode_dropdown_, QRegExp ("^(On|Data1|D1|D1-FIL1)$"));
+-      data_mode_dropdown_selection_off_ = find_dropdown_selection (data_mode_dropdown_, QRegExp ("^(Off)$"));
++      data_mode_dropdown_selection_on_ = find_dropdown_selection (data_mode_dropdown_, QRegularExpression ("^(On|Data1|D1|D1-FIL1)$"));
++      data_mode_dropdown_selection_off_ = find_dropdown_selection (data_mode_dropdown_, QRegularExpression ("^(Off)$"));
+     }
+ 
+-  ptt_button_ = find_button (QRegExp ("^(TX)$"));
+-  alt_ptt_button_ = find_button (QRegExp ("^(TX~Alt|TX~Data)$"));
++  ptt_button_ = find_button (QRegularExpression ("^(TX)$"));
++  alt_ptt_button_ = find_button (QRegularExpression ("^(TX~Alt|TX~Data)$"));
+ 
+   if (vfo_count_ == 1 && ((vfo_B_button_ >= 0 && vfo_A_button_ >= 0) || vfo_toggle_button_ >= 0))
+     {
+@@ -321,17 +321,17 @@ void HRDTransceiver::do_stop ()
+   CAT_TRACE ("stopped" << state () << "reversed" << reversed_);
+ }
+ 
+-int HRDTransceiver::find_button (QRegExp const& re) const
++int HRDTransceiver::find_button (QRegularExpression const& re) const
+ {
+   return buttons_.indexOf (re);
+ }
+ 
+-int HRDTransceiver::find_dropdown (QRegExp const& re) const
++int HRDTransceiver::find_dropdown (QRegularExpression const& re) const
+ {
+   return dropdown_names_.indexOf (re);
+ }
+ 
+-std::vector<int> HRDTransceiver::find_dropdown_selection (int dropdown, QRegExp const& re) const
++std::vector<int> HRDTransceiver::find_dropdown_selection (int dropdown, QRegularExpression const& re) const
+ {
+   std::vector<int> indices;     // this will always contain at least a
+                                 // -1
+@@ -353,17 +353,17 @@ std::vector<int> HRDTransceiver::find_dropdown_selection (int dropdown, QRegExp
+ void HRDTransceiver::map_modes (int dropdown, ModeMap *map)
+ {
+   // order matters here (both in the map and in the regexps)
+-  map->push_back (std::forward_as_tuple (CW, find_dropdown_selection (dropdown, QRegExp ("^(CW|CW\\(N\\)|CW-LSB|CWL)$"))));
+-  map->push_back (std::forward_as_tuple (CW_R, find_dropdown_selection (dropdown, QRegExp ("^(CW-R|CW-R\\(N\\)|CW|CW-USB|CWU)$"))));
+-  map->push_back (std::forward_as_tuple (LSB, find_dropdown_selection (dropdown, QRegExp ("^(LSB\\(N\\)|LSB)$"))));
+-  map->push_back (std::forward_as_tuple (USB, find_dropdown_selection (dropdown, QRegExp ("^(USB\\(N\\)|USB)$"))));
+-  map->push_back (std::forward_as_tuple (DIG_U, find_dropdown_selection (dropdown, QRegExp ("^(DIG|DIGU|DATA-U|PKT-U|DATA|AFSK|USER-U|USB)$"))));
+-  map->push_back (std::forward_as_tuple (DIG_L, find_dropdown_selection (dropdown, QRegExp ("^(DIG|DIGL|DATA-L|PKT-L|DATA-R|USER-L|LSB)$"))));
+-  map->push_back (std::forward_as_tuple (FSK, find_dropdown_selection (dropdown, QRegExp ("^(DIG|FSK|RTTY|RTTY-LSB)$"))));
+-  map->push_back (std::forward_as_tuple (FSK_R, find_dropdown_selection (dropdown, QRegExp ("^(DIG|FSK-R|RTTY-R|RTTY|RTTY-USB)$"))));
+-  map->push_back (std::forward_as_tuple (AM, find_dropdown_selection (dropdown, QRegExp ("^(AM|DSB|SAM|DRM)$"))));
+-  map->push_back (std::forward_as_tuple (FM, find_dropdown_selection (dropdown, QRegExp ("^(FM|FM\\(N\\)|FM-N|WFM)$"))));
+-  map->push_back (std::forward_as_tuple (DIG_FM, find_dropdown_selection (dropdown, QRegExp ("^(PKT-FM|PKT|DATA\\(FM\\)|FM)$"))));
++  map->push_back (std::forward_as_tuple (CW, find_dropdown_selection (dropdown, QRegularExpression ("^(CW|CW\\(N\\)|CW-LSB|CWL)$"))));
++  map->push_back (std::forward_as_tuple (CW_R, find_dropdown_selection (dropdown, QRegularExpression ("^(CW-R|CW-R\\(N\\)|CW|CW-USB|CWU)$"))));
++  map->push_back (std::forward_as_tuple (LSB, find_dropdown_selection (dropdown, QRegularExpression ("^(LSB\\(N\\)|LSB)$"))));
++  map->push_back (std::forward_as_tuple (USB, find_dropdown_selection (dropdown, QRegularExpression ("^(USB\\(N\\)|USB)$"))));
++  map->push_back (std::forward_as_tuple (DIG_U, find_dropdown_selection (dropdown, QRegularExpression ("^(DIG|DIGU|DATA-U|PKT-U|DATA|AFSK|USER-U|USB)$"))));
++  map->push_back (std::forward_as_tuple (DIG_L, find_dropdown_selection (dropdown, QRegularExpression ("^(DIG|DIGL|DATA-L|PKT-L|DATA-R|USER-L|LSB)$"))));
++  map->push_back (std::forward_as_tuple (FSK, find_dropdown_selection (dropdown, QRegularExpression ("^(DIG|FSK|RTTY|RTTY-LSB)$"))));
++  map->push_back (std::forward_as_tuple (FSK_R, find_dropdown_selection (dropdown, QRegularExpression ("^(DIG|FSK-R|RTTY-R|RTTY|RTTY-USB)$"))));
++  map->push_back (std::forward_as_tuple (AM, find_dropdown_selection (dropdown, QRegularExpression ("^(AM|DSB|SAM|DRM)$"))));
++  map->push_back (std::forward_as_tuple (FM, find_dropdown_selection (dropdown, QRegularExpression ("^(FM|FM\\(N\\)|FM-N|WFM)$"))));
++  map->push_back (std::forward_as_tuple (DIG_FM, find_dropdown_selection (dropdown, QRegularExpression ("^(PKT-FM|PKT|DATA\\(FM\\)|FM)$"))));
+ 
+   CAT_TRACE ("for dropdown" << dropdown_names_[dropdown]);
+   std::for_each (map->begin (), map->end (), [this, dropdown] (ModeMap::value_type const& item)
+diff --git Transceiver/HRDTransceiver.hpp Transceiver/HRDTransceiver.hpp
+index 94066a29..226c9eee 100644
+--- Transceiver/HRDTransceiver.hpp
++++ Transceiver/HRDTransceiver.hpp
+@@ -11,7 +11,7 @@
+ #include "TransceiverFactory.hpp"
+ #include "PollingTransceiver.hpp"
+ 
+-class QRegExp;
++class QRegularExpression;
+ class QTcpSocket;
+ class QByteArray;
+ 
+@@ -57,9 +57,9 @@ private:
+   QByteArray read_reply (QString const& command);
+   void send_simple_command (QString const&);
+   bool write_to_port (char const *, qint64 length);
+-  int find_button (QRegExp const&) const;
+-  int find_dropdown (QRegExp const&) const;
+-  std::vector<int> find_dropdown_selection (int dropdown, QRegExp const&) const;
++  int find_button (QRegularExpression const&) const;
++  int find_dropdown (QRegularExpression const&) const;
++  std::vector<int> find_dropdown_selection (int dropdown, QRegularExpression const&) const;
+   int get_dropdown (int);
+   void set_dropdown (int, int);
+   void set_button (int button_index, bool checked = true);
+diff --git Transceiver/OmniRigTransceiver.cpp Transceiver/OmniRigTransceiver.cpp
+index 467d71ab..a102f05b 100644
+--- Transceiver/OmniRigTransceiver.cpp
++++ Transceiver/OmniRigTransceiver.cpp
+@@ -559,7 +559,7 @@ void OmniRigTransceiver::handle_params_change (int rig_number, int params)
+       if (params & OmniRig::PM_VFOEQUAL)
+         {
+           auto f = readable_params_ & OmniRig::PM_FREQA ? rig_->FreqA () : rig_->Freq ();
+-          auto m = map_mode (rig_->Mode ());
++          auto m = map_mode (static_cast<OmniRig::RigParamX> (rig_->Mode ()));
+           CAT_TRACE (QString {"VFOEQUAL f=%1 m=%2"}.arg (f).arg (m));
+           update_rx_frequency (f);
+           update_other_frequency (f);
+diff --git UDPExamples/ClientWidget.cpp UDPExamples/ClientWidget.cpp
+index b82836f0..8790453b 100644
+--- UDPExamples/ClientWidget.cpp
++++ UDPExamples/ClientWidget.cpp
+@@ -1,7 +1,7 @@
+ #include "ClientWidget.hpp"
+ 
+ #include <limits>
+-#include <QRegExp>
++#include <QRegularExpression>
+ #include <QColor>
+ #include <QtWidgets>
+ #include <QAction>
+@@ -10,10 +10,10 @@
+ 
+ namespace
+ {
+-  //QRegExp message_alphabet {"[- A-Za-z0-9+./?]*"};
+-  QRegExp message_alphabet {"[- @A-Za-z0-9+./?#<>]*"};
++  //QRegularExpression message_alphabet {"[- A-Za-z0-9+./?]*"};
++  QRegularExpression message_alphabet {"[- @A-Za-z0-9+./?#<>]*"};
+   QRegularExpression cq_re {"(CQ|CQDX|QRZ)[^A-Z0-9/]+"};
+-  QRegExpValidator message_validator {message_alphabet};
++  QRegularExpressionValidator message_validator {message_alphabet};
+   MaidenheadLocatorValidator locator_validator;
+   quint32 quint32_max {std::numeric_limits<quint32>::max ()};
+ 
+diff --git UDPExamples/MessageAggregatorMainWindow.cpp UDPExamples/MessageAggregatorMainWindow.cpp
+index db31e348..df200b44 100644
+--- UDPExamples/MessageAggregatorMainWindow.cpp
++++ UDPExamples/MessageAggregatorMainWindow.cpp
+@@ -240,7 +240,13 @@ MessageAggregatorMainWindow::MessageAggregatorMainWindow ()
+ 
+   // connect up server
+   connect (server_, &MessageServer::error, [this] (QString const& message) {
+-      QMessageBox::warning (this, QApplication::applicationName (), tr ("Network Error"), message);
++      QMessageBox warning {QMessageBox::Warning, QApplication::applicationName (),
++                           tr ("Network Error"), QMessageBox::NoButton, this};
++      auto * button = warning.addButton (message.isEmpty () ? QDialogButtonBox::tr ("OK") : message,
++                                         QMessageBox::ActionRole);
++      warning.setDefaultButton (button);
++      warning.setEscapeButton (button);
++      warning.exec ();
+     });
+   connect (server_, &MessageServer::client_opened, this, &MessageAggregatorMainWindow::add_client);
+   connect (server_, &MessageServer::client_closed, this, &MessageAggregatorMainWindow::remove_client);
+diff --git bundle_fixup/CMakeLists.txt bundle_fixup/CMakeLists.txt
+index 0210c652..a4368e99 100644
+--- bundle_fixup/CMakeLists.txt
++++ bundle_fixup/CMakeLists.txt
+@@ -1,10 +1,17 @@
+-get_target_property (QtCore_location Qt5::Core LOCATION)
++get_target_property (QtCore_location ${WSJT_QT_PACKAGE}::Core LOCATION)
+ get_filename_component (QtCore_location ${QtCore_location} PATH)
+ list (APPEND fixup_library_dirs ${QtCore_location})
+ 
+ if (APPLE OR WIN32)
+   # install rules for including 3rd party libs such as Qt
+ 
++  set (qt_plugin_directories)
++  foreach (qt_plugin_type IN ITEMS platforms styles imageformats audio accessible multimedia tls networkinformation)
++    if (IS_DIRECTORY "${QT_PLUGINS_DIR}/${qt_plugin_type}")
++      list (APPEND qt_plugin_directories "${QT_PLUGINS_DIR}/${qt_plugin_type}")
++    endif ()
++  endforeach ()
++
+   # install a qt.conf file
+   install (CODE "
+         get_filename_component (the_qt_conf \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${WSJT_QT_CONF_DESTINATION}/qt.conf\" REALPATH)
+@@ -28,11 +35,7 @@ if (APPLE OR WIN32)
+     # install required Qt plugins
+     install (
+       DIRECTORY
+-      ${QT_PLUGINS_DIR}/platforms
+-      ${QT_PLUGINS_DIR}/audio
+-      ${QT_PLUGINS_DIR}/accessible
+-      ${QT_PLUGINS_DIR}/imageformats
+-      ${QT_PLUGINS_DIR}/styles
++      ${qt_plugin_directories}
+       DESTINATION ${WSJT_PLUGIN_DESTINATION}
+       CONFIGURATIONS Release MinSizeRel RelWithDebInfo
+       #COMPONENT runtime
+@@ -109,6 +112,17 @@ if (APPLE OR WIN32)
+       PATTERN "*quick*${CMAKE_SHARED_LIBRARY_SUFFIX}" EXCLUDE
+       PATTERN "*d${CMAKE_SHARED_LIBRARY_SUFFIX}" EXCLUDE
+       )
++    if (WSJTX_QT_MAJOR STREQUAL "6")
++      # Qt 6 TLS release plugin names end in "backend", which also matches
++      # the directory install's filter for debug DLL names.
++      foreach (qt_tls_backend IN ITEMS qschannelbackend qopensslbackend qcertonlybackend)
++        install (FILES "${QT_PLUGINS_DIR}/tls/${qt_tls_backend}${CMAKE_SHARED_LIBRARY_SUFFIX}"
++          DESTINATION ${WSJT_PLUGIN_DESTINATION}/tls
++          CONFIGURATIONS Release MinSizeRel RelWithDebInfo
++          OPTIONAL
++          )
++      endforeach ()
++    endif ()
+     install (
+       FILES
+       ${QT_PLUGINS_DIR}/sqldrivers/qsqlite${CMAKE_SHARED_LIBRARY_SUFFIX}
+@@ -168,6 +182,11 @@ if (APPLE OR WIN32)
+         endforeach ()"
+     #COMPONENT runtime
+     )
++    if (WSJTX_QT_MAJOR STREQUAL "6")
++      configure_file ("${CMAKE_SOURCE_DIR}/CMake/VerifyQtRuntime.cmake.in"
++        "${CMAKE_CURRENT_BINARY_DIR}/VerifyQtRuntime.cmake" @ONLY)
++      install (SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/VerifyQtRuntime.cmake")
++    endif ()
+   endif (WIN32)
+ 
+   if(APPLE)
+diff --git item_delegates/MessageItemDelegate.cpp item_delegates/MessageItemDelegate.cpp
+index df9953e4..e9f498f5 100644
+--- item_delegates/MessageItemDelegate.cpp
++++ item_delegates/MessageItemDelegate.cpp
+@@ -5,7 +5,7 @@
+ #include "MessageItemDelegate.hpp"
+ 
+ #include <QLineEdit>
+-#include <QRegExpValidator>
++#include <QRegularExpressionValidator>
+ 
+ //
+ // Class MessageItemDelegate
+diff --git main.cpp main.cpp
+index 01aaf28e..a8726b71 100644
+--- main.cpp
++++ main.cpp
+@@ -31,6 +31,9 @@
+ #include <QSqlQuery>
+ #include <QSqlError>
+ #include <QVariant>
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++#include <QSequentialIterable>
++#endif
+ #include <QByteArray>
+ #include <QBitArray>
+ #include <QMetaType>
+@@ -74,7 +77,7 @@ namespace
+ 
+   void safe_stream_QVariant (boost::log::record_ostream& os, QVariant const& v)
+   {
+-    switch (static_cast<QMetaType::Type> (v.type ()))
++    switch (static_cast<QMetaType::Type> (v.userType ()))
+       {
+       case QMetaType::QByteArray:
+         os << "0x"
+@@ -305,7 +308,7 @@ int main(int argc, char *argv[])
+       }
+ 
+       // create writeable data directory if not already there
+-      auto writeable_data_dir = QDir {QStandardPaths::writableLocation (QStandardPaths::DataLocation)};
++      auto writeable_data_dir = QDir {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)};
+       if (!writeable_data_dir.mkpath ("."))
+         {
+           MessageBox::critical_message (nullptr, a.translate ("main", "Failed to create data directory"),
+diff --git map65/CMakeLists.txt map65/CMakeLists.txt
+index 9d1b45bb..6299447e 100644
+--- map65/CMakeLists.txt
++++ map65/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-set(CMAKE_CXX_STANDARD 14)
++set(CMAKE_CXX_STANDARD 17)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)   
+ 
+ set (map65_CXXSRCS
+@@ -51,7 +51,7 @@ set_property (SOURCE ${map65_C_and_CXXSRCS} APPEND PROPERTY OBJECT_DEPENDS ${CMA
+ add_subdirectory (libm65)
+ 
+ # UI generation
+-qt5_wrap_ui (map65_GENUISRCS ${map65_UISRCS})
++qt6_wrap_ui (map65_GENUISRCS ${map65_UISRCS})
+ 
+ # Executable: only the .rc file is Windows-only
+ if (WIN32)
+@@ -81,9 +81,9 @@ target_link_libraries(map65 PRIVATE
+     wsjt_qt
+     m65impl
+     ${FFTW3_LIBRARIES}
+-    Qt5::Widgets
+-    Qt5::Network
+-    Qt5::SerialPort
++    ${WSJT_QT_PACKAGE}::Widgets
++    ${WSJT_QT_PACKAGE}::Network
++    ${WSJT_QT_PACKAGE}::SerialPort
+     Portaudio::Portaudio
+     Usb::Usb
+ )
+diff --git map65/astro.cpp map65/astro.cpp
+index 8e17c3b0..515ad48a 100644
+--- map65/astro.cpp
++++ map65/astro.cpp
+@@ -27,6 +27,9 @@ Astro::Astro (QString const& settings_filename, QWidget *parent) :
+   setWindowTitle ("Astronomical Data");
+   setWindowFlags(Qt::Dialog | Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"}; // MainWindow group for
+                                              // historical reasons
+   setGeometry (settings.value ("AstroGeom", QRect {71, 390, 227, 403}).toRect ());
+@@ -39,6 +42,9 @@ Astro::Astro (QString const& settings_filename, QWidget *parent) :
+ Astro::~Astro()
+ {
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"};
+   settings.setValue ("AstroGeom", geometry ());
+   delete ui;
+diff --git map65/bandmap.cpp map65/bandmap.cpp
+index 3c4daecb..defe4f76 100644
+--- map65/bandmap.cpp
++++ map65/bandmap.cpp
+@@ -14,6 +14,9 @@ BandMap::BandMap (QString const& settings_filename, QWidget * parent)
+   setWindowTitle ("Band Map");
+   setWindowFlags (Qt::Dialog | Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"}; // MainWindow group for
+                                              // historical reasons
+   setGeometry (settings.value ("BandMapGeom", QRect {280, 400, 142, 400}).toRect ());
+@@ -24,6 +27,9 @@ BandMap::BandMap (QString const& settings_filename, QWidget * parent)
+ BandMap::~BandMap ()
+ {
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"};
+   settings.setValue ("BandMapGeom", geometry ());
+   delete ui;
+diff --git map65/libm65/CMakeLists.txt map65/libm65/CMakeLists.txt
+index 67e4961e..05cb2017 100644
+--- map65/libm65/CMakeLists.txt
++++ map65/libm65/CMakeLists.txt
+@@ -184,7 +184,7 @@ set_source_files_properties(stdout_channel_mod.f90 PROPERTIES
+ # resolves to wsjt_fort_omp when OPENMP_ONLY leaves no non-OpenMP library.
+ # Default BOTH builds intentionally use the non-OpenMP common target here;
+ # release Windows and Linux builds pin OPENMP_ONLY when MAP65 needs OpenMP.
+-target_link_libraries (m65impl PUBLIC Qt5::Core)
++target_link_libraries (m65impl PUBLIC Qt6::Core)
+ wsjt_link_common_fortran (m65impl)
+ 
+ if (WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+diff --git map65/main.cpp map65/main.cpp
+index 55ef209a..371e339e 100644
+--- map65/main.cpp
++++ map65/main.cpp
+@@ -1,9 +1,5 @@
+ #include <fftw3.h>
+-#ifdef QT5
+ #include <QtWidgets>
+-#else
+-#include <QtGui>
+-#endif
+ #include <QApplication>
+ #ifdef _WIN32
+ #include <windows.h>
+diff --git map65/mainwindow.cpp map65/mainwindow.cpp
+index 7a47d5b6..5a34031e 100644
+--- map65/mainwindow.cpp
++++ map65/mainwindow.cpp
+@@ -872,6 +872,9 @@ void MainWindow::onDiskDecodeFinished()
+ void MainWindow::writeSettings()
+ {
+   QSettings settings(m_settings_filename, QSettings::IniFormat);
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   {
+     SettingsGroup g {&settings, "MainWindow"};
+     settings.setValue("geometry", saveGeometry());
+diff --git map65/messages.cpp map65/messages.cpp
+index 876c04f0..b6f90148 100644
+--- map65/messages.cpp
++++ map65/messages.cpp
+@@ -34,6 +34,9 @@ Messages::Messages (QString const& settings_filename, QWidget * parent) :
+   setWindowTitle("Messages");
+   setWindowFlags (Qt::Dialog | Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"}; // MainWindow group for
+                                              // historical reasons
+   setGeometry (settings.value ("MessagesGeom", QRect {800, 400, 381, 400}).toRect ());
+@@ -108,6 +111,9 @@ void Messages::closeEvent(QCloseEvent *event)
+ 
+   // app shutdown
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"};
+   settings.setValue ("MessagesGeom", geometry ());
+   settings.sync(); // Ensure data is written to disk 
+@@ -117,6 +123,9 @@ void Messages::closeEvent(QCloseEvent *event)
+ void Messages::initializePSKReporting()
+ {  
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "Common"}; 
+   QString receiverCallsign=settings.value("MyCall","").toString();
+   QString receiverLocator=settings.value("MyGrid","").toString();
+diff --git map65/widegraph.cpp map65/widegraph.cpp
+index 40b650f2..eaa6d7ee 100644
+--- map65/widegraph.cpp
++++ map65/widegraph.cpp
+@@ -32,6 +32,9 @@ WideGraph::WideGraph (QString const& settings_filename, QWidget * parent)
+ 
+   //Restore user's settings
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   {
+     SettingsGroup g {&settings, "MainWindow"}; // historical reasons
+     setGeometry (settings.value ("WideGraphGeom", QRect {45,30,1023,340}).toRect ());
+@@ -178,6 +181,9 @@ void WideGraph::saveSettings()
+ {
+   //Save user's settings
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   {
+     SettingsGroup g {&settings, "MainWindow"}; // for historical reasons
+     settings.setValue ("WideGraphGeom", geometry());
+@@ -267,6 +273,9 @@ void WideGraph::setDecodeLabelsEnabled(bool on)
+   }
+   // Persist immediately so the choice survives a crash before saveSettings runs.
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "WideGraph"};
+   settings.setValue("decode_labels_enabled", on);
+   emit decodeLabelsEnabledChanged(on);
+@@ -284,6 +293,9 @@ void WideGraph::setDecodeLabelAlpha(int alpha)
+   m_decodeLabelAlpha = alpha;
+   if (ui && ui->widePlot) ui->widePlot->setDecodeLabelAlpha(alpha);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "WideGraph"};
+   settings.setValue("decode_label_alpha", alpha);
+ }
+@@ -294,6 +306,9 @@ void WideGraph::setDecodeLabelFontSize(DecodeLabelFontSize sz)
+   m_decodeFontSize = sz;
+   if (ui && ui->widePlot) ui->widePlot->setDecodeLabelFontSize(sz);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "WideGraph"};
+   settings.setValue("decode_label_font_size", static_cast<int>(sz));
+ }
+@@ -304,6 +319,9 @@ void WideGraph::setDecodeLabelPosition(DecodeLabelPosition p)
+   m_decodeLabelPosition = p;
+   if (ui && ui->widePlot) ui->widePlot->setDecodeLabelPosition(p);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "WideGraph"};
+   settings.setValue("decode_label_position", static_cast<int>(p));
+ }
+diff --git models/Bands.cpp models/Bands.cpp
+index 7cf4d3cb..10bd212d 100644
+--- models/Bands.cpp
++++ models/Bands.cpp
+@@ -177,12 +177,12 @@ QVariant Bands::data (QModelIndex const& index, int role) const
+               switch (column)
+                 {
+                 case 0:
+-                  item = Qt::AlignHCenter + Qt::AlignVCenter;
++                  item = int (Qt::AlignHCenter | Qt::AlignVCenter);
+                   break;
+ 
+                 case 1:
+                 case 2:
+-                  item = Qt::AlignRight + Qt::AlignVCenter;
++                  item = int (Qt::AlignRight | Qt::AlignVCenter);
+                   break;
+                 }
+               break;
+diff --git models/FrequencyList.cpp models/FrequencyList.cpp
+index a0d22942..c4a9d37d 100644
+--- models/FrequencyList.cpp
++++ models/FrequencyList.cpp
+@@ -806,7 +806,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+               break;
+ 
+             case Qt::TextAlignmentRole:
+-              item = Qt::AlignHCenter + Qt::AlignVCenter;
++              item = int (Qt::AlignHCenter | Qt::AlignVCenter);
+               break;
+             }
+           break;
+@@ -834,7 +834,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+               break;
+ 
+             case Qt::TextAlignmentRole:
+-              item = Qt::AlignRight + Qt::AlignVCenter;
++              item = int (Qt::AlignRight | Qt::AlignVCenter);
+               break;
+             }
+           break;
+@@ -867,7 +867,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+               break;
+ 
+             case Qt::TextAlignmentRole:
+-              item = Qt::AlignRight + Qt::AlignVCenter;
++              item = int (Qt::AlignRight | Qt::AlignVCenter);
+               break;
+             }
+             break;
+@@ -888,7 +888,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+                 break;
+ 
+                 case Qt::TextAlignmentRole:
+-                  item = Qt::AlignLeft + Qt::AlignVCenter;
++                  item = int (Qt::AlignLeft | Qt::AlignVCenter);
+                 break;
+               }
+             break;
+@@ -909,7 +909,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+                 break;
+ 
+                 case Qt::TextAlignmentRole:
+-                  item = Qt::AlignLeft + Qt::AlignVCenter;
++                  item = int (Qt::AlignLeft | Qt::AlignVCenter);
+                 break;
+               }
+           break;
+@@ -977,7 +977,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+                 break;
+ 
+                 case Qt::TextAlignmentRole:
+-                  item = Qt::AlignLeft + Qt::AlignVCenter;
++                  item = int (Qt::AlignLeft | Qt::AlignVCenter);
+                 break;
+               }
+           break;
+@@ -1000,7 +1000,7 @@ QVariant FrequencyList_v2_101::impl::data (QModelIndex const& index, int role) c
+                 break;
+ 
+                 case Qt::TextAlignmentRole:
+-                  item = Qt::AlignHCenter + Qt::AlignVCenter;
++                  item = int (Qt::AlignHCenter | Qt::AlignVCenter);
+                 break;
+ 
+                 case Qt::CheckStateRole:
+diff --git models/IARURegions.cpp models/IARURegions.cpp
+index 3f8f1c3e..d2cb1872 100644
+--- models/IARURegions.cpp
++++ models/IARURegions.cpp
+@@ -68,7 +68,7 @@ QVariant IARURegions::data (QModelIndex const& index, int role) const
+           break;
+ 
+         case Qt::TextAlignmentRole:
+-          item = Qt::AlignHCenter + Qt::AlignVCenter;
++          item = int (Qt::AlignHCenter | Qt::AlignVCenter);
+           break;
+         }
+     }
+diff --git models/Modes.cpp models/Modes.cpp
+index 966665bb..61027e31 100644
+--- models/Modes.cpp
++++ models/Modes.cpp
+@@ -76,7 +76,7 @@ QVariant Modes::data (QModelIndex const& index, int role) const
+           break;
+ 
+         case Qt::TextAlignmentRole:
+-          item = Qt::AlignHCenter + Qt::AlignVCenter;
++          item = int (Qt::AlignHCenter | Qt::AlignVCenter);
+           break;
+         }
+     }
+diff --git models/StationList.cpp models/StationList.cpp
+index 2b501259..6af6b750 100644
+--- models/StationList.cpp
++++ models/StationList.cpp
+@@ -303,7 +303,7 @@ QVariant StationList::impl::data (QModelIndex const& index, int role) const
+               break;
+ 
+             case Qt::TextAlignmentRole:
+-              item = Qt::AlignHCenter + Qt::AlignVCenter;
++              item = int (Qt::AlignHCenter | Qt::AlignVCenter);
+               break;
+             }
+           break;
+@@ -329,7 +329,7 @@ QVariant StationList::impl::data (QModelIndex const& index, int role) const
+                 break;
+ 
+               case Qt::TextAlignmentRole:
+-                item = Qt::AlignRight + Qt::AlignVCenter;
++                item = int (Qt::AlignRight | Qt::AlignVCenter);
+                 break;
+               }
+           }
+@@ -351,7 +351,7 @@ QVariant StationList::impl::data (QModelIndex const& index, int role) const
+               break;
+ 
+             case Qt::TextAlignmentRole:
+-              item = Qt::AlignLeft + Qt::AlignVCenter;
++              item = int (Qt::AlignLeft | Qt::AlignVCenter);
+               break;
+             }
+           break;
+diff --git qcustomplot-source/qcustomplot.cpp qcustomplot-source/qcustomplot.cpp
+index 375fc57a..105c31ba 100644
+--- qcustomplot-source/qcustomplot.cpp
++++ qcustomplot-source/qcustomplot.cpp
+@@ -24,6 +24,10 @@
+ ****************************************************************************/
+ 
+ #include "qcustomplot.h"
++#include <iterator>
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++#include <QTimeZone>
++#endif
+ 
+ 
+ /* including file 'src/vector2d.cpp', size 7340                              */
+@@ -3809,9 +3813,11 @@ QVector<int> QCPLayout::getSectionSizes(QVector<int> maxSizes, QVector<int> minS
+     qDebug() << Q_FUNC_INFO << "Passed vector sizes aren't equal:" << maxSizes << minSizes << stretchFactors;
+     return QVector<int>();
+   }
+-  if (stretchFactors.isEmpty())
++  auto const count = stretchFactors.size();
++  // Iteration limits use twice the section count.
++  if (count <= 0 || count > std::numeric_limits<int>::max()/2)
+     return QVector<int>();
+-  int sectionCount = stretchFactors.size();
++  int const sectionCount = static_cast<int>(count);
+   QVector<double> sectionSizes(sectionCount);
+   // if provided total size is forced smaller than total minimum size, ignore minimum sizes (squeeze sections):
+   int minSizeSum = 0;
+@@ -5919,7 +5925,13 @@ QString QCPAxisTickerDateTime::getTickLabel(double tick, const QLocale &locale,
+ {
+   Q_UNUSED(precision)
+   Q_UNUSED(formatChar)
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++  auto const zone = mDateTimeSpec == Qt::UTC || mDateTimeSpec == Qt::OffsetFromUTC
++    ? QTimeZone::UTC : QTimeZone::LocalTime;
++  return locale.toString(keyToDateTime(tick).toTimeZone(zone), mDateTimeFormat);
++#else
+   return locale.toString(keyToDateTime(tick).toTimeSpec(mDateTimeSpec), mDateTimeFormat);
++#endif
+ }
+ 
+ /*! \internal
+@@ -15041,7 +15053,7 @@ void QCustomPlot::processRectSelection(QRect rect, QMouseEvent *event)
+         if (!potentialSelections.isEmpty())
+         {
+           QMultiMap<int, QPair<QCPAbstractPlottable*, QCPDataSelection> >::iterator it = potentialSelections.begin();
+-          while (it != potentialSelections.end()-1) // erase all except last element
++          while (it != std::prev(potentialSelections.end())) // erase all except last element
+             it = potentialSelections.erase(it);
+         }
+       }
+@@ -16027,14 +16039,14 @@ void QCPColorGradient::updateColorBuffer()
+       QMap<double, QColor>::const_iterator it = mColorStops.lowerBound(position);
+       if (it == mColorStops.constEnd()) // position is on or after last stop, use color of last stop
+       {
+-        mColorBuffer[i] = (it-1).value().rgba();
++        mColorBuffer[i] = std::prev(it).value().rgba();
+       } else if (it == mColorStops.constBegin()) // position is on or before first stop, use color of first stop
+       {
+         mColorBuffer[i] = it.value().rgba();
+       } else // position is in between stops (or on an intermediate stop), interpolate color
+       {
+         QMap<double, QColor>::const_iterator high = it;
+-        QMap<double, QColor>::const_iterator low = it-1;
++        QMap<double, QColor>::const_iterator low = std::prev(it);
+         double t = (position-low.key())/(high.key()-low.key()); // interpolation factor 0..1
+         switch (mColorInterpolation)
+         {
+diff --git qcustomplot-source/qcustomplot.h qcustomplot-source/qcustomplot.h
+index b79c809d..51295e38 100644
+--- qcustomplot-source/qcustomplot.h
++++ qcustomplot-source/qcustomplot.h
+@@ -132,7 +132,10 @@ class QCPBars;
+   
+   It provides QMetaObject-based reflection of its enums and flags via \a QCP::staticMetaObject.
+ */
+-#ifndef Q_MOC_RUN
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++namespace QCP {
++  Q_NAMESPACE_EXPORT(QCP_LIB_DECL)
++#elif !defined(Q_MOC_RUN)
+ namespace QCP {
+ #else
+ class QCP { // when in moc-run, make it look like a class, so we get Q_GADGET, Q_ENUMS/Q_FLAGS features in namespace
+@@ -292,6 +295,22 @@ enum SelectionType { stNone                ///< The plottable is not selectable
+                      ,stMultipleDataRanges ///< Any combination of data points/ranges can be selected
+                     };
+ 
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++Q_ENUM_NS(ExportPen)
++Q_ENUM_NS(ResolutionUnit)
++Q_ENUM_NS(SignDomain)
++Q_ENUM_NS(MarginSide)
++Q_FLAG_NS(MarginSides)
++Q_ENUM_NS(AntialiasedElement)
++Q_FLAG_NS(AntialiasedElements)
++Q_ENUM_NS(PlottingHint)
++Q_FLAG_NS(PlottingHints)
++Q_ENUM_NS(Interaction)
++Q_FLAG_NS(Interactions)
++Q_ENUM_NS(SelectionRectMode)
++Q_ENUM_NS(SelectionType)
++#endif
++
+ /*! \internal
+   
+   Returns whether the specified \a value is considered an invalid data value for plottables (i.e.
+@@ -353,7 +372,9 @@ inline int getMarginValue(const QMargins &margins, QCP::MarginSide side)
+ }
+ 
+ 
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+ extern const QMetaObject staticMetaObject; // in moc-run we create a static meta object for QCP "fake" object. This line is the link to it via QCP::staticMetaObject in normal operation as namespace
++#endif
+ 
+ } // end of namespace QCP
+ Q_DECLARE_OPERATORS_FOR_FLAGS(QCP::AntialiasedElements)
+diff --git qmap/CMakeLists.txt qmap/CMakeLists.txt
+index 81f710dc..ecfef06f 100644
+--- qmap/CMakeLists.txt
++++ qmap/CMakeLists.txt
+@@ -37,11 +37,11 @@ set_property (SOURCE ${qmap_C_and_CXXSRCS} APPEND PROPERTY OBJECT_DEPENDS ${CMAK
+ add_subdirectory (libqmap)
+ 
+ # UI generation
+-qt5_wrap_ui (qmap_GENUISRCS ${qmap_UISRCS})
++qt6_wrap_ui (qmap_GENUISRCS ${qmap_UISRCS})
+ 
+ add_executable (qmap ${qmap_CXXSRCS} ${qmap_CSRCS} ${qmap_GENUISRCS} qmap.rc)
+ target_include_directories (qmap PRIVATE ${CMAKE_SOURCE_DIR} ${FFTW3_INCLUDE_DIRS})
+-target_link_libraries (qmap wsjt_qt qmap_impl ${FFTW3_LIBRARIES} Qt5::Widgets Qt5::Network Usb::Usb)
++target_link_libraries (qmap wsjt_qt qmap_impl ${FFTW3_LIBRARIES} Qt6::Widgets Qt6::Network Usb::Usb)
+ 
+ if (WSJT_CREATE_WINMAIN)
+   set_target_properties (qmap PROPERTIES WIN32_EXECUTABLE ON)
+diff --git qmap/astro.cpp qmap/astro.cpp
+index 80857f84..2bba5e6e 100644
+--- qmap/astro.cpp
++++ qmap/astro.cpp
+@@ -27,6 +27,9 @@ Astro::Astro (QString const& settings_filename, QWidget *parent) :
+   setWindowTitle ("Astronomical Data");
+   setWindowFlags(Qt::Dialog | Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint);
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"}; // MainWindow group for
+                                              // historical reasons
+   setGeometry (settings.value ("AstroGeom", QRect {71, 390, 227, 403}).toRect ());
+@@ -39,6 +42,9 @@ Astro::Astro (QString const& settings_filename, QWidget *parent) :
+ Astro::~Astro()
+ {
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   SettingsGroup g {&settings, "MainWindow"};
+   settings.setValue ("AstroGeom", geometry ());
+   delete ui;
+diff --git qmap/devsetup.cpp qmap/devsetup.cpp
+index 135ea719..a0c7e179 100644
+--- qmap/devsetup.cpp
++++ qmap/devsetup.cpp
+@@ -14,7 +14,8 @@ DevSetup::DevSetup(QWidget *parent) :	QDialog(parent)
+   buttonGroup->addButton(ui.w3szBut);
+   buttonGroup->addButton(ui.otherBut);
+ 
+-  connect(buttonGroup, SIGNAL(buttonClicked(int)), this, SLOT(onButtonClicked(int)));
++  connect(buttonGroup, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked),
++          this, &DevSetup::onButtonClicked);
+ }
+ 
+ DevSetup::~DevSetup()
+diff --git qmap/libqmap/CMakeLists.txt qmap/libqmap/CMakeLists.txt
+index 7ecc22ef..b4ee6381 100644
+--- qmap/libqmap/CMakeLists.txt
++++ qmap/libqmap/CMakeLists.txt
+@@ -54,5 +54,5 @@ set_property (SOURCE ${libq65_C_and_CXXSRCS} APPEND PROPERTY OBJECT_DEPENDS ${CM
+ # build our targets
+ #
+ add_library (qmap_impl STATIC ${libq65_FSRCS} ${libq65_CSRCS} ${libq65_CXXSRCS})
+-target_link_libraries (qmap_impl PUBLIC Qt5::Core)
++target_link_libraries (qmap_impl PUBLIC Qt6::Core)
+ wsjt_link_common_fortran (qmap_impl)
+diff --git qmap/main.cpp qmap/main.cpp
+index 3ef9def2..b6c54bbe 100644
+--- qmap/main.cpp
++++ qmap/main.cpp
+@@ -1,9 +1,5 @@
+ #include <fftw3.h>
+-#ifdef QT5
+ #include <QtWidgets>
+-#else
+-#include <QtGui>
+-#endif
+ #include <QApplication>
+ #include <QDir>
+ #include <QFile>
+diff --git qmap/mainwindow.cpp qmap/mainwindow.cpp
+index 70141b2d..f3b5eaeb 100644
+--- qmap/mainwindow.cpp
++++ qmap/mainwindow.cpp
+@@ -230,6 +230,9 @@ MainWindow::~MainWindow()
+ void MainWindow::writeSettings()
+ {
+   QSettings settings(m_settings_filename, QSettings::IniFormat);
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   {
+     SettingsGroup g {&settings, "MainWindow"};
+     settings.setValue("geometry", saveGeometry());
+@@ -273,6 +276,9 @@ void MainWindow::writeSettings()
+ void MainWindow::readSettings()
+ {
+   QSettings settings(m_settings_filename, QSettings::IniFormat);
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   {
+     SettingsGroup g {&settings, "MainWindow"};
+     restoreGeometry(settings.value("geometry").toByteArray());
+diff --git qmap/plotter.cpp qmap/plotter.cpp
+index 0cf1ad17..d3593283 100644
+--- qmap/plotter.cpp
++++ qmap/plotter.cpp
+@@ -185,6 +185,7 @@ void CPlotter::draw(float s[], int i0, float splot[])                 //draw()
+   m_i0=i0;
+   w = m_WaterfallPixmap.width();
+   h = m_WaterfallPixmap.height();
++  if (w <= 0 || w > MAX_SCREENSIZE || h <= 0) return;
+   double gain = pow(10.0,0.05*(m_plotGain+7));
+ 
+   //move current data down one line
+@@ -596,8 +597,8 @@ int CPlotter::DF() {return m_DF;}                              // get DF
+ void CPlotter::mousePressEvent(QMouseEvent *event)       //mousePressEvent
+ {
+   int h = (m_Size.height()-60)/2;
+-  int x=event->x();
+-  int y=event->y();
++  int x=event->pos().x();
++  int y=event->pos().y();
+   int button=event->button();
+   if(y < h+30) {                                      // Wideband waterfall
+     if(button==1) {
+@@ -623,8 +624,8 @@ void CPlotter::mouseDoubleClickEvent(QMouseEvent *event)  //mouse2click
+ {
+   if(event->button()!=1) return;       //Act only on left double-click
+   int h = (m_Size.height()-60)/2;
+-  int x=event->x();
+-  int y=event->y();
++  int x=event->pos().x();
++  int y=event->pos().y();
+   if(y < h+30) {
+     m_DF=0;
+     setFQSO(x,false);
+diff --git qmap/widegraph.cpp qmap/widegraph.cpp
+index bc64fd50..acd9d4ae 100644
+--- qmap/widegraph.cpp
++++ qmap/widegraph.cpp
+@@ -61,6 +61,9 @@ void WideGraph::saveSettings()
+ {
+   //Save user's settings
+   QSettings settings {m_settings_filename, QSettings::IniFormat};
++#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
++  settings.setIniCodec ("UTF-8");
++#endif
+   {
+     SettingsGroup g {&settings, "MainWindow"}; // for historical reasons
+     settings.setValue ("WideGraphGeom", geometry());
+diff --git qt_helpers.hpp qt_helpers.hpp
+index d450686e..55e7dacc 100644
+--- qt_helpers.hpp
++++ qt_helpers.hpp
+@@ -214,6 +214,8 @@ bool is_MAC_ambiguous_multicast_address (QHostAddress const& host_addr)
+ }
+ 
+ // Register some useful Qt types with QMetaType
++#if QT_VERSION < QT_VERSION_CHECK (6, 0, 0)
+ Q_DECLARE_METATYPE (QHostAddress);
++#endif
+ 
+ #endif
+diff --git tests/CMakeLists.txt tests/CMakeLists.txt
+index bf086f99..2ce27043 100644
+--- tests/CMakeLists.txt
++++ tests/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-find_package (Qt5Test 5 REQUIRED)
++find_package (Qt6Test 5 REQUIRED)
+ 
+ #
+ # Compiler options
+@@ -19,19 +19,19 @@ set (CMAKE_AUTOMOC ON)
+ include_directories (${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_SOURCE_DIR})
+ 
+ add_executable (test_qt_helpers test_qt_helpers.cpp)
+-target_link_libraries (test_qt_helpers wsjt_qt Qt5::Test)
++target_link_libraries (test_qt_helpers wsjt_qt Qt6::Test)
+ add_test (test_qt_helpers test_qt_helpers)
+ add_subdirectory (unit/hrd)
+ add_subdirectory (unit/packjt77)
+ 
+ add_executable (test_http_user_agent test_http_user_agent.cpp)
+-target_link_libraries (test_http_user_agent wsjt_qt Qt5::Test)
++target_link_libraries (test_http_user_agent wsjt_qt Qt6::Test)
+ add_test (test_http_user_agent test_http_user_agent)
+ 
+ add_executable (test_emulate_split_transceiver test_emulate_split_transceiver.cpp)
+-target_link_libraries (test_emulate_split_transceiver Boost::log wsjt_qt Qt5::Test Qt5::Network Qt5::Widgets)
++target_link_libraries (test_emulate_split_transceiver Boost::log wsjt_qt Qt6::Test Qt6::Network Qt6::Widgets)
+ add_test (test_emulate_split_transceiver test_emulate_split_transceiver)
+ 
+ add_executable (test_bwf_file test_bwf_file.cpp)
+-target_link_libraries (test_bwf_file wsjt_qt wsjt_qtmm Qt5::Test Qt5::Multimedia)
++target_link_libraries (test_bwf_file wsjt_qt wsjt_qtmm Qt6::Test Qt6::Multimedia)
+ add_test (test_bwf_file test_bwf_file)
+diff --git tests/unit/hrd/CMakeLists.txt tests/unit/hrd/CMakeLists.txt
+index 4981b132..87460f02 100644
+--- tests/unit/hrd/CMakeLists.txt
++++ tests/unit/hrd/CMakeLists.txt
+@@ -2,5 +2,5 @@ add_executable (test_hrd_message
+   test_hrd_message.cpp
+   ${CMAKE_SOURCE_DIR}/Transceiver/HRDMessage.cpp
+ )
+-target_link_libraries (test_hrd_message Qt5::Test)
++target_link_libraries (test_hrd_message Qt6::Test)
+ add_test (NAME test_hrd_message COMMAND test_hrd_message)
+diff --git tests/unit/hrd/test_hrd_message.cpp tests/unit/hrd/test_hrd_message.cpp
+index 741355b4..57955908 100644
+--- tests/unit/hrd/test_hrd_message.cpp
++++ tests/unit/hrd/test_hrd_message.cpp
+@@ -53,6 +53,8 @@ private slots:
+   {
+     QString payload {"Rig "};
+     payload.append (QChar {0x00d8});
++    payload.append (QChar {0xd83d});
++    payload.append (QChar {0xdcfb});
+ 
+     auto const parsed = HRDMessage::parse (HRDMessage::make (payload));
+ 
+diff --git validators/LiveFrequencyValidator.cpp validators/LiveFrequencyValidator.cpp
+index 4a15daf2..f2cd87cc 100644
+--- validators/LiveFrequencyValidator.cpp
++++ validators/LiveFrequencyValidator.cpp
+@@ -16,8 +16,8 @@ LiveFrequencyValidator::LiveFrequencyValidator (QComboBox * combo_box
+                                                 , Frequency const * nominal_frequency
+                                                 , bool kHz_without_k
+                                                 , QWidget * parent)
+-  : QRegExpValidator {
+-      QRegExp {       // frequency in MHz or band
++  : QRegularExpressionValidator {
++      QRegularExpression {       // frequency in MHz or band
+         bands->data (QModelIndex {}).toString () // out of band string
+           + QString {R"(|((\d{0,6}(\)"}    // or up to 6 digits
+           + QLocale {}.decimalPoint () // (followed by decimal separator
+@@ -27,6 +27,7 @@ LiveFrequencyValidator::LiveFrequencyValidator (QComboBox * combo_box
+                                               //  digits or a decimal number
+           + QLocale {}.decimalPoint () // or a decimal separator
+           + R"(\d{0,6})?[Kk]))"        // followed by a 'k' or 'K'
++          , QRegularExpression::UseUnicodePropertiesOption
+       }
+       , parent
+     }
+@@ -40,7 +41,7 @@ LiveFrequencyValidator::LiveFrequencyValidator (QComboBox * combo_box
+ 
+ auto LiveFrequencyValidator::validate (QString& input, int& pos) const -> State
+ {
+-  auto state = QRegExpValidator::validate (input, pos);
++  auto state = QRegularExpressionValidator::validate (input, pos);
+   // by never being Acceptable we force fixup calls on ENTER or
+   // losing focus
+   return Acceptable == state ? Intermediate : state;
+@@ -48,7 +49,7 @@ auto LiveFrequencyValidator::validate (QString& input, int& pos) const -> State
+ 
+ void LiveFrequencyValidator::fixup (QString& input) const
+ {
+-  QRegExpValidator::fixup (input);
++  QRegularExpressionValidator::fixup (input);
+   if (!bands_->oob ().startsWith (input))
+     {
+       if (input.contains ('m', Qt::CaseSensitive))
+diff --git validators/LiveFrequencyValidator.hpp validators/LiveFrequencyValidator.hpp
+index f0ab05fb..80ab7a58 100644
+--- validators/LiveFrequencyValidator.hpp
++++ validators/LiveFrequencyValidator.hpp
+@@ -2,7 +2,7 @@
+ #define LIVE_FREQUENCY_VALIDATOR_HPP__
+ 
+ #include <QObject>
+-#include <QRegExpValidator>
++#include <QRegularExpressionValidator>
+ 
+ #include "Radio.hpp"
+ #include "Configuration.hpp"
+@@ -21,13 +21,13 @@ class QWidget;
+ //
+ // Collabrations
+ //
+-//	Implements the QRegExpValidator interface. Validates input
++//	Implements the QRegularExpressionValidator interface. Validates input
+ //	from the supplied QComboBox as either a valid frequency in
+ //	megahertz or a valid band as defined by the supplied column of
+ //	the supplied QAbstractItemModel.
+ //
+ class LiveFrequencyValidator final
+-  : public QRegExpValidator
++  : public QRegularExpressionValidator
+ {
+   Q_OBJECT;
+ 
+diff --git widgets/CabrilloLogWindow.cpp widgets/CabrilloLogWindow.cpp
+index 89aba0cb..7f61a1e5 100644
+--- widgets/CabrilloLogWindow.cpp
++++ widgets/CabrilloLogWindow.cpp
+@@ -33,7 +33,7 @@ namespace
+             {
+             case 1:
+             case 7:
+-              return Qt::AlignRight + Qt::AlignVCenter;
++              return int (Qt::AlignRight | Qt::AlignVCenter);
+             default:
+               break;
+             }
+diff --git widgets/DateTimeEdit.hpp widgets/DateTimeEdit.hpp
+index ad767a55..27c4c2d1 100644
+--- widgets/DateTimeEdit.hpp
++++ widgets/DateTimeEdit.hpp
+@@ -2,6 +2,9 @@
+ #define DATE_TIME_EDIT_HPP_
+ 
+ #include <QDateTimeEdit>
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++#include <QTimeZone>
++#endif
+ 
+ class QWidget;
+ 
+@@ -16,7 +19,11 @@ public:
+     : QDateTimeEdit {parent}
+   {
+     setDisplayFormat (locale ().dateFormat (QLocale::ShortFormat) + " hh:mm:ss");
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++    setTimeZone (QTimeZone::UTC);
++#else
+     setTimeSpec (Qt::UTC);
++#endif
+   }
+ };
+ 
+diff --git widgets/displaytext.cpp widgets/displaytext.cpp
+index 5c8e4233..ec454a7b 100644
+--- widgets/displaytext.cpp
++++ widgets/displaytext.cpp
+@@ -4,8 +4,7 @@
+ #include <algorithm>
+ 
+ #include <QAudio>
+-#include <QAudioOutput>
+-#include <QSound>
++#include "widgets/AlertSound.hpp"
+ #include <QDir>
+ #include <QCoreApplication>
+ #include <QTimer>
+@@ -304,7 +303,7 @@ QString DisplayText::appendWorkedB4 (QString message, QString call, QString cons
+     call=call.mid(0,i0);
+   }
+   if(call.length()<3) return message;
+-  if(!call.contains(QRegExp("[0-9]|[A-Z]"))) return message;
++  if(!call.contains(QRegularExpression {"[0-9]|[A-Z]"})) return message;
+ 
+   auto const& looked_up = logBook.countries ()->lookup (call);
+   logBook.match (call, currentMode, grid, looked_up, callB4, countryB4, gridB4, continentB4, CQZoneB4, ITUZoneB4);
+@@ -915,23 +914,8 @@ void DisplayText::highlight_callsign (QString const& callsign, QColor const& bg,
+ 
+ void DisplayText::AudioAlerts()
+ {
+-#ifdef WIN32
+   if(m_config->alert_Enabled()) {
+-        QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+         QString audioPath = app_sounds_directory (m_config->voicesPath());
+-        QAudioFormat format;
+-        format.setCodec("audio/pcm");
+-        format.setSampleRate (48000);
+-        format.setChannelCount (1);
+-        format.setSampleSize (16);
+-        format.setSampleType(QAudioFormat::SignedInt);
+-        QAudioOutput* audio;
+-        audio = new QAudioOutput(format, this);
+-        connect(audio, SIGNAL(stateChanged(QAudio::State)), this, SLOT(handleStateChanged(QAudio::State)));
+-#else
+-  if(m_config->alert_Enabled()) {
+-        QString audioPath = app_sounds_directory (m_config->voicesPath());
+-#endif
+         QFile *effect2 = new QFile(this);
+         QFile *effect3 = new QFile(this);
+         QFile *effect4 = new QFile(this);
+@@ -965,7 +949,7 @@ void DisplayText::AudioAlerts()
+                 effect2->open(QIODevice::ReadOnly);
+                 audio->start(effect2);
+ #else
+-                QSound::play(audioPath + "MyCall.wav");  // for Linux and macOS
++                playAlertSound (audioPath + "MyCall.wav", this); // for Linux and macOS
+ #endif
+                 play_MyCall = false;
+                 alertsTimer.start (1000);
+@@ -977,12 +961,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 1:
+             if (play_DXCC) {
+-#ifdef WIN32
+-                effect3->open(QIODevice::ReadOnly);
+-                audio->start(effect3);
+-#else
+-                QSound::play(audioPath + "DXCC.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "DXCC.wav", this);
+                 play_DXCC = false;
+                 play_DXCCOB = false;
+                 alertsTimer.start (1200);
+@@ -994,12 +973,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 2:
+             if (play_DXCCOB && !play_DXCC) {
+-#ifdef WIN32
+-                effect4->open(QIODevice::ReadOnly);
+-                audio->start(effect4);
+-#else
+-                QSound::play(audioPath + "DXCCOnBand.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "DXCCOnBand.wav", this);
+                 play_DXCCOB = false;
+                 alertsTimer.start (1800);
+                 startIndex = nextStartIndex;
+@@ -1010,12 +984,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 3:
+             if (play_Continent) {
+-#ifdef WIN32
+-                effect5->open(QIODevice::ReadOnly);
+-                audio->start(effect5);
+-#else
+-                QSound::play(audioPath + "Continent.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "Continent.wav", this);
+                 play_Continent = false;
+                 play_ContinentOB = false;
+                 play_GridOB = false;
+@@ -1030,12 +999,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 4:
+             if (play_ContinentOB && !play_Continent) {
+-#ifdef WIN32
+-                effect6->open(QIODevice::ReadOnly);
+-                audio->start(effect6);
+-#else
+-                QSound::play(audioPath + "ContinentOnBand.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "ContinentOnBand.wav", this);
+                 play_ContinentOB = false;
+                 play_GridOB = false;
+                 play_CQZOB = false;
+@@ -1049,12 +1013,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 5:
+             if (play_CQZ) {
+-#ifdef WIN32
+-                effect7->open(QIODevice::ReadOnly);
+-                audio->start(effect7);
+-#else
+-                QSound::play(audioPath + "CQZone.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "CQZone.wav", this);
+                 play_CQZ = false;
+                 play_CQZOB = false;
+                 alertsTimer.start (1500);
+@@ -1066,12 +1025,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 6:
+             if (play_CQZOB && !play_CQZ) {
+-#ifdef WIN32
+-                effect8->open(QIODevice::ReadOnly);
+-                audio->start(effect8);
+-#else
+-                QSound::play(audioPath + "CQZoneOnBand.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "CQZoneOnBand.wav", this);
+                 play_CQZOB = false;
+                 alertsTimer.start (1800);
+                 startIndex = nextStartIndex;
+@@ -1082,12 +1036,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 7:
+             if (play_ITUZ) {
+-#ifdef WIN32
+-                effect9->open(QIODevice::ReadOnly);
+-                audio->start(effect9);
+-#else
+-                QSound::play(audioPath + "ITUZone.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "ITUZone.wav", this);
+                 play_ITUZ = false;
+                 play_ITUZOB = false;
+                 play_GridOB = false;
+@@ -1100,12 +1049,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 8:
+             if (play_ITUZOB && !(play_ITUZ)) {
+-#ifdef WIN32
+-                effect10->open(QIODevice::ReadOnly);
+-                audio->start(effect10);
+-#else
+-                QSound::play(audioPath + "ITUZoneOnBand.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "ITUZoneOnBand.wav", this);
+                 play_ITUZOB = false;
+                 play_GridOB = false;
+                 alertsTimer.start (1900);
+@@ -1117,12 +1061,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 9:
+             if (play_Grid) {
+-#ifdef WIN32
+-                effect11->open(QIODevice::ReadOnly);
+-                audio->start(effect11);
+-#else
+-                QSound::play(audioPath + "Grid.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "Grid.wav", this);
+                 play_Grid = false;
+                 play_GridOB = false;
+                 alertsTimer.start (1000);
+@@ -1134,12 +1073,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 10:
+             if (play_GridOB && !play_Grid) {
+-#ifdef WIN32
+-                effect12->open(QIODevice::ReadOnly);
+-                audio->start(effect12);
+-#else
+-                QSound::play(audioPath + "GridOnBand.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "GridOnBand.wav", this);
+                 play_GridOB = false;
+                 alertsTimer.start (1500);
+                 startIndex = nextStartIndex;
+@@ -1150,12 +1084,7 @@ void DisplayText::AudioAlerts()
+             Q_FALLTHROUGH();
+         case 11:
+             if (play_CQ) {
+-#ifdef WIN32
+-                effect13->open(QIODevice::ReadOnly);
+-                audio->start(effect13);
+-#else
+-                QSound::play(audioPath + "CQ.wav");  // for Linux and macOS
+-#endif
++                playAlertSound (audioPath + "CQ.wav", this);
+                 play_CQ = false;
+                 alertsTimer.start (1000);
+                 nextStartIndex++;
+@@ -1167,33 +1096,6 @@ void DisplayText::AudioAlerts()
+         case 12:
+             // stop any running alerts timer, clear temp data, and restart alerts timer
+             alertsTimer.stop ();
+-#ifdef WIN32
+-            effect2->close();
+-            effect2->deleteLater();
+-            effect3->close();
+-            effect3->deleteLater();
+-            effect4->close();
+-            effect4->deleteLater();
+-            effect5->close();
+-            effect5->deleteLater();
+-            effect6->close();
+-            effect6->deleteLater();
+-            effect7->close();
+-            effect7->deleteLater();
+-            effect8->close();
+-            effect8->deleteLater();
+-            effect9->close();
+-            effect9->deleteLater();
+-            effect10->close();
+-            effect10->deleteLater();
+-            effect11->close();
+-            effect11->deleteLater();
+-            effect12->close();
+-            effect12->deleteLater();
+-            effect13->close();
+-            effect13->deleteLater();
+-            audio->deleteLater();  // remove QAudioSink to avoid a memory leak
+-#endif
+             alertsTimer.start (1250);
+             startIndex = 0;
+             return;
+diff --git widgets/fastplot.cpp widgets/fastplot.cpp
+index b60f811d..c165dbd1 100644
+--- widgets/fastplot.cpp
++++ widgets/fastplot.cpp
+@@ -239,8 +239,8 @@ void FPlotter::draw()                                         //draw()
+ void FPlotter::mouseMoveEvent(QMouseEvent *event)
+ {
+   QPainter painter(&m_HorizPixmap);
+-  int x=event->x();
+-//  int y=event->y();
++  int x=event->pos().x();
++//  int y=event->pos().y();
+   float t=x/m_pixPerSecond;
+   QString t1;
+   t1 = t1.asprintf("%5.2f",t);
+@@ -254,8 +254,8 @@ void FPlotter::mouseMoveEvent(QMouseEvent *event)
+ void FPlotter::mousePressEvent(QMouseEvent *event)      //mousePressEvent
+ {
+   if(m_mode=="MSK144") return;
+-  int x=event->x();
+-  int y=event->y();
++  int x=event->pos().x();
++  int y=event->pos().y();
+   int n=event->button();
+ //  bool ctrl = (event->modifiers() & Qt::ControlModifier);
+   QPainter painter(&m_HorizPixmap);
+diff --git widgets/mainwindow.cpp widgets/mainwindow.cpp
+index dc7e1d2d..60883fe8 100644
+--- widgets/mainwindow.cpp
++++ widgets/mainwindow.cpp
+@@ -2,8 +2,7 @@
+ #include "mainwindow.h"
+ 
+ #include <QAudio>
+-#include <QAudioOutput>
+-#include <QSound>
++#include "widgets/AlertSound.hpp"
+ #include <QCoreApplication>
+ #include <cinttypes>
+ #include <cstring>
+@@ -26,8 +25,7 @@
+ #include <QTextBlock>
+ #include <QProgressBar>
+ #include <QLineEdit>
+-#include <QRegExpValidator>
+-#include <QRegExp>
++#include <QRegularExpressionValidator>
+ #include <QRegularExpression>
+ #include <QDesktopServices>
+ #include <QNetworkAccessManager> // TCI
+@@ -50,7 +48,6 @@
+ #include <QUdpSocket>
+ #include <QAbstractItemView>
+ #include <QInputDialog>
+-#include <QSound> // TCI
+ #include <QtMath> // TCI
+ #if QT_VERSION >= QT_VERSION_CHECK (5, 15, 0)
+ #include <QRandomGenerator>
+@@ -303,7 +300,7 @@ int* ipc_qmap;
+ namespace
+ {
+   Radio::Frequency constexpr default_frequency {14074000};
+-  QRegExp message_alphabet {"[- @A-Za-z0-9+./?#<>;$]*"};
++  QRegularExpression message_alphabet {QRegularExpression::anchoredPattern ("[- @A-Za-z0-9+./?#<>;$]*")};
+   // grid exact match excluding RR73
+   QRegularExpression grid_regexp {"\\A(?![Rr]{2}73)[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2}){0,1}\\z"};
+   QRegularExpression non_r_db_regexp {"\\A[-+]{1}[0-9]{1,2}\\z"};
+@@ -996,12 +993,12 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
+                                                             , QMessageBox::ActionRole);
+ 
+   // set up message text validators
+-  ui->tx1->setValidator (new QRegExpValidator {message_alphabet, this});
+-  ui->tx2->setValidator (new QRegExpValidator {message_alphabet, this});
+-  ui->tx3->setValidator (new QRegExpValidator {message_alphabet, this});
+-  ui->tx4->setValidator (new QRegExpValidator {message_alphabet, this});
+-  ui->tx5->setValidator (new QRegExpValidator {message_alphabet, this});
+-  ui->tx6->setValidator (new QRegExpValidator {message_alphabet, this});
++  ui->tx1->setValidator (new QRegularExpressionValidator {message_alphabet, this});
++  ui->tx2->setValidator (new QRegularExpressionValidator {message_alphabet, this});
++  ui->tx3->setValidator (new QRegularExpressionValidator {message_alphabet, this});
++  ui->tx4->setValidator (new QRegularExpressionValidator {message_alphabet, this});
++  ui->tx5->setValidator (new QRegularExpressionValidator {message_alphabet, this});
++  ui->tx6->setValidator (new QRegularExpressionValidator {message_alphabet, this});
+ 
+   // Free text macros model to widget hook up.
+   ui->tx5->setModel (m_config.macros ());
+@@ -2026,24 +2023,8 @@ void MainWindow::readSettings()
+   if (displayQSYMessageCreator) on_actionQSYMessage_Creator_triggered();
+   if (displayQSYMonitor) on_actionQSY_Monitor_triggered();
+ 
+-#ifdef WIN32
+-  if (m_config.alert_Enabled()) {  // testing and initializing the default audio device for playing audible alerts
+-      QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+-      QString audioPath = app_sounds_directory (m_config.voicesPath());
+-      QAudioFormat format;
+-      format.setCodec("audio/pcm");
+-      format.setSampleRate (48000);
+-      format.setChannelCount (1);
+-      format.setSampleSize (16);
+-      format.setSampleType(QAudioFormat::SignedInt);
+-      QAudioOutput* audio;
+-      audio = new QAudioOutput(format, this);
+-      QFile *effect = new QFile(this);
+-      effect->setFileName(QString("%1/%2").arg(audioPath, "Testing123.wav"));
+-      effect->open(QIODevice::ReadOnly);
+-      audio->start(effect);
+-  }
+-#endif
++if (m_config.alert_Enabled ())
++  playAlertSound (app_sounds_directory (m_config.voicesPath()) + "Testing123.wav", this);
+ }
+ 
+ void MainWindow::checkMSK144ContestType()
+@@ -3384,28 +3365,9 @@ void MainWindow::fastSink(qint64 frames)
+     }
+     QTimer::singleShot (100, [=] {
+       if (m_config.alert_Enabled() && ((m_config.alert_DXcall() && play_DXcall && m_hisCall!="") or (m_config.alert_Wanted() && play_Wanted))) {
+-#ifdef WIN32
+-        QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+         QString audioPath = app_sounds_directory (m_config.voicesPath());
+-        QAudioFormat format;
+-        format.setCodec("audio/pcm");
+-        format.setSampleRate (48000);
+-        format.setChannelCount (1);
+-        format.setSampleSize (16);
+-        format.setSampleType(QAudioFormat::SignedInt);
+-        QAudioOutput* audio;
+-        audio = new QAudioOutput(format, this);
+-        connect(audio, SIGNAL(stateChanged(QAudio::State)), this, SLOT(handleStateChanged(QAudio::State)));
+-        QFile *effect1 = new QFile(this);
+-        if (m_config.alert_DXcall() && play_DXcall) effect1->setFileName(QString("%1/%2").arg(audioPath, "DXcall.wav"));
+-        else if (m_config.alert_Wanted() && play_Wanted) effect1->setFileName(QString("%1/%2").arg(audioPath, "Wanted.wav"));
+-        effect1->open(QIODevice::ReadOnly);
+-        audio->start(effect1);
+-#else
+-        QString audioPath = app_sounds_directory (m_config.voicesPath());
+-        if (m_config.alert_DXcall() && play_DXcall) QSound::play(audioPath + "DXcall.wav");  // for Linux and macOS
+-        else if (m_config.alert_Wanted() && play_Wanted) QSound::play(audioPath + "Wanted.wav");  // for Linux and macOS
+-#endif
++        if (m_config.alert_DXcall() && play_DXcall) playAlertSound (audioPath + "DXcall.wav", this); // for Linux and macOS
++        else if (m_config.alert_Wanted() && play_Wanted) playAlertSound (audioPath + "Wanted.wav", this); // for Linux and macOS
+         play_DXcall = false;
+         play_Wanted = false;
+       }
+@@ -7213,28 +7175,9 @@ void MainWindow::readFromStdout()                             //readFromStdout
+         }
+         QTimer::singleShot (100, [=] {
+           if (m_config.alert_Enabled() && ((m_config.alert_DXcall() && play_DXcall && m_hisCall!="") or (m_config.alert_Wanted() && play_Wanted))) {
+-#ifdef WIN32
+-            QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+-            QString audioPath = app_sounds_directory (m_config.voicesPath());
+-            QAudioFormat format;
+-            format.setCodec("audio/pcm");
+-            format.setSampleRate (48000);
+-            format.setChannelCount (1);
+-            format.setSampleSize (16);
+-            format.setSampleType(QAudioFormat::SignedInt);
+-            QAudioOutput* audio;
+-            audio = new QAudioOutput(format, this);
+-            connect(audio, SIGNAL(stateChanged(QAudio::State)), this, SLOT(handleStateChanged(QAudio::State)));
+-            QFile *effect1 = new QFile(this);
+-            if (m_config.alert_DXcall() && play_DXcall) effect1->setFileName(QString("%1/%2").arg(audioPath, "DXcall.wav"));
+-            else if (m_config.alert_Wanted() && play_Wanted) effect1->setFileName(QString("%1/%2").arg(audioPath, "Wanted.wav"));
+-            effect1->open(QIODevice::ReadOnly);
+-            audio->start(effect1);
+-#else
+             QString audioPath = app_sounds_directory (m_config.voicesPath());
+-            if (m_config.alert_DXcall() && play_DXcall) QSound::play(audioPath + "DXcall.wav");  // for Linux and macOS
+-            else if (m_config.alert_Wanted() && play_Wanted) QSound::play(audioPath + "Wanted.wav");  // for Linux and macOS
+-#endif
++            if (m_config.alert_DXcall() && play_DXcall) playAlertSound (audioPath + "DXcall.wav", this); // for Linux and macOS
++            else if (m_config.alert_Wanted() && play_Wanted) playAlertSound (audioPath + "Wanted.wav", this); // for Linux and macOS
+             play_DXcall = false;
+             play_Wanted = false;
+           }
+@@ -10077,8 +10020,8 @@ void MainWindow::on_tx6_editingFinished()                       //tx6 edited
+   QString t=ui->tx6->text().toUpper();
+   if(t.indexOf(" ")>0) {
+     QString t1=t.split(" ").at(1);
+-    QRegExp AZ4("^[A-Z]{1,4}$");
+-    QRegExp NN3("^[0-9]{1,3}$");
++    QRegularExpression AZ4("^[A-Z]{1,4}$");
++    QRegularExpression NN3("^[0-9]{1,3}$");
+     m_CQtype="CQ";
+     if(t1.size()<=4 and t1.contains(AZ4)) m_CQtype="CQ " + t1;
+     if(t1.size()<=3 and t1.contains(NN3)) m_CQtype="CQ " + t1;
+@@ -10411,25 +10354,8 @@ void MainWindow::mousePressEvent(QMouseEvent *event)    // mouse press events
+       bandHopping();  // Force band hopping to switch to the next selected frequency
+     } else {
+       // Testing the default audio device
+-#ifdef WIN32
+-      QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+-      QString audioPath = app_sounds_directory (m_config.voicesPath());
+-      QAudioFormat format;
+-      format.setCodec("audio/pcm");
+-      format.setSampleRate (48000);
+-      format.setChannelCount (1);
+-      format.setSampleSize (16);
+-      format.setSampleType(QAudioFormat::SignedInt);
+-      QAudioOutput* audio;
+-      audio = new QAudioOutput(format, this);
+-      QFile *effect = new QFile(this);
+-      effect->setFileName(QString("%1/%2").arg(audioPath, "Testing_long.wav"));
+-      effect->open(QIODevice::ReadOnly);
+-      audio->start(effect);
+-#else
+       QString audioPath = app_sounds_directory (m_config.voicesPath());
+-      QSound::play(audioPath + "Testing_long.wav");  // for Linux and macOS
+-#endif
++      playAlertSound (audioPath + "Testing_long.wav", this); // for Linux and macOS
+     }
+     ui->pbBandHopping->clearFocus();
+   }
+@@ -13129,7 +13055,7 @@ QChar MainWindow::current_submode () const
+   if (m_mode.contains (QRegularExpression {R"(^(JT65|JT9|JT4|Q65)$)"})
+       && (m_config.enable_VHF_features () || "JT4" == m_mode))
+     {
+-      submode = m_nSubMode + 65;
++      submode = QChar {static_cast<ushort> (m_nSubMode + 'A')};
+     }
+   return submode;
+ }
+@@ -13491,8 +13417,8 @@ void MainWindow::p1ReadFromStdout()                        //p1readFromStdout
+     } else {
+       int n=t.length();
+       t=t.mid(0,n-2) + "                                                  ";
+-      t.remove(QRegExp("\\s+$"));
+-      QStringList rxFields = t.split(QRegExp("\\s+"));
++      t.remove(QRegularExpression("\\s+$", QRegularExpression::UseUnicodePropertiesOption));
++      QStringList rxFields = t.split(QRegularExpression("\\s+", QRegularExpression::UseUnicodePropertiesOption));
+       QString rxLine;
+       QString grid="";
+       if ( rxFields.count() == 8 ) {
+@@ -14825,7 +14751,7 @@ list1Done:
+     m_foxQSO[hc].sent=rpt;                //Report to send him
+     m_foxQSO[hc].ncall=0;                 //Start a new Hound
+     m_foxQSO[hc].nRR73 = 0;               //Have not sent RR73
+-    m_foxQSO[hc].rcvd = -99;              //Have not received R+rpt
++    m_foxQSO[hc].rcvd = QChar {static_cast<ushort> (-99)}; //Have not received R+rpt
+     m_foxQSO[hc].tFoxRrpt = -1;           //Have not received R+rpt
+     m_foxQSO[hc].tFoxTxRR73 = -1;         //Have not sent RR73
+     refreshHoundQueueDisplay();
+@@ -15080,7 +15006,8 @@ void MainWindow::writeFoxTxMsgs() {
+   void MainWindow::writeFoxQSO(QString const& msg)
+ {
+   QString t;
+-  t = t.asprintf("%3d%3d%3d",m_houndQueue.count(),m_foxQSOinProgress.count(),m_foxQSO.count());
++  t = QString {"%1%2%3"}.arg (m_houndQueue.count (), 3)
++    .arg (m_foxQSOinProgress.count (), 3).arg (m_foxQSO.count (), 3);
+   QFile f {m_config.writeable_data_dir ().absoluteFilePath ("FoxQSO.txt")};
+   if (f.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append)) {
+     QTextStream out(&f);
+@@ -15195,9 +15122,9 @@ void MainWindow::foxTest()
+     if(line.contains("Tx1:")) {
+       foxTxSequencer();
+     } else {
+-      t = t.asprintf("%3d %3d %3d %3d %5d   ",m_houndQueue.count(),
+-                m_foxQSOinProgress.count(),m_foxQSO.count(),
+-                m_loggedByFox.count(),m_tFoxTx);
++      t = QString {"%1 %2 %3 %4 %5   "}.arg (m_houndQueue.count (), 3)
++        .arg (m_foxQSOinProgress.count (), 3).arg (m_foxQSO.count (), 3)
++        .arg (m_loggedByFox.count (), 3).arg (m_tFoxTx, 5);
+       sdiag << t << line.mid(37).trimmed() << "\n";
+     }
+   }
+@@ -16054,7 +15981,7 @@ void MainWindow::bandHopping()
+ void MainWindow::on_actionDefault_event_logging_triggered()
+ {
+ #if defined(Q_OS_WIN)
+-    QFile::remove (QDir {QStandardPaths::writableLocation (QStandardPaths::DataLocation)}.absoluteFilePath ("wsjtx_log_config.ini"));
++    QFile::remove (QDir {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)}.absoluteFilePath ("wsjtx_log_config.ini"));
+ #else
+     QFile::remove (QDir {QStandardPaths::writableLocation (QStandardPaths::ConfigLocation)}.absoluteFilePath ("wsjtx_log_config.ini"));
+ #endif
+@@ -16063,7 +15990,7 @@ void MainWindow::on_actionDefault_event_logging_triggered()
+ void MainWindow::on_actionDiagnostic_mode_triggered()
+ {
+ #if defined(Q_OS_WIN)
+-    static QFile f {QDir {QStandardPaths::writableLocation (QStandardPaths::DataLocation)}.absoluteFilePath ("wsjtx_log_config.ini")};
++    static QFile f {QDir {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)}.absoluteFilePath ("wsjtx_log_config.ini")};
+ #else
+     static QFile f {QDir {QStandardPaths::writableLocation (QStandardPaths::ConfigLocation)}.absoluteFilePath ("wsjtx_log_config.ini")};
+ #endif
+@@ -16074,7 +16001,7 @@ void MainWindow::on_actionDiagnostic_mode_triggered()
+       return;
+     }
+     QString instance = "";
+-    QString path = QStandardPaths::writableLocation (QStandardPaths::DataLocation);
++    QString path = QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation);
+     QStringList tw;
+     if (path.contains("/WSJT-X")) tw=path.split("/WSJT-X");
+     if (tw.size () > 0 && tw[1].remove(" - ") != "") instance = tw[1].remove(" - ") + "/";
+@@ -16123,7 +16050,7 @@ void MainWindow::on_actionDiagnostic_mode_triggered()
+ void MainWindow::on_actionDisable_event_logging_triggered()
+ {
+ #if defined(Q_OS_WIN)
+-    static QFile f {QDir {QStandardPaths::writableLocation (QStandardPaths::DataLocation)}.absoluteFilePath ("wsjtx_log_config.ini")};
++    static QFile f {QDir {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)}.absoluteFilePath ("wsjtx_log_config.ini")};
+ #else
+     static QFile f {QDir {QStandardPaths::writableLocation (QStandardPaths::ConfigLocation)}.absoluteFilePath ("wsjtx_log_config.ini")};
+ #endif
+@@ -16140,7 +16067,7 @@ void MainWindow::on_actionDisable_event_logging_triggered()
+     QTextStream out(&f);
+     out << EventConfig;
+     f.close();
+-    QFile::remove (QDir {QStandardPaths::writableLocation (QStandardPaths::DataLocation)}.absoluteFilePath ("wsjtx_syslog.log"));
++    QFile::remove (QDir {QStandardPaths::writableLocation (QStandardPaths::AppLocalDataLocation)}.absoluteFilePath ("wsjtx_syslog.log"));
+ }
+ 
+ void MainWindow::on_actionUse_Dark_Style_triggered (bool checked)
+@@ -17412,22 +17339,5 @@ void MainWindow::remove_old_files(const QString &directoryPath, int daysOld)
+ 
+ void MainWindow::alertQSYmessage ()
+ {
+-#ifdef WIN32
+-  QAudioOutput info(QAudioDeviceInfo::defaultOutputDevice());
+-  QAudioFormat format;
+-  format.setCodec("audio/pcm");
+-  format.setSampleRate (48000);
+-  format.setChannelCount (1);
+-  format.setSampleSize (16);
+-  format.setSampleType(QAudioFormat::SignedInt);
+-  QAudioOutput* audio;
+-  audio = new QAudioOutput(format, this);
+-  connect(audio, SIGNAL(stateChanged(QAudio::State)), this, SLOT(handleStateChanged(QAudio::State)));
+-  QFile *effect1 = new QFile(this);
+-  effect1->setFileName(app_sounds_directory () + "Message.wav");
+-  effect1->open(QIODevice::ReadOnly);
+-  audio->start(effect1);
+-#else
+-  QSound::play(app_sounds_directory () + "Message.wav");  // for Linux and macOS
+-#endif
++  playAlertSound (app_sounds_directory () + "Message.wav", this); // for Linux and macOS
+ }
+diff --git widgets/mainwindow.h widgets/mainwindow.h
+index 7aee7db6..3c3ea386 100644
+--- widgets/mainwindow.h
++++ widgets/mainwindow.h
+@@ -13,7 +13,6 @@
+ #include <QTimer>
+ #include <QDateTime>
+ #include <QList>
+-#include <QAudioDeviceInfo>
+ #include <QStringList>
+ #include <QScopedPointer>
+ #include <QDir>
+@@ -467,10 +466,10 @@ private slots:
+   void on_leEchoMessage_textChanged();
+ 
+ private:
+-  Q_SIGNAL void initializeAudioOutputStream (QAudioDeviceInfo,
++  Q_SIGNAL void initializeAudioOutputStream (AudioDeviceInfo,
+       unsigned channels, unsigned msBuffered) const;
+   Q_SIGNAL void stopAudioOutputStream () const;
+-  Q_SIGNAL void startAudioInputStream (QAudioDeviceInfo const&,
++  Q_SIGNAL void startAudioInputStream (AudioDeviceInfo const&,
+       int framesPerBuffer, AudioDevice * sink,
+       unsigned downSampleFactor, AudioDevice::Channel) const;
+   Q_SIGNAL void suspendAudioInputStream () const;
+diff --git widgets/plotter.cpp widgets/plotter.cpp
+index 263566d4..1bc7cd85 100644
+--- widgets/plotter.cpp
++++ widgets/plotter.cpp
+@@ -894,7 +894,7 @@ void CPlotter::mouseReleaseEvent (QMouseEvent * event)
+      shift = true;
+   }
+   if (leftbutton) {
+-    int x=event->x();
++    int x=event->pos().x();
+     if(x<0) x=0;
+     if(x>m_Size.width()) x=m_Size.width();
+     bool ctrl = (event->modifiers() & Qt::ControlModifier);
+@@ -930,7 +930,7 @@ void CPlotter::mouseDoubleClickEvent (QMouseEvent * event)
+     if(ctrl) n+=100;
+     emit freezeDecode1(n);
+   } else if (rightbutton) {
+-      int x=event->x();
++      int x=event->pos().x();
+       if(x<0) x=0;
+       if(x>m_Size.width()) x=m_Size.width();
+       int newFreq = int(FreqfromX(x)+0.5);
+
+--- /dev/null	2026-12-30 23:09:23.068334000 +0300
++++ Audio/AudioDeviceInfo.hpp	2026-12-30 23:02:32.186724267 +0300
+@@ -0,0 +1,7 @@
++#ifndef AUDIO_DEVICE_INFO_HPP__
++#define AUDIO_DEVICE_INFO_HPP__
++
++#include <QAudioDevice>
++using AudioDeviceInfo = QAudioDevice;
++
++#endif
+
+--- /dev/null	2026-12-30 23:09:23.068334000 +0300
++++ widgets/AlertSound.hpp	2026-12-30 22:27:52.005068602 +0300
+@@ -0,0 +1,21 @@
++#ifndef ALERT_SOUND_HPP_
++#define ALERT_SOUND_HPP_
++
++#include <QSoundEffect>
++#include <QUrl>
++
++inline void playAlertSound (QString const& file, QObject * owner)
++{
++  if (file.isEmpty ()) return;
++  auto * effect = new QSoundEffect {owner};
++  QObject::connect (effect, &QSoundEffect::playingChanged, effect, [effect] {
++    if (!effect->isPlaying ()) effect->deleteLater ();
++  });
++  QObject::connect (effect, &QSoundEffect::statusChanged, effect, [effect] {
++    if (effect->status () == QSoundEffect::Error) effect->deleteLater ();
++  });
++  effect->setSource (QUrl::fromLocalFile (file));
++  effect->play ();
++}
++
++#endif
+
+--- /dev/null	2026-12-30 23:09:23.068334000 +0300
++++ CMake/VerifyQtRuntime.cmake.in	2026-12-30 22:55:23.046093614 +0300
+@@ -0,0 +1,22 @@
++set (qt_runtime_destination "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_BINDIR@")
++if (NOT EXISTS "${qt_runtime_destination}/Qt6Core.dll")
++  message (FATAL_ERROR "The installed Qt 6 Core runtime is missing")
++endif ()
++file (GLOB staged_qt6_runtime_dlls "${qt_runtime_destination}/Qt6*.dll")
++if (staged_qt6_runtime_dlls)
++  message (FATAL_ERROR "Unexpected Qt 5 runtime in the Qt 6 installation")
++endif ()
++
++file (GLOB staged_qt_runtime_dlls "${qt_runtime_destination}/Qt6*.dll")
++foreach (staged_qt_runtime IN LISTS staged_qt_runtime_dlls)
++  get_filename_component (qt_runtime_name "${staged_qt_runtime}" NAME)
++  set (selected_qt_runtime "@QtCore_location@/${qt_runtime_name}")
++  if (NOT EXISTS "${selected_qt_runtime}")
++    message (FATAL_ERROR "Bundled Qt runtime is absent from the selected SDK: ${qt_runtime_name}")
++  endif ()
++  file (SHA256 "${selected_qt_runtime}" selected_qt_hash)
++  file (SHA256 "${staged_qt_runtime}" staged_qt_hash)
++  if (NOT selected_qt_hash STREQUAL staged_qt_hash)
++    message (FATAL_ERROR "Bundled Qt runtime differs from the selected SDK: ${qt_runtime_name}")
++  endif ()
++endforeach ()
+
+--- /dev/null	2026-12-30 23:09:23.068334000 +0300
++++ tests/unit/common/test_settings_interchange.cpp	2026-12-30 22:27:51.989751583 +0300
+@@ -0,0 +1,186 @@
++#include <QApplication>
++#include <QBrush>
++#include <QDebug>
++#include <QFont>
++#include <QFile>
++#include <QSettings>
++#include <QTemporaryDir>
++#include <QTimeZone>
++
++#include <stdexcept>
++
++#include "Configuration.hpp"
++#include "MetaDataRegistry.hpp"
++#include "MultiSettings.hpp"
++#include "Radio.hpp"
++#include "WFPalette.hpp"
++#include "models/DecodeHighlightingModel.hpp"
++#include "models/FrequencyList.hpp"
++#include "models/StationList.hpp"
++#include "widgets/itoneAndicw.h"
++
++int volatile itone[MAX_NUM_SYMBOLS] {};
++float gran () {return 0;}
++
++namespace
++{
++  QString const alternate_name = QString::fromUtf8 ("Portable caf\xc3\xa9");
++  QString const unicode_text = QString::fromUtf8 ("Antenna caf\xc3\xa9 / \xe6\x9d\xb1\xe4\xba\xac");
++
++  void require (bool condition, char const * message)
++  {
++    if (!condition) throw std::runtime_error {message};
++  }
++
++  FrequencyList_v2_101::FrequencyItems frequencies ()
++  {
++    return {{14074000, Modes::FT8, IARURegions::R2, unicode_text, "interchange",
++             QDateTime {QDate {2026, 1, 2}, QTime {3, 4, 5},
++#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
++               QTimeZone {QTimeZone::UTC}}, {}, true}};
++#else
++               Qt::UTC}, {}, true}};
++#endif
++  }
++
++  StationList::Stations stations ()
++  {
++    return {{"20m", -120, unicode_text}};
++  }
++
++  DecodeHighlightingModel::HighlightItems highlights ()
++  {
++    return {{DecodeHighlightingModel::Highlight::MyCall, true,
++             QBrush {QColor {12, 34, 56}}, QBrush {QColor {210, 220, 230}}}};
++  }
++
++  void write_profile (QSettings& settings, QString const& prefix, QString const& label)
++  {
++    settings.setValue (prefix + "Label", label);
++    settings.setValue (prefix + "Description", unicode_text);
++    settings.setValue (prefix + "Frequencies", QVariant::fromValue (frequencies ()));
++    settings.setValue (prefix + "OldFrequencies", QVariant::fromValue (
++      FrequencyList_v2::FrequencyItems {{7074000, Modes::FT8, IARURegions::R1}}));
++    settings.setValue (prefix + "OriginalFrequencies", QVariant::fromValue (
++      FrequencyList::FrequencyItems {{14076000, Modes::JT65}}));
++    settings.setValue (prefix + "V15Frequencies", QVariant::fromValue (
++      Radio::Frequencies {7076000, 14076000}));
++    settings.setValue (prefix + "Stations", QVariant::fromValue (stations ()));
++    settings.setValue (prefix + "Highlights", QVariant::fromValue (highlights ()));
++    settings.setValue (prefix + "Palette", QVariant::fromValue (
++      WFPalette::Colours {QColor {1, 2, 3}, QColor {210, 220, 230}}));
++    settings.setValue (prefix + "DataMode", QVariant::fromValue (Configuration::data_mode_data));
++    settings.setValue (prefix + "Font", QFont {"Sans Serif", 11});
++    settings.setValue (prefix + "Geometry", QByteArray::fromHex ("000102ff807f"));
++  }
++
++  void verify_profile (QSettings& settings, QString const& label)
++  {
++    QString const prefix {"Configuration/"};
++    require (settings.value (prefix + "Label").toString () == label, "Profile selection changed");
++    require (settings.value (prefix + "Description").toString () == unicode_text, "INI UTF-8 text changed");
++    require (settings.value (prefix + "Frequencies").value<FrequencyList_v2_101::FrequencyItems> ()
++             == frequencies (), "Frequency variant changed");
++    auto const old = settings.value (prefix + "OldFrequencies").value<FrequencyList_v2::FrequencyItems> ();
++    require (old.size () == 1 && old[0].frequency_ == 7074000
++             && old[0].mode_ == Modes::FT8 && old[0].region_ == IARURegions::R1,
++             "Legacy frequency variant changed");
++    auto const original = settings.value (prefix + "OriginalFrequencies").value<FrequencyList::FrequencyItems> ();
++    require (original.size () == 1 && original[0].frequency_ == 14076000
++             && original[0].mode_ == Modes::JT65, "Original frequency variant changed");
++    require (settings.value (prefix + "V15Frequencies").value<Radio::Frequencies> ()
++             == Radio::Frequencies {7076000, 14076000}, "v1.5 frequency list variant changed");
++    require (settings.value (prefix + "Stations").value<StationList::Stations> () == stations (),
++             "Station variant changed");
++    require (settings.value (prefix + "Highlights").value<DecodeHighlightingModel::HighlightItems> ()
++             == highlights (), "Highlight variant changed");
++    require (settings.value (prefix + "Palette").value<WFPalette::Colours> ()
++             == WFPalette::Colours {QColor {1, 2, 3}, QColor {210, 220, 230}},
++             "Palette variant changed");
++    require (settings.value (prefix + "DataMode").value<Configuration::DataMode> ()
++             == Configuration::data_mode_data, "Enum variant changed");
++    require (settings.value (prefix + "Font").value<QFont> ().pointSize () == 11,
++             "Font changed");
++    require (settings.value (prefix + "Geometry").toByteArray ()
++             == QByteArray::fromHex ("000102ff807f"), "Binary geometry changed");
++  }
++
++  void write_file (QString const& path)
++  {
++    MultiSettings profiles {{}, path};
++    auto& settings = *profiles.settings ();
++    settings.clear ();
++    settings.setValue ("MultiSettings/CurrentName", "Default");
++    write_profile (settings, "Configuration/", "Default");
++    write_profile (settings, "MultiSettings/" + alternate_name + "/Configuration/", alternate_name);
++    settings.sync ();
++    require (settings.status () == QSettings::NoError, "Cannot write profile fixture");
++  }
++
++  void check_legacy_escaped_ini (QString const& path)
++  {
++    {
++      QFile file {path};
++      require (file.open (QIODevice::WriteOnly), "Cannot create legacy INI fixture");
++      QByteArray const contents {"[Configuration]\nDescription=Antenna caf\\xe9 / \\x6771\\x4eac\n"};
++      require (file.write (contents) == contents.size (), "Cannot write legacy INI fixture");
++    }
++    MultiSettings profiles {{}, path};
++    require (profiles.settings ()->value ("Configuration/Description").toString () == unicode_text,
++             "Legacy escaped INI text changed");
++  }
++
++  void check_file (QString const& path, bool rewrite)
++  {
++    for (auto const& name : {QString {"Default"}, alternate_name, QString {"Default"}})
++      {
++        MultiSettings profiles {name, path};
++        require (profiles.configuration_name () == name, "Named profile could not be selected");
++        auto& settings = *profiles.settings ();
++        verify_profile (settings, name);
++        if (rewrite)
++          {
++            for (auto const& key : settings.allKeys ())
++              settings.setValue (key, settings.value (key));
++          }
++        settings.sync ();
++        require (settings.status () == QSettings::NoError, "Cannot persist profile interchange");
++      }
++  }
++}
++
++int main (int argc, char * argv[])
++{
++  QApplication app {argc, argv};
++  app.setApplicationName ("test_settings_interchange");
++  Radio::register_types ();
++  register_types ();
++  try
++    {
++      if (argc == 1)
++        {
++          QTemporaryDir directory;
++          require (directory.isValid (), "Cannot create profile fixture directory");
++          check_legacy_escaped_ini (directory.filePath ("legacy.ini"));
++          auto const path = directory.filePath ("settings.ini");
++          write_file (path);
++          check_file (path, true);
++          check_file (path, false);
++        }
++      else
++        {
++          require (argc == 3, "Usage: test_settings_interchange [write|rewrite|read FILE]");
++          QString const mode = QString::fromLocal8Bit (argv[1]);
++          QString const path = QString::fromLocal8Bit (argv[2]);
++          if (mode == "write") write_file (path);
++          else if (mode == "rewrite" || mode == "read") check_file (path, mode == "rewrite");
++          else throw std::runtime_error {"Unknown profile interchange mode"};
++        }
++      return 0;
++    }
++  catch (std::exception const& error)
++    {
++      qCritical () << error.what ();
++      return 1;
++    }
++}

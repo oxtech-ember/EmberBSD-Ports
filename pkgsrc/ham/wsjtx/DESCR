@@ -1,0 +1,3 @@
+WSJT-X is an application for weak-signal digital communication by amateur radio. It supports FT8, FT4, JT65, Q65, WSPR and related modes, with rig control through Hamlib.
+
+The upstream release includes WSJT-X, MAP65, QMAP and command-line mode utilities. The package builds from the official WSJT-X 3.0.2 source archive.

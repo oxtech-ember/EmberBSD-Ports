@@ -1,0 +1,13 @@
+$NetBSD$
+
+Avoid making compiler warnings fatal on the NetBSD target toolchain.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1122,5 +1122,5 @@
+ set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra")
+ 
+-set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror -Wall -Wextra -fexceptions -frtti")
++set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -fexceptions -frtti")
+ 
+ # MinGW gcc 16.x (MSYS2 rolled forward 2026-05) raises false-positive
