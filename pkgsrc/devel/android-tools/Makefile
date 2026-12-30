@@ -36,6 +36,9 @@ post-extract:
 .include "../../devel/cmake/build.mk"
 .include "../../devel/protobuf/buildlink3.mk"
 .include "../../devel/protobuf/host-protoc.mk"
+# libziparchive exposes a FRIEND_TEST declaration even in production.
+BUILDLINK_DEPMETHOD.googletest=	build
+.include "../../devel/googletest/buildlink3.mk"
 .include "../../devel/libusb1/buildlink3.mk"
 .include "../../textproc/fmtlib/buildlink3.mk"
 .include "../../archivers/brotli/buildlink3.mk"
