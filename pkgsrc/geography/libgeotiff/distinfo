@@ -2,4 +2,3 @@ $NetBSD$
 BLAKE2s (libgeotiff-1.7.5.tar.gz) = ddc8c592e05ba3bfb03addd6dc96b1692dde4a1c5619c74caba38ced9d659f64
 SHA512 (libgeotiff-1.7.5.tar.gz) = 96c2456bf2c9d3ac118009cb9b109293ce4a6059cfb7ea8f1873e9cecd393b5511245b2ed373fdc69d7fa1014623812bc4e2e3aadcae4505de75a033f43c5f20
 Size (libgeotiff-1.7.5.tar.gz) = 570305 bytes
-SHA1 (patch-bin_geotifcp.c) = 43f99c407cb61d327567b1bcd994c190c7258de7
