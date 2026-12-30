@@ -19,7 +19,8 @@ LDFLAGS.SunOS+=	-lsocket
 
 CMAKE_CONFIGURE_ARGS+=	-DINITSYS=""
 CMAKE_CONFIGURE_ARGS+=  -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-CMAKE_CONFIGURE_ARGS+=  -DQT_VERSION=6
+CMAKE_CONFIGURE_ARGS+=	-DQT_VERSION=6
+CMAKE_CONFIGURE_ARGS+=	-DCMAKE_BUILD_TYPE=Release
 
 .include "../../devel/cmake/build.mk"
 .include "../../archivers/kf6-karchive/buildlink3.mk"
