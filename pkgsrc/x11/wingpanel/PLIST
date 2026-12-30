@@ -4,7 +4,6 @@ include/wingpanel-9/wingpanel-9.h
 lib/gala/plugins/libwingpanel-interface.so
 lib/libwingpanel-9.so
 lib/libwingpanel-9.so.0
-lib/libwingpanel-9.so.0.0.0
 lib/pkgconfig/wingpanel-9.pc
 share/applications/io.elementary.wingpanel.desktop
 share/glib-2.0/schemas/io.elementary.desktop.wingpanel.gschema.xml
