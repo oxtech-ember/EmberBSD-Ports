@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (spatialindex-2.1.0.tar.gz) = 028b379aa8ccba9f83853cf7d756dcb9f28959d7f4d42a6a8c86bf643d313d45
+SHA512 (spatialindex-2.1.0.tar.gz) = 564af5b443c8d8231a026d59154cfaba939ecc1d555f4108e305645c5290c75bd4ed4286bd296dc12a7f2a0c05192b803e3f3c120538bac676e2f5bccdf034ba
+Size (spatialindex-2.1.0.tar.gz) = 670671 bytes
+SHA1 (patch-src_rtree_RTree.cc) = 41cdc98eaeae8ccb10923dc5f2de85a2b2e15955
