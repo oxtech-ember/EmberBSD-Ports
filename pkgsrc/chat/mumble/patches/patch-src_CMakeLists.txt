@@ -1,9 +1,20 @@
 $NetBSD$
 
-Skip compiling the Tracy runtime when profiling is off.
+Use the host protoc for generated sources. Skip compiling the Tracy runtime when profiling is off.
 
 --- src/CMakeLists.txt.orig
 +++ src/CMakeLists.txt
+@@ -38,8 +38,8 @@
+ 
+ add_library(shared STATIC)
+ 
+-protobuf_generate(LANGUAGE cpp TARGET shared PROTOS ${PROTO_FILE} OUT_VAR BUILT_PROTO_FILES)
+-protobuf_generate(LANGUAGE cpp TARGET shared PROTOS ${UDP_PROTO_FILE} OUT_VAR BUILT_UDP_PROTO_FILES)
++protobuf_generate(PROTOC_EXE "${Protobuf_PROTOC_EXECUTABLE}" LANGUAGE cpp TARGET shared PROTOS ${PROTO_FILE} OUT_VAR BUILT_PROTO_FILES)
++protobuf_generate(PROTOC_EXE "${Protobuf_PROTOC_EXECUTABLE}" LANGUAGE cpp TARGET shared PROTOS ${UDP_PROTO_FILE} OUT_VAR BUILT_UDP_PROTO_FILES)
+ 
+ # Disable warnings for the generated source files
+ foreach(CURRENT_FILE IN LISTS BUILT_PROTO_FILES BUILT_UDP_PROTO_FILES)
 @@ -197,8 +197,9 @@
  	target_compile_definitions(shared PUBLIC "USE_QSSLDIFFIEHELLMANPARAMETERS")
  endif()
