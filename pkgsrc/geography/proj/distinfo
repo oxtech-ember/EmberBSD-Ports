@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (proj-9.9.1.tar.gz) = 4476fc43b837830bd64dce70542e58139510e350bf4102bb838ba97cdef1bcde
+SHA512 (proj-9.9.1.tar.gz) = ce315cdd36df061df6726c68a6440ab86b0edd813c32c9ff8ffe371af526416a79b39dd3928d89667b486b96dc7a02fced00f71f85712bb76aef2092f287942b
+Size (proj-9.9.1.tar.gz) = 6190019 bytes
