@@ -19,11 +19,6 @@ lib/libgnuradio-zeromq.so
 lib/libgnuradio-zeromq.so.${PKGVERSION}
 lib/libgnuradio-zeromq.so.${PKGVER_MICRO}
 lib/pkgconfig/gnuradio-zeromq.pc
-share/gnuradio/examples/zeromq/zeromq_pubsub.grc
-share/gnuradio/examples/zeromq/zeromq_pushpull.grc
-share/gnuradio/examples/zeromq/zeromq_reqrep.grc
-share/gnuradio/examples/zeromq/zmq_msg.grc
-share/gnuradio/examples/zeromq/zmq_stream.grc
 share/gnuradio/grc/blocks/zeromq_pub_msg_sink.block.yml
 share/gnuradio/grc/blocks/zeromq_pub_sink.block.yml
 share/gnuradio/grc/blocks/zeromq_pull_msg_source.block.yml

@@ -1,5 +1,4 @@
 @comment $NetBSD: PLIST,v 1.18 2025/02/27 13:49:53 adam Exp $
-bin/polar_channel_construction
 include/gnuradio/fec/alist.h
 include/gnuradio/fec/api.h
 include/gnuradio/fec/async_decoder.h
@@ -58,30 +57,6 @@ lib/libgnuradio-fec.so.${PKGVERSION}
 lib/libgnuradio-fec.so.${PKGVER_MICRO}
 lib/pkgconfig/gnuradio-fec.pc
 share/doc/gnuradio-${PKGVERSION}/README.fec
-share/gnuradio/examples/fec/ber_curve_gen.grc
-share/gnuradio/examples/fec/ber_curve_gen_ldpc.grc
-share/gnuradio/examples/fec/ber_test.grc
-share/gnuradio/examples/fec/fecapi_async_decoders.grc
-share/gnuradio/examples/fec/fecapi_async_encoders.grc
-share/gnuradio/examples/fec/fecapi_async_ldpc_decoders.grc
-share/gnuradio/examples/fec/fecapi_async_ldpc_encoders.grc
-share/gnuradio/examples/fec/fecapi_async_packed_decoders.grc
-share/gnuradio/examples/fec/fecapi_async_to_stream.grc
-share/gnuradio/examples/fec/fecapi_cc_decoders.grc
-share/gnuradio/examples/fec/fecapi_decoders.grc
-share/gnuradio/examples/fec/fecapi_encoders.grc
-share/gnuradio/examples/fec/fecapi_ldpc_decoders.grc
-share/gnuradio/examples/fec/fecapi_ldpc_encoders.grc
-share/gnuradio/examples/fec/fecapi_polar_async_packed_decoders.grc
-share/gnuradio/examples/fec/fecapi_polar_decoders.grc
-share/gnuradio/examples/fec/fecapi_polar_encoders.grc
-share/gnuradio/examples/fec/fecapi_tagged_decoders.grc
-share/gnuradio/examples/fec/fecapi_tagged_encoders.grc
-share/gnuradio/examples/fec/fecapi_tagged_ldpc_decoders.grc
-share/gnuradio/examples/fec/fecapi_tagged_ldpc_encoders.grc
-share/gnuradio/examples/fec/polar_ber_curve_gen.grc
-share/gnuradio/examples/fec/polar_code_example.grc
-share/gnuradio/examples/fec/tpc_ber_curve_gen.grc
 share/gnuradio/fec/ldpc/271.127.3.112
 share/gnuradio/fec/ldpc/PNB2_512_23C1.alist
 share/gnuradio/fec/ldpc/n_0100_k_0023_gap_10.alist

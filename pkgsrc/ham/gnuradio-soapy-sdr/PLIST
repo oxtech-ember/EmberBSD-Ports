@@ -12,11 +12,6 @@ lib/libgnuradio-soapy.so.${PKGVERSION}
 lib/libgnuradio-soapy.so.${PKGVER_MICRO}
 lib/pkgconfig/gnuradio-soapy.pc
 share/doc/gnuradio-${PKGVERSION}/README.soapy
-share/gnuradio/examples/soapy/fm_radio_receiver_soapy.grc
-share/gnuradio/examples/soapy/fm_radio_receiver_soapyremote.grc
-share/gnuradio/examples/soapy/soapy_receive.grc
-share/gnuradio/examples/soapy/soapy_receive2.grc
-share/gnuradio/examples/soapy/soapy_transmit.grc
 share/gnuradio/grc/blocks/soapy.tree.yml
 share/gnuradio/grc/blocks/soapy_airspyhf_source.block.yml
 share/gnuradio/grc/blocks/soapy_bladerf_sink.block.yml

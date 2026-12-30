@@ -19,12 +19,6 @@ lib/libgnuradio-pdu.so
 lib/libgnuradio-pdu.so.${PKGVERSION}
 lib/libgnuradio-pdu.so.${PKGVER_MICRO}
 lib/pkgconfig/gnuradio-pdu.pc
-share/gnuradio/examples/pdu/pdu_lambda_chirp_demo.grc
-share/gnuradio/examples/pdu/pdu_lambda_example.grc
-share/gnuradio/examples/pdu/pdu_tools_demo.grc
-share/gnuradio/examples/pdu/simple_pdu_to_stream_example.grc
-share/gnuradio/examples/pdu/tags_to_pdu_example.grc
-share/gnuradio/examples/pdu/take_skip_to_pdu_example.grc
 share/gnuradio/grc/blocks/pdu.tree.yml
 share/gnuradio/grc/blocks/pdu_add_system_time.block.yml
 share/gnuradio/grc/blocks/pdu_pdu_filter.block.yml
