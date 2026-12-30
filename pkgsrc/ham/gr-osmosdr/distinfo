@@ -4,3 +4,4 @@ BLAKE2s (gr-osmosdr-0.2.6.tar.gz) = f8497b5179987bc63b46c36b99e5766ad1b332833ae5
 SHA512 (gr-osmosdr-0.2.6.tar.gz) = 61144e76ae1c7909355ee1a499b72e7243d522fed6b50fc469e2a92f9b49857eba43fdab63d654b80a84a05ece4cc1a821dee9c236aa911840963e26ce8c4c53
 Size (gr-osmosdr-0.2.6.tar.gz) = 268206 bytes
 SHA1 (patch-CMakeLists.txt) = 95d54d99f1dd67a515402cd38100a1528b6224cf
+SHA1 (patch-lib_CMakeLists.txt) = 4f7a5cf158f7aef00f2179fd8273bf7dc4872b08

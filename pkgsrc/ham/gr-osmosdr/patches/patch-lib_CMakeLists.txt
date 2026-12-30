@@ -1,0 +1,15 @@
+$NetBSD$
+
+Boost targets carry their public includes. Keep local header searches private.
+
+--- lib/CMakeLists.txt.orig
++++ lib/CMakeLists.txt
+@@ -52,7 +52,7 @@
+ APPEND_LIB_LIST(${Boost_LIBRARIES} gnuradio::gnuradio-runtime)
+ target_include_directories(gnuradio-osmosdr
+     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+-    PUBLIC ${Boost_INCLUDE_DIRS}
++    PRIVATE ${Boost_INCLUDE_DIRS}
+     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
+     PUBLIC $<INSTALL_INTERFACE:include>
+   )
