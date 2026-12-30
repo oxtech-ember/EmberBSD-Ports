@@ -210,3 +210,7 @@ share/cmake/draco/draco-config-version.cmake
 share/cmake/draco/draco-config.cmake
 share/cmake/draco/draco-targets-release.cmake
 share/cmake/draco/draco-targets.cmake
+include/draco/compression/point_cloud/point_cloud_encode_stats.h
+include/draco/core/int_utils.h
+include/draco/metadata/json_entity.h
+include/draco/metadata/property_texture.h
