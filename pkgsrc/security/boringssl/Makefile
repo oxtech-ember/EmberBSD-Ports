@@ -11,6 +11,8 @@ LICENSE= apache-2.0 AND modified-bsd
 NO_ARCH= yes
 NO_BUILD= yes
 NO_CONFIGURE= yes
+# Upstream scripts are input data for consumers of this source package.
+CHECK_INTERPRETER_SKIP+= share/boringssl-source/*
 USE_LANGUAGES= # source-only package
 USE_TOOLS+= find sort tar
 PYTHON_FOR_BUILD_ONLY= tool
