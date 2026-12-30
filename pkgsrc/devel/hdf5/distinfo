@@ -3,3 +3,6 @@ $NetBSD: distinfo,v 1.52 2026/12/27 07:37:27 adam Exp $
 BLAKE2s (hdf5-2.3.1.tar.gz) = 4eeee989de6bdcb662c5175155e11cdba2a1967e3bb26bd0fd66b12cf20d632c
 SHA512 (hdf5-2.3.1.tar.gz) = 2c84373b98f1c0fe31869aa8a040b01e726bb262f306a1f5b30af64a34aeb6c30bc1e55bbc7048bf5ffebdf450a80404ccbbe032a7b065f1bfb2dd7712811e11
 Size (hdf5-2.3.1.tar.gz) = 42254981 bytes
+SHA1 (patch-src_CMakeLists.txt) = b1392fbf982f9a83334574310ea8109e6d837e73
+SHA1 (patch-src_H5build_settings.cmake.c.in) = 6b41a93fa93b45f943c96ee96eaad0f260c8b153
+SHA1 (patch-src_libhdf5.settings.in) = 0bb73902f15c85b88ebdf845b720dba64525fdb1

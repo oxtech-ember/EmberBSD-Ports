@@ -1,0 +1,17 @@
+$NetBSD$
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -1217,6 +1217,12 @@
+ # Generate the H5build_settings.c file
+ #-----------------------------------------------------------------------------
+ H5_SET_LANG_SETTINGS ()
++
++# Keep absolute build-tool paths out of installed metadata and H5get_libinfo.
++get_filename_component (HDF5_SETTINGS_C_COMPILER "${CMAKE_C_COMPILER}" NAME)
++get_filename_component (HDF5_SETTINGS_CXX_COMPILER "${CMAKE_CXX_COMPILER}" NAME)
++get_filename_component (HDF5_SETTINGS_AR "${CMAKE_AR}" NAME)
++get_filename_component (HDF5_SETTINGS_RANLIB "${CMAKE_RANLIB}" NAME)
+ configure_file (${HDF5_SOURCE_DIR}/src/H5build_settings.cmake.c.in ${HDF5_SRC_BINARY_DIR}/H5build_settings.c ESCAPE_QUOTES @ONLY)
+ 
+ if (BUILD_SHARED_LIBS)

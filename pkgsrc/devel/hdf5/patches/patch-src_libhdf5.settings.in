@@ -1,0 +1,31 @@
+$NetBSD$
+
+--- src/libhdf5.settings.in.orig
++++ src/libhdf5.settings.in
+@@ -27,14 +27,14 @@
+                      H5_LDFLAGS: @H5_LDFLAGS@
+                      AM_LDFLAGS: @AM_LDFLAGS@
+                 Extra libraries: @LINK_LIBS_SETTINGS@
+-                       Archiver: @CMAKE_AR@
++                       Archiver: @HDF5_SETTINGS_AR@
+                        AR_FLAGS:
+-                         Ranlib: @CMAKE_RANLIB@
++                         Ranlib: @HDF5_SETTINGS_RANLIB@
+ 
+ Languages:
+ ----------
+                               C: YES
+-                     C Compiler: @CMAKE_C_COMPILER@ @CMAKE_C_COMPILER_VERSION@
++                     C Compiler: @HDF5_SETTINGS_C_COMPILER@ @CMAKE_C_COMPILER_VERSION@
+                        CPPFLAGS: @CPPFLAGS@
+                     H5_CPPFLAGS: @H5_CPPFLAGS@
+                     AM_CPPFLAGS: @AM_CPPFLAGS@
+@@ -54,7 +54,7 @@
+                Module Directory: @H5_FORTRAN_MODULE_DIR@
+ 
+                             C++: @HDF5_BUILD_CPP_LIB@
+-                   C++ Compiler: @H5_CPP_COMPILER@
++                   C++ Compiler: @HDF5_SETTINGS_CXX_COMPILER@
+                       C++ Flags: @CMAKE_CXX_FLAGS@ @HDF5_BUILD_MODE_CXX_FLAGS@
+                    H5 C++ Flags: @HDF5_CMAKE_CXX_FLAGS@
+                    AM C++ Flags: @AM_CXXFLAGS@

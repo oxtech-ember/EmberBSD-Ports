@@ -1,0 +1,31 @@
+$NetBSD$
+
+--- src/H5build_settings.cmake.c.in.orig
++++ src/H5build_settings.cmake.c.in
+@@ -44,14 +44,14 @@
+     "                     H5_LDFLAGS: @H5_LDFLAGS@\n"
+     "                     AM_LDFLAGS: @AM_LDFLAGS@\n"
+     "                Extra libraries: @LINK_LIBS_SETTINGS@\n"
+-    "                       Archiver: @CMAKE_AR@\n"
++    "                       Archiver: @HDF5_SETTINGS_AR@\n"
+     "                       AR_FLAGS: \n"
+-    "                         Ranlib: @CMAKE_RANLIB@\n"
++    "                         Ranlib: @HDF5_SETTINGS_RANLIB@\n"
+     "\n"
+     "Languages:\n"
+     "----------\n"
+     "                              C: YES\n"
+-    "                     C Compiler: @CMAKE_C_COMPILER@ @CMAKE_C_COMPILER_VERSION@\n"
++    "                     C Compiler: @HDF5_SETTINGS_C_COMPILER@ @CMAKE_C_COMPILER_VERSION@\n"
+     "                       CPPFLAGS: @CPPFLAGS@\n"
+     "                    H5_CPPFLAGS: @H5_CPPFLAGS@\n"
+     "                    AM_CPPFLAGS: @AM_CPPFLAGS@\n"
+@@ -72,7 +72,7 @@
+     "               Module Directory: @H5_FORTRAN_MODULE_DIR@\n"
+     "\n"
+     "                            C++: @HDF5_BUILD_CPP_LIB@\n"
+-    "                   C++ Compiler: @H5_CPP_COMPILER@\n"
++    "                   C++ Compiler: @HDF5_SETTINGS_CXX_COMPILER@\n"
+     "                      C++ Flags: @CMAKE_CXX_FLAGS@ @HDF5_BUILD_MODE_CXX_FLAGS@\n"
+     "                   H5 C++ Flags: @HDF5_CMAKE_CXX_FLAGS@\n"
+     "                   AM C++ Flags: @AM_CXXFLAGS@\n"
