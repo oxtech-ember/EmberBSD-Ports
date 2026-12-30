@@ -10,6 +10,7 @@ HOMEPAGE=	https://drawpile.net/
 COMMENT=	Collaborative drawing program
 LICENSE=	gnu-gpl-v3
 
+.include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 .include "../../devel/qt6-qttools/host-tools.mk"
 CMAKE_CONFIGURE_ARGS+=	-Dlconvert:FILEPATH=${QT_HOST_PATH}/bin/lconvert

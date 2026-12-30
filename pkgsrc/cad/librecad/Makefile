@@ -13,7 +13,12 @@ HOMEPAGE=	https://librecad.org/
 COMMENT=	Free Open Source personal CAD application
 LICENSE=	gnu-gpl-v2
 
+.include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+.include "../../devel/qt6-qttools/host-tools.mk"
+.else
 TOOL_DEPENDS+=	qt6-qttools-[0-9]*:../../devel/qt6-qttools
+.endif
 
 EXTRACT_USING=	bsdtar
 
@@ -31,7 +36,7 @@ SUBST_CLASSES+=		qtdir
 SUBST_STAGE.qtdir=	pre-configure
 SUBST_MESSAGE.qtdir=	Set qt6/bin
 SUBST_FILES.qtdir+=	scripts/postprocess-unix.sh
-SUBST_VARS.qtdir+=	QTDIR
+SUBST_SED.qtdir=	-e 's|@QTDIR@|${QT_HOST_PATH:U${QTDIR}}|g'
 
 .include "../../mk/compiler.mk"
 .if !empty(CC_VERSION:Mclang*)
@@ -78,7 +83,6 @@ do-install:
 	    ${DESTDIR}${PREFIX}/share/librecad
 
 .include "../../graphics/qt6-qtsvg/buildlink3.mk"
-.include "../../devel/qt6-qttools/buildlink3.mk"
 .include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../x11/qt6-qtbase/qmake.mk"

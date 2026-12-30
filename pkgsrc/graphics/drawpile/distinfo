@@ -3,7 +3,6 @@ $NetBSD: distinfo,v 1.3 2021/10/26 10:46:05 nia Exp $
 BLAKE2s (Drawpile-2.3.1.tar.gz) = a8c43c337d98d5fdc521e58e858e3f883af07787d6799ee31e6492ea80f4e0ca
 SHA512 (Drawpile-2.3.1.tar.gz) = bddf307dd3f1d2742a304c1cb0b7e42ef9d68a23a7f3cbe16ab789d91b572da267954d411e6892f42ed98274b7aab283ce855f9d5de517c76f6891785c624af7
 Size (Drawpile-2.3.1.tar.gz) = 12359521 bytes
-SHA1 (patch-cmake_DrawpileTranslations.cmake) = 0949861bd5cce704c161b40f219dd1af8cd3ba58
 SHA1 (patch-src_cmake-config_config.h.in) = e0654040ab2a7c4462f096c65c510ded9ff2a2e5
 SHA1 (patch-src_desktop_CMakeLists.txt) = 1ed854f3ea1681fca47e5049bec5943338e71b8d
 SHA1 (patch-src_desktop_docks_colorspinner.cpp) = 08bb24227c2350742a8499ffc872b08b35823a3c
