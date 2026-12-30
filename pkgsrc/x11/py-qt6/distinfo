@@ -2,5 +2,5 @@ BLAKE2s (pyqt6-6.12.2.tar.gz) = 11caa924a77dba80f4ebea53da5efeabeb800f2725d973a9
 SHA512 (pyqt6-6.12.2.tar.gz) = 418b9bce065cacf1d0bf707b1a6cea6e20ce49c5b84986970d8920f458496ec69f035a13e82e79320351acb55332b079559385b27afacb94f41c54a35765ad45
 Size (pyqt6-6.12.2.tar.gz) = 1100806 bytes
 SHA1 (patch-designer_designer.pro-in) = 8b7d885c4a5c5336dbdbead2bd88a4da02026ee2
-SHA1 (patch-project.py) = 0317997dbf5d99f952b475db02123da4949c1bef
+SHA1 (patch-project.py) = 13831aa77a53483993630abad26169d6f8acb9a5
 SHA1 (patch-qmlscene_qmlscene.pro-in) = 055ad9670d9d67dd8fca2f293a0b8b8c71512a4d
