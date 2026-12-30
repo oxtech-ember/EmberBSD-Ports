@@ -10,5 +10,11 @@ CMAKE_CONFIGURE_ARGS+=	-DPYTHON_LIBRARY:FILEPATH=${BUILDLINK_DIR}/lib/libpython$
 CMAKE_CONFIGURE_ARGS+=	-DPYTHON_MODULE_EXTENSION:STRING=.so
 CMAKE_CONFIGURE_ARGS+=	-DPython_NumPy_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/numpy/_core/include
 
+# GR_PYTHON_INSTALL rewrites the shebang after REPLACE_PYTHON has run.
+SUBST_CLASSES+=		gr-python
+SUBST_STAGE.gr-python=	pre-configure
+SUBST_FILES.gr-python=	cmake/Modules/GrPython.cmake
+SUBST_SED.gr-python=	-e 's|"/usr/bin/env python"|"${PREFIX}/bin/python${PYVERSSUFFIX}"|'
+
 post-patch:
 	${RUN} ${PATCH} ${PATCH_ARGS} ${PATCH_FUZZ_FACTOR} < ${.CURDIR:Q}/../../ham/gnuradio-python/files/target-numpy.patch
