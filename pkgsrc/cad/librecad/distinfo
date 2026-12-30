@@ -7,4 +7,5 @@ SHA1 (patch-librecad_src_lib_debug_rs__debug.cpp) = c076b2f4a673b8682cfd702e054e
 SHA1 (patch-librecad_src_main_qc__applicationwindow.cpp) = 2ba718a4abde43f3e2ec77d8fcb504a27147ffd2
 SHA1 (patch-librecad_src_qt6_regex.cpp) = 345a3a4c96fc81f682278214f5770020a5bbbd7a
 SHA1 (patch-librecad_src_qt6_streams.cpp) = f831746d9a1990b84c64e5cd770c8adab6efe108
+SHA1 (patch-librecad_src_qt6_zscreen.cpp) = 13ccbb678b7444cc3a39c76ff13ef679274666d4
 SHA1 (patch-scripts_postprocess-unix.sh) = 16f2768867da15b6309bd1e1368b3bf833eec6d7
