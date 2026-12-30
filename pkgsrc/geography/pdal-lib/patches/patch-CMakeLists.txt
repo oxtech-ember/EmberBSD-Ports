@@ -1,0 +1,82 @@
+$NetBSD$
+
+Use shared Ports dependencies and run only the native dimension generator.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -113,12 +113,22 @@
+ include(${PDAL_CMAKE_DIR}/libxml2.cmake)
+ include(${PDAL_CMAKE_DIR}/dimension.cmake)
+ include(${PDAL_CMAKE_DIR}/arbiter.cmake)
+-include(${PDAL_CMAKE_DIR}/h3.cmake)
+-include(${PDAL_CMAKE_DIR}/nlohmann.cmake)
+-include(${PDAL_CMAKE_DIR}/schema-validator.cmake)
+-include(${PDAL_CMAKE_DIR}/lazperf.cmake)
++find_package(h3 CONFIG REQUIRED)
++find_package(nlohmann_json CONFIG REQUIRED)
++find_package(nlohmann_json_schema_validator CONFIG REQUIRED)
++find_package(lazperf CONFIG REQUIRED)
++find_package(utf8cpp CONFIG REQUIRED)
++find_package(Eigen3 CONFIG REQUIRED)
++find_package(nanoflann CONFIG REQUIRED)
++set(PDAL_H3_LIB_NAME h3::h3)
++set(PDAL_LAZPERF_LIB_NAME LAZPERF::lazperf)
++set(JSON_SCHEMA_LIB_NAME nlohmann_json_schema_validator::validator)
++get_target_property(NLOHMANN_INCLUDE_DIR nlohmann_json::nlohmann_json INTERFACE_INCLUDE_DIRECTORIES)
++get_target_property(UTFCPP_INCLUDE_DIR utf8cpp::utf8cpp INTERFACE_INCLUDE_DIRECTORIES)
+ include(${PDAL_CMAKE_DIR}/gcs.cmake) # Optional
+-include(${PDAL_CMAKE_DIR}/utfcpp.cmake)
++
++# In PDAL's private nlohmann headers this alias was implicit.
++add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-include${ROOT_DIR}/cmake/json-alias.hpp>")
+ 
+ #------------------------------------------------------------------------------
+ # generate the pdal_features.hpp header
+@@ -161,14 +171,12 @@
+     include (${PDAL_CMAKE_DIR}/gtest.cmake)
+     add_subdirectory(test)
+ endif()
+-add_subdirectory(dimbuilder)
++if(NOT CMAKE_CROSSCOMPILING)
++    add_subdirectory(dimbuilder)
++endif()
+ add_subdirectory(vendor/arbiter)
+-add_subdirectory(vendor/schema-validator)
+ add_subdirectory(vendor/kazhdan)
+-add_subdirectory(vendor/lazperf)
+-add_subdirectory(vendor/utfcpp)
+ add_subdirectory(vendor/lepcc)
+-add_subdirectory(vendor/h3)
+ add_subdirectory(tools)
+ add_subdirectory(apps)
+ 
+@@ -234,9 +242,7 @@
+ 
+ target_include_directories(${PDAL_LIB_NAME}
+     SYSTEM BEFORE PRIVATE
+-        ${PDAL_VENDOR_EIGEN_DIR}
+         ${PDAL_VENDOR_DIR}/kazhdan
+-        ${PDAL_VENDOR_DIR}/h3/include
+ )
+ target_include_directories(${PDAL_LIB_NAME}
+     PRIVATE
+@@ -259,6 +265,8 @@
+         ${PDAL_REEXPORT}
+         ${PDAL_ARBITER_LIB_NAME}
+         ${PDAL_H3_LIB_NAME}
++        Eigen3::Eigen
++        nanoflann::nanoflann
+         ${JSON_SCHEMA_LIB_NAME}
+         ${PDAL_KAZHDAN_LIB_NAME}
+         ${PDAL_LEPCC_LIB_NAME}
+@@ -305,10 +313,6 @@
+ target_include_directories(${PDAL_LIB_NAME}
+     INTERFACE
+         $<INSTALL_INTERFACE:include>)
+-
+-target_compile_definitions(${PDAL_LIB_NAME}
+-    PRIVATE
+-    H3_PREFIX=PDALH3)
+ 
+ if(WIN32)
+     target_compile_definitions(${PDAL_LIB_NAME}

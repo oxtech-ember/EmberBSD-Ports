@@ -1,0 +1,16 @@
+$NetBSD: distinfo,v 1.9 2026/06/28 20:25:24 adam Exp $
+
+BLAKE2s (PDAL-2.10.2-src.tar.bz2) = 72643ce1f0e9d97a4ebce2bf2e1297c22399238dc6cd6d84012eb2d8a0529b12
+SHA512 (PDAL-2.10.2-src.tar.bz2) = 75a99a84e0a0040f0c5831a9e6ec1879c0e433ac8495744070a36b769364eeb9cfe1bea87e77de8752e6d1280bc410e0c529174167d7790039b5a4a1c4abedbe
+Size (PDAL-2.10.2-src.tar.bz2) = 101975261 bytes
+SHA1 (patch-CMakeLists.txt) = 92326a9c1ba9ca55f8cac0cf877ee847feb30860
+SHA1 (patch-filters_H3Filter.cpp) = 275bed6f1f0f68ce728ce35e3d1e77178d23984f
+SHA1 (patch-filters_private_hexer_BaseGrid.cpp) = efd6b6570893abfa714f53e74a792dd4ef629a55
+SHA1 (patch-filters_private_hexer_H3grid.cpp) = 190f702b862a6a181f05b79b04159a5383e278b3
+SHA1 (patch-filters_private_hexer_H3grid.hpp) = a93a138695e4c67e4db4a3366799e08a8516b3a8
+SHA1 (patch-filters_private_hexer_HexId.hpp) = 64b31bfcf92f5cd158d0fe30ad2ad46e24f6e8a8
+SHA1 (patch-io_StacReader.cpp) = d3b2536452ef166451c3fa97857704de70014fc1
+SHA1 (patch-io_private_stac_Catalog.cpp) = 8c32672503ea70ddf61f26b1d779207c5012c2c3
+SHA1 (patch-io_private_stac_Collection.cpp) = 672db88a33cac7916330d802f76fe3efef1f0246
+SHA1 (patch-io_private_stac_Item.cpp) = 9e1542c5cec465ea5777c1c55573460fbfd0df76
+SHA1 (patch-pdal_private_KDImpl.hpp) = 803a5313112c808d4d0e723660ea5ac4bc079a7d
