@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (gmic_4.1.1.tar.gz) = ea8554b23e47485f5988c9d718ed5acf56dc6363e1c3c5fe49fac381c7989819
+SHA512 (gmic_4.1.1.tar.gz) = 5f05277da64ab84b9eda278eb62d6e03b95d7810d3b2d0cdbc8bc185d7e47e193c5638f7a9c3e5e33687273a8c445b3bef0c7e4458e265b00497a5c7cedc0c66
+Size (gmic_4.1.1.tar.gz) = 20859822 bytes

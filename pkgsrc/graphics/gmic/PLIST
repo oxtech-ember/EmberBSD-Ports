@@ -1,0 +1,9 @@
+@comment $NetBSD$
+bin/gmic
+include/gmic.h
+lib/cmake/gmic/GmicConfig.cmake
+lib/cmake/gmic/GmicTargets-release.cmake
+lib/cmake/gmic/GmicTargets.cmake
+lib/libgmic.so
+lib/libgmic.so.1
+man/man1/gmic.1

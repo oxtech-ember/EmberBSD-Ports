@@ -764,3 +764,4 @@ net/cppzmq
 ham/gr-osmosdr
 ham/gqrx
 chat/mumble
+graphics/gmic

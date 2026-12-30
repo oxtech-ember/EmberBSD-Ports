@@ -1,0 +1,3 @@
+CImg provides C++ templates for loading, transforming and analyzing
+multidimensional images. Consumers choose their display and file formats
+when they compile the header.

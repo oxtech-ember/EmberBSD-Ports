@@ -1,0 +1,3 @@
+G'MIC is a language and library for processing multidimensional data.
+The command-line interpreter and C++ library run the same filters and
+support image format conversion and batch processing.
