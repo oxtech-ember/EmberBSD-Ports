@@ -59,6 +59,7 @@ do-install:
 		${INSTALL_BINDIR}
 
 .include "../../devel/libgit2/buildlink3.mk"
+PY_PATCHPLIST=	yes
 .include "../../lang/python/pyversion.mk"
 .include "../../lang/python/extension.mk"
 .include "../../lang/ruby/buildlink3.mk"
