@@ -750,3 +750,4 @@ ham/gnuradio-core
 ham/gnuradio-digital
 math/muparser
 wm/mutter
+emulators/py-keystone
