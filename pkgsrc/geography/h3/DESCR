@@ -1,0 +1,3 @@
+H3 is a hexagonal hierarchical geospatial indexing system. It provides a
+C library and API for indexing coordinates and operating on cells and
+edges in a global discrete grid.
