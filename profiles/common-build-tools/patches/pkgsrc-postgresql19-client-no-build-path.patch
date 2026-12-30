@@ -20,7 +20,7 @@ x11_py-qt6.PLIST
 +SUBST_STAGE.pgcfg=	pre-configure
 +SUBST_MESSAGE.pgcfg=	Removing build directories from the values that pg_config reports.
 +SUBST_FILES.pgcfg=	src/common/Makefile
-+SUBST_SED.pgcfg=	-e '/^override CPPFLAGS += -DVAL_/s|$$(\([A-Z_]*\))|$$(filter-out -I/build/% -L/build/% -ffile-prefix-map=/build/%,$$(\1))|'
++SUBST_SED.pgcfg=	-e '/^override CPPFLAGS += -DVAL_/s|$$(\([A-Z_]*\))|$$(filter-out -I/build/% -L/build/% -ffile-prefix-map=%,$$(\1))|'
 +
  SUBST_CLASSES+=		pgxs
  SUBST_STAGE.pgxs=	post-build
@@ -30,9 +30,9 @@ x11_py-qt6.PLIST
  .  endif
  PGXS_CROSS_SED+=	-e 's,${TOOLBASE}/,${LOCALBASE}/,g'
 +# The installed pgxs names no build directory and no build machine tool.
-+PGXS_CROSS_SED+=	-e 's, -ffile-prefix-map=/build/[^ ]*,,g'
-+PGXS_CROSS_SED+=	-e 's, -ffile-prefix-map==,,g'
-+PGXS_CROSS_SED+=	-e 's,^AR = /build/.*,AR = ar,'
++PGXS_CROSS_SED+=	-e 's, -ffile-prefix-map=[^ ]*,,g'
++PGXS_CROSS_SED+=	-e 's,^AR = .*,AR = ar,'
++PGXS_CROSS_SED+=	-e 's,^NM = .*,NM = nm,'
  .endif
  
  INSTALLATION_DIRS+=	lib/postgresql/pgxs
