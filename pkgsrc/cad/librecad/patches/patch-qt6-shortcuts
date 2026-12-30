@@ -1,0 +1,20 @@
+$NetBSD$
+
+Qt 6 removed operator+ for combining keyboard modifiers and a key.
+Use the QKeyCombination operator| overload.
+
+--- librecad/src/ui/lc_actionfactory.cpp.orig
++++ librecad/src/ui/lc_actionfactory.cpp
+@@ -1602,6 +1602,6 @@
+ 	action = new QAction(tr("Save A&ll..."), agm->file);
+ 	action->setIcon(LC_Icon::fromSvg(":/icons/save_all.svg"));
+-	QKeySequence shortcut = QKeySequence(Qt::CTRL + Qt::SHIFT + Qt::Key_S);
++	QKeySequence shortcut = QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S);
+ 	// only define this shortcut for platforms not already using it for save as
+ 	if (shortcut != QKeySequence::SaveAs)
+ 		action->setShortcut(shortcut);
+--- librecad/src/ui/forms/qg_commandwidget.cpp.orig
++++ librecad/src/ui/forms/qg_commandwidget.cpp
+@@ -59,1 +59,1 @@
+-    m_globalShortcut = new QShortcut(QKeySequence(Qt::SHIFT + Qt::Key_Space), this, SLOT(setFocus()));
++    m_globalShortcut = new QShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Space), this, SLOT(setFocus()));

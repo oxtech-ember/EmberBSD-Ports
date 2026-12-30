@@ -20,4 +20,5 @@ SHA1 (patch-librecad_src_ui_lc__penwizard.cpp) = 4c74948023e720993a8eaa693f26780
 SHA1 (patch-librecad_src_ui_qg__graphicview.cpp) = e10671afad518f18f0a47591dd0196a80d826a85
 SHA1 (patch-librecad_src_ui_qg__graphicview.h) = 5addb1bcd590e97faa15592f978f8995c615674f
 SHA1 (patch-librecad_src_ui_qg__librarywidget.cpp) = 3f3f0b838c85248e8dfa101dd4aa6666635b20f9
+SHA1 (patch-qt6-shortcuts) = cc3d18433e8b4695f62b87904dc8854f25c6c759
 SHA1 (patch-scripts_postprocess-unix.sh) = 16f2768867da15b6309bd1e1368b3bf833eec6d7
