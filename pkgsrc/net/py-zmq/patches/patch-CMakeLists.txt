@@ -1,0 +1,44 @@
+$NetBSD: patch-CMakeLists.txt,v 1.2 2025/08/05 06:11:10 adam Exp $
+
+Build _zmq.so with the target headers and the native Cython interpreter.
+Keep the interpreter ABI suffix of the build machine out of target imports.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1,6 +1,7 @@
+ cmake_minimum_required(VERSION 3.14...4.1)
+ project(${SKBUILD_PROJECT_NAME} LANGUAGES C CXX)
+ set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
++set(CMAKE_SKIP_RPATH TRUE)
+ 
+ list(PREPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+ message(STATUS "Building pyzmq for ${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_VERSION}")
+@@ -11,10 +12,18 @@
+   set(EXTRA_PYTHON_COMPONENT "Development.Embed")
+ endif()
+ 
++# Run Cython on the host while linking against the target Python.
++if(CMAKE_CROSSCOMPILING)
++  find_package(Python REQUIRED COMPONENTS Interpreter)
++else()
++  set(PYZMQ_INTERPRETER Interpreter)
++  set(PYZMQ_WITH_SOABI WITH_SOABI)
++endif()
++
+ find_package(
+   Python
+   COMPONENTS
+-    Interpreter
++    ${PYZMQ_INTERPRETER}
+     Development.Module
+     ${EXTRA_PYTHON_COMPONENT}
+     ${SKBUILD_SABI_COMPONENT}
+@@ -462,7 +471,7 @@
+ 
+ python_add_library(
+   ${ZMQ_EXT_NAME} MODULE
+-  WITH_SOABI
++  ${PYZMQ_WITH_SOABI}
+   ${SABI_ARG}
+   ${ZMQ_C}
+ )

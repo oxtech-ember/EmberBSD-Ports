@@ -800,3 +800,4 @@ geography/py-gdal
 geography/pdal-lib
 geography/qgis
 devel/netcdf
+net/py-zmq

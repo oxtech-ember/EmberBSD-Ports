@@ -1,8 +1,10 @@
 # $NetBSD$
 
 PKGNAME=	gnuradio-python-${VERSION}
+PKGREVISION=	1
 COMMENT=	Python API bindings for GNU Radio
 
+DEPENDS+=	${PYPKGPREFIX}-zmq-[0-9]*:../../net/py-zmq
 DEPENDS+=	gnuradio-channels>=${VERSION}:../../ham/gnuradio-channels
 DEPENDS+=	gnuradio-digital>=${VERSION}:../../ham/gnuradio-digital
 DEPENDS+=	gnuradio-fec>=${VERSION}:../../ham/gnuradio-fec
