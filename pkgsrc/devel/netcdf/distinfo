@@ -1,0 +1,6 @@
+$NetBSD: distinfo,v 1.27 2026/07/10 07:25:27 adam Exp $
+
+BLAKE2s (netcdf-c-4.10.1.tar.gz) = e95ef447e5bb67c0d656815b2172af23a894fa0e490a830594dc1b1140d891b4
+SHA512 (netcdf-c-4.10.1.tar.gz) = 6be6fee55daeb93b5cdae7ffeb2633583c75c3148e1114c7131ad5a81ad2252e698c8bcbde5654d30c73c0b0c3a169d61280766096f820a67b00b847aa7c6b50
+Size (netcdf-c-4.10.1.tar.gz) = 25714348 bytes
+SHA1 (patch-configure) = 8e3ae64cf31333c492135223ab8f3aec45bc69ef
