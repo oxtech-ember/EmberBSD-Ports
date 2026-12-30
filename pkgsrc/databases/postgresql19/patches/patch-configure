@@ -14,15 +14,14 @@ Finally, native solaris uses -lgss for gssapi on mit-krb5.
  _ACEOF
  
  
-@@ -2990,7 +2990,7 @@ else
+@@ -3024,6 +3024,6 @@
  case $host_os in
+      aix*) template=aix ;;
    cygwin*|msys*) template=cygwin ;;
    darwin*) template=darwin ;;
 -dragonfly*) template=netbsd ;;
 +dragonfly*) template=dragonfly ;;
   freebsd*) template=freebsd ;;
-  linux*|gnu*|k*bsd*-gnu)
-            template=linux ;;
 @@ -10102,9 +10102,7 @@ if test "$PORTNAME" = "win32" ; then
  		fi
  	fi
