@@ -12,6 +12,14 @@ LICENSE=	gnu-gpl-v3
 
 USE_TOOLS+=	pkg-config msgfmt
 
+# The panel watches this directory even before the first indicator is installed.
+INSTALLATION_DIRS+=	lib/wingpanel-9
+
+.include "../../mk/bsd.prefs.mk"
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes" && ${MACHINE_ARCH} == "aarch64"
+PKGREVISION=	1
+.endif
+
 .include "../../lang/vala/meson.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 .if defined(EMBERBSD_WAYLAND_SCANNER)

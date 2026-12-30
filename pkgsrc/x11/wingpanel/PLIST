@@ -212,3 +212,4 @@ share/locale/zu/LC_MESSAGES/io.elementary.wingpanel.mo
 share/metainfo/io.elementary.wingpanel.metainfo.xml
 share/vala/vapi/wingpanel-9.deps
 share/vala/vapi/wingpanel-9.vapi
+@pkgdir lib/wingpanel-9
