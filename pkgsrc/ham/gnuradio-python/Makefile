@@ -16,6 +16,8 @@ do-install:
 	cd ${WRKSRC}/${CONFIGURE_DIR}/${CMAKE_BUILD_DIR} && \
 		${SETENV} ${INSTALL_ENV} cmake --install . --component pythonapi --strip
 
+# Select target headers before tool.mk resolves the interpreter role.
+PYTHON_FOR_BUILD_ONLY=	no
 .include "../../ham/gnuradio-core/Makefile.common"
 
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_PYTHON=ON
@@ -32,12 +34,7 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_PDU=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_SOAPY=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GR_ZEROMQ=ON
 
-# Keep pybind11 and Python headers on the target Python ABI.
-PYTHON_FOR_BUILD_ONLY=	no
-.include "../../devel/py-pybind11/buildlink3.mk"
-CMAKE_CONFIGURE_ARGS+=	-Dpybind11_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/pybind11/share/cmake/pybind11
-CMAKE_CONFIGURE_ARGS+=	-DPYTHON_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYINC}
-CMAKE_CONFIGURE_ARGS+=	-DPYTHON_LIBRARY:FILEPATH=${BUILDLINK_DIR}/lib/libpython${PYVERSSUFFIX}.so
+.include "../../ham/gnuradio-python/python.mk"
 
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/*.py
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/gr/*.py
@@ -55,12 +52,10 @@ REPLACE_PYTHON+=	gr-network/python/network/*.py
 REPLACE_PYTHON+=	gr-pdu/python/pdu/*.py
 REPLACE_PYTHON+=	gr-zeromq/python/zeromq/*.py
 
-CMAKE_CONFIGURE_ARGS+=	-DPython_NumPy_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/numpy/_core/include
 .include "../../graphics/py-cairo/buildlink3.mk"
 .include "../../ham/soapy-sdr/buildlink3.mk"
 .include "../../math/gsl/buildlink3.mk"
 .include "../../net/zeromq/buildlink3.mk"
-.include "../../math/py-numpy/buildlink3.mk"
 
 .include "../../lang/python/extension.mk"
 PY_PATCHPLIST=	yes

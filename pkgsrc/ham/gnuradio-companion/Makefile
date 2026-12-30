@@ -19,7 +19,10 @@ do-install:
 	cd ${WRKSRC}/${CONFIGURE_DIR}/${CMAKE_BUILD_DIR} && \
 		${SETENV} ${INSTALL_ENV} cmake --install . --component companion --strip
 
+# Select target headers before tool.mk resolves the interpreter role.
+PYTHON_FOR_BUILD_ONLY=	no
 .include "../../ham/gnuradio-core/Makefile.common"
+.include "../../ham/gnuradio-python/python.mk"
 
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_PYTHON=ON
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_GRC=ON

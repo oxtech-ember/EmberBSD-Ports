@@ -1,0 +1,52 @@
+$NetBSD$
+
+Use target NumPy headers instead of importing its extension on the build host.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -298,8 +298,14 @@
+     message(STATUS "************************************************")
+ endif()
+-gr_python_check_module(
+-    "numpy" numpy
+-    "LooseVersion(numpy.__version__) >= LooseVersion('${GR_NUMPY_MIN_VERSION}')"
+-    NUMPY_FOUND)
++if(CMAKE_CROSSCOMPILING)
++    if(EXISTS "${Python_NumPy_INCLUDE_DIR}/numpy/arrayobject.h")
++        set(NUMPY_FOUND TRUE)
++    endif()
++else()
++    gr_python_check_module(
++        "numpy" numpy
++        "LooseVersion(numpy.__version__) >= LooseVersion('${GR_NUMPY_MIN_VERSION}')"
++        NUMPY_FOUND)
++endif()
+ # Needed for automatic regeneration of some bindings
+ gr_python_check_module(
+--- cmake/Modules/GrPython.cmake.orig
++++ cmake/Modules/GrPython.cmake
+@@ -91,13 +91,15 @@
+ # Find NumPy but duplicate behavior/variable names of FindPython in CMake 3.14+
+ # (to facilitate a future transition)
+-execute_process(
+-    COMMAND
+-        "${PYTHON_EXECUTABLE}" -c
+-        "try:\n import numpy\n import os\n inc_path = numpy.get_include()\n if os.path.exists(os.path.join(inc_path, 'numpy', 'arrayobject.h')):\n  print(inc_path, end='')\nexcept:\n pass"
+-    OUTPUT_VARIABLE NUMPY_INCLUDE_DIR)
+-# advanced cache variable that the user should set to override the numpy include dir
+-set(Python_NumPy_INCLUDE_DIR
+-    ${NUMPY_INCLUDE_DIR}
+-    CACHE FILEPATH "NumPy include directory")
++if(NOT Python_NumPy_INCLUDE_DIR)
++    execute_process(
++        COMMAND
++            "${PYTHON_EXECUTABLE}" -c
++            "try:\n import numpy\n import os\n inc_path = numpy.get_include()\n if os.path.exists(os.path.join(inc_path, 'numpy', 'arrayobject.h')):\n  print(inc_path, end='')\nexcept:\n pass"
++        OUTPUT_VARIABLE NUMPY_INCLUDE_DIR)
++    # advanced cache variable that the user should set to override the numpy include dir
++    set(Python_NumPy_INCLUDE_DIR
++        ${NUMPY_INCLUDE_DIR}
++        CACHE FILEPATH "NumPy include directory")
++endif()
+ mark_as_advanced(Python_NumPy_INCLUDE_DIR)
+ # output used by modern FindPython, duplicate the behavior
