@@ -1,0 +1,28 @@
+--- a/devel/doxygen/Makefile
++++ b/devel/doxygen/Makefile
+@@ -22,5 +22,5 @@
+ USE_CXX_FEATURES=	c++17
+ USE_LANGUAGES=		c c++
+-USE_TOOLS+=		gmake gs:run perl:run bison flex
++USE_TOOLS+=		gmake perl:run bison flex
+ 
+ MAKE_ENV+=		PKGSRC_CFLAGS=${CFLAGS:Q}
+--- a/devel/doxygen/options.mk
++++ b/devel/doxygen/options.mk
+@@ -2,7 +2,15 @@
+ 
+ PKG_OPTIONS_VAR=	PKG_OPTIONS.doxygen
+-PKG_SUPPORTED_OPTIONS=	latex qt
++PKG_SUPPORTED_OPTIONS=	ghostscript latex qt
++PKG_SUGGESTED_OPTIONS+=	ghostscript
+ 
+ .include "../../mk/bsd.options.mk"
++
++.if !empty(PKG_OPTIONS:Mghostscript) || !empty(PKG_OPTIONS:Mlatex)
++USE_TOOLS+=	gs:run
++.else
++# The XML generator has no PostScript runtime dependency.
++PKGREVISION=	2
++.endif
+ 
+ PLIST_VARS+=		latex qt
