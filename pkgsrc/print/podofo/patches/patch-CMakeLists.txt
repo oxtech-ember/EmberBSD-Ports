@@ -1,0 +1,25 @@
+$NetBSD$
+
+Use the pkg-config interface installed by converters/utf8proc.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -359,7 +359,8 @@
+     list(APPEND PODOFO_3RDPARTY_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/utf8cpp")
+ endif()
+ if (PODOFO_DEVENDOR_UTF8PROC)
+-    find_package(utf8proc CONFIG REQUIRED)
++    find_package(PkgConfig REQUIRED)
++    pkg_check_modules(UTF8PROC REQUIRED IMPORTED_TARGET libutf8proc)
+ else()
+     list(APPEND PODOFO_3RDPARTY_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/utf8proc")
+ endif()
+@@ -412,7 +413,7 @@
+     list(APPEND PODOFO_3RDPARTY_DEPENDS PRIVATE $<COMPILE_ONLY:utf8cpp::utf8cpp>)
+ endif()
+ if (PODOFO_DEVENDOR_UTF8PROC)
+-    list(APPEND PODOFO_3RDPARTY_DEPENDS PRIVATE utf8proc::utf8proc)
++    list(APPEND PODOFO_3RDPARTY_DEPENDS PRIVATE PkgConfig::UTF8PROC)
+     string(APPEND PODOFO_PKGCONFIG_REQUIRES_PRIVATE " libutf8proc")
+ endif()
+ list(APPEND PODOFO_3RDPARTY_DEPENDS PRIVATE ${PLATFORM_SYSTEM_LIBRARIES})

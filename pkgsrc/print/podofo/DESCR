@@ -1,0 +1,4 @@
+PoDoFo is a library to work with the PDF file format. The name comes from the
+first letter of PDF (Portable Document Format). The library parses PDF files,
+modifies their contents in memory and writes the changes back to disk. It also
+provides simple classes for creating PDF files and tools for working with them.
