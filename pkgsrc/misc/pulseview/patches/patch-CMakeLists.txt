@@ -1,0 +1,108 @@
+$NetBSD$
+
+Build with Qt 6, C++17 and header-only Boost.System.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -20,5 +20,5 @@
+ ##
+ 
+-cmake_minimum_required(VERSION 2.8.12)
++cmake_minimum_required(VERSION 3.16)
+ 
+ include(GNUInstallDirs)
+@@ -76,5 +76,5 @@
+ 
+ list(APPEND PKGDEPS glib-2.0>=2.28.0)
+-list(APPEND PKGDEPS glibmm-2.4>=2.28.0)
++list(APPEND PKGDEPS glibmm-2.68>=2.68.0)
+ 
+ if(ENABLE_FLOW)
+@@ -103,20 +103,20 @@
+ set(CMAKE_AUTOMOC TRUE)
+ 
+-find_package(Qt5 5.3 COMPONENTS Core Gui LinguistTools Widgets Svg REQUIRED)
+-
+-message(STATUS "Qt version: ${Qt5_VERSION}")
++find_package(Qt6 6.2 COMPONENTS Core Gui LinguistTools Widgets Svg REQUIRED)
++
++message(STATUS "Qt version: ${Qt6_VERSION}")
+ 
+ if(WIN32)
+-	# MXE workaround: Use pkg-config to find Qt5 libs.
++	# MXE workaround: Use pkg-config to find Qt6 libs.
+ 	# https://github.com/mxe/mxe/issues/1642
+ 	# Not required (and doesn't work) on MSYS2.
+ 	if(NOT DEFINED ENV{MSYSTEM})
+-		pkg_check_modules(QT5ALL REQUIRED Qt5Widgets>=5.3 Qt5Gui>=5.3 Qt5Svg>=5.3)
++		pkg_check_modules(QT6ALL REQUIRED Qt6Widgets>=6.2 Qt6Gui>=6.2 Qt6Svg>=6.2)
+ 	endif()
+ endif()
+ 
+-set(QT_LIBRARIES Qt5::Gui Qt5::Widgets Qt5::Svg)
+-
+-set(BOOSTCOMPS filesystem serialization system)
++set(QT_LIBRARIES Qt6::Gui Qt6::Widgets Qt6::Svg)
++
++set(BOOSTCOMPS filesystem serialization)
+ if(ENABLE_TESTS)
+ 	list(APPEND BOOSTCOMPS unit_test_framework)
+@@ -147,5 +147,5 @@
+   include(CMakePushCheckState)
+   cmake_push_check_state()
+-  set(CMAKE_REQUIRED_FLAGS "-std=c++11")
++  set(CMAKE_REQUIRED_FLAGS "-std=c++17")
+   set(CMAKE_REQUIRED_LIBRARIES "${additional_lib}")
+   set(CMAKE_REQUIRED_QUIET 1)
+@@ -195,5 +195,5 @@
+ set(PV_VERSION_STRING "0.4.2")
+ 
+-set(PV_GLIBMM_VERSION ${PKGDEPS_glibmm-2.4_VERSION})
++set(PV_GLIBMM_VERSION ${PKGDEPS_glibmm-2.68_VERSION})
+ 
+ include(GetGitRevisionDescription)
+@@ -422,5 +422,5 @@
+ endif()
+ 
+-qt5_add_resources(pulseview_RESOURCES_RCC ${pulseview_RESOURCES})
++qt_add_resources(pulseview_RESOURCES_RCC ${pulseview_RESOURCES})
+ 
+ #===============================================================================
+@@ -434,8 +434,8 @@
+ endif ()
+ 
+-qt5_add_translation(QM_FILES ${TS_FILES})
+-qt5_create_translation(QM_FILES ${pulseview_SOURCES} ${TS_FILES})
+-
+-qt5_add_resources(pulseview_RESOURCES_RCC ${CMAKE_BINARY_DIR}/translations.qrc)
++qt6_add_translation(QM_FILES ${TS_FILES})
++qt6_create_translation(QM_FILES ${pulseview_SOURCES} ${TS_FILES})
++
++qt_add_resources(pulseview_RESOURCES_RCC ${CMAKE_BINARY_DIR}/translations.qrc)
+ 
+ #===============================================================================
+@@ -446,5 +446,5 @@
+ add_definitions(-D__STDC_LIMIT_MACROS)
+ add_definitions(-Wall -Wextra)
+-add_definitions(-std=c++11)
++add_definitions(-std=c++17)
+ add_definitions(-DBOOST_MATH_DISABLE_FLOAT128=1)
+ 
+@@ -509,13 +509,9 @@
+ 	# On Windows we need to statically link the libqsvg imageformat
+ 	# plugin (and the QtSvg component) for SVG graphics/icons to work.
+-	# We also need QWindowsIntegrationPlugin, Qt5PlatformSupport (only for
+-	# Qt < 5.8.0), and all Qt libs and their dependencies.
++	# We also need QWindowsIntegrationPlugin, Qt6 platform plugin support (only for
++	# older than Qt 6), and all Qt libs and their dependencies.
+ 	add_definitions(-DQT_STATICPLUGIN)
+-	list(APPEND PULSEVIEW_LINK_LIBS Qt5::QSvgPlugin)
+-	list(APPEND PULSEVIEW_LINK_LIBS Qt5::QWindowsIntegrationPlugin)
+-	if(Qt5Gui_VERSION VERSION_LESS 5.8.0)
+-		list(APPEND PULSEVIEW_LINK_LIBS -lQt5PlatformSupport)
+-	endif()
+-	list(APPEND PULSEVIEW_LINK_LIBS ${QT5ALL_LDFLAGS})
++
++	list(APPEND PULSEVIEW_LINK_LIBS ${QT6ALL_LDFLAGS})
+ endif()
+ 

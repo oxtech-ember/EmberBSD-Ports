@@ -1,0 +1,2 @@
+PulseView is a Qt 6 desktop application for viewing and analyzing signals
+captured by sigrok-supported instruments, including decoded protocol traces.
