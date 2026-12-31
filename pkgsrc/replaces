@@ -801,3 +801,5 @@ geography/pdal-lib
 geography/qgis
 devel/netcdf
 net/py-zmq
+devel/libsigc++3
+devel/glibmm2.68
