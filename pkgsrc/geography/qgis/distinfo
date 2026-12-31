@@ -9,5 +9,6 @@ SHA1 (patch-cmake_FindQsci.cmake) = 2e14ae6516a7a726213066cc745c712216eec9dd
 SHA1 (patch-cmake_FindQwt.cmake) = 245463bc44fb4f2cb4aa61a8b86931e95e4ac820
 SHA1 (patch-external_nmea_tok.c) = 94b9ce398787170250fc5fbd8835d7d7fa1cd013
 SHA1 (patch-src_app_CMakeLists.txt) = 432e41fd102ae1465b5121afbb4851856eafa75b
+SHA1 (patch-src_app_qgscustomization.h) = 5a8ef82ddbb612eac5180da5f745ce4579edf928
 SHA1 (patch-src_core_CMakeLists.txt) = 52a99faac672815e63aa4b25a1d16470fdc82aba
 SHA1 (patch-src_providers_pdal_CMakeLists.txt) = 0a48400f989ee73b51c6b2093d4465c7fd6b95d1
