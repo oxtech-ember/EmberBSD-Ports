@@ -11,13 +11,14 @@ COMMENT=	Scientific plotting package
 LICENSE=	gnu-gpl-v2
 
 TOOL_DEPENDS+=	${PYPKGPREFIX}-sip6>=6.8:../../x11/py-sip6
-TOOL_DEPENDS+=	${PYPKGPREFIX}-numpy>=1.20:../../math/py-numpy
 DEPENDS+=	${PYPKGPREFIX}-qt6>=6.3:../../x11/py-qt6
 DEPENDS+=	${PYPKGPREFIX}-numpy>=1.20:../../math/py-numpy
 
 USE_LANGUAGES=		c c++
 USE_CXX_FEATURES=	c++17
 
+# setup.py needs headers only. Keep NumPy and its BLAS provider on the target.
+MAKE_ENV+=	NUMPY_INCLUDE_DIR=${BUILDLINK_DIR}/${PYSITELIB}/numpy/_core/include
 MAKE_ENV+=	QMAKE_EXE=${QT6_QMAKE}
 MAKE_ENV+=	EMBER_QT_PY_SIPDIR=${BUILDLINK_DIR}/${PYSITELIB}/PyQt6/bindings
 
