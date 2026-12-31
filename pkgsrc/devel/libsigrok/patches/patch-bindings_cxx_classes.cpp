@@ -4,6 +4,18 @@ Select the available glibmm 2.68 ABI and replace its removed TimeVal type.
 
 --- bindings/cxx/classes.cpp.orig
 +++ bindings/cxx/classes.cpp
+@@ -20,7 +20,11 @@
+ /* Needed for isascii(), as used in the GNU libstdc++ headers */
+ /* Needed in strutil.c for POSIX.1-2008 locale functions */
+ #ifndef _XOPEN_SOURCE
+ #define _XOPEN_SOURCE 700
+ #endif
++#if !defined(_POSIX_C_SOURCE) || _POSIX_C_SOURCE < 200809L
++#undef _POSIX_C_SOURCE
++#define _POSIX_C_SOURCE 200809L
++#endif
+ 
+ #include <config.h>
 @@ -287,12 +287,17 @@
  		default_delete<UserDevice>{}};
  }
