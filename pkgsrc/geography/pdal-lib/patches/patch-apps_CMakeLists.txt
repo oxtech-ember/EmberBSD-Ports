@@ -1,0 +1,12 @@
+$NetBSD$
+--- apps/CMakeLists.txt.orig
++++ apps/CMakeLists.txt
+@@ -53,7 +53,7 @@
+     set(PKGCONFIG_LIBRARY_DEFINITIONS
+         "${PKGCONFIG_LIBRARY_DEFINITIONS} libxml-2.0")
+     set(PDAL_INCLUDE_DEFINITIONS
+-        "${PDAL_INCLUDE_DEFINITIONS} -I${LIBXML2_INCLUDE_DIR}")
++        "${PDAL_INCLUDE_DEFINITIONS} -I${CMAKE_INSTALL_PREFIX}/include/libxml2")
+ endif()
+ 
+ set(PDAL_INCLUDE_DEFINITIONS ${PDAL_INCLUDE_DEFINITIONS})
