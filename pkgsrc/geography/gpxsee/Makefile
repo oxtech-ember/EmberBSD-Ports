@@ -8,8 +8,9 @@ GITHUB_TAG=	${PKGVERSION_NOREV}
 MAINTAINER=	pkgsrc-users@NetBSD.org
 HOMEPAGE=	https://www.gpxsee.org/
 COMMENT=	GPS log file viewer and analyzer
-LICENSE=	gnu-gpl-v3
+LICENSE=	gnu-gpl-v3 AND cc-by-sa-v3.0
 
+USE_TOOLS+=		gmake pkg-config
 USE_LANGUAGES=		c++
 USE_CXX_FEATURES=	c++17
 MAKE_ENV+=		INSTALL_ROOT=${DESTDIR}
@@ -27,6 +28,10 @@ GPXSEE_LRELEASE=	${QTDIR}/bin/lrelease
 do-configure:
 	cd ${WRKSRC} && ${GPXSEE_LRELEASE} lang/*.ts
 	cd ${WRKSRC} && ${QMAKE} PREFIX=${PREFIX} gpxsee.pro
+
+post-install:
+	${INSTALL_DATA} ${WRKSRC}/icons/symbols/licence.txt \
+	    ${DESTDIR}${PREFIX}/share/gpxsee/symbols
 
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../devel/zlib/buildlink3.mk"

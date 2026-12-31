@@ -186,13 +186,11 @@ share/gpxsee/translations/gpxsee_sv.qm
 share/gpxsee/translations/gpxsee_tr.qm
 share/gpxsee/translations/gpxsee_uk.qm
 share/gpxsee/translations/gpxsee_zh_CN.qm
-share/icons/128x128/apps/gpxsee.png
-share/icons/16x16/apps/gpxsee.png
-share/icons/32x32/apps/gpxsee.png
-share/icons/48x48/apps/gpxsee.png
-share/icons/64x64/apps/gpxsee.png
-share/icons/scalable/apps/gpxsee.svg
+share/icons/hicolor/128x128/apps/gpxsee.png
+share/icons/hicolor/16x16/apps/gpxsee.png
+share/icons/hicolor/32x32/apps/gpxsee.png
+share/icons/hicolor/48x48/apps/gpxsee.png
+share/icons/hicolor/64x64/apps/gpxsee.png
+share/icons/hicolor/scalable/apps/gpxsee.svg
 share/metainfo/gpxsee.appdata.xml
 share/mime/packages/gpxsee.xml
-@pkgdir share/pixmaps
-@pkgdir share/gpxsee/csv
