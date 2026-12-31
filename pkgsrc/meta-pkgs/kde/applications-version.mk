@@ -13,7 +13,7 @@ _EMBERBSD_KAPPS_2612_RECIPES= archivers/ark devel/kcachegrind devel/kio-extras e
     games/kanagram games/khangman games/kfourinline games/knetwalk games/kollision \
     games/kpat games/ksnakeduel \
     games/bomber games/katomic games/kdiamond games/klines \
-    games/ksquares games/kubrick
+    games/ksquares games/kubrick print/okular
 .if !empty(_EMBERBSD_KAPPS_2612_RECIPES:M${PKGPATH})
 KAPPSVER?= 26.12.0
 .else

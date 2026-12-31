@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (discount-3.0.2.0.tar.gz) = a5e3d3d68a63778d291bbb370ad919cefc29151859f8939523ea265e51f5b75b
+SHA512 (discount-3.0.2.0.tar.gz) = 1379735d9e3cacaf18bc3b38e048d9fb41a7213bf8d1ad0cdfccb8ce863db193370e33fc7ecb6664c3360a4922a582b7e9b22b8efc05800b71da8fabc8991da8
+Size (discount-3.0.2.0.tar.gz) = 144283 bytes
+SHA1 (patch-cmake_CMakeLists.txt) = f35e1aa9d0ad991f4f01d7475b336a0e6f7bdbe6
+SHA1 (patch-cmake_config.h.in) = d601a62335142d502e88c088feb87a9079c8d663

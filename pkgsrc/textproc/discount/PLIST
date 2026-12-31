@@ -1,0 +1,24 @@
+@comment $NetBSD$
+bin/makepage
+bin/markdown
+bin/mkd2html
+bin/theme
+include/mkdio.h
+lib/cmake/discount/discount-config-version.cmake
+lib/cmake/discount/discount-config.cmake
+lib/cmake/discount/discount-targets-noconfig.cmake
+lib/cmake/discount/discount-targets.cmake
+lib/libmarkdown.so
+lib/libmarkdown.so.3
+lib/pkgconfig/libmarkdown.pc
+man/man1/makepage.1
+man/man1/markdown.1
+man/man1/mkd2html.1
+man/man1/theme.1
+man/man3/gethopt.3
+man/man3/markdown.3
+man/man3/mkd-callbacks.3
+man/man3/mkd-functions.3
+man/man3/mkd-line.3
+man/man7/markdown.7
+man/man7/mkd-extensions.7

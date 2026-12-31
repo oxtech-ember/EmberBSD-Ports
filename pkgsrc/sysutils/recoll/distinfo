@@ -1,0 +1,9 @@
+$NetBSD$
+
+BLAKE2s (recoll-1.46.3.tar.gz) = 6d4a8e783f976ab81da6a4422ac638941c61afb12b2c46a4c555bc1a3565de6c
+SHA512 (recoll-1.46.3.tar.gz) = c8dd0e89860da96a33699eb71e09e2211310eb5860f0b35c89e9c7d24e03d46be31aec3c0d29e7c03df34f7a2f37000af05a6909b503ae0e446ddb012c9a9971
+Size (recoll-1.46.3.tar.gz) = 3524127 bytes
+SHA1 (patch-meson.build) = b547dd9f05f9fec8afaccfdf5ff83c5dd22f4c61
+SHA1 (patch-qtgui_qmkmk.sh) = 37420be9fa05d0d3dce57a1667733e36c49f7b6a
+SHA1 (patch-qtgui_recoll.pro.in) = 6115bec702caa4e779800419ce73265d076d12e2
+SHA1 (patch-utils_netcon.cpp) = 90689bbf65fb1808f299a75dbcb2a611d5b0597b

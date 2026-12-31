@@ -1,0 +1,26 @@
+$NetBSD$
+
+Limit the host Python discovery to the optional Python modules.
+
+--- meson.build.orig
++++ meson.build
+@@ -522,11 +522,14 @@ if get_option('xadump')
+     manfiles += 'doc/man/xadump.1'
+ endif
+
+-py_mod = import('python')
+-python = py_mod.find_installation(
+-    'python3',
+-)
+-py3_dep = dependency('python3', required: true)
++# Python is needed only by the optional Python bindings.
++if get_option('python-module') or (get_option('aspell') and get_option('python-aspell')) or get_option('python-chm')
++    py_mod = import('python')
++    python = py_mod.find_installation(
++        'python3',
++    )
++    py3_dep = dependency('python3', required: true)
++endif
+
+ if get_option('python-module')
+     subdir('python/recoll')

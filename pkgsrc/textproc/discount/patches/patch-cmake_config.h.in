@@ -1,0 +1,14 @@
+$NetBSD$
+
+Keep the parser's recursion limit identical to the configure.sh default.
+
+--- cmake/config.h.in.orig
++++ cmake/config.h.in
+@@ -8,6 +8,7 @@
+ #ifndef _CONFIG_D
+ #define _CONFIG_D 1
++#define MAX_RECURSION 200
+
+ /*
+  * `discount` feature macros - we want them all!
+  */

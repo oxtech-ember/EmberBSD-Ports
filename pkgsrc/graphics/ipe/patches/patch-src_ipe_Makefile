@@ -1,0 +1,19 @@
+$NetBSD$
+
+Stage the desktop file using the existing install rules. The Ports
+recipe sets the absolute Exec path before installation.
+
+--- src/ipe/Makefile.orig
++++ src/ipe/Makefile
+@@ -164,9 +164,8 @@
+ 	$(INSTALL_FILES) ../../artwork/icons.ipe $(INSTALL_ROOT)$(IPEICONDIR)
+ 	$(INSTALL_FILES) ../../artwork/ipe_logo.ipe $(INSTALL_ROOT)$(IPEICONDIR)
+ 	$(INSTALL_FILES) ../../artwork/ipe.iconset/icon_128x128.png $(INSTALL_ROOT)$(IPEICONDIR)
+-	desktop-file-install --dir $(INSTALL_ROOT)$(IPEAPPLICATIONS) \
+-		--set-key=Exec --set-value="$(IPEBINDIR)/ipe %F" \
+-		../../doc/org.otfried.Ipe.desktop
++	$(INSTALL_DIR) $(INSTALL_ROOT)$(IPEAPPLICATIONS)
++	$(INSTALL_FILES) ../../doc/org.otfried.Ipe.desktop $(INSTALL_ROOT)$(IPEAPPLICATIONS)
+ 	$(INSTALL_DIR) $(INSTALL_ROOT)$(IPEAPPLICATIONICONS)/hicolor/16x16/apps
+ 	$(INSTALL_FILES) ../../artwork/hicolor/16x16/apps/org.otfried.Ipe.png \
+ 		$(INSTALL_ROOT)$(IPEAPPLICATIONICONS)/hicolor/16x16/apps

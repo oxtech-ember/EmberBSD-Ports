@@ -1,0 +1,3 @@
+Recoll is a desktop search application that indexes documents and makes
+their contents searchable. It includes a Qt graphical interface, an indexer,
+a command line query tool, and format filters.

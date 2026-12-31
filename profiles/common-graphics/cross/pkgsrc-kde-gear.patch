@@ -1362,15 +1362,6 @@
 +BLAKE2s (messagelib-26.08.3.tar.xz) = 8cab50eb8b089b83a1664e25aa01bedbdd2a4f0e168ab49491787adc1970be11
 +SHA512 (messagelib-26.08.3.tar.xz) = 6491f31656d230ac3fcc1f92d1bc14f6f45dba993276bcdf2c9a39222355ec728125364230f883252267b9cd485217367dfea6592908f25626eae23fac9bfe09
 +Size (messagelib-26.08.3.tar.xz) = 7433096 bytes
---- a/print/okular/distinfo
-+++ b/print/okular/distinfo
-@@ -3,3 +3,3 @@
--BLAKE2s (okular-26.08.0.tar.xz) = 1a0dc53ce7cd5ad199fb8ad2a60cd29bacb2151730ce81e990a526297930dcf1
--SHA512 (okular-26.08.0.tar.xz) = 4b03594e22ec5dc57fdfe5bce67fd842b56b32e1ce41c83d5ac2b99cae03cd6123e1685deed358d0054aa7286b2a9f2f56280ee3b44093c97e330edb3e1f8ce1
--Size (okular-26.08.0.tar.xz) = 8294608 bytes
-+BLAKE2s (okular-26.08.3.tar.xz) = e33e16323c50d870d837b6da2e896f1e981b0d1886e13cf5b08146ab25cbe88f
-+SHA512 (okular-26.08.3.tar.xz) = 651ae89733fb61a914e4eb4b3c4c6946025fbebbea9da4c799e292c96c9a1331482fec9827966b8e77b603e25f01adac23a8badbc27cb61abd03195713d8d3c4
-+Size (okular-26.08.3.tar.xz) = 8371448 bytes
 --- a/security/kgpg/distinfo
 +++ b/security/kgpg/distinfo
 @@ -3,3 +3,3 @@
@@ -1734,22 +1725,3 @@
  share/doc/HTML/sr/lokalize/glossary.png
  share/doc/HTML/sr/lokalize/index.cache.bz2
  share/doc/HTML/sr/lokalize/index.docbook
---- a/print/okular/PLIST
-+++ b/print/okular/PLIST
-@@ -228,6 +228,7 @@
- share/doc/HTML/ru/okular/annotation-properties.png
- share/doc/HTML/ru/okular/annotations.png
- share/doc/HTML/ru/okular/bookmark-management.png
-+share/doc/HTML/ru/okular/config-pdf-digital-signatures.png
- share/doc/HTML/ru/okular/configure-annotations.png
- share/doc/HTML/ru/okular/configure-backends.png
- share/doc/HTML/ru/okular/configure-editor.png
-@@ -243,6 +244,8 @@
- share/doc/HTML/ru/okular/mainwindow.png
- share/doc/HTML/ru/okular/presentation.png
- share/doc/HTML/ru/okular/rating.png
-+share/doc/HTML/ru/okular/signatures-bar.png
-+share/doc/HTML/ru/okular/signatures-panel.png
- share/doc/HTML/ru/okular/tool-ellipse-okular.png
- share/doc/HTML/ru/okular/tool-highlighter-okular.png
- share/doc/HTML/ru/okular/tool-ink-okular.png

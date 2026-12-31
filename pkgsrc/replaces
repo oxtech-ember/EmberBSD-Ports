@@ -844,5 +844,9 @@ devel/py-dulwich
 textproc/py-css-parser
 editors/PageEdit
 devel/zeal
+graphics/ipe
+print/okular
 audio/qsynth
 editors/Sigil
+sysutils/recoll
+textproc/discount

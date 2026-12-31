@@ -1,0 +1,80 @@
+$NetBSD$
+
+Build mktags for the host. Keep the shared ABI and link both utilities
+against the common objects, including notspecial.c as in Makefile.in.
+
+--- cmake/CMakeLists.txt.orig
++++ cmake/CMakeLists.txt
+@@ -121,18 +121,21 @@
+     file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/mkdio.h" "#ifdef __cplusplus\n}\n#endif\n")
+ endif()
+
+-add_executable(mktags
+-    "${_ROOT}/mktags.c")
++if(CMAKE_CROSSCOMPILING)
++    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mktags"
++        COMMAND "${CC_FOR_BUILD}" -I"${CMAKE_CURRENT_BINARY_DIR}"
++                "${_ROOT}/mktags.c" -o "${CMAKE_CURRENT_BINARY_DIR}/mktags"
++        DEPENDS "${_ROOT}/mktags.c" "${_ROOT}/tags.h" "${CMAKE_CURRENT_BINARY_DIR}/config.h")
++else()
++    add_executable(mktags "${_ROOT}/mktags.c")
++    target_include_directories(mktags PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
++endif()
+
+ set(BLOCKTAGS_FILE "${CMAKE_CURRENT_BINARY_DIR}/blocktags")
+ add_custom_command(OUTPUT "${BLOCKTAGS_FILE}"
+-    COMMAND mktags > ${BLOCKTAGS_FILE}
++    COMMAND "${CMAKE_CURRENT_BINARY_DIR}/mktags" > ${BLOCKTAGS_FILE}
++    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/mktags"
+     WORKING_DIRECTORY "${_ROOT}")
+-
+-target_include_directories(mktags
+-    PRIVATE
+-        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+-)
+
+ add_library(libmarkdown
+     "${_ROOT}/mkdio.c"
+@@ -159,7 +162,7 @@
+     "${_ROOT}/flags.c")
+
+ set_target_properties(libmarkdown PROPERTIES
+-    OUTPUT_NAME markdown)
++    OUTPUT_NAME markdown SOVERSION 3)
+
+ target_include_directories(libmarkdown
+     PUBLIC
+@@ -171,7 +174,8 @@
+ if(NOT ${PROJECT_NAME}_ONLY_LIBRARY)
+     add_library(common OBJECT
+         "${_ROOT}/pgm_options.c"
+-        "${_ROOT}/gethopt.c")
++        "${_ROOT}/gethopt.c"
++        "${_ROOT}/notspecial.c")
+
+     target_include_directories(common
+         PRIVATE
+@@ -184,10 +188,12 @@
+
+     target_link_libraries(markdown PRIVATE libmarkdown)
+
++    add_executable(theme "${_ROOT}/theme.c" $<TARGET_OBJECTS:common>)
++    target_link_libraries(theme PRIVATE libmarkdown)
++
+     add_executable(mkd2html
+         "${_ROOT}/mkd2html.c"
+-        $<TARGET_OBJECTS:common>
+-        "${_ROOT}/notspecial.c")
++        $<TARGET_OBJECTS:common>)
+
+     target_link_libraries(mkd2html PRIVATE libmarkdown)
+
+@@ -221,7 +227,7 @@
+         list(APPEND _TARGETS markdown)
+     endif()
+     if(${PROJECT_NAME}_INSTALL_SAMPLES)
+-        list(APPEND _TARGETS mkd2html makepage)
++        list(APPEND _TARGETS mkd2html makepage theme)
+     endif()
+     install(TARGETS ${_TARGETS} EXPORT ${_PACKAGE_NAME}-targets
+         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"

@@ -1,0 +1,25 @@
+$NetBSD$
+
+Search project headers before system base64.h for quoted includes.
+Choose link libraries for the target platform using qmake scopes.
+
+--- qtgui/recoll.pro.in.orig
++++ qtgui/recoll.pro.in
+@@ -455,4 +455,5 @@
+        @LIBICONV@ $(BDYNAMIC) @LIBQZEITGEIST@ @XSLT_LIBS@ -lz
+
++  QMAKE_CXXFLAGS += -iquote@srcdir@/../utils
+   INCLUDEPATH += ../ ../common @srcdir@/../common @srcdir@/../index \
+               @srcdir@/../internfile @srcdir@/../query @srcdir@/../unac \
+@@ -485,9 +486,8 @@
+   INSTALLS += target imdata trdata desktop icona iconb appdata
+
+-  UNAME = $$system(uname -s)
+-  contains( UNAME, [lL]inux ) {
++  linux {
+           LIBS += -ldl -lX11
+   }
+-  contains( UNAME, SunOS ) {
++  solaris {
+           LIBS += -ldl
+   }
