@@ -1,7 +1,7 @@
 # $NetBSD$
 
 PKGNAME=	gnuradio-python-${VERSION}
-PKGREVISION=	1
+PKGREVISION=	2
 COMMENT=	Python API bindings for GNU Radio
 
 DEPENDS+=	${PYPKGPREFIX}-zmq-[0-9]*:../../net/py-zmq
@@ -39,10 +39,11 @@ CMAKE_CONFIGURE_ARGS+=	-DZEROMQ_INCLUDE_DIRS=${BUILDLINK_DIR}/include
 
 .include "../../ham/gnuradio-python/python.mk"
 
-post-patch: patch-filter-api
-.PHONY: patch-filter-api
-patch-filter-api:
+post-patch: patch-python-api
+.PHONY: patch-python-api
+patch-python-api:
 	${RUN} ${PATCH} ${PATCH_ARGS} ${PATCH_FUZZ_FACTOR} < ${.CURDIR:Q}/files/filter-api.patch
+	${RUN} ${PATCH} ${PATCH_ARGS} ${PATCH_FUZZ_FACTOR} < ${.CURDIR:Q}/files/import-order.patch
 
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/*.py
 REPLACE_PYTHON+=	gnuradio-runtime/python/gnuradio/gr/*.py

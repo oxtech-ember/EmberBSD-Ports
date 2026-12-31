@@ -1,0 +1,63 @@
+Load each Python dependency before the extension linked against it.
+With local dlopen scope, loading a dependent first can give pybind11
+and the GNU Radio library different RTTI for the same C++ block.
+A failed shared_ptr cast then leaves a dangling Python wrapper.
+
+--- gr-filter/python/filter/__init__.py.orig
++++ gr-filter/python/filter/__init__.py
+@@ -12,6 +12,7 @@
+ '''
+ 
+ import os
++from gnuradio import blocks as _blocks
+ from gnuradio.fft import window
+ 
+ try:
+--- gr-analog/python/analog/__init__.py.orig
++++ gr-analog/python/analog/__init__.py
+@@ -12,6 +12,7 @@
+ 
+ # The presence of this file turns this directory into a Python package
+ import os
++from gnuradio import filter as _filter
+ 
+ try:
+     from .analog_python import *
+--- gr-digital/python/digital/__init__.py.orig
++++ gr-digital/python/digital/__init__.py
+@@ -14,6 +14,7 @@
+ # The presence of this file turns this directory into a Python package
+ 
+ import os
++from gnuradio import analog
+ 
+ try:
+     from .digital_python import *
+@@ -22,7 +23,6 @@
+     __path__.append(os.path.join(dirname, "bindings"))
+     from .digital_python import *
+ 
+-from gnuradio import analog  # just need analog for the enum
+ from .psk import *
+ from .qam import *
+ from .qamlike import *
+--- gr-channels/python/channels/__init__.py.orig
++++ gr-channels/python/channels/__init__.py
+@@ -12,6 +12,7 @@
+ '''
+ 
+ import os
++from gnuradio import analog as _analog
+ 
+ try:
+     from .channels_python import channels_python
+--- gr-fec/python/fec/__init__.py.orig
++++ gr-fec/python/fec/__init__.py
+@@ -11,6 +11,7 @@
+ Blocks for forward error correction.
+ '''
+ 
++from gnuradio import blocks as _blocks
+ 
+ try:
+     from .fec_python import *
