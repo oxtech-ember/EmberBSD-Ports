@@ -44,6 +44,14 @@ def main():
             if result.returncode != 0 or missing:
                 print('FAIL: ' + system + ' does not accept ' + ' '.join(missing) + ' ' + result.stderr.strip())
                 return 1
+            for port in ('archivers/libunrar', 'archivers/py-unrardll', 'archivers/unrar'):
+                command = [args.bmake, '-r', '-f', str(makefile), 'OPSYS=' + system,
+                           'USE_CROSS_COMPILE=' + cross, 'PKGPATH=' + port,
+                           '-V', '${ACCEPTABLE_LICENSES}']
+                licenses = subprocess.check_output(command, text=True).split()
+                if ('unrar-license' in licenses) != (port != 'archivers/unrar'):
+                    print('Unexpected UnRAR licence policy for ' + port)
+                    return 1
     print('PASS: native and cross builds accept ' + ' '.join(REQUIRED))
     return 0
 

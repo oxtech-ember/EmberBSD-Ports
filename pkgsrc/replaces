@@ -11,6 +11,8 @@ devel/pystring
 
 misc/pciids
 archivers/libmspack
+archivers/libunrar
+archivers/unrar
 archivers/7-zip
 archivers/par2
 textproc/lowdown

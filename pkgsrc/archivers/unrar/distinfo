@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.119 2026/09/10 20:52:28 drixter Exp $
+
+BLAKE2s (unrarsrc-7.3.3.tar.gz) = 2d0fbf9f1210613e52f9907860ab7a5522f52d30b8a4f837d2add60eb95a1e5a
+SHA512 (unrarsrc-7.3.3.tar.gz) = 989f3d1b3d199bc8055fd9a9aab9ce073d5de49fb08e067077b48fa543f25fbac1382264d68a6a74490d54bbcf41ef69ea740f7610d4a4dc4facadfeffdcb2e7
+Size (unrarsrc-7.3.3.tar.gz) = 284027 bytes
