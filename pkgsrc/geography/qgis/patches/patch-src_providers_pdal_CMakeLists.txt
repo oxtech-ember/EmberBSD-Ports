@@ -1,0 +1,14 @@
+$NetBSD$
+
+untwine calls LAZperf directly. With shared PDAL the dependency must be
+explicit even if PDAL itself also uses the system LAZperf library.
+
+--- src/providers/pdal/CMakeLists.txt.orig
++++ src/providers/pdal/CMakeLists.txt
+@@ -298,5 +298,6 @@
+   target_include_directories(provider_pdal PRIVATE ${LazPerf_INCLUDE_DIR})
+   target_include_directories(provider_pdal_a PRIVATE ${LazPerf_INCLUDE_DIR})
+   target_include_directories(untwine PRIVATE ${LazPerf_INCLUDE_DIR})
++  target_link_libraries(untwine ${LazPerf_LIBRARY})
+ else()
+   target_include_directories(provider_pdal PRIVATE ${CMAKE_SOURCE_DIR}/external/lazperf)
