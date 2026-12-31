@@ -1,0 +1,6 @@
+# User-defined coordinate systems are stored separately in each profile.
+case ${STAGE} in
+DEINSTALL)
+	${RM} -f "${PKG_PREFIX}/share/qgis/resources/srs.db"
+	;;
+esac

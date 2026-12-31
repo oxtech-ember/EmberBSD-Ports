@@ -1,6 +1,11 @@
-# Update the coordinate reference database with the installed PROJ library.
+# crssync updates the system CRS database in place. Keep the seed intact.
 case ${STAGE} in
 POST-INSTALL)
-	QGIS_PREFIX_PATH="${PKG_PREFIX}" "${PKG_PREFIX}/lib/qgis/crssync"
+	db="${PKG_PREFIX}/share/qgis/resources/srs.db"
+	${CP} "${db}.in" "${db}" || exit 1
+	if ! QGIS_PREFIX_PATH="${PKG_PREFIX}" "${PKG_PREFIX}/lib/qgis/crssync"; then
+		${RM} -f "${db}"
+		exit 1
+	fi
 	;;
 esac

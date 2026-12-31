@@ -1,6 +1,7 @@
 # $NetBSD: Makefile,v 1.282 2026/09/03 19:08:15 gdt Exp $
 
 DISTNAME=	qgis-4.4.1
+PKGREVISION=	1
 CATEGORIES=	geography
 MASTER_SITES=	https://qgis.org/downloads/
 EXTRACT_SUFX=	.tar.bz2

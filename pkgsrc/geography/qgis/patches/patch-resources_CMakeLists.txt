@@ -1,0 +1,16 @@
+$NetBSD$
+
+Keep the package manifest immutable. The target crssync updates a private
+copy of this database with the installed PROJ definitions.
+
+--- resources/CMakeLists.txt.orig
++++ resources/CMakeLists.txt
+@@ -54,7 +54,7 @@
+ )
+ list(APPEND DEST_RESOURCE_FILES
+   "${CMAKE_CURRENT_BINARY_DIR}/srs.db")
+-install(FILES srs.db DESTINATION ${QGIS_DATA_DIR}/resources)
++install(FILES srs.db DESTINATION ${QGIS_DATA_DIR}/resources RENAME srs.db.in)
+ 
+ list(APPEND DEST_RESOURCE_FILES ${SERVER_DEST_RESOURCE_FILES})
+ add_custom_target(resources ALL DEPENDS ${DEST_RESOURCE_FILES})
