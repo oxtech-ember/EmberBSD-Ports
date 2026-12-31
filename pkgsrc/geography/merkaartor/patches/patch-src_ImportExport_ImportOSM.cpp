@@ -173,9 +173,9 @@
 +        const qint64 pos = file.pos();
 +        if (bar)
 +            bar->setValue(pos);
-+        if (dialog && pos - lastEventsPos >= 20480) {
++        if (pos - lastEventsPos >= 20480) {
 +            qApp->processEvents();
-+            if (dialog->wasCanceled())
++            if (dialog && dialog->wasCanceled())
 +                return false;
 +            lastEventsPos = pos;
 +        }
