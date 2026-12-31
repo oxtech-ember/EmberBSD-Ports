@@ -364,6 +364,7 @@ lib/uhd/tests/addr_test
 lib/uhd/tests/adf535x_test
 lib/uhd/tests/admv1320_test
 lib/uhd/tests/admv1420_test
+lib/uhd/tests/b310_blackout_avoidance_test
 lib/uhd/tests/block_id_test
 lib/uhd/tests/buffer_test
 lib/uhd/tests/byteswap_test
@@ -383,9 +384,11 @@ lib/uhd/tests/convert_test
 lib/uhd/tests/ctrlport_endpoint_test
 lib/uhd/tests/custom_reg_test
 lib/uhd/tests/device_addr_test.py
+lib/uhd/tests/device_filter_test
 lib/uhd/tests/devtest/benchmark_rate_test.py
 lib/uhd/tests/devtest/bitbang_test.py
 lib/uhd/tests/devtest/devtest_b2xx.py
+lib/uhd/tests/devtest/devtest_b3xx.py
 lib/uhd/tests/devtest/devtest_e320.py
 lib/uhd/tests/devtest/devtest_e3xx.py
 lib/uhd/tests/devtest/devtest_n3x0.py
@@ -398,8 +401,10 @@ lib/uhd/tests/devtest/list_sensors_test.py
 lib/uhd/tests/devtest/multi_usrp_clock_test.py
 lib/uhd/tests/devtest/multi_usrp_test.py
 lib/uhd/tests/devtest/python_api_test.py
+lib/uhd/tests/devtest/python_discoverable_feature_test.py
 lib/uhd/tests/devtest/python_rx_stability_test.py
 lib/uhd/tests/devtest/recv_stability_test.py
+lib/uhd/tests/devtest/ref_clk_calibration_test.py
 lib/uhd/tests/devtest/run_testsuite.py
 lib/uhd/tests/devtest/rx_multi_spc_timed_commands_test.py
 lib/uhd/tests/devtest/rx_samples_to_file_test.py
@@ -476,6 +481,7 @@ lib/uhd/tests/serial_number_test
 lib/uhd/tests/soft_reg_test
 lib/uhd/tests/sph_recv_test
 lib/uhd/tests/sph_send_test
+lib/uhd/tests/spi_core_4000_test
 lib/uhd/tests/streamer_benchmark
 lib/uhd/tests/streaming_performance/batch_run_benchmark_rate.py
 lib/uhd/tests/streaming_performance/parse_benchmark_rate.py
@@ -492,6 +498,7 @@ lib/uhd/tests/time_spec_test
 lib/uhd/tests/tmp468_test
 lib/uhd/tests/transport_test
 lib/uhd/tests/tx_streamer_test
+lib/uhd/tests/ublox_msg_helper_test
 lib/uhd/tests/uhd_image_downloader_test.py
 lib/uhd/tests/verify_fbs_test.py
 lib/uhd/tests/vrt_test
@@ -571,6 +578,7 @@ share/uhd/rfnoc/blocks/split_stream.yml
 share/uhd/rfnoc/blocks/switchboard.yml
 share/uhd/rfnoc/blocks/vector_iir.yml
 share/uhd/rfnoc/blocks/window.yml
+share/uhd/rfnoc/core/b310_bsp.yml
 share/uhd/rfnoc/core/e310_bsp.yml
 share/uhd/rfnoc/core/e320_bsp.yml
 share/uhd/rfnoc/core/io_signatures.yml
