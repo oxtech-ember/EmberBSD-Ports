@@ -4,6 +4,7 @@
 WEBENGINE_VERSION=	6.140.1
 DISTNAME=	qtwebengine-everywhere-src-${WEBENGINE_VERSION}
 PKGNAME=	qt6-qtwebengine-${WEBENGINE_VERSION}
+PKGREVISION=	1
 COMMENT=	Qt6 webengine module
 CATEGORIES=	www
 LICENSE=	gnu-lgpl-v3 OR gnu-gpl-v2 OR gnu-gpl-v3
@@ -63,6 +64,9 @@ PKGCONFIG_OVERRIDE+=	lib/pkgconfig/Qt6WebEngineWidgets.pc
 CMAKE_CONFIGURE_ARGS+=		-G Ninja
 CMAKE_CONFIGURE_ARGS+=		-DPython3_EXECUTABLE=${PYTHONBIN}
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_pdf_v8=ON
+# Cross builds default to embedded mode, which otherwise leaves
+# QWebEnginePage::printToPdf() disabled even with Qt PrintSupport.
+CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_printing_and_pdf=ON
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_proprietary_codecs=ON
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_ffmpeg=OFF
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_icu=ON
