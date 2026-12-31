@@ -1,0 +1,13 @@
+@comment $NetBSD: PLIST,v 1.6 2025/02/27 13:43:34 adam Exp $
+bin/c2dec
+bin/c2enc
+bin/c2sim
+include/codec2/codec2.h
+include/codec2/codec2_comp.h
+include/codec2/codec2_math.h
+include/codec2/version.h
+lib/cmake/codec2/codec2-config-release.cmake
+lib/cmake/codec2/codec2-config.cmake
+lib/libcodec2.so
+lib/libcodec2.so.2.0
+lib/pkgconfig/codec2.pc

@@ -1,0 +1,33 @@
+$NetBSD$
+
+Use the SDK-built codebook tool without configuring a second project.
+Install the speech encoder and decoder alongside the library.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -55,18 +55,7 @@
+ # when crosscompiling we need a native executable
+ if(CMAKE_CROSSCOMPILING)
+-    set(CMAKE_DISABLE_SOURCE_CHANGES OFF)
+-    include(ExternalProject)
+-    ExternalProject_Add(codec2_native
+-       SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..
+-       BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/codec2_native
+-       BUILD_COMMAND ${CMAKE_COMMAND} --build . --target generate_codebook
+-       INSTALL_COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/codec2_native/src/generate_codebook ${CMAKE_CURRENT_BINARY_DIR}
+-       BUILD_BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/generate_codebook
+-    )
+     add_executable(generate_codebook IMPORTED)
+     set_target_properties(generate_codebook PROPERTIES
+-        IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/generate_codebook)
+-    add_dependencies(generate_codebook codec2_native)
+-    set(CMAKE_DISABLE_SOURCE_CHANGES ON)
++        IMPORTED_LOCATION "${CODEC2_NATIVE_CODEBOOK}")
+ else(CMAKE_CROSSCOMPILING)
+ # Build code generator binaries. These do not get installed.
+@@ -237,4 +226,5 @@
+ add_executable(c2sim c2sim.c sd.c)
+ target_link_libraries(c2sim codec2)
++install(TARGETS c2enc c2dec c2sim DESTINATION ${CMAKE_INSTALL_BINDIR})
+ 
+ if(HF_DATA)

@@ -809,3 +809,5 @@ ham/gnuradio-wavelet
 cad/fstl
 math/speedcrunch
 geography/gpxsee
+ham/codec2
+ham/gnuradio-vocoder
