@@ -803,3 +803,6 @@ devel/netcdf
 net/py-zmq
 devel/libsigc++3
 devel/glibmm2.68
+ham/gnuradio-dtv
+ham/gnuradio-trellis
+ham/gnuradio-wavelet

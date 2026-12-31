@@ -1,0 +1,12 @@
+@comment $NetBSD: PLIST,v 1.11 2025/02/27 13:49:55 adam Exp $
+include/gnuradio/wavelet/api.h
+include/gnuradio/wavelet/squash_ff.h
+include/gnuradio/wavelet/wavelet_ff.h
+include/gnuradio/wavelet/wvps_ff.h
+lib/cmake/gnuradio/gnuradio-waveletConfig.cmake
+lib/cmake/gnuradio/gnuradio-waveletTargets-release.cmake
+lib/cmake/gnuradio/gnuradio-waveletTargets.cmake
+lib/libgnuradio-wavelet.so
+lib/libgnuradio-wavelet.so.${PKGVERSION}
+lib/libgnuradio-wavelet.so.${PKGVER_MICRO}
+lib/pkgconfig/gnuradio-wavelet.pc

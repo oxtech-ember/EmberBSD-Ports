@@ -1,0 +1,16 @@
+# $NetBSD: buildlink3.mk,v 1.6 2022/03/12 23:04:46 tnn Exp $
+
+BUILDLINK_TREE+=	gnuradio-wavelet
+
+.if !defined(GNURADIO_WAVELET_BUILDLINK3_MK)
+GNURADIO_WAVELET_BUILDLINK3_MK:=
+
+BUILDLINK_API_DEPENDS.gnuradio-wavelet+=	gnuradio-wavelet>=3.10.1.1
+BUILDLINK_ABI_DEPENDS.gnuradio-wavelet?=	gnuradio-wavelet>=3.10.12.0nb21
+BUILDLINK_PKGSRCDIR.gnuradio-wavelet?=	../../ham/gnuradio-wavelet
+
+.include "../../ham/gnuradio-core/buildlink3.mk"
+.include "../../math/gsl/buildlink3.mk"
+.endif # GNURADIO_WAVELET_BUILDLINK3_MK
+
+BUILDLINK_TREE+=	-gnuradio-wavelet
