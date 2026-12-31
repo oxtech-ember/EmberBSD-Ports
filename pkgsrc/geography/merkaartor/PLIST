@@ -1,5 +1,8 @@
 @comment $NetBSD$
 bin/merkaartor
+lib/merkaartor/plugins/background/libMGdalBackgroundPlugin.so
+lib/merkaartor/plugins/background/libMGeoTiffBackgroundPlugin.so
+lib/merkaartor/plugins/background/libMMsBingMapBackgroundPlugin.so
 share/applications/org.merkaartor.merkaartor.desktop
 share/metainfo/org.merkaartor.merkaartor.appdata.xml
 share/icons/hicolor/8x8/apps/merkaartor.png
