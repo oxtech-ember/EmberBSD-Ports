@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (css_parser-1.1.2.tar.gz) = e95c159ca691fa07d31cf440ad7933d56b4415eaaac4fbe92faae600e9920db6
+SHA512 (css_parser-1.1.2.tar.gz) = 82de49722d56b7cbdcafa4e42b5ff914d4ff13a8c069d5072495d264b0c000654760e15354cdb625d76a1ec3202f6ad634bc8730948d18b788fa8a60e86ccc42
+Size (css_parser-1.1.2.tar.gz) = 348161 bytes

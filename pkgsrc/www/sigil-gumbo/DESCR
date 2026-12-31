@@ -1,0 +1,3 @@
+Sigil-Gumbo extends the Gumbo HTML5 parser with the editing interface
+used by Sigil and PageEdit. Its library and include directory are distinct
+from the original gumbo-parser.

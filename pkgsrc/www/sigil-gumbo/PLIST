@@ -1,0 +1,11 @@
+@comment $NetBSD$
+include/sigil-gumbo/error.h
+include/sigil-gumbo/gumbo.h
+include/sigil-gumbo/gumbo_edit.h
+include/sigil-gumbo/insertion_mode.h
+include/sigil-gumbo/string_buffer.h
+include/sigil-gumbo/tag_enum.h
+include/sigil-gumbo/token_type.h
+lib/libsigilgumbo.so
+lib/libsigilgumbo.so.1
+share/licenses/sigil-gumbo/COPYING

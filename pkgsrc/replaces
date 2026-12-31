@@ -839,3 +839,6 @@ audio/qjackctl
 textproc/xapian
 textproc/xapian-omega
 graphics/libspiro
+devel/tomlplusplus
+devel/py-dulwich
+textproc/py-css-parser

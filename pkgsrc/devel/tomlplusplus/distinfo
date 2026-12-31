@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.6 2023/10/19 13:10:19 wiz Exp $
+
+BLAKE2s (tomlplusplus-3.5.3.tar.gz) = 5829b1efc12fce93d64fe711e37e23fdb066b07f5341fa84344c4d96d82727a0
+SHA512 (tomlplusplus-3.5.3.tar.gz) = cafeda467bb3dedc0904057e150e5e141575a7665d5d235a03d043574449087a551125a61912887d5f245fd5c518caed94e9d2887503e2cab6c28398d50611e5
+Size (tomlplusplus-3.5.3.tar.gz) = 1600928 bytes
