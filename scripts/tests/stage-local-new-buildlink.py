@@ -45,14 +45,14 @@ with tempfile.TemporaryDirectory(prefix='stage-new-buildlink-') as temp:
 import os,pathlib,sys
 a=sys.argv[1:]; r=pathlib.Path(''' + repr(str(root)) + '''); work=r/'work'; live=work/'.buildlink'; prefix=r/'prefix'
 values={'_BLNK_COOKIE.demo':str(live/'.buildlink_demo_done'),
- '_BLNK_COOKIE.egl-headers':str(live/'.buildlink_egl-headers_done'),
+ '_BLNK_COOKIE.egl-headers2.68':str(live/'.buildlink_egl-headers2.68_done'),
  '_BLNK_COOKIE.badla':str(live/'.buildlink_badla_done'),'WRKDIR':str(work),
- 'BUILDLINK_DIR':str(live),'BUILDLINK_X11_DIR':str(live),'USE_BUILTIN.egl-headers':'no',
- 'BUILDLINK_PREFIX.egl-headers':str(prefix),'TOOLS_CROSS_DESTDIR':'',
- 'BUILDLINK_PKGNAME.egl-headers':'egl-headers-1','_BLNK_PKG_INFO.egl-headers':sys.executable+' '+str(r/'pkginfo.py'),
- '_BLNK_FILES_CMD.egl-headers':'true','GREP':'/usr/bin/grep','USE_CROSS_COMPILE':'no'}
+ 'BUILDLINK_DIR':str(live),'BUILDLINK_X11_DIR':str(live),'USE_BUILTIN.egl-headers2.68':'no',
+ 'BUILDLINK_PREFIX.egl-headers2.68':str(prefix),'TOOLS_CROSS_DESTDIR':'',
+ 'BUILDLINK_PKGNAME.egl-headers2.68':'egl-headers2.68-1','_BLNK_PKG_INFO.egl-headers2.68':sys.executable+' '+str(r/'pkginfo.py'),
+ '_BLNK_FILES_CMD.egl-headers2.68':'true','GREP':'/usr/bin/grep','USE_CROSS_COMPILE':'no'}
 if '_PKGSRC_BARRIER=yes' not in a:
- for provider in ('demo','egl-headers','badla'): values['_BLNK_COOKIE.'+provider]=''
+ for provider in ('demo','egl-headers2.68','badla'): values['_BLNK_COOKIE.'+provider]=''
 for provider in ('demo','badla'):
  values.update({'USE_BUILTIN.'+provider:'no','BUILDLINK_PREFIX.'+provider:str(prefix),
   'BUILDLINK_PKGNAME.'+provider:provider+'-1','_BLNK_PKG_INFO.'+provider:sys.executable+' '+str(r/'pkginfo.py'),
@@ -64,26 +64,33 @@ if '-V' in a:
 target=next((x for x in a if x.startswith('buildlink-')),None)
 if target:
  provider=target[len('buildlink-'):]; d=pathlib.Path(next((x.split('=',1)[1] for x in a if x.startswith('BUILDLINK_DIR=')),str(live)))
- dest=d/('include/KHR/khrplatform.h' if provider=='egl-headers' else 'include/bad.h')
+ dest=d/('include/KHR/khrplatform.h' if provider=='egl-headers2.68' else 'include/bad.h')
  dest.parent.mkdir(parents=True,exist_ok=True)
  if dest.is_symlink(): dest.unlink()
  dest.symlink_to(prefix/'include/KHR/khrplatform.h')
  if provider=='badla' and not any(x.startswith('_BLNK_FILES_CMD.badla=') for x in a): (d/'lib').mkdir(exist_ok=True); (d/'lib/bad.la').write_text('new .la\\n')
- if provider=='egl-headers' and (r/'fail-refresh').exists() and any(x.startswith('_BLNK_COOKIE.egl-headers=') for x in a): sys.exit(1)
+ if provider=='egl-headers2.68' and (r/'fail-refresh').exists() and any(x.startswith('_BLNK_COOKIE.egl-headers2.68=') for x in a): sys.exit(1)
  cookie=pathlib.Path(next((x.split('=',1)[1] for x in a if x.startswith('_BLNK_COOKIE.'+provider+'=')),str(d/('.buildlink_'+provider+'_done'))))
  cookie.parent.mkdir(parents=True,exist_ok=True); cookie.write_text(str(dest)+' -> '+str(prefix/'include/KHR/khrplatform.h')+'\\n')
 ''')
     fake.chmod(0o755)
     args = SimpleNamespace(bmake=fake, recipe=recipe, make_arg=[], bmake_args=[])
     command = [str(fake), '-C', str(recipe)]
-    lazy = subprocess.run(command + ['-V', '${_BLNK_COOKIE.egl-headers}'], check=True,
+    lazy = subprocess.run(command + ['-V', '${_BLNK_COOKIE.egl-headers2.68}'], check=True,
                           text=True, stdout=subprocess.PIPE).stdout.strip()
-    barrier = subprocess.run(command + ['_PKGSRC_BARRIER=yes', '-V', '${_BLNK_COOKIE.egl-headers}'],
+    barrier = subprocess.run(command + ['_PKGSRC_BARRIER=yes', '-V', '${_BLNK_COOKIE.egl-headers2.68}'],
                              check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
-    assert not lazy and barrier == str(live / '.buildlink_egl-headers_done')
+    assert not lazy and barrier == str(live / '.buildlink_egl-headers2.68_done')
     header_link = live / 'include/KHR/khrplatform.h'
-    egl_cookie = live / '.buildlink_egl-headers_done'
-    providers = ['demo', 'egl-headers']
+    egl_cookie = live / '.buildlink_egl-headers2.68_done'
+    providers = ['demo', 'egl-headers2.68']
+    for name in ('.', '..', '../bad', 'bad/name', 'x}'):
+        try:
+            module.refresh_new_buildlinks(args, command, work, [name])
+        except ValueError as exc:
+            assert 'invalid buildlink provider name' in str(exc)
+        else:
+            raise AssertionError('accepted invalid buildlink provider: ' + name)
     (root / 'fail-refresh').touch()
     try:
         module.refresh_new_buildlinks(args, command, work, providers)

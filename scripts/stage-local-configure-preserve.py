@@ -243,7 +243,7 @@ def refresh_new_buildlinks(a, command, work, packages):
         return
     fields = ['${TOOLS_CROSS_DESTDIR}']
     for provider in packages:
-        require(re.fullmatch(r'[A-Za-z0-9_+-]+', provider), 'invalid buildlink provider name')
+        require(re.fullmatch(r'[A-Za-z0-9_+-][A-Za-z0-9_.+-]*', provider), 'invalid buildlink provider name')
         fields.extend(('${USE_BUILTIN.' + provider + '}', '${_BLNK_COOKIE.' + provider + '}'))
     values = subprocess.run(command + ['_PKGSRC_BARRIER=yes'] +
                             sum((['-V', field] for field in fields), []), check=True,
