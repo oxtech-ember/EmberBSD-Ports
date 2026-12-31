@@ -3,6 +3,7 @@ $NetBSD: distinfo,v 1.15 2025/01/20 23:39:20 gdt Exp $
 BLAKE2s (LibreCAD-2.2.1.7.tar.gz) = 824f8291c95091948ce3ae10ea1fce58172cb1541b98a7329833fb6fdb9b5252
 SHA512 (LibreCAD-2.2.1.7.tar.gz) = 1826e1cb105061e8cc70dd0cad9b023efe9b69a6497ddbbd273393fad54ec58cce245900123c5d0e805ea15d52310d7cc335a07816035b21f2c9cd827a6940c2
 Size (LibreCAD-2.2.1.7.tar.gz) = 65283205 bytes
+SHA1 (patch-common.pri) = 5e8e18588358a4d427ef46610f431801f41cff4d
 SHA1 (patch-librecad_src_lib_debug_rs__debug.cpp) = c076b2f4a673b8682cfd702e054e8053f3a1c160
 SHA1 (patch-librecad_src_lib_engine_rs__system.cpp) = 1cc9025592f4fe664954216eb8775a61fe7f6de0
 SHA1 (patch-librecad_src_lib_filters_rs__filterappend.cpp) = 301333bc4c02c87b02057ce5af15bc0a88061e46
