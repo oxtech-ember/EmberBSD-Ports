@@ -14,4 +14,5 @@ SHA1 (patch-qt6-backport) = 1930a4dbb5199a8c87a3747a83ea9dda682978f7
 SHA1 (patch-qt6-cmake-helpers) = 6460bf4a16ccdf5e190824840a645deb4a1ea686
 SHA1 (patch-qt6-linguisttools) = 81052174e79bb624dd9d2578953ce07eb0d03b17
 SHA1 (patch-shared-deps) = 7ec88e2b821beeaa84254575f129397b0c77f4bf
-SHA1 (patch-wsjt-shared-qcustomplot) = d31e3b01b6b151a66c7fe03dbb71392ac718232b
+SHA1 (patch-wsjt-shared-qcustomplot) = 66107aea96512924e12c253006df3af4d6b47580
+SHA1 (patch-z-shared-hamlib) = f979ba2d18263eb48a501cb0a201712c53f902ed

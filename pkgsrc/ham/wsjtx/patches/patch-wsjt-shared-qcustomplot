@@ -1,6 +1,7 @@
 $NetBSD$
 
-Link the shared Qt 6 QCustomPlot library from Ports.
+Link the shared Qt 6 QCustomPlot library from Ports. The configuration
+headers used by wsjt_qt also expose QAudioDevice.
 
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
@@ -40,6 +41,7 @@ Link the shared Qt 6 QCustomPlot library from Ports.
 +target_compile_definitions (wsjt_qt PUBLIC QCUSTOMPLOT_USE_LIBRARY)
 +target_link_libraries (wsjt_qt Hamlib::Hamlib Boost::log
 +  ${QCUSTOMPLOT_LIBRARY} Qt6::PrintSupport Qt6::Widgets Qt6::Network
-   Qt6::Sql Qt6::WebSockets Qt6::Concurrent)
+-  Qt6::Sql Qt6::WebSockets Qt6::Concurrent)
++  Qt6::Sql Qt6::WebSockets Qt6::Concurrent Qt6::Multimedia)
  if (WIN32)
    target_link_libraries (wsjt_qt Qt6::AxContainer Qt6::AxServer)

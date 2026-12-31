@@ -1,0 +1,41 @@
+$NetBSD$
+
+Use the target Hamlib utilities. The upstream bundle copies programs
+located by find_program, which would pick tools for the build host.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -1080,7 +1080,4 @@
+ #
+ find_package (Hamlib REQUIRED)
+-find_program (RIGCTL_EXE rigctl)
+-find_program (RIGCTLD_EXE rigctld)
+-find_program (RIGCTLCOM_EXE rigctlcom)
+ 
+ check_type_size (CACHE_ALL HAMLIB_OLD_CACHING)
+@@ -1920,25 +1917,4 @@
+ endif(WSJT_BUILD_UTILS)  
+ 
+-install (PROGRAMS
+-  ${RIGCTL_EXE}
+-  DESTINATION ${CMAKE_INSTALL_BINDIR}
+-  #COMPONENT runtime
+-  RENAME rigctl-wsjtx${CMAKE_EXECUTABLE_SUFFIX}
+-  )
+-
+-install (PROGRAMS
+-  ${RIGCTLD_EXE}
+-  DESTINATION ${CMAKE_INSTALL_BINDIR}
+-  #COMPONENT runtime
+-  RENAME rigctld-wsjtx${CMAKE_EXECUTABLE_SUFFIX}
+-  )
+-
+-install (PROGRAMS
+-  ${RIGCTLCOM_EXE}
+-  DESTINATION ${CMAKE_INSTALL_BINDIR}
+-  #COMPONENT runtime
+-  RENAME rigctlcom-wsjtx${CMAKE_EXECUTABLE_SUFFIX}
+-  )
+-
+ install (FILES
+   README
