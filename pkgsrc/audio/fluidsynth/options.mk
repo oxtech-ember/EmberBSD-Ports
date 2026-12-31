@@ -5,6 +5,7 @@ PKG_OPTIONS_VAR=	PKG_OPTIONS.fluidsynth
 # Audio backends
 PKG_SUPPORTED_OPTIONS=		alsa jack portaudio pulseaudio sdl3
 PKG_SUGGESTED_OPTIONS.Linux=	alsa
+PKG_SUGGESTED_OPTIONS.NetBSD=	jack
 # Misc
 PKG_SUPPORTED_OPTIONS+=		dbus ladspa
 

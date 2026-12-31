@@ -32,8 +32,8 @@ pkgbase := fluidsynth
 .if ${PKG_BUILD_OPTIONS.fluidsynth:Mpulseaudio}
 .  include "../../audio/pulseaudio/buildlink3.mk"
 .endif
-.if ${PKG_BUILD_OPTIONS.fluidsynth:Msdl2}
-.  include "../../devel/SDL2/buildlink3.mk"
+.if ${PKG_BUILD_OPTIONS.fluidsynth:Msdl3}
+.  include "../../devel/SDL3/buildlink3.mk"
 .endif
 .include "../../audio/libsndfile/buildlink3.mk"
 .include "../../mk/readline.buildlink3.mk"

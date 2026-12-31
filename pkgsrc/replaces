@@ -833,3 +833,6 @@ time/py-tzlocal
 www/py-mechanize
 print/podofo
 misc/calibre
+audio/hydrogen
+audio/jack
+audio/qjackctl

@@ -1,0 +1,2 @@
+QjackCtl is a Qt control panel for JACK. It starts and configures the JACK
+server and provides a graph for connecting audio and MIDI ports.

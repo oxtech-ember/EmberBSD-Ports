@@ -1,0 +1,72 @@
+# $NetBSD: Makefile,v 1.63 2026/07/13 04:35:17 wiz Exp $
+
+DISTNAME=	jack2-1.9.22
+PKGNAME=	${DISTNAME:S/jack2/jack/1}
+PKGREVISION=	2
+CATEGORIES=	audio
+MASTER_SITES=	${MASTER_SITE_GITHUB:=jackaudio/}
+GITHUB_PROJECT=	jack2
+GITHUB_TAG=	v${PKGVERSION_NOREV}
+
+MAINTAINER=	pkgsrc-users@NetBSD.org
+HOMEPAGE=	https://jackaudio.org/
+COMMENT=	Low-latency audio server
+LICENSE=	gnu-gpl-v2
+
+USE_LANGUAGES=	c c++
+USE_TOOLS+=	pkg-config bash
+
+.include "../../mk/bsd.prefs.mk"
+
+WAF_ARGS+=	--systemd=no
+.if ${OPSYS} == "NetBSD"
+WAF_ARGS+=	--platform=netbsd
+.endif
+
+PLIST_VARS+=	alsa
+.if ${OPSYS} == "Linux"
+PLIST.alsa=	yes
+.endif
+
+PLIST_VARS+=	boomer oss
+.if ${OPSYS} == "SunOS"
+PLIST.boomer=	yes
+PLIST.oss=	yes
+# Wants POSIXy getgrnam_r(3)
+CFLAGS.SunOS+=	-D_POSIX_PTHREAD_SEMANTICS
+.endif
+
+PLIST_VARS+=	sun
+.if ${OPSYS} == "NetBSD"
+PLIST.sun=	yes
+.endif
+
+PLIST_VARS+=	darwin
+.if ${OPSYS} == "Darwin"
+PLIST.darwin=	yes
+
+post-install:
+	${RUN} cd ${DESTDIR}${PREFIX} && \
+		for f in lib/jack/*.so; do \
+			install_name_tool -id ${PREFIX}/$$f $$f; \
+		done
+.endif
+
+PYTHON_FOR_BUILD_ONLY=	tool
+REPLACE_TOOL_PYTHON+=	waf
+
+PYTHON_VERSIONS_INCOMPATIBLE=	27
+
+PKGCONFIG_OVERRIDE+=		jack.pc.in
+
+.include "../../lang/python/application.mk"
+.include "../../devel/waf/waf.mk"
+.if ${OPSYS} == "Darwin"
+.  include "../../audio/aften/buildlink3.mk"
+.endif
+.if ${OPSYS} == "Linux"
+.  include "../../audio/alsa-lib/buildlink3.mk"
+.endif
+.include "../../audio/libopus/buildlink3.mk"
+.include "../../audio/libsamplerate/buildlink3.mk"
+.include "../../mk/bsd.pkg.mk"
