@@ -6,4 +6,5 @@ Size (recoll-1.46.3.tar.gz) = 3524127 bytes
 SHA1 (patch-meson.build) = b547dd9f05f9fec8afaccfdf5ff83c5dd22f4c61
 SHA1 (patch-qtgui_qmkmk.sh) = 37420be9fa05d0d3dce57a1667733e36c49f7b6a
 SHA1 (patch-qtgui_recoll.pro.in) = 6115bec702caa4e779800419ce73265d076d12e2
+SHA1 (patch-qtgui_singleapplication_singleapplication.cpp) = 287eda0a0416ba5eb77121bdbd9abbec25233ae1
 SHA1 (patch-utils_netcon.cpp) = 90689bbf65fb1808f299a75dbcb2a611d5b0597b
