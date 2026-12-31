@@ -3,7 +3,7 @@
 
 DISTNAME=	espeak-ng-1.52.0
 PKGNAME=	${DISTNAME:S/espeak-ng/espeak-ng-generator/}
-PKGREVISION=	2
+PKGREVISION=	3
 CATEGORIES=	audio
 MASTER_SITES=	${MASTER_SITE_GITHUB:=espeak-ng/}
 GITHUB_PROJECT=	espeak-ng
