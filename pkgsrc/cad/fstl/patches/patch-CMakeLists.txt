@@ -1,0 +1,69 @@
+$NetBSD$
+
+Use Qt 6 and its separate OpenGL widgets module.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -8,5 +8,5 @@
+ 
+ # Setting -std=c++14
+-set(CMAKE_CXX_STANDARD 14)
++set(CMAKE_CXX_STANDARD 17)
+ set(CXX_STANDARD_REQUIRED ON)
+ 
+@@ -91,10 +91,10 @@
+ 
+ #find required packages. 
+-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets OpenGL)
++find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets)
+ find_package(OpenGL REQUIRED)
+ find_package(Threads REQUIRED)
+ 
+ #add resources to RCC
+-qt5_add_resources(Project_Resources_RCC ${Project_Resources})
++qt_add_resources(Project_Resources_RCC ${Project_Resources})
+ 
+ #tell CMake AUTOGEN to skip autogen on the generated qrc files
+@@ -114,5 +114,5 @@
+ endif(WIN32)
+ 
+-target_link_libraries(fstl Qt5::Widgets Qt5::Core Qt5::Gui Qt5::OpenGL ${OPENGL_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
++target_link_libraries(fstl Qt6::Widgets Qt6::Core Qt6::Gui Qt6::OpenGL Qt6::OpenGLWidgets ${OPENGL_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
+ 
+ # Add version definitions to use within the code. 
+@@ -136,15 +136,15 @@
+         
+         install(FILES
+-            $<TARGET_FILE:Qt5::Gui_EGL>
+-            $<TARGET_FILE:Qt5::Gui_GLESv2>
+-            $<TARGET_FILE:Qt5::Core>
+-            $<TARGET_FILE:Qt5::Gui> 
+-            $<TARGET_FILE:Qt5::OpenGL>
+-            $<TARGET_FILE:Qt5::Widgets>
++            $<TARGET_FILE:Qt6::Gui_EGL>
++            $<TARGET_FILE:Qt6::Gui_GLESv2>
++            $<TARGET_FILE:Qt6::Core>
++            $<TARGET_FILE:Qt6::Gui> 
++            $<TARGET_FILE:Qt6::OpenGL>
++            $<TARGET_FILE:Qt6::Widgets>
+             DESTINATION bin COMPONENT all)
+         
+         #install file in the platforms directory.
+         install (FILES
+-            ${Qt5Core_DIR}/../../../plugins/platforms/qwindows.dll
++            ${Qt6Core_DIR}/../../../plugins/platforms/qwindows.dll
+             DESTINATION bin/platforms COMPONENT all
+         )
+@@ -152,8 +152,8 @@
+         #custom commands based on: https://gist.github.com/Rod-Persky/e6b93e9ee31f9516261b
+         add_custom_command(TARGET fstl POST_BUILD 
+-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt5::Core>       $<TARGET_FILE_DIR:${PROJECT_NAME}>
+-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt5::Gui>        $<TARGET_FILE_DIR:${PROJECT_NAME}>
+-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt5::Widgets>    $<TARGET_FILE_DIR:${PROJECT_NAME}>
+-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt5::OpenGL>     $<TARGET_FILE_DIR:${PROJECT_NAME}>
++            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt6::Core>       $<TARGET_FILE_DIR:${PROJECT_NAME}>
++            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt6::Gui>        $<TARGET_FILE_DIR:${PROJECT_NAME}>
++            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt6::Widgets>    $<TARGET_FILE_DIR:${PROJECT_NAME}>
++            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Qt6::OpenGL>     $<TARGET_FILE_DIR:${PROJECT_NAME}>
+         )	
+     endif(MSVC)

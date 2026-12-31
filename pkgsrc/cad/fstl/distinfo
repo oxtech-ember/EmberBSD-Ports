@@ -1,0 +1,7 @@
+$NetBSD: distinfo,v 1.4 2025/10/12 15:22:57 mef Exp $
+
+BLAKE2s (fstl-0.11.1.tar.gz) = 6f3a502950dd65f8585f6bcfe660959be5afd188c192e42e494c21bcb226de69
+SHA512 (fstl-0.11.1.tar.gz) = bec68991b9b8297aa9025171737ef5493c5f592b90ab8049b81b0ee26057dcfe098f5da79cec7f51f8cb3d54954f5217a6603752ea9e8051fd2e4f28be834003
+Size (fstl-0.11.1.tar.gz) = 168947 bytes
+SHA1 (patch-CMakeLists.txt) = 6fde14da9fa275ebf49b1bebc0ea0052cc42103c
+SHA1 (patch-src_canvas.h) = b868157d16c67f71dbe94eb4df3a6943f6c7398a
