@@ -222,6 +222,14 @@ class CrossRevisionTest(unittest.TestCase):
         for other in ('# More text\n', 'PKGREVISION= 1\n'):
             self.assertEqual(since({**revision, shared: suite[shared] + other}, suite)[0], 1)
         self.assertEqual(since({**revision, 'x11/other/catalog.mk': 'CARGO_CRATE_DEPENDS+= image-1.1\n'}, suite)[0], 1)
+        # A native tool can compile the library's sources with its patches.
+        tool = 'DISTNAME= tool-1.0\nPATCHDIR= ${.CURDIR}/../libfoo/patches\n'
+        generator = {'devel/tool/Makefile': tool}
+        bump = {'devel/tool/Makefile': tool + 'PKGREVISION= 1\n'}
+        for path, expected in (('devel/libfoo/patches/patch-api.c', 0),
+                               ('devel/other/patches/patch-api.c', 1),
+                               ('devel/libfoo/patches/README', 1)):
+            self.assertEqual(since({**bump, path: 'new input\n'}, generator)[0], expected, path)
         # A consumer bump needs a raised BUILDLINK_ABI_DEPENDS of a provider
         # that it includes, directly or through another buildlink3.mk.
         app = 'DISTNAME= app-3.0\nPKGREVISION= 5\n.include "../../x11/libbar/buildlink3.mk"\n'

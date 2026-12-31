@@ -28,7 +28,8 @@ that the change since REV (commits and the working tree) raises or adds is a
 new package, so the same change must change what the package installs. A
 bump is accepted when, in the directory of the file that sets it, another
 statement or file changes (a patch, distinfo, PLIST, files/, options, a
-dependency), when an included recipe fragment changes its inputs, or
+dependency), when a patch in a shared literal PATCHDIR changes,
+when an included recipe fragment changes its inputs, or
 when the change raises BUILDLINK_ABI_DEPENDS in a
 buildlink3.mk that the package includes directly or through literal
 recipe includes. This covers a provider whose SONAME changed (see
@@ -547,6 +548,19 @@ def bookkeeping(tree, base):
         return [line for line in recipe_lines(rel, side)
                 if not REV_RE.match(line) and not COND_RE.match(line)]
 
+    patch_dirs = {os.path.dirname(path) for path in changed
+                  if os.path.basename(path).startswith('patch-') and not _ignored(path)}
+
+    def shared_patch_changed(rel):
+        # PATCHDIR is relative to the package, including in shared recipes.
+        for line in recipe_lines(rel, 1):
+            match = SET_RE.match(line)
+            if match and match[1] == 'PATCHDIR' and match[2]:
+                path = match[2].replace('${.CURDIR}', '.')
+                if '$' not in path and os.path.normpath(os.path.join(os.path.dirname(rel), path)) in patch_dirs:
+                    return True
+        return False
+
     @functools.lru_cache(maxsize=None)
     def raised(rel):
         old, new = list(recipe_lines(rel, 0)), list(recipe_lines(rel, 1))
@@ -591,7 +605,7 @@ def bookkeeping(tree, base):
                (not other.endswith(('Makefile', '.mk')) or _statements(changed[other][0]) != _statements(changed[other][1]))
                for other in changed):
             continue
-        if inputs(rel, 0) != inputs(rel, 1):
+        if inputs(rel, 0) != inputs(rel, 1) or (patch_dirs and shared_patch_changed(rel)):
             continue
         seen = set()
         for recipe in [rel] + [d + '/' + n for d in [directory] for n in ('Makefile', 'Makefile.common', 'options.mk')]:
