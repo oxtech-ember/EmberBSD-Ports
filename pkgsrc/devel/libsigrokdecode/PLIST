@@ -5,7 +5,7 @@ lib/libsigrokdecode.a
 lib/libsigrokdecode.la
 lib/libsigrokdecode.so
 lib/libsigrokdecode.so.4
-lib/libsigrokdecode.so.4.1.2
+lib/libsigrokdecode.so.4.2.1
 lib/pkgconfig/libsigrokdecode.pc
 share/libsigrokdecode/decoders/ac97/__init__.py
 share/libsigrokdecode/decoders/ac97/pd.py
