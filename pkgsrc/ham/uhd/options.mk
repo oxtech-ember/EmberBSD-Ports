@@ -29,12 +29,15 @@ CMAKE_CONFIGURE_ARGS+=	-DENABLE_DOXYGEN=OFF
 
 .if !empty(PKG_OPTIONS:Mmpmd)
 CMAKE_CONFIGURE_ARGS+=	-DENABLE_MPMD=ON
+DEPENDS+=	${PYPKGPREFIX}-grpcio>=1.86.1:../../net/py-grpcio
 .include "../../devel/protobuf/buildlink3.mk"
 .include "../../net/grpc/buildlink3.mk"
 .if ${USE_CROSS_COMPILE:tl} == "yes"
 .include "../../devel/protobuf/host-protoc.mk"
 TOOL_DEPENDS+=	grpc-1.86.1{,nb[0-9]*}:../../net/grpc
+TOOL_DEPENDS+=	${PYPKGPREFIX}-grpcio>=1.86.1:../../net/py-grpcio
 CMAKE_CONFIGURE_ARGS+=	-DGRPC_CPP_PLUGIN:FILEPATH=${TOOLBASE}/bin/grpc_cpp_plugin
+CMAKE_CONFIGURE_ARGS+=	-DGRPC_PYTHON_PLUGIN:FILEPATH=${TOOLBASE}/bin/grpc_python_plugin
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_DISABLE_FIND_PACKAGE_gRPC=ON
 .endif
 .else

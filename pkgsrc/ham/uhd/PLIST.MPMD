@@ -1,8 +1,8 @@
-@comment Origin: EmberBSD; MPMD simulator Python package installed only with ENABLE_SIM.
 ${PYSITELIB}/usrp_mpm/__init__.py
 ${PYSITELIB}/usrp_mpm/aurora_control.py
 ${PYSITELIB}/usrp_mpm/bfrfs.py
 ${PYSITELIB}/usrp_mpm/bist.py
+${PYSITELIB}/usrp_mpm/bootgen_wrapper.py
 ${PYSITELIB}/usrp_mpm/chips/__init__.py
 ${PYSITELIB}/usrp_mpm/chips/adf400x.py
 ${PYSITELIB}/usrp_mpm/chips/ds125df410.py
@@ -57,9 +57,12 @@ ${PYSITELIB}/usrp_mpm/eeprom.py
 ${PYSITELIB}/usrp_mpm/ethdispatch.py
 ${PYSITELIB}/usrp_mpm/fpga_bit_to_bin.py
 ${PYSITELIB}/usrp_mpm/gpsd_iface.py
+${PYSITELIB}/usrp_mpm/mpm_server_pb2.py
+${PYSITELIB}/usrp_mpm/mpm_server_pb2_grpc.py
 ${PYSITELIB}/usrp_mpm/mpmlog.py
 ${PYSITELIB}/usrp_mpm/mpmtypes.py
 ${PYSITELIB}/usrp_mpm/mpmutils.py
+${PYSITELIB}/usrp_mpm/pb_utils.py
 ${PYSITELIB}/usrp_mpm/periph_manager/__init__.py
 ${PYSITELIB}/usrp_mpm/periph_manager/base.py
 ${PYSITELIB}/usrp_mpm/periph_manager/common.py
@@ -113,7 +116,9 @@ ${PYSITELIB}/usrp_mpm/sys_utils/gpio_v2_x.py
 ${PYSITELIB}/usrp_mpm/sys_utils/i2c_dev.py
 ${PYSITELIB}/usrp_mpm/sys_utils/mount.py
 ${PYSITELIB}/usrp_mpm/sys_utils/net.py
+${PYSITELIB}/usrp_mpm/sys_utils/sysfs_fpga_manager.py
 ${PYSITELIB}/usrp_mpm/sys_utils/sysfs_gpio.py
+${PYSITELIB}/usrp_mpm/sys_utils/sysfs_hwmon.py
 ${PYSITELIB}/usrp_mpm/sys_utils/sysfs_thermal.py
 ${PYSITELIB}/usrp_mpm/sys_utils/udev.py
 ${PYSITELIB}/usrp_mpm/sys_utils/uio.py
@@ -125,3 +130,5 @@ ${PYSITELIB}/usrp_mpm/xports/__init__.py
 ${PYSITELIB}/usrp_mpm/xports/xport_adapter_ctrl.py
 ${PYSITELIB}/usrp_mpm/xports/xport_adapter_mgr.py
 ${PYSITELIB}/usrp_mpm/xports/xportmgr_udp.py
+@comment Origin: EmberBSD; MPMD simulator Python package installed only with ENABLE_SIM.
+bin/usrp_hwd.py

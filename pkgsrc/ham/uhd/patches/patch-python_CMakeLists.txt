@@ -1,9 +1,9 @@
-Use the target NumPy headers selected by the cross package graph instead of
-querying the build-host interpreter for a target extension include directory.
+Use the target NumPy headers and avoid importing the host Python ABI suffix.
 
 --- python/CMakeLists.txt.orig
 +++ python/CMakeLists.txt
-@@ -113,7 +113,9 @@
+@@ -112,8 +112,10 @@
+ 
  # Get include dirs
 +if(NOT PYTHON_NUMPY_INCLUDE_DIR)
  execute_process(
@@ -13,3 +13,28 @@ querying the build-host interpreter for a target extension include directory.
 +endif()
  
  # Build pyuhd library
+@@ -130,12 +132,16 @@
+     set_target_properties(pyuhd PROPERTIES PREFIX "lib" SUFFIX ".pyd")
+ else()
+-    execute_process(
+-        COMMAND "${PYTHON_EXECUTABLE}" -c
+-        "from sysconfig import get_config_var; print(get_config_var('EXT_SUFFIX'))"
+-        OUTPUT_VARIABLE PYTHON_EXTENSION_SUFFIX
+-    )
+-    string(STRIP ${PYTHON_EXTENSION_SUFFIX} PYTHON_EXTENSION_SUFFIX)
+-    if(${PYTHON_EXTENSION_SUFFIX} STREQUAL "None")
+-        set(PYTHON_EXTENSION_SUFFIX ${CMAKE_SHARED_MODULE_SUFFIX})
++    if(CMAKE_CROSSCOMPILING)
++        set(PYTHON_EXTENSION_SUFFIX "${CMAKE_SHARED_MODULE_SUFFIX}")
++    else()
++        execute_process(
++            COMMAND "${PYTHON_EXECUTABLE}" -c
++            "from sysconfig import get_config_var; print(get_config_var('EXT_SUFFIX'))"
++            OUTPUT_VARIABLE PYTHON_EXTENSION_SUFFIX
++        )
++        string(STRIP ${PYTHON_EXTENSION_SUFFIX} PYTHON_EXTENSION_SUFFIX)
++        if(${PYTHON_EXTENSION_SUFFIX} STREQUAL "None")
++            set(PYTHON_EXTENSION_SUFFIX ${CMAKE_SHARED_MODULE_SUFFIX})
++        endif()
+     endif()
+     set_target_properties(pyuhd

@@ -1,19 +1,42 @@
-$NetBSD: patch-CMakeLists.txt,v 1.9 2025/10/21 12:06:29 gdt Exp $
+Use the target NumPy headers when cross compiling, and honor PKG_MAN_DIR.
+Upstream man directory issue: https://github.com/EttusResearch/uhd/issues/301
 
-Allow overrides on PKG_MAN_DIR.
-https://github.com/EttusResearch/uhd/issues/301
-
---- CMakeLists.txt.orig	2025-09-01 13:24:04.000000000 +0000
+--- CMakeLists.txt.orig
 +++ CMakeLists.txt
-@@ -159,8 +159,10 @@ if(NOT DEFINED PKG_DOC_DIR)
-     # that's what the project name is, but we want to keep it lowercase.
+@@ -160,6 +160,8 @@
      string(TOLOWER "${CMAKE_INSTALL_DOCDIR}" PKG_DOC_DIR)
  endif()
--set(PKG_MAN_DIR ${CMAKE_INSTALL_MANDIR}/man1)
- 
++
 +if(NOT DEFINED PKG_MAN_DIR)
-+set(PKG_MAN_DIR ${CMAKE_INSTALL_MANDIR}/man1)
+ set(PKG_MAN_DIR ${CMAKE_INSTALL_MANDIR}/man1)
+-
 +endif()
  
  ########################################################################
- # UHD config files
+@@ -377,11 +379,19 @@
+ )
+ 
+-UHD_PYTHON_CHECK_MODULE_VERSION(
+-    "numpy module"
+-    "numpy"
+-    "numpy.__version__"
+-    ${UHD_NUMPY_MIN_VERSION}
+-    HAVE_PYTHON_MODULE_NUMPY
+-)
++if(CMAKE_CROSSCOMPILING AND PYTHON_NUMPY_INCLUDE_DIR)
++    # The target NumPy package supplies headers and the runtime module.
++    if(NOT EXISTS "${PYTHON_NUMPY_INCLUDE_DIR}/numpy/arrayobject.h")
++        message(FATAL_ERROR "Missing target NumPy headers")
++    endif()
++    set(HAVE_PYTHON_MODULE_NUMPY TRUE)
++else()
++    UHD_PYTHON_CHECK_MODULE_VERSION(
++        "numpy module"
++        "numpy"
++        "numpy.__version__"
++        ${UHD_NUMPY_MIN_VERSION}
++        HAVE_PYTHON_MODULE_NUMPY
++    )
++endif()
+ 
+ UHD_PYTHON_CHECK_MODULE_VERSION(

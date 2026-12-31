@@ -11,7 +11,6 @@ bin/uhd_image_loader
 bin/uhd_images_downloader
 bin/uhd_usrp_probe
 bin/usrp2_card_burner
-bin/usrp_hwd.py
 bin/usrpctl
 include/uhd.h
 include/uhd/build_info.hpp
