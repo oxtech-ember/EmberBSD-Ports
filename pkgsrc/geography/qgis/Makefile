@@ -28,7 +28,6 @@ BUILDLINK_TRANSFORM+=	rm:-I${PREFIX}/include/minizip
 DEPENDS+=		qca2-qt6-[0-9]*:../../security/qca2-qt6
 TOOL_DEPENDS+=		${PYPKGPREFIX}-sip6-[0-9]*:../../x11/py-sip6
 TOOL_DEPENDS+=		${PYPKGPREFIX}-qt-builder-[0-9]*:../../x11/py-qt-builder
-DEPENDS+=		${PYPKGPREFIX}-qt6-qscintilla-[0-9]*:../../x11/py-qt6-qscintilla
 
 # This is needed to find qca2.
 CMAKE_PREFIX_PATH+=	${QTDIR}
@@ -48,8 +47,10 @@ CMAKE_CONFIGURE_ARGS+=	-DLazPerf_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/include
 CMAKE_CONFIGURE_ARGS+=	-DMDAL_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/include
 CMAKE_CONFIGURE_ARGS+=	-DPYQT6_MOD_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/PyQt6
 CMAKE_CONFIGURE_ARGS+=	-DPython_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
+CMAKE_CONFIGURE_ARGS+=	-DPython_HOST_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
 CMAKE_CONFIGURE_ARGS+=	-DPython_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYINC}
 CMAKE_CONFIGURE_ARGS+=	-DPython_LIBRARY:FILEPATH=${BUILDLINK_DIR}/lib/libpython${PYVERSSUFFIX}.so
+CMAKE_CONFIGURE_ARGS+=	-DPython_SITEARCH:PATH=${BUILDLINK_DIR}/${PYSITELIB}
 
 # CMake knows which plugins, translations and Python modules were installed.
 GENERATE_PLIST+=	${SED} -n 's|^${PREFIX}/||p' \
@@ -77,6 +78,7 @@ PYTHON_VERSIONS_INCOMPATIBLE=	310 311
 .include "../../archivers/zstd/buildlink3.mk"
 .include "../../databases/sqlite3/buildlink3.mk"
 .include "../../devel/protobuf/buildlink3.mk"
+.include "../../devel/protobuf/host-protoc.mk"
 .include "../../geography/draco/buildlink3.mk"
 .include "../../geography/gdal-lib/buildlink3.mk"
 .include "../../geography/laz-perf/buildlink3.mk"
@@ -98,8 +100,10 @@ PYTHON_VERSIONS_INCOMPATIBLE=	310 311
 .include "../../textproc/expat/buildlink3.mk"
 .include "../../textproc/nlohmann-json/buildlink3.mk"
 .include "../../x11/py-qt6/buildlink3.mk"
+.include "../../x11/py-qt6-qscintilla/buildlink3.mk"
 .include "../../x11/qt6-qscintilla/buildlink3.mk"
 .include "../../devel/qt6-qttools/buildlink3.mk"
+.include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
 .include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"

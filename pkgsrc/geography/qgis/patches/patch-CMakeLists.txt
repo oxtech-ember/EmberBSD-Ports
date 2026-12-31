@@ -5,6 +5,8 @@ The package updates its CRS database on the target at installation.
 
 Use the patched spatialindex 2.1.0 provider for nearest-neighbor searches.
 
+Locate the native interpreter separately from target Python development files.
+
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
 @@ -455,8 +455,9 @@
@@ -28,7 +30,24 @@ Use the patched spatialindex 2.1.0 provider for nearest-neighbor searches.
      endif()
      if (NOT LazPerf_FOUND)
        message(STATUS "Using embedded laz-perf")
-@@ -1268,7 +1269,11 @@
+@@ -968,7 +969,15 @@
+ set(Python_FIND_FRAMEWORK "LAST")
+ 
+ if (WITH_BINDINGS)
+-  find_package(Python ${MIN_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter Development)
++  if (CMAKE_CROSSCOMPILING)
++    find_package(Python ${MIN_PYTHON_VERSION} REQUIRED COMPONENTS Development)
++    set(Python_ARTIFACTS_PREFIX "_HOST")
++    find_package(Python ${MIN_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter)
++    unset(Python_ARTIFACTS_PREFIX)
++    set(Python_EXECUTABLE ${Python_HOST_EXECUTABLE})
++  else()
++    find_package(Python ${MIN_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter Development)
++  endif()
+ else()
+   find_package(Python ${MIN_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter)
+ endif()
+@@ -1268,7 +1277,11 @@
  #so that unit tests can use TEST_DATA_DIR to locate
  #the test data. See CMakeLists in test dirs for more info
  #TEST_DATA_DIR is also used by QgsRenderChecker currently in core
@@ -41,7 +60,7 @@ Use the patched spatialindex 2.1.0 provider for nearest-neighbor searches.
  
  add_subdirectory(doc)
  
-@@ -1298,9 +1303,7 @@
+@@ -1298,9 +1311,7 @@
  
  #############################################################
  # Post-install commands

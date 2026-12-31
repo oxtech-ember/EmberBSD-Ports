@@ -1,0 +1,17 @@
+$NetBSD$
+
+Only package test resources when building the test suite.
+
+--- src/app/CMakeLists.txt.orig
++++ src/app/CMakeLists.txt
+@@ -412,7 +412,9 @@
+ add_definitions(-DTEST_DATA_DIR="${TEST_DATA_DIR}")
+ 
+ # add test resources, e.g. standard test font
+-set(TEST_RCCS ../../tests/testdata/testdata.qrc)
++if (ENABLE_TESTS)
++  set(TEST_RCCS ../../tests/testdata/testdata.qrc)
++endif()
+ 
+ if (WIN32)
+   set (QGIS_APP_SRCS ${QGIS_APP_SRCS} main.cpp ${TEST_RCCS})

@@ -2,9 +2,24 @@ $NetBSD$
 
 Source locations in packaged diagnostics are relative to the project.
 
+Use the build host protoc even when the exported CMake target points
+to a target executable. Keep generated headers on the install list.
+
 --- src/core/CMakeLists.txt.orig
 +++ src/core/CMakeLists.txt
-@@ -3075,5 +3075,5 @@
+@@ -2464,5 +2464,10 @@
+ # Generate cpp+header file from .proto file using "protoc" tool (to support MVT encoding of vector tiles)
+-protobuf_generate_cpp(VECTOR_TILE_PROTO_SRCS VECTOR_TILE_PROTO_HDRS vectortile/vector_tile.proto)
++protobuf_generate(LANGUAGE cpp APPEND_PATH PROTOC_EXE "${Protobuf_PROTOC_EXECUTABLE}"
++                  OUT_VAR VECTOR_TILE_PROTO_SRCS
++                  PROTOS vectortile/vector_tile.proto)
++set(VECTOR_TILE_PROTO_HDRS ${VECTOR_TILE_PROTO_SRCS})
++list(FILTER VECTOR_TILE_PROTO_SRCS INCLUDE REGEX "[.]cc$")
++list(FILTER VECTOR_TILE_PROTO_HDRS INCLUDE REGEX "[.]h$")
+ set(QGIS_CORE_SRCS ${QGIS_CORE_SRCS} ${VECTOR_TILE_PROTO_SRCS})
+ set(QGIS_CORE_HDRS ${QGIS_CORE_HDRS} ${VECTOR_TILE_PROTO_HDRS})
+ if (NOT MSVC)
+@@ -3075,5 +3080,5 @@
  
  target_compile_definitions(qgis_core PRIVATE "QT_NO_FOREACH")
 -target_compile_definitions(qgis_core PRIVATE "CMAKE_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
