@@ -36,6 +36,9 @@ INSTALLATION_DIRS+=	share/icons/hicolor/64x64/apps
 INSTALLATION_DIRS+=	share/icons/hicolor/scalable/apps
 INSTALLATION_DIRS+=	share/metainfo share/mime/packages
 
+do-test:
+	${RUN} ${SETENV} ${MAKE_ENV} ${TOOL_PYTHONBIN} -BI ${FILESDIR}/test-sip.py ${WRKSRC}
+
 post-install:
 	${INSTALL_DATA} ${WRKSRC}/support/veusz.desktop \
 		${DESTDIR}${PREFIX}/share/applications
