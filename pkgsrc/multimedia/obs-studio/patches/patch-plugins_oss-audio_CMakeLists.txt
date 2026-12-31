@@ -1,0 +1,18 @@
+$NetBSD$
+
+NetBSD soundcard.h redirects ioctl to _oss_ioctl in libossaudio.
+Link the backend directly and reject unresolved references when linking.
+Origin: EmberBSD (AI-assisted).
+
+--- plugins/oss-audio/CMakeLists.txt.orig
++++ plugins/oss-audio/CMakeLists.txt
+@@ -16,3 +16,8 @@
+ target_link_libraries(oss-audio PRIVATE OBS::libobs OSS::OSS)
+-
++
++if(OS_NETBSD)
++  target_link_libraries(oss-audio PRIVATE ossaudio)
++  target_link_options(oss-audio PRIVATE "LINKER:-z,defs")
++endif()
++
+ set_target_properties_obs(oss-audio PROPERTIES FOLDER plugins PREFIX "")
