@@ -80,9 +80,6 @@ PYTHON_VERSIONS_INCOMPATIBLE=	310 311
 
 .include "../../mk/pgsql.buildlink3.mk"
 
-# ? qt-webengine
-# ? laz-perf
-
 .include "../../archivers/libzip/buildlink3.mk"
 .include "../../archivers/zstd/buildlink3.mk"
 .include "../../databases/sqlite3/buildlink3.mk"
@@ -90,6 +87,7 @@ PYTHON_VERSIONS_INCOMPATIBLE=	310 311
 .include "../../devel/protobuf/host-protoc.mk"
 .include "../../geography/draco/buildlink3.mk"
 .include "../../geography/gdal-lib/buildlink3.mk"
+BUILDLINK_API_DEPENDS.laz-perf+=	laz-perf>=3.4.0nb1
 .include "../../geography/laz-perf/buildlink3.mk"
 .include "../../geography/libspatialite/buildlink3.mk"
 .include "../../geography/mdal/buildlink3.mk"

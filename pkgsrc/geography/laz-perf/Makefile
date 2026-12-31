@@ -1,6 +1,7 @@
 # $NetBSD$
 
 DISTNAME=	laz-perf-3.4.0
+PKGREVISION=	1
 CATEGORIES=	geography
 MASTER_SITES=	${MASTER_SITE_GITHUB:=hobuinc/}
 GITHUB_PROJECT=	laz-perf

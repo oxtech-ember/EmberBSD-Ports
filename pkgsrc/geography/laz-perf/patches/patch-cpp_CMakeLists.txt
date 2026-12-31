@@ -1,10 +1,12 @@
 $NetBSD$
 
-Only compile the shared library when tests and examples are disabled.
+Build only the shared library without tests or examples.
+Install the LAS record types and little-endian reader used by external
+point cloud consumers, together with the headers they include.
 
 --- cpp/CMakeLists.txt.orig
 +++ cpp/CMakeLists.txt
-@@ -11,5 +11,7 @@
+@@ -11,8 +11,22 @@
      lazperf_add_library(${LAZPERF_SHARED_LIB} SHARED ${SRCS})
  endif()
 -lazperf_add_library(${LAZPERF_STATIC_LIB} STATIC ${SRCS})
@@ -13,7 +15,40 @@ Only compile the shared library when tests and examples are disabled.
 +endif()
  
  install(
-@@ -33,6 +35,8 @@
+     FILES
++        lazperf/Extractor.hpp
++        lazperf/coderbase.hpp
++        lazperf/compressor.hpp
++        lazperf/decoder.hpp
++        lazperf/decompressor.hpp
++        lazperf/encoder.hpp
++        lazperf/excepts.hpp
++        lazperf/las.hpp
++        lazperf/model.hpp
++        lazperf/portable_endian.hpp
++        lazperf/streams.hpp
++        lazperf/utils.hpp
+         lazperf/lazperf.hpp
+         lazperf/filestream.hpp
+@@ -26,4 +40,17 @@
+ install(
+     FILES
++        lazperf/detail/field_byte10.hpp
++        lazperf/detail/field_byte14.hpp
++        lazperf/detail/field_gpstime10.hpp
++        lazperf/detail/field_nir14.hpp
++        lazperf/detail/field_point10.hpp
++        lazperf/detail/field_point14.hpp
++        lazperf/detail/field_rgb10.hpp
++        lazperf/detail/field_rgb14.hpp
++    DESTINATION
++        include/lazperf/detail
++)
++install(
++    FILES
+         lazperf/lazperf_user_base.hpp
+     DESTINATION
+@@ -33,6 +60,8 @@
  )
  
 -add_subdirectory(benchmarks)
