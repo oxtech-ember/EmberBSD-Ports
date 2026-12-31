@@ -1,0 +1,7 @@
+$NetBSD$
+
+BLAKE2s (Sigil-2.8.7.tar.gz) = 907a4892e83075ca301a53da97b0b0f9686998f96b3bb6a7adc327619c8433b6
+SHA512 (Sigil-2.8.7.tar.gz) = 2113fd9cc1dfe4657e709584422dbb0d80bbe124333a54d5c5a422972771e64f31f9ea6855ef97cebe516ca648e296c5f124c5c9f16fb2cdfcf1f013d9d72349
+Size (Sigil-2.8.7.tar.gz) = 20243894 bytes
+SHA1 (patch-CMakeLists.txt) = 452822afabae6e1aa518dd7c45aa36558509351e
+SHA1 (patch-src_qt6sigil.cmake) = 5a6ea02634ff6ef95136d14b57abde8a49322f59

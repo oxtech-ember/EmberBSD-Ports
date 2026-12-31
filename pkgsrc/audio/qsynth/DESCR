@@ -1,0 +1,3 @@
+Qsynth is a Qt front end for FluidSynth. It manages SoundFont-based software
+synthesis and exposes FluidSynth's audio and MIDI settings through a desktop
+interface.

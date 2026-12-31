@@ -843,3 +843,6 @@ devel/tomlplusplus
 devel/py-dulwich
 textproc/py-css-parser
 editors/PageEdit
+devel/zeal
+audio/qsynth
+editors/Sigil

@@ -1,0 +1,3 @@
+Sigil is a free, open-source, multi-platform ePub editor. It supports
+editing ePub 2 and ePub 3 books and uses Qt WebEngine for its preview and
+editing views.

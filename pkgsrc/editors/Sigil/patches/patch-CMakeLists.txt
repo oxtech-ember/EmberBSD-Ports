@@ -1,0 +1,17 @@
+$NetBSD$
+
+Use the shared Sigil Gumbo provider.
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -170,7 +170,9 @@
+ # gumbo-parser it is our main xhtml/html5 parser.
+ # We have an internal version because it diverges from Google's and GitHub's
+ # versions and neither want's our epub specific changes.
+-add_subdirectory( internal/gumbo )
++if ( NOT USE_SYSTEM_GUMBO )
++    add_subdirectory( internal/gumbo )
++endif()
+ 
+ # lexborcss is our main modern css parser
+ # it has changes not yet upstream but a feature request has been made

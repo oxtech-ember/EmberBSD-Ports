@@ -1,0 +1,3 @@
+Zeal is an offline documentation browser for software developers. It can
+search and display Dash-format docsets without a network connection, and
+supports installing docsets from its online directory.
