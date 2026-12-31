@@ -43,4 +43,16 @@ if [ "$out" != "$expected" ]; then
 	echo "$out"
 	exit 1
 fi
-echo "PASS: pgxs names the target's tools and include directories"
+# pg_config and libpgcommon embed the flags before the PGXS install step.
+# Exercise the rewrite on both kinds of search paths.
+subst=$(v '${SUBST_SED.pgcfg}')
+values=$(eval "sed $subst" <<'IN'
+override CPPFLAGS += -DVAL_CPPFLAGS='$(CPPFLAGS)'
+override CPPFLAGS += -DVAL_LDFLAGS='$(LDFLAGS)'
+IN
+)
+case "$values" in
+*"-I$sysroot/% -L$sysroot/%,"*'$(CPPFLAGS)'*"-I$sysroot/% -L$sysroot/%,"*'$(LDFLAGS)'*) ;;
+*) echo "pg_config does not exclude sysroot search paths" >&2; exit 1 ;;
+esac
+echo "PASS: pgxs names the target tools and pg_config filters sysroot flags"
