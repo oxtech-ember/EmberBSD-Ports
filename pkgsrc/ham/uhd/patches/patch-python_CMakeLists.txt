@@ -38,3 +38,11 @@ Use the target NumPy headers and avoid importing the host Python ABI suffix.
 +        endif()
      endif()
      set_target_properties(pyuhd
+@@ -152,6 +156,7 @@
+     ${PYTHON_INCLUDE_DIRS}
+     ${PYTHON_NUMPY_INCLUDE_DIR}
+     ${UHD_SOURCE_DIR}/lib
++    ${UHD_SOURCE_DIR}/lib/include
+     ${pybind11_INCLUDE_DIR}
+     # Directory will exist as the Python API build depends on LibUHD being enabled
+     ${UHD_BINARY_DIR}/lib/ic_reg_maps
