@@ -1,0 +1,19 @@
+$NetBSD$
+
+Keep GNU Fortran source options out of LLVM Flang builds.
+
+--- map65/libm65/CMakeLists.txt.orig
++++ map65/libm65/CMakeLists.txt
+@@ -146,5 +146,7 @@
+-if(Qt6_FOUND)
+-  set_source_files_properties(m65a.f90 PROPERTIES COMPILE_FLAGS "-Wno-aliasing -fallow-argument-mismatch")
+-else()  
+-  set_source_files_properties(m65a.f90 PROPERTIES COMPILE_FLAGS "-Wno-aliasing")
+-endif()
++if (CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
++  if(Qt6_FOUND)
++    set_source_files_properties(m65a.f90 PROPERTIES COMPILE_FLAGS "-Wno-aliasing -fallow-argument-mismatch")
++  else()
++    set_source_files_properties(m65a.f90 PROPERTIES COMPILE_FLAGS "-Wno-aliasing")
++  endif()
++endif()
