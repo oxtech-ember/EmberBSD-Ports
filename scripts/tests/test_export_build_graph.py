@@ -921,6 +921,18 @@ sys.exit(0 if actual == expected and int(version) >= int(minimum) else 1)
         after = self.nodes(self.run_export())
         self.assertNotEqual(before['target:devel/library']['input_sha256'], after['target:devel/library']['input_sha256'])
 
+    def test_export_selection_does_not_change_kept_package_inputs(self):
+        policy = self.pkgsrc / 'EMBERBSD-VERSIONS.MK'
+        self.packages['devel/app']['.MAKE.MAKEFILES'] = 'Makefile ../../EMBERBSD-VERSIONS.MK'
+
+        def key(contents):
+            policy.write_text(contents)
+            return self.nodes(self.run_export())['target:devel/app']['input_sha256']
+
+        before = key('EMBERBSD_VERSION_DEPENDENTS+= misc/reader\n')
+        self.assertEqual(before, key('EMBERBSD_VERSION_DEPENDENTS+= devel/other\n'))
+        self.assertNotEqual(before, key('CFLAGS+= -DCHANGED\n'))
+
     def test_makefile_comments_do_not_change_any_package_input(self):
         before = self.nodes(self.run_export())
         shared = self.pkgsrc / 'shared.mk'

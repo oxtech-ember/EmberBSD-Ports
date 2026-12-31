@@ -190,6 +190,20 @@ def _without_job_flags(value):
     return re.sub(r'[ \t]+', ' ', value).strip()
 
 
+def package_makefile_text(path: Path, pkgsrc: Path, text: str) -> str:
+    """The export selects available packages before bmake evaluates a recipe."""
+    if path.name != 'EMBERBSD-VERSIONS.MK' or path.parent != pkgsrc:
+        return text
+    # Only the literal selection lists are independent of the kept recipes.
+    # Retain the entire include if it ever gains executable Make statements.
+    for line in text.splitlines():
+        if not line.strip() or line.startswith('#'):
+            continue
+        if not re.fullmatch(r'EMBERBSD_VERSION_(?:FAMILIES|DEPENDENTS)\+=[ \t]+[^$\\\s#]+[ \t]*', line):
+            return text
+    return ''
+
+
 def normalize_makefile(text: str, roots: Mapping[str, str], *,
                        config_roots: Mapping[str, str] | None = None,
                        relocatable_variables=(), config_exclusions=()) -> list[str]:

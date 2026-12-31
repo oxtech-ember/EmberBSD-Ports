@@ -20,7 +20,7 @@ from cross_build_paths import (MAKE_ASSIGNMENT, cargo_patch_inputs, add_makeconf
                                MAKECONF_DIR_TOKEN, MAKECONF_PROFILE_TOKEN,
                                RELOCATABLE_MAKE_PATHS,
                                normalize_makefile, normalize_path,
-                               normalize_search_path)
+                               normalize_search_path, package_makefile_text)
 from native_package_current import native_package_names
 
 VARIABLES = (
@@ -355,6 +355,7 @@ class Exporter:
             text = raw.decode('utf-8')
         except UnicodeDecodeError:
             return hashlib.sha256(raw).hexdigest()
+        text = package_makefile_text(path, self.root, text)
         is_makeconf = path in self.config_files
         roots = self.path_roots
         normalized = '\n'.join(self.normalize_make_statements(

@@ -116,6 +116,19 @@ with tempfile.TemporaryDirectory() as temp:
     conf.write_text(original)
 
     makefiles = 'Makefile common.mk ../../mk/bsd.pkg.mk ' + str(conf)
+    policy = root / 'EMBERBSD-VERSIONS.MK'
+    selected = {'.MAKE.MAKEFILES': makefiles + ' ' + str(policy)}
+    policy.write_text('EMBERBSD_VERSION_FAMILIES+= lang/python[0-9]*=lang/python315\n'
+                      'EMBERBSD_VERSION_DEPENDENTS+= misc/reader\n')
+    kept = digest(root, conf, work, **selected)
+    policy.write_text('EMBERBSD_VERSION_FAMILIES+= lang/python[0-9]*=lang/python316\n')
+    assert digest(root, conf, work, **selected) == kept, 'unrelated export selection'
+    assert digest(root, conf, work, **selected, CFLAGS='-O0') != kept
+    for code in ('CFLAGS+= -DCHANGED', 'EMBERBSD_VERSION_DEPENDENTS+= misc/${FLAVOR}'):
+        policy.write_text(code + '\n')
+        assert digest(root, conf, work, **selected) != kept, code
+    policy.unlink()
+
     observed = []
     for label in ('first-run', 'next-run'):
         cache = temp / label

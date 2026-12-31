@@ -50,6 +50,13 @@ digest from one bmake query with `EMBERBSD_KEY_QUERY=yes`:
 - the prepared target compiler identity and the other selected tools by
   command, content and version.
 
+The export applies the version families and exclusions in `pkgsrc/versions.mk`
+before resolving the graph. Changing which other ports are available leaves
+the graph input and reuse key of a kept package unchanged. This applies only
+to literal selection lists in the exported `EMBERBSD-VERSIONS.MK`. Additional
+Make logic makes the whole file significant. A change to a selected recipe,
+its effective options or its provider interfaces still changes the key.
+
 The selected host LLVM tool identities are part of this digest. A host LLVM
 change invalidates package objects that use those tools.
 

@@ -53,7 +53,7 @@ import sys
 from cross_bulk_provider import cached_fingerprint, digest, encoded, file_stamp, save_fingerprint
 from cross_build_paths import (BUILD_PATH_TOKENS, cargo_patch_inputs, add_makeconf_directory_roots,
                                normalize_job_value, normalize_makefile, normalize_path,
-                               normalize_search_path)
+                               normalize_search_path, package_makefile_text)
 
 SCHEMA = 'cross-bulk-inputs-v3'
 TOKEN = '@PKGSRCDIR@'
@@ -352,6 +352,7 @@ def digest_inputs(pkgsrc, wrkdir, values, *, memo=None, context=''):
             shared[key] = 'missing'
             continue
         content = resolved.read_bytes().decode('utf-8', 'surrogateescape')
+        content = package_makefile_text(resolved, pkgsrc, content)
         config = roots if roots.get(str(resolved)) == '@MAKECONF@' else None
         lines = normalize_makefile(content, roots, config_roots=config)
         if lines:
