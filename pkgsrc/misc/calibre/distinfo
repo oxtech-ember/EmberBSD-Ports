@@ -1,0 +1,12 @@
+BLAKE2s (calibre-9.21.0.tar.xz) = 69c8db611c3496b3b6603de10e63eadbf32cb4f1fb39cd68ec64cc189946ec5d
+SHA512 (calibre-9.21.0.tar.xz) = 6403f16231bf6ab1f1840c334b4df237e67c3348233912c576f1c52de0129952afb7b193b8e4d51cc8fea862d954cf7af0a31ca4a7d20dd08af73a267827e93b
+Size (calibre-9.21.0.tar.xz) = 50252336 bytes
+SHA1 (patch-setup_build.py) = 1550ccfbbfc39c1a98a7551be9981059ea728e86
+SHA1 (patch-setup_build_environment.py) = 0933a239d5b7ad0b93a4190bcb750d7223fa6abb
+SHA1 (patch-setup_extensions.json) = 94b49a1211c7cb079959a227dea13398ae221f59
+SHA1 (patch-setup_install.py) = 0290f73743c557540098d2f788415f09fb02b92d
+SHA1 (patch-setup_parallel_build.py) = 468137c6e5202da36b131075518b19ab88a7a45d
+SHA1 (patch-src_calibre_constants.py) = 823d709d435bf9af57c8251172b9644c6f6b2810
+SHA1 (patch-src_calibre_utils_speedup.c) = 647e7e25a546d58602ed2a2fb19ebfd71171ddb7
+SHA1 (patch-src_calibre_utils_translator_mo_parser.cpp) = 9efb4a5c41ef817fd2811edd3fb702d8ffbb0d37
+SHA1 (patch-src_calibre_utils_tts_piper.cpp) = d73bd466f017605bd9dd8fd38e79e09b0ba2096c

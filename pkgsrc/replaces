@@ -832,3 +832,4 @@ textproc/py-texttable
 time/py-tzlocal
 www/py-mechanize
 print/podofo
+misc/calibre
