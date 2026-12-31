@@ -29,6 +29,15 @@ DEPENDS+=		qca2-qt6-[0-9]*:../../security/qca2-qt6
 TOOL_DEPENDS+=		${PYPKGPREFIX}-sip6-[0-9]*:../../x11/py-sip6
 TOOL_DEPENDS+=		${PYPKGPREFIX}-qt-builder-[0-9]*:../../x11/py-qt-builder
 
+SUBST_CLASSES+=		poly2tri
+SUBST_STAGE.poly2tri=	pre-configure
+SUBST_FILES.poly2tri=	src/core/qgstessellator.cpp
+SUBST_FILES.poly2tri+=	src/core/mesh/qgsmeshadvancedediting.cpp
+SUBST_FILES.poly2tri+=	src/core/mesh/qgsmesheditor.cpp
+SUBST_FILES.poly2tri+=	src/core/mesh/qgsmeshforcebypolylines.cpp
+SUBST_FILES.poly2tri+=	src/core/mesh/qgstopologicalmesh.cpp
+SUBST_SED.poly2tri=	-e 's|"poly2tri.h"|<poly2tri/poly2tri.h>|'
+
 # This is needed to find qca2.
 CMAKE_PREFIX_PATH+=	${QTDIR}
 
