@@ -1,0 +1,8 @@
+$NetBSD$
+
+BLAKE2s (libsigrokdecode-0.5.3.tar.gz) = 689498469cb7e75a56ff8f36b504a9846742138bc052f1773e3ffdf7a19b94b7
+SHA512 (libsigrokdecode-0.5.3.tar.gz) = 23393504b68135ed4ae8e8a654df024620af02e84fa3955956c61899388812229108155b4ae8d946e61f33dc8a8807db090d608350548a7a717d966442b07b9e
+Size (libsigrokdecode-0.5.3.tar.gz) = 892783 bytes
+SHA1 (patch-configure) = 57d2ef904b3e624275d632d484f416684b9920da
+SHA1 (patch-configure.ac) = b08650c0c978f59bf7312d4d258321effc22be52
+SHA1 (patch-srd.c) = 84fa5c383900b163817fc7d56654d07f531fadeb

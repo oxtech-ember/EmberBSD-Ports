@@ -1,0 +1,2 @@
+libsigrokdecode is the shared library and Python-based protocol decoder
+collection used by sigrok clients to decode captured digital signals.
