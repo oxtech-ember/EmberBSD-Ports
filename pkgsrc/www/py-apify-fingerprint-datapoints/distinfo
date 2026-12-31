@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (apify_fingerprint_datapoints-0.17.0.tar.gz) = f414b8448dfe673be48a13e4bc6382dc6e71a17aad273a6092f41ef1a33a4ca0
+SHA512 (apify_fingerprint_datapoints-0.17.0.tar.gz) = f8540a95dce57b3dfbe1f7febbe67ded05131fcd909c830b6871b91d0f9e3a03d5082d1b3afea6f146ff035929fe420033648c639fa6d0bca46eeb5c1f40a99d
+Size (apify_fingerprint_datapoints-0.17.0.tar.gz) = 913706 bytes

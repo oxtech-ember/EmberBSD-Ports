@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (browserforge-2.1.1.tar.gz) = 49a37db4e69bb6a53f040e50e7e1c8548b8e5d39be6dac5e2e03b6ba235b3cb1
+SHA512 (browserforge-2.1.1.tar.gz) = 097a5d824b2e438e31cb0774c5fd2b982f277cb43fea7b17598b3ed799c40420cab9aa92865d38da28c345e45f040ad775814acbcbac0ff186f38b144676cf13
+Size (browserforge-2.1.1.tar.gz) = 569303 bytes

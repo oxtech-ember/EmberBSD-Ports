@@ -1,0 +1,16 @@
+@comment $NetBSD$
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE.md
+${PYSITELIB}/apify_fingerprint_datapoints/__init__.py
+${PYSITELIB}/apify_fingerprint_datapoints/__init__.pyc
+${PYSITELIB}/apify_fingerprint_datapoints/__init__.pyo
+${PYSITELIB}/apify_fingerprint_datapoints/CHANGELOG.md
+${PYSITELIB}/apify_fingerprint_datapoints/README.md
+${PYSITELIB}/apify_fingerprint_datapoints/py.typed
+${PYSITELIB}/apify_fingerprint_datapoints/data/browser-helper-file.json
+${PYSITELIB}/apify_fingerprint_datapoints/data/fingerprint-network-definition.zip
+${PYSITELIB}/apify_fingerprint_datapoints/data/header-network-definition.zip
+${PYSITELIB}/apify_fingerprint_datapoints/data/headers-order.json
+${PYSITELIB}/apify_fingerprint_datapoints/data/input-network-definition.zip
