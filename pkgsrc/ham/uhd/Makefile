@@ -18,11 +18,6 @@ TOOL_DEPENDS+=	${PYPKGPREFIX}-setuptools>=0:../../devel/py-setuptools
 DEPENDS+=	${PYPKGPREFIX}-mako>=0.4.2:../../devel/py-mako
 DEPENDS+=	${PYPKGPREFIX}-requests>=2.0:../../devel/py-requests
 DEPENDS+=	${PYPKGPREFIX}-ruamel-yaml>=0.15:../../devel/py-ruamel-yaml
-.if ${USE_CROSS_COMPILE:tl} == "yes"
-TOOL_DEPENDS+=	${PYPKGPREFIX}-mako>=0.4.2:../../devel/py-mako
-TOOL_DEPENDS+=	${PYPKGPREFIX}-requests>=2.0:../../devel/py-requests
-TOOL_DEPENDS+=	${PYPKGPREFIX}-ruamel-yaml>=0.15:../../devel/py-ruamel-yaml
-.endif
 
 USE_CXX_FEATURES=	c++17 filesystem
 USE_LANGUAGES=		c c++
@@ -45,6 +40,9 @@ CMAKE_CONFIGURE_ARGS+=	-DCMAKE_POLICY_VERSION_MINIMUM=3.5
 CMAKE_CONFIGURE_ARGS+=	-DPYTHON_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYINC}
 CMAKE_CONFIGURE_ARGS+=	-DPYTHON_LIBRARY:FILEPATH=${BUILDLINK_DIR}/lib/libpython${PYVERSSUFFIX}.so
 .if ${USE_CROSS_COMPILE:tl} == "yes"
+TOOL_DEPENDS+=	${PYPKGPREFIX}-mako>=0.4.2:../../devel/py-mako
+TOOL_DEPENDS+=	${PYPKGPREFIX}-requests>=2.0:../../devel/py-requests
+TOOL_DEPENDS+=	${PYPKGPREFIX}-ruamel-yaml>=0.15:../../devel/py-ruamel-yaml
 CMAKE_CONFIGURE_ARGS+=	-DPYTHON_NUMPY_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/numpy/_core/include
 CMAKE_CONFIGURE_ARGS+=	-DRUNTIME_PYTHON_EXECUTABLE:FILEPATH=${PYTHONBIN}
 CMAKE_CONFIGURE_ARGS+=	-DRUNTIME_PYTHON_VERSION:STRING=${PYVERSSUFFIX}
