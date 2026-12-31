@@ -1,0 +1,30 @@
+$NetBSD$
+
+Build QScintilla completions from the current SIP modules. Omit the
+legacy static catalogs and prepare the Qt cache on the target.
+
+--- python/CMakeLists.txt.orig
++++ python/CMakeLists.txt
+@@ -46,7 +46,9 @@
+ 
+ add_subdirectory(plugins)
+ if (WITH_GUI)
+-  add_subdirectory(qsci_apis)
++  if (NOT CMAKE_CROSSCOMPILING)
++    add_subdirectory(qsci_apis)
++  endif()
+   add_subdirectory(console)
+   add_subdirectory(pyplugin_installer)
+ endif()
+@@ -357,7 +359,10 @@
+      set(_python ${Python_EXECUTABLE})
+   endif()
+ 
+-  if (QSCI_SIP_DIR)
++  if (CMAKE_CROSSCOMPILING)
++    add_custom_target(pyqgis-api ALL DEPENDS "${QGIS_PYTHON_API_FILE}")
++    install(FILES "${QGIS_PYTHON_API_FILE}" DESTINATION "${QGIS_DATA_DIR}/python/qsci_apis")
++  elseif (QSCI_SIP_DIR)
+     configure_file("${APIS_SRC_DIR}/generate_console_pap.py.in" ${CMAKE_BINARY_DIR}/generate_console_pap.py)
+ 
+     add_custom_command(
