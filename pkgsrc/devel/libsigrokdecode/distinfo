@@ -5,4 +5,5 @@ SHA512 (libsigrokdecode-0.5.3.tar.gz) = 23393504b68135ed4ae8e8a654df024620af02e8
 Size (libsigrokdecode-0.5.3.tar.gz) = 892783 bytes
 SHA1 (patch-configure) = 57d2ef904b3e624275d632d484f416684b9920da
 SHA1 (patch-configure.ac) = b08650c0c978f59bf7312d4d258321effc22be52
+SHA1 (patch-python315-decoders) = 3fc0baf4c6694d49b55844b2cdd6b092079cc9aa
 SHA1 (patch-srd.c) = 84fa5c383900b163817fc7d56654d07f531fadeb
