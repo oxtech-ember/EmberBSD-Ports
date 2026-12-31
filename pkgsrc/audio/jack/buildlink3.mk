@@ -6,7 +6,7 @@ BUILDLINK_TREE+=	jack
 JACK_BUILDLINK3_MK:=
 
 BUILDLINK_API_DEPENDS.jack+=	jack>=1.9.19
-BUILDLINK_ABI_DEPENDS.jack?=	jack>=1.9.22nb1
+BUILDLINK_ABI_DEPENDS.jack?=	jack>=1.9.22nb3
 BUILDLINK_PKGSRCDIR.jack?=	../../audio/jack
 
 .include "../../mk/bsd.fast.prefs.mk"
