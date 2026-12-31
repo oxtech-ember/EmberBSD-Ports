@@ -16,6 +16,13 @@ WRKSRC=		${WRKDIR}/${DISTNAME}
 USE_LANGUAGES=	c c++ fortran
 USE_TOOLS+=	pkg-config
 
+SUBST_CLASSES+=		qtpaths
+SUBST_STAGE.qtpaths=	pre-configure
+SUBST_FILES.qtpaths=	Configuration.cpp Transceiver/TCITransceiver.cpp
+SUBST_FILES.qtpaths+=	logbook/AD1CCty.cpp logbook/WorkedBefore.cpp
+SUBST_FILES.qtpaths+=	widgets/logqso.cpp widgets/mainwindow.cpp
+SUBST_SED.qtpaths=	-e 's/QStandardPaths::DataLocation/QStandardPaths::AppLocalDataLocation/g'
+
 .include "../../devel/cmake/build.mk"
 
 CMAKE_CONFIGURE_ARGS+=	-DWSJT_SKIP_MANPAGES=ON
