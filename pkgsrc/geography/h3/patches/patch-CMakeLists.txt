@@ -1,0 +1,13 @@
+$NetBSD$
+
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -374,7 +374,7 @@
+         find_library(M_LIB m PATHS ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES})
+     endif()
+     if(M_LIB)
+-        target_link_libraries(${name} PUBLIC ${M_LIB})
++        target_link_libraries(${name} PUBLIC "$<BUILD_INTERFACE:${M_LIB}>" "$<INSTALL_INTERFACE:m>")
+     endif()
+ 
+     if(BUILD_SHARED_LIBS)
