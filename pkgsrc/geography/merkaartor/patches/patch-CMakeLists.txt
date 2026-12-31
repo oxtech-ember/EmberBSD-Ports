@@ -1,0 +1,50 @@
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -52,10 +52,7 @@
+ set(MERKAARTOR_QT_TOOLS LinguistTools)
+ find_package(QT NAMES Qt5 Qt6 REQUIRED COMPONENTS Core)
+ message(STATUS " * Qt version found: ${QT_VERSION}")
+-if (${QT_VERSION_MAJOR} EQUAL 6)
+-    list(APPEND MERKAARTOR_QT_LIBS Core5Compat)
+-endif()
+-if (APPLE)
++if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+     # macdeployqt does not properly bundle dbus
+     # see https://bugreports.qt.io/browse/QTBUG-127075
+     list(APPEND MERKAARTOR_QT_LIBS DBus)
+@@ -414,7 +411,7 @@
+ 
+ )
+ 
+-if (NOT APPLE)
++if (NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+ install( FILES ${CMAKE_SOURCE_DIR}/src/org.merkaartor.merkaartor.desktop          DESTINATION share/applications     )
+ install( FILES ${CMAKE_SOURCE_DIR}/src/org.merkaartor.merkaartor.appdata.xml      DESTINATION share/metainfo     )
+ install( FILES ${CMAKE_SOURCE_DIR}/Icons/8x8/merkaartor.png      DESTINATION share/icons/hicolor/8x8/apps     )
+@@ -555,7 +552,7 @@
+ ##############################################
+ # Create the Merkaartor binary
+ ##############################################
+-if (APPLE)
++if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+   set(MERKAARTOR_ICON_FILE "${CMAKE_SOURCE_DIR}/Icons/merkaartor.icns")
+   set_source_files_properties(${MERKAARTOR_ICON_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+ endif()
+@@ -569,7 +566,7 @@
+ target_compile_options(merkaartor PUBLIC ${PKGCONFIG_DEPS_CFLAGS})
+ install( TARGETS merkaartor RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+ 
+-if (APPLE)
++if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+   # Additionally, we need to find libssh and add that include, as exiv2 depends on it.
+   # Caused by: https://gitlab.kitware.com/cmake/cmake/-/issues/19120 (not fixed and probably won't be anytime soon)
+   #find_path(LIBSSH_INCLUDE_DIR NAMES libssh.h)
+@@ -634,7 +631,7 @@
+ ##############################################
+ # Mac OS X specific deploy scripts
+ ##############################################
+-if (APPLE)
++if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+   find_program(MACDEPLOYQT macdeployqt6)
+   message("Found macdeployqt: ${MACDEPLOYQT}")
+   configure_file("${PROJECT_SOURCE_DIR}/cmake/deploy-osx.cmake.in" "${PROJECT_BINARY_DIR}/deploy-osx.cmake" @ONLY)

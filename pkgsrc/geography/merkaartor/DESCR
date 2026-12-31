@@ -1,0 +1,2 @@
+Merkaartor is a desktop OpenStreetMap editor. It loads and edits OSM data,
+supports common GIS formats through GDAL, and can use gpsd for live GPS input.
