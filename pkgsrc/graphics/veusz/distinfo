@@ -3,5 +3,5 @@ $NetBSD$
 BLAKE2s (veusz-4.2.1.tar.gz) = cac9edde1f5bbbb7b4e7f1da08746b8dac51c6a0ac52adbc7b975636bd4eba54
 SHA512 (veusz-4.2.1.tar.gz) = 0dc9a234b7baef1c023e69141bc9293f066830a2b9a0f58a4c9a75ac75f61c01f5a751d4407521d679d1c56bdc7c673444900dbe94d9efa90dc29f440b6c5bdc
 Size (veusz-4.2.1.tar.gz) = 3000398 bytes
-SHA1 (patch-pyqt_setuptools.py) = 96b71701083e1e09d44ef0139550bc6c02a2cd3b
+SHA1 (patch-pyqt_setuptools.py) = 2241ca2ae05a76bd779659afd3d177bf45d94725
 SHA1 (patch-setup.py) = 2d352794d066f5891e3bc5d3b896b459977da1c3
