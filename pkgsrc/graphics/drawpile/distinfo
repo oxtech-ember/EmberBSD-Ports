@@ -15,5 +15,6 @@ SHA1 (patch-src_drawdance_libcommon_dpcommon_threading_qt.cpp) = a40ff8f4f63fead
 SHA1 (patch-src_drawdance_libdb_CMakeLists.txt) = c1382e5379e3c04c387f37d97a44e0713b0412ab
 SHA1 (patch-src_drawdance_libdb_dpdb_sql.h) = e8e9d35c59586c7b4433f57620b40f7b0e91adca
 SHA1 (patch-src_drawdance_libimpex_dpimpex_save.c) = be1fee681357718f48d4eb04c9e656775f67ffcb
+SHA1 (patch-src_thinsrv_CMakeLists.txt) = 299cf8d7aa93657c740b29fd8d51922a4283b407
 SHA1 (patch-src_thinsrv_headless_headless.cpp) = 9cabb35622ca549484c8921382093196f8219810
 SHA1 (patch-src_win-shell-ext_CMakeLists.txt) = 701a928a1a5a8e46a6168082ad52af82ea04a244

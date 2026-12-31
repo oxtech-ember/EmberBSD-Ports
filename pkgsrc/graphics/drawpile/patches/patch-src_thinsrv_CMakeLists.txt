@@ -1,0 +1,15 @@
+$NetBSD$
+
+Install the section 1 manual in its section directory.
+
+--- src/thinsrv/CMakeLists.txt.orig
++++ src/thinsrv/CMakeLists.txt
+@@ -190,7 +190,7 @@
+ 	configure_file(man/thinsrv.1.in ${srvname}.1 @ONLY)
+ 	install(FILES
+ 		"${CMAKE_CURRENT_BINARY_DIR}/${srvname}.1"
+-		DESTINATION "${CMAKE_INSTALL_MANDIR}"
++		DESTINATION "${CMAKE_INSTALL_MANDIR}/man1"
+ 	)
+ 	install(FILES
+ 		"${PROJECT_SOURCE_DIR}/LICENSE.txt"
