@@ -4,7 +4,7 @@ ${PLIST.help}lib/pkgconfig/Qt6Help.pc
 lib/pkgconfig/Qt6Linguist.pc
 lib/pkgconfig/Qt6UiPlugin.pc
 lib/pkgconfig/Qt6UiTools.pc
-${PLIST.help}qt6/bin/assistant
+${PLIST.assistant}qt6/bin/assistant
 qt6/bin/designer
 qt6/bin/lcheck
 qt6/bin/lconvert
@@ -472,7 +472,7 @@ ${PLIST.help}qt6/lib/pkgconfig/Qt6Help.pc
 qt6/lib/pkgconfig/Qt6Linguist.pc
 qt6/lib/pkgconfig/Qt6UiPlugin.pc
 qt6/lib/pkgconfig/Qt6UiTools.pc
-${PLIST.help}qt6/libexec/qhelpgenerator
+${PLIST.assistant}qt6/libexec/qhelpgenerator
 qt6/libexec/qtattributionsscanner
 qt6/metatypes/qt6designer_metatypes.json
 qt6/metatypes/qt6designercomponentsprivate_metatypes.json

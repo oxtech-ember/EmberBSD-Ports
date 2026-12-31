@@ -38,14 +38,15 @@ CMAKE_CONFIGURE_ARGS+= -DQLITEHTML_USE_SYSTEM_LITEHTML=ON
 .include "host-tools.mk"
 .endif
 
-# The host Qt has tools only, so it has no qhelpgenerator. A cross build
-# must import that host tool for Assistant and the full QtHelp library.
-# Cross builds do not package Assistant or QtHelp. FEATURE_fullqthelp=ON
-# also stops the reduced QtHelp library.
-PLIST_VARS+=	help
+# Cross clients can read bundled help without an Assistant executable.
+PLIST_VARS+=	help assistant
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+PKGREVISION=	${QTTOOLS_CROSS_REVISION}
 CMAKE_CONFIGURE_ARGS+=	-DFEATURE_assistant=OFF -DFEATURE_fullqthelp=ON
-.else
+.elif empty(PKG_OPTIONS:Mhost-tools)
+PLIST.assistant=	yes
+.endif
+.if empty(PKG_OPTIONS:Mhost-tools)
 PLIST.help=	yes
 .endif
 

@@ -17,6 +17,7 @@ USE_TOOLS+=		pkg-config
 .include "../../mk/bsd.prefs.mk"
 .if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
 .include "../../devel/qt6-qttools/host-tools.mk"
+BUILDLINK_API_DEPENDS.qt6-qttools+=	qt6-qttools>=${QTVERSION}nb${QTTOOLS_CROSS_REVISION}
 .endif
 
 .include "../../devel/cmake/build.mk"

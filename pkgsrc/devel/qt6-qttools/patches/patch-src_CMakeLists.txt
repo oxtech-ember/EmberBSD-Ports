@@ -1,0 +1,15 @@
+$NetBSD$
+
+Build the target QtHelp library independently of Assistant.
+The library does not run or require the host qhelpgenerator.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -40,4 +40,7 @@
+ if(QT_FEATURE_assistant)
+     add_subdirectory(assistant)
++elseif(CMAKE_CROSSCOMPILING AND QT_FEATURE_fullqthelp AND TARGET Qt::Sql)
++    add_subdirectory(assistant/help)
++    add_subdirectory(assistant/plugins)
+ endif()
+ if(QT_FEATURE_distancefieldgenerator)
