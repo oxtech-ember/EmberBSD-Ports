@@ -1,0 +1,19 @@
+@comment $NetBSD: PLIST,v 1.9 2025/04/12 12:08:14 adam Exp $
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/COPYING
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt
+${PYSITELIB}/msgpack/__init__.py
+${PYSITELIB}/msgpack/__init__.pyc
+${PYSITELIB}/msgpack/__init__.pyo
+${PYSITELIB}/msgpack/_cmsgpack.so
+${PYSITELIB}/msgpack/exceptions.py
+${PYSITELIB}/msgpack/exceptions.pyc
+${PYSITELIB}/msgpack/exceptions.pyo
+${PYSITELIB}/msgpack/ext.py
+${PYSITELIB}/msgpack/ext.pyc
+${PYSITELIB}/msgpack/ext.pyo
+${PYSITELIB}/msgpack/fallback.py
+${PYSITELIB}/msgpack/fallback.pyc
+${PYSITELIB}/msgpack/fallback.pyo

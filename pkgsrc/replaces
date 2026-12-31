@@ -815,3 +815,17 @@ ham/uhd
 ham/gnuradio-uhd
 geography/merkaartor
 graphics/veusz
+converters/py-chardet
+databases/py-apsw
+devel/py-deprecated
+devel/py-msgpack
+devel/py-wrapt
+fonts/py-fonttools
+security/py-cryptodome
+textproc/py-feedparser
+textproc/py-html5-parser
+textproc/py-lxml-html-clean
+textproc/py-regex
+textproc/py-texttable
+time/py-tzlocal
+www/py-mechanize

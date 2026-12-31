@@ -1,0 +1,14 @@
+@comment $NetBSD$
+${PYSITELIB}/pyppmd/__init__.py
+${PYSITELIB}/pyppmd/__init__.pyc
+${PYSITELIB}/pyppmd/__init__.pyo
+${PYSITELIB}/pyppmd/c/c_ppmd.py
+${PYSITELIB}/pyppmd/c/c_ppmd.pyc
+${PYSITELIB}/pyppmd/c/c_ppmd.pyo
+${PYSITELIB}/pyppmd/c/_ppmd.so
+${PYSITELIB}/pyppmd/py.typed
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt

@@ -1,0 +1,14 @@
+@comment $NetBSD$
+${PYSITELIB}/bcj/__init__.py
+${PYSITELIB}/bcj/__init__.pyc
+${PYSITELIB}/bcj/__init__.pyo
+${PYSITELIB}/bcj/_bcjfilter.py
+${PYSITELIB}/bcj/_bcjfilter.pyc
+${PYSITELIB}/bcj/_bcjfilter.pyo
+${PYSITELIB}/bcj/_bcj.so
+${PYSITELIB}/bcj/py.typed
+${PYSITELIB}/${WHEEL_INFODIR}/METADATA
+${PYSITELIB}/${WHEEL_INFODIR}/RECORD
+${PYSITELIB}/${WHEEL_INFODIR}/WHEEL
+${PYSITELIB}/${WHEEL_INFODIR}/licenses/LICENSE
+${PYSITELIB}/${WHEEL_INFODIR}/top_level.txt

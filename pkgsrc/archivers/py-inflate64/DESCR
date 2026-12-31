@@ -1,0 +1,2 @@
+Native Python implementation of the Deflate64 decompressor, used to read
+Deflate64 members in 7-Zip archives.

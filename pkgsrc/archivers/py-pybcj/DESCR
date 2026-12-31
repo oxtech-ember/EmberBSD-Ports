@@ -1,0 +1,2 @@
+Python bindings for the BCJ executable-code filters used in compressed
+archives, including x86 and other processor-specific transforms.

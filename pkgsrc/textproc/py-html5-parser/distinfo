@@ -1,0 +1,4 @@
+BLAKE2s (html5_parser-0.5.1.tar.gz) = 7175f674f600fe62e37b9b4be64ae683daada950c2b858fc63dc532f30c46d43
+SHA512 (html5_parser-0.5.1.tar.gz) = 74a0b477fa817fbd42ae71686232e471a527455eeb227015e82adf99053860d7c2f1bb9d5f4ccdc78c0beb93c536846501e47d89438c883cbdd449c052f0772f
+Size (html5_parser-0.5.1.tar.gz) = 275608 bytes
+SHA1 (patch-setup.py) = 075e34e3e9528a99a7262cff7b1b40e076858b8e
