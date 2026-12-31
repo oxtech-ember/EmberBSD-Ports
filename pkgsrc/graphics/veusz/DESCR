@@ -1,0 +1,3 @@
+Veusz is a scientific plotting package designed to create publication-ready
+PDF and SVG output. Its GUI supports editable plots, and its command-line,
+Python, DBUS and SAMP interfaces support scripted workflows.
