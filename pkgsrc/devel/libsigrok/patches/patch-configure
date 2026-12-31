@@ -1,0 +1,31 @@
+$NetBSD$
+
+Select the available glibmm 2.68 ABI and replace its removed TimeVal type.
+
+--- configure.orig
++++ configure
+@@ -22176,17 +22176,17 @@
+ 
+ # The C++ bindings need glibmm.
+ if test -n "$PKG_CONFIG" && \
+-    { { $as_echo "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"glibmm-2.4 >= 2.32.0\""; } >&5
+-  ($PKG_CONFIG --exists --print-errors "glibmm-2.4 >= 2.32.0") 2>&5
++    { { $as_echo "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"glibmm-2.68 >= 2.68.0\""; } >&5
++  ($PKG_CONFIG --exists --print-errors "glibmm-2.68 >= 2.68.0") 2>&5
+   ac_status=$?
+   $as_echo "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+   test $ac_status = 0; }; then
+   	sr_have_glibmm=yes
+-	SR_PKGLIBS_CXX=${SR_PKGLIBS_CXX}${SR_PKGLIBS_CXX:+' '}"glibmm-2.4 >= 2.32.0"
+-	sr_glibmm_version=`$PKG_CONFIG --modversion "glibmm-2.4 >= 2.32.0" 2>&5`
+-	sr_pkg_check_summary_append "glibmm-2.4 >= 2.32.0" "$sr_glibmm_version"
+-else
+-  	sr_pkg_check_summary_append "glibmm-2.4 >= 2.32.0" no
++	SR_PKGLIBS_CXX=${SR_PKGLIBS_CXX}${SR_PKGLIBS_CXX:+' '}"glibmm-2.68 >= 2.68.0"
++	sr_glibmm_version=`$PKG_CONFIG --modversion "glibmm-2.68 >= 2.68.0" 2>&5`
++	sr_pkg_check_summary_append "glibmm-2.68 >= 2.68.0" "$sr_glibmm_version"
++else
++  	sr_pkg_check_summary_append "glibmm-2.68 >= 2.68.0" no
+ 	sr_have_glibmm=no sr_glibmm_version=
+ fi
+ 
