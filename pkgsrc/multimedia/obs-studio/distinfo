@@ -1,8 +1,8 @@
 $NetBSD$
 
-BLAKE2s (OBS-Studio-33.0.3-Sources.tar.gz) = f821f5c5b97c0461dab9f0d52412702b6dbab99980d9fb42911d17a19ab28728
-SHA512 (OBS-Studio-33.0.3-Sources.tar.gz) = c352db7a776390a99b8b025a973a1969a2e4b7b535bf60cd49dacfc7889797ffed732d2544faa6b4c2abfcf91f4a370b1a31629dc478cf1d74f67a409c46d0bc
-Size (OBS-Studio-33.0.3-Sources.tar.gz) = 16727001 bytes
+BLAKE2s (OBS-Studio-33.1.0-Sources.tar.gz) = 9be81021dc58ed8ffee40c925718d77f0880f62b22bf0edf388f4271b5ff6fff
+SHA512 (OBS-Studio-33.1.0-Sources.tar.gz) = 86d965e183a7e8609a21d342d17c65ccbaeadb1bfee1bac68231bf29aba8de34bc58a66e975be757176dda9d81146d395acee740e3f987da6fce41802ddab7c3
+Size (OBS-Studio-33.1.0-Sources.tar.gz) = 16801555 bytes
 SHA1 (patch-cmake_common_bootstrap.cmake) = 2114f0dab4984606cb0e4bd15312a0cb9075f2c0
 SHA1 (patch-cmake_common_osconfig.cmake) = 51fbb2fac50c6f3e07110fe5a650c7d55aa8e31e
 SHA1 (patch-cmake_finders_FindAMF.cmake) = b230ecc95395675fe150e3fdb9d473051df1a051
@@ -30,7 +30,7 @@ SHA1 (patch-frontend_cmake_ui-qt.cmake) = 692451265981bb78832b395efe2e4714714843
 SHA1 (patch-frontend_utility_CrashHandler.hpp) = 8de7b0aa5ecf1bd5bba9835efd3d4955c18a971c
 SHA1 (patch-frontend_utility_CrashHandler__FreeBSD.cpp) = 613e0a35790b8f4e15eb133805d73c89efb7acb0
 SHA1 (patch-frontend_utility_platform-x11.cpp) = d92adc69c12e4330b23908e3eea03e4756e74565
-SHA1 (patch-libobs-opengl_CMakeLists.txt) = 35791c1dd5f499eeff15b35dc0a6a61721bf02a1
+SHA1 (patch-libobs-opengl_CMakeLists.txt) = 48a118e75156bf4a6f51c88a442692f4faa1cf2e
 SHA1 (patch-libobs_CMakeLists.txt) = 38c6c2e581452d351563f84fca39869751b4ddae
 SHA1 (patch-libobs_cmake_os-freebsd.cmake) = b2990f1b374477b800c5d33f6391b1db28179f49
 SHA1 (patch-libobs_graphics_device-exports.h) = 782082b62d18d013bc9a1db74920d821365c51f3
@@ -49,6 +49,7 @@ SHA1 (patch-plugins_obs-ffmpeg_CMakeLists.txt) = 5b6212b73d2383d680e3da2c9e3d143
 SHA1 (patch-plugins_obs-ffmpeg_cmake_dependencies.cmake) = a1dd4c8d679b0a033ed254dded1dfa1a0728bc8b
 SHA1 (patch-plugins_obs-outputs_CMakeLists.txt) = 2df88f90ce3cdc6588a928ef9da73de32db9b716
 SHA1 (patch-plugins_obs-vst_CMakeLists.txt) = f21d56ed49c3cc8fa0bce5dec09f4344c7c2e722
+SHA1 (patch-plugins_oss-audio_CMakeLists.txt) = 0d898043d1f64b15c14550d46dd7eff3849b93e0
 SHA1 (patch-plugins_oss-audio_oss-input.c) = fc5bf1f4d2d5e8f23c372d4c00c19454b22c2d66
 SHA1 (patch-plugins_text-freetype2_CMakeLists.txt) = 53d846a416b4399e2737ccb6edca8dbb1092f63d
 SHA1 (patch-shared_obs-scripting_cmake_python.cmake) = 16b1e1b899e3d5ac82ee31e87a9613c01234c20a
