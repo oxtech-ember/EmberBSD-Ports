@@ -1,0 +1,7 @@
+===========================================================================
+$NetBSD$
+
+Ipe can edit and render drawings without TeX. Text objects and page
+titles need a separate TeX installation. Put pdflatex in PATH or choose
+another installed LaTeX engine in Ipe.
+===========================================================================

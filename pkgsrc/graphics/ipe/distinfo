@@ -3,5 +3,6 @@ $NetBSD$
 BLAKE2s (ipe-7.3.2.tar.gz) = f445620ba8667c3e0f3241b5cff2be85c7df8cf336ee4b7de2016b78e0bf0d1b
 SHA512 (ipe-7.3.2.tar.gz) = 0f630433ada2f06b61b6fb8cad5377a856e6d62dd54d2e5a2e707f0ed3c92d00d15475c42160286dc5681c972b67ef5b803bbd13150c4bad9918ea295700beb7
 Size (ipe-7.3.2.tar.gz) = 1404979 bytes
+SHA1 (patch-src_common.mak) = 8ecc3f76699c77bd63c0db83fe11efc4763d0e89
 SHA1 (patch-src_ipe_Makefile) = 601daa08018d087858076784a08ca6c5087610cf
 SHA1 (patch-src_ipecurl_ipecurl.sh) = 54d1b33fb931113b38ffc2f396f5d1c85632efaf
