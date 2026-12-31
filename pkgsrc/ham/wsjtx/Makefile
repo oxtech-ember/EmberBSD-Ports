@@ -33,6 +33,11 @@ CMAKE_CONFIGURE_ARGS+=	-DWSJT_SKIP_BUNDLE_FIXUP=ON
 CMAKE_CONFIGURE_ARGS+=	-DWSJT_QMAKE_EXECUTABLE:FILEPATH=${QT6_QMAKE}
 CMAKE_CONFIGURE_ARGS+=	-DCMAKE_INSTALL_DOCDIR=share/doc/wsjtx
 
+post-patch:
+	${RUN} if [ ${FC:T:Q} = flang ]; then \
+	    cd ${WRKSRC:Q} && ${CMAKE} -P ${FILESDIR:Q}/fortran-locations.cmake; \
+	fi
+
 # Preserve the command names used in the WSJT-X documentation.
 post-install:
 .for tool in rigctl rigctld rigctlcom
