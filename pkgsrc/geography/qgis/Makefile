@@ -29,6 +29,12 @@ DEPENDS+=		qca2-qt6-[0-9]*:../../security/qca2-qt6
 TOOL_DEPENDS+=		${PYPKGPREFIX}-sip6-[0-9]*:../../x11/py-sip6
 TOOL_DEPENDS+=		${PYPKGPREFIX}-qt-builder-[0-9]*:../../x11/py-qt-builder
 
+# PyQt6 QtCore supplies this mapping starting with Qt 6.12.
+SUBST_CLASSES+=		qmap
+SUBST_STAGE.qmap=	pre-configure
+SUBST_FILES.qmap=	python/PyQt6/core/conversions.sip.in
+SUBST_SED.qmap=		-e '/^%MappedType QMap<int, int>/,/^};/d'
+
 SUBST_CLASSES+=		poly2tri
 SUBST_STAGE.poly2tri=	pre-configure
 SUBST_FILES.poly2tri=	src/core/qgstessellator.cpp
@@ -54,6 +60,8 @@ CMAKE_CONFIGURE_ARGS+=	-DWITH_INTERNAL_${lib}=OFF
 .endfor
 CMAKE_CONFIGURE_ARGS+=	-DLazPerf_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/include
 CMAKE_CONFIGURE_ARGS+=	-DMDAL_INCLUDE_DIR:PATH=${BUILDLINK_DIR}/include
+CMAKE_CONFIGURE_ARGS+=	-DQMAKE_EXECUTABLE:FILEPATH=${QT6_QMAKE}
+CMAKE_CONFIGURE_ARGS+=	-DQT_PLUGINS_DIR:PATH=${PREFIX}/qt6/plugins
 CMAKE_CONFIGURE_ARGS+=	-DPYQT6_MOD_DIR:PATH=${BUILDLINK_DIR}/${PYSITELIB}/PyQt6
 CMAKE_CONFIGURE_ARGS+=	-DPython_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
 CMAKE_CONFIGURE_ARGS+=	-DPython_HOST_EXECUTABLE:FILEPATH=${TOOL_PYTHONBIN}
@@ -113,6 +121,7 @@ BUILDLINK_API_DEPENDS.laz-perf+=	laz-perf>=3.4.0nb1
 .include "../../multimedia/qt6-qtmultimedia/buildlink3.mk"
 .include "../../devel/qt6-qt5compat/buildlink3.mk"
 .include "../../x11/qt6-qtbase/buildlink3.mk"
+.include "../../x11/qt6-qtbase/qmake.mk"
 .include "../../lang/qt6-qtdeclarative/buildlink3.mk"
 .include "../../devel/qt6-qtwayland/buildlink3.mk"
 .include "../../geography/qt6-qtpositioning/buildlink3.mk"

@@ -7,6 +7,8 @@ Use the patched spatialindex 2.1.0 provider for nearest-neighbor searches.
 
 Locate the native interpreter separately from target Python development files.
 
+Use the target-aware qmake launcher for SIP when supplied by Ports.
+
 --- CMakeLists.txt.orig
 +++ CMakeLists.txt
 @@ -455,8 +455,9 @@
@@ -30,7 +32,18 @@ Locate the native interpreter separately from target Python development files.
      endif()
      if (NOT LazPerf_FOUND)
        message(STATUS "Using embedded laz-perf")
-@@ -968,7 +969,15 @@
+@@ -665,7 +666,9 @@
+   endif()
+ 
+   # get the Qt plugins directory
+-  get_target_property(QMAKE_EXECUTABLE ${QT_VERSION_BASE}::qmake LOCATION)
++  if (NOT QMAKE_EXECUTABLE)
++    get_target_property(QMAKE_EXECUTABLE ${QT_VERSION_BASE}::qmake LOCATION)
++  endif()
+ 
+   execute_process(COMMAND ${QMAKE_EXECUTABLE} -query QT_INSTALL_PLUGINS RESULT_VARIABLE return_code OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE DEFAULT_QT_PLUGINS_DIR )
+   set (QT_PLUGINS_DIR ${DEFAULT_QT_PLUGINS_DIR} CACHE STRING "Path to installation directory for Qt Plugins. Defaults to Qt native plugin directory")
+@@ -967,7 +970,15 @@
  set(Python_FIND_FRAMEWORK "LAST")
  
  if (WITH_BINDINGS)
@@ -47,7 +60,7 @@ Locate the native interpreter separately from target Python development files.
  else()
    find_package(Python ${MIN_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter)
  endif()
-@@ -1268,7 +1277,11 @@
+@@ -1268,7 +1279,11 @@
  #so that unit tests can use TEST_DATA_DIR to locate
  #the test data. See CMakeLists in test dirs for more info
  #TEST_DATA_DIR is also used by QgsRenderChecker currently in core
@@ -60,7 +73,7 @@ Locate the native interpreter separately from target Python development files.
  
  add_subdirectory(doc)
  
-@@ -1298,9 +1311,7 @@
+@@ -1298,9 +1313,7 @@
  
  #############################################################
  # Post-install commands

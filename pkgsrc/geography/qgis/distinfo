@@ -3,7 +3,7 @@ $NetBSD: distinfo,v 1.95 2026/09/03 19:08:15 gdt Exp $
 BLAKE2s (qgis-4.4.1.tar.bz2) = 23cb00abb561d6810f54c47fedd1d7175dbaf934063bfefbf7aeb4dbba54342f
 SHA512 (qgis-4.4.1.tar.bz2) = 1b58574cd27d3e013dad652dcaa29fb2be82e43ccaa0dbfcbf7f566783bdbdf696de07c1298f730d79761d0ff960ac929c662299a338e81508501ea37f658bc0
 Size (qgis-4.4.1.tar.bz2) = 221683748 bytes
-SHA1 (patch-CMakeLists.txt) = 02743f820592e1af58a8a47b5daad368a13a5af2
+SHA1 (patch-CMakeLists.txt) = 1a00ea33d5793d5855bcbcb162e02e002e7b6004
 SHA1 (patch-cmake_FindPyQt6.cmake) = 213eab71cc62478160f1078041b128554b1e73be
 SHA1 (patch-cmake_FindQsci.cmake) = 2e14ae6516a7a726213066cc745c712216eec9dd
 SHA1 (patch-cmake_FindQwt.cmake) = 245463bc44fb4f2cb4aa61a8b86931e95e4ac820
