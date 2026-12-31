@@ -58,5 +58,6 @@ SHA1 (patch-grc_CMakeLists_companion) = c7029d9aa9976b8c4d83123ba4190bfc67931cb2
 SHA1 (patch-grc_blocks_CMakeLists_companion) = 9d0a2e063a27d95565800bc1826b44219ca01509
 SHA1 (patch-grc_blocks_options.block.yml_qt6) = 9fffa9b9ce8bf9a5958f26d71711c70ad2abb939
 SHA1 (patch-grc_core_generator_flow_graph.py.mako_qt6) = cd2e781e8bf7a9d6f246179f77aec4f772edefd5
+SHA1 (patch-grc_core_utils_hide__bokeh__gui__options__if__not__installed.py) = 76c8d3b402c850b10e7ccf69612578cdaa26744d
 SHA1 (patch-grc_main.py_gtk-only) = 1a8a4c1560c7cc1cb775e2142bb1336b4c34fc50
 SHA1 (patch-zz-portable-build-metadata) = 61e3fd76d486433193007096d3e1fc8ea8fb3221
