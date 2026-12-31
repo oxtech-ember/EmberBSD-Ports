@@ -1,0 +1,7 @@
+$NetBSD: distinfo,v 1.55 2026/01/13 17:21:15 schmonz Exp $
+
+BLAKE2s (xapian-core-2.2.1.tar.xz) = ed53f6830dbbd554aa961e5eb521c18b11441f97e3a8611c7bc320a8c76fc8ef
+SHA512 (xapian-core-2.2.1.tar.xz) = b5fc2f18806c645e42f0060319e9730b247facd255d3d1d4050bcc3ef1a810a35f3ff6a25c2892b98ca0afc61caf8c296355d5b0670d230b6282722996d28b32
+Size (xapian-core-2.2.1.tar.xz) = 3477140 bytes
+SHA1 (patch-common_safesyssocket.h) = 6a619a91975283419d2c1ac70cf62e6b417fe981
+SHA1 (patch-xapian-config.in) = 470d1de7f04b8b8817abbcf56b5b71a36948de97

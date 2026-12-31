@@ -836,3 +836,6 @@ misc/calibre
 audio/hydrogen
 audio/jack
 audio/qjackctl
+textproc/xapian
+textproc/xapian-omega
+graphics/libspiro

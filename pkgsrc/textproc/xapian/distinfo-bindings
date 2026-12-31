@@ -1,0 +1,9 @@
+$NetBSD: distinfo-bindings,v 1.33 2026/01/13 17:21:15 schmonz Exp $
+
+BLAKE2s (xapian-bindings-2.2.1.tar.xz) = da3789fde33463d457ce47ac65717281cd70865550105dbc8f7bc7c6545dcb5b
+SHA512 (xapian-bindings-2.2.1.tar.xz) = 35731cd5b526a46e3e0a98f2187b04cb5fe7bbba33a068ff536bb6c3082761dd8e0e6f99b7e1f50be4b9069630ba43424d48c36eccf03cf8a020752baf143e79
+Size (xapian-bindings-2.2.1.tar.xz) = 1132284 bytes
+SHA1 (patch-configure) = c8170b5d745a90cffc32cdb7f64de64160aee073
+SHA1 (patch-lua_Makefile.in) = b0b7c74677c74da13b074e4d8d64c8c5e99ca2dd
+SHA1 (patch-ruby_Makefile.in) = 45c040e69624fc6ca28d5a3fb51ad2946900abbb
+SHA1 (patch-tcl8_Makefile.in) = 50156937960297c041037d9b65b8dbe5a1152bb9

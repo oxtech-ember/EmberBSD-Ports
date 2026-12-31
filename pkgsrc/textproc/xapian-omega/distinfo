@@ -1,0 +1,7 @@
+$NetBSD: distinfo,v 1.48 2026/01/13 17:21:25 schmonz Exp $
+
+BLAKE2s (xapian-omega-2.2.1.tar.xz) = 392c6f84a8509684b2f22cc8826ebd2e1d147b8c8b1cd7784d1cadd16812b6f4
+SHA512 (xapian-omega-2.2.1.tar.xz) = 915acceac9932917dcc80c159817c83277b4f5ea2d2626a761e710fe548bf69d9df54a97dc7c35b9f39d458cf79c35b9ad72ed888194452cac62c2a6ab5e43b2
+Size (xapian-omega-2.2.1.tar.xz) = 5839672 bytes
+SHA1 (patch-Makefile.in) = 2becfff6a2e5eee0a50735358871b0941e0f075f
+SHA1 (patch-omega.conf) = f1e941dac326de7005cad0a5a4a2848e401855c4

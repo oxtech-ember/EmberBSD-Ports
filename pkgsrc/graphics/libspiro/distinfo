@@ -1,0 +1,5 @@
+$NetBSD: distinfo,v 1.6 2024/09/13 08:15:40 wiz Exp $
+
+BLAKE2s (libspiro-dist-20261208.tar.gz) = 92fd93dbd73a27cefcaf9073d9a2405cda5493f22a9420720215f9b5f5cbfa67
+SHA512 (libspiro-dist-20261208.tar.gz) = 5720dca49d3df6b6b2885d0c717b23a604d4b2828484a614a318eb0ef7d8f426d693e3fadbdac4075eabb01e280ce411eae666c9dd879bf57e12694a6f26a39f
+Size (libspiro-dist-20261208.tar.gz) = 433740 bytes
