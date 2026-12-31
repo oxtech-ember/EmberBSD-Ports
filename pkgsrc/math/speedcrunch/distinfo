@@ -1,0 +1,5 @@
+$NetBSD$
+
+BLAKE2s (speedcrunch-1.2.0.tar.gz) = 56571a25d1029804c2d2fb9153a87e86feaec60c3495fd1dfec49ffb61da925c
+SHA512 (speedcrunch-1.2.0.tar.gz) = 9ab444c85699b37479c219b857d7c44c9fa1708eaa36ecd093d5609968afd55f3535e0cf3afb02babcc144dcab7475ced2b7908e827b976e01b60d9b3da0f3cd
+Size (speedcrunch-1.2.0.tar.gz) = 6665941 bytes
