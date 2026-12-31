@@ -1,0 +1,52 @@
+$NetBSD$
+
+Generate localized desktop and AppStream metadata from the Qt source
+catalogs. Target PyQt modules cannot run in the build host interpreter.
+
+--- scripts/ts2appinfo.py.in.orig
++++ scripts/ts2appinfo.py.in
+@@ -19,10 +19,8 @@
+ """
+ 
+ import sys
+-import os
+ from glob import glob
+ from xml.etree import ElementTree as et
+-from PyQt@QT_VERSION_MAJOR@.QtCore import QCoreApplication, QTranslator
+ 
+ strings = {}
+ 
+@@ -54,24 +52,18 @@
+ 
+ f.close()
+ 
+-try:
+-    argvb = list(map(os.fsencode, sys.argv))
+-except AttributeError:
+-    argvb = sys.argv
+-
+-app = QCoreApplication(argvb)
+-
++# Use the source catalogs selected by lrelease, including the same locales.
+ for qm in sorted(glob(sys.argv[1] + "/output/i18n/qgis_*.qm")):
+-    translator = QTranslator()
+-    translator.load(qm)
+-
+     lang = qm[len(sys.argv[1] + "/output/i18n/qgis_"):-3]
+-
+-    for s in strings:
+-        translation = translator.translate("appinfo", s, "")
+-        if translation in [s, '']:
++    catalog = et.parse("i18n/qgis_" + lang + ".ts")
++    for message in catalog.findall("./context[name='appinfo']/message"):
++        s = message.findtext("source")
++        translation = message.find("translation")
++        if s not in strings or translation is None or not translation.text:
+             continue
+-        strings[s][lang] = translation
++        if translation.get("type") in ("vanished", "obsolete") or translation.text == s:
++            continue
++        strings[s][lang] = translation.text
+ 
+ valuesOffered = ['name', 'summary', 'description']
+ for c in r:
