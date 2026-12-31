@@ -1,0 +1,27 @@
+@comment $NetBSD: PLIST,v 1.19 2025/02/27 13:49:54 adam Exp $
+include/gnuradio/uhd/amsg_source.h
+include/gnuradio/uhd/api.h
+include/gnuradio/uhd/cmd_keys.h
+include/gnuradio/uhd/usrp_block.h
+include/gnuradio/uhd/usrp_sink.h
+include/gnuradio/uhd/usrp_source.h
+lib/cmake/gnuradio/gnuradio-uhdConfig.cmake
+lib/cmake/gnuradio/gnuradio-uhdTargets-release.cmake
+lib/cmake/gnuradio/gnuradio-uhdTargets.cmake
+lib/libgnuradio-uhd.so
+lib/libgnuradio-uhd.so.${PKGVERSION}
+lib/libgnuradio-uhd.so.${PKGVER_MICRO}
+lib/pkgconfig/gnuradio-uhd.pc
+share/doc/gnuradio-${PKGVERSION}/README.uhd
+share/gnuradio/grc/blocks/uhd.tree.yml
+share/gnuradio/grc/blocks/uhd_amsg_source.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_ddc.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_duc.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_fir_filter.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_replay.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_rx_radio.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_siggen.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_tx_radio.block.yml
+share/gnuradio/grc/blocks/uhd_rfnoc_window.block.yml
+share/gnuradio/grc/blocks/uhd_usrp_sink.block.yml
+share/gnuradio/grc/blocks/uhd_usrp_source.block.yml

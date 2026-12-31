@@ -591,7 +591,6 @@ EMBERBSD_VERSION_DEPENDENTS+=	graphics/luminance-hdr
 EMBERBSD_VERSION_DEPENDENTS+=	graphics/prison
 EMBERBSD_VERSION_DEPENDENTS+=	graphics/veusz
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-doxygen
-EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-uhd
 EMBERBSD_VERSION_DEPENDENTS+=	ham/gnuradio-utils
 EMBERBSD_VERSION_DEPENDENTS+=	inputmethod/fcitx-qt5
 EMBERBSD_VERSION_DEPENDENTS+=	inputmethod/fcitx-skk

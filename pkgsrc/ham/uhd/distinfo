@@ -1,0 +1,18 @@
+$NetBSD: distinfo,v 1.48 2026/05/17 09:24:43 adam Exp $
+
+BLAKE2s (uhd-4.11.0.0.tar.gz) = 3332e1e0abe29e35ad767d4e96def0059ae98d0d7159c700139e497d93c99a9b
+SHA512 (uhd-4.11.0.0.tar.gz) = 2644008b0024d41689701ea33fd244ee2e629de1fe5bb6d2f3ef39aa5281337edc11475273e42e041845798794eee9e134a5bf649aa7d8a07990c5fccc5ef131
+Size (uhd-4.11.0.0.tar.gz) = 73403405 bytes
+$NetBSD: distinfo,v 1.48 2026/05/17 09:24:43 adam Exp $
+SHA1 (patch-CMakeLists.txt) = 0d4e54b3973a1685eb6bb11f9945ebc8923b17f3
+SHA1 (patch-docs_CMakeLists.txt) = e253875aabdaa172c221708cb0b01205b024ef34
+SHA1 (patch-examples_getopt_getopt.c) = f9c7297cb1dcc9438baed9dcdaf0f52b83297e01
+SHA1 (patch-examples_getopt_getopt.h) = 7f01c9385644dbf2b61dfd8bebac8016b46000c5
+SHA1 (patch-lib_rfnoc_vector__iir__block__control.cpp) = d0bc32f888a6cfc30f1eb57d7f2d71bb86cdc284
+SHA1 (patch-lib_transport_nirio_lvbitx_process-lvbitx.py) = 5117c7593c4e92ed6bfb86388cc366c41a1dead7
+SHA1 (patch-lib_usrp_common_lmx2592.cpp) = 2828dcf989f1fc43c70e10b8de1e34485066842d
+SHA1 (patch-lib_usrp_mpmd_mpmd__link__if__ctrl__udp.cpp) = 02d7965625586fe19a17e4525056bafc6f84579a
+SHA1 (patch-lib_usrp_mpmd_mpmd__link__if__ctrl__udp.hpp) = 3106d28c4ddc38fd304eb94de5773ff56fed0fd8
+SHA1 (patch-python_CMakeLists.txt) = c78ab04117a5c37f21087cb547ee4d7188acecee
+SHA1 (patch-tests_rfnoc__block__tests_vector__iir__block__test.cpp) = 5d9594ce208acd8668589b117dd58d6b1a09de3a
+SHA1 (patch-utils_CMakeLists.txt) = 3bc3a4f33956335041a83c392173c0e90bbd9646

@@ -1,0 +1,15 @@
+Use the target NumPy headers selected by the cross package graph instead of
+querying the build-host interpreter for a target extension include directory.
+
+--- python/CMakeLists.txt.orig
++++ python/CMakeLists.txt
+@@ -113,7 +113,9 @@
+ # Get include dirs
++if(NOT PYTHON_NUMPY_INCLUDE_DIR)
+ execute_process(
+     COMMAND "${PYTHON_EXECUTABLE}" -c
+     "try:\n import numpy\n import os\n inc_path = numpy.get_include()\n if os.path.exists(os.path.join(inc_path, 'numpy', 'arrayobject.h')):\n  print(inc_path, end='')\nexcept:\n pass"
+     OUTPUT_VARIABLE PYTHON_NUMPY_INCLUDE_DIR)
++endif()
+ 
+ # Build pyuhd library
