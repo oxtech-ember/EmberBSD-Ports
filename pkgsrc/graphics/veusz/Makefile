@@ -1,6 +1,7 @@
 # $NetBSD: Makefile,v 1.101 2026/09/02 19:02:57 wiz Exp $
 
 DISTNAME=	veusz-4.2.1
+WRKSRC=		${WRKDIR}/veusz-veusz-${PKGVERSION_NOREV}
 CATEGORIES=	graphics
 MASTER_SITES=	${MASTER_SITE_GITHUB:=veusz/}
 GITHUB_TAG=	veusz-${PKGVERSION_NOREV}
