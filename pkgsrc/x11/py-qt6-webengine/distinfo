@@ -1,3 +1,4 @@
 BLAKE2s (pyqt6_webengine-6.140.1.tar.gz) = af99c9619f2e8f44c0f3a372eb340c36623892a04b46d0768a2a8a229a9d932a
 SHA512 (pyqt6_webengine-6.140.1.tar.gz) = 64107bebdf0b971218c083affaacada28151e851806247701fa15e1e5901b4ffdd61c302e75934772f2b9d3c9f9f6e3b6c9ae8d841417633f6ab6dcdc0db0cd4
 Size (pyqt6_webengine-6.140.1.tar.gz) = 37990 bytes
+SHA1 (patch-pyproject.toml) = 31f45a7f2cec0017e0e4eb209b60fa27b9c5c3f3

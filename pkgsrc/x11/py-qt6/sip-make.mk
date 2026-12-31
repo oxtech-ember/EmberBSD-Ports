@@ -11,7 +11,7 @@ MAKE_ENV+=	PYQT6_WORKER_JOBS=${_MAKE_JOBS_N:U1}
 MAKE_ENV+=	PYQT6_WORKER_SAFE=${MAKE_JOBS_SAFE:Uyes:tl}
 MAKE_ENV+=	PYQT6_WORKER_CAPPED=${MAKE_JOBS.${PKGPATH}:Dyes:Uno}
 MAKE_ENV+=	PYQT6_SDK_SOURCE=${EMBERBSD_SDK_SOURCE:Q}
-_PYQT6_MAKE:=	${.PARSEDIR}/files/pyqt6-make
+_PYQT6_MAKE:=	${.PARSEDIR:tA}/files/pyqt6-make
 pre-build: pyqt6-make-wrapper
 .PHONY: pyqt6-make-wrapper
 pyqt6-make-wrapper:

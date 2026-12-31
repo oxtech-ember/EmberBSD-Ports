@@ -1,0 +1,11 @@
+$NetBSD$
+
+The widgets binding imports QtPrintSupport and includes qprinter.h.
+Qt WebEngine Widgets does not expose that module through qmake.
+
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -36,2 +36,2 @@
+ [tool.sip.bindings.QtWebEngineWidgets]
+-qmake-QT = ["webenginewidgets"]
++qmake-QT = ["webenginewidgets", "printsupport"]
