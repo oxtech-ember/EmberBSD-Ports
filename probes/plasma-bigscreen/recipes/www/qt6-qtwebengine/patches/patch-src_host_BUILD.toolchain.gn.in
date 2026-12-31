@@ -1,0 +1,26 @@
+$NetBSD$
+
+Keep Qt Ozone on the target and link the native generators with the SDK linker.
+
+--- src/host/BUILD.toolchain.gn.in.orig
++++ src/host/BUILD.toolchain.gn.in
+@@ -8,6 +8,7 @@
+   nm = "@CMAKE_NM@"
+   extra_cppflags = "@GN_EXTRA_CXX_FLAGS@"
+   extra_cflags = "@GN_EXTRA_C_FLAGS@"
++  extra_ldflags = getenv("WEBENGINE_HOST_LDFLAGS")
+   toolchain_args = {
+     current_os = "@GN_OS@"
+     current_cpu = "@GN_CPU@"
+@@ -15,5 +16,11 @@
+     is_clang = @GN_IS_CLANG@
+     is_mingw = @GN_IS_MINGW@
+     use_gold = false
++    if (current_os == "mac") {
++      use_ozone = false
++      ozone_platform_x11 = false
++      ozone_platform_external = false
++      ozone_platform = ""
++    }
+   }
+ }

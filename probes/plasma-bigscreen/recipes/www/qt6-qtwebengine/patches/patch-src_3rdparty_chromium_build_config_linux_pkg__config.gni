@@ -1,0 +1,34 @@
+$NetBSD$
+
+Use native pkg-config for auxiliary host toolchains, including V8 snapshots.
+
+--- src/3rdparty/chromium/build/config/linux/pkg_config.gni.orig
++++ src/3rdparty/chromium/build/config/linux/pkg_config.gni
+@@ -58,11 +58,17 @@
+ 
+ common_pkg_config_args = []
+ 
++# Qt builds host tools such as the V8 snapshot generator in a separate
++# toolchain. They need host headers and libraries just like host_toolchain.
++_use_host_pkg_config = current_toolchain == host_toolchain ||
++                       (current_os == host_os && host_os != target_os &&
++                        host_pkg_config != "")
++
+ # Chrome OS uses custom pkg_config wrappers that require absolute paths as inputs.
+ # See https://chromium-review.googlesource.com/c/chromium/src/+/6506002
+ _pkg_config_requires_abs_path =
+     pkg_config != "" ||
+-    (current_toolchain == host_toolchain && host_pkg_config != "")
++    (_use_host_pkg_config && host_pkg_config != "")
+ 
+ # Chrome-adjacent repos might be using different sysroot versions (e.g. ANGLE).
+ _enable_cache =
+@@ -117,7 +123,7 @@
+   assert(defined(invoker.packages),
+          "Variable |packages| must be defined to be a list in pkg_config.")
+   config(target_name) {
+-    if (current_toolchain == host_toolchain) {
++    if (_use_host_pkg_config) {
+       _cache_args = host_pkg_config_args + invoker.packages
+     } else {
+       _cache_args = pkg_config_args + invoker.packages

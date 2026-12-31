@@ -5,7 +5,9 @@ $NetBSD$
   pkgsrc's qt5-qtwebengine patches
 * NetBSD has no <sys/auxv.h>; the Linux ffmpeg config sets HAVE_GETAUXVAL.
 
---- src/3rdparty/chromium/third_party/ffmpeg/libavutil/cpu.c.orig	2024-12-17 17:58:49.000000000 +0000
+Use the same CPU feature macros for the header and the implementation.
+
+--- src/3rdparty/chromium/third_party/ffmpeg/libavutil/cpu.c.orig
 +++ src/3rdparty/chromium/third_party/ffmpeg/libavutil/cpu.c
 @@ -38,10 +38,7 @@
  #if HAVE_GETPROCESSAFFINITYMASK || HAVE_WINRT
@@ -19,12 +21,3 @@ $NetBSD$
  #include <sys/types.h>
  #include <sys/sysctl.h>
  #endif
-@@ -49,7 +46,7 @@
- #include <unistd.h>
- #endif
- 
--#if HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO
-+#if (HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO) && !defined(__NetBSD__)
- #include <sys/auxv.h>
- #endif
- 

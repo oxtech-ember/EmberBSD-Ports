@@ -61,7 +61,7 @@ $NetBSD: patch-src_3rdparty_chromium_v8_BUILD.gn,v 1.2 2026/04/30 06:39:46 adam 
    }
    action("run_mksnapshot_" + name) {
 -    deps = [ ":mksnapshot($v8_snapshot_toolchain)" ]
-+    if (target_os == "netbsd") {
++    if (host_os == "netbsd") {
 +      deps = [ ":mksnapshot($v8_snapshot_toolchain)", ":run_paxctl_mksnapshot" ]
 +    } else {
 +      deps = [ ":mksnapshot($v8_snapshot_toolchain)" ]

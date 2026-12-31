@@ -1,6 +1,5 @@
 {
   "status": "source candidates; ordinary GCC16 packages and runtime acceptance pending",
-  "pkgsrc_revision": "fff4deb639a1a640476203c80f752fb77b6cb14b",
   "qt_abi": "6.12.1",
   "sources": [
     {

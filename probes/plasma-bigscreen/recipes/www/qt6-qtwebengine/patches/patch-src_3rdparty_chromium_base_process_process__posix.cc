@@ -4,26 +4,26 @@ $NetBSD: patch-src_3rdparty_chromium_base_process_process__posix.cc,v 1.2 2026/0
 * Based on OpenBSD's chromium patches, and
   pkgsrc's qt5-qtwebengine patches
 
---- src/3rdparty/chromium/base/process/process_posix.cc.orig	2026-03-16 11:40:07.000000000 +0000
+Keep the BSD fallback out of native macOS tools, which have their own implementation.
+
+--- src/3rdparty/chromium/base/process/process_posix.cc.orig
 +++ src/3rdparty/chromium/base/process/process_posix.cc
-@@ -25,10 +25,15 @@
+@@ -25,8 +25,13 @@
  #include "base/trace_event/trace_event.h"
  #include "build/build_config.h"
  
 -#if BUILDFLAG(IS_MAC)
 +#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_BSD)
  #include <sys/event.h>
- #endif
- 
++#endif
++
 +#if BUILDFLAG(IS_BSD)
 +#include <sys/types.h>
 +#include <sys/sysctl.h> 
-+#endif
-+
- #if BUILDFLAG(CLANG_PROFILING)
- #include "base/test/clang_profiling.h"
  #endif
-@@ -104,7 +109,7 @@ bool WaitpidWithTimeout(base::ProcessHan
+ 
+ #if BUILDFLAG(CLANG_PROFILING)
+@@ -104,7 +109,7 @@
  }
  #endif
  
@@ -32,7 +32,7 @@ $NetBSD: patch-src_3rdparty_chromium_base_process_process__posix.cc,v 1.2 2026/0
  // Using kqueue on Mac so that we can wait on non-child processes.
  // We can't use kqueues on child processes because we need to reap
  // our own children using wait.
-@@ -387,7 +392,7 @@ bool Process::WaitForExitWithTimeoutImpl
+@@ -387,7 +392,7 @@
    const bool exited = (parent_pid < 0);
  
    if (!exited && parent_pid != our_pid) {
@@ -41,7 +41,7 @@ $NetBSD: patch-src_3rdparty_chromium_base_process_process__posix.cc,v 1.2 2026/0
      // On Mac we can wait on non child processes.
      return WaitForSingleNonChildProcess(handle, timeout);
  #else
-@@ -424,7 +429,56 @@ void Process::Exited(int exit_code) cons
+@@ -424,7 +429,31 @@
  
  int Process::GetOSPriority() const {
    DCHECK(IsValid());
@@ -50,44 +50,20 @@ $NetBSD: patch-src_3rdparty_chromium_base_process_process__posix.cc,v 1.2 2026/0
 +  return 0;
 +#else
    return getpriority(PRIO_PROCESS, static_cast<id_t>(process_));
+-}
 +#endif
-+}
-+
-+Time Process::CreationTime() const {
-+// avoid ps pledge in the network process
-+#if !BUILDFLAG(IS_BSD)
-+  int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid(),
-+               sizeof(struct kinfo_proc), 0 };
-+  struct kinfo_proc *info = nullptr;
-+  size_t info_size;
-+#endif
-+  Time ct = Time();
-+
-+#if !BUILDFLAG(IS_BSD)
-+  if (sysctl(mib, std::size(mib), NULL, &info_size, NULL, 0) < 0)
-+    goto out;
-+
-+  mib[5] = (info_size / sizeof(struct kinfo_proc));
-+  if ((info = reinterpret_cast<kinfo_proc*>(malloc(info_size))) == NULL)
-+    goto out;
-+
-+  if (sysctl(mib, std::size(mib), info, &info_size, NULL, 0) < 0)
-+    goto out;
-+
-+  ct = Time::FromTimeT(info->p_ustart_sec);
-+
-+out:
-+  if (info)
-+    free(info);
-+#endif
-+  return ct;
 +}
 +
 +#if BUILDFLAG(IS_BSD)
++Time Process::CreationTime() const {
++  // Avoid probing process information in a sandboxed process.
++  return Time();
++}
++
 +Process::Priority Process::GetPriority() const {
 +  return Priority::kUserBlocking;
- }
- 
++}
++
 +bool Process::SetPriority(Priority priority) {
 +  return false;
 +}
@@ -96,5 +72,5 @@ $NetBSD: patch-src_3rdparty_chromium_base_process_process__posix.cc,v 1.2 2026/0
 +  return false;
 +}
 +#endif
-+
+ 
  }  // namespace base

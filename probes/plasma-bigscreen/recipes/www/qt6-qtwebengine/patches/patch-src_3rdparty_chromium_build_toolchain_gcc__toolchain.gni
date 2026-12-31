@@ -4,23 +4,76 @@ $NetBSD: patch-src_3rdparty_chromium_build_toolchain_gcc__toolchain.gni,v 1.1 20
 * Based on OpenBSD's chromium patches, and
   pkgsrc's qt5-qtwebengine patches
 
---- src/3rdparty/chromium/build/toolchain/gcc_toolchain.gni.orig	2025-05-29 01:27:28.000000000 +0000
+Build Objective-C sources and link frameworks without ELF archive groups in macOS host tools.
+
+--- src/3rdparty/chromium/build/toolchain/gcc_toolchain.gni.orig
 +++ src/3rdparty/chromium/build/toolchain/gcc_toolchain.gni
-@@ -56,6 +56,13 @@ if (enable_resource_allowlist_generation
+@@ -47,6 +47,13 @@
+   assert(
+       target_os == "android" || target_os == "win",
        "enable_resource_allowlist_generation=true does not work for target_os=$target_os")
- }
- 
++}
++
 +declare_args() {
 +  extra_cflags = ""
 +  extra_cppflags = ""
 +  extra_cxxflags = ""
 +  extra_ldflags = ""
-+}
-+
+ }
+ 
  # This template defines a toolchain for something that works like gcc
- # (including clang).
- #
-@@ -918,22 +925,12 @@ template("gcc_toolchain") {
+@@ -363,6 +370,28 @@
+       outputs = [ "$object_subdir/{{source_name_part}}.o" ]
+     }
+ 
++    # Qt uses this template for the native generators as well. Build their
++    # .m and .mm sources just as the Apple toolchain does.
++    if (invoker_toolchain_args.current_os == "mac") {
++      tool("objc") {
++        depfile = "{{output}}.d"
++        precompiled_header_type = "gcc"
++        command = "$coverage_wrapper$cc -MMD -MF $depfile {{defines}} {{include_dirs}} {{framework_dirs}} {{cflags}} {{cflags_objc}} -c {{source}} -o {{output}}"
++        depsformat = "gcc"
++        description = "OBJC {{output}}"
++        outputs = [ "$object_subdir/{{source_name_part}}.o" ]
++      }
++
++      tool("objcxx") {
++        depfile = "{{output}}.d"
++        precompiled_header_type = "gcc"
++        command = "$coverage_wrapper$cxx -MMD -MF $depfile {{defines}} {{include_dirs}} {{framework_dirs}} {{cflags}} {{cflags_objcc}} -c {{source}} -o {{output}}"
++        depsformat = "gcc"
++        description = "OBJCXX {{output}}"
++        outputs = [ "$object_subdir/{{source_name_part}}.o" ]
++      }
++    }
++
+     tool("cxx_module") {
+       depfile = "{{output}}.d"
+ 
+@@ -610,9 +639,8 @@
+ 
+       start_group_flag = ""
+       end_group_flag = ""
+-      if (current_os != "aix") {
+-        # the "--start-group .. --end-group" feature isn't available on the aix
+-        # ld.
++      if (current_os != "aix" && invoker_toolchain_args.current_os != "mac") {
++        # Neither the AIX nor the Mach-O linker supports ELF archive groups.
+         start_group_flag = "-Wl,--start-group"
+         end_group_flag = "-Wl,--end-group "
+       }
+@@ -643,6 +671,9 @@
+       description = "LINK $outfile"
+ 
+       rspfile_content = "{{inputs}}"
++      if (invoker_toolchain_args.current_os == "mac") {
++        rspfile_content += " {{frameworks}}"
++      }
+       outputs = [ outfile ]
+       if (outfile != unstripped_outfile) {
+         outputs += [ unstripped_outfile ]
+@@ -911,22 +942,12 @@
  # actually just be doing a native compile.
  template("clang_toolchain") {
    gcc_toolchain(target_name) {

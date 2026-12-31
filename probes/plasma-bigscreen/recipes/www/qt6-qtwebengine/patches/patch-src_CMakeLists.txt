@@ -1,0 +1,37 @@
+$NetBSD$
+
+Keep target wrappers and sysroot flags out of the nested host configuration.
+
+--- src/CMakeLists.txt.orig
++++ src/CMakeLists.txt
+@@ -30,14 +30,28 @@
+ 
+     set(hostBuildDir ${CMAKE_CURRENT_BINARY_DIR}/host)
+     message(STATUS "Configuring host project in ${hostBuildDir}")
++    set(host_env)
++    set(host_compiler -DQT_USE_ORIGINAL_COMPILER=ON)
++    if(DEFINED ENV{WEBENGINE_ENV})
++        set(host_env "$ENV{WEBENGINE_ENV}" -i
++            "HOME=$ENV{HOME}" "PATH=$ENV{WEBENGINE_HOST_PATH}"
++            "CMAKE_PREFIX_PATH=${QT_HOST_PATH}"
++            "CC=$ENV{WEBENGINE_HOST_CC}" "CXX=$ENV{WEBENGINE_HOST_CXX}"
++            "AR=$ENV{WEBENGINE_HOST_AR}" "RANLIB=$ENV{WEBENGINE_HOST_RANLIB}"
++            "MACOSX_DEPLOYMENT_TARGET=$ENV{MACOSX_DEPLOYMENT_TARGET}"
++            "SDKROOT=$ENV{SDKROOT}" "LDFLAGS=$ENV{WEBENGINE_HOST_LDFLAGS}")
++        set(host_compiler -DQT_USE_ORIGINAL_COMPILER=OFF
++            "-DCMAKE_AR=$ENV{WEBENGINE_HOST_AR}"
++            "-DCMAKE_RANLIB=$ENV{WEBENGINE_HOST_RANLIB}")
++    endif()
+     execute_process(
+-        COMMAND ${CMAKE_COMMAND}
++        COMMAND ${host_env} ${CMAKE_COMMAND}
+             -S ${CMAKE_CURRENT_LIST_DIR}/host
+             -B ${hostBuildDir}
+             -G ${CMAKE_GENERATOR}
+             "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+             "-DCMAKE_TOOLCHAIN_FILE=${QT_HOST_PATH_CMAKE_DIR}/Qt6/qt.toolchain.cmake"
+-            -DQT_USE_ORIGINAL_COMPILER=ON
++            ${host_compiler}
+             "-DWEBENGINE_ROOT_BUILD_DIR=${PROJECT_BINARY_DIR}"
+             "-DWEBENGINE_ROOT_SOURCE_DIR=${WEBENGINE_ROOT_SOURCE_DIR}"
+             -DGN_TARGET_CPU=${TEST_architecture_arch}

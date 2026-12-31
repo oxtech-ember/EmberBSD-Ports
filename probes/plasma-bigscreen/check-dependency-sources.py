@@ -121,7 +121,10 @@ def main():
         archive_checks[recipe] = "SHA256, SHA512, BLAKE2s and size match"
     revision = subprocess.check_output(
         ["git", "-C", str(args.pkgsrc), "rev-parse", "HEAD"], text=True).strip()
-    assert revision == pins["pkgsrc_revision"], revision
+    gitlink = subprocess.check_output(
+        ["git", "-C", str(repository), "rev-parse", "HEAD:upstream/pkgsrc"],
+        text=True).strip()
+    assert revision == gitlink, (revision, gitlink)
     archive = args.bluezqt_archive.read_bytes()
     assert hashlib.sha256(archive).hexdigest() == pins["sources"][1]["sha256"]
     bluezqt = repository / "pkgsrc/net/kf6-bluez-qt"
@@ -160,15 +163,28 @@ def main():
     differences = sorted(str(p.relative_to(original)) for p in original.rglob("*")
                          if p.is_file() and (webengine / p.relative_to(original)).is_file()
                          and p.read_bytes() != (webengine / p.relative_to(original)).read_bytes())
-    # WebEngine 6.140.1 rebases the 6.11 patch set. Three patches are obsolete
-    # or moved, so name the exact differences instead of requiring equality.
-    assert differences == ["Makefile", "PLIST", "buildlink3.mk", "distinfo",
-                           "patches/patch-cmake_Functions.cmake",
-                           "patches/patch-configure.cmake",
-                           "patches/patch-src_3rdparty_chromium_build_config_compiler_BUILD.gn",
-                           "patches/patch-src_3rdparty_chromium_media_ffmpeg_scripts_build__ffmpeg.py",
-                           "patches/patch-src_3rdparty_chromium_ui_gfx_font__util.cc",
-                           "patches/patch-src_core_CMakeLists.txt"], differences
+    # Account for each local change relative to the pinned pkgsrc checkout.
+    assert differences == [
+        "Makefile",
+        "PLIST",
+        "buildlink3.mk",
+        "distinfo",
+        "patches/patch-cmake_Functions.cmake",
+        "patches/patch-cmake_QtToolchainHelpers.cmake",
+        "patches/patch-configure.cmake",
+        "patches/patch-src_3rdparty_chromium_base_process_process__posix.cc",
+        "patches/patch-src_3rdparty_chromium_build_config_compiler_BUILD.gn",
+        "patches/patch-src_3rdparty_chromium_build_toolchain_gcc__toolchain.gni",
+        "patches/patch-src_3rdparty_chromium_media_ffmpeg_scripts_build__ffmpeg.py",
+        "patches/patch-src_3rdparty_chromium_third__party_abseil-cpp_absl_debugging_stacktrace.cc",
+        "patches/patch-src_3rdparty_chromium_third__party_ffmpeg_libavutil_cpu.c",
+        "patches/patch-src_3rdparty_chromium_tools_code__cache__generator_BUILD.gn",
+        "patches/patch-src_3rdparty_chromium_tools_v8__context__snapshot_BUILD.gn",
+        "patches/patch-src_3rdparty_chromium_ui_gfx_font__util.cc",
+        "patches/patch-src_3rdparty_chromium_v8_BUILD.gn",
+        "patches/patch-src_3rdparty_gn_src_gn_ninja__binary__target__writer.cc",
+        "patches/patch-src_core_CMakeLists.txt",
+    ], differences
     original_names = {p.name for p in (original / "patches").iterdir()}
     webengine_names = {p.name for p in (webengine / "patches").iterdir()}
     assert original_names - webengine_names == {
@@ -176,6 +192,16 @@ def main():
         "patch-src_3rdparty_chromium_third__party_ffmpeg_libavcodec_x86_cabac.h",
         "patch-src_3rdparty_chromium_third__party_lzma__sdk_C_CpuArch.c"}
     assert webengine_names - original_names == {
+        "patch-src_3rdparty_chromium_build_config_linux_pkg__config.gni",
+        "patch-src_3rdparty_chromium_content_browser_cookie__store_cookie__store__manager.cc",
+        "patch-src_3rdparty_chromium_v8_src_regexp_gen-regexp-special-case.cc",
+        "patch-src_3rdparty_chromium_third__party_ffmpeg_ffmpeg__options.gni",
+        "patch-src_3rdparty_chromium_third__party_ffmpeg_libavutil_cpu__internal.h",
+        "patch-src_3rdparty_chromium_build_config_apple_sdk_info.py",
+        "patch-src_3rdparty_chromium_build_config_mac_mac_sdk.gni",
+        "patch-src_3rdparty_gn_src_gn_ninja_action_target_writer.cc",
+        "patch-src_CMakeLists.txt",
+        "patch-src_host_BUILD.toolchain.gn.in",
         "patch-src_3rdparty_chromium_third__party_lzma__sdk_src_C_CpuArch.c"}
     patch_count = len(webengine_names)
     for recipe in [bluezqt, webengine]:

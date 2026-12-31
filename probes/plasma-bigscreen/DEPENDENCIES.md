@@ -1,26 +1,18 @@
 # Bigscreen dependency source candidates
 
-These recipes are source candidates. No new dependency package or GCC16 build
-is accepted by this source preparation. Qt stays at the common 6.12.1 ABI.
-The source pins and their verification limits are in `dependency-sources.json`.
+The source checks cover the archives and recipe patches. Build and install
+the target packages separately to verify runtime behavior. The source pins and
+verification limits are in `dependency-sources.json`.
 
 ## Qt WebEngine
 
-The recipe imports the portability patches from pkgsrc
-`fff4deb639a1a640476203c80f752fb77b6cb14b`, including its NetBSD backend.
-Qt 6.12 has no `qtwebengine` submodule. Qt releases WebEngine separately as
-6.140.x (Chromium 140). Version 6.140.1 is the latest stable release in the
-official `qtwebengine` index; FreeBSD ports pair it with Qt 6.12.1.
-The pkgsrc patches were written for 6.11 (Chromium 134). 1,169 of the 1,180
-apply to 6.140.1 with zero fuzz. The recipe rebases six patches
-(`cmake/Functions.cmake`, `configure.cmake`, `src/core/CMakeLists.txt`,
-`build/config/compiler/BUILD.gn`, `ffmpeg/scripts/build_ffmpeg.py` and
-`ui/gfx/font_util.cc`), moves the lzma SDK patch to its new `src/C` path and
-drops two patches whose upstream code changed (`brotli/common/platform.h` and
-the i386-only `ffmpeg/libavcodec/x86/cabac.h`). The Brotli header now includes
-`sys/types.h` for the byte order; a build must confirm this on NetBSD.
-Applying the set is verified on the real source. No compilation or target
-configure ran for 6.140.1.
+The recipe adapts the NetBSD backend from pkgsrc. The source check compares
+the recipe against the `upstream/pkgsrc` gitlink of the current Ports revision.
+
+For cross builds the recipe builds Qt's matching GN from the WebEngine archive
+with the native SDK compiler. Host tools use native Qt and pkg-config. Chromium
+uses the target sysroot and the target Qt ABI. On macOS only the host tools
+use the selected macOS SDK and Mach-O linker.
 
 `WEBENGINE_VERSION` selects the source archive and package version.
 `QTVERSION` selects the common Qt ABI. The upstream project sets its own module

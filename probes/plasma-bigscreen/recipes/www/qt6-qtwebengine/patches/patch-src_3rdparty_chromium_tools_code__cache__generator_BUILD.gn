@@ -13,7 +13,7 @@ $NetBSD: patch-src_3rdparty_chromium_tools_code__cache__generator_BUILD.gn,v 1.1
 -executable("code_cache_generator") {
 +group("code_cache_generator") {
 +    deps = [ ":code_cache_generator_executable" ]
-+    if (target_os == "netbsd") {
++    if (host_os == "netbsd") {
 +      deps+= [ ":run_paxctl_code_cache_generator" ]
 +    }
 +}

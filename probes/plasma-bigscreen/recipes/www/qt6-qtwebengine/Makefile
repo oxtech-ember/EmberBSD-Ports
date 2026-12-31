@@ -84,7 +84,43 @@ CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_audioio=ON
 CMAKE_CONFIGURE_ARGS+=		-DQT_FEATURE_webengine_system_sndio=ON
 .endif
 
-CONFIGURE_ENV+=			NINJAFLAGS=-j${_MAKE_JOBS_N:U1}
+# Leave nested Ninja on the inherited jobserver when CMake uses a worker.
+CONFIGURE_ENV+=		NINJAFLAGS=${_CMAKE_JOBS:Q}
+MAKE_ENV+=		NINJAFLAGS=${_CMAKE_JOBS:Q}
+
+.if ${USE_CROSS_COMPILE:Uno:tl} == "yes"
+# Qt requires GN from this exact WebEngine release, including its Qt switches.
+# The host subproject runs both at configure time and during Ninja regeneration.
+_WEB_HOST_PATH=	${TOOLBASE}/bin:${TOOLBASE}/gnu/bin:${TOOLBASE}/sbin
+_WEB_HOST_ENV=	CMAKE_PROGRAM_PATH=${WRKDIR}/gn-host
+_WEB_HOST_ENV+=	PKG_CONFIG_HOST=${TOOLBASE}/bin/pkg-config
+_WEB_HOST_ENV+=	WEBENGINE_ENV=${SETENV} WEBENGINE_HOST_PATH=${_WEB_HOST_PATH:Q}
+_WEB_HOST_ENV+=	WEBENGINE_HOST_CC=${NATIVE_CC:Q} WEBENGINE_HOST_CXX=${NATIVE_CXX:Q}
+_WEB_HOST_ENV+=	WEBENGINE_HOST_AR=${NATIVE_AR:Q} WEBENGINE_HOST_RANLIB=${NATIVE_RANLIB:Q}
+_WEB_GN_ARGS=	--no-last-commit-position --no-static-libstdc++ --allow-warnings
+_WEB_GN_ARGS+=	--cc ${NATIVE_CC:Q} --cxx ${NATIVE_CXX:Q} --ld ${NATIVE_CXX:Q} --ar ${NATIVE_AR:Q}
+_WEB_GN_ARGS+=	--out-path ${WRKDIR:Q}/gn-host --qt-version ${WEBENGINE_VERSION}.qtwebengine.qt.io
+.if ${NATIVE_OPSYS} == "Darwin"
+_WEB_HOST_ENV+=	SDKROOT=${OSX_SDK_PATH:Q} MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:Q}
+_WEB_HOST_ENV+=	WEBENGINE_HOST_LDFLAGS=--ld-path=${NATIVE_LD:Q}
+_WEB_GN_ENV=	LDFLAGS=--ld-path=${NATIVE_LD:Q}
+_WEB_GN_ARGS+=	--platform darwin --isysroot ${OSX_SDK_PATH:Q}
+_WEB_GN_ARGS+=	--osx-architectures ${NATIVE_MACHINE_ARCH:S/aarch64/arm64/} \
+		--osx-deployment-target ${MACOSX_DEPLOYMENT_TARGET:Q}
+.endif
+.if defined(EMBERBSD_BULK_WORKER_CAPACITY)
+_WEB_GN_ENV+=	EMBERBSD_BULK_WORKER_CAPACITY=${EMBERBSD_BULK_WORKER_CAPACITY}
+.endif
+CONFIGURE_ENV+=	${_WEB_HOST_ENV}
+MAKE_ENV+=	${_WEB_HOST_ENV}
+
+pre-configure:
+	cd ${WRKSRC:Q}/src/3rdparty/gn && \
+	${SETENV} -i HOME=${HOME:Q} PATH=${_WEB_HOST_PATH:Q} ${_WEB_HOST_ENV} ${_WEB_GN_ENV:U} \
+	    ${TOOL_PYTHONBIN} -B build/gen.py ${_WEB_GN_ARGS}
+	${SETENV} -i HOME=${HOME:Q} PATH=${_WEB_HOST_PATH:Q} ${_WEB_HOST_ENV} ${_WEB_GN_ENV:U} \
+	    ${_CMAKE_BUILD_TOOL} ${_CMAKE_JOBS} -C ${WRKDIR:Q}/gn-host gn
+.endif
 
 CHECK_PORTABILITY_SKIP+=	src/3rdparty/chromium/third_party/dawn/third_party/dxc/utils/buildit/build_llvm
 CHECK_PORTABILITY_SKIP+=	src/3rdparty/chromium/third_party/fontconfig/src/.gitlab-ci/fedora-cross.sh
@@ -98,6 +134,14 @@ CHECK_PORTABILITY_SKIP+=	src/3rdparty/chromium/third_party/xdg-utils/scripts/xdg
 CHECK_PORTABILITY_SKIP+=	src/3rdparty/chromium/v8/tools/cppgc/export_to_github.sh
 CHECK_PORTABILITY_SKIP+=	src/3rdparty/chromium/v8/tools/cppgc/test_cmake.sh
 CHECK_PORTABILITY_SKIP+=	src/3rdparty/chromium/v8/tools/profiling/run-llprof.sh
+
+# NSS loads this module at run time. A Qt application may have no NSS
+# search path of its own, even though libQt6WebEngineCore links libnss3.
+SUBST_CLASSES+=		nssroots
+SUBST_STAGE.nssroots=	pre-configure
+SUBST_MESSAGE.nssroots=	Resolve the root certificate module from devel/nss
+SUBST_FILES.nssroots=	src/3rdparty/chromium/crypto/nss_util.cc
+SUBST_SED.nssroots=	-e 's,"libnssckbi\.so","${PREFIX}/lib/nss/libnssckbi.so",'
 
 SUBST_CLASSES+=		path
 SUBST_STAGE.path=	pre-configure
@@ -123,12 +167,6 @@ SUBST_VARS.path+=	PREFIX PKG_SYSCONFBASE VARBASE QTDIR X11BASE PYTHONBIN EXTRA_C
 NOT_PAX_MPROTECT_SAFE+=	qt6/libexec/QtWebEngineProcess
 
 .include "options.mk"
-
-do-build:
-	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} ninja -j ${_MAKE_JOBS_N:U1} ${BUILD_TARGET}
-
-do-install:
-	cd ${WRKSRC} && ${SETENV} ${INSTALL_ENV} ninja -j ${_MAKE_JOBS_N:U1} ${INSTALL_TARGET}
 
 BUILDLINK_FNAME_TRANSFORM.minizip-ng+=	-e "s|/include/minizip-ng/|/include/minizip/|"
 .include "../../archivers/minizip-ng/buildlink3.mk"

@@ -1,0 +1,32 @@
+# Use SDKROOT and the selected host compiler for native macOS host tools targeting NetBSD; skip Xcode metadata discovery.
+
+--- src/3rdparty/chromium/build/config/mac/mac_sdk.gni.orig
++++ src/3rdparty/chromium/build/config/mac/mac_sdk.gni
+@@ -131,6 +131,19 @@
+ }
+ sdk_info_args += [ mac_sdk_name ]
+ 
++if (host_os == "mac" && target_os == "netbsd") {
++  # Native generators use the selected SDK Clang and Command Line Tools
++  # headers. There is no Xcode project or app bundle in this toolchain.
++  mac_sdk_path = getenv("SDKROOT")
++  assert(mac_sdk_path != "")
++  mac_bin_path = get_path_info(getenv("WEBENGINE_HOST_CC"), "dir")
++  _sdk = exec_script(script_name, [ "--host-sdk", mac_sdk_path, mac_sdk_name ], "scope")
++  mac_sdk_version = _sdk.sdk_version
++  mac_sdk_build_version = _sdk.sdk_build
++  xcode_version = "0"
++  xcode_version_int = 0
++  xcode_build = ""
++} else {
+ _mac_sdk_result = exec_script(script_name, sdk_info_args, "scope")
+ xcode_version = _mac_sdk_result.xcode_version
+ xcode_version_int = _mac_sdk_result.xcode_version_int
+@@ -172,5 +185,7 @@
+   mac_bin_path = rebase_path(mac_bin_path, root_build_dir)
+ }
+ 
++}
++
+ _sdk_root = rebase_path(mac_sdk_path, root_build_dir)
+ mac_sdk_logs = [ "mac_sdk_path=${_sdk_root}" ]

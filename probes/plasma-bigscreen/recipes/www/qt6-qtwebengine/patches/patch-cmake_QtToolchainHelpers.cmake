@@ -3,9 +3,11 @@ $NetBSD: patch-cmake_QtToolchainHelpers.cmake,v 1.2 2026/04/30 06:39:34 adam Exp
 add OPENBSD, NETBSD
 is_gcc valid for all UNIX types
 
---- cmake/QtToolchainHelpers.cmake.orig	2026-03-16 11:40:07.000000000 +0000
+Pass the target OS explicitly when the build machine runs another OS.
+
+--- cmake/QtToolchainHelpers.cmake.orig
 +++ cmake/QtToolchainHelpers.cmake
-@@ -91,6 +91,10 @@ function(get_gn_os result)
+@@ -91,6 +91,10 @@
          set(${result} "win" PARENT_SCOPE)
      elseif(LINUX)
          set(${result} "linux" PARENT_SCOPE)
@@ -16,7 +18,7 @@ is_gcc valid for all UNIX types
      elseif(MACOS)
          set(${result} "mac" PARENT_SCOPE)
      elseif(IOS)
-@@ -384,7 +388,7 @@ macro(append_compiler_linker_sdk_setup)
+@@ -404,7 +408,7 @@
      extend_gn_list(gnArgArg ARGS is_clang CONDITION CLANG)
      extend_gn_list(gnArgArg ARGS is_mingw CONDITION MINGW)
      extend_gn_list(gnArgArg ARGS is_msvc CONDITION MSVC)
@@ -25,7 +27,7 @@ is_gcc valid for all UNIX types
  
      if(CLANG)
          get_clang_runtime_path_version(clang_runtime_path_version)
-@@ -456,7 +460,7 @@ macro(append_compiler_linker_sdk_setup)
+@@ -480,7 +484,7 @@
          list(APPEND gnArgArg libclang_path="${QWELibClang_LIBRARY_DIR}")
  
          #TODO: This is Linux specific for now.
@@ -34,7 +36,7 @@ is_gcc valid for all UNIX types
              list(APPEND gnArgArg clang_resource_dir="${QWELibClang_RESOURCE_PATH}")
          endif()
      endif()
-@@ -478,7 +482,7 @@ macro(append_compiler_linker_sdk_setup)
+@@ -502,7 +506,7 @@
          )
      endif()
      get_gn_arch(cpu ${TEST_architecture_arch})
@@ -43,7 +45,7 @@ is_gcc valid for all UNIX types
  
          extend_gn_list_cflag(gnArgArg
              ARG arm_tune
-@@ -587,7 +591,7 @@ macro(append_toolchain_setup)
+@@ -611,14 +615,16 @@
          endif()
          unset(host_cpu)
          unset(target_cpu)
@@ -52,3 +54,13 @@ is_gcc valid for all UNIX types
          get_gn_arch(cpu ${TEST_architecture_arch})
          list(APPEND gnArgArg
              custom_toolchain="${buildDir}/target_toolchain:target"
+             host_toolchain="${buildDir}/host_toolchain:host"
+         )
+         if(CMAKE_CROSSCOMPILING)
+-            list(APPEND gnArgArg
++            get_gn_os(target_platform)
++            list(APPEND gnArgArg
++                target_os="${target_platform}"
+                 v8_snapshot_toolchain="${buildDir}/v8_toolchain:v8"
+                 target_cpu="${cpu}"
+             )
