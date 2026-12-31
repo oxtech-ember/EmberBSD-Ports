@@ -1,0 +1,3 @@
+PageEdit is a visual XHTML editor for ePub books. It can edit a single
+XHTML file or load an ePub package document and edit its spine documents
+in reading order. It uses Qt WebEngine for its editing view.

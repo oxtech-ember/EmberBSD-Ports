@@ -842,3 +842,4 @@ graphics/libspiro
 devel/tomlplusplus
 devel/py-dulwich
 textproc/py-css-parser
+editors/PageEdit

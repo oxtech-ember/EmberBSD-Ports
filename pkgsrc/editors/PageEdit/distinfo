@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (PageEdit-2.7.6.tar.gz) = c3ff63858c3214a1e0c4ab481c9e5efea0ac7fbec5efd58a72219eb565ad8bd9
+SHA512 (PageEdit-2.7.6.tar.gz) = c397356311cdbac574a73925eaef7d9308c198e20fafc304dcecbeaf52bd7f542090ee3c976a629043e0b79e7e1686a246323b0c6c0726f43ca8c38c6a804895
+Size (PageEdit-2.7.6.tar.gz) = 7589779 bytes
+SHA1 (patch-CMakeLists.txt) = 0f8ad4f304bba7d54a9ec782ee1f32e603b605eb
