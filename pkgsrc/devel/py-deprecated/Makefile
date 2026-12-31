@@ -15,5 +15,10 @@ DEPENDS+=	${PYPKGPREFIX}-wrapt>=1.10:../../devel/py-wrapt
 
 USE_LANGUAGES=	# none
 
+# Hatch otherwise uses the capitalized distribution name on case-insensitive
+# build volumes, which breaks "import deprecated" on the target.
+post-extract:
+	${PRINTF} '\n[tool.hatch.build.targets.wheel]\npackages = ["src/deprecated"]\n' >> ${WRKSRC}/pyproject.toml
+
 .include "../../lang/python/wheel.mk"
 .include "../../mk/bsd.pkg.mk"
