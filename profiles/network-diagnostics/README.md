@@ -53,24 +53,28 @@ header, `getopt_long_only` (a glibc extension) is replaced with
 uses, and the perl helper scripts stay out of the cross-built board kit.
 
 - tcpreplay | 4.4.4 | pcap replay with rate control and loops
-- libserialport | 0.1.2 | serial port access library with a new NetBSD backend
-- libsigrok (demo driver) | 0.5.2 | signal acquisition library for instruments
-- sigrok-cli | 0.7.2 | command-line acquisition client
-- libzip | 1.12.1 | shared zip library and command-line tools
-`pkgsrc/comms/libserialport` (shared overlay, in every export) is the first pkgsrc recipe for the
-sigrok library, plus a NetBSD backend: the FreeBSD termios enumeration
-lists dial-out (dty) devices, falls back to stat for DT_UNKNOWN dirents,
-initializes the scan return code, and the FreeBSD libusb20 metadata path
-compiles only where port metadata exists (on NetBSD NO_PORT_METADATA is
-set, so `sp_list_ports` works without libusb). The `sp-list` helper in
-`src/` enumerates ports through the public API.
+- [libserialport](../../pkgsrc/comms/libserialport) enumerates serial ports.
+- [libsigrok](../../pkgsrc/devel/libsigrok) provides the acquisition drivers,
+  the C++ bindings and support for USB and serial instruments.
+- [libsigrokdecode](../../pkgsrc/devel/libsigrokdecode) runs protocol decoders.
+- [sigrok-cli](../../pkgsrc/misc/sigrok-cli) captures and decodes samples.
+- [PulseView](../../pkgsrc/misc/pulseview) is an optional Qt 6 client.
+- [libzip](../../pkgsrc/archivers/libzip) supplies shared ZIP support.
 
-`pkgsrc/devel/libsigrok` and `pkgsrc/misc/sigrok-cli` (shared overlay) are the first
-pkgsrc recipes for the sigrok acquisition stack; the board kit builds
-only the demo driver (no instrument hardware attached yet), with glib2
-and the [common libzip recipe](../../pkgsrc/archivers/libzip).
-The common profile exports this one recipe. It keeps the upstream regression
-tests and their test dependencies. The former profile-only recipe is removed.
+The NetBSD libserialport backend enumerates dial-out devices and uses
+`stat` when a directory entry has no type. USB port metadata is unavailable.
+The `sp-list` example in `src/` uses the public enumeration API.
+
+To exercise capture and decoding without equipment, run
+
+```sh
+sigrok-cli -d demo --samples 512 -O binary > samples.bin
+sigrok-cli -P uart --show
+sigrok-cli -d demo --samples 256 -P uart:rx=D0
+```
+
+On a desktop, run `pulseview -d demo` to inspect the demo device.
+Use a connected instrument to validate its transport and driver.
 
 The tcpreplay recipe overlay carries three portability patches: the
 bundled libopts headers must not redefine the false/true keywords
