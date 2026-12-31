@@ -4,15 +4,6 @@ Port the released desktop source to the Qt 6 API.
 
 --- pv/views/trace/ruler.cpp.orig
 +++ pv/views/trace/ruler.cpp
-@@ -175,7 +175,7 @@
- 		tr("Disable mouse hover marker") : tr("Enable mouse hover marker"));
- 
- 	event->setAccepted(true);
--	menu->popup(event->globalPos());
-+	menu->popup(event->globalPosition().toPoint());
- }
- 
- void Ruler::resizeEvent(QResizeEvent*)
 @@ -283,7 +283,7 @@
  		const int rightedge = width();
  		const int x_tick = tick.first;

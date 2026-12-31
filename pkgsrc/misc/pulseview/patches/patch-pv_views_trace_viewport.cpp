@@ -4,7 +4,24 @@ Port the released desktop source to the Qt 6 API.
 
 --- pv/views/trace/viewport.cpp.orig
 +++ pv/views/trace/viewport.cpp
-@@ -211,20 +211,20 @@
+@@ -32,6 +32,7 @@
+ #include <QMouseEvent>
+ #include <QScreen>
+ #include <QWindow>
++#include <QInputDevice>
+ 
+ #include <QDebug>
+ 
+@@ -116,7 +117,7 @@
+ 		pinch_zoom_active_ = false;
+ 		return false;
+ 	}
+-	if (event->device()->type() == QTouchDevice::TouchPad) {
++	if (event->device()->type() == QInputDevice::DeviceType::TouchPad) {
+ 		return false;
+ 	}
+ 
+@@ -211,20 +212,20 @@
  {
  	assert(event);
  

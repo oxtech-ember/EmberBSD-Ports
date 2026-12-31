@@ -4,12 +4,12 @@ Port the released desktop source to the Qt 6 API.
 
 --- pv/toolbars/mainbar.cpp.orig
 +++ pv/toolbars/mainbar.cpp
-@@ -894,7 +894,7 @@
+@@ -175,7 +175,7 @@
  
- 		QString str = tr("Total sampling time: %1").arg(
- 			pv::util::format_time_si(sec, pv::util::SIPrefix::unspecified, 0, "s", false));
--		QToolTip::showText(help_event->globalPos(), str);
-+		QToolTip::showText(help_event->globalPosition().toPoint(), str);
- 
- 		return true;
+ 	for (int i = 0; i < views::ViewTypeCount; i++) {
+ 		QAction *const action =	menu_new_view->addAction(tr(views::ViewTypeNames[i]));
+-		action->setData(qVariantFromValue(i));
++		action->setData(QVariant::fromValue(i));
  	}
+ 
+ 	new_view_button_->setMenu(menu_new_view);
